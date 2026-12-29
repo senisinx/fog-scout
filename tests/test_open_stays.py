@@ -1,6 +1,7 @@
 """FSC-0086: cleaning up leaves every recording alone that is open on its page – in the small editor beside the table or the
 player above the tiles, from before it is opened until it is closed. Generated recordings in a throwaway folder."""
 import os
+import queue
 import sys
 import time
 from types import SimpleNamespace as N
@@ -142,3 +143,40 @@ def test_a_window_that_is_gone_with_its_page_no_longer_counts():
     app = N(_clip_windows=[], recorder=N(protect=lambda *a: sent.append(a)), _rec_previews=[(N(content=w), w)])
     RecordingsTab._rec_protect(app)
     assert sent == [(frozenset(), frozenset())] and app._rec_previews == []
+
+
+@pytest.mark.skipif(test_kept_boxes.zoom.FF is None, reason="imageio-ffmpeg not installed")
+def test_it_counts_from_before_the_file_is_read_and_ends_with_the_preview(page, monkeypatch):
+    """No tick of the page in between: reading a file takes seconds on a drive that sleeps."""
+    from fogscout import clipedit
+    app, real, seen, app.events = page.app, clipedit.probe, [], queue.Queue()
+
+    def probe(path):                                                                # cleaning up while it is read
+        app.recorder._expire_farming(force=True)
+        seen.append(_left(app.folder))
+        return real(path)
+    monkeypatch.setattr(clipedit, "probe", probe)
+    app.marked, app._rec_preview_t = page.a, (page.a.t, page.a.file)
+    app._rec_preview_build(app.host, page.a, os.path.join(app.folder, "a.mkv"))
+    _call, done, args = app.events.get(timeout=30)
+    assert seen == [["a.mkv"]]
+    done(*args)
+    assert app.host.content.path.endswith("a.mkv") and not app._rec_opening
+    assert {os.path.basename(n) for n in app.recorder._shown} == {"a.mkv"}
+    app.rec_host = app.rec_top_host = N(pack_forget=lambda: None)
+    app._rec_preview_clear()
+    assert app.recorder._shown == frozenset()
+
+
+def test_a_file_that_is_not_wanted_any_more_is_let_go(monkeypatch):
+    from fogscout import clipedit
+    monkeypatch.setattr(clipedit, "probe", lambda path: path)
+    sent = []
+    app = N(_clip_windows=[], recorder=N(protect=lambda _names, shown: sent.append(set(shown))), _probe_seq={}, events=queue.Queue())
+    app._rec_protect = lambda: RecordingsTab._rec_protect(app)
+    for path in ("/rec/a.mkv", "/rec/b.mkv"):                                       # the next row before the first was read
+        RecordingsTab._probe_then(app, "rec", path, lambda *_a: None)
+    for _i in range(2):
+        _call, done, args = app.events.get(timeout=30)
+        done(*args)
+    assert sent == [{"/rec/a.mkv"}, {"/rec/b.mkv"}, set()]

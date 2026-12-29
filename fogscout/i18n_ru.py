@@ -5331,6 +5331,8 @@ T = {
         'Аудиоклипов на A2: {n}.',
     'Als Montage öffnen …':
         'Открыть как монтаж…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "Рамки цензуры находятся в одном и том же месте кадра в каждой записи – проверьте их здесь.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'Другой размер ({w}×{h}) — при экспорте вписывается с чёрными полосами.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':

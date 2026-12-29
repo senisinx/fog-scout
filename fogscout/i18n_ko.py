@@ -5331,6 +5331,8 @@ T = {
         'A2에 오디오 클립 {n}개.',
     'Als Montage öffnen …':
         '몽타주로 열기 …',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "가림 상자는 모든 녹화에서 화면의 같은 위치에 있습니다 – 여기서 확인하세요.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '크기가 다릅니다({w}×{h}) – 내보낼 때 검은 테두리로 맞춥니다.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':

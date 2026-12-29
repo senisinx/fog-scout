@@ -41,19 +41,26 @@ def _names_part(box) -> float | None:
     return min(1.0, round(part, 4)) if fits else None
 
 
+def _part(value) -> float | None:
+    """The share of an entry's format; None = damaged, as if it were not known."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0.05 <= value <= 1:
+        return None
+    return round(float(value), 4)
+
+
 def remembered(boxes, formats=()) -> list:
     """The entries of the setting: its ``boxes`` with what ``formats`` has for exactly this place. The names box of older
     versions is today's (renewed_boxes), once."""
     parts = {}
     for f in formats or ():
-        if isinstance(f, (list, tuple)) and len(f) == 5 and _numbers(f[:4]) and _numbers([f[4]] * 4) and 0 < f[4] <= 1:
-            parts.setdefault(tuple(place(f)), []).append(round(float(f[4]), 4))
+        if isinstance(f, (list, tuple)) and len(f) == 5 and _numbers(f[:4]) and (part := _part(f[4])) is not None:
+            parts.setdefault(tuple(place(f)), []).append(part)
     out = []                                                             # [(entry, was it an old names box) …]
     for box in boxes or ():
-        at = place(box)
-        if len(at) != 4 or len(box) > 5:
+        if not isinstance(box, (list, tuple)) or len(box) not in (4, 5):
             continue
-        mine = [box[4]] if len(box) == 5 else parts.get(tuple(at), [])[:1] if _numbers(at) else []
+        at = place(box)
+        mine = [p for p in [_part(box[4])] if p is not None] if len(box) == 5 else parts.get(tuple(at), [])[:1] if _numbers(at) else []
         if len(box) == 4 and mine:
             parts[tuple(at)].pop(0)
         new = renewed_boxes([at])[0]

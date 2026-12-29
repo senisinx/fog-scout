@@ -772,7 +772,8 @@ class RecordingsTab:
         """1.55.1 (audit E-1): pruning (room, farming days) deleted recordings queued for YouTube or open in an editor.
         The recorder learns those files whenever they change: the upload queue's names and the editors' paths
         (a montage: each of its sources). FSC-0032: None until the queue could be read – nothing is cleaned up then.
-        FSC-0086: and what is open on the page, paused or not; ``opening`` = the file a window is about to open."""
+        FSC-0086: and what is open on the page, paused or not; ``opening`` = the file a window is about to open,
+        ``_rec_opening`` = {kind: the file a preview is being read of} (_probe_then)."""
         yt = getattr(self, "youtube", None)
         if yt is not None and not yt.ready:
             return                                       # said before the recorder started (App)
@@ -785,7 +786,8 @@ class RecordingsTab:
             names |= editor.saving_sources()
         if getattr(self, "_mark_job", None) is not None:
             names.add(self._mark_path)
-        shown = frozenset([w.path for w in RecordingsTab._previews(self)] + ([opening] if opening else []))
+        shown = frozenset([w.path for w in RecordingsTab._previews(self)] + ([opening] if opening else [])
+                          + list(getattr(self, "_rec_opening", {}).values()))
         if (names, shown) != getattr(self, "_rec_protected", None):
             self._rec_protected = frozenset(names), shown
             self.recorder.protect(*self._rec_protected)
@@ -1417,7 +1419,7 @@ class RecordingsTab:
             host = self.qt.host(str(model)) if self.qt is not None else None
             if host is not None and host.content is not None:
                 host.content.stop()
-                host.set_content(None)
+                self._preview_put(host, None)
             model.pack_forget()
 
     def _rec_preview_place(self):
@@ -1461,7 +1463,7 @@ class RecordingsTab:
             host = self.qt.host(str(model)) if self.qt is not None else None
             if host is not None and host.content is not None:
                 host.content.stop()
-                host.set_content(None)
+                self._preview_put(host, None)
             model.pack_forget()
 
     def _clip_preview_place(self):
@@ -1658,7 +1660,7 @@ class RecordingsTab:
             self._clip_preview_job = None
         path = self._clip_editable(c, quiet=True)
         if path is None:
-            host.set_content(None)
+            self._preview_put(host, None)
             model.pack_forget()
             return
         self._clip_preview_job = self.root.after(PREVIEW_DELAY_MS, lambda: self._clip_preview_build(host, c, path))
@@ -1687,8 +1689,11 @@ class RecordingsTab:
         model.pack(**how)
 
     def _preview_put(self, host, win):
+        """``win`` (None: nothing) is the place's preview now; the recorder knows at once what is open and what no longer is."""
         host.set_content(win)
-        self._rec_previews = [*getattr(self, "_rec_previews", ()), (host, win)]
+        if win is not None:
+            self._rec_previews = [*getattr(self, "_rec_previews", ()), (host, win)]
+        self._rec_protect()
 
     def _copy_file(self, path, name):
         """1.8.60: the file onto the clipboard – Ctrl+V in Discord or Explorer pastes it."""
@@ -2481,7 +2486,7 @@ class RecordingsTab:
         path = self._rec_editable(r, quiet=True) if r is not None else None
         if path is None:
             self._rec_jump = None
-            host.set_content(None)
+            self._preview_put(host, None)
             model.pack_forget()
             return
         # 1.8.11: built a moment later – marking row after row (arrow keys, quick clicks) started ffmpeg for each
@@ -2516,9 +2521,19 @@ class RecordingsTab:
         only the newest probe of a ``kind`` counts (``seq``)."""
         from .clipedit import probe
         seq = self._probe_seq[kind] = self._probe_seq.get(kind, 0) + 1
+        self._rec_opening = {**getattr(self, "_rec_opening", {}), kind: path}      # FSC-0086: in use from here on
+        self._rec_protect()
+
+        def read(info, seq):
+            try:
+                done(info, seq)
+            finally:
+                if seq == self._probe_seq.get(kind):
+                    self._rec_opening = {k: p for k, p in self._rec_opening.items() if k != kind}
+                    self._rec_protect()
 
         def run():
-            self.events.put(("call", done, (probe(path), seq)))
+            self.events.put(("call", read, (probe(path), seq)))
         threading.Thread(target=run, daemon=True, name="clip-probe").start()
 
     def _rec_preview_stop(self):

@@ -1600,7 +1600,8 @@ class ClipBase(QWidget):
         self._avail = encoders.known(self.ffmpeg)
         self._part = clipedit.game_part(self.info.width, self.info.height)    # FSC-0086: the boxes lie where they do …
         entries = keptboxes.remembered(censor_boxes)                           # … in a recording of another format
-        self._censor_boxes = keptboxes.shown(entries, self._part)
+        exact = {tuple(keptboxes.place(b)): list(b[:4]) for b in (censor_boxes or ()) if isinstance(b, (list, tuple)) and clipedit._numbers(b[:4])}
+        self._censor_boxes = [exact.get(tuple(b), b) for b in keptboxes.shown(entries, self._part)]     # (hand_over: as drawn)
         # FSC-0080: the boxes remembered for the next clip are changed, never replaced by this clip's (_boxes_changed)
         self.kept_now = None                # () → the setting as it is now: another editor may have changed it
         self._kept = [list(e) for e in entries]                           # … without that, as this window knows it
@@ -2244,8 +2245,9 @@ class ClipBase(QWidget):
         """FSC-0080: how „Grosser Editor …“ opens this clip: with what is hidden here, and what was remembered elsewhere (``kept``
         = the setting of now, ``on`` = hiding is switched on there) since this one was opened."""
         known, own = self._keep.known, [] if self._part is None else [self._part]
+        there = known + [keptboxes.entry(b) + own for b in self.preview.boxes if len(b) == 4]   # drawn here: once, as drawn
         return {"censor_boxes": [list(b) + own for b in self.preview.boxes]
-                + [e for e in kept if not self._keep.near(known, keptboxes.here(e, self._part))],
+                + [e for e in kept if not self._keep.near(there, keptboxes.here(e, self._part))],
                 "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
 
     def sound_over(self) -> tuple:

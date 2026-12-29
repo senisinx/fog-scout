@@ -21,7 +21,7 @@ class Page:
 
     def __init__(self, tmp_path, kind):
         self.kind, self.said, self.folder = kind, [], tmp_path / "rec"
-        self.recorder = r = obsrec.Recorder(lambda what, **d: self.said.append((what, d)))
+        self.recorder = r = obsrec.Recorder(lambda event, **d: self.said.append((event, d)))
         r.cfg, r._look_at_space = obsrec.Config(on=True, folder=str(self.folder)), lambda **_k: None
         r.protect(())
         self.fill(self.folder)
@@ -77,6 +77,7 @@ def test_the_file_of_the_question_is_deleted_whatever_is_marked_by_then(page):
     page.marked = "b"
     page.answer()
     assert page.left() == ["b"] and not page.refused()
+    assert [d["what"] for w, d in page.said if w == "changed"] == ["delete" if page.kind == "round" else "clip_delete"]
 
 
 @KINDS

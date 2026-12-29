@@ -2,6 +2,7 @@
 and back, in the big editor, the small one and „Schnell teilen“. Compared are the pictures of the finished clip. Generated
 recordings with one green mark in the game picture; nothing is sent."""
 import os
+import shutil
 import subprocess
 import sys
 
@@ -236,3 +237,31 @@ def test_old_names_boxes_of_two_formats_are_one_in_the_clip():
     assert [e[4] for e in kept] == [pytest.approx(PART["21:9"], abs=0.001), 1.0]
     for shape, part in PART.items():
         assert keptboxes.shown(kept, part) == [pytest.approx(_names(shape), abs=0.0003)]
+
+
+@pytest.mark.parametrize("part", [0.00001, 0, -1, 1.5, float("nan"), None, "1", True], ids=str)
+def test_a_damaged_format_is_as_if_it_were_not_known(part):
+    for kept in (keptboxes.remembered([boxes.A], [boxes.A + [part]]), keptboxes.remembered([boxes.A + [part], None, 3])):
+        assert kept == [boxes.A] and keptboxes.shown(kept, 1.0) == [boxes.A]
+
+
+@needs_ffmpeg
+def test_the_big_editor_has_the_box_exactly_as_it_was_drawn(page, settings):
+    """Four digits are up to two pixels less at the edge."""
+    compact, drawn = page.beside(page.a), [51 / 640, 0.2, 50 / 640, 0.2]
+    compact.preview.add_box(list(drawn))
+    win = page.big(compact)
+    assert drawn in compact.preview.boxes and win.preview.boxes == compact.preview.boxes
+    assert clipedit.box_px(win.preview.boxes[0], 1920, 1080)[::2] == (152, 152)
+    boxes._move(win, win.preview.boxes[0], boxes.C)                                          # still its own entry
+    assert [e[:4] for e in boxes._entries(settings)] == [boxes.C]
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("second, told", [("16:9", True), ("21:9", False)])
+def test_a_montage_of_two_formats_asks_to_check_the_boxes(qapp, opened, video, settings, tmp_path, second, told):
+    win = opened([_at("21:9")], video("21:9"))
+    other = str(tmp_path / "other.mkv")
+    os.replace(video(second), other) if told else shutil.copy(win.path, other)
+    win._montage_added(other, clipedit.probe(other), None, (), None)
+    assert "other.mkv" in win.status.text() and ("Zensur-Kästen" in win.status.text()) == told

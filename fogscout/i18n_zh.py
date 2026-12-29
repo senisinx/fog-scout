@@ -5331,6 +5331,8 @@ T = {
         'A2 上有 {n} 个音频片段。',
     'Als Montage öffnen …':
         '作为合集打开…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "遮挡框在每段录像中都位于画面的同一位置 – 请在此检查。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '尺寸不同（{w}×{h}），导出时会加黑边适配。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
