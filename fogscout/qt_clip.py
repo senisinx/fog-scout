@@ -1900,11 +1900,12 @@ class ClipBase(QWidget):
     def _boxes_changed(self):
         before, after = self._boxes_seen, [list(b) for b in self.preview.boxes]
         kept = self._kept_list()
+        new = self._keep.change(kept, before, after, self._forgets)
         if len(after) == len(before) - 1 and not self._forgets \
-                and any(b not in after and len(b) == 4 and clipedit.has_box(self._keep.known, b) for b in before):
+                and any(b not in after and len(b) == 4 and clipedit.has_box(self._keep.known, b) and clipedit.has_box(new, b) for b in before):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
         self._boxes_seen = after
-        self._keep_boxes(kept, self._keep.change(kept, before, after, self._forgets))
+        self._keep_boxes(kept, new)
         self._show_size()
 
     def _boxes_went(self, before, back: bool):

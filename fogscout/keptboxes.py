@@ -149,7 +149,7 @@ class KeptBoxes:
                 for right in [r for r in list(_rights) if r.entry == gone and r.of is not self._me]:
                     right.moved = True
             if new is not None:
-                then = gone is not None and link.then                    # one of last time's stays that at its new place
+                then = link is not None and link.then                    # one of last time's stays that at its new place
                 came = self._put(kept, new, len(kept) if gone is None else i, then)
                 if then:
                     self.known.append(entry(new))
