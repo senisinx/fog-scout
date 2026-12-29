@@ -307,7 +307,9 @@ class YouTubeUpload:
                 self._yt_old_values()
                 self._yt_ask_held()
         elif kind == "done":
-            self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""))
+            self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""), data.get("ident", ""))
+            if data.get("ident"):                             # FSC-0073: of another folder, said when it came up
+                return
             # 1.38.57 (security review): no video link in the log (it is pasted into issues; an unlisted/private
             # video stays findable) – the link is in the index, reachable per right-click
             self._log(_("YouTube: hochgeladen – {file}", file=os.path.basename(data.get("rel", ""))), "System")
@@ -413,8 +415,8 @@ class YouTubeUpload:
         if yt.is_alive():
             yt.join(timeout=self.YT_QUIT_S)
         yt.flush()
-        for d in list(yt.told.values()):                          # up, and the index does not have the link yet
-            self.recorder.set_link(d["kind"], d["rel"], d["id"])
+        for d in yt.links():                                      # up, and the index does not have the link yet
+            self.recorder.set_link(d["kind"], d["rel"], d["id"], d["ident"])
 
     # ---------------------------------------------------------- what the recordings tab asks for
     def _yt_who(self, role, killer) -> str:
@@ -432,17 +434,29 @@ class YouTubeUpload:
             return False
         if not self._yt_video(rel):
             return False
-        ident = ident or self._yt_ident(rel)
-        if not ident or not yt.ready:                             # FSC-0032: another file could go up under its name
-            self._yt_not_queued(rel, self._yt_unread() if not ident else _("die Warteschlange ist gerade nicht lesbar"),
-                                show=kind == "round" or rel in self._yt_asked)
+        show = kind == "round" or rel in self._yt_asked
+        if not yt.ready:
+            self._yt_not_queued(rel, _("die Warteschlange ist gerade nicht lesbar"), show=show)
             return False
+        if self._yt_linking(rel):                                 # FSC-0073: known only since the click
+            text = _("YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen")
+            self._log(text, "Fehler")
+            if show:
+                self._inform(_("YouTube"), text)
+            return False
+        self._yt_queued.add(rel)
+        self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way …
+        now = "" if self.recorder.deleting(rel) else self._yt_ident(rel)     # … FSC-0073: and may have been faster
+        if not now:                                               # FSC-0032: another file could go up under its name
+            self._yt_queued.discard(rel)
+            self._rec_protect()
+            self._yt_not_queued(rel, self._yt_unread(), show=show)
+            return False
+        ident = ident or now
         start = t if kind == "round" else source
         rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
-        self._yt_queued.add(rel)
-        self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way
         stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
                                      ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
                                      mix=mix is True))
@@ -494,6 +508,18 @@ class YouTubeUpload:
         except OSError:
             return ""
 
+    def _yt_readable(self, rel: str) -> bool:
+        """FSC-0073: the file can be opened and read, not only looked at."""
+        folder = self.recorder.folder()
+        path = obsrec.rel_path(folder, rel) if folder else None
+        if not path:
+            return False
+        try:
+            with ytupload.open_source(folder, path) as fh:
+                return bool(fh.read(1))
+        except OSError:
+            return False
+
     @staticmethod
     def _yt_video(rel: str) -> bool:
         """A file YouTube takes – not a GIF of the clip editor (1.12): its upload button stays grey."""
@@ -511,7 +537,7 @@ class YouTubeUpload:
 
     def _yt_linking(self, rel: str) -> bool:
         """FSC-0071: the file's video is up and the index does not have its link yet: no other upload of it until then."""
-        return rel.replace(os.sep, "/") in self.youtube.told
+        return self.youtube.linking(rel.replace(os.sep, "/"))
 
     def _yt_waits(self, rel: str) -> bool:
         """The file is still to be sent (not: its video is up and only the playlist is missing)."""
@@ -535,13 +561,13 @@ class YouTubeUpload:
     def _yt_ask_again(self, rel: str, go):
         """FSC-0057: before a file that has a video goes up once more. The video there stays as it is. FSC-0071: the yes is
         for the file that lay there when it was asked: ``go(ident)`` queues that one."""
-        asked = self._yt_ident(rel)
+        asked = self._yt_readable(rel) and self._yt_ident(rel)
         if not asked:
             self._yt_not_queued(rel, self._yt_unread())
             return
 
         def yes():
-            now = self._yt_ident(rel)
+            now = self._yt_readable(rel) and self._yt_ident(rel)
             if now == asked:
                 go(asked)
             else:

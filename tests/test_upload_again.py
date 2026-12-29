@@ -32,7 +32,8 @@ class App(RecordingsTab, YouTubeUpload, LobbyInfo, QtShell):
     def __init__(self, folder, up, jobs=()):
         self.settings, self.youtube, self.qt = _Settings(), up, None
         self.game, self.simulate, self.marked, self.informed = None, None, None, []
-        self.recorder = N(folder=lambda: folder, set_link=lambda kind, rel, vid: (obsrec.Recorder._link(kind, rel, vid, folder),
+        self.recorder = N(folder=lambda: folder, deleting=lambda _rel: False,
+                          set_link=lambda kind, rel, vid, *_a: (obsrec.Recorder._link(kind, rel, vid, folder),
                                                                    up.link_kept(rel, vid)),
                           protect=lambda _names: None)
         self._clip_windows = []

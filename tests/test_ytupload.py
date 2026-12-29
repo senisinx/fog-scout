@@ -272,7 +272,7 @@ def test_auth_url_tokens_and_the_secret(fake):
     fake.dead_refresh.add("ref-dead")
     with pytest.raises(yt.YouTubeError) as e:
         yt.refresh(CID, SECRET, "ref-dead")
-    assert e.value.kind == "auth" and "revoked" in str(e.value)
+    assert e.value.kind == "auth" and str(e.value) == "invalid_grant (HTTP 400)"
 
 
 def test_the_quota_day_turns_at_pacific_midnight_and_counts_uploads():
@@ -435,7 +435,7 @@ def test_the_thread_uploads_a_queued_clip_and_tells_the_app(fake, tmp_path):
         assert _wait(lambda: any(k == "done" for k, _d in events))
         assert _wait(lambda: [d for k, d in events if k == "queue"][-1] == [])            # right after it
         done = next(d for k, d in events if k == "done")
-        assert done == {"rel": "Clips/a.mp4", "kind": "clip", "id": "vids1", "url": "https://youtu.be/vids1"}
+        assert done == {"rel": "Clips/a.mp4", "kind": "clip", "id": "vids1", "url": "https://youtu.be/vids1", "ident": ""}
         meta = fake.sessions["s1"]["meta"]
         assert meta["snippet"]["title"] == "Clip: Coal Tower" and meta["status"]["privacyStatus"] == "unlisted"
         assert bytes(fake.sessions["s1"]["data"]) == data and os.path.exists(path)      # the local file stays
@@ -859,9 +859,9 @@ class _Body:
         return False
 
 
-def test_answers_are_read_only_up_to_a_limit_and_error_texts_are_clipped(monkeypatch):
+def test_answers_are_read_only_up_to_a_limit_and_only_known_reasons_are_told(monkeypatch):
     """1.38.57 (security review): an answer larger than MAX_BODY is a network error (never read whole into memory);
-    a server's error text reaches log and status clipped and on one line."""
+    of a server's error only a reason that is known reaches log and status, else the number."""
     class Opener:
         def __init__(self, body):
             self.body = body
@@ -877,9 +877,11 @@ def test_answers_are_read_only_up_to_a_limit_and_error_texts_are_clipped(monkeyp
     body = json.dumps({"error": {"message": "bad\n2026-01-01 ERROR forged line " + "y" * 500,
                                  "errors": [{"reason": "x\r\ny"}]}}).encode()
     err = yt._error(400, body)
-    assert "\n" not in str(err) and len(str(err)) <= spotify.MAX_TEXT and err.reason == "x  y"
+    assert str(err) == "HTTP 400" and err.reason == ""
+    err = yt._error(403, json.dumps({"error": {"message": "words", "errors": [{"reason": "quotaExceeded"}]}}).encode())
+    assert str(err) == "quotaExceeded (HTTP 403)" and err.kind == "quota"
     err = yt._error(400, json.dumps({"error": "invalid_grant", "error_description": "a‮b\nc"}).encode())
-    assert str(err) == "a b c" and err.kind == "auth"
+    assert str(err) == "invalid_grant (HTTP 400)" and err.kind == "auth"
 
 
 def test_a_waiting_upload_is_taken_out_and_stays_out(tmp_path):
@@ -1090,6 +1092,8 @@ def _half_sent(fake, monkeypatch, tmp_path, five_tracks, **kw):
     monkeypatch.setattr(yt, "CHUNK", 16 * 1024)
     monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
     s = _Sound(tmp_path, five_tracks, **kw)
+    if not kw.get("rel"):
+        obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0, mix=True)])
     s.add(kind="round" if kw.get("rel") else "clip", tracks=0b11111 if kw.get("rel") else 0)
     s.tick(until=lambda: s.told("progress"))
     assert len(s.copies()) == 1 and s.up.jobs[0].session and fake.inserts == 1

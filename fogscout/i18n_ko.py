@@ -7336,6 +7336,8 @@ T = {
         '지금은 파일을 읽을 수 없습니다',
     'die Warteschlange ist gerade nicht lesbar':
         '지금은 대기열을 읽을 수 없습니다',
+    'Tageskontingent aufgebraucht':
+        '일일 할당량 소진',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: 대기열에 추가되지 않음 – {file}: {why}',
     'Wartende YouTube-Uploads':

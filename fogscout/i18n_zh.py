@@ -7336,6 +7336,8 @@ T = {
         '文件目前无法读取',
     'die Warteschlange ist gerade nicht lesbar':
         '队列目前无法读取',
+    'Tageskontingent aufgebraucht':
+        '每日配额已用完',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：未加入队列 – {file}：{why}',
     'Wartende YouTube-Uploads':

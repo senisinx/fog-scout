@@ -108,6 +108,24 @@ MAX_BODY = 1024 * 1024            # 1.38.57 (security review): Google's answers 
 MAX_ERROR_BODY = 64 * 1024        # … an error answer is read only this far
 
 
+# FSC-0073: what Google says is wrong, in its own short words; anything else of an answer reaches neither window nor log
+REASONS = frozenset((
+    "quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded", "rateLimitExceeded", "userRateLimitExceeded",
+    "accessNotConfigured", "SERVICE_DISABLED", "insufficientPermissions", "forbidden", "authError", "required",
+    "youtubeSignupRequired", "channelNotFound", "channelClosed", "channelSuspended", "backendError", "internalError",
+    "badRequest", "notFound", "videoNotFound", "playlistNotFound", "playlistForbidden", "playlistItemsNotAccessible",
+    "playlistContainsMaximumNumberOfVideos", "invalidTitle", "invalidDescription", "invalidTags", "invalidCategoryId",
+    "invalidVideoMetadata", "invalidFilename", "invalidPublishAt", "forbiddenPrivacySetting", "mediaBodyRequired",
+    "failedPrecondition", "invalidValue", "invalid", "access_denied", "invalid_grant", "invalid_client", "unauthorized_client",
+    "invalid_request", "invalid_scope", "unsupported_grant_type", "org_internal", "admin_policy_enforced",
+    "redirect_uri_mismatch", "server_error", "temporarily_unavailable"))
+
+
+def known_reason(text) -> str:
+    """``text`` when it is one of Google's reasons, else ""."""
+    return text if isinstance(text, str) and text in REASONS else ""
+
+
 class YouTubeError(Exception):
     """``kind``: auth (login needed / refused), expired (401: refresh first), quota (the day's units are used up),
     limit (the channel's upload limit), forbidden (403 otherwise), gone (the upload session is no more), rate
@@ -139,16 +157,14 @@ def _parse(body: bytes):
 def _error(code: int, body: bytes) -> YouTubeError:
     d = _parse(body)
     err = d.get("error")
-    reason, msg = "", ""
+    reason = ""
     if isinstance(err, dict):                           # the API: {"error": {"code", "message", "errors": [...]}}
-        msg = spotify.safe_text(err.get("message") or "")    # 1.38.57: clipped, no control characters
         errors = err.get("errors")
         if isinstance(errors, list) and errors and isinstance(errors[0], dict):
-            reason = spotify.safe_text(errors[0].get("reason") or "", 60)
+            reason = known_reason(errors[0].get("reason"))
     elif isinstance(err, str):                          # OAuth: {"error": "invalid_grant", "error_description": …}
-        reason = spotify.safe_text(err, 60)
-        msg = spotify.safe_text(d.get("error_description") or err)
-    msg = msg or f"HTTP {code}"
+        reason = known_reason(err)
+    msg = f"{reason} (HTTP {code})" if reason else f"HTTP {code}"
     if reason in ("invalid_grant", "invalid_client", "unauthorized_client", "invalid_request"):
         kind = "auth"                                   # the token endpoint: 400 or 401 – the login is no good
     elif code == 401:
@@ -187,7 +203,9 @@ def _call(url: str, data: bytes | None = None, headers: dict | None = None, meth
             return 308, {k.lower(): v for k, v in e.headers.items()}, body
         raise _error(e.code, body) from None
     except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:      # … an answer that broke off
-        raise YouTubeError(spotify.safe_text(getattr(e, "reason", None) or e), "net") from None
+        why = getattr(e, "reason", None) or e            # only the system's own words: others can quote the answer
+        raise YouTubeError(spotify.safe_text(why) if isinstance(why, OSError) and not isinstance(why, urllib.error.URLError)
+                           else type(why if isinstance(why, Exception) else e).__name__, "net") from None
 
 
 # ------------------------------------------------------------------ OAuth 2 (pure apart from the requests)
@@ -378,6 +396,7 @@ class Job:
     ended: bool = False              # FSC-0032: the last bytes went out – without Google's answer it may be up
     held: bool = False               # … waits for the user's yes (queued by an older version, Uploader.held)
     look: bool = False               # FSC-0066: queued by a version that did not notice a clip it could not cut (_length_fits)
+    known = True                     # FSC-0073 (no field, never stored): queued in this session, from the index; else _proof
 
     @classmethod
     def from_dict(cls, d) -> "Job | None":
@@ -416,29 +435,34 @@ class Job:
             del fields["added"]
         if fields.get("kind") not in ("clip", "round"):
             fields["kind"] = "round"                       # the stricter one: needs the tracks of its index entry
-        return cls(**fields)
+        job = cls(**fields)
+        job.known = False                                 # read from the file
+        return job
 
 
-def _done_event(job: Job) -> dict:
-    return {"rel": job.rel, "kind": job.kind, "id": job.video, "url": video_url(job.video)}
+def _done_event(job: Job, folder="") -> dict:
+    """``folder``: the recordings folder it was uploaded from ("" = not known) – its index gets the link."""
+    return {"rel": job.rel, "kind": job.kind, "id": job.video, "url": video_url(job.video), "ident": job.ident,
+            "folder": folder if isinstance(folder, str) else ""}
 
 
 def _once(jobs) -> list:
-    """FSC-0032: each file once. Of several the one that may be up already: its video, then its session, else the first."""
+    """FSC-0032: each file once. Of several the one that may be up already: its video, then its end sent (FSC-0073: before
+    a session, which would open a new one when it is gone), then its session, else the first."""
     out = {}
     for j in jobs:
         key = os.path.normcase(os.path.normpath(j.rel))
-        rank = (bool(j.video), j.ended or bool(j.session))
+        rank = (bool(j.video), j.ended, bool(j.session))
         if key not in out or rank > out[key][0]:
             out[key] = (rank, j)
     return [j for _rank, j in out.values()]
 
 
 def identity(st) -> str:
-    """1.57.174 (audit): which file a queued name meant (os.stat_result → size and time of the last write). The name
-    alone is relative to the recordings folder: with another folder chosen meanwhile, another video of the same name
-    went up under the first one's title."""
-    return f"{st.st_size}-{st.st_mtime_ns}"
+    """1.57.174 (audit): which file a queued name meant (fsops.identity). The name alone is relative to the
+    recordings folder: with another folder chosen meanwhile, another video of the same name went up under the first
+    one's title."""
+    return fsops.identity(st)
 
 
 class OtherFile(OSError):
@@ -449,7 +473,7 @@ def open_source(folder: str, path: str, ident: str = "", hold: bool = False):
     """The queued video for reading – a plain file really inside the recordings folder (fsops.open_inside: the program
     reads with administrator rights) and still the one queued. ``hold``: nobody changes or swaps it while it is open."""
     fh = fsops.open_inside(folder, path, hold)
-    if ident and identity(os.fstat(fh.fileno())) != ident:
+    if ident and not fsops.same_file(ident, identity(os.fstat(fh.fileno()))):
         fh.close()
         raise OtherFile("another file under the queued name")
     return fh
@@ -457,6 +481,10 @@ def open_source(folder: str, path: str, ident: str = "", hold: bool = False):
 
 class NotStored(Exception):
     """FSC-0032: the queue could not be written – what was to be sent stays here until it can."""
+
+
+class Spent(Exception):
+    """FSC-0073: the day's units are used up: not asked for."""
 
 
 class Interrupted(Exception):
@@ -746,6 +774,8 @@ class Uploader(threading.Thread):
         self._expired_once = False        # 1.46.4: a 401 refreshes the token once; a second one counts as an error
         self._sent = {}                   # rel -> bytes Google confirmed (this session of the program)
         self._stuck = {}                  # rel -> (highest byte confirmed, chunks since that brought nothing new)
+        self._told_in = ""                # the folder the waiting links were told for last
+        self._busy = None                 # the job the thread works on now
         self._untold = set()              # videos that were up when the program ended: told again once the folder is known
         self._waits = {}                  # rel -> (until, why, ok): this one waits (room, drive, its file), not the others
         self._checked = set()             # copies looked at in this session, each with what it was found right for
@@ -886,6 +916,24 @@ class Uploader(threading.Thread):
         with self._lock:
             return [asdict(j) for j in self.jobs]
 
+    def links(self, rels=None) -> list:
+        """FSC-0073: the "done" events of links the index does not have yet. One uploaded from another folder than the one of
+        now (``_told_in``) says which file it was: only that one's entry gets it (Recorder.set_link). Without the lock."""
+        return [{**{k: d[k] for k in ("rel", "kind", "id", "url")},
+                 "ident": "" if self._here(d) else "-".join(d["ident"].split("-")[:2])}      # a copy is made later
+                for rel, d in list(self.told.items()) if rels is None or rel in rels]
+
+    def _here(self, d: dict) -> bool:
+        """The link ``d`` belongs to the folder of now, as far as is known."""
+        a, b = d.get("folder"), self._told_in
+        return not (a and b and d.get("ident")) or os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+    def linking(self, rel: str) -> bool:
+        """The file is up, or its last bytes are out and Google's answer is due, and the index has no link yet: no first
+        upload of it now. Asked by the window, so without the lock (it is held while the queue is written)."""
+        job, d = self._busy, self.told.get(rel)
+        return (d is not None and self._here(d)) or (job is not None and job.rel == rel and job.ended and not self._has(job))
+
     def link_kept(self, rel: str, video_id: str):
         """FSC-0071: the index has this link, or has no such entry: it is not told again."""
         with self._lock:
@@ -895,13 +943,11 @@ class Uploader(threading.Thread):
 
     def flush(self) -> bool:
         """The program ends: what could not be written is tried once more. FSC-0071: whoever holds the lock is writing it
-        now – not waited for without end."""
-        if not self.unsaved:
-            return True
+        now – not waited for without end, FSC-0073: and how that went is known only afterwards."""
         if not self._lock.acquire(timeout=FLUSH_LOCK_S):
             return False
         try:
-            return self._save()
+            return not self.unsaved or self._save()
         finally:
             self._lock.release()
 
@@ -939,11 +985,14 @@ class Uploader(threading.Thread):
                     return
                 rows, quota, old, broken = [], None, False, True
             self.jobs = _once(j for j in (Job.from_dict(d) for d in rows) if j is not None)
-            self._jobs_loaded, self.unsaved = True, ""    # after the jobs: the app protects their files (_rec_protect)
             self.quota = Quota.from_dict(quota)
-            links = [Job.from_dict({**d, "video": d.get("id")}) for d in (links if isinstance(links, list) else [])
+            links = [(Job.from_dict({**d, "video": d.get("id")}), d.get("folder")) for d in (links if isinstance(links, list) else [])
                      if isinstance(d, dict)]
-            self.told = {j.rel: _done_event(j) for j in [*links, *self.jobs] if j is not None and j.video}
+            self.told = {j.rel: _done_event(j, f) for j, f in links if j is not None and j.video}
+            for j in self.jobs:
+                if j.video and self.told.get(j.rel, {}).get("id") != j.video:      # the newer one
+                    self.told[j.rel] = _done_event(j)
+            self._jobs_loaded, self.unsaved = True, ""    # after both: the app protects the jobs' files (_rec_protect)
             self._untold = set(self.told)                 # FSC-0021: the index may not have the link
             if old:
                 for j in self.jobs:
@@ -982,7 +1031,7 @@ class Uploader(threading.Thread):
             try:
                 fsops.write_atomic(self.store, json.dumps({"jobs": self.rows(), "quota": asdict(self.quota),
                                                            "sound": self._sound_row(self._sound),
-                                                           "links": [{k: d[k] for k in ("rel", "kind", "id")}
+                                                           "links": [{k: d[k] for k in ("rel", "kind", "id", "ident", "folder")}
                                                                      for d in self.told.values()]}, indent=2).encode("utf-8"))
             except (OSError, ValueError) as e:
                 self._trouble(e)
@@ -997,9 +1046,9 @@ class Uploader(threading.Thread):
     def _count(self, uploads: int, units: int = 0):
         """Before a request that counts: counted and stored for the day it goes out. A refusal or an answer that never
         comes has counted too – rather one too many. NotStored: it does not go out, and nothing was counted. FSC-0071: the
-        day may have ended while that was written – then it counts in the new one."""
+        day may have ended while that was written – then it counts in the new one, FSC-0073: however often."""
         with self._lock:
-            for _try in range(2):
+            while True:
                 before, self._asked_at = asdict(self.quota), time.time()
                 self.quota.spend(self._asked_at, uploads, units)
                 if not self._save():
@@ -1066,7 +1115,7 @@ class Uploader(threading.Thread):
                     self._tick()
             except Exception as e:                        # never die
                 self.state = "error"
-                self._say(_("YouTube: Fehler – {error}", error=f"{type(e).__name__}: {e}"), False)
+                self._say(_("YouTube: Fehler – {error}", error=type(e).__name__), False)
                 self._retry_at = time.time() + RETRY_S
 
     def _command(self, cmd, arg):
@@ -1115,9 +1164,11 @@ class Uploader(threading.Thread):
             self._waits.clear()                          # FSC-0021: it was not known yet, or is there again – at once
         self.folder = folder
         self._sweep_copies()
+        if folder and folder != self._told_in:           # another one, or the drive has another letter
+            self._told_in = folder
+            self._untold = set(self.told)
         if folder and self._untold:                      # not before: without the folder the link would go nowhere
-            with self._lock:
-                links = [d for rel, d in self.told.items() if rel in self._untold]
+            links = self.links(self._untold)
             self._untold.clear()
             for d in links:
                 self._tell("done", d)
@@ -1198,7 +1249,7 @@ class Uploader(threading.Thread):
             self._stop_login()
             if srv.error:
                 self.state = "login_needed"
-                self._say(_("YouTube: Anmeldung abgelehnt ({error})", error=srv.error), False)
+                self._say(_("YouTube: Anmeldung abgelehnt ({error})", error=known_reason(srv.error) or "?"), False)
                 return
             try:
                 tok = exchange_code(self.client_id, self.secret, srv.code, self._verifier, self._redirect)
@@ -1293,7 +1344,10 @@ class Uploader(threading.Thread):
             if not self._has_manage():
                 raise YouTubeError(_("Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken"), "forbidden",
                                    "insufficientPermissions")
-            items = list_playlists(access, lambda: self._count(0, LIST_COST))
+            items = list_playlists(access, self._count_page)
+        except Spent:
+            self._tell("playlists", {"ok": False, "why": _("Tageskontingent aufgebraucht"), "items": []})
+            return
         except NotStored:
             self._tell("playlists", {"ok": False, "why": self._store_text(), "items": []})
             return
@@ -1305,6 +1359,11 @@ class Uploader(threading.Thread):
             self._tell("playlists", {"ok": False, "why": str(e), "items": []})
             return
         self._tell("playlists", {"ok": True, "why": "", "items": [[pid, title] for pid, title in items]})
+
+    def _count_page(self):
+        if not self.quota.allows(time.time(), 0, LIST_COST, sending=False):
+            raise Spent()
+        self._count(0, LIST_COST)
 
     def _playlist_step(self, job: Job, access: str):
         """After the upload: the video into its playlist (when one is chosen and the login allows), then the job
@@ -1415,6 +1474,7 @@ class Uploader(threading.Thread):
                             n=len(self.jobs), when=when), True)
             return
         try:
+            self._busy = job
             self._work(job)
             self._expired_once = False
         except YouTubeError as e:
@@ -1431,6 +1491,8 @@ class Uploader(threading.Thread):
             self._give_up(job, _("die Datei liegt nicht im Aufnahmeordner"), final=True)
         except OSError as e:                              # locked, the drive gone …: later again, not every tick
             self._failed(job, YouTubeError(e.__class__.__name__, "file"))
+        finally:
+            self._busy = None
 
     def _find(self, job: Job) -> str:
         """The queued file's path; "" = not there, and what follows from that was done. FSC-0021: a folder that cannot be
@@ -1489,6 +1551,7 @@ class Uploader(threading.Thread):
         with open_source(self.folder, path, job.ident, hold=True) as fh:
             st = os.fstat(fh.fileno())
             job.ident = job.ident or identity(st)
+            self._proof(job)
             if job.look:
                 if not self._length_fits(job, path):
                     raise YouTubeError(_("der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen"), "file")
@@ -1504,6 +1567,25 @@ class Uploader(threading.Thread):
                 if self._trash:                           # sent to the end: it could not go while it was held
                     self._empty_trash()
 
+    def _proof(self, job: Job):
+        """FSC-0073: what the queue's file says of the sound of an earlier start's upload is not believed: the index
+        tells it, as when it was queued. The caller holds the file."""
+        if job.known:
+            return
+        clip = os.path.normcase(os.path.dirname(job.rel)) == os.path.normcase(obsrec.CLIPS_DIR)
+        job.kind = "clip" if clip else "round"
+        if not self.one_sound:                            # the whole file goes up
+            return
+        if clip:
+            name = os.path.basename(job.rel)
+            of = [c for c in obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True) if c.file == name]
+            job.mix = job.mix and bool(of) and all(c.mix for c in of)
+        else:
+            of = [(r.extra or {}).get("tracks") for r in obsrec.load_index(self.folder, strict=True) if r.file == job.rel]
+            sure = bool(of) and type(of[0]) is int and of[0] > 0 and all(n == of[0] for n in of)
+            job.tracks = of[0] if sure else 0
+        job.known = True
+
     def _length_fits(self, job: Job, path: str) -> bool:
         """FSC-0066: an instant clip that was not cut is OBS's whole buffer, and its entry says the length it should have
         had. False: much longer than that, or nothing to go by – no length, no entry (looked at again, MAX_ATTEMPTS
@@ -1511,16 +1593,17 @@ class Uploader(threading.Thread):
         if job.kind != "clip":
             return True
         name = os.path.basename(job.rel)
-        clip = next((c for c in obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True) if c.file == name), None)
-        if clip is not None and clip.kind == "clip":      # its length was chosen in the editor
+        clips = [c for c in obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True) if c.file == name]
+        if clips and all(c.kind == "clip" for c in clips):      # its length was chosen in the editor
             return True
-        if clip is None or clip.seconds <= 0:
+        seconds = min((c.seconds for c in clips), default=0)    # FSC-0073: entries that differ: the shortest one counts
+        if seconds <= 0:
             return False
         try:
             length = sound_tracks(path, self._must_stop, obsrec.CLIP_LOOK_S)[1]
         except YouTubeError:                              # no ffmpeg, too: not waited for without end as for a copy
             return False
-        return 0 < length <= clip.seconds + obsrec.BUFFER_SLACK_S + obsrec.KEY_GAP_S
+        return 0 < length <= seconds + obsrec.BUFFER_SLACK_S + obsrec.KEY_GAP_S
 
     def _session_gone(self, job: Job):
         """Google does not know the session any more: the next tick opens a new one (counted again) – FSC-0032 (user): not
@@ -1553,7 +1636,7 @@ class Uploader(threading.Thread):
                 raise NotStored()
 
         def source():
-            if identity(os.fstat(fh.fileno())) != ident:
+            if not fsops.same_file(ident, identity(os.fstat(fh.fileno()))):
                 raise OtherFile("changed while it was sent")
             return contextlib.nullcontext(fh)
         deadline = time.perf_counter() + TICK_BUDGET_S       # perf_counter: time.time()/monotonic() step 15 ms on Windows (3.12)
@@ -1568,8 +1651,10 @@ class Uploader(threading.Thread):
             try:
                 how, at = send_chunk(access, job.session, "", start, size, source=source, stop=self._must_stop)
             except (Interrupted, OtherFile, OSError):     # before it went out, for certain: stopped, or the file not read
-                # (FSC-0071 – what fails on the way is a YouTubeError, _call)
-                job.ended = False
+                # (FSC-0071 – what fails on the way is a YouTubeError, _call); FSC-0073: in the file as well, for the next start
+                if job.ended:
+                    job.ended = False
+                    self._save()
                 raise
             except BaseException as e:                    # FSC-0021: Google may have it all, only the answer got lost –
                 self._sent.pop(job.rel, None)             # asked before anything else (_work), whatever is chosen by then
@@ -1744,13 +1829,14 @@ class Uploader(threading.Thread):
         """The video is up: the app learns the id at once; the playlist step follows (and finishes the job)."""
         job.video = video_id
         with self._lock:
-            self.told[job.rel] = done = _done_event(job)      # stored with it: the link outlives this start (FSC-0071)
+            self.told[job.rel] = _done_event(job, self.folder)      # stored with it: the link outlives this start (FSC-0071)
             self._queue_changed()                         # before the copy goes
         self._drop_copy(job)
         self._sent.pop(job.rel, None)
         self.uploaded += 1
         self.reason = ""
-        self._tell("done", done)
+        for done in self.links((job.rel,)):
+            self._tell("done", done)
         self._say(_("YouTube: hochgeladen"), True)
         self._playlist_step(job, access)
 

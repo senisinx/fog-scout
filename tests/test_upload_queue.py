@@ -49,6 +49,15 @@ class Desk:
         kw.setdefault("ident", yt.identity(os.stat(path)))
         return yt.Job(rel=rel, title="T", **kw)
 
+    def index(self, kind, *names, **kw):
+        """The entries of the files ``names`` (in Clips/ for a clip), as the recorder writes them."""
+        if kind == "clip":
+            os.makedirs(obsrec.clips_dir(self.folder), exist_ok=True)
+            obsrec.save_clips(obsrec.clips_dir(self.folder), [obsrec.Clip(file=n, t=1.0, **kw) for n in names])
+        else:
+            os.makedirs(self.folder, exist_ok=True)
+            obsrec.save_index(self.folder, [obsrec.Recording(t=1.0, file=n, **kw) for n in names])
+
     def drain(self):
         while not self.up.cmds.empty():
             self.up._command(*self.up.cmds.get())
@@ -403,7 +412,8 @@ def _app(d, **settings):
             self.youtube, self.qt, self.game, self.simulate = d.up, None, None, None
             self.settings = _Settings(settings)
             self.logs, self.informed, self.links = [], [], []
-            self.recorder = types.SimpleNamespace(folder=lambda: d.folder, set_link=lambda *a: self.links.append(a))
+            self.recorder = types.SimpleNamespace(folder=lambda: d.folder, set_link=lambda *a: self.links.append(a),
+                                                  deleting=lambda _rel: False)
             self.yt_status_var = types.SimpleNamespace(set=lambda _t: None)
             self._yt_queued = {j.rel for j in d.up.jobs}
             self._clip_rows, self._rec_rows, self._clip_rel = {}, {}, RecordingsTab._clip_rel
@@ -904,6 +914,7 @@ def _copies(monkeypatch):
 def test_12_an_answer_that_breaks_off_at_any_put_makes_no_second_video(small, tmp_path, monkeypatch, at, then):
     _copies(monkeypatch)
     d = Desk(tmp_path, one_sound=True)
+    d.index("round", "r.mkv", extra={"tracks": 0b11111})
     d.up.add(d.job("r.mkv", kind="round", tracks=0b11111))
     line = _Breaks(at)
     monkeypatch.setattr(yt, "OPENER", line)
@@ -997,6 +1008,7 @@ def _write(tmp_path, *rows, **more):
 
 def test_f5_a_stored_row_that_does_not_say_which_file_waits_for_the_answer(small, tmp_path):
     d = Desk(tmp_path, start=False)
+    d.index("clip", "a.mp4", "b.mp4")
     known = d.job()
     d.job("Clips/b.mp4")
     _write(tmp_path, {"rel": REL, "ident": known.ident}, {"rel": "Clips/b.mp4"}, {"rel": "Clips/c.mp4", "video": "v"})
@@ -1014,7 +1026,9 @@ def test_f5_a_stored_row_that_does_not_say_which_file_waits_for_the_answer(small
 @pytest.mark.parametrize("old", [False, True])
 @pytest.mark.parametrize("other", ["Clips/a.mp4", "Clips//a.mp4"])
 def test_each_file_is_read_once(small, tmp_path, old, other):
-    ident = Desk(tmp_path, start=False).job().ident
+    d = Desk(tmp_path, start=False)
+    d.index("clip", "a.mp4")
+    ident = d.job().ident
     rows = [{"rel": REL, "ident": ident, "title": "first"}, {"rel": other, "ident": ident, "title": "second"}]
     if not old:
         _write(tmp_path, *rows)
@@ -1574,18 +1588,20 @@ def test_12_a_file_that_cannot_be_read_was_not_sent(small, tmp_path, monkeypatch
     """The last chunk: read first, then sent. Google forgets the session, and nothing is up."""
     d = Desk(tmp_path)
     d.up.add(d.job(size=100))
-    broken = [True]
+    broken, look = [True], yt.identity
 
     def ident(st):
         if broken[0] and d.up.jobs[0].session and d.up.jobs[0].ended:
             raise OSError(5, "read error")
-        return f"{st.st_size}-{st.st_mtime_ns}"
+        return look(st)
     monkeypatch.setattr(yt, "identity", ident)
     d.tick()
     assert d.up.jobs[0].ended is False and not any(s["data"] for s in small.sessions.values())
     broken[0] = False
     small.sessions.clear()
-    d.up._sent.clear()                                        # as after a start: asked, and the session is gone
+    d.index("clip", "a.mp4")
+    first, d = d, Desk(tmp_path)                              # the next start: asked, and the session is gone
+    assert first.up.jobs[0].session == d.up.jobs[0].session and d.up.jobs[0].ended is False
     d.run()
     assert _videos(small) == 1 and d.told("done") and not d.told("failed")
 

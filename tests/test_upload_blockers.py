@@ -418,7 +418,7 @@ def test_6_and_13_a_copy_that_lost_the_sound_is_made_again(fake, tmp_path, five_
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "mix": True, "copy": os.path.basename(name),
            "copy_ident": yt.identity(os.stat(name))}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
-    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0, mix=True)])      # made in the editor
     if known:
         s.up._checked.add(os.path.basename(name))
     s.tick()

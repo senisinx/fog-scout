@@ -1501,7 +1501,7 @@ class RecordingsTab:
 
     def _clip_uploadable(self, c, again=False) -> bool:
         """``again`` (FSC-0057): one more upload of a clip that has a video, instead of a first one."""
-        return c.kind != "still" and self._yt_video(c.file) and self._yt_ready() and bool(c.yt) is again and \
+        return c.kind != "still" and not c.unread and self._yt_video(c.file) and self._yt_ready() and bool(c.yt) is again and \
             self._clip_rel(c) not in self._yt_queued and not self._yt_linking(self._clip_rel(c))
 
     def _clip_menu_items(self):

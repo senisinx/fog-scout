@@ -7336,6 +7336,8 @@ T = {
         'файл сейчас не читается',
     'die Warteschlange ist gerade nicht lesbar':
         'очередь сейчас не читается',
+    'Tageskontingent aufgebraucht':
+        'дневная квота исчерпана',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: не поставлено в очередь — {file}: {why}',
     'Wartende YouTube-Uploads':

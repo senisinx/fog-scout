@@ -44,12 +44,12 @@ from .recindex import (  # 1.38.35: index, clips and pruning live there; every n
     CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX,
     NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording,
     SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value,
-    _delete_entry, _failed, _open_index, _settle_cuts, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
+    _delete_entry, _failed, _free, _gone, _open_index, _settle_cuts, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
     own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index,
     select_clips, select_recordings, settle_parts, shared_files, space, used_bytes, whole,
     FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items,
     EVENTS_SUFFIX)
-_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _open_index, _settle_cuts, shared_files, _failed, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, used_bytes, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
+_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _open_index, _settle_cuts, shared_files, _failed, _free, _gone, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, used_bytes, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
 
 log = logging.getLogger("fogscout")
 
@@ -1212,6 +1212,10 @@ class Recorder(threading.Thread):
         self._filed = {}                    # 1.62.9: folder (_place) -> index name of the round filed last there: cleaning up …
         #                                     … never takes it
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
+        self._use_lock = threading.Lock()    # FSC-0073: _protected and _going change together – never held at the disk
+        self._going = frozenset()    # … names of the recording that cleaning up deletes now (_claim)
+        self._volumes = {}           # … folder -> (volume, path on it) it was found for (_now_at)
+        self._links = {}             # … (kind, rel) -> the video id told last: an older one that waits is not written any more
         self._no_room = {}           # FSC-0032: folder -> start of the round filed last while they were not known (_make_room)
         self.start_obs = self._start_obs_process       # tests replace it
 
@@ -1301,10 +1305,12 @@ class Recorder(threading.Thread):
         file into / out of the subfolder FARMING_DIR. Unknown rounds are ignored. ``file``: the recording meant (_entry_of)."""
         self.cmds.put(("farming", (float(t), bool(on), str(file or ""))))
 
-    def set_link(self, kind: str, rel: str, video_id: str):
+    def set_link(self, kind: str, rel: str, video_id: str, ident: str = ""):
         """1.10: a file was uploaded to YouTube – the video id into the index entry of the recording (``kind``
-        "round", ``rel`` as in Recording.file) or the clip ("clip", "Clips/<name>"). Index writes stay here."""
-        self.cmds.put(("link", (str(kind), str(rel), str(video_id))))
+        "round", ``rel`` as in Recording.file) or the clip ("clip", "Clips/<name>"). Index writes stay here.
+        ``ident`` (FSC-0073): the video was uploaded from another folder – only into the entry of this very file
+        (fsops.identity), and nothing is said when there is none."""
+        self.cmds.put(("link", (str(kind), str(rel), str(video_id), str(ident))))
 
     def set_overlay(self, box):
         """1.8.89: the overlay picture (obsoverlay.Writer) covers ``box`` = (x, y, w, h) relative to the DBD window,
@@ -1356,7 +1362,29 @@ class Recorder(threading.Thread):
         """1.55.1 (audit E-1): the files the app uses now – queued for YouTube (index names as Job.rel) or open in
         an editor (absolute paths). Pruning (room, farming days) skips their recordings. FSC-0032: None = not known
         yet – no recording is pruned until they are. FSC-0071: counts at once, also for a cleaning up under way (_used)."""
-        self._protected = None if names is None else frozenset(str(n) for n in names if n)
+        names = None if names is None else frozenset(str(n) for n in names if n)
+        with self._use_lock:
+            self._protected = names
+
+    def deleting(self, name: str) -> bool:
+        """FSC-0073: cleaning up has begun to delete the recording ``name``: whoever protected it just now came too late."""
+        with self._use_lock:
+            return os.path.normcase(name) in self._going
+
+    def _claim(self, r, used) -> bool:
+        """Right before ``r`` is deleted: nobody uses it, and whoever wants to from now on is told so (deleting)."""
+        with self._use_lock:
+            free = not used(r)
+            self._going = frozenset(os.path.normcase(n) for n in (r.file, r.pre) if n) if free else frozenset()
+            return free
+
+    def _clean(self, how, *args, **kw):
+        """``prune``/``prune_farming`` with _claim."""
+        try:
+            return how(*args, claim=self._claim, **kw)
+        finally:
+            with self._use_lock:
+                self._going = frozenset()
 
     @staticmethod
     def _place(folder) -> str:
@@ -1533,6 +1561,7 @@ class Recorder(threading.Thread):
             elif cmd == "farming":
                 self._set_farming(*arg)
             elif cmd == "link":
+                self._links[arg[:2]] = arg[2]
                 self._set_link(*arg)
             elif cmd == "clip_add":
                 self._add_clip(arg)
@@ -1689,27 +1718,47 @@ class Recorder(threading.Thread):
         self._post("changed", what="farming", t=t, on=on, file=hit.file)
         self._look_at_space(force=True)
 
-    def _set_link(self, kind, rel, video_id, folder=None):
-        folder = folder or self.folder()
+    def _set_link(self, kind, rel, video_id, ident="", folder=None, chosen=None):
+        """``folder``: the one it waits for; ``chosen``: the one of the settings when it waited and none was there."""
+        if self._links.get((kind, rel), video_id) != video_id:      # FSC-0073: a newer upload of the file came up since
+            return
+        now = (self.cfg.volume, self.cfg.rel, self.cfg.folder)
+        if folder is None and (chosen or now) != now:       # … or another folder was chosen: told again for that one
+            return                                          # (ytupload.Uploader._folder_is)
+        folder = self._now_at(folder) if folder else self.folder()
         if folder is None:                                  # FSC-0071: the drive is away – not forgotten in this session
-            self._later(lambda: self._set_link(kind, rel, video_id))
+            self._later(lambda: self._set_link(kind, rel, video_id, ident, None, now))
             return
         there = readable(folder)
         try:
-            found = self._link(kind, rel, video_id, folder)
+            found = self._link(kind, rel, video_id, folder, ident)
         except OSError:                                     # 1.57.174: locked – the link of the upload was lost
             found = False
         else:
             # no such entry and none on its way: done with it. FSC-0071: an index on a drive that is away reads as empty –
             # it was there before and after
-            found = found or (there and readable(folder) and all(x[2] != rel for x in self._late))
+            sure = there and readable(folder) and all(x[2] != rel for x in self._late)
+            if ident and sure and not found:                # another folder than it was uploaded from: it stays noted
+                return
+            found = found or sure
         if not found:
-            self._later(lambda: self._set_link(kind, rel, video_id, folder))
+            self._later(lambda: self._set_link(kind, rel, video_id, ident, folder))
             return
         self._post("changed", what="link", file=rel, item=kind, id=video_id)     # "kind" is the callback's own name
 
+    def _now_at(self, folder):
+        """FSC-0073: ``folder``, which an index write waits for, under the letter its drive has now."""
+        was = self._volumes.get(folder)
+        return (self.folder() if was and was == (self.cfg.volume, self.cfg.rel) else None) or folder
+
     @staticmethod
-    def _link(kind, rel, video_id, folder) -> bool:
+    def _link(kind, rel, video_id, folder, ident="") -> bool:
+        if ident:
+            try:
+                if not fsops.same_file(ident, fsops.identity(os.stat(rel_path(folder, rel) or ""))):
+                    return False
+            except FileNotFoundError:
+                return False
         if kind == "clip":
             cdir = clips_dir(folder)
             clips = load_clips(cdir, strict=True)
@@ -1758,9 +1807,15 @@ class Recorder(threading.Thread):
         self._look_at_space(force=True)
 
     def _add_clip(self, meta, folder=None):
-        folder = folder or self.folder()
+        folder = self._now_at(folder) if folder else self.folder()
         name = os.path.basename(str(meta.get("file") or ""))
-        if folder is None or not name:
+        if not name or folder is None and not (self.cfg.volume or self.cfg.folder):
+            return
+
+        def away():                                         # FSC-0073: the drive – the entry follows once it is back
+            self._later(lambda: self._add_clip(dict({"t": time.time()}, **meta), folder), f"{CLIPS_DIR}/{name}")
+        if folder is None or not readable(folder):
+            away()
             return
         cdir = clips_dir(folder)
         try:
@@ -1773,6 +1828,8 @@ class Recorder(threading.Thread):
         try:
             size = os.path.getsize(os.path.join(cdir, name))
         except OSError:
+            if not readable(folder) or os.path.exists(os.path.join(cdir, name)):
+                away()
             return                                          # not in Clips/: not ours to list
         fields = {k: v for k, v in meta.items() if k in Clip.__dataclass_fields__ and k not in ("file", "size")}
         clips.append(Clip(file=name, size=size, **{"t": time.time(), **fields}))
@@ -1871,7 +1928,7 @@ class Recorder(threading.Thread):
             self._no_room[folder] = next((r.t for r in recs if r.file == new), None)
             return prune(folder, recs, 0, reserve=0)
         self._no_room.pop(folder, None)
-        return prune(folder, recs, limit, protect=self._used({new, self._filed.get(self._place(folder), "")}))
+        return self._clean(prune, folder, recs, limit, protect=self._used({new, self._filed.get(self._place(folder), "")}))
 
     def _make_room(self):
         """FSC-0032: once the files in use are known, the room that was not made meanwhile (_prune) – with a full drive no
@@ -1885,7 +1942,7 @@ class Recorder(threading.Thread):
         try:
             recs = load_index(folder, strict=True)
             new = {r.file for r in recs if r.t == start} | {self._filed.get(self._place(folder), "")}      # it may have another name by now
-            left, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, protect=self._used(new))
+            left, deleted = self._clean(prune, folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, protect=self._used(new))
             if len(left) != len(recs):
                 save_index(folder, left)
         except OSError as e:
@@ -1906,7 +1963,7 @@ class Recorder(threading.Thread):
         if folder is None:
             return
         recs = load_index(folder, strict=True)
-        left, deleted = prune_farming(folder, recs, int(self.cfg.farming_days), protect=self._used())
+        left, deleted = self._clean(prune_farming, folder, recs, int(self.cfg.farming_days), protect=self._used())
         if len(left) != len(recs):
             save_index(folder, left)
         if deleted:
@@ -1945,6 +2002,8 @@ class Recorder(threading.Thread):
         if self.drive_broken:
             path = None
         self._folder_hit = (key, now, path) if path else None
+        if path and self.cfg.volume:
+            self._volumes[path] = key[:2]
         return path
 
     def _test(self, number=None):
@@ -2608,7 +2667,7 @@ class Recorder(threading.Thread):
     def _index_later(self, folder, entry, ident, first=""):
         """``entry`` into the index (or over its first version there, which named the file ``first``). ``ident``: the
         video it was made for – another file under that name since then is not ours, and cleaning up would delete it."""
-        deleted = []
+        folder, deleted = self._now_at(folder), []
         try:
             if os.path.isdir(folder):                       # (else the drive is away: later)
                 try:

@@ -5795,6 +5795,8 @@ EN = {
         'the file cannot be read right now',
     'die Warteschlange ist gerade nicht lesbar':
         'the queue cannot be read right now',
+    'Tageskontingent aufgebraucht':
+        'daily quota used up',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: not queued – {file}: {why}',
     'Wartende YouTube-Uploads':

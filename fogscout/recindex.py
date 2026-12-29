@@ -282,6 +282,17 @@ def shared_files(folder: str, recs, gone) -> set:
             for p in (rel_path(folder, n) for n, _ok in own_files(r)) if p}
 
 
+def _gone(folder: str, path: str) -> bool:
+    """FSC-0073: ``path`` is not there although its drive answers – with the drive away for a moment nothing is known of
+    its files, and the index would lose their entries for good."""
+    try:
+        with os.scandir(folder) as it:
+            next(it, None)
+    except OSError:
+        return False
+    return not os.path.exists(path)
+
+
 def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: list) -> bool:
     """The files of one entry (``own_files``: the video first), none of ``keep``. 1.57.174 (audit): a video that is
     open somewhere stays – and its pre-roll, inputs and events with it (they went, the video without them stayed).
@@ -300,10 +311,16 @@ def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: l
             if i == 0 and n == r.file:
                 return False
     main = rel_path(folder, r.file)
-    return not (main and os.path.exists(main)) or os.path.normcase(os.path.abspath(main)) in keep
+    return not main or _gone(folder, main) or os.path.normcase(os.path.abspath(main)) in keep
 
 
-def prune_farming(folder: str, recs: list[Recording], days: int, now: float | None = None, protect=()):
+def _free(r: Recording, used) -> bool:
+    """``claim`` of prune/prune_farming, asked last before ``r`` is deleted: may it go? The recorder answers together with
+    whoever wants to use the file (Recorder._claim)."""
+    return not used(r)
+
+
+def prune_farming(folder: str, recs: list[Recording], days: int, now: float | None = None, protect=(), claim=_free):
     """Delete the expired farming recordings (``expired_farming``) – only files named in the index, only inside
     ``folder``; 1.55.1: never one in ``protect`` (queued for upload, open in an editor – ``protected_paths``; it
     goes on a later look). Returns (entries left, files deleted)."""
@@ -311,7 +328,7 @@ def prune_farming(folder: str, recs: list[Recording], days: int, now: float | No
     gone = [r for r in expired_farming(recs, days, time.time() if now is None else now) if not used(r)]
     deleted, failed = [], []
     keep = shared_files(folder, recs, gone)
-    gone_ids = {id(r) for r in gone if not used(r) and _delete_entry(folder, r, keep, deleted, failed)}
+    gone_ids = {id(r) for r in gone if claim(r, used) and _delete_entry(folder, r, keep, deleted, failed)}
     _failed("Farming-Aufnahmen aufräumen", failed)
     left = [r for r in recs if id(r) not in gone_ids]
     return left, deleted
@@ -328,14 +345,15 @@ def prune_rank(r: Recording) -> int:
 
 
 def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE,
-          free=None, protect=()) -> tuple[list[Recording], list[str]]:
+          free=None, protect=(), claim=_free) -> tuple[list[Recording], list[str]]:
     """Keep the folder's recordings under ``limit`` bytes (0 = the whole drive) and ``reserve`` bytes free on
     the drive: delete not-kept ones of the index in ``prune_rank`` order (farming/short first, marked last,
     oldest first) – only files named in it, only inside ``folder``; 1.55.1: never one in ``protect`` (like kept);
     never a taken-in one (``adopted``).
-    Entries whose files are gone drop out. ``free`` = bytes free now (measured when None).
+    Entries whose files are gone drop out (_gone), never one in ``protect``. ``free`` = bytes free now (measured when None).
     Returns (entries left, files deleted)."""
     left, deleted, sizes = [], [], {}          # sizes: normalised path -> bytes (a video two entries name counts once)
+    seen, used = [], _used_now(folder, protect)
     for r in recs:
         main = rel_path(folder, r.file)
         if main and os.path.exists(main):
@@ -344,14 +362,17 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
             sizes.update(of)
             r.size = sum(of.values())
             left.append(r)
+            seen.append(r)
+        elif main and (used(r) or not _gone(folder, main)):
+            left.append(r)
     if free is None:
         try:
             free = shutil.disk_usage(folder).free
         except OSError:
             free = reserve
     total = sum(sizes.values())
-    failed, used = [], _used_now(folder, protect)
-    for r in sorted([r for r in left if not r.keep and not adopted(r)],
+    failed = []
+    for r in sorted([r for r in seen if not r.keep and not adopted(r)],
                     key=lambda r: (prune_rank(r), r.t)):
         if (limit <= 0 or total <= limit) and free >= reserve:
             break
@@ -360,7 +381,7 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
         keep = shared_files(folder, left, [r])
         if os.path.normcase(os.path.abspath(rel_path(folder, r.file) or "")) in keep:
             continue                        # 1.57.174: another entry has the same video – no room to gain here
-        if used(r) or not _delete_entry(folder, r, keep, deleted, failed):
+        if not claim(r, used) or not _delete_entry(folder, r, keep, deleted, failed):
             continue                        # 1.8.38: not deleted (open in a player): the entry stays and counts –
             #                                 dropped, the file was an orphan no later pass would ever remove
         freed = sum(sizes.pop(p, 0) for p in {os.path.normcase(os.path.abspath(p)) for p in
@@ -449,6 +470,7 @@ class Clip:
     seconds: float = 0.0         # length (0 = unknown / a still)
     size: int = 0                # bytes, filled when listed
     adopted: bool = False        # not in the index: an older version made it (told by its name), never saved
+    unread: bool = False         # FSC-0073: listed while the index could not be read: what it says is not known, never saved
     yt: str = ""                 # 1.10: the YouTube video id once uploaded (ytupload)
     mix: bool = False            # FSC-0021: its first audio track is for certain the sound chosen for it (obsrec.one_sound)
 
@@ -465,8 +487,11 @@ def load_clips(cdir: str, strict: bool = False) -> list[Clip]:
         with _open_index(os.path.join(cdir, CLIPS_INDEX), strict) as f:
             for line in f:
                 try:
-                    c = _entry(Clip, json.loads(line))
+                    d = json.loads(line)
+                    c = _entry(Clip, d)
                     if c is not None:
+                        if not isinstance(d.get("kind"), str):
+                            c.kind = ""              # FSC-0073: not said – no clip of the editor for that
                         out.append(c)
                 except (ValueError, TypeError, ArithmeticError, RecursionError):
                     continue
@@ -481,6 +506,7 @@ def save_clips(cdir: str, clips: list[Clip]):
     for c in sorted(clips, key=lambda c: c.t):
         d = asdict(c)
         d.pop("adopted", None)
+        d.pop("unread", None)
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
     fsops.write_atomic(os.path.join(cdir, CLIPS_INDEX), "".join(lines).encode("utf-8"))   # 1.38.5
 
@@ -540,6 +566,10 @@ def list_clips(cdir: str, recs: list[Recording]) -> list[Clip]:
     except OSError:
         return []
     index = {c.file: c for c in load_clips(cdir)}
+    try:
+        unread = not index and os.path.getsize(os.path.join(cdir, CLIPS_INDEX)) > 0
+    except OSError:
+        unread = False
     out = []
     for name in names:
         p = os.path.join(cdir, name)
@@ -552,7 +582,7 @@ def list_clips(cdir: str, recs: list[Recording]) -> list[Clip]:
             st = os.stat(p)
         except OSError:
             continue
-        c.size = st.st_size
+        c.size, c.unread = st.st_size, unread
         if not c.t:
             c.t = st.st_mtime
         out.append(c)
