@@ -19,7 +19,6 @@ def _kept_by(before, known=(), own=()):
     """A window that opened with ``known``, shows ``before`` and put ``own`` into the list itself."""
     keep = keptboxes.KeptBoxes([b for b in before if b in known], known)
     keep.change(list(known), [b for b in before if b not in own], before)
-    keep.shows(keep.last)
     return keep
 
 
@@ -70,10 +69,101 @@ def test_a_box_that_came_from_elsewhere_is_not_taken_away():
         assert keptboxes.KeptBoxes([]).change([A], [A], after) == now
 
 
+def test_a_box_dragged_onto_one_that_was_taken_away_here_and_back_leaves_it():
+    """The big editor of a clip without A: B dragged to where A is, and back – by hand, then by undo."""
+    a, b, beside = [0.1, 0.1, 0.1, 0.1], [0.3, 0.1, 0.1, 0.1], [0.100625, 0.1, 0.1, 0.1]
+    keep = keptboxes.KeptBoxes([b], known=[a, b, a, b])
+    kept = keep.change([a, b], [b], [beside])
+    assert kept == [a]
+    kept = keep.change(kept, [beside], [b])
+    assert kept == [a, b]
+    kept = keep.went(kept, [b], [beside], True)
+    assert kept == [a] and keep.went(kept, [beside], [b], True) == [a, b]
+
+
+def test_a_new_box_where_the_names_box_was_once_is_not_the_remembered_one():
+    old = [round(v, 4) for v in (6 / 1600, 0.5, 416 / 1600, 288 / 900)]
+    names, far = keptboxes.entry(old), [old[0] + 0.5, *old[1:]]
+    keep = keptboxes.KeptBoxes([names])
+    kept = keep.change([names], [names], [names + AT])
+    kept = keep.change(kept, [names + AT], [names + AT, old])
+    assert keep.change(kept, [names + AT, old], [names + AT, far]) == [names, far]
+
+
+def test_the_names_box_and_one_where_it_was_once_are_two():
+    """Both are in the clip: the one moved is the one meant, the other keeps what it may."""
+    old = [round(v, 4) for v in (6 / 1600, 0.5, 416 / 1600, 288 / 900)]
+    names = keptboxes.entry(old)
+    keep = keptboxes.KeptBoxes([names])
+    kept = keep.change([names], [names], [names, old])
+    kept = keep.change(kept, [names, old], [names, B])
+    assert kept == [names, B] and keep.change(kept, [names, B], [C, B]) == [C, B]
+
+
+def test_a_box_for_a_while_on_the_remembered_one_goes_without_it():
+    keep = keptboxes.KeptBoxes([A])
+    kept = keep.change([A], [A], [A, A + AT])
+    kept = keep.change(kept, [A, A + AT], [A], forget=True)
+    assert kept == [A] and keep.change(kept, [A], [C]) == [C]
+
+
+def test_a_box_beside_one_that_was_remembered_has_no_say_in_it():
+    """The clip was opened with a box that only lies beside a remembered one: its own place was not in the list then."""
+    keep = keptboxes.KeptBoxes([A], known=[[A[0] + 0.0005, *A[1:]]])
+    assert keep.change([A], [A], [C]) == [A, C]
+
+
+@pytest.mark.parametrize("closed", [False, True])
+def test_undo_in_two_windows_brings_back_two_boxes_beside_each_other(closed):
+    a, b, between = [0.083, 0.375, 0.18, 0.345], [0.084, 0.375, 0.18, 0.345], [0.0835, 0.375, 0.18, 0.345]
+    one = keptboxes.KeptBoxes([a, b])
+    kept = one.change([a, b], [a, b], [a, between])
+    two = keptboxes.KeptBoxes([a, between], known=kept)
+    kept = two.change(kept, [a, between], [a, between, b])
+    kept = one.went(kept, [a, between], [a, b], True)
+    if closed:
+        del one
+    assert sorted(two.went(kept, [a, between, b], [a, between], True)) == [a, b]
+
+
+@pytest.mark.parametrize("after", [[], [A + AT], [C]], ids=["taken away", "for a while", "moved"])
+def test_after_a_project_was_loaded_nothing_the_window_put_before_is_its_own(after):
+    keep = keptboxes.KeptBoxes([])
+    kept = keep.change([], [], [A])
+    keep.shows([])                                                                 # the project has a box there too
+    assert keep.change(kept, [A], after) == [A]
+
+
+def test_a_move_repeated_after_undo_is_remembered_again_though_another_window_moved_the_entry():
+    one, two = keptboxes.KeptBoxes([A]), keptboxes.KeptBoxes([A])
+    kept = one.change([A], [A], [B])
+    kept = two.change(kept, [A], [C])
+    assert kept == [B, C]
+    kept = two.went(kept, [C], [A], True)
+    assert kept == [B] and two.went(kept, [A], [C], False) == [B, C]
+
+
+def test_an_entry_a_box_of_another_window_came_to_count_on_stays_on_undo():
+    """The box between two entries lay on the first; that one goes, so the second is what remembers it."""
+    a, b, between = [0.083, 0.375, 0.18, 0.345], [0.084, 0.375, 0.18, 0.345], [0.0835, 0.375, 0.18, 0.345]
+    one, two = keptboxes.KeptBoxes([a]), keptboxes.KeptBoxes([], known=[a])
+    kept = one.change([a], [a], [a, between])
+    kept = two.change(kept, [], [b])
+    kept = one.change(kept, [a, between], [between], forget=True)
+    assert kept == [b]
+    assert two.went(kept, [b], [], True) == [b]
+
+
+def test_not_to_be_remembered_any_more_leaves_the_one_beside_it():
+    a, b = [0.1, 0.1, 0.2, 0.1], [0.1005, 0.1, 0.2, 0.1]
+    keep = keptboxes.KeptBoxes([a, b])
+    assert keep.change([a, b], [a, b], [b], forget=True) == [b]
+
+
 def test_undo_of_a_move_onto_the_old_names_box():
     """The setting has today's names box at that place at once (renewed_boxes): undo finds it there."""
     box, old = [0.024, 0.5, 0.26, 0.32], list(clipedit.OLD_NAMES_BOX)
-    names, keep = keptboxes.place(clipedit.NAMES_BOX), keptboxes.KeptBoxes([box])
+    names, keep = keptboxes.entry(clipedit.NAMES_BOX), keptboxes.KeptBoxes([box])
     kept = clipedit.renewed_boxes(keep.change([box], [box], [old]))
     assert kept == [names] and keep.went(kept, [old], [box], True) == [box]
 
@@ -402,65 +492,119 @@ def test_the_player_above_the_tiles_has_none(compact):
 
 
 # ---- any order of changes, undo and redo
-PLACES = [[0.1, 0.1, 0.1, 0.1], [0.3, 0.1, 0.1, 0.1], [0.5, 0.5, 0.1, 0.1], [0.1005, 0.1, 0.1, 0.1], [0.100625, 0.1, 0.1, 0.1]]
+OLD = [round(v, 4) for v in (6 / 1600, 0.5, 416 / 1600, 288 / 900)]                         # where older versions put the names box
+NOW = keptboxes.entry(OLD)                                                                  # [0.084, 0.375, 0.18, 0.345]
+PLACES = [[0.1, 0.1, 0.1, 0.1], [0.3, 0.1, 0.1, 0.1], [0.5, 0.5, 0.1, 0.1], NOW, [0.083, 0.375, 0.18, 0.345], [0.7, 0.7, 0.1, 0.1],
+          [0.1005, 0.1, 0.1, 0.1], [0.100625, 0.1, 0.1, 0.1], [0.3004, 0.1, 0.1, 0.1], [0.0835, 0.375, 0.18, 0.345], OLD]
+
+
+def _near(boxes, box):
+    return clipedit.has_box(boxes, keptboxes.entry(box))
+
+
+class _Box:
+    """``own``: put or moved by its window, so it has to be in the list; ``of``: the entry it came from, unmoved since."""
+
+    def __init__(self, at, own=False, of=None, listed=True):
+        self.at, self.own, self.of, self.listed = list(at), own, of, listed         # not listed: a project's
 
 
 class _Clip:
-    """The boxes of one window as the editor changes them; ``owned`` = the ones that have to be in the list."""
+    """The boxes of one window as the editor changes them. It shows some of the remembered ones, the others were taken away."""
 
-    def __init__(self, kept):
-        self.keep, self.boxes, self.undo, self.redo = keptboxes.KeptBoxes(kept), [(list(b), None) for b in kept], [], []
+    def __init__(self, rnd, kept):
+        shown = [b for b in kept if rnd.random() < 0.6]
+        self.keep, self.undo, self.redo = keptboxes.KeptBoxes(shown, known=kept), [], []
+        self.boxes = [_Box(b, of=list(b)) for b in shown]
 
     def places(self):
-        return [b for b, _own in self.boxes]
+        return [b.at for b in self.boxes]
 
-    def step(self, rnd, kept):
-        what, before, now = rnd.choice("add add drop move limit always undo undo redo".split()), self.places(), list(self.boxes)
+    def everywhere(self):
+        return [b for boxes in [self.boxes, *(boxes for boxes, _ in self.undo + self.redo)] for b in boxes]
+
+    def step(self, rnd, kept, free):
+        """``free`` = called with an entry that may go now: moved or forgotten by the user."""
+        what, before, now = rnd.choice("add add drop move move limit always forget undo undo redo project".split()), self.places(), list(self.boxes)
         if what in ("undo", "redo"):
-            here, there = (self.undo, self.redo) if what == "undo" else (self.redo, self.undo)
-            if not here:
+            return self.back(kept, what == "undo", free)
+        if what == "project":
+            if rnd.random() < 0.6:
                 return kept
-            there.append(self.boxes)
-            self.boxes = here.pop()
-            return self.keep.went(kept, before, self.places(), what == "undo")
+            self.boxes, self.undo, self.redo = [_Box(b, listed=False) for b in rnd.sample(PLACES, 2)], [], []
+            self.keep.shows([])
+            return kept
         if what == "add":
-            now.append((list(rnd.choice(PLACES)), True))
+            now.append(_Box(rnd.choice(PLACES), True))
         elif now:
             i = rnd.randrange(len(now))
-            box, own = now[i]
-            if what == "drop":
+            box = now[i]
+            if what in ("drop", "forget"):
                 del now[i]
             elif what == "move":
-                listed = len(box) == 4 and clipedit.has_box(kept, keptboxes.place(box))
-                now[i] = (list(rnd.choice(PLACES)) + box[4:], own or listed or None)
+                now[i] = _Box(rnd.choice(PLACES) + box.at[4:], box.listed, listed=box.listed)
             else:
-                now[i] = (box[:4] + ([1.0, 2.0] if what == "limit" else []), own)
-        after = [b for b, _own in now]
+                now[i] = _Box(box.at[:4] + ([1.0, 2.0] if what == "limit" else []), what == "always" or box.own, listed=box.listed)
+                if what == "always" and len(box.at) == 4:
+                    return kept
+        after = [b.at for b in now]
         if after == before:
             return kept
-        self.undo, self.redo, self.boxes = self.undo + [self.boxes], [], now
-        return self.keep.change(kept, before, after)
+        if what == "move" and box.of and len(box.at) == 4:
+            free(self, box.of, moved=True)
+        elif what == "forget":
+            self.forget(kept, box, free)
+        self.undo, self.redo, self.boxes = self.undo + [(self.boxes, box if what == "forget" else None)], [], now
+        return self.keep.change(kept, before, after, what == "forget")
+
+    def forget(self, kept, box, free):
+        for b in [b for b in kept if _near([b], box.at)] + [box.of] * bool(box.of):
+            free(self, b)
+
+    def back(self, kept, undo, free=None):
+        here, there = (self.undo, self.redo) if undo else (self.redo, self.undo)
+        if not here:
+            return kept
+        before = self.places()
+        boxes, forgotten = here.pop()
+        there.append((self.boxes, forgotten))
+        self.boxes = boxes
+        if forgotten and not undo:                                                  # the user's word once more
+            self.forget(kept, forgotten, free)
+        return self.keep.went(kept, before, self.places(), undo)
 
 
-@pytest.mark.parametrize("windows", [1, 3])
-def test_no_order_of_changes_loses_a_box_or_puts_it_twice(monkeypatch, windows):
-    """Every box a window put or moved is remembered while it is there; all undone, what was remembered before is so again."""
-    for seed in range(1500):
-        monkeypatch.setattr(keptboxes, "_holds", [])
+@pytest.mark.parametrize("windows, late", [(1, False), (3, False), (3, True)], ids=["one", "three", "opened later"])
+def test_no_order_of_changes_loses_a_box_or_puts_it_twice(windows, late):
+    """After every step: every box a window put or moved is remembered while it is there, and so is every box that was remembered
+    at first and that nobody moved or forgot – wherever else a box was put or dragged, and whatever a clip shows of them. All
+    undone, what was remembered before is so again."""
+    for seed in range(3000):
         rnd = random.Random(seed)
-        first = [list(b) for b in rnd.sample(PLACES[:3], rnd.randint(0, 3))]
-        kept, clips = [list(b) for b in first], []
-        clips = [_Clip(kept) for _ in range(windows)]
-        for _ in range(16):
-            kept = rnd.choice(clips).step(rnd, kept)
-            missing = [b for c in clips for b, own in c.boxes if own and len(b) == 4 and not clipedit.has_box(kept, keptboxes.place(b))]
-            assert missing == [] and all(b not in kept[:i] for i, b in enumerate(kept)), seed
+        first = [list(b) for b in rnd.sample(PLACES[:6], rnd.randint(0, 4))]
+        kept, stay = [list(b) for b in first], [list(b) for b in first]
+        clips = [_Clip(rnd, kept) for _ in range(1 if late else windows)]
+
+        def free(by, entry, moved=False):
+            stay[:] = [b for b in stay if b != entry]
+            for c in [c for c in clips if c is not by]:
+                here = [b for b in c.everywhere() if _near([entry], b.at)]
+                for box in c.everywhere() if here and moved else here:              # undone, it stays where ``by`` put it
+                    box.own = False
+        for n in range(20):
+            if late and n % 6 == 5 and len(clips) < windows:
+                clips.append(_Clip(rnd, kept))
+            kept = rnd.choice(clips).step(rnd, kept, free)
+            assert [b for b in stay if b not in kept] == [], seed
+            assert [b.at for c in clips for b in c.boxes if b.own and len(b.at) == 4 and not _near(kept, b.at)] == [], seed
+            assert all(b not in kept[:i] for i, b in enumerate(kept)), seed
+        projects = any(not b.listed for c in clips for b in c.everywhere())
         for clip in clips:
             while clip.undo:
-                before, clip.boxes = clip.places(), clip.undo.pop()
-                kept = clip.keep.went(kept, before, clip.places(), True)
-        assert all(clipedit.has_box(kept, b) for b in first), seed
-        assert windows > 1 or kept == first, seed
+                kept = clip.back(kept, True)
+                assert [b for b in stay if b not in kept] == [], seed
+        assert late or projects or all(b in kept for b in first), seed
+        assert windows > 1 or projects or kept == first, seed
 
 
 # ---- several boxes on each other, several windows
