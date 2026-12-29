@@ -19,9 +19,9 @@ from collections import OrderedDict
 from typing import NamedTuple
 import time
 
-from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, obsrec, qt_media, qt_theme
@@ -2666,6 +2666,66 @@ class ClipBase(QWidget):
         self.status.setText(_("Gerade nicht möglich – erst die laufende Bearbeitung beenden."))
         return True
 
+    # ---- FSC-0080: what the export is for
+    def _purposes_set(self) -> bool:
+        """The menu offers "as set in the section Export" too, and has a shortcut (the big editor)."""
+        return False
+
+    def _menu_btn(self):
+        """The button the menu belongs to."""
+        raise NotImplementedError
+
+    def _purpose_text(self, purpose: str) -> str:
+        if purpose == "set":
+            text = self.mode_box.currentText()
+            if self.mode_box.currentData() == "discord":
+                text += f", {self._target_mb} MB"
+            return _("Wie unter „Export“ eingestellt: {format}", format=text)
+        return _(PURPOSE_LABELS[purpose])
+
+    def _last_purpose(self) -> str:
+        last = self.purpose_now() if self.purpose_now is not None else self._purpose
+        return last if last in clipedit.PURPOSES or last == "set" and self._purposes_set() else ""
+
+    def export_for(self, purpose: str):
+        """Export for ``purpose`` (clipedit.PURPOSES, "set" = in the format of the section Export), the next Ctrl+E too."""
+        if not self.save_btn.isEnabled():
+            return
+        self._purpose = purpose
+        self._setting("clip_purpose", purpose)
+        self.save(purpose=None if purpose == "set" else purpose)
+
+    def _export_menu(self):
+        """„Exportieren“: the last choice first, then what clips are made for, the formats under „Datei …“."""
+        menu, seconds, last = QMenu(self), self.edit_plan().seconds(), self._last_purpose()
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+
+        def entry(to, purpose, key=""):
+            text = self._purpose_text(purpose)
+            most = clipedit.purpose_max_s(purpose) if purpose != "set" else math.inf
+            fits = seconds <= most + 0.05
+            if not fits:
+                text += " – " + _("zu lang (höchstens {limit} min)", limit=clipedit.fmt_pos(int(most))[:-2])
+            line = to.addAction(text.replace("&", "&&") + ("\t" + key if key else ""))
+            line.setEnabled(fits)
+            line.triggered.connect(lambda _c=False: self.export_for(purpose))
+        if last:
+            entry(menu, last, _("Strg+E") if self._purposes_set() else "")
+            menu.addSeparator()
+        for purpose in ("discord", "nitro", "youtube", "short"):
+            if purpose != last:
+                entry(menu, purpose)
+        menu.addSeparator()
+        files = menu.addMenu(_("Datei …"))
+        if self._purposes_set():
+            entry(files, "set")
+            files.addSeparator()
+        for purpose in ("fast", "exact", "discord25", "discord50", "gif"):
+            entry(files, purpose)
+        self._menu, btn = menu, self._menu_btn()
+        at = btn.mapToGlobal(btn.rect().bottomRight())
+        menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
+
     def save(self, *, purpose=None):
         """Export the clip: in the format set, or (FSC-0080) for ``purpose`` (clipedit.PURPOSES) – what is set stays."""
         if self._box_in_hand():
@@ -2924,6 +2984,8 @@ class ClipWindow(ClipBase):
         self.start_at = start_at              # 1.57.176: a moment of the round report – shown first, not the F8 mark
         self.on_step, self.on_close = on_step, on_close      # 1.57.96: the player's ‹ › and × (the page's tiles)
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
+        self.sharing = False                  # FSC-0080: „Schnell teilen“ is open (qt_share.ShareStrip)
+        self.round_now = None                 # … () → a round is running: nothing starts by itself beside it
         self.player_only = bool(player_only)  # … and is only a player: the picture, the strip, playback, "Grosser
         #                                       Editor …" – the cards for cutting and saving stay away
         super().__init__(path, marks, clips_dir, mode, sound, parent=parent, flags=Qt.Widget, **kw)
@@ -2943,12 +3005,15 @@ class ClipWindow(ClipBase):
             self.toggle_play()
 
     def _labels_boxes(self) -> bool:
-        return not self.player_only                           # it saves nothing
+        return not self.player_only or self.sharing           # it saves nothing
 
     def mix(self):
         """1.57.203: the player above the tiles has no mix controls – the recording's own full sound (track 1), as
-        with QtMultimedia; the mix is for exports, a source switched off there went silent here."""
-        return None if self.player_only else super().mix()
+        with QtMultimedia; the mix is for exports, a source switched off there went silent here. FSC-0080: while „Schnell
+        teilen“ is open it plays what will be exported: the switches there, never track 1 beside them."""
+        if self.sharing and not self._sources:
+            return None if self.strip.sound.isChecked() else {"dbd": 0.0}
+        return None if self.player_only and not self.sharing else super().mix()
 
     def _loaded(self, what):
         """1.57.203: a player is ready with its first picture – the loading screen lay over the running video until
@@ -2998,12 +3063,18 @@ class ClipWindow(ClipBase):
         lay.addWidget(self.preview, 1)
         lay.addWidget(self.timeline)
         lay.addLayout(row)
+        from .qt_share import ShareStrip
+        self.strip, self._cards = ShareStrip(self), (clip_card, export_card)
+        self.strip.hide()
+        lay.addWidget(self.strip)
         lay.addWidget(clip_card)
         lay.addWidget(export_card)
         if self.player_only:
+            self.strip.lay.addWidget(self.status)
             clip_card.hide()
             export_card.hide()
             self.preview.setMaximumHeight(PLAYER_PREVIEW_H)
+            self.share_btn = self._share_btn(row)
             self.player_expand = self._btn(row, _("Grosser Editor …"), self._expand,
                                            _("Öffnet den Clip im grossen Editor – gleicher Bereich, gleiche Stelle."))
             if self.on_step is not None:
@@ -3074,6 +3145,8 @@ class ClipWindow(ClipBase):
         self.save_btn.setObjectName("primary")
         self.show_btn = self._btn(row3, _("Im Explorer zeigen"), self._show_saved, _("Zeigt den zuletzt gespeicherten Clip im Explorer."))
         self.show_btn.setEnabled(False)
+        self._save_row = row3
+        self.share_btn = None if self.player_only else self._share_btn(row3)
         self.expand_btn = self._btn(row3, _("Grosser Editor …"), self._expand,
                                     _("Öffnet den Clip im eigenen Fenster – mit Zensieren, Lautstärke je Tonquelle "
                                       "und allen Tasten."))
@@ -3091,6 +3164,100 @@ class ClipWindow(ClipBase):
             self._stop_player()
         if self.on_expand is not None:
             self.on_expand(self.timeline.start, self.timeline.end, self.timeline.pos)
+
+    # ---- FSC-0080: „Schnell teilen“
+    def _share_btn(self, row):
+        b = self._btn(row, _("Schnell teilen") + " ▾", lambda: self.share(not self.sharing),
+                      _("Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor."))
+        b.setCheckable(True)
+        return b
+
+    def share(self, on: bool):
+        """The strip opens or closes. QtMultimedia draws no censor boxes and plays track 1: while it is open the ffmpeg path
+        plays, with both as they will be exported."""
+        playing = self.playing
+        if playing:
+            self._play_to = None
+            self._stop_player()
+        self.sharing = bool(on)
+        self.share_btn.setChecked(self.sharing)
+        self.share_btn.setText(_("Schnell teilen") + (" ▴" if self.sharing else " ▾"))
+        self.strip.answered()
+        self.strip.setVisible(self.sharing)
+        if not self.player_only:                              # the strip has what the two cards have, but for the format
+            for card in self._cards:
+                card.setVisible(not self.sharing)
+            if self.sharing:
+                self.strip.lay.addWidget(self.status)
+                for b in (self.share_btn, self.expand_btn):
+                    self.strip.last.addWidget(b)
+            else:
+                for b in (self.share_btn, self.expand_btn):
+                    self._save_row.addWidget(b)
+                self._save_row.addWidget(self.status, 1)
+            for b in (self.share_btn, self.expand_btn):       # a widget that gets another parent is hidden by Qt
+                b.show()
+        self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
+        self._share_look()
+        if self.info.ok:
+            self.goto(self.timeline.pos)                      # the paused picture of the player has no boxes on it
+            if playing and not (self.round_now is not None and self.round_now()):
+                self.toggle_play()
+
+    def _share_look(self):
+        self.preview.set_look(self._censor_on, self._censor_style)
+        self.preview.set_editing(self.sharing and self._censor_on)
+
+    def share_censor(self, on: bool):
+        """„Namen zensieren“: the setting of the big editor; without a box there comes one, so that on hides something."""
+        self._censor_on = bool(on)
+        self._setting("clip_censor_on", self._censor_on)
+        self.strip.answered()
+        if on and not self.preview.boxes:
+            self.share_names_box()
+        self._share_look()
+        self._show_size()
+
+    def share_names_box(self):
+        self.preview.add_box(clipedit.names_box(self.info.width, self.info.height))
+
+    def sound_changed(self):
+        """Heard at once, as with the sources (_mix_changed)."""
+        if self.playing:
+            back = self._play_to
+            self._stop_player()
+            self._play_to = back
+            self.toggle_play()
+
+    def _menu_btn(self):
+        return self.strip.export_btn
+
+    def export_for(self, purpose: str):
+        """Nothing is exported while names are to be hidden and nothing hides them: the strip asks."""
+        if self._censor_on and not self.preview.boxes:
+            self.strip.ask(purpose)
+            return
+        self.strip.answered()
+        super().export_for(purpose)
+
+    def _boxes_changed(self):
+        super()._boxes_changed()
+        if self.preview.boxes:
+            self.strip.answered()
+
+    def _mix_show(self):
+        super()._mix_show()
+        if getattr(self, "strip", None) is not None:
+            self.strip.sync()
+
+    def _mix_changed(self, *a):
+        super()._mix_changed(*a)
+        self.strip.sync()
+
+    def _saved(self, ok, out, why):
+        super()._saved(ok, out, why)
+        if not self._closed:
+            self.strip.show_btn.setEnabled(bool(self._last_out))
 
     # ---- the plan and the position
     def edit_plan(self) -> clipedit.Edit:
@@ -3117,7 +3284,7 @@ class ClipWindow(ClipBase):
 
     # ---- 1.57.109: playback through QtMultimedia (the player above the tiles; qt_media)
     def _media_ok(self) -> bool:
-        return self.media is not None and self.info.ok
+        return self.media is not None and self.info.ok and not self.sharing
 
     def toggle_play(self):
         if not self._media_ok():
@@ -3211,6 +3378,7 @@ class ClipWindow(ClipBase):
         tl = self.timeline
         self.range_label.setText(_("Clip: {start} – {end} ({length} s)", start=clipedit.fmt_pos(tl.start),
                                    end=clipedit.fmt_pos(tl.end), length=f"{tl.end - tl.start:.1f}"))
+        self.strip.range.setText(self.range_label.text())
         self._show_size()
         if not self.name_edit.isModified() or not self.name_edit.text():
             self.name_edit.setText(clipedit.clip_name(self.path, tl.start, tl.end))
@@ -3261,5 +3429,7 @@ class ClipWindow(ClipBase):
             self.goto(self.info.duration)
         elif k == Qt.Key_Escape:
             self.close()
+        elif k == Qt.Key_Delete and self.sharing:             # never passed on: beside the tiles it deletes the clip
+            self.preview.remove_selected()
         else:
             super().keyPressEvent(e)

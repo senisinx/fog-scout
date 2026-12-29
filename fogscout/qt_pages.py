@@ -1876,13 +1876,14 @@ class SideBySide(QWidget):
 
     BESIDE_FROM = 820                 # px (logical): from this width the cards sit side by side
 
-    def __init__(self, beside_from=None, weights=(3, 2), side_max=0):
+    def __init__(self, beside_from=None, weights=(3, 2), side_max=0, over=False):
         super().__init__()
+        self.over = over                     # FSC-0080: narrow, the second card is above the first and only as high as it needs
         if beside_from:
             self.BESIDE_FROM = beside_from
         self.weights = weights               # share of the width: first card, the others
         self.side_max = side_max             # 1.55: beside, the others are at most this wide (0 = no limit)
-        self.box = QBoxLayout(QBoxLayout.TopToBottom, self)
+        self.box = QBoxLayout(QBoxLayout.BottomToTop if over else QBoxLayout.TopToBottom, self)
         self.box.setContentsMargins(0, 0, 0, 0)
         self.box.setSpacing(10)
         self.cards = []
@@ -1890,7 +1891,7 @@ class SideBySide(QWidget):
     def add(self, card):
         self.cards.append(card)
         _height_follows_width(card)
-        self.box.addWidget(card, self.weights[0] if len(self.cards) == 1 else self.weights[1])
+        self.box.addWidget(card, self.weights[0] if len(self.cards) == 1 else self.weights[1] if not self.over or self.beside() else 0)
 
     def beside(self) -> bool:
         return self.box.direction() == QBoxLayout.LeftToRight
@@ -1911,9 +1912,11 @@ class SideBySide(QWidget):
     def arrange(self, width: int):
         """Side by side from BESIDE_FROM px on, else below each other (1.11.14: apart from resizeEvent, so a test
         does not depend on the screen size – a Windows runner's screen is smaller than a wide page)."""
-        want = QBoxLayout.LeftToRight if width >= self.BESIDE_FROM else QBoxLayout.TopToBottom
+        want = QBoxLayout.LeftToRight if width >= self.BESIDE_FROM else QBoxLayout.BottomToTop if self.over else QBoxLayout.TopToBottom
         if self.box.direction() != want:
             self.box.setDirection(want)
+            if self.over:
+                self.box.setStretch(1, self.weights[1] if self.beside() else 0)
             for i, card in enumerate(self.cards):       # beside: the short card hangs at the top, not stretched
                 self.box.setAlignment(card, Qt.AlignTop if want == QBoxLayout.LeftToRight and i else Qt.Alignment())
                 if i and self.side_max:
@@ -2487,6 +2490,21 @@ class AutoPage(QWidget, _Arranged):
                 on_zoom(sb, lambda z, sb=sb, at=n["beside"]: sb.set_limits(round(at * z), round(BESIDE_MAX * z)))
                 v.addWidget(sb)
                 lay.addWidget(holder, 0)
+                self.controls[key] = (kind, holder, None)
+                return
+            if n.get("player"):
+                # FSC-0080: tiles and the player of the marked one: beside them from this page width on, else above them. Without
+                # a player the tiles have the whole width
+                sb = SideBySide(weights=(1, 1), over=True)
+                sb.setObjectName("player")
+                for c in kids:
+                    hw, _x = make_control("host", c["key"], self._post)
+                    self.controls[c["key"]] = ("host", hw, None)
+                    keys.append(c["key"])
+                    sb.add(hw)
+                on_zoom(sb, lambda z, sb=sb, at=n["player"]: sb.set_limits(round(at * z), 0))
+                v.addWidget(sb, 1)
+                lay.addWidget(holder, 1 if top and _grows(n) else 0)
                 self.controls[key] = (kind, holder, None)
                 return
             if n.get("row") and any(c["kind"] == "host" for c in kids):

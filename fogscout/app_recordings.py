@@ -48,6 +48,7 @@ SECURE_NOTE_S = 1.0                  # … says so after this long
 SECURE_ASK_S = 10.0                  # … and asks after this long (never ends the process with a state unsaved)
 log = logging.getLogger("fogscout")
 SHOT_GALLERY_MIN_H = 460             # 1.12.2: px (logical) the gallery keeps on the scrolling page
+PLAYER_BESIDE_FROM = 1240            # FSC-0080: from this page width (px, logical) the player is beside the tiles, not above them
 
 
 def fmt_bytes(n: float) -> str:
@@ -342,8 +343,10 @@ class RecordingsTab:
         self.rec_adopt_btn = ui.Button(row, text=_("Aufnahmen nachtragen …"), command=self._rec_adopt_find)
         self.rec_adopt_btn.pack(side="right", padx=(0, 6))
 
-        self.rec_top_host = ui.Host(f)           # 1.57.94: a clicked round plays here, above the tiles (as the clips)
-        self.rec_tiles_host = ui.Host(f)         # 1.57.84: the tiles (qt_gallery.ClipGallery), put in by _rec_tiles_sync
+        row = ui.Frame(f)
+        row._dbdms_player = PLAYER_BESIDE_FROM
+        self.rec_tiles_host = ui.Host(row)       # 1.57.84: the tiles (qt_gallery.ClipGallery), put in by _rec_tiles_sync
+        self.rec_top_host = ui.Host(row)         # 1.57.94: a clicked round plays here, above the tiles (as the clips)
         self._rec_tiles, self._rec_tile_iid = [], {}
         tf = self.rec_table_frame = ui.Frame(f)
         tf.pack(fill="both", expand=True)
@@ -500,8 +503,11 @@ class RecordingsTab:
         # 1.57.93 (user: "bei den Clips wenn ich auf eins klicke soll es direkt abspielen im fenster", then picked
         # draft B "Gross oben"): a clicked tile plays in ``clip_top_host`` – above the tiles, as wide as the page;
         # the table keeps its preview beside it (``clip_host``)
-        self.clip_top_host = ui.Host(f)
-        self.clip_tiles_host = ui.Host(f)        # 1.57.83: the tiles (qt_gallery.ClipGallery), put in by _clip_tiles_sync
+        # FSC-0080: on a wide page beside them, half of it each
+        row = ui.Frame(f)
+        row._dbdms_player = PLAYER_BESIDE_FROM
+        self.clip_tiles_host = ui.Host(row)      # 1.57.83: the tiles (qt_gallery.ClipGallery), put in by _clip_tiles_sync
+        self.clip_top_host = ui.Host(row)
         self._clip_tiles = []
         tf = self.clip_table_frame = ui.Frame(f)   # 1.57.96: the tiles stand alone again – in one row with the table
         tf.pack(fill="both", expand=True)          # and its preview they got only part of the width
@@ -1254,16 +1260,18 @@ class RecordingsTab:
         self._clip_buttons()
 
     # ------------------------------------------------------------ 1.57.83/84: clips and rounds as tiles
-    def _tiles_show(self, host_w, frame, tiles: bool, items, selected, on_pick, on_open, menu, beside=None):
+    def _tiles_show(self, host_w, frame, tiles: bool, items, selected, on_pick, on_open, menu):
         """Tiles (``host_w``) or the table (``frame``) of a tab; the gallery is made once (nothing without the Qt
         window) and shows ``items`` with ``selected`` chosen."""
-        side = {"side": "left"} if beside is not None else {}       # in one row with the preview ``beside``
+        row = host_w.master                        # FSC-0080: the tiles and their player
         if tiles and not host_w.winfo_manager():
             frame.pack_forget()
-            host_w.pack(fill="both", expand=True, before=frame if beside is None else beside, **side)
+            row.pack(fill="both", expand=True)
+            host_w.pack(fill="both", expand=True)
         elif not tiles and not frame.winfo_manager():
             host_w.pack_forget()
-            frame.pack(fill="both", expand=True, before=beside, **side)
+            row.pack_forget()
+            frame.pack(fill="both", expand=True)
         if not tiles or self.qt is None:
             return
         host = self.qt.host(str(host_w))
@@ -1401,7 +1409,7 @@ class RecordingsTab:
     def _rec_preview_place(self):
         """(model, how it is packed) of the rounds' preview now: above the tiles, or beside the table."""
         if self._recs_as_tiles():
-            return self.rec_top_host, {"fill": "x", "before": self.rec_tiles_host}
+            return self.rec_top_host, {"fill": "x"}
         return self.rec_host, {"side": "left", "fill": "both"}
 
     def _rec_tiles_sync(self):
@@ -1445,7 +1453,7 @@ class RecordingsTab:
     def _clip_preview_place(self):
         """(model, how it is packed) of the clips' preview now: above the tiles, or beside the table."""
         if self._clips_as_tiles():
-            return self.clip_top_host, {"fill": "x", "before": self.clip_tiles_host}
+            return self.clip_top_host, {"fill": "x"}
         return self.clip_host, {"side": "left", "fill": "both"}
 
     def _clip_tiles_sync(self):
@@ -2404,6 +2412,7 @@ class RecordingsTab:
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
         win.kept_now = lambda: self.settings.get("clip_censor_boxes")          # FSC-0080: as it is at that moment
         win.purpose_now = lambda: self.settings.get("clip_purpose")
+        win.round_now = lambda: bool(self._hist)
         win.sound_known = self._sound_known                                    # FSC-0021
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“
             win.claude_key = self._claude_editor_key

@@ -4865,6 +4865,24 @@ T = {
         'Как задано в разделе «Экспорт»: {format}',
     'zu lang (höchstens {limit} min)':
         'слишком длинный (не более {limit} мин)',
+    'Schnell teilen':
+        'Быстро поделиться',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        'Скрыть имена, выбрать звук и экспортировать отрезок прямо здесь – без большого редактора.',
+    'Namen zensieren':
+        'Скрыть имена',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'Закрывает области в клипе. Если их ещё нет, одна ставится на имена выживших внизу слева. На изображении: перетаскивание двигает, правый нижний угол меняет размер, Del удаляет.',
+    'Aus = der Clip hat keinen Ton.':
+        'Выкл. = клип без звука.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '«Скрыть имена» включено, но в этом клипе нет ни одной области. Ничего не экспортировано.',
+    'Kasten auf die Namen setzen':
+        'Поставить область на имена',
+    'Ohne Zensur exportieren':
+        'Экспортировать без скрытия',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'Для чего клип? Выбор задаёт формат и размер. Программа ничего не отправляет.',
     'Exportieren wie zuletzt':
         'Экспорт как в прошлый раз',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':

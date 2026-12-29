@@ -10,12 +10,11 @@ game – only the recording files the user picked."""
 from __future__ import annotations
 
 import logging
-import math
 import os
 import threading
 from dataclasses import replace
 
-from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
@@ -31,7 +30,7 @@ from .editormontage import MontageMixin
 from .editormusic import MusicMixin
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
-                      PURPOSE_LABELS, SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
+                      SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
 from .qt_common import OwnedLabel, guard_wheel
 from .qt_layouts import FlowRow
 from .qt_library import MediaLibrary
@@ -2462,26 +2461,12 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.busy.setRange(0, 100)
             self.busy.setValue(percent)
 
-    # ---- FSC-0080: what the export is for
-    def _purpose_text(self, purpose: str) -> str:
-        if purpose == "set":
-            text = self.mode_box.currentText()
-            if self.mode_box.currentData() == "discord":
-                text += f", {self._target_mb} MB"
-            return _("Wie unter „Export“ eingestellt: {format}", format=text)
-        return _(PURPOSE_LABELS[purpose])
+    # ---- FSC-0080: what the export is for (ClipBase asks)
+    def _purposes_set(self):
+        return True
 
-    def _last_purpose(self) -> str:
-        last = self.purpose_now() if self.purpose_now is not None else self._purpose
-        return last if last == "set" or last in clipedit.PURPOSES else ""
-
-    def export_for(self, purpose: str):
-        """Export for ``purpose`` (clipedit.PURPOSES, "set" = in the format of the section Export), the next Ctrl+E too."""
-        if not self.save_btn.isEnabled():
-            return
-        self._purpose = purpose
-        self._setting("clip_purpose", purpose)
-        self.save(purpose=None if purpose == "set" else purpose)
+    def _menu_btn(self):
+        return self.save_btn
 
     def export_last(self):
         """Ctrl+E: once more for what the last export was for – the first time the menu asks."""
@@ -2490,36 +2475,6 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.export_for(last)
         elif self.save_btn.isEnabled():
             self._export_menu()
-
-    def _export_menu(self):
-        """„Exportieren“: the last choice first, then what clips are made for, the formats under „Datei …“."""
-        menu, seconds, last = QMenu(self), self.edit_plan().seconds(), self._last_purpose()
-        menu.setAttribute(Qt.WA_DeleteOnClose)
-
-        def entry(to, purpose, key=""):
-            text = self._purpose_text(purpose)
-            most = clipedit.purpose_max_s(purpose) if purpose != "set" else math.inf
-            fits = seconds <= most + 0.05
-            if not fits:
-                text += " – " + _("zu lang (höchstens {limit} min)", limit=clipedit.fmt_pos(int(most))[:-2])
-            line = to.addAction(text.replace("&", "&&") + ("\t" + key if key else ""))
-            line.setEnabled(fits)
-            line.triggered.connect(lambda _c=False: self.export_for(purpose))
-        if last:
-            entry(menu, last, _("Strg+E"))
-            menu.addSeparator()
-        for purpose in ("discord", "nitro", "youtube", "short"):
-            if purpose != last:
-                entry(menu, purpose)
-        menu.addSeparator()
-        files = menu.addMenu(_("Datei …"))
-        entry(files, "set")
-        files.addSeparator()
-        for purpose in ("fast", "exact", "discord25", "discord50", "gif"):
-            entry(files, purpose)
-        self._menu = menu
-        at = self.save_btn.mapToGlobal(self.save_btn.rect().bottomRight())
-        menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
 
     # ---- picture: crop (1.12) and black borders (1.12.6)
     def _content_found(self, box):

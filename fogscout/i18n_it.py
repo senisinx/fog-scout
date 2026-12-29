@@ -4865,6 +4865,24 @@ T = {
         'Come impostato in «Esporta»: {format}',
     'zu lang (höchstens {limit} min)':
         'troppo lunga (al massimo {limit} min)',
+    'Schnell teilen':
+        'Condivisione rapida',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        'Nascondi i nomi, scegli l’audio ed esporta l’intervallo direttamente qui – senza l’editor grande.',
+    'Namen zensieren':
+        'Nascondi nomi',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, l’angolo in basso a destra ridimensiona, Canc rimuove.',
+    'Aus = der Clip hat keinen Ton.':
+        'Disattivato = la clip non ha audio.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '«Nascondi nomi» è attivo, ma in questa clip non c’è nessun riquadro. Non è stato esportato nulla.',
+    'Kasten auf die Namen setzen':
+        'Metti un riquadro sui nomi',
+    'Ohne Zensur exportieren':
+        'Esporta senza nascondere',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'A cosa serve la clip? La scelta determina formato e dimensione. Il programma non invia nulla.',
     'Exportieren wie zuletzt':
         "Esporta come l'ultima volta",
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':

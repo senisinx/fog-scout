@@ -4865,6 +4865,24 @@ T = {
         '「エクスポート」の設定どおり：{format}',
     'zu lang (höchstens {limit} min)':
         '長すぎます（最長 {limit} 分）',
+    'Schnell teilen':
+        'クイック共有',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '名前を隠し、音声を選んで、選択範囲をここで直接エクスポートします（大きなエディターは不要）。',
+    'Namen zensieren':
+        '名前を隠す',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、右下の角でサイズ変更、Del で削除します。',
+    'Aus = der Clip hat keinen Ton.':
+        'オフ = クリップに音声は入りません。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '「名前を隠す」がオンですが、このクリップには枠がありません。何もエクスポートされていません。',
+    'Kasten auf die Namen setzen':
+        '名前に枠を置く',
+    'Ohne Zensur exportieren':
+        '隠さずにエクスポート',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'クリップの用途は？選択によって形式とサイズが決まります。プログラムは何も送信しません。',
     'Exportieren wie zuletzt':
         '前回と同じ設定でエクスポート',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':

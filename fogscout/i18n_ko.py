@@ -4865,6 +4865,24 @@ T = {
         '‘내보내기’에 설정된 대로: {format}',
     'zu lang (höchstens {limit} min)':
         '너무 김(최대 {limit}분)',
+    'Schnell teilen':
+        '빠른 공유',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '이름을 가리고 소리를 고른 뒤 선택한 구간을 바로 여기서 내보냅니다. 큰 편집기가 필요 없습니다.',
+    'Namen zensieren':
+        '이름 가리기',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        '클립의 상자를 가립니다. 아직 상자가 없으면 왼쪽 아래 생존자 이름에 하나를 놓습니다. 화면에서 끌면 이동하고, 오른쪽 아래 모서리로 크기를 바꾸며, Del 키로 삭제합니다.',
+    'Aus = der Clip hat keinen Ton.':
+        '끔 = 클립에 소리가 없습니다.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '‘이름 가리기’가 켜져 있지만 이 클립에는 상자가 없습니다. 아무것도 내보내지 않았습니다.',
+    'Kasten auf die Namen setzen':
+        '이름에 상자 놓기',
+    'Ohne Zensur exportieren':
+        '가리지 않고 내보내기',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다. 프로그램은 아무것도 보내지 않습니다.',
     'Exportieren wie zuletzt':
         '지난번처럼 내보내기',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':

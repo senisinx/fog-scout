@@ -4865,6 +4865,24 @@ T = {
         '按“导出”中的设置：{format}',
     'zu lang (höchstens {limit} min)':
         '太长（最多 {limit} 分钟）',
+    'Schnell teilen':
+        '快速分享',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '遮住名称、选择声音，并直接在这里导出所选范围，无需打开大编辑器。',
+    'Namen zensieren':
+        '遮住名称',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，右下角可调整大小，Del 键可删除。',
+    'Aus = der Clip hat keinen Ton.':
+        '关闭 = 片段没有声音。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '“遮住名称”已开启，但此片段中没有框。未导出任何内容。',
+    'Kasten auf die Namen setzen':
+        '在名称上放一个框',
+    'Ohne Zensur exportieren':
+        '不遮住直接导出',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        '片段用于什么？所选用途决定格式和大小。程序不会发送任何内容。',
     'Exportieren wie zuletzt':
         '按上次方式导出',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
