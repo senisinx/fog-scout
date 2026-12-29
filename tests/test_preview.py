@@ -135,6 +135,17 @@ def test_numpy_does_one_thread_so_nothing_spins_between_the_looks():
     assert opts.get_session_config_entry("session.intra_op.allow_spinning") == "0"
 
 
+def test_opencv_shares_its_work_between_two_threads_only():
+    """FSC-0091 (measured in a real session on 24 processors): OpenCV's pool took 38 of 117 s of CPU. The limit holds for
+    the whole process, so for a thread that has nothing to do with the worker too."""
+    import subprocess
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    code = ("import threading, cv2, fogscout.worker; t = threading.Thread(target=lambda: print(cv2.getNumThreads())); "
+            "t.start(); t.join()")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=root)
+    assert out.stdout.strip() in ("1", "2"), out.stderr
+
+
 def test_system_values_keep_their_place_while_values_change_width():
     """1.64.7 (user: "bewegt sich immer leicht nach rechts und links"): placed by the widest width seen."""
     state, w = layout.steady_width(None, ("right", 1440, ("CPU ",)), 300)

@@ -42,6 +42,10 @@ def write_lossless(path: str, img) -> None:
     pic.save(path, "WEBP", lossless=True, method=0, quality=0)
 
 log = logging.getLogger("fogscout")
+CV_THREADS = 2                    # FSC-0091: OpenCV's own pool, one thread per processor (24), took a third of the program's
+#                                   CPU time in the game: the pictures are too small to share, the threads wait for each
+#                                   other. A whole screen converted: 13 to 37 ms of CPU -> about 5, taking 1 ms longer; same results
+cv2.setNumThreads(CV_THREADS)     # for the whole process
 END_CHECK_INTERVAL = 0.5          # seconds between two looks for result screen / lobby / loading screen …
 END_IDLE_INTERVAL = 1.0           # … and while nothing points to the end yet (whole-screen grab: ~14 MB each)
 LOADOUT_INTERVAL = 0.5           # 1.57: seconds between two looks at the pause menu's loadouts (while it is open);
