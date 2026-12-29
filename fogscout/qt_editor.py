@@ -26,6 +26,7 @@ from .i18n import N_, _
 from .editorclaude import ClaudeMixin
 from .editorcolumn import FOLDS, SECTIONS, TOOL_PAGE, ColumnMixin, column_qss
 from .editorinputs import InputMixin
+from .editorinsert import InsertMixin
 from .editormoments import MomentsMixin
 from .editormontage import MontageMixin
 from .editormusic import MusicMixin
@@ -378,7 +379,7 @@ class Section(QFrame):
         return r
 
 
-class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMixin, MusicMixin, ProjectMixin, ClipBase):
+class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMixin, MontageMixin, MusicMixin, ProjectMixin, ClipBase):
     """The full editor – see the module's docstring. ``media`` = the App's list of MediaItems for the library
     (callable), ``on_open(item, window)`` = the App opens another recording (a new window; ``window`` = this one, to
     be replaced when nothing was edited here), ``cache_dir`` = where the library's pictures are kept,
@@ -612,6 +613,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.preview.drawing_ended.connect(lambda: self.tool_btn.setChecked(False))
         self.preview.beside_boxes.connect(lambda: self._set_mode("select"))
         self.preview.box_menu.connect(self._box_menu)
+        self._insert_init()                                                  # FSC-0080: a click on free picture
         lay.addWidget(self.preview, 1)
         lay.addWidget(self._build_transport(c))
         return box
@@ -952,10 +954,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
 
     def insert_hold(self):
         """1.19 (P): a still of the picture at the playhead, as long as the box says."""
+        self._hold_at(self.pos)
+
+    def _hold_at(self, at: float):
         if not self.parts:
             return
         seconds = float(self.hold_box.currentData() or 2.0)
-        parts, j = sequence.insert_hold(self.parts, self.pos, seconds)
+        parts, j = sequence.insert_hold(self.parts, at, seconds)
         if j is None:
             return
         self.parts = parts
@@ -2003,6 +2008,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self._zoom_leave()
             if self._short_view:                              # 1.20: tools work on the recording's picture
                 self.short_view_box.setChecked(False)
+        if mode == "select" != self.mode:
+            self.preview.mark_shape(None)                     # FSC-0080: with the pointer only what is taken there is marked
         self.mode = mode
         if mode != "crop" and self.crop_btn.isChecked():
             self.crop_btn.setChecked(False)
@@ -2484,6 +2491,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
     def _clip_selected(self, i):
         if self._zoom_edit is not None and self._zoom_edit[0] != i:
             self._zoom_leave()                          # 1.19: the zoom frame belongs to the clip it was opened on
+        if i is not None and self.mode == "select":
+            self.preview.mark_shape(None)               # FSC-0080: Entf means the clip now
         self._inspector_refresh()
 
     def _timeline_pick(self, ident, t, i):
@@ -2698,7 +2707,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         for c, b in self.colour_btns.items():
             b.setChecked(c == colour)
         self.preview.pen["colour"] = colour
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None:
             sel.colour = colour
             self.preview.replace_selected_shape(sel)
@@ -2707,7 +2716,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         i = int(self.draw_size_box.currentData() or 0)
         self.preview.pen["size"] = annotate.SIZES[i]
         self.preview.pen["text_size"] = annotate.TEXT_SIZES[i]
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None:
             sel.size = annotate.TEXT_SIZES[i] if sel.kind == "text" else annotate.SIZES[i]
             self.preview.replace_selected_shape(sel)
@@ -2719,26 +2728,27 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         return (None, None) if dur is None else (t, min(sdur or t + dur, t + float(dur)))
 
     def _draw_when(self, _i):
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None and (self._picture_at()[0] is not None or self.draw_when_box.currentData() is None):
             sel.t0, sel.t1 = self._times_from_here()
             self.preview.replace_selected_shape(sel)
 
     def _draw_text_edited(self, text):
         self.preview.pen["text"] = text
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None and sel.kind == "text":
             sel.text = text or " "
             self._commit_key = ("text", self.preview.shape_sel)
             self.preview.replace_selected_shape(sel)
 
     def _draw_picked(self, i):
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None and sel.kind == "text":
             self.draw_text.setText(sel.text)
 
     def _draw_remove(self):
-        self.preview.remove_selected_shape()
+        if self.preview.shape_marked() is not None:                 # FSC-0080: never one that is not seen
+            self.preview.remove_selected_shape()
 
     def _draw_clear(self):
         if self.preview.shapes:
@@ -2894,6 +2904,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self._censor_hint()
         box, menu = list(self.preview.boxes[i]), QMenu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
+        menu.setAttribute(Qt.WA_NoMouseReplay)                # a click beside it only closes it
 
         def entry(label, run, on=True):
             def act(_c=False):
@@ -3141,7 +3152,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         elif k in (Qt.Key_Minus, Qt.Key_Underscore):
             self.timeline.zoom_out()
         elif k in (Qt.Key_Delete, Qt.Key_Backspace):
-            if self.preview.shape_tool and self.preview.selected_shape():
+            if self.preview.shape_marked() is not None:
                 self.preview.remove_selected_shape()                # 1.12: a drawing
             elif self.preview.editing and self.preview.selected is not None:
                 self.preview.remove_selected()

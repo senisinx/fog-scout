@@ -5948,9 +5948,11 @@ EN = {
     "Vorher prüfen lassen: KI und Vorlagen …": "Have it checked first: AI and templates …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Censor boxes taken over from the preview: {n}.",
     "Bild als Foto speichern": "Save picture as photo",
+    "Hier einfügen": "Insert here",
+    "Zensurkasten": "Censor box",
     "1 Bild zurück": "1 frame back",
-        "1 Bild vor": "1 frame on",
-        "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+    "1 Bild vor": "1 frame on",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
         "Drag a recording from the library on the left onto the timeline: it is appended.",
     "Montage": "Montage",
     "Weitere Aufnahmen (Montage)": "More recordings (montage)",

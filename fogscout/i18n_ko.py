@@ -7505,9 +7505,11 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "먼저 검사: AI와 템플릿 …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "미리보기에서 가져온 가리기 상자: {n}개.",
     "Bild als Foto speichern": "화면을 사진으로 저장",
+    "Hier einfügen": "여기에 삽입",
+    "Zensurkasten": "가리기 상자",
     "1 Bild zurück": "1프레임 뒤로",
-        "1 Bild vor": "1프레임 앞으로",
-        "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+    "1 Bild vor": "1프레임 앞으로",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
         "왼쪽 라이브러리에서 녹화를 타임라인으로 끌어오면 끝에 추가됩니다.",
     "Montage": "몽타주",
     "Weitere Aufnahmen (Montage)": "다른 녹화 (몽타주)",

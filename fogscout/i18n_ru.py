@@ -7506,9 +7506,11 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "Сначала проверить: ИИ и шаблоны …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Области цензуры взяты из предпросмотра: {n}.",
     "Bild als Foto speichern": "Сохранить кадр как фото",
+    "Hier einfügen": "Вставить сюда",
+    "Zensurkasten": "Область цензуры",
     "1 Bild zurück": "1 кадр назад",
-        "1 Bild vor": "1 кадр вперёд",
-        "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+    "1 Bild vor": "1 кадр вперёд",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
         "Перетащите запись из библиотеки слева на шкалу времени: она добавится в конец.",
     "Montage": "Монтаж",
     "Weitere Aufnahmen (Montage)": "Другие записи (монтаж)",
