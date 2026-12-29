@@ -4593,24 +4593,16 @@ T = {
         'タイムラインで開く',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         '録画 {start} – {end} · タイムライン上で {at} から · {length} 秒',
-    'Auswahl':
-        '選択',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        '領域をぼかします – 名前、チャット、フレンドリスト（X）。',
     'Bibliothek':
         'ライブラリ',
     'Bibliothek ein-/ausblenden.':
         'ライブラリを表示/非表示にします。',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        '切り抜き – ビューアーでフレームをドラッグします（C）。',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         'クリップを削除しました – 録画はそのままです。',
     'Clip geteilt – jetzt {n} Clips.':
         'クリップを分割しました – 現在 {n} クリップ。',
     'Clip {n} von {total}':
         'クリップ {n} / {total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        'タイムライン上でクリップを選択、移動、トリミングします（V）。',
     'Den ganzen Schnitt einpassen (Strg+0).':
         'カット全体を表示します（Ctrl+0）。',
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4657,8 +4649,6 @@ T = {
         '新しい順',
     'Pause (Leertaste)':
         '一時停止（スペース）',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        '画像に矢印、枠、フリーハンド、テキストを描きます（D）。',
     'Projekt':
         'プロジェクト',
     'Projekt geladen: {name}':
@@ -6983,8 +6973,6 @@ T = {
         "すべてのゲームイベント",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "タイムラインに表示し、N / Shift+N で移動するゲームイベントの種類。",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "タイムライン：■ フック · ○ 救助 · ● ダウン · ◆ 被弾 · ✕ 死亡/脱出 · │ チェイス終了 – マウスを重ねると詳細",
     "Beste Serie":
         "最長連勝",
     "Aktuelle Serie":
@@ -7518,6 +7506,16 @@ T = {
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} への依頼の結果：「その他」→「AIとテンプレート」。",
     "Vorher prüfen lassen: KI und Vorlagen …": "先に確認：AIとテンプレート …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "プレビューから引き継いだ検閲枠：{n}。",
+    "Bild als Foto speichern": "画面を写真として保存",
+    "1 Bild zurück": "1フレーム戻る",
+    "1 Bild vor": "1フレーム進む",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "左のライブラリから録画をタイムラインにドラッグすると、最後に追加されます。",
+    "Montage": "モンタージュ",
+    "Weitere Aufnahmen (Montage)": "ほかの録画（モンタージュ）",
+    "Zeichen auf der Zeitleiste": "タイムラインの記号",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "タイムラインの記号の説明をオン/オフ。",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.": "テキスト箇所が {n} 個見つかりました – 「検閲」で採用または破棄できます。",
     # FSC-0096
     'Kontakt':
         '連絡先',

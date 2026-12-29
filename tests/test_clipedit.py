@@ -897,7 +897,7 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
         assert win.parts[1].speed == 2.0 and win.edit_plan().seconds() == pytest.approx(4.0)
         win.crop_box.setCurrentIndex(win.crop_box.findData("9:16"))
         assert win.preview.crop is not None and win.preview.crop_edit and win.mode == "crop"
-        win.mode_btns["draw"].setChecked(True)                           # another tool ends the crop tool
+        win._set_mode("draw")                           # another tool ends the crop tool
         assert not win.preview.crop_edit and win.mode == "draw"
         win.goto(0.5)                                                    # 1.5 s of the recording
         win.draw_when_box.setCurrentIndex(win.draw_when_box.findData(1.0))

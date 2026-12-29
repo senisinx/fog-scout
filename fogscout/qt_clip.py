@@ -605,6 +605,8 @@ class PreviewView(QWidget):
     saved clip will look (pixel blocks / blur / black). With the tool on (``editing``) a drag on free picture
     draws a new box, a drag inside a box moves it, its bottom-right corner resizes it, a click picks it."""
     boxes_changed = Signal()
+    drawing_ended = Signal()                  # FSC-0080: „Kasten zeichnen“ has its box (one_box) …
+    beside_boxes = Signal()                   # … and then a press beside the boxes: the tool is over
     crop_changed = Signal()               # 1.12: the crop box was drawn/moved/resized
     shapes_changed = Signal()             # 1.12: a drawing was added/moved
     shape_picked = Signal(int)            # 1.12: a drawing was clicked (-1: none)
@@ -632,6 +634,7 @@ class PreviewView(QWidget):
         self.style = "pixel"
         self.active = False               # boxes are applied when saving (and shown applied here)
         self.editing = False              # the tool is on: boxes can be drawn/moved
+        self.draws, self.one_box = False, False      # FSC-0080: … a press beside them draws one; … then it is over (end_drawing)
         self.box_click = False            # FSC-0080: without a tool a click on a box counts too (the clip editor)
         self.last_time = []               # FSC-0080: remembered boxes this clip got – labelled while they lie there
         self.selected = None
@@ -727,9 +730,17 @@ class PreviewView(QWidget):
     def set_editing(self, on: bool):
         self.editing = bool(on)
         self.setCursor(Qt.CrossCursor if self.editing else Qt.ArrowCursor)
+        self.draws = self.editing
         if not self.editing:
             self.selected = None
         self.update()
+
+    def end_drawing(self):
+        """FSC-0080 (``one_box``): the box is there – it can be moved, sized and removed; a press beside it draws no other."""
+        if self.one_box and self.draws:
+            self.draws = False
+            self.setCursor(Qt.ArrowCursor)
+            self.drawing_ended.emit()
 
     def set_look(self, active: bool, style: str):
         self.active, self.style = bool(active), style
@@ -808,6 +819,7 @@ class PreviewView(QWidget):
         self.boxes.append(list(map(float, box)))
         if select:
             self.selected = len(self.boxes) - 1
+            self.end_drawing()
         self.update()
         self.boxes_changed.emit()
 
@@ -892,6 +904,8 @@ class PreviewView(QWidget):
 
     def set_shape_tool(self, kind):
         self.shape_tool = kind
+        if not kind:
+            self.shape_sel = None                             # FSC-0080: no mark is seen, so none is there
         if kind:
             self.crop_edit = False
             if self.editing:
@@ -1391,6 +1405,9 @@ class PreviewView(QWidget):
         if kind is None:
             if not self.view_rect().contains(pt):
                 return
+            if self.one_box and not self.draws:
+                self.beside_boxes.emit()
+                return
             fx, fy = self._to_frac(pt)
             self.selected = None
             self._drag = ("new", (fx, fy), [fx, fy, 0.0, 0.0])
@@ -1414,7 +1431,7 @@ class PreviewView(QWidget):
                 return
             kind, _i = self._hit(e.position())
             self.setCursor(Qt.SizeFDiagCursor if kind == "resize" else Qt.SizeAllCursor if kind == "move"
-                           else Qt.CrossCursor)
+                           else Qt.CrossCursor if self.draws else Qt.ArrowCursor)
             return
         kind, (px, py), orig = self._drag[:3]
         fx, fy = self._to_frac(e.position())
@@ -1568,6 +1585,7 @@ class ClipBase(QWidget):
         self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
         self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
+        self._save_failed = None                         # what the status said of the last export that failed
         self._purpose, self._save_line = "", None        # … without that; the line about the export the status shows
         self.saved_mix = {}               # FSC-0021: out path -> its sound is certainly the chosen one (_sound_certain)
         self.sound_known = sound_known    # … (path) -> what the indexes say of its tracks (the App: _sound_known)
@@ -3288,7 +3306,8 @@ class ClipBase(QWidget):
                     mb = 0.0
                 self.status.setText(self._saved_line(job, out, f"{mb:.1f}"))
             else:
-                self.status.setText(_("Clip nicht gespeichert: {why}", why=why or "ffmpeg"))
+                self._save_failed = _("Clip nicht gespeichert: {why}", why=why or "ffmpeg")
+                self.status.setText(self._save_failed)
         if ok:
             self.log(_("Clip gespeichert: {file}", file=out), "System")
             if self.on_saved:

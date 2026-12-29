@@ -16,7 +16,7 @@ from dataclasses import replace
 
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QFrame, QGridLayout,
+from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
                                QToolButton, QVBoxLayout, QWidget)
 
@@ -35,7 +35,7 @@ from .qt_clip import (CENSOR_LABELS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MAR
 from .qt_common import OwnedLabel, guard_wheel
 from .qt_layouts import FlowRow
 from .qt_library import MediaLibrary
-from .qt_timeline import SequenceTimeline
+from .qt_timeline import MARK_KINDS, MarkLegend, SequenceTimeline
 
 log = logging.getLogger(__name__)
 LIB_W, INSP_W = 270, 330            # px: the side panels at first
@@ -45,11 +45,6 @@ SHUTTLE_MAX = 4.0                   # 1.40: L pressed again doubles the preview'
 TOOL_ICONS = {"arrow": "arrow", "line": "line", "rect": "rect", "ellipse": "ellipse", "free": "free", "text": "text"}
 MODES = ("select", "crop", "draw", "censor")
 WHOLE_MODES = ("draw", "censor")      # FSC-0039: with these the preview shows a zoomed clip's whole picture
-MODE_LABELS = {"select": N_("Auswahl"), "crop": N_("Ausschnitt"), "draw": N_("Zeichnen"), "censor": N_("Zensieren")}
-MODE_TIPS = {"select": N_("Clips auf der Zeitleiste wählen, verschieben und trimmen (V)."),
-             "crop": N_("Bildausschnitt – den Rahmen in der Vorschau ziehen (C)."),
-             "draw": N_("Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D)."),
-             "censor": N_("Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).")}
 KEY_HINT = N_("? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · ↑/↓ Schnitt · I/O Clip beginnt/endet hier · S Teilen · "
               "Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export")
 LAYOUT_SAVE_MS = 600
@@ -127,7 +122,10 @@ class KeyHelp(QFrame):
         close.clicked.connect(self.hide)
         top.addWidget(close)
         outer.addLayout(top)
-        grid = QGridLayout()
+        self.texts, self.body = [], QWidget()                       # FSC-0080: the keys scroll where the window has no room for all
+        self.body.setObjectName("keyhelpbody")
+        grid = QGridLayout(self.body)
+        grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(28)
         grid.setVerticalSpacing(14)
         for n, (group, rows) in enumerate(SHORTCUTS):
@@ -141,31 +139,63 @@ class KeyHelp(QFrame):
                 k = QLabel(_(keys))
                 k.setObjectName("kbd")
                 box.addWidget(k, i, 0, Qt.AlignLeft | Qt.AlignVCenter)
-                box.addWidget(QLabel(_(what)), i, 1)
+                self.texts.append(QLabel(_(what)))
+                box.addWidget(self.texts[-1], i, 1)
             box.setColumnStretch(1, 1)
             box.setRowStretch(len(rows) + 1, 1)
             grid.addLayout(box, n // 2, n % 2)
-        outer.addLayout(grid)
+        self.area = QScrollArea()
+        self.area.setObjectName("keyhelpbody")
+        self.area.setFrameShape(QFrame.NoFrame)
+        self.area.setWidgetResizable(True)
+        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.area.setWidget(self.body)
+        outer.addWidget(self.area, 1)
+        signs = QLabel(_("Zeichen auf der Zeitleiste").upper())
+        signs.setObjectName("keyhelphead")
+        outer.addWidget(signs)
+        outer.addWidget(MarkLegend(parent.colours, parent.ratio, MARK_KINDS, bar=False))
         self.hide()
 
     def toggle(self):
         if self.isHidden():
+            self.show()                                             # first: only then the fonts of the sheet are known
             self.place()
-            self.show()
             self.raise_()
         else:
             self.hide()
 
     def place(self):
-        p = self.parentWidget()
-        self.adjustSize()
-        w, h = min(self.sizeHint().width(), p.width() - 40), min(self.sizeHint().height(), p.height() - 40)
+        p, m, bar = self.parentWidget(), self.layout().contentsMargins(), self.area.verticalScrollBar().sizeHint().width()
+        keys = self.body.layout()
+        for text in self.texts:
+            text.setWordWrap(False)
+        for lay in (keys, self.layout()):
+            lay.invalidate()
+            lay.activate()
+        line = self.width() - self.contentsRect().width()                              # the border
+        rest = line + self.layout().sizeHint().height() - self.area.sizeHint().height()       # all but the keys
+        side, wide, high = line + m.left() + m.right(), p.width() - 40, p.height() - 40
+        need = keys.totalSizeHint()
+        full = max(need.width() + bar + side, line + self.layout().minimumSize().width())
+        if full > wide:                         # too long for one line each
+            for text in self.texts:
+                text.setWordWrap(True)
+            keys.invalidate()
+            keys.activate()
+            tall = keys.totalHeightForWidth(wide - side - bar)
+        else:
+            wide, tall = full, need.height()
+        w, h = wide, min(tall + rest, high)
         self.setGeometry((p.width() - w) // 2, (p.height() - h) // 2, w, h)
 
 
 class ClickLabel(QLabel):
     """1.57.108: a label that says when it is clicked (the time display of the transport)."""
     clicked = Signal()
+
+    def minimumSizeHint(self):                              # the time is always read whole, also in a large font
+        return super().minimumSizeHint().expandedTo(QSize(130, 0))
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton:
@@ -205,7 +235,7 @@ QMenu::item:disabled {{ color: {c['fg_dis']}; background: transparent; }}
 QMenu::separator {{ height: 1px; background: {c['border']}; margin: 4px 8px; }}
 QMenu::indicator {{ width: 14px; height: 14px; left: 8px; }}
 QMenu::indicator:checked {{ image: url("{qt_theme.ui_icon('check', c['head'])}"); }}
-QFrame#tlbar {{ background: {c['panel']}; border-bottom: 1px solid {c['border']}; }}
+QFrame#tlbar, QFrame#legend {{ background: {c['panel']}; border-bottom: 1px solid {c['border']}; }}
 QLabel[class="section"] {{ color: {c['dim']}; font-size: {px(TYPE['label'])}; font-weight: 700; letter-spacing: 1px; }}
 QLabel[class="title"] {{ color: {c['head']}; font-size: {px(TYPE['body'])}; font-weight: 700; }}
 QLabel[class="brand"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; font-weight: 600; }}
@@ -219,11 +249,11 @@ QLineEdit#timeedit {{ background: {c['field']}; border: 1px solid {c['accent']};
     font-size: {px(TYPE['body'])}; font-weight: 600; color: {c['head']}; }}
 QLineEdit#search {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['m']}px; padding: 4px 8px; }}
 QLineEdit#search:focus {{ border-color: {c['accent']}; }}  /* 1.22.3: the ID rule hid the focus */
-QToolButton#toolbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; }}
+QToolButton#toolbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; color: {c['fg']}; }}
 QToolButton#toolbtn:hover {{ background: {c['hover']}; }}
 QToolButton#toolbtn:pressed {{ background: {c['press']}; }}
 QToolButton#toolbtn:checked {{ background: {c['accent']}; border-color: {c['accent']}; }}
-QToolButton#toolbtn:disabled {{ background: transparent; }}
+QToolButton#toolbtn:disabled {{ background: transparent; color: {c['fg_dis']}; }}
 QToolButton#toolbtn::menu-indicator {{ image: none; }}
 QToolButton#quietbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; }}
 QToolButton#quietbtn:hover {{ background: {c['hover']}; }}
@@ -240,6 +270,7 @@ QFrame#noticebar {{ background: {c['field']}; border: none; border-bottom: 1px s
 QFrame#noticebar QLabel {{ color: {c['head']}; }}
 QLabel#savestatus {{ color: {c['dim']}; padding: 0 4px; }}
 QFrame#keyhelp {{ background: {c['panel']}; border: 1px solid {c['border']}; border-radius: {RADIUS['xl']}px; }}
+QWidget#keyhelpbody {{ background: transparent; }}
 QLabel#keyhelptitle {{ font-weight: 700; color: {c['head']}; }}
 QLabel#keyhelphead {{ font-size: {px(TYPE['label'])}; font-weight: 700; color: {c['dim']}; letter-spacing: 1px; padding-bottom: 2px; }}
 QLabel#kbd {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['s']}px; padding: 1px 6px;
@@ -357,6 +388,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self._montage_init(path, montage_file, montage_new)  # 1.22: a montage of several recordings
         self.media, self.on_open, self.cache_dir = media, on_open, cache_dir
         self._layout = dict(layout or {})
+        self._lib_kept = self._layout.get("library") is True      # FSC-0080: folded away until it is asked for (a new key: with
+        self._legend_tall = 0               # what the timeline's panel has got for the line of the signs
+        self._lib_shown = False             # "lib" every layout of before has it open); … opened for a montage once
         self._column_init()                 # FSC-0080: the page of the column on the right (editorcolumn)
         self.parts = []
         self.pos = 0.0
@@ -451,8 +485,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         vsizes = self._layout.get("v") or [640, TL_H]
         self.hsplit.setSizes([int(v) for v in sizes][:3])
         self.vsplit.setSizes([int(v) for v in vsizes][:2])
-        self.lib_btn.setChecked(self._layout.get("lib", True))
+        self.lib_btn.setChecked(self._lib_kept)
         self.insp_btn.setChecked(self._layout.get("insp", True))
+        self.legend_btn.setChecked(self._layout.get("legend") is not False)
         self._toggle_panel(self.library, self.lib_btn.isChecked())
         self._toggle_panel(self.inspector, self.insp_btn.isChecked())
         for sp in (self.hsplit, self.vsplit):
@@ -521,8 +556,12 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         lay.addWidget(self.busy)
         self.lib_btn = self._tool("panel_left", _("Bibliothek ein-/ausblenden."), checkable=True, quiet=True)
         self.lib_btn.toggled.connect(lambda on: self._toggle_panel(self.library, on))
+        self.lib_btn.clicked.connect(self._lib_picked)
         self.insp_btn = self._tool("panel_right", _("Inspector ein-/ausblenden."), checkable=True, quiet=True)
         self.insp_btn.toggled.connect(lambda on: self._toggle_panel(self.inspector, on))
+        self.all_btn = self._tool("more", _("Alle übrigen Funktionen"), self.show_more)       # FSC-0080: while the column is folded away
+        self.insp_btn.toggled.connect(lambda on: self.all_btn.setVisible(not on))
+        lay.addWidget(self.all_btn)
         self.tl_btn = self._tool("panel_bottom", _("Zeitleiste ein-/ausblenden."), checkable=True, quiet=True)
         self.tl_btn.setChecked(True)
         self.tl_btn.toggled.connect(lambda on: self._toggle_panel(self.tl_panel, on))
@@ -545,30 +584,6 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         lay = QVBoxLayout(box)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
-        row = QHBoxLayout()
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(0)
-        rail = QFrame()
-        rail.setObjectName("panel")
-        rail.setFixedWidth(44)
-        rl = QVBoxLayout(rail)
-        rl.setContentsMargins(6, 10, 6, 10)
-        rl.setSpacing(4)
-        self.mode_group = QButtonGroup(self)
-        self.mode_btns = {}
-        for key, icon in (("select", "pointer"), ("crop", "crop"), ("draw", "pen"), ("censor", "censor")):
-            b = self._tool(icon, _(MODE_TIPS[key]), checkable=True)
-            b.setFixedSize(32, 32)
-            b.toggled.connect(lambda on, k=key: on and self._set_mode(k))
-            self.mode_group.addButton(b)
-            self.mode_btns[key] = b
-            rl.addWidget(b)
-        rl.addStretch()
-        self.still_btn = self._tool("camera", _("Standbild am Abspielkopf als PNG neben den Clips speichern."),
-                                    lambda: self.save_still(self._src_pos(), self._part_now()))
-        self.still_btn.setFixedSize(32, 32)
-        rl.addWidget(self.still_btn)
-        row.addWidget(rail)
         self.preview = PreviewView(self.dark)
         self.preview.plain = True
         self.preview.setMinimumSize(320, 180)
@@ -583,10 +598,12 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.preview.new_src = lambda: self._picture_at()[1]                 # 1.22: drawn on that recording
         self.preview.accepts = lambda: not self._edit_locked() and self._picture_fits()
         self.preview.box_click = True                                        # FSC-0080: a click on a box takes the tool
-        self.preview.box_pressed.connect(lambda _i: self._set_mode("censor"))
+        self.preview.box_pressed.connect(self._box_pressed)
+        self.preview.one_box = True                                          # … and „Kasten zeichnen“ draws one, then it ends
+        self.preview.drawing_ended.connect(lambda: self.tool_btn.setChecked(False))
+        self.preview.beside_boxes.connect(lambda: self._set_mode("select"))
         self.preview.box_menu.connect(self._box_menu)
-        row.addWidget(self.preview, 1)
-        lay.addLayout(row, 1)
+        lay.addWidget(self.preview, 1)
         lay.addWidget(self._build_transport(c))
         return box
 
@@ -599,7 +616,6 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         lay.setSpacing(4)
         self.pos_label = ClickLabel("0:00.0 / 0:00.0")
         self.pos_label.setProperty("class", "time")
-        self.pos_label.setMinimumWidth(130)
         self.pos_label.setCursor(Qt.IBeamCursor)            # 1.57.108: click, type a time, Enter (as in Resolve)
         self.pos_label.setToolTip(_("Klicken und eine Zeit eintippen, Enter springt hin – z. B. 1:23.5, 83, +5 "
                                     "oder -2 (relativ). Esc bricht ab."))
@@ -617,7 +633,6 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         lay.addStretch(1)
         self.b_start = self._tool("to_start", _("Zum Anfang (Pos1)."), lambda: self.goto(0.0))
         self.b_back5 = self._tool("rewind", _("5 Sekunden zurück (Shift+←)."), lambda: self.step(-STEP_BIG))
-        self.b_back1 = self._tool("frame_prev", _("Ein Bild zurück (Strg+←); ← eine Sekunde."), lambda: self.step_frame(-1))
         self.play_btn = QToolButton()
         self.play_btn.setObjectName("playbtn")
         self.play_btn.setFixedSize(36, 36)
@@ -628,15 +643,14 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self._play_icons = (qt_icons.icon("play", c["on_accent"], size=20, ratio=self.ratio),
                             qt_icons.icon("pause", c["on_accent"], size=20, ratio=self.ratio))
         self.play_btn.setIcon(self._play_icons[0])
-        self.b_fwd1 = self._tool("frame_next", _("Ein Bild vor (Strg+→); → eine Sekunde."), lambda: self.step_frame(1))
         self.b_fwd5 = self._tool("forward", _("5 Sekunden vor (Shift+→)."), lambda: self.step(STEP_BIG))
         self.b_end = self._tool("to_end", _("Zum Ende (Ende)."), lambda: self.goto(self.timeline.total()))
-        for b in (self.b_start, self.b_back5, self.b_back1):
+        for b in (self.b_start, self.b_back5):
             lay.addWidget(b)
         lay.addSpacing(4)
         lay.addWidget(self.play_btn)
         lay.addSpacing(4)
-        for b in (self.b_fwd1, self.b_fwd5, self.b_end):
+        for b in (self.b_fwd5, self.b_end):
             lay.addWidget(b)
         lay.addSpacing(14)
         self.in_btn = self._tool("mark_in", _("Der Clip unter dem Abspielkopf beginnt hier (Taste I)."), self.set_start)
@@ -661,7 +675,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.volume = guard_wheel(QSlider(Qt.Horizontal))
         self.volume.setRange(0, 100)
         self.volume.setValue(100)
-        self.volume.setFixedWidth(90)
+        self.volume.setMinimumWidth(30)                     # it gives way where the bar is narrow
+        self.volume.setMaximumWidth(90)
         self.volume.setFocusPolicy(Qt.NoFocus)
         self.volume.setToolTip(_("Lautstärke der Vorschau (nicht des Clips)."))
         self.volume.valueChanged.connect(self._volume_changed)
@@ -816,6 +831,12 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         row = FlowRow(spacing=6)
         self.hold_btn = self._btn(row, _("Standbild einfügen"), self.insert_hold,
                                   _("Hält das Bild am Abspielkopf so lange an wie eingestellt (Taste P) – ohne Ton."))
+        self.still_btn = self._btn(row, _("Bild als Foto speichern"), lambda: self.save_still(self._src_pos(), self._part_now()),
+                                   _("Standbild am Abspielkopf als PNG neben den Clips speichern."))
+        sec.body.addLayout(row)
+        row = FlowRow(spacing=6)                             # FSC-0080: to the very picture that is meant
+        self.b_back1 = self._btn(row, _("1 Bild zurück"), lambda: self.step_frame(-1), _("Ein Bild zurück (Strg+←); ← eine Sekunde."))
+        self.b_fwd1 = self._btn(row, _("1 Bild vor"), lambda: self.step_frame(1), _("Ein Bild vor (Strg+→); → eine Sekunde."))
         sec.body.addLayout(row)
 
     def _fx_part(self):
@@ -952,7 +973,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         if self._short_view:                                  # 1.20: the frame belongs on the recording's picture
             self.short_view_box.setChecked(False)
         if self.mode != "select":
-            self.mode_btns["select"].setChecked(True)
+            self._set_mode("select")
         pv = self.preview
         self._crop_saved = (pv.crop, pv.crop_ratio, pv.zoom_crop)
         self._zoom_edit = (i, which)
@@ -1188,7 +1209,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
 
     def _short_view_toggled(self, on):
         if on and self.mode != "select":
-            self.mode_btns["select"].setChecked(True)
+            self._set_mode("select")
         if on:
             self._zoom_leave()
         self._short_view = bool(on)
@@ -1483,19 +1504,34 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
                                        self.split_at_playhead)
         self.tl_delete_btn = self._tool("trash", _("Entfernt den markierten Clip von der Zeitleiste (Entf) – die "
                                                    "Aufnahme bleibt."), self.delete_selected)
-        bl.addWidget(self.tl_split_btn)
-        bl.addWidget(self.tl_delete_btn)
+        self.tl_speed_btn = self._tool("speed", _("Zeitlupe oder Zeitraffer für den markierten Clip. Der Ton läuft mit."))
+        menu = QMenu(self.tl_speed_btn)
+        menu.aboutToShow.connect(self._speed_menu)
+        self.tl_speed_btn.setMenu(menu)
+        self.tl_speed_btn.setPopupMode(QToolButton.InstantPopup)
+        for b, word in ((self.tl_split_btn, _("Teilen")), (self.tl_delete_btn, _("Löschen")), (self.tl_speed_btn, _("Tempo") + " ▾")):
+            b.setText(word)
+            b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+            bl.addWidget(b)
         bl.addSpacing(8)
         self.seq_label = QLabel("")
         self.seq_label.setProperty("class", "dim")
         bl.addWidget(self.seq_label)
         bl.addStretch()
+        self.legend_btn = self._tool("info", _("Zeichen auf der Zeitleiste erklären, ein/aus."), checkable=True, quiet=True)
+        self.legend_btn.toggled.connect(self._legend_show)
+        self.legend_btn.toggled.connect(self._layout_changed)
+        bl.addWidget(self.legend_btn)
+        bl.addSpacing(8)
         self.zoom_out_btn = self._tool("zoom_out", _("Zeitleiste herauszoomen (−, Strg+Mausrad)."), lambda: self.timeline.zoom_out())
         self.zoom_in_btn = self._tool("zoom_in", _("Zeitleiste hineinzoomen (+, Strg+Mausrad)."), lambda: self.timeline.zoom_in())
         self.zoom_fit_btn = self._tool("zoom_fit", _("Den ganzen Schnitt einpassen (Strg+0)."), lambda: self.timeline.zoom_fit())
         for b in (self.zoom_out_btn, self.zoom_in_btn, self.zoom_fit_btn):
             bl.addWidget(b)
         lay.addWidget(bar)
+        self.legend = MarkLegend(c, self.ratio)
+        self.legend.hide()
+        lay.addWidget(self.legend)
         self.timeline = SequenceTimeline(self.dark)
         self.timeline.seek.connect(self.goto)
         self.timeline.subs_edited.connect(self._subs_dragged)         # 1.42.1: subtitles moved in the ruler
@@ -1568,8 +1604,58 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         (self._user_folded.add if on else self._user_folded.discard)(sec.key)
         self._layout_changed()
 
+    def _lib_picked(self, on: bool):
+        """FSC-0080: only the user's own click on the switch is remembered – a montage opens the library for its window."""
+        self._lib_kept = bool(on)
+        self._layout_changed()
+
+    def _legend_show(self, *_a):
+        """The signs of this recording and their words, right above the ruler that shows them."""
+        found = {kind for game in (getattr(self, "_game_events", None) or {}).values() for _t, kind, _row in game}
+        if self.timeline.marks or any(self.timeline.src_marks.values()):
+            found.add("mark")
+        self.legend.show_kinds([k for k in MARK_KINDS if k in found])
+        self.legend_btn.setVisible(bool(found))
+        on = bool(found) and self.legend_btn.isChecked()
+        if on == self.legend.isHidden():                          # its line is no part of the room the tracks have
+            self.legend.setVisible(on)
+            self._legend_room()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self._legend_room()
+
+    def _legend_room(self):
+        """The timeline's panel is as much taller as the line needs – while it is laid out, else as soon as it is."""
+        if not self.tl_panel.isVisible() or self._fullscreen is not None:
+            return
+        more = (0 if self.legend.isHidden() else self.legend.sizeHint().height()) - self._legend_tall
+        if more:
+            up, down = self.vsplit.sizes()
+            self.vsplit.setSizes([up - more, down + more])
+            self._legend_tall += more
+
+    def _speed_menu(self):
+        """„Tempo“ above the timeline: the choice of the column for the marked clip, else the one under the playhead."""
+        menu, part = self.tl_speed_btn.menu(), self._mark_here()[1]
+        menu.clear()
+        for i in range(self.speed_box.count()):
+            act = menu.addAction(self.speed_box.itemText(i))
+            act.setCheckable(True)
+            act.setChecked(part is not None and part.hold <= 0 and i == self.speed_box.currentIndex())
+            act.setEnabled(part is not None and part.hold <= 0)
+            act.triggered.connect(lambda _c=False, n=i: self.speed_box.setCurrentIndex(n))
+        menu.addSeparator()
+        back = menu.addAction(self.reverse_box.text())
+        back.setCheckable(True)
+        back.setChecked(self.reverse_box.isChecked())
+        back.setEnabled(part is not None and self.reverse_box.isEnabled())
+        back.triggered.connect(lambda on=False: self.reverse_box.setChecked(on))
+
     def _toggle_panel(self, panel, on: bool):
         panel.setVisible(bool(on))
+        if panel is self.tl_panel:
+            self._legend_room()
         self._layout_changed()
 
     def _layout_changed(self, *_a):
@@ -1583,8 +1669,11 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
     def _layout_save(self):
         if self._fullscreen is not None or self._closed:
             return
-        data = {"h": self.hsplit.sizes(), "v": self.vsplit.sizes(), "lib": self.lib_btn.isChecked(),
-                "insp": self.insp_btn.isChecked(),
+        up, down = self.vsplit.sizes()
+        if down:
+            up, down = up + self._legend_tall, down - self._legend_tall      # without the line of the signs
+        data = {"h": self.hsplit.sizes(), "v": [up, down], "library": self._lib_kept,
+                "insp": self.insp_btn.isChecked(), "legend": self.legend_btn.isChecked(),
                 "folded": sorted(self._user_folded), "page": self.page, "pins": list(self.pins),
                 "game_filter": getattr(self.timeline, "game_filter", "")}                     # 1.57.138
         if all(v > 0 for v in data["v"]) and data != self._layout:
@@ -1608,6 +1697,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.library.setVisible(lib)
             self.inspector.setVisible(insp)
             self.tl_panel.setVisible(tl)
+            self._legend_room()
             self.fs_btn.setIcon(qt_icons.icon("fullscreen", self.colours["fg"], self.colours["head"], ratio=self.ratio))
 
     def _sync_scroll(self):
@@ -1795,12 +1885,17 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.timeline.select(None)
         self.timeline.set_parts(parts)
 
-    def _commit(self, key=None):
-        """After a change: into the history, the window follows."""
+    def _mode_step(self, modes):
+        """FSC-0080: a step that changed the format too takes it along, unless the user has picked another since."""
+        if modes and self.mode_box.currentData() == modes[1]:
+            self.mode_box.setCurrentIndex(max(0, self.mode_box.findData(modes[0])))
+
+    def _commit(self, key=None, modes=()):
+        """After a change: into the history, the window follows. ``modes`` = (before, now), the format it changed as well."""
         if self._applying or self.history is None:
             return
         self._claude_cover()                             # FSC-0040: first of all
-        if self.history.push(self._state(), key):
+        if self.history.push(self._state(), key, modes):
             self._refresh_undo()
             self._changed()
         self._refresh()
@@ -1813,8 +1908,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
 
     def undo(self):
         if self.history is not None and self.history.can_undo():
-            before = [list(b) for b in self.preview.boxes]
+            before, modes = [list(b) for b in self.preview.boxes], self.history.current.modes
             self._apply(self.history.undo())
+            self._mode_step(modes)
             self._boxes_went(before, True)
             self._refresh_undo()
             self._changed()
@@ -1824,6 +1920,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         if self.history is not None and self.history.can_redo():
             before = [list(b) for b in self.preview.boxes]
             self._apply(self.history.redo())
+            self._mode_step(self.history.current.modes[::-1])
             self._boxes_went(before, False)
             self._refresh_undo()
             self._changed()
@@ -1856,6 +1953,10 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self._short_show()
         self._fit("marks", bool(self._mark_rows()))
         self._fit("inputs", self._input_has())                                  # 1.39.1
+        if self._montage and not self._lib_shown:                                # FSC-0080: its other recordings come from there
+            self._lib_shown = True
+            self.lib_btn.setChecked(True)
+        self._legend_show()
         self._moments_refresh()                                                  # 1.39.2
         if sel is not None and sel < len(self.parts):
             p = self.parts[sel]
@@ -1877,23 +1978,23 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.tl_delete_btn.setEnabled(sel is not None)
         self.split_btn.setEnabled(bool(self.parts))
         self.tl_split_btn.setEnabled(bool(self.parts))
+        self.tl_speed_btn.setEnabled(bool(self.parts))
         self.save_btn.setEnabled(bool(self.parts) and self.info.ok         # 1.42.2: while one runs, a click queues
                                  and not self._export_blocked())
         self.export_btn.setEnabled(self.save_btn.isEnabled())
         self.still_btn.setEnabled(not self._project_awaited())
 
-    # ---- modes (the tool rail)
+    # ---- modes (the tools)
     def _set_mode(self, mode: str):
         if mode not in MODES:
             return
+        if mode != self.mode:
+            self.preview.cancel_gesture()                     # FSC-0080: what the other tool was drawing ends with it
         if mode != "select":
             self._zoom_leave()
             if self._short_view:                              # 1.20: tools work on the recording's picture
                 self.short_view_box.setChecked(False)
         self.mode = mode
-        btn = self.mode_btns[mode]
-        if not btn.isChecked():
-            btn.setChecked(True)
         if mode != "crop" and self.crop_btn.isChecked():
             self.crop_btn.setChecked(False)
             self.preview.set_crop_edit(False)
@@ -1902,7 +2003,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
                 if b.isChecked():
                     b.setChecked(False)
             self.preview.set_shape_tool(None)
-        if mode != "censor" and self.tool_btn.isChecked():
+        if mode != "censor" and self.preview.editing:
             self.tool_btn.setChecked(False)
             self.preview.set_editing(False)
         if mode == "crop" and not self.crop_btn.isChecked():
@@ -1913,7 +2014,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         elif mode == "censor" and not self.tool_btn.isChecked():
             self.tool_btn.setChecked(True)
             self._tool_toggled()
-        if mode in TOOL_PAGE and self.page != TOOL_PAGE[mode]:      # FSC-0080: the rail, a key, a box in the picture
+        if mode in TOOL_PAGE and self.page != TOOL_PAGE[mode]:      # FSC-0080: a key, a box in the picture
             self.set_page(TOOL_PAGE[mode])
         self._inspector_refresh()
         if self._whole_follow():                              # FSC-0039
@@ -2538,7 +2639,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.crop_btn.setChecked(True)
             self.preview.set_crop_edit(True)
             if self.mode != "crop":
-                self.mode_btns["crop"].setChecked(True)
+                self._set_mode("crop")
         if self._content_crop_auto and self.history is not None and not self.history.can_undo():
             self.history = sequence.History(self._state())      # found borders are the starting point, no step
             self._baseline_moved()                              # 1.18.1: … and no change worth a project file
@@ -2552,8 +2653,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.crop_box.setCurrentIndex(self.crop_box.findData("free"))      # draws a full box, tool on
             return
         self.preview.set_crop_edit(on)
-        if on and self.mode != "crop":
-            self.mode_btns["crop"].setChecked(True)
+        if on != (self.mode == "crop"):
+            self._set_mode("crop" if on else "select")
 
     def _crop_moved(self):
         """The crop frame was drawn or moved by hand: „Ohne schwarze Ränder“ becomes „Frei“."""
@@ -2578,9 +2679,11 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.preview.set_shape_tool(kind)
             self.preview.pen["text"] = self.draw_text.text()
             if self.mode != "draw":
-                self.mode_btns["draw"].setChecked(True)
+                self._set_mode("draw")
         elif not any(b.isChecked() for b in self.draw_btns.values()):
             self.preview.set_shape_tool(None)
+            if self.mode == "draw":
+                self._set_mode("select")
 
     def _draw_colour(self, colour):
         for c, b in self.colour_btns.items():
@@ -2656,8 +2759,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
     def _tool_toggled(self):
         on = self.tool_btn.isChecked()
         self.preview.set_editing(on)
-        if on and self.mode != "censor":
-            self.mode_btns["censor"].setChecked(True)
+        if on != (self.mode == "censor"):
+            self._set_mode("censor" if on else "select")
         self._censor_hint()
 
     def _add_names_box(self):
@@ -2680,6 +2783,11 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
                 self.preview.add_box(box)
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
+
+    def _box_pressed(self, _i):
+        """A box in the picture: its tool, but nothing is drawn beside it."""
+        self._set_mode("censor")
+        self.preview.end_drawing()
 
     def _box_tool(self):
         """FSC-0080: a marked box comes with its tool – it is seen, and Entf is for it."""
@@ -2844,11 +2952,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.status.setText(_("Das Bild liess sich nicht nach Text durchsuchen."))
         elif not found:
             self.status.setText(_("Kein Text gefunden, der nicht schon verdeckt ist."))
-        else:
+        elif self.page == "censor":
             self.status.setText(_("{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.", n=len(found)))
+        else:                                                 # FSC-0080: a result never changes the page
+            self.status.setText(_("{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.", n=len(found)))
         self.preview.set_suggest(found or [], src=self._text_src)
-        if found and self.mode != "censor":
-            self.mode_btns["censor"].setChecked(True)
+        if found and self.mode != "censor" and self.page == "censor":
+            self._set_mode("censor")
         self._censor_hint()
 
     def take_text(self):
@@ -2860,7 +2970,14 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         new = [list(b) for b in seen]                    # not what the click was for
         if not new or self.preview.suggest is not seen or not self.preview.suggest_fits():
             return
-        if not self.censor_box.isChecked():              # „anwenden“ on in the same step as the boxes (one undo)
+        self.preview.set_suggest([])
+        self._boxes_add(new)
+        self.status.setText(_("{n} Kästen gesetzt.", n=len(new)))
+        self._censor_hint()
+
+    def _boxes_add(self, new, on: bool = True):
+        """Several boxes, and with ``on`` „anwenden“: one change, one step back."""
+        if on and not self.censor_box.isChecked():
             self.censor_box.blockSignals(True)
             self.censor_box.setChecked(True)
             self.censor_box.blockSignals(False)
@@ -2868,10 +2985,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.preview.set_look(True, self._censor_style)
             self._setting("clip_censor_on", True)
         self.preview.boxes.extend(new)
-        self.preview.set_suggest([])
         self.preview.boxes_changed.emit()
-        self.status.setText(_("{n} Kästen gesetzt.", n=len(new)))
-        self._censor_hint()
 
     def drop_text(self):
         if self.status.owner is not None and self.status.owner in (self.preview.suggest_of, self._claude_permit):
@@ -3006,13 +3120,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         elif k == Qt.Key_F:
             self.toggle_fullscreen()
         elif k == Qt.Key_V:
-            self.mode_btns["select"].setChecked(True)
+            self._set_mode("select")
         elif k == Qt.Key_C and not frame:
-            self.mode_btns["crop"].setChecked(True)
+            self._set_mode("crop")
         elif k == Qt.Key_D:
-            self.mode_btns["draw"].setChecked(True)
+            self._set_mode("draw")
         elif k == Qt.Key_X:
-            self.mode_btns["censor"].setChecked(True)
+            self._set_mode("censor")
         elif k in (Qt.Key_Plus, Qt.Key_Equal):
             self.timeline.zoom_in()
         elif k in (Qt.Key_Minus, Qt.Key_Underscore):
@@ -3052,7 +3166,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         if self._zoom_leave():                                   # 1.19: the zoom frame counts as a tool
             return
         if self.mode != "select":
-            self.mode_btns["select"].setChecked(True)
+            self._set_mode("select")
             return
         if self._clear_selection():
             return

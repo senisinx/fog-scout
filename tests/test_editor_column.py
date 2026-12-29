@@ -121,7 +121,7 @@ def test_a_tool_opens_the_page_of_its_settings_and_ends_with_it(win, tool, place
     from PySide6.QtCore import Qt
     key = {"crop": Qt.Key_C, "draw": Qt.Key_D, "censor": Qt.Key_X}[tool]
     win.sections["draw"].set_folded(True)
-    for take in (win.mode_btns[tool].click, lambda: _press(win, key)):
+    for take in (lambda: win._set_mode(tool), lambda: _press(win, key)):
         _open(win, "sound")
         assert win.mode == "select"
         take()
@@ -485,6 +485,34 @@ def test_a_box_that_waits_outlives_both_windows(page, state):
     again.close()
     last = page.big(page.app.host.content)
     assert last.preview.boxes == []
+
+
+@pytest.mark.parametrize("elsewhere", [False, True])
+def test_a_box_that_waited_and_was_removed_stays_away(page, elsewhere):
+    compact = page.beside(page.a)
+    windows = [page.big(compact)]
+    assert _pump(page.qapp, lambda: windows[0]._rec.get("sha256"), 30)          # by it the second one finds the project
+    windows[0].save_project()
+    windows[0].project_flush()
+    if elsewhere:                                                        # the project is open in the first one: nothing is saved here
+        windows.append(page.big(compact))
+    big = windows[-1]
+    page.app._editor_for = lambda _path: big
+    known, big._pstate = big._pstate, "verify"
+    assert known == ("unbound" if elsewhere else "bound")
+    compact.share_censor(True)
+    compact.preview.clear_boxes()
+    compact.preview.add_box(list(BOX))
+    _switched_on(big)
+    assert big.preview.boxes == []
+    big._pstate = known
+    big._take_sound()
+    assert big.preview.boxes == [BOX]
+    big.preview.clear_boxes()
+    compact.preview.clear_boxes()
+    compact.preview.add_box(list(OTHER))
+    _switched_on(big)
+    assert big.preview.boxes == [OTHER]
 
 
 def test_what_was_switched_on_meanwhile_is_not_taken_for_said(page, settings):

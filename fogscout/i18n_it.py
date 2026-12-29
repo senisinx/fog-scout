@@ -4593,24 +4593,16 @@ T = {
         'Apri sulla timeline',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         'Registrazione {start} – {end} · sulla timeline da {at} · {length} s',
-    'Auswahl':
-        'Seleziona',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        'Sfoca aree – nomi, chat, lista amici (X).',
     'Bibliothek':
         'Libreria',
     'Bibliothek ein-/ausblenden.':
         'Mostra/nascondi la libreria.',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        'Ritaglia – trascina la cornice nel visualizzatore (C).',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         "Clip rimossa – la registrazione resta com'è.",
     'Clip geteilt – jetzt {n} Clips.':
         'Clip divisa – ora {n} clip.',
     'Clip {n} von {total}':
         'Clip {n} di {total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        'Seleziona, sposta e rifila le clip sulla timeline (V).',
     'Den ganzen Schnitt einpassen (Strg+0).':
         "Adatta l'intero montaggio (Ctrl+0).",
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4657,8 +4649,6 @@ T = {
         'Prima le più recenti',
     'Pause (Leertaste)':
         'Pausa (Spazio)',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        "Disegna frecce, riquadri, a mano libera e testo sull'immagine (D).",
     'Projekt':
         'Progetto',
     'Projekt geladen: {name}':
@@ -6983,8 +6973,6 @@ T = {
         "Tutti gli eventi di gioco",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "Quali eventi di gioco mostra la timeline e su quali saltano N / Maiusc+N.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "Timeline: ■ uncino · ○ sganciato · ● a terra · ◆ colpito · ✕ morto/fuggito · │ fine chase – passa il mouse per i dettagli",
     "Beste Serie":
         "Serie migliore",
     "Aktuelle Serie":
@@ -7520,6 +7508,17 @@ T = {
         "Risultato della richiesta a {ki}: in «Altro» → «IA e modelli».",
     "Vorher prüfen lassen: KI und Vorlagen …": "Prima far controllare: IA e modelli …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Riquadri di censura ripresi dall'anteprima: {n}.",
+    "Bild als Foto speichern": "Salva l'immagine come foto",
+    "1 Bild zurück": "1 fotogramma indietro",
+    "1 Bild vor": "1 fotogramma avanti",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "Trascina una registrazione dalla libreria a sinistra sulla timeline: viene aggiunta in coda.",
+    "Montage": "Montaggio",
+    "Weitere Aufnahmen (Montage)": "Altre registrazioni (montaggio)",
+    "Zeichen auf der Zeitleiste": "Simboli sulla timeline",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "Spiega i simboli sulla timeline, sì/no.",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.":
+        "{n} punti con testo trovati – accettali o scartali in «Censura».",
     # FSC-0096
     'Kontakt':
         'Contatti',

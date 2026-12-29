@@ -4593,24 +4593,16 @@ T = {
         'Открыть на шкале времени',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         'Запись {start} – {end} · на шкале времени с {at} · {length} с',
-    'Auswahl':
-        'Выбор',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        'Размыть области — имена, чат, список друзей (X).',
     'Bibliothek':
         'Библиотека',
     'Bibliothek ein-/ausblenden.':
         'Показать/скрыть библиотеку.',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        'Обрезка — тяните рамку в окне просмотра (C).',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         'Клип удалён — запись остаётся как есть.',
     'Clip geteilt – jetzt {n} Clips.':
         'Клип разрезан — теперь клипов: {n}.',
     'Clip {n} von {total}':
         'Клип {n} из {total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        'Выбирать, перемещать и обрезать клипы на шкале времени (V).',
     'Den ganzen Schnitt einpassen (Strg+0).':
         'Вместить весь монтаж (Ctrl+0).',
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4657,8 +4649,6 @@ T = {
         'Сначала новые',
     'Pause (Leertaste)':
         'Пауза (пробел)',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        'Рисовать на изображении стрелки, прямоугольники, от руки и текст (D).',
     'Projekt':
         'Проект',
     'Projekt geladen: {name}':
@@ -6983,8 +6973,6 @@ T = {
         "Все игровые события",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "Какие игровые события показывает шкала времени и к каким переходят N / Shift+N.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "Шкала: ■ крюк · ○ снят с крюка · ● лежит · ◆ удар · ✕ мёртв/сбежал · │ конец погони – наведите мышь для деталей",
     "Beste Serie":
         "Лучшая серия",
     "Aktuelle Serie":
@@ -7519,6 +7507,17 @@ T = {
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "Результат запроса к {ki}: «Ещё» → «ИИ и шаблоны».",
     "Vorher prüfen lassen: KI und Vorlagen …": "Сначала проверить: ИИ и шаблоны …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Области цензуры взяты из предпросмотра: {n}.",
+    "Bild als Foto speichern": "Сохранить кадр как фото",
+    "1 Bild zurück": "1 кадр назад",
+    "1 Bild vor": "1 кадр вперёд",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "Перетащите запись из библиотеки слева на шкалу времени: она добавится в конец.",
+    "Montage": "Монтаж",
+    "Weitere Aufnahmen (Montage)": "Другие записи (монтаж)",
+    "Zeichen auf der Zeitleiste": "Знаки на шкале времени",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "Пояснения к знакам на шкале времени, вкл./выкл.",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.":
+        "Найдено мест с текстом: {n} — принять или отклонить можно в «Цензура».",
     # FSC-0096
     'Kontakt':
         'Контакты',

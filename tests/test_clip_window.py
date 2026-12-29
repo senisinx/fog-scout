@@ -440,6 +440,7 @@ def test_the_editor_has_library_viewer_inspector_and_timeline(qapp, clip, tmp_pa
                    + ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", four],
                    check=True, timeout=120)
     win = _window(qapp, four, tmp_path)
+    win.lib_btn.setChecked(True)
 
     def inside(root):
         for w in root.findChildren(QWidget):
