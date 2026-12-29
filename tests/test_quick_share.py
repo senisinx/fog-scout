@@ -830,14 +830,16 @@ def test_the_strip_is_seen_when_it_opens_below_the_edge_of_the_page(shared, qapp
 
 def test_the_player_is_beside_the_tiles_on_a_wide_page_only(qapp):
     from fogscout.qt_pages import SideBySide
+    page = QWidget()                     # a window of its own Windows makes no wider than the screen, and a runner's is small
     row, tiles, player = SideBySide(1240, weights=(1, 1), over=True), QWidget(), QWidget()
+    row.setParent(page)
     try:
         tiles.setMinimumHeight(460)
         player.setMinimumHeight(300)
         row.add(tiles)
         row.add(player)
         row.resize(1239, 1000)
-        row.show()
+        page.show()
         zoom._pump(qapp, lambda: False, 0.05)
         assert not row.beside() and player.geometry().bottom() < tiles.y() and tiles.width() == player.width() == 1239
         assert player.height() == 300 and tiles.height() == row.height() - 310         # what is left is for the tiles
@@ -852,4 +854,4 @@ def test_the_player_is_beside_the_tiles_on_a_wide_page_only(qapp):
         zoom._pump(qapp, lambda: False, 0.05)
         assert not row.beside() and player.geometry().bottom() < tiles.y() and player.height() == 300
     finally:
-        row.close()
+        page.close()
