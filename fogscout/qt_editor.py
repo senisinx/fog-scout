@@ -580,7 +580,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.source_changed.connect(self._censor_hint)               # FSC-0039: do the suggestions belong to it?
         self.preview.new_times = self._times_from_here
         self.preview.new_src = lambda: self._picture_at()[1]                 # 1.22: drawn on that recording
-        self.preview.accepts = self._picture_fits
+        self.preview.accepts = lambda: not self._edit_locked() and self._picture_fits()
         self.preview.box_click = True                                        # FSC-0080: a click on a box takes the tool
         self.preview.box_pressed.connect(lambda _i: self._set_mode("censor"))
         self.preview.box_menu.connect(self._box_menu)
