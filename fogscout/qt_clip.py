@@ -1975,11 +1975,10 @@ class ClipBase(QWidget):
 
     def _mixed_in(self, path, info) -> list:
         """The sources that are off and without a switch, but in what is taken of ``path`` (obsrec.mixed_in). Of a clip whose sound
-        is certain nothing is said: it was made of what was chosen."""
-        mask = self._mask(path)
+        is certain nothing is said: it was made of what was chosen – unless that was changed in this window."""
+        mask, off = self._mask(path), self._off()
         if self._masks_of.get(path, (None, False))[1]:
-            return []
-        off = self._off()
+            off &= self._sound_set
         return [s for s in obsrec.mixed_in(info.audio_tracks, self.mix(), mask) if s in off and s not in self._sources]
 
     def _off(self) -> set:
@@ -2075,12 +2074,14 @@ class ClipBase(QWidget):
         """1.62.9: {recording (its whole path): (sources, others, which file lies there)}: what is off may be heard there all the
         same – a montage has one mix, a recording may have only one track, or (FSC-0076) nobody knows what is on its tracks –,
         and the ``others`` are on, but the recording has them on no track of their own. What is off counts without a switch
-        for it too. Not in an export without sound (a GIF, „Ton der Aufnahme“ off)."""
+        for it too. Not in an export without sound (a GIF, „Ton der Aufnahme“ off). At last: is it an instant clip that plays
+        silent (obsrec.Behind), whose sound a montage would bring back unasked – whatever is on here?"""
         mix, heard = self.mix(), {}
-        if self._export_as(purpose)[0] == "gif" or mix is None or self._muted:
+        montage = getattr(self, "_montage", False)
+        if self._export_as(purpose)[0] == "gif" or mix is None and not montage or self._muted:
             return heard
         off = self._off()
-        whole = {**dict.fromkeys(off, 0.0), **mix}
+        whole = None if mix is None else {**dict.fromkeys(off, 0.0), **mix}
         for p in self.edit_plan().parts:
             if p.hold > 0:
                 continue
@@ -2088,31 +2089,36 @@ class ClipBase(QWidget):
             mask = self._mask(at)
             sources = (tuple(obsrec.heard_anyway(n, whole, mask)),
                        tuple(obsrec.not_there(n, mix, set(obsrec.SOURCES) - off, mask)))
-            if any(sources):
+            back = montage and not sources[0] and isinstance(mask, obsrec.Behind) \
+                and obsrec.audio_graph(n, mix, mask=mask)[1] is not None
+            if any(sources) or back:
                 path = os.path.abspath(at)
-                heard[path] = (*sources, obsrec._idents(path)[0])
+                heard[path] = (*sources, obsrec._idents(path)[0], back)
         return heard
 
     @staticmethod
     def _heard_question(heard: dict) -> str:
         """The question about ``heard`` in words – shortened: two of them may read alike."""
         by_sources, lines = {}, []
-        for k in (0, 1):
+        for k in (0, 1, 3):
             for path, about in heard.items():
                 if about[k]:
-                    by_sources.setdefault((k, about[k]), []).append(os.path.basename(path))
+                    by_sources.setdefault((k, () if k == 3 else about[k]), []).append(os.path.basename(path))
         for (k, sources), names in by_sources.items():
             more = " " + _("… und {n} weitere", n=len(names) - 3) if len(names) > 3 else ""
             said = {"files": ", ".join(names[:3]) + more, "sources": ", ".join(_(SOURCE_LABELS[s]) for s in sources)}
-            lines.append(_("Keine eigene Spur in {files}, darum nicht im Clip: {sources}.", **said) if k else
+            if k == 3:
+                lines.append(_("{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, "
+                               "auch was für diesen Clip ausgeschaltet war.", files=said["files"]))
+                continue
+            lines.append(_("Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.", **said) if k else
                          _("In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.",
                            **said))
         return "\n".join(lines)
 
-    @staticmethod
-    def _heard_yes_text(heard: dict) -> tuple:
-        """The button that says yes to it, and its info text."""
-        if any(about[0] for about in heard.values()):
+    def _heard_yes_text(self, heard: dict) -> tuple:
+        """The button that says yes to it, and its info text. Beside other recordings the source may be heard from those."""
+        if len(self._used()) > 1 or any(about[0] or about[3] for about in heard.values()):
             return _("Trotzdem exportieren"), ""
         return _("Ohne diesen Ton exportieren"), _("Exportiert den Clip, die genannten Quellen fehlen darin.")
 
@@ -2622,7 +2628,9 @@ class ClipBase(QWidget):
             spec, w0, _wl, total = music
             music = (spec, w0 + off, (b - a) / max(speed, 1e-6), total)
         path, ffmpeg, back = self._src_path(part), self.ffmpeg, bool(part is not None and part.reverse)
-        mask = self._mask(path)
+        # the player plays the file as every other one does: of a silent instant clip the silent track, not what is behind it
+        as_file = mix is None and getattr(self, "player_only", False) and not self.sharing
+        mask = 0 if as_file else self._mask(path)
 
         def job():
             return clipedit.sound_wav(path, a, b, ffmpeg, mix=mix, n_tracks=n, speed=speed, volume=vol, reverse=back,
@@ -3113,9 +3121,18 @@ class ClipBase(QWidget):
     def _save_check(self):
         """What the export's thread asks right before it begins: are the recordings still the files they were when it was asked
         for? What the user said yes to, and what is known of their tracks, is about those."""
-        used = list(dict.fromkeys(os.path.abspath(self._src_path(p)) for p in self.edit_plan().parts))
-        there = obsrec._idents(*used)
-        return lambda: obsrec._idents(*used) == there
+        paths = list(dict.fromkeys(self._src_path(p) for p in self.edit_plan().parts))
+        used = list(dict.fromkeys(map(os.path.abspath, paths)))
+        there, masks = obsrec._idents(*used), {p: self._mask(p) for p in paths}
+        if any(p in self._masks_of and self._masks_of[p][0] != obsrec._idents(p)[0] for p in paths):
+            return lambda: False                                  # replaced since it was opened: its tracks may be others
+
+        def still():
+            if obsrec._idents(*used) != there:
+                return False
+            said = {p: self._mask_now(p)[0] for p in paths} if self.sound_known is not None else {}
+            return all(not now or (type(now), now) == (type(masks[p]), masks[p]) for p, now in said.items())
+        return still
 
     def _saving(self, on: bool):
         """A save started / ended: the subclass may show it (the editor's top bar)."""

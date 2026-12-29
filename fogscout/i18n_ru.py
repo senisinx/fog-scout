@@ -7420,8 +7420,10 @@ T = {
         'Всё равно экспортировать',
     'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
         'Одна звуковая дорожка: здесь есть и «{source}», хотя обычно вы это отключаете.',
-    'Keine eigene Spur in {files}, darum nicht im Clip: {sources}.':
-        'Нет отдельной дорожки в {files}, поэтому не попадёт в клип: {sources}.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'Нет отдельной дорожки в {files}, поэтому оттуда не попадёт в клип: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files}: без звука, потому что его не удалось надёжно разделить. При экспорте он снова будет слышен, включая то, что было выключено для этого клипа.',
     'Ohne diesen Ton exportieren':
         'Экспортировать без этого звука',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':

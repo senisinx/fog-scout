@@ -7420,8 +7420,10 @@ T = {
         '仍然导出',
     'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
         '只有一条音轨：这里也包含你平时关闭的{source}。',
-    'Keine eigene Spur in {files}, darum nicht im Clip: {sources}.':
-        '{files} 中没有单独的音轨，因此不会出现在片段里：{sources}。',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        '{files} 中没有单独的音轨，因此片段里不会有来自该录像的：{sources}。',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files} 是静音的，因为无法可靠地分离声音。导出时会重新听到声音，包括为此片段关闭的来源。',
     'Ohne diesen Ton exportieren':
         '不带此声音导出',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':

@@ -1,6 +1,7 @@
 """FSC-0076: the sound switches of a montage are those of all its recordings, and which track is whose the index says – where
 nothing says it, the export asks. The App's own way: RecordingsTab._clip_window with a real index, files made by ffmpeg with
 one tone per OBS track, a real export listened to."""
+import dataclasses
 import itertools
 import os
 import re
@@ -378,7 +379,7 @@ def test_a_wanted_source_without_a_track_is_said_and_asked_about(qapp, app, tmp_
     app.settings["clip_mix_on"] = {**dict.fromkeys(obsrec.SOURCES, False), "mic": True}
     win = _open(qapp, app, _rec(app, tmp_path, "a.mkv", 3, known), compact)
     win.save()
-    assert _asked(win) == "Keine eigene Spur in a.mkv, darum nicht im Clip: Mikrofon." and not win.saved_mix
+    assert _asked(win) == "Keine eigene Spur in a.mkv, von dort darum nicht im Clip: Mikrofon." and not win.saved_mix
     yes = win.strip.still_btn if compact else win.notice.buttons["export_anyway"]
     assert yes.text() == "Ohne diesen Ton exportieren" and yes.toolTip()
     if compact:
@@ -400,7 +401,7 @@ def test_a_source_that_is_off_and_one_that_is_missing_are_one_question(qapp, app
     _add(qapp, win, _rec(app, tmp_path, "c.mkv", 31))
     win.save()
     first, second = _asked(win).split("\n")
-    assert "a.mkv" in first and "Discord" in first and second == "Keine eigene Spur in b.mkv, darum nicht im Clip: Mikrofon."
+    assert "a.mkv" in first and "Discord" in first and second == "Keine eigene Spur in b.mkv, von dort darum nicht im Clip: Mikrofon."
     assert win.notice.buttons["export_anyway"].text() == "Trotzdem exportieren"
 
 
@@ -644,10 +645,111 @@ def test_a_silent_instant_clip_is_told_and_never_uploaded_by_itself(auto, whole)
 
 @pytest.mark.parametrize("line, mask", [
     ('{"file": "a.mp4", "tracks": 31}', 31), ('{"file": "a.mp4", "mix": true}', 31), ('{"file": "a.mp4"}', 0), ('{"file": "a.mp4", "tracks": -481}', 0),
-    ('{"file": "a.mp4", "tracks": 95}', 0), ('{"file": "a.mp4", "tracks": "31"}', 0), ('{"file": "a.mp4", "tracks": 3, "quiet": true}', "3 behind"),
+    ('{"file": "a.mp4", "tracks": 95}', 0), ('{"file": "a.mp4", "tracks": 3.8}', 0), ('{"file": "a.mp4", "tracks": "31"}', 0), ('{"file": "a.mp4", "tracks": 3, "quiet": true}', "3 behind"),
     ('{"file": "a.mp4", "tracks": 95, "quiet": true}', "0 behind"), ('{"file": "a.mp4", "tracks": 31, "quiet": 1}', 31)])
 def test_what_the_clip_index_says_of_the_tracks(tmp_path, line, mask):
     (tmp_path / obsrec.CLIPS_INDEX).write_text(line + "\n", encoding="utf-8")
     [c] = obsrec.load_clips(str(tmp_path))
     got = obsrec.clip_mask(c)
     assert (f"{int(got)} behind" if isinstance(got, obsrec.Behind) else got) == mask
+
+
+# ---- the second look at it
+def _instead(path, new):
+    with open(new, "rb") as src, open(path, "wb") as dst:
+        shutil.copyfileobj(src, dst)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("compact", [False, True], ids=["editor", "compact"])
+def test_a_recording_replaced_since_it_was_opened_is_not_exported(qapp, app, tmp_path, compact):
+    from fogscout import qt_clip
+    path = _rec(app, tmp_path, "a.mkv", 31)
+    win = _open(qapp, app, path, compact)
+    _instead(path, _recording(tmp_path / "new.mkv", tones=[OF_TRACK[t] for t in (1, 3, 4)], seconds=3))
+    win.save()
+    assert _pump(qapp, lambda: not qt_clip._SAVES, 20)
+    assert not app.saved and "eine Aufnahme wurde inzwischen ersetzt" in win.status.text()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("now", [62, 0], ids=["other tracks", "says nothing"])
+def test_an_index_put_right_while_the_export_waits_stops_it(qapp, app, tmp_path, monkeypatch, now):
+    from fogscout import qt_clip
+    path = _rec(app, tmp_path, "a.mkv", 62)
+    app.recs[0].extra["tracks"] = 31
+    obsrec.save_index(app.folder, app.recs)
+    win, enter = _open(qapp, app, path), qt_clip.EXPORTS.enter
+
+    def right(job):
+        app.recs[0].extra["tracks"] = now
+        obsrec.save_index(app.folder, app.recs)
+        enter(job)
+    monkeypatch.setattr(qt_clip.EXPORTS, "enter", right)
+    win.save()
+    assert _pump(qapp, lambda: not qt_clip._SAVES and (app.saved or "ersetzt" in win.status.text()), 20)
+    assert bool(app.saved) is (now == 0)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("off", [True, False], ids=["switched off here", "as it was"])
+def test_a_clip_made_with_a_voice_is_not_certain_once_that_is_switched_off(qapp, app, tmp_path, off):
+    app.settings["clip_mix_on"] = {}
+    clip = app.file(_recording(tmp_path / "c.mp4", tones=[ALL_TRACKS], seconds=3), "clip", "c.mp4", mix=True)
+    win = _open(qapp, app, clip)
+    _add(qapp, win, _rec(app, tmp_path, "b.mkv", 31))
+    win.mix_boxes["discord"].setChecked(not off)
+    win.timeline.select(1)
+    win.delete_selected()
+    assert _switches(win) == [] and (_notes(win) == NOTE.format("Discord")) is off
+    _export(qapp, app, win)
+    assert app.saved[-1]["mix"] is not off
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("mask, says", [(1, 1), (31, 0)], ids=["one track", "unknown"])
+def test_the_player_plays_a_silent_instant_clip_silent(qapp, obs, app, tmp_path, monkeypatch, mask, says):
+    """… as every other player does, and Discord: it is not taken for a clip with sound."""
+    _d, _c, path = _f8(obs, app, tmp_path, monkeypatch, mask, ("dbd",), says=says)
+    win = _open(qapp, app, path, True)
+    win.player_only, win._volume = True, 1.0                          # only made here, not played
+    wav = win._sound_job((0.0, 2.0, 1.0, 0.0), 0.0, 2.0, 0.0)()
+    assert wav and max(_heard(wav, tone) for tone in (*TONES.values(), ALL_TRACKS)) < -60
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("every", [True, False], ids=["all on", "discord off"])
+def test_a_montage_asks_before_a_silent_instant_clip_is_heard_again(qapp, obs, app, tmp_path, monkeypatch, every):
+    """Whatever is on in the editor: for the clip something was off."""
+    app.settings["clip_mix_on"] = {} if every else dict(NO_DISCORD)
+    _d, c, path = _f8(obs, app, tmp_path, monkeypatch, 1, ("dbd",))
+    other = os.path.join(os.path.dirname(path), "other.mp4")
+    shutil.copyfile(path, other)
+    app.clips = [c, dataclasses.replace(c, file="other.mp4")]
+    obsrec.save_clips(os.path.dirname(path), app.clips)
+    win = app.open(path, montage_new=[(other, [])])
+    win._volume = 0.0
+    win.show()
+    assert _pump(qapp, lambda: win.preview._img is not None and len(win.parts) == 2)
+    win.save()
+    assert os.path.basename(path) in (_asked(win) or "") and "stumm" in _asked(win) and not app.saved
+    assert "Trotzdem exportieren" in [b.text() for b in win.notice.buttons.values()]
+    win.notice.choose("ignore")
+    win.clip_sound.click()                                            # without sound nothing is asked
+    win.save()
+    assert _asked(win) is None and _pump(qapp, lambda: app.saved)
+
+
+@needs_ffmpeg
+def test_the_yes_to_a_missing_source_does_not_say_it_is_nowhere(qapp, app, tmp_path):
+    win = _open(qapp, app, _rec(app, tmp_path, "a.mkv", 19))
+    _add(qapp, win, _rec(app, tmp_path, "b.mkv", 31))
+    for key in obsrec.SOURCES:
+        win.mix_boxes[key].setChecked(key in ("discord", "mic"))
+    win.save()
+    assert "a.mkv, von dort darum nicht" in _asked(win) and "b.mkv" not in _asked(win)
+    assert "Trotzdem exportieren" in [b.text() for b in win.notice.buttons.values()]
+    _yes(win)
+    assert _pump(qapp, lambda: app.saved)
+    out = os.path.join(obsrec.clips_dir(app.folder), app.saved[-1]["file"])
+    assert _heard(out, TONES["discord"]) > -40

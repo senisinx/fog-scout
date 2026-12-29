@@ -7420,8 +7420,10 @@ T = {
         'それでも書き出す',
     'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
         '音声トラックは1本です：ふだんオフにしている{source}もここに入っています。',
-    'Keine eigene Spur in {files}, darum nicht im Clip: {sources}.':
-        '{files} に専用トラックがないため、クリップに入りません：{sources}。',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        '{files} に専用トラックがないため、この録画からはクリップに入りません：{sources}。',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files} は音声を確実に分離できなかったため無音です。書き出すと、このクリップでオフにした音源も含めて再び聞こえます。',
     'Ohne diesen Ton exportieren':
         'この音声なしで書き出す',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':

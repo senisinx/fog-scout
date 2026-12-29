@@ -134,7 +134,7 @@ def _entry(cls, d):
             kind = f.default_factory()
         else:
             kind = {"t": 0.0, "file": ""}.get(k) if f.default is MISSING else f.default   # Recording.t/file
-        v = _kind_value(kind, d[k])
+        v = _kind_value(kind, d[k]) if k != "tracks" or type(d[k]) is int else None    # a mask: 3.8 is not 3
         if v is not None:
             kw[k] = v
         elif f.default is MISSING and f.default_factory is MISSING:

@@ -7420,8 +7420,10 @@ T = {
         '그래도 내보내기',
     'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
         '오디오 트랙이 하나입니다: 평소에 끄는 {source}도 여기에 들어 있습니다.',
-    'Keine eigene Spur in {files}, darum nicht im Clip: {sources}.':
-        '{files}에 별도 트랙이 없어 클립에 들어가지 않습니다: {sources}.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        '{files}에 별도 트랙이 없어 이 녹화에서는 클립에 들어가지 않습니다: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files}은(는) 소리를 확실히 분리할 수 없어 무음입니다. 내보내면 이 클립에서 껐던 소스까지 다시 들립니다.',
     'Ohne diesen Ton exportieren':
         '이 소리 없이 내보내기',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':

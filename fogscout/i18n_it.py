@@ -7420,8 +7420,10 @@ T = {
         'Esporta comunque',
     'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
         'Una sola traccia audio: qui c’è anche {source}, che di solito disattivi.',
-    'Keine eigene Spur in {files}, darum nicht im Clip: {sources}.':
-        'Nessuna traccia propria in {files}, quindi non nella clip: {sources}.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'Nessuna traccia propria in {files}, quindi da lì non entra nella clip: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        "{files} è muta perché l'audio non si poteva separare con certezza. Nell'esportazione si sentirebbe di nuovo, anche ciò che era disattivato per questa clip.",
     'Ohne diesen Ton exportieren':
         'Esporta senza questo audio',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':
