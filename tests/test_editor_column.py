@@ -1,5 +1,7 @@
 """FSC-0080 (KONZEPT-002): the big editor's column on the right – four buttons, „Mehr“ with all the rest. That nothing got lost
 is asked in test_editor_functions.py."""
+import sys
+
 import pytest
 import test_editor
 import test_editor_functions
@@ -343,14 +345,21 @@ def test_a_box_made_here_is_there_once_the_open_editor_comes_to_the_front(page, 
     assert OTHER in big.preview.boxes and BOX not in big.preview.boxes
 
 
+def _saved_in_two(page, w):
+    """Cut once and saved, the recording's hash with it: a project without one is not opened by itself."""
+    assert _pump(page.qapp, lambda: w._rec.get("sha256"), 30)
+    w.goto(1.0)
+    w.split_at_playhead()
+    w.save_project()
+    w.project_flush()
+    assert len(w.parts) == 2
+
+
 def test_a_box_is_handed_over_only_once_it_has_arrived(page):
     compact = page.beside(page.a)
     first = page.big(compact)
     page.app._editor_for = lambda _path: first
-    first.goto(1.0)
-    first.split_at_playhead()
-    first.save_project()
-    first.project_flush()
+    _saved_in_two(page, first)
     first._pstate = "verify"
     compact.preview.add_box(list(BOX))
     compact._expand()
@@ -458,10 +467,7 @@ def test_a_box_that_waits_outlives_both_windows(page, state):
     compact = page.beside(page.a)
     first = page.big(compact)
     page.app._editor_for = lambda _path: first
-    first.goto(1.0)
-    first.split_at_playhead()
-    first.save_project()
-    first.project_flush()
+    _saved_in_two(page, first)
     first._pstate = state
     compact.share_censor(True)
     compact.preview.remove_selected()
@@ -623,6 +629,7 @@ def test_the_words_of_the_column_are_plain_text(win):
 
 
 # ------------------------------------------------------------------ the languages
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own fonts")
 @pytest.mark.parametrize("code", LANGS)
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
 def test_no_word_is_cut_off_in_the_narrowest_column(qapp, clip, tmp_path, code, zoom):

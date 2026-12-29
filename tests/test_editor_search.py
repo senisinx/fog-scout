@@ -1,4 +1,6 @@
 """FSC-0080: „Mehr“ in the big editor is searched, and up to two of its pages have a button of their own."""
+import sys
+
 import pytest
 import test_editor
 import test_editor_functions
@@ -182,6 +184,7 @@ def test_the_pins_are_remembered_and_strange_ones_are_not_taken(qapp, clip, tmp_
         w.close()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own fonts")
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
 @pytest.mark.parametrize("code", i18n.CODES)
 def test_the_second_row_and_the_list_are_read_whole_in_the_narrowest_column(qapp, clip, tmp_path, code, zoom):
