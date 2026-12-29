@@ -145,30 +145,29 @@ class MontageMixin:
 
     def save(self, *, purpose=None):
         """Asked once before the export: again only for other sources or recordings."""
-        heard, self._heard_purpose = self._heard(purpose), purpose
+        heard = self._heard(purpose)
         if heard and heard != self._heard_ok:
-            self._heard_asked = heard
-            self._ask("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
-                                                                   ("export_anyway", _("Trotzdem exportieren"))])
+            self._ask_heard(heard, purpose)
             return
         self._asked(*QUESTIONS)
         self._heard_saved = heard
         super().save(purpose=purpose)
+
+    def _ask_heard(self, heard, purpose):
+        self._heard_asked, self._heard_purpose = heard, purpose
+        self._asks_about(self._clip_of, purpose)
+        self._ask("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
+                                                               ("export_anyway", _("Trotzdem exportieren"))])
 
     def _save_check(self):
         heard = self._heard_saved
         return lambda: all(obsrec._idents(path)[0] == ident for path, (_sources, ident) in heard.items())
 
     def _saved(self, ok, out, why):
-        """Another recording took the place of one asked about while the export waited for its turn: nothing was written, the
-        question comes again."""
-        from .qt_clip import _SAVES, ASK_AGAIN
-        if why != ASK_AGAIN:
-            return super()._saved(ok, out, why)
-        purpose = next((job.purpose for job in _SAVES if job.win is self and job.out == out), None)
-        super()._saved(False, out, _("eine Aufnahme wurde inzwischen ersetzt"))
-        if not self._closed:
-            self.save(purpose=purpose)
+        """Another recording took the place of one asked about while the export waited for its turn: nothing was written. It is
+        asked for anew by the user only – the timeline may be another one by now."""
+        from .qt_clip import REPLACED
+        super()._saved(ok, out, _("eine Aufnahme wurde inzwischen ersetzt") if why == REPLACED else why)
 
     # ---- the project hooks (ProjectMixin)
     def _project_folder(self) -> str:
@@ -218,11 +217,11 @@ class MontageMixin:
         if not self._montage:
             super()._library_flag()
 
-    def take_over(self, start: float, end: float, pos: float):
+    def take_over(self, start: float, end: float, pos: float, sound=None):
         if self._montage:
             self.status.setText(_("Eine Montage übernimmt keinen Bereich aus der Vorschau."))
             return
-        super().take_over(start, end, pos)
+        super().take_over(start, end, pos, sound)
 
     # ---- adding a recording (a drop on V1)
     def _montage_add(self, path, marks=()):
@@ -399,15 +398,19 @@ class MontageMixin:
                 return
             if ident == "names_box":
                 self._add_names_box()
-            elif ident == "unhidden":
+            elif ident == "unhidden" and self._as_asked():
                 self.censor_box.setChecked(False)
                 again()
             return
         if key == "still_heard":
             self._asked(key)
-            if ident == "export_anyway":
+            if ident == "export_anyway" and self._as_asked():
                 self._heard_ok = self._heard_asked           # what was shown – anything changed since is asked about again
                 self.save(purpose=self._heard_purpose)
+            elif ident == "export_anyway":
+                heard = self._heard(self._heard_purpose)
+                if heard:
+                    self._ask_heard(heard, self._heard_purpose)
             return
         if ident == "src_readonly":
             if self._slot is not None:

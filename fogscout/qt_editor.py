@@ -368,7 +368,6 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._fullscreen = None             # what to restore when leaving the full screen
         self._layout_timer = None
         self._applying = False
-        self._muted_there = bool(kw.get("muted"))        # FSC-0080: in the compact editor this one goes on from
         self._zoom_edit = None              # 1.19: (clip index, 0 start / 1 end) while the zoom frame is edited
         self._short = None                  # 1.20: shorts.ShortSpec of this cut (layout, title, subtitles)
         self._music_init()                  # 1.21: the own audio track A2 (editormusic)
@@ -2913,8 +2912,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                             store[k] = max(0, min(MIX_MAX, int(val[k] or 0)))
                         except (TypeError, ValueError, OverflowError):
                             pass
-        # FSC-0080: switched off in „Schnell teilen“ just now, it is off with a project of before too; from then on the project's
-        self._muted, self._muted_there = extra.get("muted") is True or self._muted_there, False
+        self._muted = extra.get("muted") is True
         self._mix_fill()
 
     # ---- keys and closing

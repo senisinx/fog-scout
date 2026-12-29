@@ -18,6 +18,7 @@ class ShareStrip(QFrame):
         """Built after the window's save card: the sound switches show what its own ones say."""
         super().__init__()
         self.win, self.again = win, None                     # what was to be done when the question came up
+        self.as_card = False                                 # it opened for a question from the card: the same sources as there
         self.setProperty("class", "card")
         self.lay = lay = QVBoxLayout(self)
         lay.setContentsMargins(14, 10, 14, 12)
@@ -76,9 +77,11 @@ class ShareStrip(QFrame):
         return box
 
     def offers(self, key: str) -> bool:
-        """There is a switch for the source: „Hintergrund“ only when the recording has a sound there."""
+        """There is a switch for the source: „Hintergrund“ only when the recording has a sound there (or the card's choice, which
+        has one for it all the same, is to be kept: as_card)."""
         win = self.win
-        return bool(win._sources) and (key != "other" or key in win._sources and key not in win._silent and key not in win._absent)
+        return bool(win._sources) and (key != "other" or key in win._sources
+                                       and (self.as_card or key not in win._silent and key not in win._absent))
 
     def _uploads(self):
         on = self.win.uploads_now is not None and bool(self.win.uploads_now())
@@ -120,6 +123,9 @@ class ShareStrip(QFrame):
     def _uncensored(self):
         """The user's own yes: the switch goes off with it, so that the picture shows what is exported."""
         again = self.again
+        if again is not None and not self.win._as_asked():
+            self.answered()
+            return
         self.censor.setChecked(False)
         if again is not None:
             again()
