@@ -537,7 +537,7 @@ def test_a_link_for_a_copy_is_no_other_after_the_drive_was_away(small, tmp_path,
     rec, late, said = app.recorder, [], []
     monkeypatch.setattr(rec, "_later", lambda job, *_a: late.append(job))
     monkeypatch.setattr(rec, "_post", lambda *a, **k: said.append(k))
-    ident, at = yt.identity(os.stat(os.path.join(a, REL))), rec._at
+    ident, at = yt._unborn(yt.identity(os.stat(os.path.join(a, REL)))), rec._at      # as Uploader.links says it of a copy
     monkeypatch.setattr(rec, "_at", lambda _place: None)
     rec._set_link("clip", REL, "vid", ident, "")
     monkeypatch.setattr(rec, "_at", at)
