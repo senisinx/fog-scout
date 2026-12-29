@@ -317,6 +317,7 @@ def test_a_link_that_waited_without_a_folder_is_not_written_into_the_next_one(sm
 def _put_in_its_place(path):
     """Another file of the same size and time under the same name."""
     st = os.stat(path)
+    time.sleep(0.05)                 # made in the same tick of the clock, both would say the same time
     with open(path + ".new", "wb") as fh:
         fh.write(b"y" * st.st_size)
     os.utime(path + ".new", ns=(st.st_atime_ns, st.st_mtime_ns))
