@@ -7605,4 +7605,18 @@ T = {
         '이 녹화는 일시 정지할 수 없습니다.',
     'mit dieser Aufnahme gibt es keine Sofort-Clips':
         '이 녹화에서는 인스턴트 클립을 쓸 수 없습니다',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord는 여기서 별도의 오디오 트랙이 없습니다: 켜거나 끌 수만 있습니다.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        '게임은 여기서 별도의 오디오 트랙이 없습니다: 켜져 있는 동안 게임 음량이 전체 소리에 적용됩니다.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        '여기서는 소리를 재생할 수 없습니다. 화면은 계속 재생되며 내보내기에는 영향이 없습니다.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        '그래픽 카드가 중단되어 프로세서로 {file} 인코딩 중 …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '프로세서로 {file} 인코딩 중 … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        '그래픽 카드로 내보내기가 중단되었습니다: {why}',
+    'Der Prozessor hat übernommen.':
+        '프로세서가 이어받았습니다.',
 }

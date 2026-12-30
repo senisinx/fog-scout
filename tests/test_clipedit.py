@@ -1765,7 +1765,7 @@ def test_the_sound_starts_with_the_first_picture_of_its_own_player():
     from fogscout import qt_clip
     played, fetched = [], []
     s = SimpleNamespace(playing=True, player=None, _seg=(5.0, 9.0, 1.0, 0.0), _chunk_round=1, _wav=None, _sound_t0=0.0,
-                        _drop_wav=lambda w: None, _play_wav=played.append, _fetch_chunk=fetched.append)
+                        _drop_wav=lambda w: None, _play_wav=played.append, _fetch_chunk=fetched.append, _sound_say=lambda: None)
     s._run_player = lambda seg: setattr(s, "player", SimpleNamespace())
     qt_clip.ClipBase._sound_ready(s, "a.wav", 5.0, 1)
     qt_clip.ClipBase._sound_start(s)                                 # a late picture of the player before

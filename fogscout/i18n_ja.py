@@ -7605,4 +7605,18 @@ T = {
         'この録画は一時停止できません。',
     'mit dieser Aufnahme gibt es keine Sofort-Clips':
         'この録画ではインスタントクリップを使えません',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord はここでは専用の音声トラックがありません：オンかオフのみ選べます。',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'ゲームはここでは専用の音声トラックがありません：オンの間は、その音量がすべての音に適用されます。',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'ここでは音声を再生できません。映像はそのまま再生され、エクスポートには影響しません。',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'グラフィックカードが中断したため、{file} をプロセッサーでエンコード中…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '{file} をプロセッサーでエンコード中 … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'グラフィックカードでのエクスポートが中断されました：{why}',
+    'Der Prozessor hat übernommen.':
+        'CPU が引き継ぎました。',
 }

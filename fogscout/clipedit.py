@@ -1296,15 +1296,16 @@ def discord_plan(seconds: float, target_mb: float, info: Info | None = None) -> 
 
 def sound_wav(path: str, start: float, end: float, ffmpeg: str | None = None, mix=None,
               n_tracks: int = 0, speed: float = 1.0, volume: float = 1.0, reverse: bool = False,
-              music=None, mask: int = 0) -> str | None:
+              music=None, mask: int = 0, failed=None) -> str | None:
     """The sound of ``start``..``end`` as a temporary WAV (for winsound while the preview plays); None on failure
     or when the ``mix`` (1.8.6, as in cut(); ``n_tracks`` = the file's audio tracks, ``mask`` = which) leaves no sound. 1.16:
-    ``speed`` = the part's tempo (atempo, as the saved clip has it), ``volume`` = the preview's own level (0–1)."""
+    ``speed`` = the part's tempo (atempo, as the saved clip has it), ``volume`` = the preview's own level (0–1). FSC-0092:
+    ``failed()`` is called when there is sound to be made and it could not be."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg or end <= start:
         return None
     if music is not None:                                    # 1.21: the stretch with the user's own track under it
-        return _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask)
+        return _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask, failed)
     flt, amap = audio_graph(n_tracks, mix, mask=mask)
     if amap is None or volume <= 0:
         return None
@@ -1336,6 +1337,8 @@ def sound_wav(path: str, start: float, end: float, ffmpeg: str | None = None, mi
         os.remove(tmp)
     except OSError:
         pass
+    if failed is not None and n_tracks > 0:
+        failed()
     return None
 
 
@@ -1369,7 +1372,8 @@ def sound_chunks(start: float, end: float, speed: float = 1.0, reverse: bool = F
     return out
 
 
-def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask=0):
+def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask=0,
+                      failed=None):
     """sound_wav for a stretch whose output window ``music`` = (MusicSpec, window start, window length, total)
     has the user's track: the game sound of start..end (mix, backwards, tempo) and musictrack.chain over it."""
     from . import musictrack
@@ -1386,7 +1390,7 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
         game = "[gpre]"
     mflt, mlabel = musictrack.chain(spec, w0, wl, total, 1, game, tag="p")
     if not mflt:
-        return sound_wav(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, mask=mask)
+        return sound_wav(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, mask=mask, failed=failed)
     parts.append(mflt)
     parts.append(f"{mlabel}volume={volume:.3f}[aout]")
     fd, tmp = tempfile.mkstemp(prefix="dbdms-clip-", suffix=".wav")
@@ -1406,6 +1410,8 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
         os.remove(tmp)
     except OSError:
         pass
+    if failed is not None:
+        failed()
     return None
 
 

@@ -7607,4 +7607,18 @@ T = {
         'Эту запись нельзя приостановить.',
     'mit dieser Aufnahme gibt es keine Sofort-Clips':
         'с этой записью мгновенных клипов нет',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'У Discord здесь нет своей звуковой дорожки: его можно только включить или выключить.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'У игры здесь нет своей звуковой дорожки: пока она включена, её громкость действует на весь звук.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'Звук здесь не воспроизводится. Изображение идёт дальше, на экспорт это не влияет.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'Видеокарта прервала работу — {file} кодируется процессором…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Кодирование {file} процессором … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Экспорт на видеокарте прерван: {why}',
+    'Der Prozessor hat übernommen.':
+        'Экспорт выполнил процессор.',
 }
