@@ -232,8 +232,9 @@ def test_the_pane_follows_a_zoom_changed_while_it_is_open(maps):
 
 
 def _column(page) -> tuple:
-    """The page's column – head, top row, map styles, tiles and pane, hint, last row – and where its body is."""
-    lay = page.hint.parentWidget().layout()
+    """The page's column – head, top row, map styles, tiles and pane, hint, last row – and where its body is. FSC-0116:
+    in a low window (qt_maps.LOW_H) the rows are above and below the tiles in what scrolls, only the head is here."""
+    lay = page._column
     items = [lay.itemAt(i) for i in range(lay.count())]
     body = next(i for i, it in enumerate(items) if it.layout() and it.layout().indexOf(page.grid_scroll) >= 0)
     return lay, items, body
@@ -247,10 +248,13 @@ def _height_needed(item) -> int:
     return max(low, item.layout().minimumHeightForWidth(width) if item.layout() else item.heightForWidth(width))
 
 
-def test_a_low_window_takes_the_room_from_the_tiles_not_from_the_rows(maps):
+def test_a_low_window_takes_the_room_from_the_tiles_not_from_the_rows(maps, monkeypatch):
     """1.57.207: the rows wrap, so a narrow page is taller than before. In a window too low for it the tiles give way
     (with a map chosen: what scrolls in the pane) – Qt squeezed the tallest rows instead: the second line under the
-    title and the realms' choice were covered. Heights from the layout itself, whatever the font."""
+    title and the realms' choice were covered. Heights from the layout itself, whatever the font. (FSC-0116: with the rows in their place – under LOW_H
+    they scroll with the tiles: tests/test_pages_fit.py.)"""
+    from fogscout import qt_maps
+    monkeypatch.setattr(qt_maps, "LOW_H", 0)
     page = maps("ru")
     for z in (1.0, 1.5):
         maps.zoom(page, z)
