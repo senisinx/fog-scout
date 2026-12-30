@@ -3014,6 +3014,14 @@ def test_the_overview_lists_what_is_new_until_it_is_understood(qapp, keep):
     assert not page.news_card.isHidden() and page.news_title.text() == "Neu seit 1.8.76"
     assert [h.text() for h, _b in page.news_rows] == ["1.8.78 – Navigation", "1.8.77 – Kurze Beschriftungen"]
     assert not page.news_rows[0][1].isHidden() and page.news_rows[1][1].isHidden()     # no detail: no empty line
+    # FSC-0114: the points of a release, each with its dot; the next text leaves nothing of them
+    body = page.news_rows[0][1]
+    app._news = [("1.8.78", "Navigation", "• eins\n• zwei")] + app._news[1:]
+    win.show_model(overview.overview_model(app, time.time(), is_win=True))
+    assert body.text() == "• eins\n• zwei" and [w.text() for _d, w in body.rows] == ["eins", "zwei"]
+    app._news = [("1.8.78", "Navigation", "UI-Durchsicht Punkt 3")] + app._news[1:]
+    win.show_model(overview.overview_model(app, time.time(), is_win=True))
+    assert body.text() == "UI-Durchsicht Punkt 3" and body.rows[0][0].isHidden()
     assert page.news_button.toolTip()
     page.news_button.click()
     assert posted.get_nowait() == ("news_seen", None)

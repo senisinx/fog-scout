@@ -322,13 +322,12 @@ jobs:
       id-token: write      # only for the build-provenance attestation
       attestations: write
     steps:
-      # 1.33.4: the version history for the notes (English and German) – only these files, no token left in the checkout
+      # the release's note (news/<version>.md) and what makes the page of it – only these files, no token left in the checkout
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
           sparse-checkout: |
-            HISTORY.md
-            HISTORY.de.md
+            news
             fogscout/__init__.py
             fogscout/whatsnew.py
             tools/release_notes.py
@@ -392,6 +391,8 @@ jobs:
             exit 0
           fi
           [ "$there" = no ]
+          # FSC-0114: without the note of this version in all seven languages nothing comes out – said before the long wait
+          python3 tools/release_notes.py --check
           python3 tools/release_checks.py
           releases=$(checked "releases?per_page=100" releases)
           newest=$(jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0' <<< "$releases")
@@ -436,8 +437,6 @@ jobs:
                       | test("^FogScout-Setup-[0-9][0-9.]*[.]exe$") and any($files[]; . == $sum)) then "whole" else "half" end end' <<< "$releases"; }
           # only a build with a smaller number is an older one: what is carried on and deleted below
           older() { [[ "$1" =~ ^build-([0-9]{1,9})$ ]] && [ "${BASH_REMATCH[1]}" -lt "$RUN" ]; }
-          # the version the newest release had ("Fog Scout 1.33.3 (Build 13)") – the notes list what came since
-          prev=$(gh release view --json name -q .name 2>/dev/null | sed -n 's/^Fog Scout \([0-9][0-9.]*\) (Build [0-9]*)$/\1/p' || true)
           # 1.57.114 (Saru: "merke dir die Downloads von den releases damit wir die immer haben"): deleting a release
           # loses GitHub's download counts – the new release carries them on in the last line of its text, a comment
           # nobody sees (up to 1.61.13: a file downloads.json, which people downloaded). An older release that has neither, or
@@ -459,19 +458,18 @@ jobs:
           version=${setup#FogScout-Setup-}; version=${version%.exe}
           sha256sum "$setup" | awk '{print $1 "  " $2}' > "$setup.sha256"
           sum=$(cut -d' ' -f1 "$setup.sha256")
-          news=$(python3 ../tools/release_notes.py ../HISTORY.md "$version" "$prev")
-          neu=$(python3 ../tools/release_notes.py ../HISTORY.de.md "$version" "$prev")
+          news=$(python3 ../tools/release_notes.py "$version")
+          [ -n "$news" ]
           {
             printf 'Fog Scout %s (Build %s), Commit %s\n\n' "$version" "$SHOWN" "$GITHUB_SHA"
-            if [ -n "$news" ]; then printf '## What is new\n\n%s\n\n' "$news"; fi
+            printf '## What is new\n\n%s\n\n' "$news"
             printf 'SHA-256 of %s: %s\n\n' "$setup" "$sum"
             printf 'Downloads of earlier builds (setup): %s\n\n' "$total"
             printf 'Not signed: Windows SmartScreen asks at the first start (More info → Run anyway). All versions: [HISTORY.md](https://github.com/%s/blob/%s/HISTORY.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             # 1.46.7 (Saru: "Anleitung auf english und deutsch"): install/update guide in both languages;
-            # 1.57.115: everything in English first, then everything in German
+            # 1.57.115: everything in English first, then everything in German; FSC-0114: what is new in seven languages above
             cat ../tools/release_guide.md
             printf '\n---\n\n# Deutsch\n\n'
-            if [ -n "$neu" ]; then printf '## Neu\n\n%s\n\n' "$neu"; fi
             printf 'Nicht signiert: Windows SmartScreen fragt beim ersten Start (Weitere Informationen → Trotzdem ausführen). Alle Versionen: [HISTORY.de.md](https://github.com/%s/blob/%s/HISTORY.de.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             cat ../tools/release_guide.de.md
             printf '\n'
