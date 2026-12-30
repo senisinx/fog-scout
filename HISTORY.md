@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **The preview shows what the export has 1.63.34** – In montages of different picture shapes the editor shows the black bars and puts censor boxes and drawings exactly where the finished video has them. The short view shows the censor boxes, and a zoom that moves over a still picture can be seen while it plays.
 - **Editor projects kept apart 1.63.33** – If several editor projects belong to one recording, Fog Scout always asks which one you mean, also while one of them is still being saved. Censor boxes, the range and the sound from the preview are still there for the project you choose.
 - **Damaged lines in the list of recordings 1.63.32** – A line in the list of your recordings or clips that Fog Scout cannot read, for example after a power cut, now stays in the file instead of being lost with the next save.
 - **Censor boxes in montages 1.63.31** – When a montage joins recordings of different picture shapes, for example 16:9 and ultrawide, a censor box now covers the same place of the game in every one of them. In the others the place it had in the first recording stays covered too, so please look at them before you share.

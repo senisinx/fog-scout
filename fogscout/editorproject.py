@@ -152,7 +152,7 @@ class ProjectMixin:
         self._migrated_from = None
         self._closing_asked = False
         self._project_loaded = False
-        self._boxes_unchecked = False     # FSC-0039: the loaded project's boxes are to be looked at – until „Verstanden“
+        self._boxes_unchecked = ""        # FSC-0039: the loaded project's boxes are to be looked at – until „Verstanden“
         self._rescue_offer = None         # a rescue copy the user is asked about …
         self._rescue_chosen = None        # … and the one to take
         self._check_open = None           # FSC-0045: that answer is not in the file yet: the save it went with, 0 = none
@@ -516,7 +516,7 @@ class ProjectMixin:
         the one that was found, if any; False = that one could not be read, a closed window's state may still be there.
         ``choice``: the user is asked next which one it is (_which)."""
         self._lock_editing(False)
-        self._boxes_unchecked, self._check_open = False, None
+        self._boxes_unchecked, self._check_open = "", None
         if not quiet:
             self.notice.clear()
         content = project.content_dict(self._state(), self._project_extra())
@@ -894,14 +894,17 @@ class ProjectMixin:
         """FSC-0039: what an older version showed in the wrong place is said when the bar has nothing else to say, and
         again after something else took its place – until „Verstanden“."""
         if self._boxes_unchecked and self.notice.key is None:
-            self.notice.show_notice("zoom_boxes", _("Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die "
-                                                    "Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem "
-                                                    "Export."), [("ok", _("Verstanden"))])
+            text = _("Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. "
+                     "Bitte prüfe jeden Kasten vor dem Export.")
+            if self._boxes_unchecked == "shapes":                 # FSC-0045
+                text = _("Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch "
+                         "angezeigt. Bitte prüfe jede Zeichnung vor dem Export.")
+            self.notice.show_notice("zoom_boxes", text, [("ok", _("Verstanden"))])
 
     def _boxes_confirmed(self):
         """„Verstanden“ goes into the project file, so it is asked once. Autosave off: only when nothing else would get into
         the file with it – otherwise it goes with the next Strg+S."""
-        self._boxes_unchecked = False
+        self._boxes_unchecked = ""
         slot = self._slot
         if slot is None or not slot.has_file or slot.status == "readonly":
             return

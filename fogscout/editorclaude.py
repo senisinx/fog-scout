@@ -1030,8 +1030,8 @@ class ClaudeMixin:
         if self.mode != "censor":
             self._set_mode("censor")
         self.set_page("censor", back="ai")               # where it is taken, and back to the other findings
-        self.status.setText(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
-                              at=clipedit.fmt_pos(at)), self.preview.suggest_of)
+        self._suggest_say(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
+                            at=clipedit.fmt_pos(at)), self.preview.suggest_of)
         self._censor_hint()
 
     # ---- 1.41.1: „Claude: nur Namen“ – the still with the numbered text boxes, the answer only numbers

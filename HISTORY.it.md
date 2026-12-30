@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **L'anteprima mostra ciò che c'è nell'esportazione 1.63.34** – Nei montaggi con formati d'immagine diversi l'editor mostra le bande nere e mette riquadri di censura e disegni esattamente dove li ha il video finito. La vista Short mostra i riquadri di censura e uno zoom che si muove su un fermo immagine si vede durante la riproduzione.
 - **Progetti dell'editor ben distinti 1.63.33** – Se più progetti dell'editor appartengono alla stessa registrazione, Fog Scout chiede sempre quale intendi, anche mentre uno di essi viene ancora salvato. I riquadri di censura, l'intervallo e l'audio dell'anteprima restano disponibili per il progetto che scegli.
 - **Righe danneggiate nell'elenco delle registrazioni 1.63.32** – Una riga nell'elenco delle registrazioni o dei clip che Fog Scout non riesce a leggere, per esempio dopo un'interruzione di corrente, ora resta nel file invece di andare persa al salvataggio successivo.
 - **Riquadri di censura nei montaggi 1.63.31** – Quando un montaggio unisce registrazioni con formati d'immagine diversi, per esempio 16:9 e ultrawide, un riquadro di censura ora copre lo stesso punto del gioco in ognuna. Nelle altre resta coperto anche il punto della prima registrazione: controllale prima di condividere.

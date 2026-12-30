@@ -7361,6 +7361,11 @@ T = {
         '次のページに進む',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'このプロジェクトにはズームと描画があります。以前のバージョンでは、この場合に描画の位置が正しく表示されませんでした。エクスポートの前にすべての描画を確認してください。',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        '提案は {file} のものです – この録画の画像が表示されているときだけ採用できます。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'このプロジェクトにはズームと検閲枠があります。以前のバージョンでは、この場合に枠の位置が正しく表示されませんでした。エクスポートの前にすべての枠を確認してください。',
     'Erneut auf YouTube hochladen …':
