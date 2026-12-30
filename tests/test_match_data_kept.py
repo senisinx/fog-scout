@@ -9,10 +9,10 @@ import zipfile
 import pytest
 
 import test_match_only as base
-from fogscout import backups, history, official
+from fogscout import backups, config, history, official
 from fogscout.app_settings import SettingsTab
 from fogscout.official import Match, Player
-from test_match_only import FIRST, T0, match, only_of, starts
+from test_match_only import COAL, DELETED, FIRST, T0, match, only_of, rnd, starts
 
 catalog, desk, german = base.catalog, base.desk, base.german           # its fixtures
 NOW = T0 + 90000
@@ -205,3 +205,106 @@ def test_exports_in_any_order_never_lose_a_known_value(tmp_path):
             at = next(w for w in whole if w.t == m.t)
             for k in seen[m.t]:
                 assert getattr(m, k) == getattr(at, k), (case, k)
+
+
+# ------------------------------------------------------------------ deleted by hand
+def _mark(d) -> list:
+    return d.settings.get(DELETED)
+
+
+def test_the_deleted_match_goes_and_not_the_one_beside_it(desk):
+    """Two short matches in a row: by the banner's usual delay the first would have been the nearer one."""
+    d = desk([FIRST], [match(T0 - 70, 60), match(T0, 600)])
+    d.delete(T0)
+    assert starts(only_of(d._joined())) == [-70]
+
+
+def test_an_entry_from_before_is_still_held_against_the_banner(desk):
+    d = desk([FIRST], [match(T0), match(T0 + 2000)], **{DELETED: [[T0 + 38, COAL], [T0 + 2000 + 60, COAL, "match"]]})
+    assert starts(only_of(d._joined())) == [2000]                       # an exact one only for its own start
+
+
+def test_a_deleted_match_does_not_come_back_once_its_length_is_known(desk):
+    d = desk([FIRST], [match(T0, 70)])
+    history.append_lost(d._hist_path(), T0 + 38, "Coal Tower", "x", map_id=COAL)
+    assert starts(d._joined().rounds) == [-86400, 0]
+    d.delete(T0)
+    assert starts(d._joined().rounds) == [-86400]
+    d.export(match(T0, 600))
+    j = d._joined()
+    assert starts(j.rounds) == [-86400] and j.rescued == []
+
+
+def test_an_own_round_restored_later_counts_with_its_deleted_match(desk):
+    d = desk([FIRST, rnd(T0 + 38)], [match(T0)])
+    d.delete(T0 + 38)
+    history.append(d._hist_path(), rnd(T0 + 38))
+    j = d._joined()
+    assert starts(j.rounds) == [-86400, 38] and len(j.tied) == 1
+
+
+def test_without_the_memory_on_the_disk_nothing_is_deleted(desk):
+    d = desk([FIRST, rnd(T0 + 38)], [match(T0), match(T0 + 2000)])
+    d.settings.locked = True
+    d.delete(T0 + 38, T0 + 2000)
+    assert starts(d._joined().rounds) == [-86400, 38, 2000] and not _mark(d)
+    assert len(d.logs) == 1 and "konnte nicht gelöscht werden" in d.logs[0]
+
+
+def test_the_memory_is_written_before_the_round_goes_and_taken_back_when_it_stays(desk, monkeypatch):
+    d = desk([FIRST, rnd(T0 + 38)], [match(T0)], **{DELETED: [[T0 - 5e6, COAL]]})
+    held = []
+
+    def locked(*_a):
+        held.append(d.settings.file[DELETED])
+        raise PermissionError(13, "locked")
+    monkeypatch.setattr(history, "delete_many", locked)
+    d.delete(T0 + 38)
+    assert held == [[[T0 - 5e6, COAL], [T0, COAL, "match"]]]
+    assert _mark(d) == [[T0 - 5e6, COAL]] and d._save_soon.called
+    assert starts(d._joined().rounds) == [-86400, 38]
+
+
+def _meanwhile(d, change):
+    """Something happens while the question is on the screen."""
+    def ask(*_a, **_k):
+        change()
+        return True
+    d._ask = ask
+
+
+def test_a_round_that_came_while_the_question_was_open_is_not_deleted(desk):
+    d = desk([FIRST], [match(T0)])
+    _meanwhile(d, lambda: history.append(d._hist_path(), rnd(T0, 500)))
+    d.delete(T0)
+    assert starts(history.load(d._hist_path())) == [-86400, 0] and not _mark(d)
+    assert len(d.logs) == 1 and d.logs[0].startswith("Nichts gelöscht")
+
+
+def test_the_answer_is_for_the_rounds_of_the_question(desk):
+    """The marked rows are others by then: what was asked about goes."""
+    d = desk([FIRST, rnd(T0 + 38)], [match(T0), match(T0 + 2000)])
+    asked = []
+
+    def ask(title, text, retry, **_k):
+        asked.append((text, retry))
+        return len(asked) > 1
+    d._ask = ask
+    d.delete(T0 + 38)
+    assert starts(d._joined().rounds) == [-86400, 38, 2000] and "Kohlelager" in asked[0][0]
+    d.stats_last.selection_set([repr(T0 + 2000)])
+    asked[0][1]()
+    assert starts(d._joined().rounds) == [-86400, 2000] and asked[1][0] == asked[0][0]
+
+
+def test_only_the_newest_entries_are_loaded(tmp_path):
+    path = tmp_path / "settings.json"
+    entries = [[T0 + i, COAL] for i in range(20000)] + [["x", COAL], [T0, COAL, "other"], [T0, COAL, "match"]]
+    path.write_text(json.dumps({DELETED: entries}), encoding="utf-8")
+    s = config.Settings(str(path))
+    want = entries[20000 - official.DELETED_MAX + 1:20000] + [[T0, COAL, "match"]]
+    assert s[DELETED] == want and s.save()
+    assert json.loads(path.read_text(encoding="utf-8"))[DELETED] == want
+    for broken in ("x", {"a": 1}, 7, None):
+        path.write_text(json.dumps({DELETED: broken}), encoding="utf-8")
+        assert config.Settings(str(path))[DELETED] == []

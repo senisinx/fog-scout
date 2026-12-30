@@ -889,6 +889,8 @@ T = {
         'ラウンド {what} を統計から削除しますか？',
     'Runde konnte nicht gelöscht werden: {error}':
         'ラウンドを削除できませんでした：{error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '何も削除していません：その間にこれらのラウンドが変更されました。もう一度選択してください。',
     'Runde gelöscht: {map} ({when}).':
         'ラウンドを削除しました：{map}（{when}）。',
     'Noch keine Runden gespeichert.':

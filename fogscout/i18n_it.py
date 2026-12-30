@@ -889,6 +889,8 @@ T = {
         'Eliminare il round {what} dalle statistiche?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Impossibile eliminare il round: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Nulla è stato eliminato: nel frattempo questi round sono cambiati. Selezionali di nuovo.',
     'Runde gelöscht: {map} ({when}).':
         'Round eliminato: {map} ({when}).',
     'Noch keine Runden gespeichert.':

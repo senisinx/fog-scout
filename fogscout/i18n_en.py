@@ -660,6 +660,8 @@ EN = {
         "first.",
     "Runde {what} aus der Statistik löschen?": "Delete round {what} from the statistics?",
     "Runde konnte nicht gelöscht werden: {error}": "Could not delete the round: {error}",
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Nothing deleted: these rounds have changed since the question. Please select them again.',
     "Runde gelöscht: {map} ({when}).": "Round deleted: {map} ({when}).",
     "Noch keine Runden gespeichert.": "No rounds saved yet.",
     "Alle Runden löschen": "Delete all rounds",

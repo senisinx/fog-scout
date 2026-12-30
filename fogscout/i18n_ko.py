@@ -889,6 +889,8 @@ T = {
         '{what} 라운드를 통계에서 삭제할까요?',
     'Runde konnte nicht gelöscht werden: {error}':
         '라운드를 삭제할 수 없습니다: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '아무것도 삭제하지 않았습니다: 그사이에 이 라운드들이 변경되었습니다. 다시 선택하세요.',
     'Runde gelöscht: {map} ({when}).':
         '라운드 삭제됨: {map}({when}).',
     'Noch keine Runden gespeichert.':

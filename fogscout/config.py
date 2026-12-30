@@ -237,7 +237,8 @@ DEFAULTS = {
     "farming_crossplay": True,          # 1.2.20: a round whose lobby showed cross-play off is a farming round
     "farming_region": "ap-southeast-1",  # … and every round on this server region ("" = none)
     "rounds_deleted": [],               # FSC-0026: [start, map id] of the rounds deleted by hand (newest last, at most
-                                        # official.DELETED_MAX) – their match must not come back as a round of its own
+                                        # official.DELETED_MAX) – their match must not come back as a round of its own;
+                                        # FSC-0047: [start of the match, map id, "match"] when the match was known
     "farming_ignored": [],              # 1.6.1: rounds (repr of the start) not to offer as farming again
     "farming_opponents": [],            # 1.8.73: characters (as the stats page names them) you only meet while farming
     "rec_on": False,                    # 1.4: round recordings with OBS (obs-websocket on this PC)
@@ -610,6 +611,8 @@ def _load(raw, fixed: list | None = None) -> dict:
     # 1.57.174: {"map": null} or a number in the list ended the start (_show_aliases) – only lists of texts stay
     data["user_aliases"] = {str(k): [t for t in v if isinstance(t, str)] for k, v in data["user_aliases"].items()
                             if isinstance(v, list)}
+    from .official import deleted_kept
+    data["rounds_deleted"] = deleted_kept(data["rounds_deleted"])     # FSC-0047: never more than are looked at
     ov = data["overlay"]
     if ver < 2:  # defaults changed in 1.1
         if ov.get("anchor") == "top-left":

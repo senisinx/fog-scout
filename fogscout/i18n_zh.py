@@ -889,6 +889,8 @@ T = {
         '要从统计中删除对局 {what} 吗？',
     'Runde konnte nicht gelöscht werden: {error}':
         '无法删除对局：{error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '未删除任何内容：这些对局在此期间已更改。请重新选择。',
     'Runde gelöscht: {map} ({when}).':
         '对局已删除：{map}（{when}）。',
     'Noch keine Runden gespeichert.':

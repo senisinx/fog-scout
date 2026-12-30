@@ -991,11 +991,12 @@ class StatsTab:
         off = {}                                     # id(round) -> its official match
         rescued = []                                 # end never detected: counts with the page's length
         public_custom = []                           # 1.6.1: saved as custom game, a public match on the page
+        deleted = official.deleted_starts(snap.deleted)
         for i, m in tied.items():
             r = candidates[i]
             if i >= len(all_rounds):
                 seconds = official.rescued_seconds(r, m)
-                if seconds is None:
+                if seconds is None or round(m.t) in deleted:     # FSC-0047: deleted by hand while it was too short
                     continue
                 r.seconds = seconds
                 rescued.append(r)
@@ -2488,33 +2489,60 @@ class StatsTab:
         self._save_soon()
         self._stats_render()
 
-    def _stats_delete_round(self):
-        """Remove the rounds marked in "Letzte Runden" (e.g. a map read wrongly in the middle of a match)."""
-        sel = self.stats_last.selection()
-        if not sel:
-            return
-        if len(sel) == 1:
-            values = self.stats_last.item(sel[0], "values")
-            what = f"{values[1]} ({values[0]})" if len(values) > 1 else sel[0]
-            question = _("Runde {what} aus der Statistik löschen?", what=what)
+    def _stats_picked(self, ts) -> list:
+        """The rounds that started at ``ts`` as a deletion means them: (start, map, from match data alone?, start of
+        the official match or None)."""
+        j, ts = self._joined(), set(ts)
+        return [(r.t, r.map, r.match_only, j.off[id(r)].t if id(r) in j.off else None) for r in j.rounds if r.t in ts]
+
+    def _stats_delete_round(self, picked=None):
+        """Remove the rounds marked in "Letzte Runden" (e.g. a map read wrongly in the middle of a match). ``picked``
+        (FSC-0047): what was marked when the question came (_stats_picked) – the answer deletes that or nothing."""
+        if picked is None:
+            if not self.stats_last.selection():
+                return
+            picked = self._stats_picked(self._stats_selected_ts())
+            if not picked:                           # the list is older than the files
+                self._stats_render()
+                return
+        if len(picked) == 1:
+            t, name = picked[0][:2]
+            when = time.strftime("%d.%m.%y %H:%M", time.localtime(t))
+            question = _("Runde {what} aus der Statistik löschen?", what=f"{shown(name)} ({when})")
         else:
-            question = _("{n} Runden aus der Statistik löschen?", n=len(sel))
-        if not self._ask(_("Runde löschen"), question, self._stats_delete_round,
+            question = _("{n} Runden aus der Statistik löschen?", n=len(picked))
+        if not self._ask(_("Runde löschen"), question, lambda: self._stats_delete_round(picked),
                          ok_text=_("Löschen"), danger=True):
             return
-        try:
-            ts = set(self._stats_selected_ts())
-            only = [r for r in self._joined().match_only if r.t in ts]         # FSC-0026: they have no line to remove
-            stored = sorted(ts - {r.t for r in only})
-            gone = (history.delete_many(self._hist_path(), stored) if stored else []) + only     # 1.55.5 (F2): one rewrite
-        except OSError as e:
-            self._log(_("Runde konnte nicht gelöscht werden: {error}", error=e), "Fehler")
+        ts = {p[0] for p in picked}
+        if self._stats_picked(ts) != picked:
+            self._stats_render()
+            self._inform(_("Runde löschen"), _("Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte "
+                                               "noch einmal auswählen."))
             return
-        if gone:
-            # FSC-0026: remembered, or their matches would come back as rounds of their own
-            known = [[r.t, r.map_id] for r in official.deleted_rounds(self.settings.get("rounds_deleted")) + gone]
-            self.settings.set("rounds_deleted", known[-official.DELETED_MAX:])
+        j = self._joined()
+        rounds = [r for r in j.rounds if r.t in ts]
+        only = [r for r in rounds if r.match_only]               # FSC-0026: they have no line to remove
+        stored = sorted(ts - {r.t for r in only})
+        # FSC-0026: remembered, or their matches would come back as rounds of their own – by the start of the match when
+        # it is known. FSC-0047: on the disk before the round goes, and taken back when it stays
+        before = self.settings.get("rounds_deleted")
+        self.settings.set("rounds_deleted", (official.deleted_kept(before) + [
+            [j.off[id(r)].t, r.map_id, official.EXACT] if id(r) in j.off else [r.t, r.map_id] for r in rounds
+        ])[-official.DELETED_MAX:])
+        error = None
+        if not self.settings.save():
+            error = _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert.")
+        else:
+            try:
+                gone = (history.delete_many(self._hist_path(), stored) if stored else []) + only  # 1.55.5 (F2): one rewrite
+            except OSError as e:
+                error = e
+        if error is not None:
+            self.settings.set("rounds_deleted", before)
             self._save_soon()
+            self._log(_("Runde konnte nicht gelöscht werden: {error}", error=error), "Fehler")
+            return
         if len(gone) == 1:
             self._log(_("Runde gelöscht: {map} ({when}).", map=shown(gone[0].map),
                         when=time.strftime("%d.%m.%y %H:%M", time.localtime(gone[0].t))), "System")

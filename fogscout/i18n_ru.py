@@ -889,6 +889,8 @@ T = {
         'Удалить раунд {what} из статистики?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Не удалось удалить раунд: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Ничего не удалено: эти раунды тем временем изменились. Выберите их ещё раз.',
     'Runde gelöscht: {map} ({when}).':
         'Раунд удалён: {map} ({when}).',
     'Noch keine Runden gespeichert.':

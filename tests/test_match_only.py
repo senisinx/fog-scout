@@ -78,8 +78,16 @@ def rnd(t, seconds=600.0, map_id=COAL, role="killer", **kw):
 
 
 class _Settings(dict):
+    locked = False                                     # settings.json cannot be written now
+    file = None                                        # what it holds
+
     def set(self, key, value):
         self[key] = value
+
+    def save(self):
+        if not self.locked:
+            self.file = json.loads(json.dumps(self))
+        return not self.locked
 
 
 class _Table:
@@ -173,6 +181,9 @@ class Desk(StatsTab):
             official.merge(self._official_path(), list(matches))
 
     def _log(self, text, _cat="System"):
+        self.logs.append(text)
+
+    def _inform(self, _title, text):
         self.logs.append(text)
 
     def _report_once(self, _key, text):
@@ -823,13 +834,14 @@ def test_a_damaged_memory_does_not_stop_the_statistics(desk):
         d.settings.set(DELETED, broken)
         assert starts(d._joined().rounds) == [-86400, 0, 2000]
     d.delete(T0)
-    assert d.settings.get(DELETED) == [[T0, COAL]]
+    assert d.settings.get(DELETED) == [[T0, COAL, "match"]]
 
 
 def test_the_memory_is_saved_with_the_deletion(desk):
-    d = desk([FIRST, rnd(T0 + 38)], [match(T0)])
-    d.delete(T0 + 38)
-    assert d._save_soon.called and d.settings.get(DELETED) == [[T0 + 38, COAL]]
+    """FSC-0047: on the disk with the deletion, and with the start of the match when it is known."""
+    d = desk([FIRST, rnd(T0 + 38), rnd(T0 + 9038)], [match(T0)])
+    d.delete(T0 + 38, T0 + 9038)
+    assert d.settings.file[DELETED] == d.settings.get(DELETED) == [[T0, COAL, "match"], [T0 + 9038, COAL]]
 
 
 def test_all_rounds_deleted_brings_no_match_back(desk):

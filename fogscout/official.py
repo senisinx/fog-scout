@@ -807,18 +807,34 @@ def link(rounds, matches, map_id_of) -> tuple:
 DELETED_MAX = 500                       # rounds deleted by hand that are remembered (setting rounds_deleted)
 
 
+EXACT = "match"                         # third value of such an entry: its start is the start of the match itself
+
+
 @dataclass
 class Deleted:
-    """A round the user deleted, as far as link() needs it."""
+    """A round the user deleted, as far as link() needs it. ``exact`` (FSC-0047): ``t`` is the start of its match, not
+    the time of its banner."""
     t: float
     map_id: str
+    exact: bool = False
+
+
+def deleted_kept(raw) -> list:
+    """The setting rounds_deleted, [[start, map id], [start, map id, EXACT], …], the newest DELETED_MAX without what is
+    no such entry (the file can be edited)."""
+    return [x for x in (raw if isinstance(raw, list) else ())
+            if isinstance(x, (list, tuple)) and (len(x) == 2 or len(x) == 3 and x[2] == EXACT)
+            and type(x[0]) in (int, float) and abs(x[0]) < 1e12 and isinstance(x[1], str)][-DELETED_MAX:]
 
 
 def deleted_rounds(raw) -> list:
-    """The setting rounds_deleted, [[start, map id], …], without what is no such pair (the file can be edited)."""
-    return [Deleted(float(x[0]), x[1]) for x in (raw if isinstance(raw, list) else ())
-            if isinstance(x, (list, tuple)) and len(x) == 2 and type(x[0]) in (int, float) and abs(x[0]) < 1e12
-            and isinstance(x[1], str)][-DELETED_MAX:]
+    """``deleted_kept`` as Deleted."""
+    return [Deleted(float(x[0]), x[1], len(x) == 3) for x in deleted_kept(raw)]
+
+
+def deleted_starts(deleted) -> set:
+    """The starts of the matches deleted by hand that are known exactly (as merge() tells matches apart)."""
+    return {round(d.t) for d in deleted if d.exact}
 
 
 def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
@@ -827,11 +843,14 @@ def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
 
     A match counts exactly once: not when its id() is in ``taken`` (a counted round has it), not when an own counted
     round lies over it although link() did not tie the two, not when it is shorter than a round or of unknown length,
-    not before ``since`` (None: there are no own rounds) and not when it belongs to a round of ``deleted`` – by
-    the rules of link(), so it also stays away when it is only read after the round was deleted."""
+    not before ``since`` (None: there are no own rounds) and not when it belongs to a round of ``deleted``: by its start
+    when that was known, else by the rules of link(), so it also stays away when it is only read after the round was
+    deleted."""
     if since is None:
         return [], []
-    left = [m for m in matches if id(m) not in taken and m.seconds >= MIN_ROUND and m.t >= since]
+    exact = deleted_starts(deleted)
+    left = [m for m in matches if id(m) not in taken and m.seconds >= MIN_ROUND and m.t >= since
+            and round(m.t) not in exact]
     spans = sorted((r.t, r.t + r.seconds) for r in counted)
     starts, ends, top = [a for a, _b in spans], [], float("-inf")
     for _a, b in spans:                              # the latest end of all rounds up to this one
@@ -841,7 +860,7 @@ def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
     for m in left:
         k = bisect.bisect_left(starts, m.t + m.seconds)
         (over if k and ends[k - 1] > m.t else out).append(m)
-    gone, _other = link(deleted, out, map_id_of)
+    gone, _other = link([d for d in deleted if not d.exact], out, map_id_of)
     ids = {id(m) for m in gone.values()}
     return [m for m in out if id(m) not in ids], over
 
