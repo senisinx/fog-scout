@@ -72,6 +72,13 @@ CAUSES = {                     # 1.25: the card names the cause in words, not as
 }
 
 
+OWN_CAUSES = {                 # FSC-0099: the same for Fog Scout's own recording, by what it says itself (ownproc.Trouble, ownrec)
+    "window": N_("Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein."),
+    "admin": N_("Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten."),
+    "encoder": N_("Die Grafikkarte kann dieses Bild nicht aufnehmen."),
+}
+
+
 def cause_words(cause: str) -> str:
     """1.25 (audit: "Ursache: ConnectionRefusedError" on the recording card): the known causes in words; anything
     else as it came (an OBS message is already words)."""
@@ -80,14 +87,20 @@ def cause_words(cause: str) -> str:
 
 
 def rec_card_text(d: dict | None, extra_s: float = 0.0, clip_s: int = 0, now: float | None = None,
-                  last_clip=None) -> tuple[str, str, str]:
+                  last_clip=None, own: bool = False) -> tuple[str, str, str]:
     """1.15 (pure): the recording card's three lines from the last ``obs_status`` event ``d`` (obsrec.Recorder._poll;
     None = none yet) – (state, values, warning). ``extra_s`` = seconds since that event while recording (the clock
     runs on between two polls), ``clip_s`` = the F8 clip length (warned about when OBS's buffer is shorter),
-    ``last_clip`` = (file name, time) of the last F8 clip."""
+    ``last_clip`` = (file name, time) of the last F8 clip. FSC-0099: ``own`` = Fog Scout records by itself; "connected" is
+    then that it can, "error" the kind of what keeps it from it ("" = DBD does not run)."""
     now = time.time() if now is None else now
     if not d:
-        return _("Warte auf OBS …"), "", ""
+        return _("Wartet auf DBD") if own else _("Warte auf OBS …"), "", ""
+    if own and not d.get("connected"):
+        why = str(d.get("error") or "")
+        if not why:
+            return _("Wartet auf DBD"), "", ""
+        return _("Aufnahme nicht möglich"), _(OWN_CAUSES[why]) if why in OWN_CAUSES else _("Ursache: {cause}", cause=why), ""
     if not d.get("connected"):
         why = d.get("error") or ""
         head = _("OBS nicht erreichbar")
@@ -114,6 +127,9 @@ def rec_card_text(d: dict | None, extra_s: float = 0.0, clip_s: int = 0, now: fl
         if d.get("marks"):
             bits.append(_("{n} Marken", n=d["marks"]) if d["marks"] != 1 else _("1 Marke"))
         state = " · ".join(bits)
+    elif own:
+        state = _("Bereit") + (" · " + _("die letzten {n} s für F8 laufen mit", n=d["buffer_s"])
+                               if d.get("buffer") and d.get("buffer_s") else "")
     else:
         buf = d.get("buffer")
         if buf is None:
@@ -138,6 +154,8 @@ def rec_card_text(d: dict | None, extra_s: float = 0.0, clip_s: int = 0, now: fl
     if last_clip and last_clip[0]:
         age = max(0.0, now - float(last_clip[1] or now))
         vals.append(_("letzter Clip {file} (vor {age})", file=last_clip[0], age=fmt_duration(age)))
+    if own:                                        # what follows is about OBS and what to set in it
+        return state, " · ".join(vals), ""
     warn = []
     skipped, total = int(d.get("output_skipped") or 0), int(d.get("output_total") or 0)
     if rec and skipped and total and skipped / total >= 0.01:
@@ -153,18 +171,32 @@ def rec_card_text(d: dict | None, extra_s: float = 0.0, clip_s: int = 0, now: fl
     return state, " · ".join(vals), " ".join(warn)
 
 
-def rec_card_level(d: dict | None, on: bool, rec_on: bool = True) -> str:
+def rec_card_level(d: dict | None, on: bool, rec_on: bool = True, own: bool = False) -> str:
     """1.24.3 (phase 2, pure): the colour of the card's first line (ui.level) – the words say the same: off = "aus",
     err = OBS not reachable, ok = recording, warn = ready, but F8 has no buffer; "" = plain (waiting, ready).
     1.24.5 (review): recordings switched off on purpose (``rec_on`` False, a folder still set – the card still asks
     OBS): OBS away is no error then; 1.24.6 (second review): but recording by hand (F9) still needs it – amber."""
     if d is None:
         return "" if on else "off"
+    if own and not d.get("connected") and not d.get("error"):
+        return ""                                  # FSC-0099: DBD does not run – nothing is wrong
     if not d.get("connected"):
         return "err" if rec_on else "warn"
     if d.get("recording"):
         return "warn" if d.get("paused") else "ok"
+    if own:
+        return ""
     return "warn" if d.get("buffer", False) is None else ""
+
+
+def OFFER() -> str:            # noqa: N802 – a text, translated when asked for
+    return _("Mit OBS nimmt Fog Scout jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, "
+             "der Editor schneidet ihn.")
+
+
+def OFFER_OWN() -> str:        # noqa: N802
+    return _("Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der "
+             "Editor schneidet ihn.")
 
 
 def show_in_explorer(path: str):
@@ -191,7 +223,7 @@ class RecordingsTab:
         self._rec_paused, self._rec_last_clip = False, None
         card = self.rec_card = ui.LabelFrame(f, text=_("Aufnahme"), padding=8)
         card.pack(fill="x", pady=(8, 0))
-        self.rec_state_var = ui.StringVar(value=_("Warte auf OBS …"))
+        self.rec_state_var = ui.StringVar(value=rec_card_text(None, own=obsrec.by_itself(self.recorder))[0])
         self.rec_state_label = ui.level(ui.Label(card, textvariable=self.rec_state_var, style="Big.TLabel",
                                                  wraplength=560))           # 1.24.3: the state's colour too
         self.rec_state_label.pack(anchor="w")
@@ -232,9 +264,7 @@ class RecordingsTab:
         # table (the button while recording is off, the note while it is on)
         # design review 26.11.2026: the page with recording off was two grey buttons on an empty page – what recording
         # gives, then its one main action in the accent
-        self.rec_offer_label = ui.Label(f, text=_("Mit OBS nimmt Fog Scout jede Runde von selbst auf und benennt sie "
-                                                  "nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet "
-                                                  "ihn."), wraplength=560)
+        self.rec_offer_label = ui.Label(f, text=OFFER(), wraplength=560)
         self.rec_setup_btn = ui.primary(ui.Button(f, text=_("Aufnahmen einrichten …"), command=self._reveal_rec))
         self.rec_empty_var = ui.StringVar(value="")
         self.rec_empty_label = ui.Label(f, textvariable=self.rec_empty_var, wraplength=560)
@@ -856,18 +886,19 @@ class RecordingsTab:
 
     def _rec_card_render(self):
         d = self._obs_state
+        own = obsrec.by_itself(self.recorder)
         on = bool(self.settings.get("rec_on", False) or self.settings.get("rec_folder"))
         if d is None and not on:
             state, live, warn = _("Aufnahmen sind aus."), _("Einschalten unter Einstellungen → Aufnahmen."), ""
         else:
             extra = max(0.0, time.time() - self._obs_state_t) if d is not None else 0.0
             state, live, warn = rec_card_text(d, extra, int(self.settings.get("rec_clip_s", 0) or 0),
-                                              last_clip=self._rec_last_clip)
+                                              last_clip=self._rec_last_clip, own=own)
         for var, text in ((self.rec_state_var, state), (self.rec_live_var, live), (self.rec_warn_var, warn)):
             if var.get() != text:
                 var.set(text)
         rec_on = bool(self.settings.get("rec_on", False))
-        ui.level(self.rec_state_label, rec_card_level(d, on, rec_on))
+        ui.level(self.rec_state_label, rec_card_level(d, on, rec_on, own))
         self._rec_quality_render()
         # 1.24.3: recordings off and OBS never asked – the summary above says so; the card would say it again
         card = d is not None or on
@@ -876,9 +907,9 @@ class RecordingsTab:
         elif not card and self.rec_card.winfo_manager():
             self.rec_card.pack_forget()
         away = d is not None and not d.get("connected")     # 1.24.6: also with rec_on off – F9 still needs OBS
-        if away and not self.rec_obs_btn.winfo_manager():
+        if away and not own and not self.rec_obs_btn.winfo_manager():
             self.rec_obs_btn.pack(side="left", padx=(6, 0))
-        elif not away and self.rec_obs_btn.winfo_manager():
+        elif (own or not away) and self.rec_obs_btn.winfo_manager():
             self.rec_obs_btn.pack_forget()
         ours = bool(self.recorder.recording)
         idle = away and not ours                        # 1.57.94: OBS away and nothing running – no dead buttons
@@ -894,16 +925,23 @@ class RecordingsTab:
         pause_text = _("Fortsetzen") if self._rec_paused else _("Pause")
         if self.rec_pause_btn.cget("text") != pause_text:
             self.rec_pause_btn.configure(text=pause_text)
+        pause = obsrec.able(self.recorder, obsrec.PAUSE)
+        if pause and not self.rec_pause_btn.winfo_manager():
+            self.rec_pause_btn.pack(side="left", padx=(6, 0), after=self.rec_start_btn)
+        elif not pause and self.rec_pause_btn.winfo_manager():
+            self.rec_pause_btn.pack_forget()
         for b, st in ((self.rec_start_btn, start_state), (self.rec_pause_btn, "normal" if ours else "disabled"),
                       (self.rec_mark_btn, "normal" if ours else "disabled"),
                       (self.rec_f8_btn, "normal" if self.settings.get("rec_instant", True) and not away
-                       else "disabled")):                  # 1.24.7 (visual QA): a clip needs OBS, like F9
+                       and obsrec.able(self.recorder, obsrec.BUFFER) else "disabled")):                  # 1.24.7 (visual QA): a clip needs OBS, like F9
             if str(b.cget("state")) != st:
                 b.configure(state=st)
 
     # ---- 1.29: recording quality (recquality)
     def _rec_quality_verdict(self):
         """The verdict for the card: the recording on air, else the last measured one (its words marked)."""
+        if obsrec.by_itself(self.recorder):              # FSC-0099: its quality is fixed, there is nothing to set
+            return recquality.Verdict()
         d = self._obs_state
         v = recquality.verdict(d or {})
         last = self._rec_quality_last
@@ -1185,8 +1223,13 @@ class RecordingsTab:
         one comes, instead of the tabs with their empty tables."""
         on = bool(self.settings.get("rec_on", False))
         empty = not recs and not getattr(self, "_clip_count", 0) and not getattr(self, "_shot_count", 0)
-        self.rec_empty_var.set(_("Noch keine Aufnahmen – OBS nimmt ab dem nächsten Map-Banner auf. Runden erscheinen "
-                                 "hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.") if on and empty else "")
+        own = obsrec.by_itself(self.recorder)
+        self.rec_empty_var.set("" if not (on and empty) else
+                               _("Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen "
+                                 "hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.") if own else
+                               _("Noch keine Aufnahmen – OBS nimmt ab dem nächsten Map-Banner auf. Runden erscheinen "
+                                 "hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“."))
+        self.rec_offer_label.configure(text=OFFER_OWN() if own else OFFER())
         below = None              # placed in the page's order, from the bottom up: before the next one that is shown
         for w, show in reversed(((self.rec_offer_label, not on and empty), (self.rec_setup_btn, not on and empty),
                                  (self.rec_empty_label, on and empty),
@@ -2100,8 +2143,9 @@ class RecordingsTab:
             self._inform(title, _("Aufnahme-Laufwerk nicht angeschlossen."))
             return
         if d.get("busy") or (self._obs_state or {}).get("recording"):
-            self._inform(title, _("Während einer Aufnahme wird nichts nachgetragen – OBS schreibt gerade in den "
-                                  "Aufnahmeordner."))
+            self._inform(title, _("Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner "
+                                  "geschrieben.") if obsrec.by_itself(self.recorder) else
+                         _("Während einer Aufnahme wird nichts nachgetragen – OBS schreibt gerade in den Aufnahmeordner."))
             return
         if not files:
             self._inform(title, _("Keine Videos ohne Eintrag gefunden (gesucht: Aufnahmeordner und „Farming“, "
@@ -2509,6 +2553,9 @@ class RecordingsTab:
         win.mix_now = self.settings.get
         win.round_now = lambda: bool(self._hist)
         win.uploads_now = lambda: self._yt_takes_clips()
+        if obsrec.by_itself(self.recorder) and hasattr(win, "library"):         # FSC-0099
+            win.library.empty.setText(_("Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere "
+                                        "Videodatei."))
         if not getattr(win, "compact", True):                                 # FSC-0080: the previews of its recording
             win.previews_now = lambda: [w for w in self._previews() if os.path.normcase(os.path.abspath(w.path))
                                         == os.path.normcase(os.path.abspath(path))]

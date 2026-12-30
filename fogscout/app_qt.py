@@ -13,7 +13,7 @@ import time
 import traceback
 
 
-from . import __version__, i18n, mapnotes, mapprofile, overview, tooltip
+from . import __version__, i18n, mapnotes, mapprofile, obsrec, overview, tooltip
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from .diagnose import home_masked
@@ -735,7 +735,7 @@ class QtShell:
         elif action == "rec_setup":                  # 1.4.2: tile "Aufnahmen" without a folder/drive
             self._reveal_rec()
         elif action == "rec_setup_obs":              # 1.57.96: "OBS" at the foot of the navigation
-            self._reveal_rec("st.more.obs")
+            self._reveal_rec("st.more.rec" if obsrec.by_itself(self.recorder) else "st.more.obs")
         elif action == "switch":                     # 1.14: a tick box of the card "Schnell ein/aus"
             key, on = arg
             self.quick_switch(key, on)
