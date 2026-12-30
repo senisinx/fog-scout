@@ -210,8 +210,7 @@ def test_the_page_shows_the_times_of_the_builds_and_keeps_them(app_root):
         assert saved["n"] == 4 and saved["survivors"][0] == [["Prove Thyself", "Resilience"], "Toolbox", [], 100]
         assert "0.85" not in app.calc_rates_var.get() and app.calc_rates_var.get()
         # the Killer perk picked sets its usual count
-        app.calc_kill[1][0].set("Thanatophobia")
-        app._calc_killer_picked(1)
+        app._calc_put((g.KILLER, "perk", 1), "Thanatophobia")
         assert app.calc_kill[1][1].get() == "2" and app.settings.get("calc")["counts"]["Thanatophobia"] == "2"
         app.calc_dr_var.set(False)
         app._calc_changed()
@@ -222,10 +221,10 @@ def test_the_page_shows_the_times_of_the_builds_and_keeps_them(app_root):
         assert "Prove Thyself – +10 % Tempo je weiterem Survivor" in text and text.count("Resilience") == 1
         assert "Pop Goes the Weasel – ein Kick nimmt 20 % statt 5 %" in text and "Toolbox – +50 % Tempo" in text
         from fogscout import app_qt
+        app._calc_place_act(("place", g.KILLER, "perk", 0))                    # FSC-0115: the count of the place picked
         assert app_qt.ui_shown(app.calc_count_boxes[0])                       # Pop: kicks with the perk
-        app.calc_kill[2][0].set("Call of Brine")
-        app._calc_killer_picked(2)
-        assert not app_qt.ui_shown(app.calc_count_boxes[2]) and not app_qt.ui_shown(app.calc_count_boxes[3])
+        app._calc_put((g.KILLER, "perk", 2), "Call of Brine")
+        assert not any(app_qt.ui_shown(b) for b in app.calc_count_boxes)
         app._calc_reset()
         assert [v.get() for v in vars_] == [app_calc.NONE] * 4 and tool.get() == app_calc.NONE
         assert app.settings.get("calc")["killer"] == [] and app.calc_dr_var.get() is True

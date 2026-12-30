@@ -534,6 +534,7 @@ QPushButton#primary QPushButton#keychip {{ background: {c['on_accent']}; color: 
 QPushButton#primary QPushButton#keychip:focus, QPushButton#primary QPushButton#keychip[recording="true"] {{ border-color: {c['head']}; }}
 QPushButton#boardsign, QPushButton#boardquiet {{ background: transparent; border: 1px solid transparent; }}
 QPushButton#boardsign {{ padding: 0; }}
+QListView#calclist {{ background: transparent; border: none; }}
 QPushButton#boardquiet {{ padding: 5px 10px; color: {c['dim']}; }}
 QPushButton#boardsign:hover, QPushButton#boardquiet:hover {{ background: {c['hover']}; color: {c['fg']}; }}
 QPushButton#boardsign:focus, QPushButton#boardquiet:focus {{ border-color: {c['accent']}; }}

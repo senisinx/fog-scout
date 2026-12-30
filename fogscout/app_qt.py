@@ -58,7 +58,7 @@ KINDS = ((ui.Treeview, "table"), (ui.Checkbutton, "check"), (ui.Button, "button"
          (ui.Chart, "chart"), (ui.Dashboard, "dashboard"), (ui.Tiles, "tiles"), (ui.Regions, "regions"), (ui.Rounds, "rounds"),
          (ui.Heatmap, "heatmap"), (ui.Course, "course"),
          (ui.Elements, "elements"), (ui.Anchors, "anchors"),          # 1.46: before Preview (subclasses)
-         (ui.Preview, "preview"), (ui.Swatches, "swatches"), (ui.Host, "host"))
+         (ui.Painted, "view"), (ui.Preview, "preview"), (ui.Swatches, "swatches"), (ui.Host, "host"))
 
 
 def ui_layout(w, reg: dict):
