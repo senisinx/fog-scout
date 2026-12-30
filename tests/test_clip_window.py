@@ -60,7 +60,8 @@ def _window(app, clip, tmp_path, **kw):
     from fogscout import qt_editor
     win = qt_editor.EditorWindow(clip, kw.pop("marks", []), str(tmp_path / "Clips"), sound=False, **kw)
     win.show()
-    assert _pump(app, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished))
+    assert _pump(app, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
+                 and win.preview.shown.t is not None)              # FSC-0068: the exact picture, not a first look
     return win
 
 
@@ -279,8 +280,10 @@ def test_the_save_thread_gets_copies_of_the_drawings(qapp, clip, tmp_path, monke
         assert started.wait(20)
         win._draw_colour(annotate.COLOURS[1])                                 # the marked drawing, in place
         win._draw_text_edited("anders")
-        win.goto(6.0)
+        win.goto(4.0)                                                         # it is still seen there, so it is marked
+        assert _pump(qapp, lambda: win.preview.shown.t == 4.0)
         win._draw_when(0)
+        assert win.preview.shapes[0].t0 == 4.0
         go.set()
         assert _pump(qapp, lambda: logs)
         assert seen == [[("Killer hier", annotate.COLOURS[0], 2.0)]]

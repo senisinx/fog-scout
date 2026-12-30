@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Editor grande: piccoli errori 1.63.27** – Muoversi dentro un fermo immagine ora è veloce. Il riquadro dello zoom si chiude quando passi a un altro clip. Un disegno non riceve più il tempo di un'altra registrazione. Ctrl+S riprova subito dopo un salvataggio non riuscito e la chiusura ferma prima la riproduzione.
 - **Editor grande: censura solo qui 1.63.26** – Segna un intervallo e scegli «Censura solo qui»: il prossimo riquadro nuovo vale solo per quel tratto. Gli altri riquadri restano come sono.
 - **Protezione per cartella delle registrazioni 1.63.25** – Un video che aspetta il caricamento o è aperto nell'editor è protetto solo nella sua cartella. Una registrazione con lo stesso nome in un'altra cartella viene eliminata dalla pulizia come al solito.
 - **Caricamenti per cartella delle registrazioni 1.63.24** – Se cambi la cartella delle registrazioni, i suoi caricamenti su YouTube aspettano finché non la scegli di nuovo; se vuoi, un pulsante li toglie. Il link di un video finito va sempre alla sua registrazione.

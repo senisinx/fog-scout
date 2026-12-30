@@ -630,11 +630,19 @@ class ProjectMixin:
                 return
             if seq <= have or not later:
                 return
-        view = self._apply_data(data)
+        view = self._apply_copy(data)
         if view is not None:
             self._restore_view(view)
             self.status.setText(_("Neuerer Stand aus der lokalen Rettungskopie geladen."))
             self._pdirty = True
+
+    def _apply_copy(self, data):
+        """_apply_data for a local copy. FSC-0068: „Verstanden“ is in it, but not in the project file: it goes with the next save."""
+        asks = self._boxes_unchecked
+        view = self._apply_data(data)
+        if view is not None and asks and data.get("boxes_checked"):
+            self._check_open = 0
+        return view
 
     def _rescue_notice(self):
         """Asked when the bar has nothing else to say, and again after something else took its place – until it is
@@ -742,7 +750,7 @@ class ProjectMixin:
                     data = json.load(fh)
             except (OSError, ValueError, TypeError):
                 return
-            view = self._apply_data(data)
+            view = self._apply_copy(data)
             if view is not None:
                 self._restore_view(view)
                 self._take_sound()
@@ -905,7 +913,8 @@ class ProjectMixin:
             self._check_open = None
         check_event = self._check_open is not None
         # handed over already: that save is tried again by itself – a new one each time kept quitting waiting for ever
-        due = check_event and (asked or self._check_open == 0)
+        # – but by hand it is tried at once (FSC-0068), whatever the last one failed at
+        due = check_event and (asked or self._check_open == 0) or asked and slot.written_seq < slot.latest_seq
         if not due and chash == self._last_submitted and not project.view_differs(view, self._last_view) \
                 and source_meta(self._source()) == self._last_meta and (self._last_view_event or not view_event):
             self._pdirty = False                                  # handed over already (focus away twice, quit)
@@ -945,6 +954,8 @@ class ProjectMixin:
 
     def project_flush(self):
         """Quit/close: the state now, with the view."""
+        if self.playing:                                 # FSC-0068: the playhead would be another one with each round of saving
+            self.toggle_play()
         if self._pstate == "bound" and self._slot is not None:
             self._submit(view_event=True, force=True)
 
