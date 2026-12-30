@@ -3183,8 +3183,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
                             pass
         if isinstance(extra.get("mix_on"), dict) and obsrec.PC not in extra["mix_on"]:
             self._mix_on.pop(obsrec.PC, None)            # FSC-0099: never chosen in this project
-        self._lost = self._own_lost()
-        self._muted = extra.get("muted") is True or self._lost
+        self._muted = extra.get("muted") is True
+        self._lost = False                               # FSC-0099: other switches – _tracks_follow looks again
         self._mix_fill()
 
     # ---- keys and closing

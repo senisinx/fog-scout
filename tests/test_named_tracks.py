@@ -552,18 +552,25 @@ def test_nothing_was_off_so_the_first_track_is_heard_on(qapp, app, made):
     assert _tones(_saved(qapp, app, win)) == ["discord"]
 
 
+def _loaded(win, extra):
+    """What _apply_data does with a project of the same clips."""
+    win._apply_project_extra(extra)
+    win._apply(win._state())
+
+
 @needs_ffmpeg
-def test_a_project_with_something_off_is_silent_when_the_tracks_are_not_known_any_more(qapp, app, made):
+@pytest.mark.parametrize("was_off", [False, True], ids=["only in the project", "in the settings too"])
+def test_a_project_with_something_off_is_silent_when_the_tracks_are_not_known_any_more(qapp, app, made, was_off):
     app.settings["clip_mix_on"] = dict.fromkeys(obsrec.SOURCES, True)                     # only the project has it off
     win = _open(qapp, app, _own(app, made, "a.mkv", ("discord", "mic")))
     win.mix_boxes["discord"].setChecked(False)
     extra = win._project_extra()
     assert "muted" not in extra
     _forgotten(app)
-    app.settings["clip_mix_on"] = dict.fromkeys(obsrec.SOURCES, True)
+    app.settings["clip_mix_on"] = {**dict.fromkeys(obsrec.SOURCES, True), "discord": not was_off}
     win = _open(qapp, app, os.path.join(app.folder, "a.mkv"))
-    win._muted = False
-    win._apply_project_extra(extra)
+    assert win._muted is was_off
+    _loaded(win, extra)
     assert win._muted and not win.clip_sound.isChecked()                                  # at once, not only in what is saved
     assert _tones(_saved(qapp, app, win)) == [] and not win.clip_sound.isChecked()
 
@@ -577,7 +584,7 @@ def test_the_sound_brought_back_by_hand_after_opening_such_a_project_stays(qapp,
     _forgotten(app)
     app.settings["clip_mix_on"] = dict.fromkeys(obsrec.SOURCES, True)
     win = _open(qapp, app, os.path.join(app.folder, "a.mkv"))
-    win._apply_project_extra(extra)
+    _loaded(win, extra)
     win.clip_sound.click()
     assert _tones(_saved(qapp, app, win)) == ["discord"] and win.clip_sound.isChecked()
 
