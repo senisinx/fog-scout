@@ -1283,7 +1283,7 @@ class ProjectMixin:
             if key == "clip":
                 self._muted = not on[key] or self._muted and not whole
                 continue
-            self._mix_on[key] = on[key] and (self._mix_on[key] or whole)
+            self._mix_on[key] = on[key] and (self._is_on(key) or whole)
             if whole:
                 self._mix_vol[key] = vol[key]
         if before == (self._mix_on, self._mix_vol, self._muted):

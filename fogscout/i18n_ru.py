@@ -7587,6 +7587,26 @@ T = {
         'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
+    'PC-Ton':
+        'Звук ПК',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Всё, что воспроизводит ваш ПК, кроме приложения Discord. В том числе музыка, браузер и другие голосовые программы.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Голосовой чат Discord. Выкл. = в клипе нет звука Discord.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Ваш микрофон. Выкл. = в клипе нет звука микрофона.',
+    'Still in dieser Aufnahme: {names}.':
+        'Тишина в этой записи: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'Здесь неизвестно, что на какой звуковой дорожке. Слышна первая.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'ни одного из выбранных источников звука нет в этой записи отдельно: Fog Scout записывает игру и фон вместе как звук ПК. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'Мгновенный клип без звука: ни одного из выбранных для него источников нет в этой записи отдельно.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Эту запись нельзя приостановить.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'с этой записью мгновенных клипов нет',
     'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
         'У Discord здесь нет своей звуковой дорожки: его можно только включить или выключить.',
     'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':

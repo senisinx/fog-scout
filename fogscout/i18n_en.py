@@ -6030,6 +6030,26 @@ EN = {
         'Opens the Discord profile in the browser. You must be signed in to Discord there.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'PC-Ton':
+        'PC sound',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Everything your PC plays, without the Discord app. Music, browser and other voice programs too.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord voice chat. Off = the clip has no Discord sound.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Your microphone. Off = the clip has no sound from the microphone.',
+    'Still in dieser Aufnahme: {names}.':
+        'Silent in this recording: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'It is not known here which audio track holds what. You hear the first one.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'none of the chosen sound sources is on its own in this recording: Fog Scout records game and background together as PC sound. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'The instant clip is silent: none of the sound sources chosen for it is on its own in this recording.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'This recording cannot be paused.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'there are no instant clips with this recording',
     'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
         'Discord has no audio track of its own here: it can only be on or off.',
     'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':

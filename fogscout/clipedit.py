@@ -25,7 +25,7 @@ from . import filekey, fsops
 from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
-from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, PART_EXT, PARTS_WRITING, audio_graph,
+from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, Named, PART_EXT, PARTS_WRITING, TRACK_TITLE, audio_graph,
                      ffmpeg_exe, media_input, part_key)
 from .pictures import open_picture
 
@@ -84,6 +84,7 @@ class Info:
     audio_tracks: int = 0           # 1.8.5: OBS writes track 2 (without Discord) when set up for it
     kind: str = ""                  # 1.62: what ffmpeg read it as ("matroska", "mov") – obsrec.media_input
     mask: int = 0                   # FSC-0076: the OBS tracks its audio tracks are (obsrec.track_sources); export sets it
+    titles: tuple = ()              # FSC-0099: what the file itself calls its audio tracks, when Fog Scout named them all
     stamp: tuple = field(default=(), compare=False, repr=False)     # FSC-0107: (size, mtime_ns) of the file it is of
 
     @property
@@ -95,6 +96,8 @@ def _flags() -> int:
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
+STREAM_RE = re.compile(rb"Stream #")
+TITLE_RE = re.compile(rb"\n\s+(?:title|handler_name)\s*: " + re.escape(TRACK_TITLE.encode("ascii")) + rb"([a-z]+)\r?\n")
 PROBE_KEPT = 16                     # 1.12.3: probe results kept (preview, then the big editor of the same file)
 _PROBED = OrderedDict()             # (path, size, mtime_ns) -> Info
 _PROBED_LOCK = threading.Lock()
@@ -156,10 +159,18 @@ def _probe(path: str, ffmpeg: str) -> Info:
     if m:
         info.width, info.height = int(m.group(1)), int(m.group(2))
     info.audio_tracks = len(AUDIO_STREAM_RE.findall(err))
+    info.titles = _track_titles(err)
     m = FPS_RE.search(err)
     if m:
         info.fps = float(m.group(1)) or 30.0
     return info
+
+
+def _track_titles(err: bytes) -> tuple:
+    """The names after TRACK_TITLE of the audio tracks in ffmpeg's summary ``err`` (a title in MKV, the handler in MP4); () when
+    none has one, a Named that says nothing when only some have: a recording without OBS, but not known which track is whose."""
+    found = [TITLE_RE.search(s) for s in STREAM_RE.split(err)[1:] if AUDIO_STREAM_RE.match(b"Stream #" + s)]
+    return tuple(m.group(1).decode("ascii") for m in found) if all(found) else Named() if any(found) else ()
 
 
 def scaled(info: Info, height: int) -> tuple[int, int]:

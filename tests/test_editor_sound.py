@@ -29,6 +29,15 @@ def test_a_volume_counts_when_it_changes_what_is_taken_of_the_file(n, mask):
             assert obsrec.level_counts(n, source, mix, mask) == (len(taken) > 1), (mix, source)
 
 
+@pytest.mark.parametrize("n, mask", [(5, 31), (4, 15), (3, WITHOUT_THE_GAME), (2, 0), (2, 5), (1, 1), (3, obsrec.Named(("pc", "discord", "mic"))),
+                                     (2, obsrec.Named(("discord", "mic"))), (2, obsrec.Named())])
+def test_the_volume_of_the_pc_counts_when_it_changes_what_is_taken_of_the_file(n, mask):
+    for discord, mic in itertools.product((0.0, 1.0), repeat=2):
+        mix = {"pc": 1.0, "discord": discord, "mic": mic}
+        taken = {obsrec.audio_graph(n, {**mix, "pc": v}, mask=mask) for v in (0.5, 1.0, 1.5)}
+        assert obsrec.level_counts(n, "pc", mix, mask) == (len(taken) > 1), mix
+
+
 # ---- the sliders
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 from fogscout import qt_clip  # noqa: E402
