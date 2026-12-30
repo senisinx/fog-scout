@@ -782,7 +782,7 @@ def test_the_graph_cuts_parts_crops_draws_and_fades_in_that_order():
     # shows from 1 s of that input, in part 1 (2–4 s) and not at all in part 2 (6–10 s)
     assert "[0:v]split=2[sv0][sv1]" in g and "[0:a:0]asplit=2[sa0][sa1]" in g
     assert "[sv0]trim=start=0.000:end=2.000000[vt0]" in g and "[sv1]trim=start=4.000:end=8.000000[vt1]" in g
-    assert "[vt0][1:v]overlay=0:0:format=auto:enable='between(t,1.000,3.000)'" in g and "[vt1][1:v]" not in g
+    assert "[vt0][1:v]overlay=0:0:format=auto:enable='between(t,0.998,3.035)'" in g and "[vt1][1:v]" not in g
     placed, _v, _a, _e = clipedit.edit_graph(e, info, shape_inputs=[(1, None, None, 40, 12)])
     assert "[vt0][1:v]overlay=40:12:format=auto[vs0_0]" in placed             # a drawing cut to its size, at its spot
     assert "[vt1][1:v]overlay=40:12:format=auto[vs1_0]" in placed             # … in every part when always shown
@@ -792,8 +792,8 @@ def test_the_graph_cuts_parts_crops_draws_and_fades_in_that_order():
     far, _v, _a, _e = clipedit.edit_graph(clipedit.Edit([clipedit.Part(0, 2), clipedit.Part(9, 11)]), info,
                                           shape_inputs=[(2, 1.0, 9.5)])
     assert "split" not in far and "trim=start" not in far                     # 7 s apart: an input each, to its end
-    assert "[0:v]trim=end=2.000000[vt0];[vt0][2:v]overlay=0:0:format=auto:enable='between(t,1.000,9.500)'" in far
-    assert "[vt1][2:v]overlay=0:0:format=auto:enable='between(t,0.000,0.500)'" in far   # that input starts at 9 s
+    assert "[0:v]trim=end=2.000000[vt0];[vt0][2:v]overlay=0:0:format=auto:enable='between(t,0.998,9.535)'" in far
+    assert "[vt1][2:v]overlay=0:0:format=auto:enable='between(t,0.000,0.535)'" in far   # that input starts at 9 s
     assert "fade=t=in:st=0:d=0.500" in g and "fade=t=out:st=3.000:d=1.000" in g and "afade=t=out" in g
     gif, _v, a2, enc2 = clipedit.edit_graph(e, info, mode="gif")
     assert a2 is None and "palettegen" in gif and enc2 == [] and "asetpts" not in gif
@@ -1810,8 +1810,9 @@ def test_a_player_reports_its_own_end_not_the_current_players(monkeypatch):
     monkeypatch.setattr(qt_clip.clipedit, "FramePlayer", Player)
     s = SimpleNamespace(bridge=SimpleNamespace(played=SimpleNamespace(emit=lambda *a: None),
                                                ended=SimpleNamespace(emit=ended.append)),
-                        _play_vf=lambda part, start: "", _src_path=lambda part: "a.mkv",
-                        _src_info=lambda part: None, ffmpeg="ffmpeg", _play_size=lambda: None, player=None)
+                        _play_vf=lambda part, start, at: "", _src_path=lambda part: "a.mkv",
+                        _src_info=lambda part: None, ffmpeg="ffmpeg", _play_size=lambda part: None, player=None,
+                        _held_since=lambda seg: 0.0, _short_view=False, _fit_shown=lambda part: None)
     qt_clip.ClipBase._run_player(s, (0.0, 5.0, 1.0, 0.0))
     qt_clip.ClipBase._run_player(s, (5.0, 9.0, 1.0, 0.0))
     made[0].on_end()                                                # the old player's thread ends late

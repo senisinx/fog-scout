@@ -980,8 +980,7 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         args += ["-vf", vf]
     if flt:
         graphs.append(flt)
-    if graphs:
-        args += ["-filter_complex", ";".join(graphs)]
+    before = len(args)
     if censor or flt or amap != "0:a?":
         # as without a filter one track goes into the clip, never all of the recording's
         args += ["-map", vmap] + (["-an"] if amap is None else ["-map", "0:a:0?" if amap == "0:a?" else amap])
@@ -994,14 +993,21 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
             p = subprocess.run(a, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                timeout=export_timeout(end - start), creationflags=_flags())
             return p.returncode, p.stderr or b""
-    key = part_key(tmp)
+    key, tmpdir = part_key(tmp), ""
     PARTS_WRITING.add(key)                                      # obsrec.settle_parts leaves it alone meanwhile
     try:
+        if graphs:
+            filters = ["-filter_complex", ";".join(graphs)]
+            if long_filters(filters[1], args):                  # FSC-0045: some 200 boxes
+                tmpdir = tempfile.mkdtemp(prefix="dbdms-edit-")
+                filters = filters_file(tmpdir, filters[1])
+            args[before:before] = filters
         rc, err = run(args)
     except (OSError, subprocess.TimeoutExpired) as e:
         rc, err = 1, cannot_start(e).encode()
     finally:
         PARTS_WRITING.discard(key)
+        _drop_dir(tmpdir)
     ok = rc == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0
     if not ok:
         _remove(tmp)
@@ -1109,6 +1115,20 @@ def still_hides(box, t: float, fps: float = 30.0) -> bool:
                                 for at in (float(t), round(float(t), 3)))
 
 
+def shape_span(t0, t1) -> list | None:
+    """FSC-0045: the times of a drawing as a box has them – its edges are those of a box (box_hides); None = always."""
+    return None if t0 is t1 is None else [0.0, 0.0, 1.0, 1.0, 0.0 if t0 is None else float(t0), 1e9 if t1 is None else float(t1)]
+
+
+def shape_shows(shape, t: float, fps: float, still: bool = False) -> bool:
+    """FSC-0045: whether the export has the drawing on the picture the preview shows for second ``t``."""
+    span = shape_span(shape.t0, shape.t1)
+    if span is None or still:
+        return span is None or still_hides(span, t, fps)
+    a, b = box_hides(span, fps)
+    return a <= frame_key(t, fps) / (fps or 30.0) <= b
+
+
 def boxes_in(boxes, start: float, end: float, still: bool = False, fps: float = 30.0) -> list:
     """1.41: the boxes that hide something between ``start`` and ``end`` of the recording (a still: at ``start``, still_hides).
     FSC-0039: as box_hides has it – a scene that ends between two pictures still shows the next one: a box that begins
@@ -1139,6 +1159,13 @@ def box_px(box, width: int, height: int) -> tuple:
     return x0, y0, max(2, x1 - x0), max(2, y1 - y0)
 
 
+def _enable(win, base: float, fps: float, filled: bool) -> str:
+    """ffmpeg's option that lets a filter work only for the seconds ``win`` (box_hides), see censor_graph."""
+    off = 0.5 / (fps or 30.0) if filled else 0.0
+    win = win[0] - off, win[1] + off
+    return f":enable='between(t,{max(0.0, win[0] - base):.3f},{max(0.0, win[1] - base):.3f})'"
+
+
 def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src: str = "[0:v]",
                  out: str = "[vout]", tag: str = "", base: float = 0.0, still_at: float | None = None,
                  fps: float = 30.0, filled: bool = False) -> str:
@@ -1160,9 +1187,7 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
             elif win[1] <= base:                # CR-012: over before this input starts – never shown
                 continue
             else:
-                off = 0.5 / (fps or 30.0) if filled else 0.0
-                win = win[0] - off, win[1] + off
-                when = f":enable='between(t,{max(0.0, win[0] - base):.3f},{max(0.0, win[1] - base):.3f})'"
+                when = _enable(win, base, fps, filled)
         x, y, w, h = box_px(box, width, height)
         nxt = f"[c{i}{tag}]"
         if style == "black" or min(w, h) < 4 and style in ("blur", "retouch"):      # too thin for them, ffmpeg would refuse
@@ -1362,7 +1387,7 @@ class FramePlayer(threading.Thread):
 
     def __init__(self, path: str, start: float, info: Info, on_frame, on_end, end: float | None = None,
                  height: int = PREVIEW_H, ffmpeg: str | None = None, speed: float = 1.0, vf=None,
-                 reverse: bool = False, size=None):
+                 reverse: bool = False, size=None, hold: float = 0.0):
         super().__init__(name="clip-player", daemon=True)
         self.path, self.start_t, self.info = path, max(0.0, start), info
         self.end_t = end
@@ -1370,6 +1395,7 @@ class FramePlayer(threading.Thread):
         self.vf = list(vf or ())                      # 1.19: the clip's effects on the scaled picture
         self.reverse = bool(reverse)                  # 1.19: the stretch backwards (ffmpeg's reverse, small frames)
         self.size = size                              # 1.20: the picture size ``vf`` makes (a short's canvas)
+        self.hold = hold                              # FSC-0045: a still: its picture (frame_at, ``held``) for so many seconds
         self.on_frame, self.on_end = on_frame, on_end
         self.height = height
         self.ffmpeg = ffmpeg or ffmpeg_exe()
@@ -1423,7 +1449,11 @@ class FramePlayer(threading.Thread):
         args = [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-ss", f"{self.start_t:.3f}"]
         if self.end_t is not None:
             args += ["-to", f"{self.end_t:.3f}"]
-        chain = [f"fps={fps:g}", f"scale={w}:{h}", *self.vf] + (["reverse"] if self.reverse else [])
+        pictures = [f"fps={fps:g}", f"scale={w}:{h}"]
+        if self.hold > 0:                                 # as edit_graph holds it (after setpts no rate is known: 25 a second)
+            pictures = ["trim=end_frame=1", f"scale={w}:{h}",
+                        f"loop=loop={max(1, round(self.hold * fps)) - 1}:size=1:start=0", f"setpts=N/({fps:g})/TB", f"fps={fps:g}"]
+        chain = [*pictures, *self.vf] + (["reverse"] if self.reverse else [])
         args += [*media_input(self.path), "-an", "-vf", ",".join(chain), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
         try:
             self._proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -1567,6 +1597,12 @@ def reverse_max_s(info) -> float:
     return max(REVERSE_FLOOR_S, math.floor(REVERSE_BUDGET / per_s * 2) / 2)
 
 
+def ride_times(off: float, dur: float) -> tuple:
+    """FSC-0045: when a ride begins and how long it takes, as they stand in the filter – the preview reckons with the same:
+    ten times large, half a millisecond of a clip of 0.1 s is some 40 pixels."""
+    return round(off, 3), round(max(float(dur), 1e-3), 3)
+
+
 def zoom_filters(zoom, w: int, h: int, off: float = 0.0, dur: float | None = None, u: float | None = None) -> list:
     """1.19: ffmpeg filters that show ``zoom``'s box of a w×h picture at w×h. ``u`` given = the box at that fraction
     of the clip (one picture: crop + scale); else a ride from the first box to the last over ``dur`` seconds of the
@@ -1579,7 +1615,7 @@ def zoom_filters(zoom, w: int, h: int, off: float = 0.0, dur: float | None = Non
         cw, ch, cx, cy = crop_px(box, w, h)
         return [f"crop={cw}:{ch}:{cx}:{cy}", f"scale={w}:{h}"]
     (x0, y0, w0, h0), (x1, y1, w1, h1) = zoom
-    k = f"clip((t-{off:.3f})/{max(float(dur), 1e-3):.3f},0,1)"
+    k = "clip((t-{:.3f})/{:.3f},0,1)".format(*ride_times(off, dur))
 
     def lin(a, b):
         return f"({a:.5f}+({b - a:.5f})*{k})"
@@ -1590,19 +1626,25 @@ def zoom_filters(zoom, w: int, h: int, off: float = 0.0, dur: float | None = Non
             "setsar=1"]
 
 
-def _zoom_u(p, t: float) -> float:
-    """How far into the clip ``p`` the second ``t`` of its recording is (0–1); a still stays at its first moment."""
-    return 0.0 if p.hold > 0 else ((p.end - t) if p.reverse else (t - p.start)) / max(1e-3, p.end - p.start)
+def _zoom_u(p, t: float, at: float = 0.0, t0: float | None = None) -> float:
+    """How far into the clip ``p`` the second ``t`` of its recording is (0–1), for a still: the second ``at`` of the time it is
+    held. ``t0``: in a stretch played from there on. As the filter reckons it (ride_times): the export reads the clip from its
+    start in whole milliseconds on."""
+    if p.hold > 0:
+        return at / ride_times(0.0, p.hold)[1]
+    off, dur = ride_times(p.start if t0 is None else p.start - t0, p.end - p.start)
+    k = min(max((t - (t0 or 0.0) - off) / dur, 0.0), 1.0)
+    return 1.0 - k if p.reverse else k
 
 
-def preview_seen(p, w: int, h: int, t: float, still: bool = False) -> tuple | None:
+def preview_seen(p, w: int, h: int, t: float, still: bool = False, at: float = 0.0, t0: float | None = None) -> tuple | None:
     """FSC-0039: the part of the recording's own picture – (x, y, w, h) in fractions – that ``preview_filters`` leaves of a
     w×h picture at source second ``t``, None = all of it. In the even pixels the filters cut at. Censor boxes and drawings
-    lie on the recording's picture: with this the preview draws them where the export has them."""
+    lie on the recording's picture: with this the preview draws them where the export has them. ``at``, ``t0``: _zoom_u."""
     if p is None or not p.zoom:
         return None
-    x, y, bw, bh = box = zoom_at(p.zoom, _zoom_u(p, t))
-    if still or p.hold > 0 or p.zoom[0] == p.zoom[1]:
+    x, y, bw, bh = box = zoom_at(p.zoom, _zoom_u(p, t, at, t0))
+    if still or p.zoom[0] == p.zoom[1]:
         cw, ch, cx, cy = crop_px(box, w, h)
         return cx / w, cy / h, cw / w, ch / h
     sw, sh = int(w / bw / 2) * 2, int(h / bh / 2) * 2            # as zoom_filters: the whole picture made larger, cut to w×h
@@ -1615,20 +1657,26 @@ def color_filter(color) -> str:
     return f"eq=brightness={b:.3f}:contrast={k:.3f}:saturation={s:.3f}"
 
 
-def preview_filters(p, w: int, h: int, t0: float | None = None, still: bool = False) -> list:
-    """1.19: the effects of part ``p`` on a w×h preview picture – the same filters the export uses. ``t0`` = the
+def preview_filters(p, w: int, h: int, t0: float | None = None, still: bool = False, at: float = 0.0, fit=None,
+                    hide: str = "") -> list:
+    """1.19: the effects of part ``p`` on a w×h preview picture – the same filters the export uses, in its order. ``t0`` = the
     second of the recording the picture's time 0 is (a player started inside the clip); ``still`` = one picture at
-    source second ``t0`` (scrubbing)."""
-    out = []
+    source second ``t0`` (scrubbing). FSC-0045: ``at`` = so far into a still; ``fit`` = the size the picture is fitted into
+    (a montage's other recording); ``hide`` = a censor_graph without labels at its ends, before everything else."""
+    out = [hide] if hide else []
     if p is None:
         return out
     if p.zoom:
         span = max(1e-3, p.end - p.start)
-        if p.hold > 0 or still:
-            out += zoom_filters(p.zoom, w, h, u=_zoom_u(p, t0))
+        if still:
+            out += zoom_filters(p.zoom, w, h, u=_zoom_u(p, t0, at))
+        elif p.hold > 0:
+            out += zoom_filters(p.zoom, w, h, off=-at, dur=p.hold)
         else:
             zoom = (p.zoom[1], p.zoom[0]) if p.reverse else p.zoom
             out += zoom_filters(zoom, w, h, off=p.start - (t0 if t0 is not None else p.start), dur=span)
+    if fit:
+        out.append(fit_filter(*fit))
     if p.color:
         out.append(color_filter(p.color))
     return out
@@ -1806,11 +1854,19 @@ def frames_length(parts, fps: float) -> float:
     return sum(part_frames(parts, fps)) / (fps or 30.0)
 
 
-def fit_filter(w: int, h: int, fps: float) -> str:
+def fit_filter(w: int, h: int, fps: float | None = None) -> str:
     """1.22: another recording's picture fitted into the first one's w×h (black borders), its frame rate and pixel
-    format – so concat takes the parts of a montage."""
+    format – so concat takes the parts of a montage. FSC-0045: without ``fps`` only the picture (the preview)."""
     return (f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,"
-            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps:g},format=yuv420p")
+            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1" + (f",fps={fps:g},format=yuv420p" if fps else ""))
+
+
+def fit_place(own: tuple, into: tuple) -> tuple:
+    """FSC-0045: where ``fit_filter`` puts a picture of the size ``own`` in one of the size ``into``: (x, y, w, h) in fractions
+    of that. Reckoned as ffmpeg does (whole, even pixels) – the preview cannot wait for a run of it as ``fitted`` does."""
+    (w, h), (tw, th) = own, into
+    pw, ph = min(tw // 2, (th * w + h) // (2 * h)) * 2, min(th // 2, (tw * h + w) // (2 * w)) * 2
+    return (tw - pw) // 2 // 2 * 2 / tw, (th - ph) // 2 // 2 * 2 / th, pw / tw, ph / th
 
 
 _FITTED: dict = {}                                    # (own size, the first one's size) → fitted()
@@ -2003,18 +2059,12 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
             x, y = inp[3:5] if len(inp) >= 5 else (0, 0)
             if (inp[5] if len(inp) > 5 else 0) != getattr(p, "src", 0):
                 continue                                         # 1.22: a drawing belongs to its own recording
-            if p.hold > 0:                                       # a still shows what is drawn at its moment
-                if (t1 is not None and t1 < p.start) or (t0 is not None and t0 > p.start):
-                    continue
-                when = ""
-            elif (t1 is not None and t1 < p.start - 1e-6) or (t0 is not None and t0 >= p.end):
-                continue                                         # not shown in this part
-            else:
-                when = ""
-                if t0 is not None or t1 is not None:             # times of the recording → of this part's input
-                    a = max(0.0, (t0 if t0 is not None else 0.0) - base)
-                    b = (t1 - base) if t1 is not None else 1e9
-                    when = f":enable='between(t,{a:.3f},{b:.3f})'"
+            times, when = shape_span(t0, t1), ""                 # FSC-0045: its edges are those of a box with a window
+            if times is not None:
+                if not boxes_in([times], p.start, p.end, still=p.hold > 0, fps=own_fps) or (p.hold <= 0 and times[4] >= p.end):
+                    continue                                     # not shown in this part (a still: at its moment)
+                if p.hold <= 0:                                  # times of the recording → of this part's input
+                    when = _enable(box_hides(times, own_fps), base, own_fps, filled)
             chains.append(f"{cur}[{idx}:v]overlay={x}:{y}:format=auto{when}[vs{i}_{j}]")
             cur = f"[vs{i}_{j}]"
         if p.zoom:                                       # 1.19: on the whole picture, before the clip's crop
@@ -2160,6 +2210,20 @@ def too_long(args, rest: int = 0) -> bool:
     return CMD_MAX > 0 and len(subprocess.list2cmdline(args).encode("utf-16-le", "surrogatepass")) // 2 + rest > CMD_MAX
 
 
+def long_filters(graph: str, args) -> bool:
+    """FSC-0039: a graph that goes through a file – a command line ends at 32767 characters on Windows, and 50 clips with a
+    ride were longer (WinError 206)."""
+    return len(graph) > GRAPH_IN_FILE or too_long([*args, "-filter_complex", graph])
+
+
+def filters_file(folder: str, graph: str) -> list:
+    """The ffmpeg arguments for ``graph`` from a file in ``folder``."""
+    path = os.path.join(folder, "filters.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(graph)
+    return ["-/filter_complex", path]
+
+
 def decoder_threads(inputs: int) -> list:
     """1.62: the ffmpeg option before each of many inputs. Every thread of a decoder keeps pictures of its own, and only
     one input at a time is played (measured 2560x1440, 24 cores: 0.33 GB an input as ffmpeg chooses, 0.25 GB with 4 threads
@@ -2247,14 +2311,9 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
             return p.returncode, p.stderr or b""
 
     def call(before, g, after):
-        """One ffmpeg run with the filters ``g``. FSC-0039: long ones go through a file in the temporary folder – a command
-        line ends at 32767 characters on Windows, and 50 clips with a ride were longer (WinError 206)."""
-        filters = ["-filter_complex", g]
+        """One ffmpeg run with the filters ``g``, long ones through a file in the temporary folder."""
         try:
-            if len(g) > GRAPH_IN_FILE or too_long(before + filters + after):
-                filters = ["-/filter_complex", os.path.join(tmpdir, "filters.txt")]
-                with open(filters[1], "w", encoding="utf-8", newline="\n") as fh:
-                    fh.write(g)
+            filters = filters_file(tmpdir, g) if long_filters(g, before + after) else ["-filter_complex", g]
             return run(before + filters + after)
         except (OSError, subprocess.TimeoutExpired) as e:
             return 1, cannot_start(e).encode()

@@ -71,6 +71,24 @@ class MontageMixin:
         info = self.infos[s] if s and s < len(self.infos) else None
         return info if info is not None else self.info
 
+    def _fit_sizes(self, part) -> tuple | None:
+        """FSC-0045: (own, the first one's) preview size when the export puts black bars beside the picture of ``part``. The
+        zoom tool works on the recording's own picture, without them."""
+        own = self._src_info(part)
+        if not self._montage or part is None or self._zoom_edit is not None or not own.ok or not self.info.ok:
+            return None
+        sizes = clipedit.scaled(own, clipedit.PREVIEW_H), clipedit.scaled(self.info, clipedit.PREVIEW_H)
+        return None if clipedit.fit_place(*sizes) == (0.0, 0.0, 1.0, 1.0) else sizes
+
+    def _fit_size(self, part) -> tuple | None:
+        """The size of the preview picture with them, None = it has none."""
+        sizes = self._fit_sizes(part)
+        return sizes and sizes[1]
+
+    def _fit_shown(self, part) -> tuple | None:
+        sizes = self._fit_sizes(part)
+        return sizes and clipedit.fit_place(*sizes)
+
     def _boxes_also(self, boxes, src: int) -> list:
         """FSC-0107: where ``boxes`` hide besides in recording ``src`` (keptboxes.on_picture)."""
         return keptboxes.on_picture(boxes, self.info, self._src_info(clipedit.Part(0.0, 0.0, src=src)))[len(boxes):]

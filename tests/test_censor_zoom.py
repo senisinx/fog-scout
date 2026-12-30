@@ -228,7 +228,7 @@ def test_a_rectangle_drawn_around_a_name_is_around_it_in_the_clip(editor, qapp, 
 def test_a_ride_backwards_is_shown_from_its_last_picture_on():
     """While playing, the player counts forwards: its first picture is the last one of the stretch."""
     class Window:
-        _seg_source = qt_clip.ClipBase._seg_source
+        _seg_source, _held_since = qt_clip.ClipBase._seg_source, staticmethod(qt_clip.ClipBase._held_since)
 
         def _shown_part(self, part):
             return part
