@@ -43,6 +43,7 @@ datas = [
     (os.path.join(PACKAGE, "fonts"), os.path.join("fogscout", "fonts")),
     (os.path.join(PACKAGE, "matchexport.user.js"), "fogscout"),
     (os.path.join(PACKAGE, "perkdata.json"), "fogscout"),          # 1.51: the generator calculator's numbers
+    (os.path.join(PACKAGE, "perktexts"), os.path.join("fogscout", "perktexts")),   # every perk in a sentence, per language
     (os.path.join(PACKAGE, "perkicons"), os.path.join("fogscout", "perkicons")),   # 1.52: the perks' pictures
     (os.path.join(PACKAGE, "loadoutnames.json"), "fogscout"),      # 1.57: what the loadout reader knows
     (os.path.join(PACKAGE, "loadout_hidden_offering.png"), "fogscout"),

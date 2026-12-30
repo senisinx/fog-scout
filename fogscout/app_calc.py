@@ -5,7 +5,7 @@ builds side by side): up to four Survivor builds and one Killer build for one ar
 gencalc.py, the numbers perkdata.json. Everything stays on this PC; the builds are kept in the setting ``calc``."""
 from __future__ import annotations
 
-from . import gencalc, perkicons, shuffle
+from . import gencalc, perkicons, perkinfo, shuffle
 from . import uimodel as ui
 from .i18n import N_, _
 
@@ -678,9 +678,10 @@ class CalcTab:
         self._calc_changed()
 
     def _calc_same(self, name: str) -> str:
-        """What makes two choices the same perk: its name – the two kinds of Overzealous are one perk."""
+        """What makes two choices the same perk: its name – the two kinds of Overzealous are one perk, and so are
+        two names of one perk (perkinfo.origin: Batteries Included and Gaining Steam)."""
         d = self._calc_data()
-        return (d.survivor.get(name) or d.killer.get(name) or {}).get("group", name)
+        return (d.survivor.get(name) or d.killer.get(name) or {}).get("group") or perkinfo.origin(name)
 
     def _calc_builds(self) -> list:
         """The perk choices build by build: [(box, variable, side)] of each Survivor, then of the Killer."""
