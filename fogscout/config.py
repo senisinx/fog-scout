@@ -6,6 +6,7 @@ import json
 import logging
 import math
 import os
+import re
 import time
 
 from . import fsops
@@ -487,6 +488,7 @@ def no_bar_defaults(data: dict) -> dict:
 
 
 KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites")   # 1.57.70 (DATA-03): the user's own texts, not settings
+_MONTH = re.compile(r"\d{4}-\d{2}", re.ASCII)
 KEPT_COSTS = ("claude_spent", "openai_spent", "gemini_spent", "claude_unpriced", "openai_unpriced", "gemini_unpriced")
 
 
@@ -495,7 +497,8 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
     ``current`` kept – the window geometry, the setup marker, the download folder, the rounds deleted by hand; the layouts per window size
     go with the layout (they are layout). ``welcome_seen`` stays: the assistant is not forced again. 1.57.70 (deep
     review DATA-03): the notes per map and killer and the editor's templates stay too (``keep_content``) – they are
-    the user's writing, the reset deleted them without a word. FSC-0040: and what the AI services cost per month."""
+    the user's writing, the reset deleted them without a word. FSC-0040: and what the AI services cost per month –
+    FSC-0069: without ``keep_content`` (the program did not start with them) only what is a month and an amount."""
     data = copy.deepcopy(DEFAULTS)
     for k in ("setup_version", "setup_root", "qt_geometry", "official_dir", "rounds_deleted"):
         if k in current:
@@ -506,6 +509,11 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
         for k in KEPT_CONTENT + KEPT_COSTS:
             if k in current and _fits(k, current[k], DEFAULTS.get(k)) and isinstance(current[k], type(DEFAULTS[k])):
                 data[k] = copy.deepcopy(current[k])
+    else:
+        for k in KEPT_COSTS:
+            if isinstance(current.get(k), dict):
+                data[k] = {m: v for m, v in current[k].items() if isinstance(m, str) and _MONTH.fullmatch(m)
+                           and _number(v) and 0 < v < 1e9}
     return data
 
 
@@ -523,7 +531,7 @@ def save_before_reset(data: dict, folder: str, now: float | None = None) -> str:
 def keep_and_reset(path: str) -> bool:
     """1.57.70 (deep review STAB-01): the program did not start with these settings – the file is kept as
     ``settings.json.broken`` (an older one there is replaced) and settings.json starts over with the defaults (the
-    PC-specific values kept, as "Alle Einstellungen zurücksetzen"). False when it could not be done."""
+    PC-specific values and the costs of the AI services kept, as "Alle Einstellungen zurücksetzen"). False when it could not be done."""
     try:
         current = _read_json(path)
     except PermissionError:                     # 1.57.193: locked – not to be replaced by the defaults

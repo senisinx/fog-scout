@@ -1084,6 +1084,11 @@ class ClaudeMixin:
                 emit(("tx", seq, asked, base, spot, None, "bad"))
         threading.Thread(target=work, name="claude-names", daemon=True).start()
 
+    def _names_over(self):
+        """FSC-0069: the finds go or are taken – a question about them that did not go out yet does not go any more."""
+        if self._claude_busy and self._claude_line == "status" and self._claude_permit is not None:
+            self._claude_permit.withdraw("closed")
+
     def _text_names_answer(self, seq, hits, base, spot, data, error):
         self._claude_busy = False
         try:

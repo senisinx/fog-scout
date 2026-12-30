@@ -2,6 +2,7 @@
 key while the pictures are made, and a second look at the same finds. No network, made-up keys only."""
 import sys
 import threading
+import types
 
 import pytest
 from PIL import Image
@@ -496,7 +497,7 @@ def test_a_question_of_the_search_ends_with_what_was_typed(window, held, monkeyp
     monkeypatch.setattr(askai, "request", REQUEST)
     held.said = {"answer": "x", "ids": []}
     window.click(kind)
-    what, key, *rest = window.job()                                              # the asking thread has it
+    what, permit, *rest = window.job()                                           # the asking thread has it
     if way == "Esc":
         QTest.keyClick(window.p.field, Qt.Key_Escape)
         assert not window.p.isVisible()
@@ -506,8 +507,8 @@ def test_a_question_of_the_search_ends_with_what_was_typed(window, held, monkeyp
         window.click(kind)
     elif way == "opened again":
         window.p.open([], [], claude=True)
-    window.c.asker._do(what, key, *rest)
-    assert len(held.bodies) == (way == "stays") and key.permit.withdrawn == ("" if way == "stays" else "closed")
+    window.c.asker._do(what, permit, *rest)
+    assert len(held.bodies) == (way == "stays") and permit.withdrawn == ("" if way == "stays" else "closed")
     if way == "asked again":
         window.c.asker._do(*window.job())
         assert len(held.bodies) == 1
@@ -525,6 +526,65 @@ def test_nothing_holds_the_key_while_the_pictures_are_made(qapp, editor, held, m
     editor.now["key"] = ""                                                       # deleted: no other picture is made
     _end(qapp, editor, reading)
     assert keys == [] and held.bodies == [] and reading.read == 1
+
+
+# ------------------------------------------------------------------ FSC-0069: the finds of the question go meanwhile
+@pytest.mark.parametrize("way", ["dropped", "searched again", "taken", "stays"])
+def test_a_question_about_finds_that_are_gone_does_not_go_out(qapp, editor, held, monkeypatch, way):
+    held.said, reading = ASKS["claude_text_names"], _Reading(monkeypatch)
+    editor._finder = types.SimpleNamespace(available=lambda: True, find=lambda img, there: [])
+    _click(qapp, editor, "claude_text_names")
+    assert _pump(qapp, reading.asked.is_set)
+    permit = editor._claude_permit
+    if way == "dropped":
+        editor.drop_text()
+    elif way == "searched again":
+        editor.find_text()
+    elif way == "taken":
+        editor.take_text()
+        assert len(editor.preview.boxes) == len(FINDS)
+    assert bool(permit.withdrawn) == (way != "stays")
+    _end(qapp, editor, reading)
+    assert _pump(qapp, lambda: not editor._text_busy)
+    assert len(held.bodies) == (way == "stays") and "sieht sich" not in editor.status.text()
+
+
+def test_another_question_goes_out_though_the_finds_are_dropped(qapp, editor, held, monkeypatch):
+    held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
+    editor.claude_check()
+    assert _pump(qapp, reading.asked.is_set)
+    editor.drop_text()
+    _end(qapp, editor, reading)
+    assert len(held.bodies) == 1
+
+
+def test_the_search_says_when_its_question_ended_with_the_program(window):
+    """The end was broken off: it does not wait for an answer for ever, and can be asked again."""
+    window.click()
+    window.drain()
+    assert window.c.asker._jobs.qsize() == 1
+    askai.end_questions()
+    window.drain()
+    assert window.p.answer.text() == "Abgebrochen."
+    window.click()
+    window.drain()
+    assert window.c.asker._jobs.qsize() == 1
+
+
+@pytest.mark.parametrize("what", ["box", "crop"])
+def test_the_smallest_box_that_can_be_drawn_is_one(qapp, editor, what):
+    view = editor.preview
+    assert 0.03 - 0.02 < view.MIN_BOX
+    view._drag = ("new" if what == "box" else "crop_new", (0.02, 0.02), [0.02, 0.02, 0.03 - 0.02, 0.03 - 0.02])
+    if what == "box":
+        QTest.mouseRelease(view, Qt.LeftButton, pos=view.rect().center())
+        assert len(view.boxes) == 1
+    else:
+        assert view._crop_box_for(0.02, 0.02, 0.03, 0.03)[2:] == pytest.approx((0.01, 0.01))
+        assert view._release_extra() and view.crop is not None
+    view._drag = ("new", (0.02, 0.02), [0.02, 0.02, 0.0099, 0.5])
+    QTest.mouseRelease(view, Qt.LeftButton, pos=view.rect().center())
+    assert len(view.boxes) == (what == "box")
 
 
 # ------------------------------------------------------------------ „Nur Namen“ a second time

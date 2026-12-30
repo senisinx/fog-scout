@@ -1118,6 +1118,8 @@ T = {
         'Ctrl または Alt と組み合わせてください',
     'schon von einem anderen Programm belegt':
         '既に他のプログラムで使用されています',
+    'keine gültige Tastenkombination':
+        '有効なキーの組み合わせではありません',
     'Für „{map}“ gibt es kein Bild.':
         '「{map}」の画像がありません。',
     'Bild konnte nicht geladen werden: {path} ({error})':
