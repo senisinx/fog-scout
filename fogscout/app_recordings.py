@@ -72,11 +72,7 @@ CAUSES = {                     # 1.25: the card names the cause in words, not as
 }
 
 
-OWN_CAUSES = {                 # FSC-0099: the same for Fog Scout's own recording, by what it says itself (ownproc.Trouble, ownrec)
-    "window": N_("Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein."),
-    "admin": N_("Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten."),
-    "encoder": N_("Die Grafikkarte kann dieses Bild nicht aufnehmen."),
-}
+OWN_CAUSES = obsrec.OWN_CAUSES                   # FSC-0099: the same for Fog Scout's own recording
 
 
 def cause_words(cause: str) -> str:

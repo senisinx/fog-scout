@@ -7601,6 +7601,34 @@ T = {
         '録画は録画フォルダーの外にあります：{path}',
     'Aufnahme nicht möglich':
         '録画できません',
+    'Aufnahme nicht möglich: {why}':
+        '録画できません：{why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        '録画用ドライブの空きがほとんどありません。',
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'DBD のウィンドウの幅が 4096 ピクセルを超えています。グラフィックカードはこの幅を録画できません。DBD で解像度を下げてください。',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        '録画にマイクの音声がありません。Windows でマイクが見つからないか、使用が許可されていません。',
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        '録画フォルダーにアクセスできません。',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        '録画に PC の音声がありません。Windows から取得できません。',
+    'Die Aufnahme hat nicht reagiert.':
+        '録画が応答しませんでした。',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        '録画が中断されました。詳しくはログをご覧ください。',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        '録画を 1 つのファイルにまとめられませんでした。各部分は録画フォルダーに残ります。',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        '直近の数秒を保存できませんでした。',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        '録画に Discord の音声がありません。Discord が開いていません。起動するとすぐに録音されます。',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout が後でもう一度試します。',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        '録画に必要な Windows の機能がありません（Media Foundation）。',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        'Discord が 2 つ開いています。どちらかを閉じるまで、録画に PC の音声が入りません。',
     'Aufnahme sieht beschädigt aus ({why}): {file}':
         '録画が壊れているようです（{why}）：{file}',
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
