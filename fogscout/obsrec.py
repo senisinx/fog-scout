@@ -722,15 +722,17 @@ class ObsSource:
         know. None: it does not say – OBS; the recorder finds out, as for a round (_written_tracks, _reaches)."""
         return None
 
-    def save_buffer(self, c: ObsClient) -> str:
+    def save_buffer(self, c: ObsClient, folder: str | None = None) -> str:
         """SaveReplayBuffer and the path of *this* replay. OBS writes the buffer asynchronously: a fixed 0.3-s wait
         (1.4–1.5.3) often still got the previous replay's path or none – the new file then stayed behind under
         OBS's own name "Replay_…" (user's report). Now: the path before, save, then poll until the path changes
-        and the file exists (or the ReplayBufferSaved event names it), at most REPLAY_WAIT s."""
+        and the file exists (or the ReplayBufferSaved event names it), at most REPLAY_WAIT s.
+        FSC-0099: when OBS does not say what the path was, only a file in ``folder`` counts that was not there before."""
+        is_new = bool
         try:
             before = self._ask(c, "GetLastReplayBufferReplay").get("savedReplayPath", "") or ""
         except ObsError:
-            before = ""
+            before, is_new = "", _new_in(folder)
         asked = time.time()
         self._ask(c, "SaveReplayBuffer")
         deadline = time.time() + REPLAY_WAIT
@@ -739,9 +741,10 @@ class ObsSource:
             time.sleep(REPLAY_POLL)
             saved = [e for e in c.events if e.get("eventType") == "ReplayBufferSaved"]
             if saved:
-                path = (saved[-1].get("eventData") or {}).get("savedReplayPath", "") or path
+                told = (saved[-1].get("eventData") or {}).get("savedReplayPath", "")
+                path = told if told and is_new(told) else path
             cur = self._ask(c, "GetLastReplayBufferReplay").get("savedReplayPath", "") or ""
-            if cur and cur != before:
+            if cur and cur != before and is_new(cur):
                 path = cur
             if path and os.path.exists(path):
                 return obs_file(path, since=asked)
@@ -843,6 +846,16 @@ def _plain_below(folder: str, path: str) -> bool:
         if fsops.is_link(cur):
             return False
     return True
+
+
+def _new_in(folder: str | None):
+    """FSC-0099: a test for paths: a file right in ``folder`` that is not there now. Of a folder that cannot be read: none is."""
+    try:
+        base, there = os.path.realpath(folder or ""), {os.path.normcase(n) for n in os.listdir(folder or "")}
+    except OSError:
+        return lambda path: False
+    return lambda path: (os.path.normcase(os.path.basename(path)) not in there
+                         and os.path.normcase(os.path.realpath(os.path.dirname(path))) == os.path.normcase(base))
 
 
 def obs_file(path, inside: str | None = None, since: float | None = None, strict: bool = False) -> str:
@@ -3097,7 +3110,7 @@ class Recorder(threading.Thread):
         self._source.start(c)
 
     def _save_replay(self, c: ObsClient) -> str:
-        return self._source.save_buffer(c)
+        return self._source.save_buffer(c, self.folder())
 
     def _finish(self, meta):
         rec = self.active

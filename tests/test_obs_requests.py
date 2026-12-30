@@ -1,6 +1,7 @@
 """FSC-0099: everything the recorder asks OBS, in its order, from the start of DBD to the end of the program – as it is today.
 Each test drives the commands of the recorder's thread one after the other; nothing here waits for a clock."""
 import json
+import os
 import threading
 import time
 
@@ -733,6 +734,56 @@ def test_a_replay_is_waited_for_until_its_file_is_there(talk):
     t.obs.replay_delay = 10 ** 6
     assert t.after("clip", {}) == SAVE + ["GetLastReplayBufferReplay"] * 2
     assert [d["ok"] for _k, d in _posted(t, "clip")] == [True]
+
+
+def _users_replay(t, folder="") -> str:
+    """The replay the user saved a moment ago: OBS names it for as long as ours is not written."""
+    old = (folder or t.folder) + "/Replay_old.mkv"
+    with open(old, "wb") as fh:
+        fh.write(b"old")
+    t.obs.last_replay = old
+    return old
+
+
+@pytest.mark.parametrize("what", ["clip", "start"])
+def test_a_replay_that_was_there_before_is_not_ours(talk, what):
+    """OBS does not say which one was the last: ours is the one whose file was not there when it was asked for."""
+    t = talk(instant=True, pre=True, replay=True)
+    old = _users_replay(t)
+    t.obs.replay_delay = 3
+    _on(t, "GetLastReplayBufferReplay", _no)
+    asked = SAVE + ["GetLastReplayBufferReplay"] * 2
+    assert t.after(what, ROUND) == (asked if what == "clip" else START + asked + ["StartRecord"])
+    if what == "clip":
+        assert [d["ok"] for _k, d in _posted(t, "clip")] == [True] and not os.path.exists(t.folder + "/Replay_1.mkv")
+    else:
+        assert os.path.basename(t.recorder.active["pre"]) == "Replay_1.mkv"
+    assert open(old, "rb").read() == b"old"
+
+
+@pytest.mark.parametrize("why", ["never", "event", "elsewhere", "unread"])
+def test_a_replay_that_may_be_the_users_is_left_alone(talk, tmp_path_factory, monkeypatch, why):
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 0.2)
+    t = talk(instant=True, replay=True)
+    old = _users_replay(t, str(tmp_path_factory.mktemp("elsewhere")) if why == "elsewhere" else "")
+    t.obs.replay_delay = 10 ** 6
+    conns, serve, listdir = [], t.obs.serve, os.listdir
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+
+    def refused(answer):
+        if why == "event":                                                                     # it was saved right then
+            t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": old}}})
+        return _no(answer)
+    _on(t, "GetLastReplayBufferReplay", refused)
+    if why == "unread":
+        def unread(path="."):
+            if os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(t.folder)):
+                raise PermissionError(path)
+            return listdir(path)
+        monkeypatch.setattr(os, "listdir", unread)
+    asked = t.after("clip", {})
+    assert asked[:4] == SAVE and set(asked[4:]) <= {"GetLastReplayBufferReplay"}
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and open(old, "rb").read() == b"old"
 
 
 def _again(t) -> list:
