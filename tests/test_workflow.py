@@ -81,13 +81,13 @@ def test_the_windows_steps_leave_no_test_file_out():
     job = text[text.index("\n  windows-part:"):text.index("\n  windows:")]
     steps = [s for s in job.split("\n      - ") if "-m pytest" in s and "tests/test_windows.py" not in s]
     lines = [[x.strip() for x in s[s.index("run: |") + 6:].splitlines() if x.strip()] for s in steps]
-    call = "python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/3 "
+    call = "python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/5 "
     assert lines == [[f"$alone = Get-Content {ALONE}", call + "$alone"],
                      [f'$others = Get-Content {ALONE} | ForEach-Object {{ "--ignore=$_" }}', call + "--durations=15 -n auto tests $others"]]
     assert not re.search(r"\n        (?:if|continue-on-error|shell|working-directory):", "".join(steps))
 
 
-@pytest.mark.parametrize("job, after, parts", [("pytest", "windows-part", 2), ("windows", "", 3)])
+@pytest.mark.parametrize("job, after, parts", [("pytest", "windows-part", 2), ("windows", "", 5)])
 def test_every_part_of_the_tests_runs_and_all_must_pass(job, after, parts):
     """The parts are 1 … n of n, and the required checks look at all of them – also when one was cancelled or left out: a
     job that is skipped would count as passed."""
@@ -116,10 +116,10 @@ def test_every_test_is_in_exactly_one_part():
                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         return [x for x in out.stdout.splitlines() if "::" in x], out
     whole, _out = names()
-    parts = [names(f"--part={n}/3")[0] for n in (1, 2, 3)]
+    parts = [names(f"--part={n}/5")[0] for n in range(1, 6)]
     assert len(whole) > 30 and all(parts)
     assert sorted(sum(parts, [])) == sorted(whole)
-    for wrong in ("0/3", "4/3", "2", "a/b", "1/0"):
+    for wrong in ("0/5", "6/5", "2", "a/b", "1/0"):
         got, out = names(f"--part={wrong}")
         assert not got and out.returncode == 4, wrong                    # a wrong part ends the step, it does not pass
 
