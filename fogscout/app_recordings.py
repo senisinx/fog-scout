@@ -2568,6 +2568,8 @@ class RecordingsTab:
                       else [r for r in self._rec_rows.values() if r.file == rel]):
                 x.yt = video_id
             self.youtube.link_kept(rel, video_id)
+        if d.get("what") == "farming" and d.get("old") and getattr(self, "youtube", None) is not None:
+            self.youtube.moved(d["old"], str(d.get("file", "")), str(d.get("place", "")))       # its link may still be due
         if d.get("what") == "clip_delete":
             self._log(_("Clip gelöscht: {file}", file=d.get("file", "")), "System")
         if d.get("what") == "adopt":

@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Caricamenti per cartella delle registrazioni 1.63.24** – Se cambi la cartella delle registrazioni, i suoi caricamenti su YouTube aspettano finché non la scegli di nuovo; se vuoi, un pulsante li toglie. Il link di un video finito va sempre alla sua registrazione.
 - **Editor grande: segnare un intervallo 1.63.23** – Trascina sulla timeline con «Intervallo» o con Maiusc, poi togli quella parte, tieni solo quella o cambiane la velocità. I sottotitoli si spostano insieme, la musica continua. Ciò che tagli non è mai nel video salvato, nemmeno con «Veloce»; salvare un clip accorciato richiede quindi un po’ più di tempo.
 - **Editor grande: clic nell’immagine 1.63.22** – Un clic su un punto libero apre lì un menu: riquadro di censura, testo, freccia, cornice o fermo immagine. Un clic su un disegno lo afferra e Canc lo elimina. L’editor ora ha l’aspetto del resto di Fog Scout in ogni tema di colore e la libreria mostra riquadri con anteprima.
 - **Editor grande: barre più chiare 1.63.21** – Dividi, elimina e velocità ora stanno sopra la timeline con il loro nome; la barra degli strumenti a sinistra non c’è più. Una riga sopra la timeline spiega i simboli di questa registrazione, come colpi, atterramenti e ganci. La libreria parte chiusa, così l’immagine è più grande.

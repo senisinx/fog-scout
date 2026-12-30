@@ -1424,9 +1424,9 @@ class Recorder(threading.Thread):
     def set_link(self, kind: str, rel: str, video_id: str, ident: str = "", place: str = ""):
         """1.10: a file was uploaded to YouTube – the video id into the index entry of the recording (``kind``
         "round", ``rel`` as in Recording.file) or the clip ("clip", "Clips/<name>"). Index writes stay here.
-        ``ident`` (FSC-0073): the video was uploaded from another folder – only into the entry of this very file
-        (fsops.identity), and nothing is said when there is none. ``place``: the folder whose entry it is (place_of), however
-        long it waits; "" = the one of now."""
+        ``ident`` (FSC-0073): only into the entry of this very file (fsops.identity). ``place``: the folder whose entry it is
+        (place_of), however long it waits; "" = the one of now – with ``ident`` a copy of the uploaded file, and nothing is said
+        when there is none."""
         self.cmds.put(("link", (str(kind), str(rel), str(video_id), str(ident), str(place))))
 
     def set_overlay(self, box):
@@ -1739,7 +1739,7 @@ class Recorder(threading.Thread):
                 self._set_farming(*arg)
             elif cmd == "link":
                 kind, rel, video_id, ident, place = arg
-                if not ident:
+                if place or not ident:
                     self._links[(place or self.place, kind, rel)] = video_id
                 self._set_link(*arg)
             elif cmd == "clip_add":
@@ -1854,7 +1854,7 @@ class Recorder(threading.Thread):
         hit = self._entry_of(recs, t, file)
         if hit is None:
             return
-        hit.farming = on
+        hit.farming, old = on, hit.file
         # another entry (a kept one, a taken-in one) names the same video: moved, that one would have lost it
         both = shared_files(folder, recs, [hit]) & {os.path.normcase(os.path.abspath(p)) for p in
                                                     (rel_path(folder, n) for n in (hit.file, hit.pre) if n) if p}
@@ -1896,36 +1896,65 @@ class Recorder(threading.Thread):
                             self._filed[p] = prefix + os.path.basename(moved)
                     setattr(hit, attr, prefix + os.path.basename(moved))
         save_index(folder, recs)
-        self._post("changed", what="farming", t=t, on=on, file=hit.file)
+        self._post("changed", what="farming", t=t, on=on, file=hit.file,
+                   **({"old": old, "place": self._place(folder)} if hit.file != old else {}))
         self._look_at_space(force=True)
 
-    def _set_link(self, kind, rel, video_id, ident="", place=""):
-        place = place or self.place
+    def _set_link(self, kind, rel, video_id, ident="", place="", copy=None):
+        """``copy``: ``place`` is only where a copy of the file was looked for the first time – that folder, whatever is chosen since."""
+        copy, place = bool(ident) and not place if copy is None else copy, place or self.place
         if self._links.get((place, kind, rel), video_id) != video_id:      # FSC-0073: a newer upload of the file came up since
             return
         named = self._named(place)
         folder = self._at(named)
         if folder is None:                                  # FSC-0071: the drive is away – not forgotten in this session
-            self._later(lambda: self._set_link(kind, rel, video_id, ident, place))
+            self._later(lambda: self._set_link(kind, rel, video_id, ident, place, copy))
             return
-        there = readable(folder)
+        there, name = readable(folder), rel
         try:
             found = self._link(kind, rel, video_id, folder, ident)
+            if ident and not (found or copy):
+                name = self._renamed(kind, rel, folder, ident)
+                if name is None:
+                    return                                  # more than one may be it: the link stays noted
+                found = bool(name) and self._link(kind, name, video_id, folder, ident)
         except OSError:                                     # 1.57.174: locked – the link of the upload was lost
-            found = False
+            found = sure = False
         else:
             # no such entry and none on its way: done with it. FSC-0071: an index on a drive that is away reads as empty –
             # it was there before and after
             sure = there and readable(folder) and not any(
                 f is not None and f[1] == rel and filekey.maybe_same(f[0], named) for _due, _step, f in self._late)
-            if ident and sure and not found:                # another folder than it was uploaded from: it stays noted
+            if copy and sure and not found:                 # another folder than it was uploaded from: it stays noted
                 return
-            found = found or sure
-        if not found:
-            self._later(lambda: self._set_link(kind, rel, video_id, ident, place))
+        if not (found or sure):
+            self._later(lambda: self._set_link(kind, rel, video_id, ident, place, copy))
             return
-        self._post("changed", what="link", file=rel, item=kind, id=video_id,     # "kind" is the callback's own name
-                   **({} if named == self.place else {"here": False}))      # FSC-0073: written in another folder than the one of now
+        self._post("changed", what="link", file=name or rel, item=kind, id=video_id,     # "kind" is the callback's own name
+                   # FSC-0073: written in another folder than the one of now; FSC-0087: or nowhere, the name is another file's
+                   **({} if named == self.place and (found or not ident) else {"here": False}))
+
+    @staticmethod
+    def _renamed(kind, rel, folder, ident) -> str | None:
+        """FSC-0087: the name the recording has by now that was ``rel`` (moved into or out of FARMING_DIR, _set_farming): the same
+        but for the numbers _move_new may have given it. "" = none, None = several may be it."""
+        def base(name):
+            stem, ext = os.path.splitext(os.path.basename(name))
+            while _COPY_RE.search(stem):
+                stem = _COPY_RE.sub("", stem)
+            return os.path.normcase(stem + ext)
+
+        def other(name):                                    # in the other folder; in this one only with a full identity
+            return os.path.dirname(name) != os.path.dirname(rel) or ident.count("-") > 1
+        hits = set()
+        for name in {r.file for r in load_index(folder, strict=True) if r.file} - {rel} if kind != "clip" else ():
+            path = rel_path(folder, name) if base(name) == base(rel) and other(name) else None
+            try:
+                if path and fsops.same_file(ident, fsops.identity(os.stat(path))):
+                    hits.add(name)
+            except FileNotFoundError:
+                pass
+        return None if len(hits) > 1 else next(iter(hits), "")
 
     @staticmethod
     def _link(kind, rel, video_id, folder, ident="") -> bool:

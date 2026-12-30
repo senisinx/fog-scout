@@ -443,8 +443,8 @@ def test_the_thread_uploads_a_queued_clip_and_tells_the_app(fake, tmp_path):
         assert _wait(lambda: any(k == "done" for k, _d in events))
         assert _wait(lambda: [d for k, d in events if k == "queue"][-1] == [])            # right after it
         done = next(d for k, d in events if k == "done")
-        assert done == {"rel": "Clips/a.mp4", "kind": "clip", "id": "vids1", "url": "https://youtu.be/vids1", "ident": "",
-                        "place": yt.obsrec.place_of("", "", up.folder)}
+        assert done == {"rel": "Clips/a.mp4", "kind": "clip", "id": "vids1", "url": "https://youtu.be/vids1",
+                        "ident": yt.identity(os.stat(path)), "place": yt.obsrec.place_of("", "", up.folder)}
         meta = fake.sessions["s1"]["meta"]
         assert meta["snippet"]["title"] == "Clip: Coal Tower" and meta["status"]["privacyStatus"] == "unlisted"
         assert bytes(fake.sessions["s1"]["data"]) == data and os.path.exists(path)      # the local file stays

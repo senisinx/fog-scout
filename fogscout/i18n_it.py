@@ -3774,6 +3774,24 @@ T = {
         'client secret mancante',
     'Mit YouTube verbinden':
         'Connetti a YouTube',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n} in attesa che la loro cartella registrazioni venga scelta di nuovo',
+    'Uploads anderer Ordner herausnehmen …':
+        'Togli i caricamenti di altre cartelle …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        "Questi caricamenti appartengono a un'altra cartella registrazioni e aspettano che venga scelta di nuovo. Li toglie tutti dalla coda dopo una domanda; i file restano.",
+    'Uploads anderer Ordner':
+        'Caricamenti di altre cartelle',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '{n} caricamenti aspettano che la loro cartella registrazioni venga scelta di nuovo.\n\nToglierli tutti dalla coda? I file restano dove sono.',
+    'Herausnehmen':
+        'Togli',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: {n} caricamenti di altre cartelle tolti dalla coda.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: non è ancora salvato. Se Fog Scout termina prima, al prossimo avvio saranno di nuovo in coda.',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        "lo stesso file è già in attesa, da un'altra cartella registrazioni",
     'YouTube-Verbindung trennen':
         'Disconnetti YouTube',
     'Auf YouTube hochladen':
@@ -7377,6 +7395,8 @@ T = {
         'al momento la coda non è leggibile',
     'Tageskontingent aufgebraucht':
         'quota giornaliera esaurita',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: non rimosso dalla coda – {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: non messo in coda – {file}: {why}',
     'Wartende YouTube-Uploads':
