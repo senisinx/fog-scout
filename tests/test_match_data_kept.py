@@ -308,3 +308,32 @@ def test_only_the_newest_entries_are_loaded(tmp_path):
     for broken in ("x", {"a": 1}, 7, None):
         path.write_text(json.dumps({DELETED: broken}), encoding="utf-8")
         assert config.Settings(str(path))[DELETED] == []
+
+
+# ------------------------------------------------------------------ odd values in a file
+def test_an_odd_killer_name_in_the_settings_does_not_stop_the_statistics(desk, tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"killer_aliases": {"NAIAD": "The Nurse", "odd": 5, "list": ["x"], "none": None}}),
+                    encoding="utf-8")
+    aliases = config.Settings(str(path))["killer_aliases"]
+    assert aliases == {"NAIAD": "The Nurse"}
+    d = desk([rnd(T0, killer="odd"), rnd(T0 + 900, killer="naiad")], killer_aliases=aliases)
+    assert [r.killer for r in d._joined().rounds] == ["odd", "The Nurse"]
+
+
+@pytest.mark.parametrize("lost", [False, True])
+def test_a_line_nested_too_deep_is_skipped_and_kept_aside(desk, lost):
+    """JSON the reader gives up on ended every look at the statistics."""
+    d = desk([FIRST], [match(T0)])
+    deep = ('{"lost": true, "t": ' if lost else '{"t": ') + "[" * 200000 + "]" * 200000 + "}"
+    for path in (d._hist_path(), d._official_path()):
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(deep + "\n")
+    assert starts(d._joined().rounds) == [-86400, 0]
+    history.append(d._hist_path(), rnd(T0 + 5000))
+    assert len(history.delete_many(d._hist_path(), [T0 + 5000])) == 1
+    d.export(match(T0 + 2000))
+    for path in (d._hist_path(), d._official_path()):
+        with open(path + history.REJECTED, encoding="utf-8") as fh:
+            assert fh.read().rstrip("\n") == deep
+    assert starts(d._joined().rounds) == [-86400, 0, 2000]

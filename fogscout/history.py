@@ -144,7 +144,7 @@ def _archived_tail(path: str, size: int) -> set:
             d = json.loads(raw.decode("utf-8"))
             if isinstance(d, dict):
                 out.add(float(d["t"]))
-        except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError, RecursionError):
             continue
     return out
 
@@ -329,7 +329,7 @@ def _lost_lines(path: str, stored: dict | None = None, strict: bool = False) -> 
                         d["t"] = float(d["t"])
                         if plausible(d["t"]):          # red-team RS-001: a lost round of a restored backup too
                             out.append(d)
-                except (ValueError, KeyError, TypeError, ArithmeticError):     # CR-009: also 10**400
+                except (ValueError, KeyError, TypeError, ArithmeticError, RecursionError):     # CR-009: also 10**400
                     continue
     except OSError as e:
         if strict and not isinstance(e, FileNotFoundError):

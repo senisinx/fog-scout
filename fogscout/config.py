@@ -611,6 +611,8 @@ def _load(raw, fixed: list | None = None) -> dict:
     # 1.57.174: {"map": null} or a number in the list ended the start (_show_aliases) – only lists of texts stay
     data["user_aliases"] = {str(k): [t for t in v if isinstance(t, str)] for k, v in data["user_aliases"].items()
                             if isinstance(v, list)}
+    data["killer_aliases"] = {k: v for k, v in data["killer_aliases"].items()       # FSC-0047: one odd entry stopped
+                              if isinstance(k, str) and isinstance(v, str)}         # every reading of the statistics
     from .official import deleted_kept
     data["rounds_deleted"] = deleted_kept(data["rounds_deleted"])     # FSC-0047: never more than are looked at
     ov = data["overlay"]
