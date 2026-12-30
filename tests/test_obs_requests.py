@@ -486,3 +486,282 @@ def test_the_stop_beside_the_recorder_has_its_time_for_everything_together(monke
     with pytest.raises(obsrec.NotThere):
         obsrec.ObsSource(None).stop_beside({"port": 7, "password": "made up"}, seconds)
     assert asked == [(True, each, 7, "made up")]
+
+
+# ---- what is asked while a recording runs, about the replay buffer, and what happens when no answer comes
+def _on(t, kind, does, times=1):
+    """``does(answer)`` instead of the next ``times`` answers to ``kind``: a changed answer, None = the connection breaks."""
+    send, left = t.obs._send, [times]
+
+    def instead(conn, obj):
+        if obj["d"].get("requestType") == kind and left[0]:
+            left[0] -= 1
+            obj = does(obj)
+            if obj is None:
+                raise OSError("the answer is lost")
+        send(conn, obj)
+    t.obs._send = instead
+
+
+def _no(answer):
+    """OBS refuses, for no reason of ours."""
+    answer["d"]["requestStatus"] = {"result": False, "code": 500, "comment": "No."}
+    return answer
+
+
+def _posted(t, *kinds) -> list:
+    out = []
+    while not t.posted.empty():
+        kind, data = t.posted.get_nowait()
+        if kind in kinds:
+            out.append((kind, data))
+    return out
+
+
+def _look(t) -> list:
+    """The next look of the watchdog at a running recording."""
+    t.recorder._free_t = 0.0
+    t.recorder._watchdog()
+    return t.said()
+
+
+def test_a_running_recording_is_looked_at_and_its_end_is_told_once(talk):
+    t = talk()
+    t.after("start", ROUND)
+    assert _look(t) == ["GetRecordStatus"] and t.recorder.active["seen_ms"] == 12500
+    t.recorder._watchdog()
+    assert t.said() == []                                                                      # not before the next look is due
+    _on(t, "GetRecordStatus", lambda answer: None)
+    assert _look(t) == ["GetRecordStatus"] and not t.recorder.active.get("gone")               # no answer: nothing is known
+    port, t.recorder.cfg.port = t.obs.port, 1
+    assert _look(t) == [] and not t.recorder.active.get("gone")
+    t.recorder.cfg.port, t.obs.recording = port, None
+    _posted(t)
+    assert _look(t) == _look(t) == ["GetRecordStatus"] and t.recorder.active["gone"]
+    assert len(_posted(t, "warn")) == 1
+
+
+@pytest.mark.parametrize("by", BY)
+def test_a_full_drive_starts_nothing_and_ends_what_runs(talk, monkeypatch, by):
+    start, meta, stop, end = BY[by]
+    t, free = talk(), [obsrec.MIN_FREE - 1]
+    monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda path: type("Usage", (), {"total": 9 * obsrec.MIN_FREE, "used": 0, "free": free[0]})())
+    assert t.after(start, meta) == [] and "fast voll" in t.recorder.status and t.after(stop, end) == []
+    free[0] = obsrec.MIN_FREE
+    assert t.after(start, meta) == START + ["StartRecord"] and _look(t) == ["GetRecordStatus"]
+    free[0] = obsrec.MIN_FREE - 1
+    assert _look(t) == ["GetRecordStatus", "StopRecord"]                                       # is it still ours? (it was looked at)
+    assert t.recorder.active is None and len(obsrec.load_index(t.folder)) == 1
+
+
+def _anchored(t, ago=5.0) -> list:
+    """The look for the beginning of the file, ``ago`` seconds after the start; the time is held."""
+    t.recorder.active["since"] = obsrec.time.time() - ago
+    t.recorder._anchor()
+    return t.said()
+
+
+@pytest.fixture
+def still(monkeypatch):
+    """time.time() of the recorder does not move."""
+    monkeypatch.setattr(obsrec, "time", type("Time", (), {"time": staticmethod(lambda: 50000.0), "monotonic": staticmethod(time.monotonic),
+                                                          "sleep": staticmethod(time.sleep), "strftime": staticmethod(time.strftime),
+                                                          "localtime": staticmethod(time.localtime)}))
+
+
+def test_the_marks_move_to_where_the_file_began(talk, still):
+    """OBS records for 12.5 s, the answer to the start came 5 s ago."""
+    t = talk()
+    t.after("start", ROUND)
+    t.recorder.active.update(marks=[1.0], inputs=[(2.0, "x")], events=[(3.0, "k", "r")])
+    assert _anchored(t, 0.9) == []                                                             # too early
+    assert _anchored(t) == ["GetRecordStatus"]
+    a = t.recorder.active
+    assert (a["since"], a["marks"], a["inputs"], a["events"]) == (50000.0 - 12.5, [8.5], [(9.5, "x")], [(10.5, "k", "r")])
+    assert a["seen_ms"] == 12500 and _anchored(t) == []                                        # once
+
+
+def test_the_beginning_is_looked_for_three_times_at_most(talk, still):
+    t = talk()
+    t.after("start", ROUND)
+    _on(t, "GetRecordStatus", lambda answer: None)
+    assert _anchored(t) == ["GetRecordStatus"]
+    port, t.recorder.cfg.port = t.obs.port, 1
+    assert _anchored(t) == []
+    t.recorder.cfg.port = port
+    _on(t, "GetRecordStatus", _no)
+    assert _anchored(t) == ["GetRecordStatus"] and _anchored(t) == []
+    assert t.recorder.active["since"] == 50000.0 - 5.0 and _told(t) == [("started", "")]       # no word about it
+
+
+@pytest.mark.parametrize("why", ["paused in OBS", "over", "far away"])
+def test_a_beginning_that_cannot_be_told_moves_nothing(talk, still, why):
+    t = talk()
+    t.after("start", ROUND)
+    t.obs.paused = why == "paused in OBS"
+    if why == "over":
+        t.obs.recording = None
+    assert _anchored(t, 25.0 if why == "far away" else 5.0) == ["GetRecordStatus"]
+    a = t.recorder.active
+    assert not a.get("anchored") and a["since"] == 50000.0 - (25.0 if why == "far away" else 5.0) and bool(a.get("gone")) is (why == "over")
+
+
+def test_after_a_pause_the_beginning_is_not_looked_for(talk, still):
+    t = talk()
+    t.after("start", ROUND)
+    t.after("rec_pause", True)
+    assert _anchored(t) == []
+    t.after("rec_pause", False)
+    assert _anchored(t) == []
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_another_recording_is_not_paused(talk, on):
+    t = talk()
+    t.after("start", ROUND)
+    if not on:
+        t.after("rec_pause", True)
+    t.recorder.active["seen_ms"] = 99000                                                       # ours was longer
+    assert t.after("rec_pause", on) == ["GetRecordStatus"]
+    assert t.recorder.active is None and t.recorder.paused is False and "etwas anderes" in t.recorder.status and t.obs.recording
+    assert t.after("stop", {}) == []
+
+
+@pytest.mark.parametrize("what", ["away", "refused", "lost"])
+def test_a_pause_obs_does_not_make_is_none(talk, what):
+    t = talk()
+    t.after("start", ROUND)
+    _told(t)
+    if what == "away":
+        t.recorder.cfg.port = 1
+    else:
+        def runs_on(answer):
+            t.obs.paused = False
+            return _no(answer) if what == "refused" else None
+        _on(t, "PauseRecord", runs_on)
+    said = {"away": [], "refused": ["GetRecordStatus", "PauseRecord", "GetRecordStatus"], "lost": ["GetRecordStatus", "PauseRecord"]}
+    assert t.after("rec_pause", True) == said[what]
+    assert t.recorder.active.get("paused_at") is None
+    assert t.recorder.paused is False and _told(t) == [("error", "")]
+
+
+@pytest.mark.parametrize("at", ["GetReplayBufferStatus", "SaveReplayBuffer", "GetLastReplayBufferReplay"])
+@pytest.mark.parametrize("how", ["lost", "refused"])
+def test_a_round_is_recorded_when_its_pre_roll_cannot_be_saved(talk, at, how):
+    """A connection that broke is noticed by the look at the tracks and opened again before the start."""
+    t = talk(audio=True, pre=True, replay=True)
+    t.after("game", True)
+    _told(t)
+    if at == "GetLastReplayBufferReplay":                                                      # the look after it, not the one before
+        first = []
+        _on(t, at, lambda answer: answer if not first and not first.append(1) else None if how == "lost" else _no(answer), times=2)
+    else:
+        _on(t, at, _no if how == "refused" else lambda answer: None)
+    asked = SAVE[:{"GetReplayBufferStatus": 1, "SaveReplayBuffer": 3}.get(at, 4)] + (LOOK if how == "refused" else [])
+    assert t.after("start", ROUND) == START + asked + ["StartRecord"]
+    assert t.recorder.active["pre"] == "" and _told(t) == [("started", "")]
+    assert t.after("stop", {}) == ["StopRecord"] + (LOOK if how == "refused" else []) and _told(t) == [("saved", "")]
+
+
+@pytest.mark.parametrize("how", ["lost", "refused"])
+def test_what_the_buffer_was_before_need_not_be_known(talk, how):
+    """Refused: the replay is saved all the same. Lost: so is the connection."""
+    t = talk(instant=True, replay=True)
+    _on(t, "GetLastReplayBufferReplay", _no if how == "refused" else lambda answer: None)
+    assert t.after("clip", {}) == (SAVE if how == "refused" else SAVE[:2])
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [how == "refused"]
+
+
+@pytest.mark.parametrize("at", ["GetReplayBufferStatus", "SaveReplayBuffer", "away"])
+def test_an_instant_clip_always_gets_an_answer(talk, at):
+    t = talk(instant=True, replay=True)
+    if at == "away":
+        t.recorder.cfg.port = 1
+    else:
+        _on(t, at, lambda answer: None)
+    assert t.after("clip", {}) == ([] if at == "away" else SAVE[:1 if at == "GetReplayBufferStatus" else 3])
+    [(_kind, d)] = _posted(t, "clip")
+    assert d["ok"] is False and d["why"]
+
+
+def test_a_replay_that_never_comes_is_not_the_one_from_before(talk, monkeypatch):
+    """OBS names the old file for as long as it is asked."""
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 0.2)
+    t = talk(instant=True, pre=True, replay=True)
+    old = t.obs.last_replay
+    with open(old, "wb") as fh:
+        fh.write(b"old")
+    t.obs.replay_delay = 10 ** 6
+    asked = t.after("clip", {})
+    assert asked[:4] == SAVE and set(asked[4:]) <= {"GetLastReplayBufferReplay"}
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and open(old, "rb").read() == b"old"
+    asked = t.after("start", ROUND)
+    assert asked[:6] == START + SAVE and asked[-1] == "StartRecord" and t.recorder.active["pre"] == ""
+
+
+def test_a_replay_named_by_the_event_is_taken_too(talk):
+    t = talk(instant=True, replay=True)
+    new = t.folder + "/Replay_event.mkv"
+
+    def event(answer):
+        with open(new, "wb") as fh:
+            fh.write(b"new")
+        t.obs._pending = None
+        t.obs.last_replay = ""
+        t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": new}}})
+        return answer
+    conns, serve = [], t.obs.serve
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+    _on(t, "SaveReplayBuffer", event)
+    assert t.after("clip", {}) == SAVE and [d["ok"] for _k, d in _posted(t, "clip")] == [True]
+
+
+def _again(t) -> list:
+    """The next look while DBD runs."""
+    t.recorder._next_check = 0.0
+    t.recorder._recheck()
+    return t.said()
+
+
+def test_a_replay_buffer_that_is_not_wanted_or_not_set_up_is_not_started(talk):
+    t = talk(instant=True, buffer_auto=False)
+    assert t.after("game", True) == ["GetInputList", "GetInputList"] and _again(t) == []
+    t = talk(instant=True, replay=None)
+    assert t.after("game", True)[2:] == ["GetReplayBufferStatus"] and "Wiederholungspuffer" in t.recorder.status
+    assert _again(t) == ["GetReplayBufferStatus"] and t.after("game", False) == []
+
+
+@pytest.mark.parametrize("how", ["lost", "refused"])
+def test_a_start_of_the_buffer_that_goes_wrong_is_not_repeated_and_the_buffer_not_ours(talk, how):
+    t = talk(instant=True)
+    _on(t, "StartReplayBuffer", _no if how == "refused" else lambda answer: None)
+    t.obs.replay_fails = True
+    assert t.after("game", True)[2:] == ["GetReplayBufferStatus", "StartReplayBuffer"] and "bereit" in t.recorder.status
+    assert _again(t) == _again(t) == ["GetReplayBufferStatus"]
+    assert t.after("game", False) == []
+
+
+def test_an_obs_that_was_restarted_gets_one_start_of_its_own(talk):
+    t = talk(instant=True)
+    t.after("game", True)
+    port, t.recorder.cfg.port = t.obs.port, 1
+    assert _again(t) == []
+    t.recorder.cfg.port, t.obs.replay = port, False
+    assert _again(t)[2:] == ["GetReplayBufferStatus", "StartReplayBuffer"]
+    port, t.recorder.cfg.port = t.obs.port, 1
+    assert _again(t) == []
+    t.recorder.cfg.port = port
+    assert _again(t)[2:] == ["GetReplayBufferStatus"] and t.after("game", False) == []         # one that runs by then is not ours
+
+
+@pytest.mark.parametrize("how", ["lost", "refused", "away"])
+def test_a_buffer_that_cannot_be_stopped_is_no_failure(talk, how):
+    t = talk(instant=True)
+    t.after("game", True)
+    _told(t)
+    if how == "away":
+        t.recorder.cfg.port = 1
+    else:
+        _on(t, "StopReplayBuffer", _no if how == "refused" else lambda answer: None)
+    assert t.after("game", False) == ([] if how == "away" else ["StopReplayBuffer"]) and _told(t) == []
+    assert t.after("quit") == []
