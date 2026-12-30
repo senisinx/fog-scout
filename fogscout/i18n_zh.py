@@ -7585,4 +7585,12 @@ T = {
         '在浏览器中打开 Discord 个人资料。需要先在那里登录 Discord。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        '显卡中断了编码，正在用处理器编码 {file}…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '正在用处理器编码 {file} … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        '使用显卡的导出已中断：{why}',
+    'Der Prozessor hat übernommen.':
+        '已改由处理器完成。',
 }

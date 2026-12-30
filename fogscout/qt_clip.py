@@ -16,6 +16,7 @@ import os
 import subprocess
 import threading
 from collections import OrderedDict
+from dataclasses import replace
 from typing import NamedTuple
 import time
 
@@ -132,6 +133,7 @@ class _Bridge(Bridge):
              "textfind",     # 1.41.1: text boxes found on the still at the playhead (textfind) or why not
              "save_progress",  # FSC-0080: how far the running export is (path, percent)
              "save_turn",    # 1.42.2: a queued export's turn came (path) – ffmpeg starts now
+             "save_again",   # FSC-0085: the graphics card gave up on this export (path) – the CPU begins anew
              "library")      # CR-011: the names of the recordings with a project file (qt_editor, read in a thread)
     LATEST = ("frame", "played", "save_progress")      # only the newest of a batch is drawn
 
@@ -157,6 +159,8 @@ class _SaveJob:
         self._at = ""                                     # FSC-0087: clip_place(out) right before it is written
         self.copies = False                               # FSC-0080: its file goes onto the clipboard once it is there
         self.seconds, self.on_progress = 0.0, None        # … (percent) of a result this long, called from a thread
+        self.gave_up = False                              # FSC-0085: the last run ended for its graphics-card encoder …
+        self.card_why, self.by_cpu = "", False            # … with these words; the window knows that the CPU does it now
         self._proc = None
         self._lock = threading.Lock()
 
@@ -180,6 +184,7 @@ class _SaveJob:
                         self.on_progress(now)
 
     def run(self, args):
+        self.gave_up = False
         told = self.on_progress is not None and self.seconds > 0
         if told:
             args = [args[0], "-progress", "pipe:1", "-nostats", *args[1:]]
@@ -189,15 +194,20 @@ class _SaveJob:
             self._proc = proc = subprocess.Popen(args, stdin=subprocess.DEVNULL,
                                                  stdout=subprocess.PIPE if told else subprocess.DEVNULL, stderr=subprocess.PIPE,
                                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        reader = None
         if told:                                        # read over there, communicate() has the rest
             out, proc.stdout = proc.stdout, None
-            threading.Thread(target=self._read_progress, args=(out,), name="clip-progress", daemon=True).start()
+            reader = threading.Thread(target=self._read_progress, args=(out,), name="clip-progress", daemon=True)
+            reader.start()
         try:
             _out, err = proc.communicate(timeout=self.timeout)
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.communicate()
             raise                                       # clipedit reports it like its own timeout
+        self.gave_up = encoders.gave_up(args, proc.returncode, (err or b"").decode("utf-8", "replace"))
+        if reader is not None and self.gave_up:
+            reader.join(2)                              # none of its percents after the second try began
         return proc.returncode, err or b""
 
     def run_out(self, args):
@@ -2465,6 +2475,7 @@ class ClipBase(QWidget):
         b.ended.connect(self._player_ended)
         b.saved.connect(self._saved)
         b.save_turn.connect(self._save_turn)
+        b.save_again.connect(self._save_again)
         b.save_progress.connect(self._save_progress)
         b.still.connect(self._still_saved)
         b.sound.connect(self._sound_ready)
@@ -3342,12 +3353,17 @@ class ClipBase(QWidget):
         job = _SaveJob(self, out)                         # outlives the window, stoppable on quit (_SaveJob)
         job.timeout = clipedit.export_timeout(edit.seconds())
         job.copies, job.seconds = purpose is not None and mode == "discord", edit.seconds()
-        path, ffmpeg, bridge = self.path, self.ffmpeg, self.bridge
+        path, ffmpeg, bridge, avail = self.path, self.ffmpeg, self.bridge, self._avail
         job.on_progress = lambda percent: bridge.save_progress.emit(out, percent)
         ahead = EXPORTS.join(job)                         # 1.42.2: after the exports asked for before it
         if ahead:
             self.status.setText(_("{file} wartet – {n} Export(e) davor.", file=os.path.basename(out), n=ahead))
         self._save_line = self.status.text()
+
+        def write(enc):
+            job.begins()
+            return clipedit.export(path, edit, out, mode, ffmpeg, run=job.run, target_mb=target,
+                                   info=info, mix=mix, gif_h=gif_h, encoding=enc, **censor)
 
         def work():
             try:
@@ -3359,9 +3375,14 @@ class ClipBase(QWidget):
                 else:
                     if ahead:
                         bridge.save_turn.emit(out)
-                    job.begins()
-                    ok, why = clipedit.export(path, edit, out, mode, ffmpeg, run=job.run, target_mb=target,
-                                              info=info, mix=mix, gif_h=gif_h, encoding=encoding, **censor)
+                    ok, why = write(encoding)
+                    if not ok and job.gave_up and not job.stopped:      # FSC-0085: once more, by the CPU
+                        job.card_why = why or "ffmpeg"
+                        if still():
+                            bridge.save_again.emit(out)
+                            ok, why = write(replace(encoding, hw="").resolve(avail))
+                        else:
+                            why = REPLACED
                     if ok:
                         job.done()
             except Exception as e:                        # a result in any case: the save must not hang on
@@ -3459,14 +3480,28 @@ class ClipBase(QWidget):
             self._save_line = _("Kodiere {file} …", file=os.path.basename(out))
             self.status.setText(self._save_line)
 
+    def _save_again(self, out):
+        """FSC-0085: the graphics card gave up on the export, the CPU does it from the start."""
+        for job in _SAVES:
+            job.by_cpu = job.by_cpu or job.out == out
+        if not self._closed:
+            self._save_line = _("Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …", file=os.path.basename(out))
+            self.status.setText(self._save_line)
+            self._saving(True)
+
     def _save_progress(self, out, percent):
         """FSC-0080: how far the export is – in the status only while that still speaks of it."""
-        if not self._closed and self.status.text() == self._save_line and any(job.out == out for job in _SAVES):
-            self._save_line = _("Kodiere {file} … {n} %", file=os.path.basename(out), n=percent)
-            self.status.setText(self._save_line)
+        job = next((job for job in _SAVES if job.out == out), None)
+        if not self._closed and self.status.text() == self._save_line and job is not None:
+            text = _("Kodiere {file} mit dem Prozessor … {n} %", file=os.path.basename(out), n=percent) \
+                if getattr(job, "by_cpu", False) else _("Kodiere {file} … {n} %", file=os.path.basename(out), n=percent)
+            self._save_line = text
+            self.status.setText(text)
 
     def _saved(self, ok, out, why):
         job = _forget_save(self, out)
+        if job is not None and job.card_why:
+            self.log(_("Export mit der Grafikkarte abgebrochen: {why}", why=job.card_why), "System")
         if job is not None and job.stopped and not ok:
             why = _("beim Beenden abgebrochen")
         elif why == REPLACED:                       # asked for anew by the user only: the timeline may be another one by now
@@ -3479,7 +3514,11 @@ class ClipBase(QWidget):
                 self.show_btn.setEnabled(True)
                 key = self.saved_key.get(out)       # FSC-0087: not the disk, it may sleep
                 mb = (key.size if key is not None else 0) / 1024 ** 2
-                self.status.setText(self._saved_line(job, out, f"{mb:.1f}"))
+                line = self._saved_line(job, out, f"{mb:.1f}")
+                if job is not None and job.card_why:
+                    line += ("" if line.endswith((".", "。")) else ".") + " " + \
+                        _("Der Prozessor hat übernommen.")
+                self.status.setText(line)
             else:
                 self._save_failed = _("Clip nicht gespeichert: {why}", why=home_masked(why) or "ffmpeg")
                 self.status.setText(self._save_failed)

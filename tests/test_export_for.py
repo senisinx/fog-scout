@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import clipedit, obsrec  # noqa: E402
+from fogscout import clipedit, encoders, obsrec  # noqa: E402
 
 FF = obsrec.ffmpeg_exe()
 needs_ffmpeg = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
@@ -81,6 +81,7 @@ def settings():
 @pytest.fixture
 def opened(editor, settings):
     def make(path=None, **kw):
+        kw.setdefault("encoding", encoders.Encoding())                 # by the CPU: the same on every PC
         win = editor(path, mode=settings["clip_mode"], target_mb=settings["clip_target_mb"], on_setting=settings.__setitem__, **kw)
         win.purpose_now = lambda: settings["clip_purpose"]
         return win
