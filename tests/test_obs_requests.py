@@ -394,3 +394,68 @@ def test_a_look_at_the_tracks_that_breaks_the_connection_does_not_keep_the_recor
     t.obs._send = once
     assert t.after(start, meta) == START + LOOK[:4] + ["StartRecord"] and t.recorder.active is not None
     assert t.after(stop, end) == ["StopRecord"]                                                # not known what is where: not compared
+
+
+# ---- ObsSource: is what OBS records still ours?
+@pytest.mark.parametrize("entry, status, after", [
+    ({}, {"outputActive": True, "outputDuration": 12500}, {"seen_ms": 12500}),
+    ({"seen_ms": 14500}, {"outputActive": True, "outputDuration": 12500}, {"seen_ms": 14500}),          # not much shorter: the same one
+    ({"seen_ms": 14501}, {"outputActive": True, "outputDuration": 12500}, {"seen_ms": 14501, "gone": True}),
+    ({"seen_ms": 9000}, {"outputActive": False, "outputDuration": 0}, {"seen_ms": 9000, "gone": True}),
+    ({"seen_ms": 9000}, {}, {"seen_ms": 9000}), ({"seen_ms": 9000}, None, {"seen_ms": 9000}),           # says nothing
+    ({}, {"outputActive": True, "outputDuration": True}, {})])
+def test_what_a_look_says_about_our_recording(entry, status, after):
+    obsrec.ObsSource.note(entry, status)
+    assert entry == after
+
+
+@pytest.mark.parametrize("ms, another", [(2999, True), (3000, False), (12500, False)])
+def test_a_recording_never_looked_at_is_ours_when_it_is_about_as_long(monkeypatch, ms, another):
+    """Ours runs for 5 s (_no_clock)."""
+    class Obs:
+        def request(self, kind, data=None):
+            return {"outputActive": True, "outputDuration": ms}
+    assert obsrec.ObsSource(None).foreign(Obs(), {"since": 1.0}, unseen=True) is another
+    assert obsrec.ObsSource(None).foreign(Obs(), {"since": 1.0}) is False
+
+
+@pytest.mark.parametrize("what", ["StartRecord", "StopRecord"])
+@pytest.mark.parametrize("error", [obsrec.NotThere, obsrec.Refused, obsrec.AnswerLost])
+def test_what_goes_wrong_at_a_start_or_a_stop_is_one_of_three(talk, what, error):
+    t = talk()
+    source, at = t.recorder._source, {"port": t.obs.port, "password": ""}
+    send = t.obs._send
+
+    def instead(conn, obj):
+        if obj["d"].get("requestType") == what:
+            t.obs.recording = "ours.mkv" if what == "StopRecord" else None
+            if error is obsrec.AnswerLost:
+                raise OSError("the answer is lost")
+            obj["d"]["requestStatus"] = {"result": False, "code": 500, "comment": "No."}
+        send(conn, obj)
+    t.obs._send = instead
+    if error is obsrec.NotThere:
+        t.recorder.cfg.port = at["port"] = 1
+    with pytest.raises(obsrec.ObsError) as e:
+        if what == "StopRecord":
+            source.stop_beside(at, 60.0)
+        else:
+            c = source.open()
+            try:
+                source.start(c)
+            finally:
+                c.close()
+    assert type(e.value) is error
+
+
+@pytest.mark.parametrize("seconds, each", [(1.5, 1.5), (1000.0, 60.0)])
+def test_the_stop_beside_the_recorder_has_its_time_for_everything_together(monkeypatch, seconds, each):
+    asked = []
+
+    def connect(client):
+        asked.append((client._until is not None, client.timeout, client.port, client.password))
+        raise obsrec.ObsError("not there")
+    monkeypatch.setattr(obsrec.ObsClient, "connect", connect)
+    with pytest.raises(obsrec.NotThere):
+        obsrec.ObsSource(None).stop_beside({"port": 7, "password": "made up"}, seconds)
+    assert asked == [(True, each, 7, "made up")]
