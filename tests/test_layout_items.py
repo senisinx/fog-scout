@@ -15,16 +15,35 @@ qapp, win = test_window_history.qapp, test_window_history.win        # the main 
 
 
 def _listed():
-    """The items made by Qt that PySide lists and that no layout of ours holds."""
+    """The items made by Qt that PySide lists and that no layout of ours holds – one whose Qt side is gone neither: Qt deletes
+    an item only while it takes it out of a layout, so those stay what they are for as long as Python has the layout."""
     import shiboken6
     from PySide6.QtWidgets import QLayout, QLayoutItem
 
     from fogscout.qt_layouts import _Layout
     gc.collect()
     every = shiboken6.getAllValidWrappers()
-    held = {id(it) for lay in every if isinstance(lay, _Layout) for it in lay._items}
+    held = {id(it) for lay in gc.get_objects() if isinstance(lay, _Layout) for it in lay._items}
     return [x for x in every if isinstance(x, QLayoutItem) and not isinstance(x, QLayout)
             and not shiboken6.createdByPython(x) and id(x) not in held]
+
+
+def test_a_layout_of_ours_kept_by_python_after_its_window_is_no_leftover(qapp):
+    """The editor's tiles: a window that is closed, while something still has the Python side of it (CI only, by the order of the
+    tests)."""
+    import shiboken6
+    from PySide6.QtWidgets import QToolButton, QWidget
+
+    from fogscout.qt_layouts import TileGrid
+    before = len(_listed())
+    w = QWidget()
+    grid = TileGrid()
+    w.setLayout(grid)
+    for _i in range(4):
+        grid.addWidget(QToolButton())
+    shiboken6.delete(w)
+    assert not shiboken6.isValid(grid) and len(grid._items) == 4
+    assert len(_listed()) == before
 
 
 def _cases():

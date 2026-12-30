@@ -1,4 +1,5 @@
 tests/test_clip_window.py
+tests/test_duel_timer_pages.py
 tests/test_editor.py
 tests/test_editor_censor_here.py
 tests/test_editor_column.py
