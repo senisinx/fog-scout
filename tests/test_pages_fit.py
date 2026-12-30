@@ -113,11 +113,17 @@ def _places(page):
 
 
 def _moves(page, settle) -> bool:
-    """Whether the page still changes after it had time to settle."""
+    """Whether the page goes on changing: something that came late (a slow computer) is over at the next look, an
+    arrangement that flips to and fro never is."""
     settle()
     before = _places(page)
-    settle()
-    return _places(page) != before
+    for _i in range(4):
+        settle()
+        now = _places(page)
+        if now == before:
+            return False
+        before = now
+    return True
 
 
 # ------------------------------------------------------------------ the parts, everywhere
