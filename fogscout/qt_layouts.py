@@ -222,6 +222,7 @@ class TileGrid(_Layout):
         self.columns = columns
         self.stretch = stretch      # 1.24.7: False = few tiles keep the width of a full row, not half the page
         self.whole_words = False    # FSC-0061: fewer columns when a tile's longest word needs more than min_width
+        self.last_spans = False     # FSC-0116: the last tile takes what its row has left (cards of different content)
 
     def _least(self) -> int:
         if not self.whole_words:
@@ -257,12 +258,17 @@ class TileGrid(_Layout):
         y = rect.y()
         for start in range(0, len(items), cols):
             row = items[start:start + cols]
-            h = max(_height(it, w) for it in row)
+            h = max(_height(it, self._wide(i, row, cols, w, rect.width())) for i, it in enumerate(row))
             for i, it in enumerate(row):
                 if apply:
-                    it.setGeometry(QRect(rect.x() + i * (w + self._gap), y, w, h))
+                    x = rect.x() + i * (w + self._gap)
+                    it.setGeometry(QRect(x, y, self._wide(i, row, cols, w, rect.width()), h))
             y += h + self._gap
         return y - self._gap - rect.y()
+
+    def _wide(self, i, row, cols, w, whole) -> int:
+        last = self.last_spans and i == len(row) - 1 and len(row) < cols
+        return whole - i * (w + self._gap) if last else w
 
 
 class _ClickLabel(QLabel):

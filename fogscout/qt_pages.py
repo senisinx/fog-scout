@@ -216,6 +216,7 @@ class OverviewPage(QWidget):
         ol = QVBoxLayout(self.ops_card)
         ol.setContentsMargins(*qt_theme.PAD_CARD)
         self.ops_row = TileGrid(min_width=220, columns=3, spacing=22)
+        self.ops_row.whole_words = True           # FSC-0116: fewer columns before a button or a value is cut (150 %)
         ol.addLayout(self.ops_row)
         self.op_views = []
         self.ops_card.setVisible(False)
