@@ -1,5 +1,5 @@
 """«Bereich» in the big editor (FSC-0080): a stretch is marked on the timeline – with the button and a drag, or with Shift held –
-and a small menu offers what can be done with it: cut it out, keep only it, another tempo. Every one is one step to undo. The
+and a small menu offers what can be done with it: cut it out, keep only it, censor only there, another tempo. Every one is one step to undo. The
 subtitles move along (they stand in seconds of the finished clip), the music runs on; drawings and censor boxes belong to the
 recording and need nothing. The arithmetic is sequence.py's, the drag qt_timeline's."""
 from __future__ import annotations
@@ -7,11 +7,14 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QMenu, QWidgetAction
 
-from . import clipedit, qt_icons, sequence
+from . import clipedit, keptboxes, qt_icons, sequence
 from .i18n import _
 
 
 class RangeMixin:
+    _only = None                                          # „Nur hier zensieren“: the stretch that waits for its new box
+    _only_new = 0                                         # … and how many boxes were put for it just now
+
     def _range_button(self):
         """The button above the timeline, and what the timeline says about a stretch."""
         self.tl_range_btn = self._tool("scissors", _("Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne "
@@ -41,6 +44,8 @@ class RangeMixin:
     def _range_changed(self):
         if self.timeline.range is not None:
             self.preview.mark_shape(None)                 # one thing is marked at a time: Entf means the stretch now
+        if self.timeline.range != self._only:
+            self._only_end()
         self._inspector_refresh()
 
     def _range_icon(self, glyph):
@@ -75,6 +80,7 @@ class RangeMixin:
 
         entry(menu, _("Rausschneiden"), self.range_cut, "scissors")
         entry(menu, _("Nur das behalten"), self.range_keep, "clip")
+        entry(menu, _("Nur hier zensieren"), self.range_censor, "censor")
         inside = [p for p, t0, n in zip(parts, sequence.starts(parts), map(sequence.length, parts))
                   if t0 < span[1] - 1e-6 and t0 + n > span[0] + 1e-6 and p.hold <= 0]
         tempo = menu.addMenu(self._range_icon("speed"), _("Tempo ändern"))
@@ -118,6 +124,79 @@ class RangeMixin:
             self.status.setText(_("Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür."))
         else:
             self._range_done(new, moves, _("Tempo des Bereichs geändert."))
+
+    # ---- „Nur hier zensieren“: the next new box counts for this stretch only, no other one is touched
+    def range_censor(self):
+        """The censor tool with „Kasten zeichnen“, the stretch on display. It stays marked until the box is there."""
+        span = self.timeline.range
+        if span is None:
+            return
+        if self.playing or not span[0] <= self.pos <= span[1]:
+            self.goto(min(max(self.pos, span[0]), span[1]))
+        self._set_mode("censor")
+        self.tool_btn.setChecked(True)
+        self.preview.set_editing(True)
+        self._only = span
+        self.status.setText(_("Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.",
+                              a=clipedit.fmt_pos(span[0]), b=clipedit.fmt_pos(span[1])))
+
+    def _only_end(self):
+        self._only = None
+
+    def _only_source(self) -> int:
+        """The recording whose picture is on display."""
+        return self.preview.now_src if self.preview.shown is None else self.preview.shown.src or 0
+
+    def _only_info(self):
+        """For which recording the buttons put their boxes: the first one – for a stretch the one on display."""
+        return self.info if self._only is None else self._src_info(clipedit.Part(0.0, 0.0, src=self._only_source()))
+
+    def _only_here(self, box) -> list:
+        """What is put for the new ``box``: itself, or for each stretch of a recording one with its seconds (rather a picture too
+        many than one too few) – where that lies in the format of this recording."""
+        if self._only is None or clipedit.box_window(box) is not None:
+            return [box]
+
+        def part(src):
+            info = self._src_info(clipedit.Part(0.0, 0.0, src=src))
+            return clipedit.game_part(info.width, info.height)
+        fps = min([clipedit.FPS_CAP] + [self._range_fps(p.src) for p in self.parts])
+        own, out = part(self._only_source()), []
+        for src, a, b in sequence.windows(self.parts, *self._only, 2.0 / fps):
+            place = box if own is None else keptboxes.here([*box, own], part(src))
+            new = [*place, round(a, 3), round(b, 3)]
+            if not clipedit.has_box(self.preview.boxes + out, new):
+                out.append(new)
+        self._only_new += len(out)
+        if not self.censor_box.isChecked():           # one step with the box: undone together
+            self._applying = True
+            try:
+                self.censor_box.setChecked(True)
+            finally:
+                self._applying = False
+        return out
+
+    def _only_done(self):
+        """The box is there and marked, the one of the picture on display: the stretch has done its work."""
+        n, self._only_new = self._only_new, 0
+        if not n or self._only is None:
+            return
+        span, pv = self._only, self.preview
+        seen = [i for i in range(len(pv.boxes) - n, len(pv.boxes)) if pv.now is not None and clipedit.box_active(pv.boxes[i], pv.now)]
+        if seen:
+            pv.selected = seen[-1]
+            pv.update()
+        self.timeline.set_range(None)
+        said = _("Zensiert nur von {a} bis {b} im Clip.", a=clipedit.fmt_pos(span[0]), b=clipedit.fmt_pos(span[1]))
+        if n > 1:
+            said += " " + _("{n} Kästen, einer je Stelle – einzeln verschieben.", n=n)
+        self.status.setText(said)
+
+    def _only_not_needed(self):
+        """A button found its box there already, for the whole recording."""
+        if self._only is not None:
+            self.timeline.set_range(None)
+            self.status.setText(_("Dieser Kasten ist schon da und gilt überall."))
 
     def _range_done(self, new, moves, words):
         """The new clips with the subtitles where their moments are now – one step to undo."""

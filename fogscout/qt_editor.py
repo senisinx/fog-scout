@@ -603,6 +603,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.preview.boxes_changed.connect(lambda: self._claude_cover())     # FSC-0040: first of all
         self.preview.boxes_changed.connect(self._boxes_changed)
         self.preview.boxes_changed.connect(lambda: self._commit())
+        self.preview.boxes_changed.connect(self._only_done)                      # FSC-0080
+        self.preview.limit = self._only_here
         self.preview.crop_changed.connect(self._crop_moved)
         self.preview.shapes_changed.connect(self._shapes_changed)
         self.preview.shape_picked.connect(self._draw_picked)
@@ -2010,6 +2012,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             return
         if mode != self.mode:
             self.preview.cancel_gesture()                     # FSC-0080: what the other tool was drawing ends with it
+        if mode != "censor":
+            self._only_end()
         if mode != "select":
             self._zoom_leave()
             if self._short_view:                              # 1.20: tools work on the recording's picture
@@ -2792,11 +2796,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def _add_names_box(self):
         self._box_tool()
-        box = clipedit.names_box(self.info.width, self.info.height)
+        info = self._only_info()
+        box = clipedit.names_box(info.width, info.height)
         if clipedit.has_box(self.preview.boxes, box):      # 1.62.11: pressed again – the box that is there is
             self.preview.selected = next(i for i, b in enumerate(self.preview.boxes)       # marked, none added
                                          if clipedit.has_box([b], box))
             self.preview.update()
+            self._only_not_needed()
         else:
             self.preview.add_box(box)
         if not self.censor_box.isChecked():
@@ -2805,9 +2811,16 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
     def _add_spectate_boxes(self):
         """1.38: the name boxes of the spectating HUD (hudnames, measured on the user's screenshot)."""
         self._box_tool()
-        for box in hudnames.boxes("spectate", (self.info.width, self.info.height)):
-            if not clipedit.has_box(self.preview.boxes, box):  # FSC-0080: pressed again – none twice
+        info = self._only_info()
+        new = [box for box in hudnames.boxes("spectate", (info.width, info.height))
+               if not clipedit.has_box(self.preview.boxes, box)]            # FSC-0080: pressed again – none twice
+        if self._only is None:
+            for box in new:
                 self.preview.add_box(box)
+        elif new:
+            self.preview.add_boxes(new)                                     # for the same stretch, one step
+        else:
+            self._only_not_needed()
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
 

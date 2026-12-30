@@ -629,6 +629,7 @@ class PreviewView(QWidget):
         self.whole = False                # … a tool is on in a cut with a zoom: all of the picture, no crop view either
         self._scaled = None               # (size, QImage) cache of the frame at the drawn size
         self.boxes = []                   # [[x, y, w, h] …] fractions of the picture
+        self.limit = None                 # FSC-0080: box → what is put for it (the editor: „Nur hier zensieren“)
         self.suggest_of = None
         self.suggest_src = None           # FSC-0039: the recording whose picture they were found in (path; None: any)
         self.suggest = []                 # 1.41.1: text found (textfind) – numbered, dashed, not yet boxes
@@ -824,7 +825,13 @@ class PreviewView(QWidget):
         return True
 
     def add_box(self, box, select=True):
-        self.boxes.append(list(map(float, box)))
+        self.add_boxes([box], select)
+
+    def add_boxes(self, boxes, select=True):
+        """One step, however many. ``limit`` says for how long a new one counts (FSC-0080)."""
+        for box in boxes:
+            box = list(map(float, box))
+            self.boxes += [box] if self.limit is None else self.limit(box)
         if select:
             self.selected = len(self.boxes) - 1
             self.end_drawing()
