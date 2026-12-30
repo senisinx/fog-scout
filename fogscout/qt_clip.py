@@ -2485,7 +2485,8 @@ class ClipBase(QWidget):
         except (OSError, ValueError):
             return
         self._key_shown = t
-        self._paint(img, path, shown and shown._replace(t=at, still=0.0))
+        same = clipedit.frame_key(at, info.fps) in (clipedit.frame_key(t, info.fps), clipedit.frame_key(round(t, 3), info.fps))
+        self._paint(img, path, shown and shown._replace(t=at, still=shown.still if same else 0.0))     # (a still's own picture)
 
     def _key_loop(self):
         """The key pictures of the recording, after the strip (the cache of an earlier opening, else read now –

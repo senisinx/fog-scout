@@ -2143,9 +2143,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.status.setText(_("{at} liegt in keinem Clip der Zeitleiste.", at=clipedit.fmt_pos(src)))
             self._scrub(src, vf=self._short_vf(), part=clipedit.Part(src, src, src=source or 0))
 
-    def _scrub_edge(self, src, source: int = 0):
-        """A trimmed edge: show that picture (the playhead stays)."""
-        self._scrub(src, quick=True, vf=self._short_vf(), part=clipedit.Part(src, src, src=source))
+    def _scrub_edge(self, src, source: int = 0, hold: float = 0.0):
+        """A trimmed edge: show that picture (the playhead stays) – FSC-0068: of a still (``hold``) as one."""
+        self._scrub(src, quick=True, vf=self._short_vf(), part=clipedit.Part(src, src, src=source, hold=hold))
 
     def _apply_take_over(self, start: float, end: float, pos: float):
         """1.8.8: the compact editor hands over its range and position (source seconds). 1.18.1: called by
