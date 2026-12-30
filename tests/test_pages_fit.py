@@ -191,6 +191,21 @@ def test_the_overview_never_cuts_a_button_and_pairs_its_cards_in_a_full_screen(s
         assert grid.cols_for(1454) == 1 and grid.cols_for(round(2 * page.PAIR_W * zoom) + 12) == min(2, shown)
 
 
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+def test_the_switches_of_the_overview_keep_their_longest_word_in_the_same_columns(stage, zoom):
+    """Another font has wider words: «Automatische» was cut, and so was the state under a switch, at 150 %."""
+    page = _overview(stage, zoom)
+    first, last = page.switches[0], page.switch_states[-1]
+    first.setText("Kartenerkennungsautomatik einschalten")
+    last.setText("nur mit Bildschirmaufnahme unter Windows")
+    last.show()
+    for width in range(round(560 * zoom), 2000, 61):
+        page.resize(width, 1200)
+        stage.settle(6)
+        assert cut_on(page) == [], width
+        assert len({g.cols_for(900) for _head, g in page.switch_grids}) == 1
+
+
 def test_the_last_card_of_a_row_takes_what_is_left(stage):
     from PySide6.QtWidgets import QWidget
     from fogscout.qt_layouts import TileGrid
