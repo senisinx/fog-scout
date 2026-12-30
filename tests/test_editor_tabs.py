@@ -15,6 +15,7 @@ from fogscout import annotate, clipedit, editorparts, i18n, musictrack, obsrec, 
 
 import test_editor  # noqa: E402
 import test_image_window  # noqa: E402
+from layoutfit import misfits  # noqa: E402
 from test_editor import FF, _pump, _window  # noqa: E402
 
 clip, qapp = test_editor.clip, test_editor.qapp
@@ -92,6 +93,7 @@ def test_every_word_is_whole_in_the_narrowest_column(qapp, clip, tmp_path, code,
             look(w.insp_area.widget(), page)
         look(w.topbar, "top bar")
         assert w.save_status.is_whole()
+        assert w.brand.isHidden() or w.name_edit.width() >= w.NAME_ROOM      # the name before the words beside the logo
         w.busy.show()                                      # … also while an export runs
         w.save_status.setText(i18n._("⚠ Nicht im Projekt gespeichert – lokal gesichert"))
         w._brand_room()
@@ -144,22 +146,61 @@ def test_a_click_on_a_card_marks_its_box_and_the_bin_takes_away_that_one(win):
     assert [b[0] for b in win.preview.boxes] == [0.1, 0.4]
 
 
+def test_a_second_click_on_a_tile_leaves_it_chosen(win):
+    tiles = win.draw_size_box
+    for _again in range(2):
+        tiles.btns[2].click()
+        assert tiles.currentIndex() == 2 and [b.isChecked() for b in tiles.btns] == [i == 2 for i in range(len(tiles.btns))]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own fonts")
+@pytest.mark.parametrize("code, zoom", [("de", 1.0), ("de", 1.5), ("ru", 1.5), ("it", 1.5)])
+def test_the_window_fits_at_every_width(qapp, clip, tmp_path, code, zoom):
+    was, dark = i18n.current(), qt_theme.current_dark()
+    i18n.set_language(code)
+    qt_theme.set_dark(True, zoom)
+    w = _window(qapp, clip, tmp_path, qss=qt_theme.stylesheet(True, zoom))
+    try:
+        _everything(w, clip)
+        bad = {}
+        for page in THREE:
+            w.set_page(page)
+            for width in [*range(w.minimumWidth(), 2000, 48), 2560, 3440]:
+                w.resize(width, 720)
+                _pump(qapp, seconds=0.02)
+                found = [m for part in (w.topbar, w.insp_area.widget(), w.page_bar) for m in misfits(part)]
+                if w.insp_area.widget().width() > w.insp_area.viewport().width():
+                    found.append("the column scrolls sideways")
+                if found:
+                    bad[page, width] = found
+        assert bad == {}
+    finally:
+        w._closing_asked = True
+        w.close()
+        i18n.set_language(was)
+        qt_theme.set_dark(dark, 1.0)
+
+
 def test_the_buttons_of_a_card_are_for_its_box_also_when_the_picture_does_not_show_it(win):
     """Without the tool only the boxes of this moment are drawn: the button must not take another one instead."""
     win.set_page("censor")
     win.preview.add_box([0.1, 0.1, 0.1, 0.1])
     win.preview.add_box([0.5, 0.5, 0.1, 0.1, 6.0, 8.0])
-    for button, window in ((win.box_until_btn, None), (win.box_always_btn, None)):
+    win.goto(2.0)
+    assert _pump(win.app, lambda: win.preview.shown.t == pytest.approx(2.0, abs=0.05))
+
+    def alone():
         win._set_mode("select")
+        win.preview.boxes[1] = [0.5, 0.5, 0.1, 0.1, 6.0, 8.0]
         win.preview.selected = 1
+        win._censor_hint()
         assert win.preview.boxes_seen() == [0]
+    for button, window in ((win.box_from_btn, (2.0, 8.0)), (win.box_until_btn, (0.0, 2.0)), (win.box_always_btn, None)):
+        alone()
         button.click()
         assert len(win.preview.boxes[0]) == 4
-    assert clipedit.box_window(win.preview.boxes[1]) is None
-    win._set_mode("select")
-    win.preview.boxes[1] = [0.5, 0.5, 0.1, 0.1, 6.0, 8.0]
-    win.preview.selected = 1
-    win._censor_hint()
+        assert clipedit.box_window(win.preview.boxes[1]) == (window and pytest.approx(window, abs=0.05))
+    alone()
     win.remove_btn.click()
     assert win.preview.boxes == [[0.1, 0.1, 0.1, 0.1]]
 
