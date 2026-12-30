@@ -573,7 +573,10 @@ class ObsClient:
                 sock.sendall(_frame(b"", 8))
             except OSError:
                 pass
-            sock.close()
+            try:
+                sock.close()
+            except OSError:                        # what OBS answered before counts all the same (ObsSource.stop_beside)
+                pass
 
 
 class ObsSource:
