@@ -716,6 +716,25 @@ def test_a_replay_named_by_the_event_is_taken_too(talk):
     assert t.after("clip", {}) == SAVE and [d["ok"] for _k, d in _posted(t, "clip")] == [True]
 
 
+def test_a_replay_is_waited_for_until_its_file_is_there(talk):
+    """OBS may name the new file before it has written it."""
+    t = talk(instant=True, replay=True)
+    new, looks = t.folder + "/Replay_late.mkv", []
+
+    def late(answer):
+        looks.append(1)
+        if len(looks) > 1:                                                                     # the first look is the one before
+            answer["d"]["responseData"] = {"savedReplayPath": new}
+        if len(looks) == 4:
+            with open(new, "wb") as fh:
+                fh.write(b"new")
+        return answer
+    _on(t, "GetLastReplayBufferReplay", late, times=4)
+    t.obs.replay_delay = 10 ** 6
+    assert t.after("clip", {}) == SAVE + ["GetLastReplayBufferReplay"] * 2
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [True]
+
+
 def _again(t) -> list:
     """The next look while DBD runs."""
     t.recorder._next_check = 0.0
@@ -739,6 +758,16 @@ def test_a_start_of_the_buffer_that_goes_wrong_is_not_repeated_and_the_buffer_no
     assert t.after("game", True)[2:] == ["GetReplayBufferStatus", "StartReplayBuffer"] and "bereit" in t.recorder.status
     assert _again(t) == _again(t) == ["GetReplayBufferStatus"]
     assert t.after("game", False) == []
+
+
+def test_a_buffer_the_user_starts_after_ours_was_refused_is_theirs(talk):
+    t = talk(instant=True)
+    _on(t, "StartReplayBuffer", _no)
+    t.obs.replay_fails = True
+    t.after("game", True)
+    t.obs.replay = True
+    assert _again(t) == ["GetReplayBufferStatus"]
+    assert t.after("game", False) == [] and t.obs.replay
 
 
 def test_an_obs_that_was_restarted_gets_one_start_of_its_own(talk):
