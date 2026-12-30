@@ -38,6 +38,7 @@ class MontageMixin:
         self._montage_new = list(montage_new) if montage_new is not None else None   # [(path, marks)] to append
         self._montage_id = project.new_id()      # names its local copies until it has a project id
         self.sources = [path]
+        self.wanted = []                         # FSC-0087: paths to be added that are read still: in use from then on
         self.infos = [None]                      # [0] is self.info once probed
         self._items = [{}]                       # identity of each recording (size, qfp, sha256, duration, …)
         self._saved_items = []                   # the identities a loaded montage file holds
@@ -78,7 +79,7 @@ class MontageMixin:
         return rows
 
     def _export_blocked(self) -> bool:
-        return any(getattr(p, "src", 0) in self._missing for p in self.parts)
+        return self._project_awaited() or any(getattr(p, "src", 0) in self._missing for p in self.parts)
 
     def _durations(self):
         if not self._montage:
@@ -194,11 +195,11 @@ class MontageMixin:
         if not self._montage:
             super()._library_flag()
 
-    def take_over(self, start: float, end: float, pos: float, sound=None):
+    def take_over(self, start: float, end: float, pos: float, sound=None, boxes=None):
         if self._montage:
             self.status.setText(_("Eine Montage übernimmt keinen Bereich aus der Vorschau."))
             return
-        super().take_over(start, end, pos, sound)
+        super().take_over(start, end, pos, sound, boxes)
 
     # ---- adding a recording (a drop on V1)
     def _montage_add(self, path, marks=()):
@@ -208,6 +209,7 @@ class MontageMixin:
 
     def _montage_add_many(self, files):
         """Several recordings, appended in this order (one thread reads them one after the other)."""
+        self._wanted_done(p for p, _m in files)              # in use only while they are read, and as one of ``sources``
         if self._pstate in ("loading", "verify") or not self.info.ok:
             self.status.setText(_("Erst wenn das Projekt geladen ist."))
             return
@@ -223,6 +225,7 @@ class MontageMixin:
             self.status.setText(_("Höchstens {n} Aufnahmen in einer Montage.", n=project.MAX_SOURCES))
             return
         self.status.setText(_("Lese {file} …", file=os.path.basename(todo[0][0])))
+        self.wanted = [*self.wanted, *(p for p, _m in todo)]
         ffmpeg, b, first, info0 = self.ffmpeg, self.bridge, (self.path if not self._items[0] else None), self.info
 
         def run():
@@ -231,6 +234,14 @@ class MontageMixin:
                 info = clipedit.probe(path, ffmpeg)
                 b.montage.emit("added", path, info, _identity(path, info), marks, first_ident)
         threading.Thread(target=run, name="montage-add", daemon=True).start()
+
+    def _wanted_done(self, paths):
+        """FSC-0087: ``paths`` are not waited for any more."""
+        left = list(self.wanted)
+        for p in paths:
+            if p in left:
+                left.remove(p)
+        self.wanted = left
 
     def _montage_event(self, kind, *args):
         if self._closed:
@@ -249,6 +260,7 @@ class MontageMixin:
             self._montage_hash(*args)
 
     def _montage_added(self, path, info, ident, marks, first_ident):
+        self._wanted_done([path])
         name = os.path.basename(path)
         if not info.ok:
             self.status.setText(_("Video nicht lesbar: {file}", file=name))
@@ -423,6 +435,7 @@ class MontageMixin:
         newer state than the file's has them). Nothing is edited until the answer (_montage_opened): it would be replaced."""
         path, ffmpeg, b, first = self._montage_file, self.ffmpeg, self.bridge, self.path
         self._looking = True
+        self.wanted = list(sources or self.wanted)
         self._lock_editing(True)
 
         def load():
@@ -522,10 +535,11 @@ class MontageMixin:
             self._montage_add_many(todo)
         else:
             self._changed()
-        self._refresh()
+        self._refresh()                                           # … and the export is free (_project_awaited)
 
     def _montage_opened(self, path, data, entry, srcs, probed):
         self._montage, self._looking = True, False
+        self.wanted = []                                     # those it is made of are in ``sources`` when this is done, or looked at again
         self._lock_editing(False)
         if data is None or not isinstance(data, dict) or data.get("format") != project.FORMAT:
             self._start_new(quiet=True)

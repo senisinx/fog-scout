@@ -166,7 +166,8 @@ def test_colour_per_clip_one_undo_step_per_drag_and_to_all_clips(win):
     win.split_at_playhead()
     win.timeline.select(0)
     win._clip_selected(0)
-    assert win.sections["fx"].isVisibleTo(win)
+    win.set_page("colour")
+    assert win.sections["colour"].isVisibleTo(win)
     steps = len(win.history._past)
     for v in (-10, -20, -30):                                            # one drag of the slider
         win.fx_sliders["brightness"].setValue(v)

@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
 
-from . import filehash, project, projectsave, sequence
+from . import clipedit, filehash, keptboxes, project, projectsave, sequence
 from .editormontage import QUESTIONS
 from .projectsave import source_meta
 from .i18n import _
@@ -142,6 +142,8 @@ class ProjectMixin:
         self._local_kept = None           # (slot, content hash, seq) last handed to the local copies (Autosave off)
         self._pending_take_over = None
         self._sound_there = None          # FSC-0080: the sound of the preview it goes on from (_take_sound)
+        self._boxes_there = [], False, None                    # … and the boxes made there (_take_boxes)
+        self._boxes_had = None            # what waited for a project and is here already
         self._manual_seq = None
         self._migrated_from = None
         self._closing_asked = False
@@ -200,8 +202,12 @@ class ProjectMixin:
                 rec["sha256"] = cache.get(st)
             except OSError:
                 pass
-            self._known_before = self._reg.known([self._src_key(), rec["sha256"]])
-            entries = project.scan(folder)
+            try:
+                self._known_before = self._reg.known([self._src_key(), rec["sha256"]])
+                entries = project.scan(folder)
+            except Exception:                                    # FSC-0080: the window waits for this – it goes on without
+                log.exception("Projektsuche")
+                entries = None
             b.project.emit(rec, entries)
         threading.Thread(target=lookup, name="project-lookup", daemon=True).start()
         self._status_timer.start()
@@ -219,10 +225,18 @@ class ProjectMixin:
     def _project_found(self, rec, entries):
         if self._closed:
             return
-        self._rec, self._entries = rec, entries
+        self._rec, self._entries = rec, entries or []
         if not rec.get("sha256"):
             self._request_hash()
-        self._resolve_now()
+        if entries is None:
+            self._not_readable()
+        else:
+            self._resolve_now()
+
+    def _not_readable(self):
+        self._start_new(quiet=True, instead=False)
+        self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
+                                [("ignore", _("Neu beginnen"))])
 
     def _hash_event(self, result):
         if self._closed or self._rec is None:
@@ -317,12 +331,29 @@ class ProjectMixin:
         lookup before ("loading") takes milliseconds under the loading screen and locks nothing."""
         return self._pstate == "verify"
 
+    def _project_awaited(self) -> bool:
+        """FSC-0080: the clip is not known yet – its project is looked for or checked: no export, no still."""
+        return self._pstate in ("loading", "verify")
+
+    def _export_ready(self) -> bool:
+        if self._project_awaited():
+            self.status.setText(_("Erst wenn das Projekt geladen ist."))
+            return False
+        return True
+
+    def save(self, *, purpose=None):
+        if self._export_ready():
+            super().save(purpose=purpose)
+
+    def save_still(self, t, part=None):
+        if self._export_ready():
+            super().save_still(t, part)
+
     def _lock_editing(self, on: bool):
         for w in (self.tl_panel, self.inspector, self.name_edit):
             w.setEnabled(not on)
-        for b in self.mode_btns.values():
-            b.setEnabled(not on)
         self.project_btn.setEnabled(not on)
+        self._inspector_refresh()
 
     def _read_entry(self, entry):
         try:
@@ -347,18 +378,25 @@ class ProjectMixin:
         if got is None:
             return None
         state, extra, view, notes = got
-        self._ploading = True
+        self._ploading, before = True, (self._state(), self._project_extra())
         try:
             self._apply_project_extra(extra)
             if state.crop_key == "content" and self.crop_box.findData("content") < 0:
                 from .qt_clip import CONTENT_LABEL
                 self.crop_box.insertItem(1, _(CONTENT_LABEL), "content")
+            self.timeline.select(None)                            # FSC-0080: other clips
             self._apply(state)
             self.preview.last_time = []                           # FSC-0080: the boxes are the project's now
             self._keep.shows([])
             self._crop_chosen = True                              # a project's crop (or none) is the user's choice
             self.history = sequence.History(self._state())
             self._refresh_undo()
+        except Exception:                                         # FSC-0080: as a file that cannot be read, and nothing half done
+            log.exception("Projektdatei nicht anwendbar")
+            self._apply_failed = True
+            self._apply_project_extra(before[1])
+            self._apply(before[0])
+            return None
         finally:
             self._ploading = False
         if "parts" in notes:
@@ -385,9 +423,7 @@ class ProjectMixin:
             self._take_sound()
             return
         if data is None:
-            self._start_new(quiet=True, instead=False)
-            self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
-                                    [("ignore", _("Neu beginnen"))])
+            self._not_readable()
             return
         if projectsave.sha(raw) != entry.hash:                   # written since the folder was looked through
             now = project.Entry(entry.path, data, projectsave.sha(raw),
@@ -448,9 +484,7 @@ class ProjectMixin:
         self._bind(None, "", base={"baseline_hash": project.content_hash(content)}, instead=instead and found)
         self._take_sound(new=self._shown is shown)                # else a closed window's state is there
         if self._pending_take_over is not None:
-            start, end, pos = self._pending_take_over
-            self._pending_take_over = None
-            self._apply_take_over(start, end, pos)
+            self._take_range(*self._pending_take_over)
 
     def _unbind(self):
         """Give up the current slot: released, and no longer found by this recording (a project loaded or started
@@ -596,11 +630,19 @@ class ProjectMixin:
                 return
             if seq <= have or not later:
                 return
-        view = self._apply_data(data)
+        view = self._apply_copy(data)
         if view is not None:
             self._restore_view(view)
             self.status.setText(_("Neuerer Stand aus der lokalen Rettungskopie geladen."))
             self._pdirty = True
+
+    def _apply_copy(self, data):
+        """_apply_data for a local copy. FSC-0068: „Verstanden“ is in it, but not in the project file: it goes with the next save."""
+        asks = self._boxes_unchecked
+        view = self._apply_data(data)
+        if view is not None and asks and data.get("boxes_checked"):
+            self._check_open = 0
+        return view
 
     def _rescue_notice(self):
         """Asked when the bar has nothing else to say, and again after something else took its place – until it is
@@ -708,7 +750,7 @@ class ProjectMixin:
                     data = json.load(fh)
             except (OSError, ValueError, TypeError):
                 return
-            view = self._apply_data(data)
+            view = self._apply_copy(data)
             if view is not None:
                 self._restore_view(view)
                 self._take_sound()
@@ -871,7 +913,8 @@ class ProjectMixin:
             self._check_open = None
         check_event = self._check_open is not None
         # handed over already: that save is tried again by itself – a new one each time kept quitting waiting for ever
-        due = check_event and (asked or self._check_open == 0)
+        # – but by hand it is tried at once (FSC-0068), whatever the last one failed at
+        due = check_event and (asked or self._check_open == 0) or asked and slot.written_seq < slot.latest_seq
         if not due and chash == self._last_submitted and not project.view_differs(view, self._last_view) \
                 and source_meta(self._source()) == self._last_meta and (self._last_view_event or not view_event):
             self._pdirty = False                                  # handed over already (focus away twice, quit)
@@ -911,6 +954,8 @@ class ProjectMixin:
 
     def project_flush(self):
         """Quit/close: the state now, with the view."""
+        if self.playing:                                 # FSC-0068: the playhead would be another one with each round of saving
+            self.toggle_play()
         if self._pstate == "bound" and self._slot is not None:
             self._submit(view_event=True, force=True)
 
@@ -1009,8 +1054,8 @@ class ProjectMixin:
                 [("nothing", _("Nichts tun")), ("as_new", _("Als neues Projekt speichern"))])
 
     # ---- the hand-over from the compact editor (F1, 6.2)
-    def take_over(self, start: float, end: float, pos: float, sound=None):
-        """The preview's range, and its ``sound`` (sound_over) – both once the project is known."""
+    def take_over(self, start: float, end: float, pos: float, sound=None, boxes=None):
+        """The preview's range, its ``sound`` (sound_over) and ``boxes`` (boxes_over) – all once the project is known."""
         if not self.info.ok:
             return
         waits = self._pstate in ("loading", "verify")
@@ -1020,21 +1065,71 @@ class ProjectMixin:
                 chosen = chosen | self._sound_there[2]
             self._sound_there = on, vol, chosen
             self._sound_set -= chosen
+        if boxes is not None:
+            self._boxes_come(boxes, waits)
         if waits:
             self._pending_take_over = (start, end, pos)
             return
         self._take_sound()
+        self._take_range(start, end, pos)
+
+    def _take_range(self, start, end, pos):
+        """The range of the preview: at once, or asked where it would replace a saved project's clips or an edited cut."""
         saved = self._project_loaded or (self._slot is not None and self._slot.pid)
-        if saved and self._differs(start, end):
-            self._pending_take_over = (start, end, pos)
+        self._pending_take_over = (start, end, pos)
+        if self._differs(start, end) and (saved or self.parts != self._parts_given):
             self._offer_take_over()
             return
+        self._pending_take_over = None
         self._apply_take_over(start, end, pos)
+
+    def _boxes_come(self, boxes, waits: bool):
+        there, on, _taken = self._boxes_there if waits else ((), False, None)
+        self._boxes_there = [*there, *boxes[0]], on or boxes[1], boxes[2]
+        if waits and any(boxes[:2]):                              # this window may close before: the next one has them
+            there, on = self._reg.boxes_waiting.get(self._src_key(), ((), False))
+            self._reg.boxes_waiting[self._src_key()] = [*there, *boxes[0]], on or boxes[1]
+
+    def boxes_from(self, seen):
+        """FSC-0080: this window comes to the front, or the preview ``seen`` of its recording goes: what was made there
+        meanwhile is here too."""
+        boxes = seen.boxes_over()
+        if self._montage or not self.info.ok or not (boxes[0] or boxes[1]):
+            return
+        waits = self._pstate in ("loading", "verify")
+        self._boxes_come(boxes, waits)
+        if not waits:
+            self._take_boxes()
+
+    def _take_boxes(self):
+        """FSC-0080: the boxes made in the preview are here too, whatever the project has; one that lies there already is not
+        put there twice."""
+        waiting = self._reg.boxes_waiting
+        came = waiting.get(self._src_key())
+        there, held = came if came is not None and came is not self._boxes_had else ((), False)      # each only once
+        self._boxes_had = came
+        if self._pstate == "bound":                               # a project has them now
+            waiting.pop(self._src_key(), None)
+        boxes, on, taken = [*there, *self._boxes_there[0]], held or self._boxes_there[1], self._boxes_there[2]
+        have, new = [keptboxes.place(b) for b in self.preview.boxes if clipedit.box_window(b) is None], []
+        for b in boxes:
+            if keptboxes.place(b) not in have:
+                new.append(b)
+                have.append(keptboxes.place(b))
+        if new or on and not self.censor_box.isChecked():
+            self._boxes_add(new, on)                              # FSC-0080: all of it one step back
+        if taken is not None:
+            taken()
+        self._boxes_there = boxes, on, None
+        if new:
+            self.status.setText(_("Zensur-Kästen aus der Vorschau übernommen: {n}.", n=len(new)))
+        self._inspector_refresh()
 
     def _take_sound(self, new=False):
         """FSC-0080: the sound of the preview, for the state shown now – after its baseline is known: a change of it, to be saved.
         Without a project (``new``) all of it; a project keeps its own but for what was chosen in the preview, and what is off
         there is off. What was chosen in this window since stays."""
+        self._take_boxes()
         if self._sound_there is None or self._montage:            # by now it has other recordings too
             return
         on, vol, chosen = self._sound_there
@@ -1057,8 +1152,10 @@ class ProjectMixin:
             self._heard_anew()
 
     def _differs(self, start, end) -> bool:
-        return not (len(self.parts) == 1 and abs(self.parts[0].start - start) < 0.05
-                    and abs(self.parts[0].end - end) < 0.05)
+        """Another range than the one clip there is – as exact as a project keeps it (milliseconds)."""
+        end = min(self.info.duration, end)
+        return not (len(self.parts) == 1 and abs(self.parts[0].start - start) < 0.00051
+                    and abs(self.parts[0].end - end) < 0.00051)
 
     def _offer_take_over(self):
         start, end, _pos = self._pending_take_over
@@ -1066,11 +1163,14 @@ class ProjectMixin:
             self._pending_take_over = None
             return
         from . import clipedit
-        self.notice.show_notice("take_over", _("Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). "
-                                               "Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine "
-                                               "Clips.", n=len(self.parts), a=clipedit.fmt_pos(start),
-                                               b=clipedit.fmt_pos(end)),
-                                [("keep", _("Projekt behalten")), ("take", _("Bereich übernehmen"))])
+        a, b, n = clipedit.fmt_pos(start), clipedit.fmt_pos(end), len(self.parts)
+        if self._project_loaded or (self._slot is not None and self._slot.pid):
+            text, keep = _("Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau "
+                           "({a}–{b}) übernehmen ersetzt seine Clips.", n=n, a=a, b=b), _("Projekt behalten")
+        else:
+            text, keep = _("Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen "
+                           "ersetzt ihn.", n=n, a=a, b=b), _("Schnitt behalten")
+        self.notice.show_notice("take_over", text, [("keep", keep), ("take", _("Bereich übernehmen"))])
 
     def _take_over_confirmed(self):
         if self._pending_take_over is None:

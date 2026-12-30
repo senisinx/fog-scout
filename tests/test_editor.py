@@ -55,7 +55,8 @@ def _window(app, clip, tmp_path, **kw):
     win.resize(1400, 860)
     win.show()
     assert _pump(app, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
-                 and win._pstate != "loading")                     # 1.18.1: the project lookup is through
+                 and win._pstate != "loading"                      # 1.18.1: the project lookup is through
+                 and win.preview.shown.t is not None)              # FSC-0068: and it is the exact picture, not a first look
     return win
 
 
@@ -91,6 +92,7 @@ def test_the_timeline_selects_trims_moves_splits_and_deletes_with_undo(qapp, cli
         r0 = tl.clip_rect(0)
         _mouse(tl, "press", r0.center().x(), r0.center().y())
         _mouse(tl, "release", r0.center().x(), r0.center().y())
+        win.set_page("speed")
         assert tl.selection == 0 and win.sections["clip"].isVisibleTo(win) and "Clip 1 von 3" in win.clip_title.text()
         # 1.57.170: … and puts the playhead where the click was (it stood at 8 s); a drag does not
         assert win.pos == pytest.approx(tl._t(r0.center().x()), abs=1e-6) and 1.0 < win.pos < 3.0
@@ -527,7 +529,7 @@ def test_every_key_in_the_help_does_what_it_says(qapp, clip, tmp_path, monkeypat
                 for chk in checks:
                     target = chk[-1]
                     if target == "mode:select":
-                        win.mode_btns["crop"].setChecked(True)
+                        win._set_mode("crop")
                     calls.clear()
                     if len(chk) == 2:                          # a QShortcut
                         seq = QKeySequence(chk[0])
@@ -625,7 +627,7 @@ def test_esc_goes_one_step_per_press_and_never_closes_the_editor(qapp, clip, tmp
         win.goto(6.0)
         win.split_at_playhead()
         win.timeline.select(0)
-        win.mode_btns["draw"].setChecked(True)
+        win._set_mode("draw")
         win.toggle_fullscreen()
         assert win.mode == "draw" and win.timeline.selection == 0 and win._fullscreen is not None
         _press_esc(win)
@@ -681,7 +683,7 @@ def test_moving_a_drawing_or_a_box_changes_nothing_until_release_and_esc_drops_i
     win = _window(qapp, clip, tmp_path)
     pv = win.preview
     try:
-        win.mode_btns["draw"].setChecked(True)
+        win._set_mode("draw")
         win.draw_btns["rect"].setChecked(True)
         _on_picture(pv, "press", 0.2, 0.2)
         _on_picture(pv, "move", 0.5, 0.5)
@@ -702,7 +704,7 @@ def test_moving_a_drawing_or_a_box_changes_nothing_until_release_and_esc_drops_i
         _on_picture(pv, "release", 0.3, 0.45)
         assert pv.shapes[0].pts != pts and len(win.history._past) == steps + 1
         # a censor box
-        win.mode_btns["censor"].setChecked(True)
+        win._set_mode("censor")
         pv.add_box([0.1, 0.1, 0.2, 0.2])
         box = list(pv.boxes[-1])
         steps = len(win.history._past)
@@ -780,7 +782,7 @@ def test_no_key_but_ctrl_w_closes_the_editor(qapp, clip, tmp_path, monkeypatch):
         for mode in ("select", "crop", "draw", "censor"):
             for marked in (False, True):
                 for full in (False, True):
-                    win.mode_btns[mode].setChecked(True)
+                    win._set_mode(mode)
                     if not win.parts:
                         win.goto(0.0)
                         win.clip_around_mark()
@@ -830,7 +832,7 @@ def test_editor_sliders_draw_a_thin_track_not_a_grey_box(qapp):
             filled = {img.pixelColor(round(10 * r), y).name() for y in range(img.height())}
             frame.close()
             assert 0 < track <= 6 * r < img.height(), (dark, enabled, track, img.height(), r)
-            assert (c["accent"] if enabled else c["border"]) in filled
+            assert (c["dim"] if enabled else c["border"]) in filled                          # FSC-0080: filled with the accent is only the export
 
 
 def test_stepping_on_shows_cached_pictures_without_a_new_decode(qapp, clip, tmp_path, monkeypatch):
@@ -1108,23 +1110,25 @@ def test_up_and_down_go_from_cut_to_cut(qapp, clip, tmp_path):
 
 def test_inspector_sections_fold_by_their_heading_and_the_fold_is_remembered(qapp, clip, tmp_path):
     """1.57.108 (inspector as in DaVinci Resolve): a click on a heading folds the body away (the section itself stays
-    – its heading is there), the choice goes into editor_layout and a new editor starts with it; Claude off folds its
-    section by itself (note „aus“) without remembering that, a key opens it again; a tool opens its section."""
+    – its heading is there), the choice goes into editor_layout and a new editor starts with it; a tool opens its
+    section. FSC-0080: only where a page has more than one; with Claude off its page says so."""
     saved = {}
     win = _window(qapp, clip, tmp_path, marks=[3.0])
     try:
         win._setting = lambda key, value: saved.__setitem__(key, value)
         claude = win.sections["claude"]
-        assert claude.is_folded() and claude.note.text() == "aus"           # Claude off
+        win.set_page("ai")
+        assert win.cl_status.isVisible() and win.cl_status.text().startswith("Aus") and not win.cl_field.isEnabled()
         win.claude_key = lambda: "sk-test"
         win._claude_refresh()
-        assert not claude.is_folded() and not claude.note.isVisibleTo(win)
-        marks = win.sections["marks"]
-        marks.head.click()
-        assert marks.is_folded() and marks.isVisibleTo(win) and not marks.content.isVisibleTo(win)
+        assert not win.cl_status.text() and win.cl_field.isEnabled() and claude.content.isVisible()
+        win.set_page("textzoom")
+        zoom = win.sections["zoom"]
+        zoom.head.click()
+        assert zoom.is_folded() and zoom.isVisibleTo(win) and not zoom.content.isVisibleTo(win)
         win.sections["draw"].head.click()
         win._layout_save()
-        assert saved["editor_layout"]["folded"] == ["draw", "marks"]          # Claude's own fold is not in it
+        assert saved["editor_layout"]["folded"] == ["draw", "zoom"]
         win._set_mode("draw")
         assert not win.sections["draw"].is_folded()
         layout = saved["editor_layout"]
@@ -1132,7 +1136,7 @@ def test_inspector_sections_fold_by_their_heading_and_the_fold_is_remembered(qap
         win.close()
     again = _window(qapp, clip, tmp_path, layout=layout)
     try:
-        assert again.sections["marks"].is_folded() and again.sections["draw"].is_folded()
+        assert again.sections["zoom"].is_folded() and again.sections["draw"].is_folded()
         assert not again.sections["clip"].is_folded()
     finally:
         again.close()
@@ -1194,7 +1198,8 @@ def test_game_events_show_their_kind_jump_with_n_and_follow_the_filter(qapp, cli
         assert win.pos == pytest.approx(2.0, abs=0.05)
         press(shift=True)                                         # before the first: round to the last
         assert win.pos == pytest.approx(9.0, abs=0.05)
-        assert win.game_filter_box.isVisible() and win.game_legend.isVisible()
+        win.set_page("find")
+        assert win.game_filter_box.isVisible() and win.legend.kinds == ["hook", "down", "chase"]
         win.game_filter_box.setCurrentIndex(win.game_filter_box.findData("down"))
         assert tl.game_filter == "down" and [k for _t, k, _r, _m in tl.shown_game_marks()] == ["down"]
         win.goto(0.0)
@@ -1255,7 +1260,7 @@ def test_without_game_events_the_filter_and_legend_stay_hidden(qapp, clip, tmp_p
     win = _window(qapp, clip, tmp_path)
     try:
         win._moments_refresh()
-        assert not win.game_filter_box.isVisible() and not win.game_legend.isVisible()
+        assert not win.game_filter_box.isVisible() and not win.legend.isVisible() and not win.legend_btn.isVisible()
         before = win.pos
         win.next_game_event()
         assert win.pos == before

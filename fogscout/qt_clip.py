@@ -24,7 +24,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, Q
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu,
                                QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolTip, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
+from . import annotate, clipedit, encoders, filekey, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel
 from .qt_layouts import FlowRow
@@ -53,7 +53,7 @@ ABSENT_TIPS = {"other": N_("In OBS gab es bei dieser Aufnahme keine Hintergrund-
 MODE_LABELS = {"copy": N_("Schnell (ohne Neukodieren)"), "exact": N_("Genau (neu kodiert)"),
                "discord": N_("Für Discord (Zielgrösse)"), "gif": N_("GIF (ohne Ton)"),
                "shorts": N_("Short / TikTok (9:16)")}                                     # 1.20
-MODE_TIPS = {"copy": N_("Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)"),
+MODE_TIPS = {"copy": N_("Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)"),
              "exact": N_("Genau (Bild neu kodiert, dauert etwas)"),
              "discord": N_("Für Discord (passt unter die Zielgrösse)"),
              "gif": N_("GIF (ohne Ton, für Chats)"),                                    # 1.12
@@ -93,6 +93,16 @@ def _qimage(img) -> QImage:
 _Channel = Channel                # 1.38.3: moved to qt_common (the image editor uses it too)
 
 
+class Choice(QComboBox):
+    """A choice box whose open list is as wide as its longest entry (FSC-0080: the box itself may be narrower)."""
+
+    def showPopup(self):
+        view = self.view()
+        view.ensurePolished()
+        view.setMinimumWidth(view.sizeHintForColumn(0) + 2 * view.frameWidth() + view.verticalScrollBar().sizeHint().width())
+        super().showPopup()
+
+
 class _Bridge(Bridge):
     """What the worker threads hand to the window. 1.8.66 (user: "das Programm crasht ab und zu, wenn ich Videos
     öffne"): this was a QObject whose signals the threads emitted – a window closed (another recording picked in
@@ -123,6 +133,9 @@ class _Bridge(Bridge):
              "save_turn",    # 1.42.2: a queued export's turn came (path) – ffmpeg starts now
              "library")      # CR-011: the names of the recordings with a project file (qt_editor, read in a thread)
     LATEST = ("frame", "played", "save_progress")      # only the newest of a batch is drawn
+
+    def of_kind(self, name, args):
+        return (name, args[0]) if name == "played" else name        # FSC-0068: a late picture of the player before: not for this one's
     AFTER_CLOSE = ("saved", "still")  # a save that ends after the window closed still reaches the clips list
     LABEL = "Clip-Editor"
 
@@ -140,10 +153,18 @@ class _SaveJob:
         self.thread = None
         self.stopped = False
         self.timeout = SAVE_TIMEOUT_S                     # 1.50.6: longer for a long result (clipedit.export_timeout)
+        self._at = ""                                     # FSC-0087: clip_place(out) right before it is written
         self.copies = False                               # FSC-0080: its file goes onto the clipboard once it is there
         self.seconds, self.on_progress = 0.0, None        # … (percent) of a result this long, called from a thread
         self._proc = None
         self._lock = threading.Lock()
+
+    def begins(self):
+        """FSC-0087: the file is written now (its thread says so, and ``done`` when it has its name)."""
+        self._at = filekey.clip_place(self.out)
+
+    def done(self):
+        self.win.saved_key[self.out] = filekey.of_clip(self.out, self._at)
 
     def _read_progress(self, out):
         """FSC-0080: what ffmpeg's ``-progress`` writes, as percent of the result."""
@@ -587,6 +608,8 @@ class PreviewView(QWidget):
     saved clip will look (pixel blocks / blur / black). With the tool on (``editing``) a drag on free picture
     draws a new box, a drag inside a box moves it, its bottom-right corner resizes it, a click picks it."""
     boxes_changed = Signal()
+    drawing_ended = Signal()                  # FSC-0080: „Kasten zeichnen“ has its box (one_box) …
+    beside_boxes = Signal()                   # … and then a press beside the boxes: the tool is over
     crop_changed = Signal()               # 1.12: the crop box was drawn/moved/resized
     shapes_changed = Signal()             # 1.12: a drawing was added/moved
     shape_picked = Signal(int)            # 1.12: a drawing was clicked (-1: none)
@@ -594,6 +617,7 @@ class PreviewView(QWidget):
     source_changed = Signal()             # FSC-0039: the picture on display is one of another recording
     box_pressed = Signal(int)             # FSC-0080 (``box_click``): a box was clicked without the tool – it is wanted
     box_menu = Signal(int, object)        # … and right-clicked, at this place of the screen (QPoint)
+    free_click = Signal(object, object)   # … free picture was clicked: what ``new_spot`` said of it, the place (QPoint)
     HANDLE = 10
     MIN_BOX = 0.01                        # fractions of the picture: smaller drags are dropped
 
@@ -608,12 +632,15 @@ class PreviewView(QWidget):
         self.whole = False                # … a tool is on in a cut with a zoom: all of the picture, no crop view either
         self._scaled = None               # (size, QImage) cache of the frame at the drawn size
         self.boxes = []                   # [[x, y, w, h] …] fractions of the picture
+        self.limit = None                 # FSC-0080: box → what is put for it (the editor: „Nur hier zensieren“)
+        self.only_new = False             # … it waits for its box: a press in the picture draws that one, whatever lies there
         self.suggest_of = None
         self.suggest_src = None           # FSC-0039: the recording whose picture they were found in (path; None: any)
         self.suggest = []                 # 1.41.1: text found (textfind) – numbered, dashed, not yet boxes
         self.style = "pixel"
         self.active = False               # boxes are applied when saving (and shown applied here)
         self.editing = False              # the tool is on: boxes can be drawn/moved
+        self.draws, self.one_box = False, False      # FSC-0080: … a press beside them draws one; … then it is over (end_drawing)
         self.box_click = False            # FSC-0080: without a tool a click on a box counts too (the clip editor)
         self.last_time = []               # FSC-0080: remembered boxes this clip got – labelled while they lie there
         self.selected = None
@@ -633,6 +660,9 @@ class PreviewView(QWidget):
         self.new_times = lambda: (None, None)   # (t0, t1) a new drawing gets (the clip editor: from the picture shown)
         self.new_src = lambda: 0                # 1.22: the montage recording a new drawing belongs to
         self.now_src = 0                        # 1.22: the recording shown (drawings of others stay hidden)
+        self.new_spot = lambda place, room: None   # FSC-0080: what a click on free picture means (None: nothing)
+        self.closing = None               # (time, place on the screen) of the press that closed a menu over the picture
+        self._free = None                 # (press point, spot) of a press on free picture, until the button is let go
         self._layer = None                # (key, QImage) of the drawings at the drawn size
         self.source_size = None           # (w, h) of the real picture when the frame is a smaller copy of it
         self.plain = False                # 1.16: the editor's viewer – a flat dark area instead of the card frame
@@ -699,6 +729,7 @@ class PreviewView(QWidget):
     def cancel_gesture(self) -> bool:
         """1.18 (Esc): a drag under way ends and leaves nothing behind – no signal, so no undo step; False when there
         was none. The release that follows finds no drag and does nothing."""
+        self._free = None
         if not self._drag:
             return False
         self._drag = None
@@ -709,9 +740,17 @@ class PreviewView(QWidget):
     def set_editing(self, on: bool):
         self.editing = bool(on)
         self.setCursor(Qt.CrossCursor if self.editing else Qt.ArrowCursor)
+        self.draws = self.editing
         if not self.editing:
             self.selected = None
         self.update()
+
+    def end_drawing(self):
+        """FSC-0080 (``one_box``): the box is there – it can be moved, sized and removed; a press beside it draws no other."""
+        if self.one_box and self.draws:
+            self.draws = False
+            self.setCursor(Qt.ArrowCursor)
+            self.drawing_ended.emit()
 
     def set_look(self, active: bool, style: str):
         self.active, self.style = bool(active), style
@@ -733,7 +772,10 @@ class PreviewView(QWidget):
             r = self._box_rect(box)
             if i == moved or len(box) != 4 or not r.intersects(view) or not clipedit.has_box(self.last_time, box):
                 continue
-            top = r.top() - tall if r.top() - tall >= view.top() else min(max(r.top(), view.top()), view.bottom() - tall)
+            top = r.top() - tall
+            if top < view.top():                                 # no room above: in the box, below a small one
+                small = r.height() < tall + 3 * self.HANDLE and r.bottom() + self.HANDLE + tall <= view.bottom()
+                top = r.bottom() + self.HANDLE if small else min(max(r.top(), view.top()), view.bottom() - tall)
             tag = QRectF(max(view.left(), min(r.left(), view.right() - wide)), top, wide, tall)
             out.append((i, tag, QRectF(tag.right() - tall, top, tall, tall)))
         return out
@@ -787,9 +829,16 @@ class PreviewView(QWidget):
         return True
 
     def add_box(self, box, select=True):
-        self.boxes.append(list(map(float, box)))
+        self.add_boxes([box], select)
+
+    def add_boxes(self, boxes, select=True):
+        """One step, however many. ``limit`` says for how long a new one counts (FSC-0080)."""
+        for box in boxes:
+            box = list(map(float, box))
+            self.boxes += [box] if self.limit is None else self.limit(box)
         if select:
             self.selected = len(self.boxes) - 1
+            self.end_drawing()
         self.update()
         self.boxes_changed.emit()
 
@@ -801,6 +850,13 @@ class PreviewView(QWidget):
         self.update()
         self.boxes_changed.emit()
         return True
+
+    def boxes_seen(self) -> list:
+        """FSC-0080: the boxes (indices) that are drawn now, in the part of the picture that is shown: with the tool all of them,
+        else those of this moment; none on a short."""
+        view = self.view_rect()
+        return [i for i, b in enumerate(self.boxes)
+                if (self.editing or self._box_on(b)) and self._box_rect(b).intersects(view)] if self.overlays else []
 
     def clear_boxes(self):
         if self.boxes:
@@ -867,6 +923,8 @@ class PreviewView(QWidget):
 
     def set_shape_tool(self, kind):
         self.shape_tool = kind
+        if not kind:
+            self.shape_sel = None                             # FSC-0080: no mark is seen, so none is there
         if kind:
             self.crop_edit = False
             if self.editing:
@@ -889,6 +947,20 @@ class PreviewView(QWidget):
             self.update()
             self.shapes_changed.emit()
 
+    def shape_marked(self):
+        """FSC-0080: the picked drawing as far as it is marked in the picture: with a drawing tool, with the pointer only at
+        its own time – Entf never takes one that is not seen."""
+        sel = self.selected_shape()
+        if sel is None or self.shape_tool:
+            return sel
+        free = self.box_click and self.overlays and not self.editing and not self.crop_edit
+        return sel if free and any(s is sel for s in self._shown_shapes()) else None
+
+    def mark_shape(self, i):
+        if i != self.shape_sel:
+            self.shape_sel = i
+            self.update()
+
     def remove_selected_shape(self) -> bool:
         if self.selected_shape() is None:
             return False
@@ -907,7 +979,9 @@ class PreviewView(QWidget):
                 and self.shape_sel is not None and 0 <= self.shape_sel < len(shapes):
             shapes = list(shapes)                             # 1.18: the drawing as it is being moved
             shapes[self.shape_sel] = self._drag[3]
-        shown = [s for s in shapes if (self.now is None or s.shown_at(self.now)) and s.src == self.now_src]
+        # FSC-0068: with a second not known (Shown.t) only those that are there all the time
+        shown = [s for s in shapes if s.src == self.now_src
+                 and (s.t0 is s.t1 is None if self.now is None else s.shown_at(self.now))]
         drawing = getattr(self, "_preview_new", None)
         return shown + [drawing] if drawing is not None else shown
 
@@ -1115,7 +1189,7 @@ class PreviewView(QWidget):
         if active is not None and any(s is active for s in shown):
             self._draw_layer(p, f, rec, self._shape_image(size, [active]))
         sel = active if active is not None and self._drag and self._drag[0] == "shape_move" else self.selected_shape()
-        if sel is not None and self.shape_tool is not None:
+        if sel is not None and (sel is active or self.shape_marked() is not None):
             x0, y0, x1, y1 = annotate.bounds(sel, int(f.width()), int(f.height()))
             kx, ky = rec.width() / max(1.0, f.width()), rec.height() / max(1.0, f.height())
             p.setPen(QPen(accent, 1, Qt.DashLine))
@@ -1182,6 +1256,8 @@ class PreviewView(QWidget):
 
     # ---- mouse (tool on)
     def _hit(self, pt, only=None):
+        if self.only_new and self.draws:
+            return None, None
         for i in reversed(range(len(self.boxes))) if only is None else (only,):
             r = self._box_rect(self.boxes[i])
             if QRectF(r.right() - self.HANDLE, r.bottom() - self.HANDLE, 2 * self.HANDLE, 2 * self.HANDLE).contains(pt):
@@ -1203,14 +1279,40 @@ class PreviewView(QWidget):
 
     def contextMenuEvent(self, e):
         """FSC-0080: right click on a box (``box_menu``); elsewhere there is none."""
-        i = None
+        i, spot = None, None
         if self.box_click and not self._drag:
             tag = self._tag_at(QPointF(e.pos())) if self.accepts() else None
             i = tag[0] if tag else self._box_at(QPointF(e.pos()))
-        if i is None:
-            super().contextMenuEvent(e)
-        else:
+            spot = self._spot_at(QPointF(e.pos())) if i is None else None
+        if i is not None:
             self.box_menu.emit(i, e.globalPos())
+        elif spot is not None:
+            self.free_click.emit(spot, e.globalPos())
+        else:
+            super().contextMenuEvent(e)
+
+    def _spot_at(self, pt):
+        """FSC-0080: ``new_spot`` of the picture at ``pt``; None beside it, while the crop or a drawing tool is on and when
+        nothing can be put on this picture."""
+        view = self.view_rect()
+        if self._img is None or self.crop_edit or self.shape_tool or not self.overlays or not self.accepts() \
+                or not view.contains(pt):
+            return None
+        rec = self.recording_rect()
+        room = view.intersected(rec)
+        return self.new_spot(self._to_frac(pt), ((room.left() - rec.left()) / rec.width(), (room.top() - rec.top()) / rec.height(),
+                                                 room.width() / rec.width(), room.height() / rec.height()))
+
+    def _press_shape(self, pt) -> bool:
+        """FSC-0080: a press on a drawing with the pointer takes it: marked, and moved by the same press."""
+        i = self._shape_hit(pt) if self.box_click and self.overlays and self.shapes and self.view_rect().contains(pt) else None
+        if i is None:
+            return False
+        self.shape_sel = i
+        self._drag = ("shape_move", self._to_frac(pt), self.shapes[i], self.shapes[i])
+        self.shape_picked.emit(i)
+        self.update()
+        return True
 
     def _press_box(self, pt) -> bool:
         """FSC-0080: a press without a tool – on a box it asks for the tool (``box_pressed``) and picks the box; True when
@@ -1281,6 +1383,10 @@ class PreviewView(QWidget):
             self.update()
             return True
         return False
+
+    def put_shape(self, shape, src):
+        """FSC-0080: a finished drawing of the recording ``src``, marked."""
+        self._new_shape(shape, ((shape.t0, shape.t1), src))
 
     def _new_shape(self, shape, of=None):
         times, src = of or (self.new_times(), self.new_src())
@@ -1353,18 +1459,32 @@ class PreviewView(QWidget):
         return True
 
     def mousePressEvent(self, e):
+        closing, self.closing = self.closing, None
         if e.button() != Qt.LeftButton or self._img is None or not self.accepts():
+            return
+        if closing == (e.timestamp(), e.globalPosition().toPoint()):
             return
         if self._press_extra(e.position()) or self._press_tag(e.position()):
             return
         pt, picked = e.position(), None
+        self._free = None
         if not self.editing:
+            if self._press_shape(pt):
+                return
+            if self.box_click and self._box_at(pt) is None:
+                self.mark_shape(None)
+                spot = self._spot_at(pt)
+                self._free = (pt, spot) if spot is not None else None
+                return
             if not self._press_box(pt):
                 return
             picked = self.selected                  # the box seen when it was pressed: the tool shows those of other times too
         kind, i = self._hit(pt, picked)
         if kind is None:
             if not self.view_rect().contains(pt):
+                return
+            if self.one_box and not self.draws:
+                self.beside_boxes.emit()
                 return
             fx, fy = self._to_frac(pt)
             self.selected = None
@@ -1381,7 +1501,9 @@ class PreviewView(QWidget):
             if self._over_tag(e.position()):
                 return
             if (self.box_click or self.last_time) and not self.crop_edit and not self.shape_tool:
-                over = self.box_click and self._box_at(e.position()) is not None
+                pt = e.position()
+                over = self.box_click and (self._box_at(pt) is not None or bool(self.shapes) and self.overlays
+                                           and self.accepts() and self._shape_hit(pt) is not None)
                 self.setCursor(Qt.SizeAllCursor if over else Qt.ArrowCursor)
             return
         if self._drag is None:
@@ -1389,7 +1511,7 @@ class PreviewView(QWidget):
                 return
             kind, _i = self._hit(e.position())
             self.setCursor(Qt.SizeFDiagCursor if kind == "resize" else Qt.SizeAllCursor if kind == "move"
-                           else Qt.CrossCursor)
+                           else Qt.CrossCursor if self.draws else Qt.ArrowCursor)
             return
         kind, (px, py), orig = self._drag[:3]
         fx, fy = self._to_frac(e.position())
@@ -1408,6 +1530,11 @@ class PreviewView(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, e):
+        free, self._free = self._free, None
+        if free is not None and e.button() == Qt.LeftButton and self.accepts() and self._drag is None \
+                and (e.position() - free[0]).manhattanLength() < QApplication.startDragDistance():
+            self.free_click.emit(free[1], e.globalPosition().toPoint())
+            return
         if self._drag is not None and not self.accepts():     # FSC-0045: another picture or tool came under the mouse
             self._drag = self._preview_new = None
             self.update()
@@ -1541,7 +1668,9 @@ class ClipBase(QWidget):
         self.on_saved, self.on_setting, self.log = on_saved, on_setting, (log or (lambda text, kind="System": None))
         self.saved_seconds = {}           # 1.8.13: out path -> length of the clip (the clips list shows it)
         self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
+        self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
+        self._save_failed = None                         # what the status said of the last export that failed
         self._purpose, self._save_line = "", None        # … without that; the line about the export the status shows
         self.saved_mix = {}               # FSC-0021: out path -> its sound is certainly the chosen one (_sound_certain)
         self.sound_known = sound_known    # … (path) -> what the indexes say of its tracks (the App: _sound_known)
@@ -1584,6 +1713,7 @@ class ClipBase(QWidget):
         self._asked_t = None                # the moment asked for last (a jump is far from it)
         self._asked_no = self._played_no = 0        # FSC-0064: wishes so far; those before the last playback
         self._ahead = None                  # 1.57.169: a moment to read ahead while nothing is asked for (_read_ahead)
+        self._held = None                   # FSC-0068: (what, image) of the still read last, the scrub thread's own
         self._last_key = None               # … and the frame shown last (stepping back reads the pictures before it)
         self._closed = False
         self._cancel = threading.Event()    # 1.16.2: set on close – long ffmpeg analyses (levels, waveform) stop
@@ -1635,6 +1765,8 @@ class ClipBase(QWidget):
         self.preview.set_boxes(self._censor_boxes)
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._boxes_seen = [list(b) for b in self.preview.boxes]
+        self._boxes_given = [keptboxes.place(b) for b in self.preview.boxes]     # FSC-0080: … not drawn here (boxes_over)
+        self._censor_set = self._censor_said = 0      # how often hiding was switched on here; … when another window heard of it
         self.preview.set_look(self._censor_on, self._censor_style)
         self._boxes_to_check()
         if not self.info.ok or not self.ffmpeg:
@@ -1712,7 +1844,7 @@ class ClipBase(QWidget):
         """A choice box: no mouse wheel (guard_wheel), no keyboard focus – like the buttons the keys stay with the
         window. A box picked with the mouse kept the focus and took the window's keys: Home/End set the tempo to
         ×0.25/×4 or the crop to none/4:5, letters picked an item ("A" on a fade: "aus"), Space opened it."""
-        box = guard_wheel(QComboBox())
+        box = guard_wheel(Choice())
         box.setFocusPolicy(Qt.NoFocus)
         return box
 
@@ -2190,6 +2322,8 @@ class ClipBase(QWidget):
                 and any(b not in after and len(b) == 4 and self._keep.near(self._keep.known, b) and self._keep.near(new, b) for b in before):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
         self._boxes_seen = after
+        there = [keptboxes.place(b) for b in after]
+        self._boxes_given = [p for p in self._boxes_given if p in there]           # FSC-0080: set there again it is a new one
         self._keep_boxes(kept, new)
         if after:
             self._hiding_answered()
@@ -2249,6 +2383,19 @@ class ClipBase(QWidget):
         return {"censor_boxes": [list(b) + own for b in self.preview.boxes]
                 + [e for e in kept if not self._keep.near(there, keptboxes.here(e, self._part))],
                 "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
+
+    def boxes_over(self) -> tuple:
+        """FSC-0080: … and the boxes made here that no other window took yet, as drawn; whether hiding is to be on there (for
+        them, or since it was switched on here); what the other window calls once it has them."""
+        new = [list(b) for b in self.preview.boxes if keptboxes.place(b) not in self._boxes_given]
+        places = [keptboxes.place(b) for b in self.preview.boxes]
+
+        def taken(said=self._censor_set):
+            """Only what went over: what was done here since is still to come."""
+            there = [keptboxes.place(b) for b in self.preview.boxes]
+            self._boxes_given = [p for p in self._boxes_given + places if p in there]
+            self._censor_said = max(self._censor_said, said)
+        return new, self._censor_on and bool(new or self._censor_set > self._censor_said), taken
 
     def sound_over(self) -> tuple:
         """FSC-0080: … and with what sound (take_over): what is on, how loud, and which of it was chosen here since it was last
@@ -2384,9 +2531,12 @@ class ClipBase(QWidget):
                     self._ahead_read(*ahead)
                 continue
             t, quick, vf, size, path, info, shown = want
-            if shown is not None and shown.still:       # a still: the very picture the export holds, never a kept one
-                img = clipedit.frame_at(path, t, clipedit.PREVIEW_H, info, self.ffmpeg, vf=vf, size=size, held=True)
+            if shown is not None and shown.still:       # a still: the very picture the export holds, never one of _frames
+                held = path, vf, size, f"{t:.3f}"       # FSC-0068: the one read last is kept (0.4 s each at 3440×1440)
+                img = self._held[1] if self._held is not None and self._held[0] == held else clipedit.frame_at(
+                    path, t, clipedit.PREVIEW_H, info, self.ffmpeg, vf=vf, size=size, held=True)
                 if img is not None and not self._closed:
+                    self._held = held, img
                     self.bridge.frame.emit(t, img, path, shown)
                 continue
             key = clipedit.frame_key(t, info.fps)
@@ -2883,6 +3033,10 @@ class ClipBase(QWidget):
         """The subclass puts the playhead where it belongs once playback ended (``back`` = return to here)."""
 
     # ---- saving
+    def _copies(self, edit) -> bool:
+        """„Schnell“ copies this one; what the recording is like is not known at first – then it is not said yet."""
+        return edit.copies(self.info.duration) if self.info.ok else edit.simple()
+
     def _show_size(self):
         """1.6.1: what the chosen format makes of the clip – for Discord the picture size and frame rate."""
         mode = self.mode_box.currentData() if hasattr(self, "mode_box") else "copy"
@@ -2921,6 +3075,8 @@ class ClipBase(QWidget):
             parts.append(_("mit Zensur neu kodiert (wie „Genau“)"))
         elif mode == "copy" and not edit.simple():                # 1.12: parts/tempo/crop/drawings/fades too
             parts.append(_("neu kodiert (wie „Genau“)"))
+        elif mode == "copy" and not self._copies(edit):           # FSC-0080: nothing of what was cut off may show
+            parts.append(_("gekürzt, wird darum genau geschnitten: Speichern dauert länger"))
         if edit.crop and self.info.ok:
             w, h, _x, _y = clipedit.crop_px(edit.crop, self.info.width, self.info.height)
             parts.append(_("Ausschnitt {w}×{h}", w=w, h=h))
@@ -2931,7 +3087,7 @@ class ClipBase(QWidget):
                 parts.append(_("ohne Ton"))
             elif any(flt for flt, _amap in took):
                 parts.append(_("Ton neu gemischt"))
-        reencoded = mode in ("exact", "discord", "shorts") or (mode == "copy" and (self._censor_args() or not edit.simple()))
+        reencoded = mode in ("exact", "discord", "shorts") or (mode == "copy" and (self._censor_args() or not self._copies(edit)))
         if reencoded and hasattr(self, "hw_box"):                  # 1.15: what will encode it
             parts.append(self.encoding().summary(_))
         self.size_label.setText(" · ".join(parts))
@@ -2999,7 +3155,7 @@ class ClipBase(QWidget):
             text = self.mode_box.currentText()
             if self.mode_box.currentData() == "discord":
                 text += f", {self._target_mb} MB"
-            return _("Wie unter „Export“ eingestellt: {format}", format=text)
+            return _("Wie unter „Format und Qualität“ eingestellt: {format}", format=text)
         return _(PURPOSE_LABELS[purpose])
 
     def _last_purpose(self) -> str:
@@ -3047,9 +3203,13 @@ class ClipBase(QWidget):
         for purpose in ("fast", "exact", "discord25", "discord50", "gif"):
             if self._offers(purpose):
                 entry(files, purpose)
+        self._menu_more(menu)
         self._menu, btn = menu, self._menu_btn()
         at = btn.mapToGlobal(btn.rect().bottomRight())
         menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
+
+    def _menu_more(self, menu):
+        """A subclass adds what else belongs before sharing (the editor: where its check is)."""
 
     def _export_as(self, purpose=None) -> tuple:
         """(format, target size) of an export for ``purpose`` – without one, as set in the section Export. Whoever asks what will
@@ -3094,7 +3254,7 @@ class ClipBase(QWidget):
                 self.status.setText(_("Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer "
                                       "schneiden.", limit=f"{shorts.MAX_S / 60:g}", seconds=f"{edit.seconds():.0f}"))
                 return
-        if mode != "copy" or censor or not edit.simple():
+        if mode != "copy" or censor or not self._copies(edit):
             self.status.setText(_("Kodiere {file} … ({how}, dauert etwas)", file=os.path.basename(out),
                                   how=encoding.summary(_)))
         still = self._save_check()
@@ -3118,8 +3278,11 @@ class ClipBase(QWidget):
                 else:
                     if ahead:
                         bridge.save_turn.emit(out)
+                    job.begins()
                     ok, why = clipedit.export(path, edit, out, mode, ffmpeg, run=job.run, target_mb=target,
                                               info=info, mix=mix, gif_h=gif_h, encoding=encoding, **censor)
+                    if ok:
+                        job.done()
             except Exception as e:                        # a result in any case: the save must not hang on
                 log.exception("Clip speichern")
                 ok, why = False, f"{type(e).__name__}: {e}"
@@ -3184,7 +3347,9 @@ class ClipBase(QWidget):
                     if crop:                              # the same pixels as the clip's crop filter
                         w, h, x, y = clipedit.crop_px(crop, img.width, img.height)
                         img = img.crop((x, y, x + w, y + h))
+                    job.begins()
                     fsops.write_atomic_stream(out, lambda fh: img.save(fh, "PNG"))
+                    job.done()
                     ok = True
             except Exception:                             # OSError, PIL: a result in any case
                 log.exception("Standbild speichern")
@@ -3230,13 +3395,12 @@ class ClipBase(QWidget):
             self._saving(any(j.win is self and not j.out.lower().endswith(".png") for j in _SAVES))
             if ok:
                 self.show_btn.setEnabled(True)
-                try:
-                    mb = os.path.getsize(out) / 1024 ** 2
-                except OSError:
-                    mb = 0.0
+                key = self.saved_key.get(out)       # FSC-0087: not the disk, it may sleep
+                mb = (key.size if key is not None else 0) / 1024 ** 2
                 self.status.setText(self._saved_line(job, out, f"{mb:.1f}"))
             else:
-                self.status.setText(_("Clip nicht gespeichert: {why}", why=why or "ffmpeg"))
+                self._save_failed = _("Clip nicht gespeichert: {why}", why=why or "ffmpeg")
+                self.status.setText(self._save_failed)
         if ok:
             self.log(_("Clip gespeichert: {file}", file=out), "System")
             if self.on_saved:
@@ -3600,6 +3764,7 @@ class ClipWindow(ClipBase):
     def share_censor(self, on: bool):
         """„Namen zensieren“: the setting of the big editor; without a box there comes one, so that on hides something."""
         self._censor_on = bool(on)
+        self._censor_set += self._censor_on
         self._setting("clip_censor_on", self._censor_on)
         self.strip.answered()
         if on and not self.preview.boxes:

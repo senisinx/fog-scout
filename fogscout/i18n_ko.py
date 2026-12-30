@@ -2336,14 +2336,12 @@ T = {
         '{ki}: 요청이 너무 많습니다 – 잠시 후 다시 시도하세요.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'API 키 없음 – 설정 → 연결 → {ki}에서 입력하세요.',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '큰 클립 편집기에 ‘{ki}로 편집’ 섹션을 표시합니다: 편집에 원하는 내용을 쓰면 {ki}가 단계를 제안하고, 적용하거나 버릴 수 있습니다. 요청과 숫자로 된 편집 정보만 전송됩니다 – 이미지나 파일 이름은 보내지 않습니다. 본인의 API 키가 필요합니다.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '큰 클립 편집기의 ‘더보기’ › ‘AI와 템플릿’: 편집에 원하는 내용을 쓰면 {ki}가 단계를 제안하고, 적용하거나 버릴 수 있습니다. 요청과 숫자로 된 편집 정보만 전송됩니다 – 이미지나 파일 이름은 보내지 않습니다. 본인의 API 키가 필요합니다.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '클립 편집기에서 {ki} 사용',
-    'Mit {ki} bearbeiten':
-        '{ki}로 편집',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '예: 처음 10초 삭제, 0:40부터 2배속, 쇼츠로',
     'Vorschlagen':
@@ -3275,8 +3273,7 @@ T = {
         '선택한 녹화의 클립 편집기를 엽니다: 미리 보기, 표시가 있는 타임라인, 시작/끝 설정, 편집 결과를 MP4로 ‘Clips’ 폴더에 저장.',
     'Clip bearbeiten – {name}':
         '클립 편집 – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        '빠르게(키프레임 기준, 시작이 몇 초 일찍일 수 있음)',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "빠르게(전체 녹화는 재인코딩 없이, 줄인 부분은 정확하게 자름)",
     'Genau (Bild neu kodiert, dauert etwas)':
         '정확하게(화면 재인코딩, 시간이 조금 걸림)',
     '5 Sekunden vor (Shift+→)':
@@ -3777,6 +3774,24 @@ T = {
         '클라이언트 보안 비밀 없음',
     'Mit YouTube verbinden':
         'YouTube에 연결',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n}개는 해당 녹화 폴더를 다시 선택할 때까지 대기',
+    'Uploads anderer Ordner herausnehmen …':
+        '다른 폴더의 업로드 빼기 …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        '이 업로드는 다른 녹화 폴더에 속하며, 그 폴더를 다시 선택할 때까지 대기합니다. 확인 후 모두 대기열에서 뺍니다. 파일 자체는 남습니다.',
+    'Uploads anderer Ordner':
+        '다른 폴더의 업로드',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '업로드 {n}개가 해당 녹화 폴더를 다시 선택할 때까지 대기 중입니다.\n\n모두 대기열에서 뺄까요? 파일 자체는 그대로 남습니다.',
+    'Herausnehmen':
+        '빼기',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: 다른 폴더의 업로드 {n}개를 대기열에서 뺐습니다.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: 아직 저장되지 않았습니다. 그 전에 Fog Scout가 종료되면 다음 시작 때 다시 대기열에 있습니다.',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        '같은 파일이 다른 녹화 폴더에서 이미 대기 중입니다',
     'YouTube-Verbindung trennen':
         'YouTube 연결 해제',
     'Auf YouTube hochladen':
@@ -4278,8 +4293,10 @@ T = {
         '내 폴더',
     'Eigener Ordner nicht gefunden: {path}':
         '내 폴더를 찾을 수 없습니다: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         '페이드 인',
+    'Am Ende ausblenden':
+        '페이드 아웃',
     'Entfernt den markierten Kasten (Entf).':
         '선택한 상자를 제거합니다(Del).',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4593,24 +4610,16 @@ T = {
         '타임라인에서 열기',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         '녹화 {start} – {end} · 타임라인 {at}부터 · {length}초',
-    'Auswahl':
-        '선택',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        '영역 흐리게 – 이름, 채팅, 친구 목록(X).',
     'Bibliothek':
         '라이브러리',
     'Bibliothek ein-/ausblenden.':
         '라이브러리 표시/숨기기.',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        '자르기 – 뷰어에서 프레임을 끄세요(C).',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         '클립 제거됨 – 녹화는 그대로 유지됩니다.',
     'Clip geteilt – jetzt {n} Clips.':
         '클립 분할됨 – 이제 클립 {n}개.',
     'Clip {n} von {total}':
         '클립 {n}/{total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        '타임라인에서 클립을 선택, 이동, 트리밍합니다(V).',
     'Den ganzen Schnitt einpassen (Strg+0).':
         '편집 전체를 맞춤(Ctrl+0).',
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4625,8 +4634,6 @@ T = {
         '한 프레임 뒤로(Ctrl+←). ←는 1초.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '선택한 클립을 타임라인에서 제거합니다(Del) – 녹화는 유지됩니다.',
-    'Export':
-        '내보내기',
     'Exportieren':
         '내보내기',
     'Fog Scout · Editor':
@@ -4635,8 +4642,6 @@ T = {
         '여기서는 분할할 것이 없습니다 – 재생 헤드가 클립 가장자리에 있습니다.',
     'Hier teilen':
         '여기서 분할',
-    'Inspector':
-        '인스펙터',
     'Inspector ein-/ausblenden.':
         '인스펙터 표시/숨기기.',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4661,8 +4666,6 @@ T = {
         '최신 순',
     'Pause (Leertaste)':
         '일시 정지(Space)',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        '화면에 화살표, 상자, 자유 곡선, 텍스트를 그립니다(D).',
     'Projekt':
         '프로젝트',
     'Projekt geladen: {name}':
@@ -4877,8 +4880,8 @@ T = {
         '항상 적용',
     'Datei …':
         '파일 …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '‘내보내기’에 설정된 대로: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '‘형식과 화질’에 설정된 대로: {format}',
     'zu lang (höchstens {limit} min)':
         '너무 김(최대 {limit}분)',
     'Schnell teilen':
@@ -4965,8 +4968,7 @@ T = {
         '재생 헤드에서 클립 분할',
     'Entf':
         'Del',
-    'Markierten Clip löschen':
-        '선택한 클립 삭제',
+    "Markierten Clip oder Bereich löschen": "선택한 클립 또는 구간 삭제",
     'Hinein- / herauszoomen':
         '확대 / 축소',
     'Strg+0':
@@ -5049,6 +5051,9 @@ T = {
         '다시 확인',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '같은 이름의 녹화에 대한 프로젝트가 있는데, 녹화가 바뀌었습니다.',
+    "In diesem Bild ist kein Kasten zu sehen.": "이 화면에는 보이는 상자가 없습니다.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "이 컷은 편집되었습니다(클립 {n}개). 미리 보기의 범위({a}–{b})를 가져오면 바뀝니다.",
+    "Schnitt behalten": "컷 유지",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         '이 녹화에는 저장된 프로젝트가 있습니다(클립 {n}개). 미리 보기의 범위({a}–{b})를 가져오면 프로젝트의 클립이 바뀝니다.',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5158,6 @@ T = {
         '미리 보기에서 클립 끝 지점의 프레임을 끄세요.',
     'Der Clip zeigt wieder das ganze Bild.':
         '클립이 다시 화면 전체를 표시합니다.',
-    'Effekte':
-        '효과',
     'Effekte entfernen':
         '효과 제거',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5236,6 @@ T = {
         'YouTube Shorts와 TikTok용 세로 1080×1920, 최대 3분',
     'Schriftgrösse des Titels.':
         '제목의 글꼴 크기.',
-    'Short (9:16)':
-        '쇼츠(9:16)',
     'Short / TikTok (9:16)':
         '쇼츠 / TikTok(9:16)',
     'Short 1080×1920, {fps} fps':
@@ -6988,8 +6989,6 @@ T = {
         "모든 게임 이벤트",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "타임라인에 표시하고 N / Shift+N으로 이동할 게임 이벤트.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "타임라인: ■ 갈고리 · ○ 구출 · ● 쓰러짐 · ◆ 피격 · ✕ 사망/탈출 · │ 체이스 종료 – 마우스를 올리면 자세히",
     "Beste Serie":
         "최고 연승",
     "Aktuelle Serie":
@@ -7396,6 +7395,8 @@ T = {
         '지금은 대기열을 읽을 수 없습니다',
     'Tageskontingent aufgebraucht':
         '일일 할당량 소진',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: 대기열에서 제거되지 않음 – {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: 대기열에 추가되지 않음 – {file}: {why}',
     'Wartende YouTube-Uploads':
@@ -7485,6 +7486,75 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "막대는 위쪽 가운데에 있습니다. ‘사용자 지정 위치’로 다른 곳에 둘 수 있습니다.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "삭제된 항목이 없습니다: {file}이(가) 더 이상 없거나 이제 다른 파일입니다.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "텍스트·확대",
+    "Mehr": "더보기",
+    "Namen und anderes im Bild verdecken": "화면의 이름 등을 가립니다",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "텍스트, 화살표, 도형과 카메라 이동",
+    "Tonquellen und Musik": "소리 소스와 음악",
+    "Alle übrigen Funktionen": "나머지 모든 기능",
+    "Tempo und rückwärts": "속도와 역재생",
+    "Helligkeit und Farbe": "밝기와 색",
+    "Ausschnitt und Blenden": "자르기와 페이드",
+    "Mehr Material": "추가 자료",
+    "Eingaben einblenden": "입력 표시",
+    "Finden": "찾기",
+    "Marken und Momente": "표시와 순간",
+    "KI und Vorlagen": "AI와 템플릿",
+    "Ausgabe": "출력",
+    "Short mit Untertiteln": "자막 있는 쇼츠",
+    "Format und Qualität": "형식과 화질",
+    "Einen Clip auf der Zeitleiste anklicken.": "타임라인에서 클립을 클릭하세요.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "이 녹화에는 기록된 입력이 없습니다.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "이 설정은 ‘쇼츠 / TikTok(9:16)’ 형식에 적용됩니다.",
+    "Format „Short / TikTok (9:16)“ einstellen": "‘쇼츠 / TikTok(9:16)’로 설정",
+    "Funktion suchen": "기능 검색",
+    "Funktion suchen …": "기능 검색 …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "오른쪽의 모든 기능을 다른 말로도 찾습니다(Ctrl+F).",
+    "Oben anheften: eigener Knopf unter den vier": "위에 고정: 네 버튼 아래에 전용 버튼",
+    "Oben nicht mehr anheften": "고정 해제",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "최대 두 개입니다. 먼저 다른 고정을 해제하세요.",
+    "Marken": "표시",
+    "KI": "AI",
+    "Short": "쇼츠",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "이 클립의 상자를 모두 제거합니다(Ctrl+Z로 되돌리기).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "형식은 ‘쇼츠 / TikTok(9:16)’로 유지됩니다. ‘형식과 화질’에서 바꿀 수 있습니다.",
+    "Gilt für Clip {n}.": "클립 {n}에 적용됩니다.",
+    "Gilt für den Clip unter dem Abspielkopf.": "재생 헤드 아래의 클립에 적용됩니다.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} 요청 결과: ‘더보기’ → ‘AI와 템플릿’.",
+    "Vorher prüfen lassen: KI und Vorlagen …": "먼저 검사: AI와 템플릿 …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "미리보기에서 가져온 가리기 상자: {n}개.",
+    "Bild als Foto speichern": "화면을 사진으로 저장",
+    "Bereich herausgeschnitten.": "구간을 잘라냈습니다.",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "전체가 사라지게 됩니다. 최소한 한 조각은 남아야 합니다.",
+    "Der Bereich ist zu kurz.": "구간이 너무 짧습니다.",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "구간이 이미 이 속도이거나 바꾸기에는 너무 짧습니다.",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "구간 표시: 타임라인 위를 드래그합니다(이 버튼 없이 Shift를 누른 채로도 가능). 그런 다음 잘라내거나, 이 구간만 남기거나, 속도를 바꿀 수 있습니다.",
+    "Nur das behalten": "이 구간만 남기기",
+    "Nur der Bereich ist geblieben.": "구간만 남겼습니다.",
+    "Rausschneiden": "잘라내기",
+    "Tempo des Bereichs geändert.": "구간의 속도를 바꿨습니다.",
+    "Tempo ändern": "속도 바꾸기",
+    "Untertitel darin, die mit weg sind: {n}.": "그 안에 있어 함께 삭제된 자막: {n}.",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "길이를 줄여서 정확하게 자릅니다: 저장이 더 오래 걸립니다",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "타임라인 위를 드래그해 구간을 표시하세요.",
+    "Bereich|Zeitleiste": "구간",
+    "Nur hier zensieren": "여기만 가리기",
+    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "새 상자를 그리거나 “왼쪽 아래 이름”을(를) 사용하세요. 클립의 {a}부터 {b}까지만 적용됩니다.",
+    "Zensiert nur von {a} bis {b} im Clip.": "클립의 {a}부터 {b}까지만 가립니다.",
+    "{n} Kästen, einer je Stelle – einzeln verschieben.": "상자 {n}개, 위치마다 하나씩입니다. 하나씩 옮기세요.",
+    "Dieser Kasten ist schon da und gilt überall.": "이 상자는 이미 있으며 전체에 적용됩니다.",
+    "Hier einfügen": "여기에 삽입",
+    "Zensurkasten": "가리기 상자",
+    "1 Bild zurück": "1프레임 뒤로",
+    "1 Bild vor": "1프레임 앞으로",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "왼쪽 라이브러리에서 녹화를 타임라인으로 끌어오면 끝에 추가됩니다.",
+    "Montage": "몽타주",
+    "Weitere Aufnahmen (Montage)": "다른 녹화 (몽타주)",
+    "Zeichen auf der Zeitleiste": "타임라인의 기호",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "타임라인 기호 설명 켜기/끄기.",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.": "텍스트 위치 {n}곳 찾음 – ‘가리기’에서 적용하거나 버릴 수 있습니다.",
     # FSC-0096
     'Kontakt':
         '연락처',

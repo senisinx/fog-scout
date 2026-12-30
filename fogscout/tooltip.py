@@ -381,6 +381,9 @@ TIPS = {
     "YouTube-Verbindung trennen": "Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich "
                                   "neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt "
                                   "sich der Zugriff ebenfalls entfernen.",
+    "Uploads anderer Ordner herausnehmen …": "Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder "
+                                             "gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die "
+                                             "Dateien selbst bleiben.",
     "Uploads in Playlists einsortieren": "Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und "
                                          "Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die "
                                          "Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem "
@@ -392,7 +395,7 @@ TIPS = {
                                          "Braucht einen eigenen API-Key.",
     "Key prüfen": "Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet "
                   "einen kleinen Betrag deines API-Guthabens).",
-    "Im Clip-Editor {ki} nutzen": "Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was "
+    "Im Clip-Editor {ki} nutzen": "Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was "
                                     "mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder "
                                     "verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein "
                                     "Bild, kein Dateiname. Braucht einen eigenen API-Key.",

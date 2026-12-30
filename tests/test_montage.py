@@ -56,7 +56,7 @@ def test_one_recording_gives_the_old_graph_and_a_montage_fits_each_part():
     edit = clipedit.Edit([Part(0, 2), Part(3, 5, src=1), Part(4, 6)], sources=["a", "b"])
     g, _v, a, _enc = clipedit.edit_graph(edit, info, infos=[info, small])
     assert [(s, m) for s, _a, _b, m in clipedit.source_inputs(edit.parts)] == [(0, [0, 2]), (1, [1])]   # per file
-    assert "[1:v]scale=640:272:force_original_aspect_ratio=decrease" in g and "pad=640:272" in g
+    assert "[1:v]trim=end=2.000000[vt1];[vt1]scale=640:272:force_original_aspect_ratio=decrease" in g and "pad=640:272" in g
     assert "fps=30,format=yuv420p[vn1]" in g and "anullsrc=r=48000:cl=stereo,atrim=duration=2.000[a1]" in g
     assert "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[an0]" in g and a == "[aend]"
     shape_inputs = [(3, None, None, 0, 0, 1)]                       # drawn on the second recording only
@@ -217,6 +217,8 @@ def test_a_drop_on_v1_makes_a_montage_that_saves_and_opens_again(qapp, tmp_path,
 def _close(app, win):
     win._closing_asked = True
     win.close()
+    from fogscout import qt_clip                             # a save that is done but not handed over yet names its recordings
+    _pump(app, lambda: not any(job.win is win for job in qt_clip._SAVES), seconds=5)       # to every test after this one
     _pump(app, seconds=0.1)
 
 
@@ -398,7 +400,7 @@ def test_nothing_is_edited_while_a_montage_is_looked_at_again(qapp, tmp_path, re
         assert _whole(win)                                                  # an export has no half of it either
         assert win._edit_locked() and not win.undo_btn.isEnabled()
         assert not any(w.isEnabled() for w in (win.timeline, win.tl_split_btn, win.split_btn, win.inspector, win.name_edit,
-                                               win.music_add_btn, win.project_btn, *win.mode_btns.values()))
+                                               win.music_add_btn, win.project_btn, win.tool_btn, win.crop_btn, *win.draw_btns.values()))
         win.goto(1.0)
         for key in (Qt.Key_S, Qt.Key_I, Qt.Key_O, Qt.Key_P, Qt.Key_Delete):
             QTest.keyClick(win, key)
@@ -414,7 +416,7 @@ def test_nothing_is_edited_while_a_montage_is_looked_at_again(qapp, tmp_path, re
         real(win, *answers[1])
         assert not win._edit_locked() and win._pstate == "bound"
         assert all(w.isEnabled() for w in (win.timeline, win.inspector, win.name_edit, win.project_btn,
-                                           *win.mode_btns.values()))
+                                           win.tool_btn, win.crop_btn, *win.draw_btns.values()))
         assert len(win.parts) == (3 if end == "found" else 1)
         win.goto(1.0)
         QTest.keyClick(win, Qt.Key_S)
@@ -457,6 +459,20 @@ def test_a_montage_that_cannot_be_read_again_leaves_no_half_of_it(qapp, tmp_path
         assert again.sources == paths and [p.src for p in again.parts] == [0, 1, 2]
     finally:
         _close(qapp, again)
+
+
+def test_the_recordings_of_a_montage_are_in_use_while_they_are_looked_at_again(qapp, tmp_path, reg, waiting, monkeypatch):
+    """FSC-0087: the file is older than the state in the save that runs."""
+    from fogscout import qt_editor
+    paths, saved, gate = waiting
+    real, wanted = qt_editor.EditorWindow._montage_look, []
+    monkeypatch.setattr(qt_editor.EditorWindow, "_montage_look", lambda self, *a: (real(self, *a), wanted.append(self.wanted)))
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert len(wanted) == 2 and wanted[1] == paths == win.sources and win.wanted == []
+    finally:
+        gate.set()
+        _close(qapp, win)
 
 
 def test_a_montage_that_cannot_be_loaded_leaves_only_the_first_recording(qapp, tmp_path, reg, three, monkeypatch):

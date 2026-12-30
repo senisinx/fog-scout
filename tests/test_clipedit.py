@@ -781,19 +781,19 @@ def test_the_graph_cuts_parts_crops_draws_and_fades_in_that_order():
     # the parts are 2 s apart: one input from 2 s, split and cut per part; the drawing at 3–5 s of the recording
     # shows from 1 s of that input, in part 1 (2–4 s) and not at all in part 2 (6–10 s)
     assert "[0:v]split=2[sv0][sv1]" in g and "[0:a:0]asplit=2[sa0][sa1]" in g
-    assert "[sv0]trim=start=0.000:end=2.000[vt0]" in g and "[sv1]trim=start=4.000:end=8.000[vt1]" in g
+    assert "[sv0]trim=start=0.000:end=2.000000[vt0]" in g and "[sv1]trim=start=4.000:end=8.000000[vt1]" in g
     assert "[vt0][1:v]overlay=0:0:format=auto:enable='between(t,1.000,3.000)'" in g and "[vt1][1:v]" not in g
     placed, _v, _a, _e = clipedit.edit_graph(e, info, shape_inputs=[(1, None, None, 40, 12)])
     assert "[vt0][1:v]overlay=40:12:format=auto[vs0_0]" in placed             # a drawing cut to its size, at its spot
     assert "[vt1][1:v]overlay=40:12:format=auto[vs1_0]" in placed             # … in every part when always shown
     assert g.index("[vt0][1:v]overlay") < g.index("crop=160:180:80:0[vcr0]") < g.index("[vcr0]setpts")   # drawn on
     assert "[vcr0]setpts=(PTS-STARTPTS)/1[v0]" in g and "[vcr1]setpts=(PTS-STARTPTS)/2[v1]" in g   # the whole picture
-    assert "[sa1]atrim=start=4.000:end=8.000,asetpts=PTS-STARTPTS,atempo=2[a1]" in g and "concat=n=2:v=1:a=1" in g
+    assert "[sa1]atrim=start=4.000:end=8.000000,asetpts=PTS-STARTPTS,atempo=2[a1]" in g and "concat=n=2:v=1:a=1" in g
     far, _v, _a, _e = clipedit.edit_graph(clipedit.Edit([clipedit.Part(0, 2), clipedit.Part(9, 11)]), info,
                                           shape_inputs=[(2, 1.0, 9.5)])
-    assert "split" not in far and "trim=start" not in far                     # 7 s apart: an input each, as it is
-    assert "[0:v][2:v]overlay=0:0:format=auto:enable='between(t,1.000,9.500)'" in far
-    assert "[1:v][2:v]overlay=0:0:format=auto:enable='between(t,0.000,0.500)'" in far   # that input starts at 9 s
+    assert "split" not in far and "trim=start" not in far                     # 7 s apart: an input each, to its end
+    assert "[0:v]trim=end=2.000000[vt0];[vt0][2:v]overlay=0:0:format=auto:enable='between(t,1.000,9.500)'" in far
+    assert "[vt1][2:v]overlay=0:0:format=auto:enable='between(t,0.000,0.500)'" in far   # that input starts at 9 s
     assert "fade=t=in:st=0:d=0.500" in g and "fade=t=out:st=3.000:d=1.000" in g and "afade=t=out" in g
     gif, _v, a2, enc2 = clipedit.edit_graph(e, info, mode="gif")
     assert a2 is None and "palettegen" in gif and enc2 == [] and "asetpts" not in gif
@@ -869,10 +869,12 @@ def test_a_gif_and_a_simple_edit(clip, tmp_path):
     real = clipedit.cut
     try:
         clipedit.cut = lambda *a, **k: calls.append(a[4]) or real(*a, **k)
+        ok, why = clipedit.export(clip, clipedit.Edit([clipedit.Part(0, clipedit.probe(clip, FF).duration)]), simple, "copy", FF)
+        assert ok and calls == ["copy"]                                      # the whole recording: stream copy as before
         ok, why = clipedit.export(clip, clipedit.Edit([clipedit.Part(2, 5)]), simple, "copy", FF)
     finally:
         clipedit.cut = real
-    assert ok and calls == ["copy"]                                          # one part: stream copy as before
+    assert ok and calls == ["copy", "exact"]                                 # FSC-0080: shortened, so exactly
 
 
 def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip, tmp_path):
@@ -897,7 +899,7 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
         assert win.parts[1].speed == 2.0 and win.edit_plan().seconds() == pytest.approx(4.0)
         win.crop_box.setCurrentIndex(win.crop_box.findData("9:16"))
         assert win.preview.crop is not None and win.preview.crop_edit and win.mode == "crop"
-        win.mode_btns["draw"].setChecked(True)                           # another tool ends the crop tool
+        win._set_mode("draw")                           # another tool ends the crop tool
         assert not win.preview.crop_edit and win.mode == "draw"
         win.goto(0.5)                                                    # 1.5 s of the recording
         win.draw_when_box.setCurrentIndex(win.draw_when_box.findData(1.0))
@@ -908,6 +910,7 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
         plan = win.edit_plan()
         assert plan.crop and len(plan.shapes) == 1 and plan.fade_out == 0.5 and not plan.simple()
         assert "neu kodiert" in win.size_label.text() and "Ausschnitt" in win.size_label.text()
+        _until(app, lambda: win._pstate != "loading")                     # FSC-0080: no export before the project is known
         win.save()
         _until(app, lambda: saved)
         assert saved and saved[0].endswith(".mp4"), win.status.text()
@@ -915,6 +918,7 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
         assert info.duration == pytest.approx(4.0, abs=0.3) and info.height == 180 and info.width < 120
         assert win.saved_seconds[saved[0]] == pytest.approx(4.0)
         win.mode_box.setCurrentIndex(win.mode_box.findData("gif"))
+        win.set_page("export")
         assert win.gif_box.isVisibleTo(win) and "GIF" in win.size_label.text()
         win.save()
         _until(app, lambda: len(saved) >= 2)
@@ -949,7 +953,7 @@ def test_the_sound_line_beside_the_recordings_table_keeps_its_hint_below_the_sou
         assert win.mix_hint.width() > 300 and win.mix_hint.height() < 4 * win.fontMetrics().height()
         box = win.mode_box
         assert box.currentText() == qt_clip._(qt_clip.MODE_LABELS["copy"]) == "Schnell (ohne Neukodieren)"
-        assert box.itemData(0, Qt.ToolTipRole).startswith("Schnell (an Schlüsselbildern")
+        assert box.itemData(0, Qt.ToolTipRole).startswith("Schnell (die ganze Aufnahme ohne Neukodieren")
         assert box.fontMetrics().horizontalAdvance(box.currentText()) < box.width()   # not cut off
     finally:
         win.close()
@@ -1409,15 +1413,15 @@ def test_a_clip_left_as_tmp_by_a_quit_gets_its_name_or_goes(clip, tmp_path):
         r._settle_parts()                                                    # once a PARTS_CHECK_S
     finally:
         obsrec.PARTS_WRITING.discard(busy)
-    given = sorted(d["file"] for k, d in posted if k == "changed" and d.get("what") == "clip")
+    given = sorted({d["file"] for k, d in posted if k == "changed" and d.get("what") == "clip"})
     expect = sorted(os.path.basename(p) for p in (named(1, 3), named(4, 6, ".gif"),
                                                   named(5, 7)[:-len(".mp4")] + " (2).mp4"))
     assert given == expect
-    assert sorted(os.listdir(cdir)) == sorted(expect + [
+    assert sorted(os.listdir(cdir)) == sorted(expect + [obsrec.CLIPS_INDEX,
         os.path.basename(named(5, 7)), "holiday.mp4" + obsrec.PART_EXT,
         os.path.basename(named(2, 4)) + obsrec.PART_EXT, os.path.basename(named(3, 5)) + obsrec.PART_EXT])
     listed = {c.file: c for c in obsrec.list_clips(cdir, recs)}
-    assert set(expect) <= set(listed) and all(listed[n].adopted for n in expect)
+    assert set(expect) <= set(listed) and not any(listed[n].adopted for n in expect)        # FSC-0087: in the index now
 
 
 def test_a_finished_clip_is_renamed_again_when_the_drive_holds_it_for_a_moment(clip, tmp_path, monkeypatch):
@@ -1455,7 +1459,7 @@ def test_parts_keep_their_play_order_and_still_share_inputs(clip, tmp_path):
     assert clipedit.part_inputs(later_first) == [(1, 10, [1, 0])]           # one input, both parts from it
     info = clipedit.Info(12, 320, 180, 30, 1)
     g, _v, _a, _e = clipedit.edit_graph(clipedit.Edit(later_first), info)
-    assert "[sv0]trim=start=7.000:end=9.000[vt0]" in g and "[sv1]trim=start=0.000:end=2.000[vt1]" in g
+    assert "[sv0]trim=start=7.000:end=9.000000[vt0]" in g and "[sv1]trim=start=0.000:end=2.000000[vt1]" in g
     assert "[vf0][af0][vf1][af1]concat=n=2" in g                            # part 0 (8–10 s) plays first
     out = str(tmp_path / "reordered.mp4")
     ok, why = clipedit.export(clip, clipedit.Edit(later_first), out, "exact", FF)

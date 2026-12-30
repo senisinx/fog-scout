@@ -84,7 +84,7 @@ def _two(editor, qapp, tmp_path):
 
 
 def _rect(qapp, win):
-    win.mode_btns["draw"].setChecked(True)
+    win._set_mode("draw")
     win.draw_btns["rect"].setChecked(True)
     _still(qapp, win)
 
@@ -99,14 +99,14 @@ def test_a_tool_waits_for_the_picture_of_the_recording(editor, qapp, slow, tool)
         win.crop_box.setCurrentIndex(win.crop_box.findData("free"))
         win.preview.set_crop((0.0, 0.0, 0.05, 0.05), None)                    # out of the way: a new frame is drawn
         win._commit()
-        win.mode_btns["select"].setChecked(True)
+        win._set_mode("select")
     win.mode_box.setCurrentIndex(win.mode_box.findData("shorts"))
     win._short_set(shorts.ShortSpec(layout="crop"))
     win.short_view_box.setChecked(True)
     _still(qapp, win)
     assert win.preview._img.width() < win.preview._img.height()
     _hold(win, slow)
-    win.mode_btns[tool].setChecked(True)
+    win._set_mode(tool)
     if tool == "draw":
         win.draw_btns["rect"].setChecked(True)
     qapp.processEvents()
@@ -150,10 +150,10 @@ def test_the_crop_frame_waits_for_the_zoomed_picture(editor, qapp, slow):
     """The other way round: the crop is one of the zoomed picture, and the censor tool leaves the whole one on display."""
     win = editor()
     _look(qapp, win, [Part(0, 4, zoom=FIXED)], 2.0)
-    win.mode_btns["censor"].setChecked(True)
+    win._set_mode("censor")
     _still(qapp, win)
     _hold(win, slow)
-    win.mode_btns["crop"].setChecked(True)
+    win._set_mode("crop")
     qapp.processEvents()
     win.preview.set_crop((0.0, 0.0, 0.05, 0.05), None)
     _over_the_mark(win, 10)
@@ -175,7 +175,7 @@ def test_a_click_before_the_picture_counts_for_nothing(editor, qapp, slow, tool)
     win.short_view_box.setChecked(True)
     _still(qapp, win)
     _hold(win, slow)
-    win.mode_btns["censor" if tool == "censor" else "draw"].setChecked(True)
+    win._set_mode("censor" if tool == "censor" else "draw")
     if tool == "text":
         win.draw_btns["text"].setChecked(True)
     qapp.processEvents()
@@ -193,7 +193,7 @@ def test_a_box_being_drawn_ends_with_the_picture_it_is_drawn_on(editor, qapp):
     win = editor()
     _look(qapp, win, [Part(0, 4)], 2.0)
     win.mode_box.setCurrentIndex(win.mode_box.findData("shorts"))
-    win.mode_btns["censor"].setChecked(True)
+    win._set_mode("censor")
     _still(qapp, win)
     a, b = (QPoint(*(round(v) for v in at)) for at in _corners(win))
     QTest.mousePress(win.preview, Qt.LeftButton, Qt.NoModifier, a)
@@ -278,7 +278,7 @@ def test_a_picture_of_the_playback_before_is_not_shown(editor, qapp):
     old = _play(qapp, win)
     late = _picture(win)
     win._stop_player()
-    win.mode_btns["censor"].setChecked(True)
+    win._set_mode("censor")
     new = _play(qapp, win)
     assert new is not old
     _freeze(new)
@@ -303,7 +303,7 @@ def test_a_still_of_the_playback_before_is_not_shown(editor, qapp, slow):
     assert _pump(qapp, lambda: sent, 10)
     win.bridge.played.emit = real
     win._stop_player()
-    win.mode_btns["censor"].setChecked(True)
+    win._set_mode("censor")
     win.toggle_play()
     assert win.player is not first
     before = win.preview._img
@@ -563,7 +563,7 @@ def test_a_drag_ends_when_the_whole_picture_comes(editor, qapp, slow, what):
     _look(qapp, win, [Part(0, 4, zoom=FIXED)], 2.0)
     win.preview.set_boxes([] if what == "new" else [AROUND])
     _hold(win, slow)
-    win.mode_btns["censor"].setChecked(True)
+    win._set_mode("censor")
     qapp.processEvents()
     assert win.preview.seen is not None                                       # still the zoomed one
     r = win.preview._box_rect(AROUND)
@@ -583,7 +583,7 @@ def test_a_drag_goes_on_when_the_next_picture_lies_where_the_one_before_did(edit
     win = editor()
     _look(qapp, win, [Part(0, 4)], 2.0)
     win.preview.set_boxes([AROUND])
-    win.mode_btns["censor"].setChecked(True)
+    win._set_mode("censor")
     _hold(win, slow)
     win.goto(3.0)
     a = win.preview._box_rect(AROUND).center().toPoint()
@@ -779,7 +779,7 @@ def test_a_drag_ends_when_the_viewer_changes_its_size(editor, qapp, how, what):
     if what == "draw":
         _rect(qapp, win)
     else:
-        win.mode_btns["censor"].setChecked(True)
+        win._set_mode("censor")
         _still(qapp, win)
     box = [0.3, 0.3, 0.3, 0.3]
     win.preview.set_boxes([] if what == "new" else [box])

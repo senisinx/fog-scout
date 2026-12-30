@@ -10,6 +10,7 @@ live), *output time* = seconds of the finished clip (where the playhead of the t
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 
 from .clipedit import HOLD_MAX_S, HOLD_READ_S, Part, SPEEDS, part_seconds, zoom_at
@@ -142,6 +143,158 @@ def with_speed(parts, i: int, speed: float) -> list:
     return out
 
 
+def _piece(p: Part, start: float, end: float) -> Part:
+    """The stretch ``start``..``end`` of clip ``p`` as a clip of its own: it rides its share of the zoom."""
+    zoom = p.zoom
+    if zoom:
+        first, last = (p.end - end, p.end - start) if p.reverse else (start - p.start, end - p.start)
+        span = max(1e-6, p.end - p.start)
+        zoom = zoom_at(p.zoom, first / span), zoom_at(p.zoom, last / span)
+    return replace(p, start=start, end=end, zoom=zoom)
+
+
+def _left_of(p: Part, a: float, b: float, fps: float) -> tuple:
+    """(before, after) – what stays of clip ``p`` without its output seconds ``a``..``b``, None = nothing. No picture that
+    was seen in there is in either: a clip takes the pictures that begin in it, so the lower one ends one picture before,
+    whose own time nobody has to know (a recording's do not lie on multiples of 1/fps). What is shorter than MIN_LEN goes
+    too: no export takes it."""
+    n = length(p)
+    if p.hold > 0:
+        still = [None if d < MIN_LEN - 1e-9 else replace(p, hold=d, zoom=(zoom_at(p.zoom, u / n), zoom_at(p.zoom, (u + d) / n))
+                                                         if p.zoom else None) for u, d in ((0.0, a), (b, n - b))]
+        return tuple(still)
+    lo, hi = (p.end - b * p.speed, p.end - a * p.speed) if p.reverse else (p.start + a * p.speed, p.start + b * p.speed)
+    fps = fps or 30.0
+    lo -= 1.0 / fps
+    if abs(hi * fps - round(hi * fps)) > 1e-3:               # the export is told milliseconds: rounded down, the picture that
+        hi = math.ceil(hi * 1000 - 1e-6) / 1000              # began a hair before ``hi`` came along
+    low = _piece(p, p.start, lo) if lo - p.start >= MIN_LEN - 1e-9 else None
+    high = _piece(p, hi, p.end) if p.end - hi >= MIN_LEN - 1e-9 else None
+    return (high, low) if p.reverse else (low, high)
+
+
+def take_out(parts, a: float, b: float, fps=lambda _src: 30.0) -> tuple[list, list]:
+    """The sequence without its output seconds ``a``..``b``, and how time moved: [(from, to, seconds now)] of the old
+    output time for all that stayed (``moved``). ``fps(source)`` = the pictures a second of a recording."""
+    out, moves, t0 = [], [], 0.0
+    for p in parts:
+        n = length(p)
+        t1 = t0 + n
+        if b <= a or b <= t0 + 1e-6 or a >= t1 - 1e-6:
+            out.append(p)
+            moves.append((t0, t1, n))
+        else:
+            first, second = _left_of(p, max(0.0, a - t0), min(n, b - t0), fps(p.src))
+            if first is not None:
+                out.append(first)
+                moves.append((t0, t0 + length(first), length(first)))
+            if second is not None:
+                out.append(second)
+                moves.append((t1 - length(second), t1, length(second)))
+        t0 = t1
+    return out, moves
+
+
+def keep_only(parts, a: float, b: float, fps=lambda _src: 30.0) -> tuple[list, list]:
+    """As ``take_out``, but all outside of ``a``..``b`` goes."""
+    behind, _moves = take_out(parts, b, duration(parts), fps)
+    return take_out(behind, 0.0, a, fps)
+
+
+def _first_seen(t: float, rates) -> float:
+    """The earliest output second at which a clip that starts at ``t`` is seen in a file of ``rates`` (the clip's own rate first,
+    then those it may be saved with): its edge goes to the nearest picture (clipedit.part_frames), which may lie before it."""
+    def grid(at, rate):
+        return math.ceil(at * rate - 0.5 - 1e-6) / rate
+    return min([t] + [grid(grid(t, rates[0]), r) for r in rates])
+
+
+def windows(parts, a: float, b: float, pad: float, rates=()) -> list:
+    """FSC-0080: [(recording, from, to) …] – the seconds of the recordings that the output seconds ``a``..``b`` show, ``pad`` more
+    on both sides (more pictures where the clip runs faster). Two stretches of one recording are one when no clip shows
+    anything between them: a box for them is one to move, not two. ``rates``: pictures a second of the finished clip – the
+    next clip whose first picture is shown before ``b`` is one of them. Pure."""
+    spans, shown = {}, []
+    for p, t0 in zip(parts, starts(parts)):
+        shown.append((p.start, max(p.end, p.start)))
+        lo, hi = max(a, t0) - t0, min(b, t0 + length(p)) - t0
+        if hi - lo <= 1e-6:
+            if t0 < b - 1e-6 or not rates or _first_seen(t0, rates) >= b - 1e-6:
+                continue
+            lo = hi = 0.0
+        if p.hold > 0:
+            lo = hi = p.start
+        else:
+            lo, hi = (p.end - hi * p.speed, p.end - lo * p.speed) if p.reverse else (p.start + lo * p.speed, p.start + hi * p.speed)
+        wide = pad * max(1.0, p.speed)
+        spans.setdefault(p.src, []).append((max(0.0, lo - wide), hi + wide))
+    out = []
+    for src, mine in spans.items():
+        mine.sort()
+        joined = [mine[0]]
+        for lo, hi in mine[1:]:
+            end = joined[-1][1]
+            if lo <= end or not any(s < lo and e > end for s, e in shown):       # (whichever recording: a window is of all)
+                joined[-1] = (joined[-1][0], max(end, hi))
+            else:
+                joined.append((lo, hi))
+        out += [(src, lo, hi) for lo, hi in joined]
+    return out
+
+
+def range_speed(parts, a: float, b: float, speed: float) -> tuple[list, list]:
+    """The output seconds ``a``..``b`` at another tempo, and how time moved. Nothing gets lost: where a remnant would be
+    shorter than MIN_LEN, the edge goes to the end of the clip; stills have no tempo."""
+    out, moves, t0 = [], [], 0.0
+    for p in parts:
+        n = length(p)
+        t1 = t0 + n
+        lo, hi = max(0.0, a - t0) * p.speed, min(n, b - t0) * p.speed           # seconds of the recording into the clip
+        if p.reverse:
+            lo, hi = (p.end - p.start) - hi, (p.end - p.start) - lo
+        lo, hi = p.start + lo, p.start + hi
+        if lo - p.start < MIN_LEN - 1e-9:
+            lo = p.start
+        if p.end - hi < MIN_LEN - 1e-9:
+            hi = p.end
+        if p.hold > 0 or b <= t0 + 1e-6 or a >= t1 - 1e-6 or hi - lo < MIN_LEN - 1e-9:
+            pieces = [(p, p)]
+        else:
+            mid = _piece(p, lo, hi)
+            pieces = [(_piece(p, p.start, lo),) * 2] if lo > p.start else []
+            pieces.append((mid, with_speed([mid], 0, speed)[0]))
+            pieces += [(_piece(p, hi, p.end),) * 2] if hi < p.end else []
+            if p.reverse:
+                pieces.reverse()
+        for was, now in pieces:
+            out.append(now)
+            moves.append((t0, t0 + length(was), length(now)))
+            t0 += length(was)
+        t0 = t1
+    return out, moves
+
+
+def moved(moves, t: float) -> float:
+    """Where output second ``t`` is after a change that gave ``moves`` – one that went is where the next begins."""
+    at = 0.0
+    for a, b, n in moves:
+        if t < b:
+            return at + (max(0.0, t - a) / (b - a) * n if b > a else 0.0)
+        at += n
+    return at
+
+
+def move_spans(moves, total: float, spans) -> list:
+    """The (from, to) of the subtitles after that change, None for one that lay in what went (``total`` = the seconds
+    before it; what stands behind the end keeps its distance to it)."""
+    end, out = sum(n for _a, _b, n in moves), []
+    least = MIN_LEN if total - sum(b - a for a, b, _n in moves) > 1e-6 else 0.0       # another tempo takes none away
+    for a, b in spans:
+        x, y = (moved(moves, t) if t <= total else end + t - total for t in (a, b))
+        out.append((x, y) if y - x >= min(least, b - a) - 1e-9 else None)
+    return out
+
+
 def insert_hold(parts, t: float, seconds: float) -> tuple[list, int | None]:
     """1.19: a still of the picture at output ``t`` for ``seconds``, put in at that moment (the clip under it is
     split there; near a clip's edge it goes before/after that clip). (parts, index of the still) – None without
@@ -168,6 +321,16 @@ def set_hold(parts, i: int, seconds: float) -> list:
     if 0 <= i < len(out) and out[i].hold > 0:
         out[i] = replace(out[i], hold=min(max(0.1, float(seconds)), HOLD_MAX_S))
     return out
+
+
+def same_clip(old, new, i) -> bool:
+    """FSC-0080: ``new[i]`` is the clip ``old[i]``: the cut is built as before, and it is unchanged, or one of its ends moved or
+    its effects changed. When in doubt it is not."""
+    a, b = old[i], new[i]
+    if len(old) != len(new) or any((p.src, p.start, p.end) != (q.src, q.start, q.end)
+                                   for j, (p, q) in enumerate(zip(old, new)) if j != i):
+        return False
+    return a == b or a not in new and b not in old and a.src == b.src and (a.start == b.start or a.end == b.end)
 
 
 def with_effects(parts, i: int, **fields) -> list:
@@ -272,6 +435,7 @@ class EditState:
     music: object = None                     # 1.21: musictrack.MusicSpec – the track A2 and how it mixes
     sources: list = field(default_factory=list)   # 1.22: a montage's recordings (paths, Part.src indexes them)
     inputs: object = None                    # 1.39.1: inputtrack.InputSpec – the burned-in input card
+    modes: tuple = field(default=(), compare=False)      # FSC-0080: (format before, after) where this step changed it as well
 
     def copy(self) -> "EditState":
         return EditState([replace(p) for p in self.parts], self.crop, self.crop_key,
@@ -279,7 +443,7 @@ class EditState:
                          [list(b) for b in self.boxes], self.censor_on, self.censor_style,
                          self.short.copy() if self.short is not None else None,
                          self.music.copy() if self.music is not None else None, list(self.sources),
-                         self.inputs.copy() if self.inputs is not None else None)
+                         self.inputs.copy() if self.inputs is not None else None, self.modes)
 
 
 class History:
@@ -296,10 +460,11 @@ class History:
     def current(self) -> EditState:
         return self._past[-1]
 
-    def push(self, state: EditState, key=None) -> bool:
-        """Remember ``state``; False when it equals the current one (nothing happened)."""
-        if state == self.current:
+    def push(self, state: EditState, key=None, modes=()) -> bool:
+        """Remember ``state``; False when it equals the current one (nothing happened, nor to the format: ``modes``)."""
+        if state == self.current and not modes:
             return False
+        state = replace(state, modes=tuple(modes))
         if key is not None and self._keys[-1] == key and len(self._past) > 1:
             self._past[-1] = state.copy()
         else:

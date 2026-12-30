@@ -2336,14 +2336,12 @@ T = {
         '{ki}：リクエストが多すぎます – しばらくしてからもう一度お試しください。',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'API キーがありません – 「設定」→「接続」→「{ki}」で入力してください。',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '大きなクリップエディターに「{ki} で編集」セクションを表示します：カットに対して行いたいことを書くと、{ki} が手順を提案し、適用するか破棄するかを選べます。送信されるのは要望と、数値で表したカットのみ – 画像もファイル名も送信しません。ご自身の API キーが必要です。',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '大きなクリップエディターの「その他」›「AIとテンプレート」：カットに対して行いたいことを書くと、{ki} が手順を提案し、適用するか破棄するかを選べます。送信されるのは要望と、数値で表したカットのみ – 画像もファイル名も送信しません。ご自身の API キーが必要です。',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         'クリップエディターで {ki} を使用する',
-    'Mit {ki} bearbeiten':
-        '{ki} で編集',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '例：最初の 10 秒を削除、0:40 から 2 倍速、ショートとして',
     'Vorschlagen':
@@ -3275,8 +3273,7 @@ T = {
         '選択した録画のクリップエディターを開きます：プレビュー、マーク付きタイムライン、開始/終了の設定、カットを MP4 として「Clips」フォルダーに保存。',
     'Clip bearbeiten – {name}':
         'クリップを編集 – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        '高速（キーフレーム単位、開始が数秒早くなることがあります）',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "高速（録画全体は再エンコードなし、短くしたものは正確に切り出し）",
     'Genau (Bild neu kodiert, dauert etwas)':
         '正確（映像を再エンコード、少し時間がかかります）',
     '5 Sekunden vor (Shift+→)':
@@ -3777,6 +3774,24 @@ T = {
         'クライアントシークレットがありません',
     'Mit YouTube verbinden':
         'YouTube に接続',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n} 件は元の録画フォルダーが再び選ばれるまで待機',
+    'Uploads anderer Ordner herausnehmen …':
+        '他のフォルダーのアップロードを外す …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        'これらのアップロードは別の録画フォルダーのもので、そのフォルダーが再び選ばれるまで待機します。確認のあと、すべてキューから外します。ファイル自体は残ります。',
+    'Uploads anderer Ordner':
+        '他のフォルダーのアップロード',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '{n} 件のアップロードが、元の録画フォルダーが再び選ばれるまで待機しています。\n\nすべてキューから外しますか？ファイル自体はそのまま残ります。',
+    'Herausnehmen':
+        '外す',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: 他のフォルダーのアップロード {n} 件をキューから外しました。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: まだ保存されていません。その前に Fog Scout が終了すると、次回の起動時に再びキューに入ります。',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        '同じファイルが別の録画フォルダーからすでに待機しています',
     'YouTube-Verbindung trennen':
         'YouTube との接続を解除',
     'Auf YouTube hochladen':
@@ -4278,8 +4293,10 @@ T = {
         '独自のフォルダー',
     'Eigener Ordner nicht gefunden: {path}':
         '独自のフォルダーが見つかりません：{path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'フェードイン',
+    'Am Ende ausblenden':
+        'フェードアウト',
     'Entfernt den markierten Kasten (Entf).':
         '選択した枠を削除します（Del）。',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4593,24 +4610,16 @@ T = {
         'タイムラインで開く',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         '録画 {start} – {end} · タイムライン上で {at} から · {length} 秒',
-    'Auswahl':
-        '選択',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        '領域をぼかします – 名前、チャット、フレンドリスト（X）。',
     'Bibliothek':
         'ライブラリ',
     'Bibliothek ein-/ausblenden.':
         'ライブラリを表示/非表示にします。',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        '切り抜き – ビューアーでフレームをドラッグします（C）。',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         'クリップを削除しました – 録画はそのままです。',
     'Clip geteilt – jetzt {n} Clips.':
         'クリップを分割しました – 現在 {n} クリップ。',
     'Clip {n} von {total}':
         'クリップ {n} / {total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        'タイムライン上でクリップを選択、移動、トリミングします（V）。',
     'Den ganzen Schnitt einpassen (Strg+0).':
         'カット全体を表示します（Ctrl+0）。',
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4625,8 +4634,6 @@ T = {
         '1 フレーム戻る（Ctrl+←）。← で 1 秒。',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '選択したクリップをタイムラインから削除します（Del）– 録画は残ります。',
-    'Export':
-        'エクスポート',
     'Exportieren':
         'エクスポート',
     'Fog Scout · Editor':
@@ -4635,8 +4642,6 @@ T = {
         'ここでは分割するものがありません – 再生ヘッドがクリップの端にあります。',
     'Hier teilen':
         'ここで分割',
-    'Inspector':
-        'インスペクター',
     'Inspector ein-/ausblenden.':
         'インスペクターを表示/非表示にします。',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4661,8 +4666,6 @@ T = {
         '新しい順',
     'Pause (Leertaste)':
         '一時停止（スペース）',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        '画像に矢印、枠、フリーハンド、テキストを描きます（D）。',
     'Projekt':
         'プロジェクト',
     'Projekt geladen: {name}':
@@ -4877,8 +4880,8 @@ T = {
         '常に有効',
     'Datei …':
         'ファイル …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '「エクスポート」の設定どおり：{format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '「形式と画質」の設定どおり：{format}',
     'zu lang (höchstens {limit} min)':
         '長すぎます（最長 {limit} 分）',
     'Schnell teilen':
@@ -4965,8 +4968,7 @@ T = {
         '再生ヘッドの位置でクリップを分割',
     'Entf':
         'Del',
-    'Markierten Clip löschen':
-        '選択したクリップを削除',
+    "Markierten Clip oder Bereich löschen": "選択したクリップまたは範囲を削除",
     'Hinein- / herauszoomen':
         '拡大 / 縮小',
     'Strg+0':
@@ -5049,6 +5051,9 @@ T = {
         '再確認',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '同じ名前の録画用のプロジェクトがありますが、録画が変更されています。',
+    "In diesem Bild ist kein Kasten zu sehen.": "この画面には枠が見えません。",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "このカットは編集済みです（{n} クリップ）。プレビューの範囲（{a}–{b}）を採用すると置き換えられます。",
+    "Schnitt behalten": "カットを残す",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         'この録画には保存されたプロジェクトがあります（{n} クリップ）。プレビューの範囲（{a}–{b}）を採用すると、そのクリップが置き換えられます。',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5158,6 @@ T = {
         'プレビューでクリップの終了時点のフレームをドラッグしてください。',
     'Der Clip zeigt wieder das ganze Bild.':
         'クリップは再び画像全体を表示します。',
-    'Effekte':
-        'エフェクト',
     'Effekte entfernen':
         'エフェクトを削除',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5236,6 @@ T = {
         'YouTube ショートと TikTok 用の縦型 1080×1920、最大 3 分',
     'Schriftgrösse des Titels.':
         'タイトルのフォントサイズ。',
-    'Short (9:16)':
-        'ショート（9:16）',
     'Short / TikTok (9:16)':
         'ショート / TikTok（9:16）',
     'Short 1080×1920, {fps} fps':
@@ -6988,8 +6989,6 @@ T = {
         "すべてのゲームイベント",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "タイムラインに表示し、N / Shift+N で移動するゲームイベントの種類。",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "タイムライン：■ フック · ○ 救助 · ● ダウン · ◆ 被弾 · ✕ 死亡/脱出 · │ チェイス終了 – マウスを重ねると詳細",
     "Beste Serie":
         "最長連勝",
     "Aktuelle Serie":
@@ -7396,6 +7395,8 @@ T = {
         '今は待機リストを読み取れません',
     'Tageskontingent aufgebraucht':
         '1 日の割り当てを使い切りました',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube：待機リストから削除されませんでした – {file}：{why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：待機リストに追加されませんでした – {file}：{why}',
     'Wartende YouTube-Uploads':
@@ -7485,6 +7486,75 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "何も削除していません：{file} はもう存在しないか、別のファイルに変わっています。",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "文字とズーム",
+    "Mehr": "その他",
+    "Namen und anderes im Bild verdecken": "画面の名前などを隠す",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "文字、矢印、図形とカメラの動き",
+    "Tonquellen und Musik": "音源と音楽",
+    "Alle übrigen Funktionen": "そのほかのすべての機能",
+    "Tempo und rückwärts": "速度と逆再生",
+    "Helligkeit und Farbe": "明るさと色",
+    "Ausschnitt und Blenden": "切り抜きとフェード",
+    "Mehr Material": "素材を追加",
+    "Eingaben einblenden": "入力を表示",
+    "Finden": "探す",
+    "Marken und Momente": "マークと場面",
+    "KI und Vorlagen": "AIとテンプレート",
+    "Ausgabe": "出力",
+    "Short mit Untertiteln": "字幕つきショート",
+    "Format und Qualität": "形式と画質",
+    "Einen Clip auf der Zeitleiste anklicken.": "タイムラインのクリップをクリックしてください。",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "この録画には入力の記録がありません。",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "これらの設定は「ショート / TikTok（9:16）」形式用です。",
+    "Format „Short / TikTok (9:16)“ einstellen": "「ショート / TikTok（9:16）」にする",
+    "Funktion suchen": "機能を検索",
+    "Funktion suchen …": "機能を検索 …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "右側のすべての機能を、別の言い方でも見つけます（Ctrl+F）。",
+    "Oben anheften: eigener Knopf unter den vier": "上に固定：4つのボタンの下に専用ボタン",
+    "Oben nicht mehr anheften": "固定を解除",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "最大2つまで。先に別の固定を解除してください。",
+    "Marken": "マーク",
+    "KI": "AI",
+    "Short": "ショート",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "このクリップの枠をすべて削除します（Ctrl+Z で元に戻せます）。",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "形式は「ショート / TikTok（9:16）」のままです。変更は「形式と画質」で。",
+    "Gilt für Clip {n}.": "クリップ {n} に適用。",
+    "Gilt für den Clip unter dem Abspielkopf.": "再生ヘッドの下のクリップに適用。",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} への依頼の結果：「その他」→「AIとテンプレート」。",
+    "Vorher prüfen lassen: KI und Vorlagen …": "先に確認：AIとテンプレート …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "プレビューから引き継いだ検閲枠：{n}。",
+    "Bild als Foto speichern": "画面を写真として保存",
+    "Bereich herausgeschnitten.": "範囲を切り取りました。",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "それでは全体がなくなります。少なくとも1つは残す必要があります。",
+    "Der Bereich ist zu kurz.": "範囲が短すぎます。",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "範囲はすでにこの速度か、変更するには短すぎます。",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "範囲を選択：タイムライン上をドラッグします（このボタンなしでも Shift を押しながらで可能）。その後、切り取る、ここだけ残す、速度を変えるを選べます。",
+    "Nur das behalten": "ここだけ残す",
+    "Nur der Bereich ist geblieben.": "範囲だけを残しました。",
+    "Rausschneiden": "切り取る",
+    "Tempo des Bereichs geändert.": "範囲の速度を変更しました。",
+    "Tempo ändern": "速度を変更",
+    "Untertitel darin, die mit weg sind: {n}.": "中にあった字幕も削除しました：{n}。",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "短くしたため正確に切り出します：保存に時間がかかります",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "タイムライン上をドラッグして範囲を選択します。",
+    "Bereich|Zeitleiste": "範囲",
+    "Nur hier zensieren": "ここだけ隠す",
+    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "新しい枠を描くか「左下の名前」を使ってください。クリップの {a}～{b} だけに有効です。",
+    "Zensiert nur von {a} bis {b} im Clip.": "クリップの {a}～{b} だけを隠します。",
+    "{n} Kästen, einer je Stelle – einzeln verschieben.": "枠は {n} 個、場所ごとに1つです。移動は1つずつ行ってください。",
+    "Dieser Kasten ist schon da und gilt überall.": "この枠はすでにあり、全体に有効です。",
+    "Hier einfügen": "ここに挿入",
+    "Zensurkasten": "検閲枠",
+    "1 Bild zurück": "1フレーム戻る",
+    "1 Bild vor": "1フレーム進む",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "左のライブラリから録画をタイムラインにドラッグすると、最後に追加されます。",
+    "Montage": "モンタージュ",
+    "Weitere Aufnahmen (Montage)": "ほかの録画（モンタージュ）",
+    "Zeichen auf der Zeitleiste": "タイムラインの記号",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "タイムラインの記号の説明をオン/オフ。",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.": "テキスト箇所が {n} 個見つかりました – 「検閲」で採用または破棄できます。",
     # FSC-0096
     'Kontakt':
         '連絡先',

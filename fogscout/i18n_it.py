@@ -2336,14 +2336,12 @@ T = {
         '{ki}: troppe richieste – riprova tra un momento.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'Nessuna chiave API – inseriscila in Impostazioni → Connessioni → {ki}.',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Mostra la sezione «Modifica con {ki}» nel grande editor di clip: scrivi cosa deve succedere al montaggio, {ki} suggerisce i passi, tu li applichi o li scarti. Vengono inviati solo la tua richiesta e il montaggio come numeri – nessuna immagine, nessun nome di file. Richiede una tua chiave API.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'Nel grande editor di clip, in «Altro» › «IA e modelli»: scrivi cosa deve succedere al montaggio, {ki} suggerisce i passi, tu li applichi o li scarti. Vengono inviati solo la tua richiesta e il montaggio come numeri – nessuna immagine, nessun nome di file. Richiede una tua chiave API.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         "Usa {ki} nell'editor di clip",
-    'Mit {ki} bearbeiten':
-        'Modifica con {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'ad es. togli i primi 10 s, velocità doppia da 0:40, come short',
     'Vorschlagen':
@@ -3275,8 +3273,7 @@ T = {
         "Apre l'editor di clip per la registrazione selezionata: anteprima, timeline con segni, imposta inizio/fine, salva il taglio come MP4 nella cartella «Clips».",
     'Clip bearbeiten – {name}':
         'Modifica clip – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        "Veloce (sui fotogrammi chiave, l'inizio può essere qualche secondo prima)",
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "Veloce (tutta la registrazione senza ricodifica, ciò che è accorciato viene tagliato con precisione)",
     'Genau (Bild neu kodiert, dauert etwas)':
         'Preciso (immagine ricodificata, richiede un momento)',
     '5 Sekunden vor (Shift+→)':
@@ -3777,6 +3774,24 @@ T = {
         'client secret mancante',
     'Mit YouTube verbinden':
         'Connetti a YouTube',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n} in attesa che la loro cartella registrazioni venga scelta di nuovo',
+    'Uploads anderer Ordner herausnehmen …':
+        'Togli i caricamenti di altre cartelle …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        "Questi caricamenti appartengono a un'altra cartella registrazioni e aspettano che venga scelta di nuovo. Li toglie tutti dalla coda dopo una domanda; i file restano.",
+    'Uploads anderer Ordner':
+        'Caricamenti di altre cartelle',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '{n} caricamenti aspettano che la loro cartella registrazioni venga scelta di nuovo.\n\nToglierli tutti dalla coda? I file restano dove sono.',
+    'Herausnehmen':
+        'Togli',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: {n} caricamenti di altre cartelle tolti dalla coda.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: non è ancora salvato. Se Fog Scout termina prima, al prossimo avvio saranno di nuovo in coda.',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        "lo stesso file è già in attesa, da un'altra cartella registrazioni",
     'YouTube-Verbindung trennen':
         'Disconnetti YouTube',
     'Auf YouTube hochladen':
@@ -4278,8 +4293,10 @@ T = {
         'Cartella propria',
     'Eigener Ordner nicht gefunden: {path}':
         'Cartella propria non trovata: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Dissolvenza in entrata',
+    'Am Ende ausblenden':
+        'Dissolvenza in uscita',
     'Entfernt den markierten Kasten (Entf).':
         'Rimuove il riquadro selezionato (Canc).',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4593,24 +4610,16 @@ T = {
         'Apri sulla timeline',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         'Registrazione {start} – {end} · sulla timeline da {at} · {length} s',
-    'Auswahl':
-        'Seleziona',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        'Sfoca aree – nomi, chat, lista amici (X).',
     'Bibliothek':
         'Libreria',
     'Bibliothek ein-/ausblenden.':
         'Mostra/nascondi la libreria.',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        'Ritaglia – trascina la cornice nel visualizzatore (C).',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         "Clip rimossa – la registrazione resta com'è.",
     'Clip geteilt – jetzt {n} Clips.':
         'Clip divisa – ora {n} clip.',
     'Clip {n} von {total}':
         'Clip {n} di {total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        'Seleziona, sposta e rifila le clip sulla timeline (V).',
     'Den ganzen Schnitt einpassen (Strg+0).':
         "Adatta l'intero montaggio (Ctrl+0).",
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4625,8 +4634,6 @@ T = {
         'Un fotogramma indietro (Ctrl+←); ← un secondo.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         'Rimuove la clip selezionata dalla timeline (Canc) – la registrazione resta.',
-    'Export':
-        'Esporta',
     'Exportieren':
         'Esportazione',
     'Fog Scout · Editor':
@@ -4635,8 +4642,6 @@ T = {
         'Niente da dividere qui – la testina è sul bordo di una clip.',
     'Hier teilen':
         'Dividi qui',
-    'Inspector':
-        'Ispettore',
     'Inspector ein-/ausblenden.':
         "Mostra/nascondi l'ispettore.",
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4661,8 +4666,6 @@ T = {
         'Prima le più recenti',
     'Pause (Leertaste)':
         'Pausa (Spazio)',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        "Disegna frecce, riquadri, a mano libera e testo sull'immagine (D).",
     'Projekt':
         'Progetto',
     'Projekt geladen: {name}':
@@ -4877,8 +4880,8 @@ T = {
         'Vale sempre',
     'Datei …':
         'Come file …',
-    'Wie unter „Export“ eingestellt: {format}':
-        'Come impostato in «Esporta»: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        'Come impostato in «Formato e qualità»: {format}',
     'zu lang (höchstens {limit} min)':
         'troppo lunga (al massimo {limit} min)',
     'Schnell teilen':
@@ -4965,8 +4968,7 @@ T = {
         'Dividi la clip alla testina',
     'Entf':
         'Canc',
-    'Markierten Clip löschen':
-        'Elimina la clip selezionata',
+    "Markierten Clip oder Bereich löschen": "Elimina la clip o l’intervallo selezionato",
     'Hinein- / herauszoomen':
         'Zoom avanti / indietro',
     'Strg+0':
@@ -5049,6 +5051,9 @@ T = {
         'Controlla di nuovo',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         'Esiste un progetto per una registrazione con lo stesso nome che è cambiata.',
+    "In diesem Bild ist kein Kasten zu sehen.": "In questa immagine non si vede nessun riquadro.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "Questo montaggio è stato modificato ({n} clip). Prendere l'intervallo dall'anteprima ({a}–{b}) lo sostituisce.",
+    "Schnitt behalten": "Mantieni il montaggio",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         "Questa registrazione ha un progetto salvato ({n} clip). Prendere l'intervallo dall'anteprima ({a}–{b}) sostituisce le sue clip.",
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5158,6 @@ T = {
         "Trascina la cornice alla fine della clip nell'anteprima.",
     'Der Clip zeigt wieder das ganze Bild.':
         "La clip mostra di nuovo l'intera immagine.",
-    'Effekte':
-        'Effetti',
     'Effekte entfernen':
         'Rimuovi effetti',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5236,6 @@ T = {
         'Verticale 1080×1920 per YouTube Shorts e TikTok, al massimo 3 min',
     'Schriftgrösse des Titels.':
         'Dimensione carattere del titolo.',
-    'Short (9:16)':
-        'Short (9:16)',
     'Short / TikTok (9:16)':
         'Short / TikTok (9:16)',
     'Short 1080×1920, {fps} fps':
@@ -5924,7 +5925,7 @@ T = {
     'Eine halb durchsichtige dunkle Fläche hinter der Karte.':
         "Un'area scura semitrasparente dietro la scheda.",
     'Eingaben im Export zeigen':
-        "Mostra gli input nell'esportazione",
+        "Input nell'esportazione",
     'Höhe der Karte im Verhältnis zur Bildhöhe.':
         "Altezza della scheda rispetto all'altezza dell'immagine.",
     'Welche Ansicht die Karte zeigt – automatisch das Gerät, das gerade benutzt wurde.':
@@ -5950,7 +5951,7 @@ T = {
     'Kein Leerlauf gefunden.':
         'Nessun tratto inattivo trovato.',
     'Ladebildschirm abschneiden':
-        'Taglia la schermata di caricamento',
+        'Taglia il caricamento',
     'Leerlauf kürzen':
         'Taglia i tempi morti',
     'Momente':
@@ -6988,8 +6989,6 @@ T = {
         "Tutti gli eventi di gioco",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "Quali eventi di gioco mostra la timeline e su quali saltano N / Maiusc+N.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "Timeline: ■ uncino · ○ sganciato · ● a terra · ◆ colpito · ✕ morto/fuggito · │ fine chase – passa il mouse per i dettagli",
     "Beste Serie":
         "Serie migliore",
     "Aktuelle Serie":
@@ -7396,6 +7395,8 @@ T = {
         'al momento la coda non è leggibile',
     'Tageskontingent aufgebraucht':
         'quota giornaliera esaurita',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: non rimosso dalla coda – {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: non messo in coda – {file}: {why}',
     'Wartende YouTube-Uploads':
@@ -7485,6 +7486,78 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "La barra sta in alto al centro. «Posizione personalizzata» la mette altrove.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nessun file eliminato: {file} non c'è più o nel frattempo è un altro file.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Testo e zoom",
+    "Mehr": "Altro",
+    "Namen und anderes im Bild verdecken": "Copre nomi e altro nell'immagine",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Testo, frecce e forme, più il movimento di camera",
+    "Tonquellen und Musik": "Sorgenti audio e musica",
+    "Alle übrigen Funktionen": "Tutte le altre funzioni",
+    "Tempo und rückwärts": "Velocità e riproduzione inversa",
+    "Helligkeit und Farbe": "Luminosità e colore",
+    "Ausschnitt und Blenden": "Ritaglio e dissolvenze",
+    "Mehr Material": "Altro materiale",
+    "Eingaben einblenden": "Mostra gli input",
+    "Finden": "Trova",
+    "Marken und Momente": "Marcatori e momenti",
+    "KI und Vorlagen": "IA e modelli",
+    "Ausgabe": "Uscita",
+    "Short mit Untertiteln": "Short con sottotitoli",
+    "Format und Qualität": "Formato e qualità",
+    "Einen Clip auf der Zeitleiste anklicken.": "Fai clic su una clip nella timeline.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "Per questa registrazione non ci sono input registrati.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "Questi comandi valgono per il formato «Short / TikTok (9:16)».",
+    "Format „Short / TikTok (9:16)“ einstellen": "Imposta «Short / TikTok (9:16)»",
+    "Funktion suchen": "Cerca una funzione",
+    "Funktion suchen …": "Cerca funzione …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "Trova ogni funzione a destra, anche con altre parole (Ctrl+F).",
+    "Oben anheften: eigener Knopf unter den vier": "Fissa in alto: un pulsante proprio sotto i quattro",
+    "Oben nicht mehr anheften": "Non fissare più in alto",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "Al massimo due: prima togline un'altra.",
+    "Marken": "Segni",
+    "KI": "IA",
+    "Short": "Short",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Rimuove tutti i riquadri di questa clip (Ctrl+Z li ripristina).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "Il formato resta «Short / TikTok (9:16)» – si cambia in «Formato e qualità».",
+    "Gilt für Clip {n}.": "Vale per la clip {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Vale per la clip sotto l'indicatore di riproduzione.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.":
+        "Risultato della richiesta a {ki}: in «Altro» → «IA e modelli».",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Prima far controllare: IA e modelli …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Riquadri di censura ripresi dall'anteprima: {n}.",
+    "Bild als Foto speichern": "Salva l'immagine come foto",
+    "Bereich herausgeschnitten.": "Intervallo tagliato via.",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "Sarebbe l’intero montaggio: almeno un pezzo deve restare.",
+    "Der Bereich ist zu kurz.": "L’intervallo è troppo breve.",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "L’intervallo ha già questa velocità oppure è troppo breve.",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "Segna un intervallo: trascina sulla timeline (funziona anche con Shift, senza questo pulsante). Poi taglialo via, tieni solo quello o cambiane la velocità.",
+    "Nur das behalten": "Tieni solo questo",
+    "Nur der Bereich ist geblieben.": "È rimasto solo l’intervallo.",
+    "Rausschneiden": "Taglia via",
+    "Tempo des Bereichs geändert.": "Velocità dell’intervallo modificata.",
+    "Tempo ändern": "Cambia velocità",
+    "Untertitel darin, die mit weg sind: {n}.": "Sottotitoli al suo interno, eliminati anch’essi: {n}.",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "accorciato, quindi tagliato con precisione: il salvataggio dura di più",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Trascina sulla timeline per segnare un intervallo.",
+    "Bereich|Zeitleiste": "Intervallo",
+    "Nur hier zensieren": "Censura solo qui",
+    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "Disegna un nuovo riquadro o usa «Nomi in basso a sinistra»: vale solo da {a} a {b} nella clip.",
+    "Zensiert nur von {a} bis {b} im Clip.": "Censurato solo da {a} a {b} nella clip.",
+    "{n} Kästen, einer je Stelle – einzeln verschieben.": "{n} riquadri, uno per ogni punto: spostali uno a uno.",
+    "Dieser Kasten ist schon da und gilt überall.": "Questo riquadro c’è già e vale ovunque.",
+    "Hier einfügen": "Inserisci qui",
+    "Zensurkasten": "Riquadro di censura",
+    "1 Bild zurück": "1 fotogramma indietro",
+    "1 Bild vor": "1 fotogramma avanti",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "Trascina una registrazione dalla libreria a sinistra sulla timeline: viene aggiunta in coda.",
+    "Montage": "Montaggio",
+    "Weitere Aufnahmen (Montage)": "Altre registrazioni (montaggio)",
+    "Zeichen auf der Zeitleiste": "Simboli sulla timeline",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "Spiega i simboli sulla timeline, sì/no.",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.":
+        "{n} punti con testo trovati – accettali o scartali in «Censura».",
     # FSC-0096
     'Kontakt':
         'Contatti',

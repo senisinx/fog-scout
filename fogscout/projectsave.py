@@ -657,6 +657,7 @@ class Registry:
         self.hook = hook
         self.lock = threading.Lock()
         self.slots = []
+        self.boxes_waiting = {}          # FSC-0080: recording → (boxes, on) no project has taken yet (editorproject._take_boxes)
         self.rejected = 0
         self._rescue_cv = threading.Condition()
         self._rescue_jobs = []

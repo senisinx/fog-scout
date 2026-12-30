@@ -112,7 +112,7 @@ def _look(qapp, win, parts, at, style="black"):
 
 
 def _mode(qapp, win, name):
-    win.mode_btns[name].setChecked(True)
+    win._set_mode(name)
     _still(qapp, win)
 
 
@@ -204,7 +204,7 @@ def test_a_rectangle_drawn_around_a_name_is_around_it_in_the_clip(editor, qapp, 
     _look(qapp, win, parts, at)
     win._censor_on = False
     win.preview.set_look(False, "black")
-    win.mode_btns["draw"].setChecked(True)
+    win._set_mode("draw")
     win.draw_btns["rect"].setChecked(True)
     _still(qapp, win)
     _drag_over_the_mark(win, 14)
@@ -251,7 +251,7 @@ def test_what_is_drawn_before_the_new_picture_is_there_is_right_too(editor, qapp
     monkeypatch.setattr(clipedit, "frames_from", later(frames_from))
     monkeypatch.setattr(clipedit, "frame_at", later(frame_at))
     try:
-        win.mode_btns["censor"].setChecked(True)
+        win._set_mode("censor")
         qapp.processEvents()
         _drag_over_the_mark(win)
         boxes = [list(b) for b in win.preview.boxes]
@@ -323,7 +323,8 @@ def test_the_boxes_of_the_buttons_lie_in_the_preview_where_the_clip_has_them(edi
     win = editor()
     _look(qapp, win, [Part(0, 4, zoom=(zoom, zoom))], 2.0)
     getattr(win, button).click()
-    assert win.preview.boxes
+    assert win.preview.boxes and win.preview.editing                          # FSC-0080: marked, with its tool
+    win._set_mode("select")
     _still(qapp, win)
     assert _hidden(win) == pytest.approx(_share(_export(win, tmp_path, [2.0])[0], BLACK, 40), abs=0.012)
 

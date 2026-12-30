@@ -94,7 +94,7 @@ class MomentsMixin:
                                     n=f"{DARK_SCAN_S:g}"))
         sec.body.addLayout(row)
         # 1.57.138: the game's events of the recording (".events.json") – which kinds the ruler shows and N / Shift+N
-        # jump to; a legend of the shapes
+        # jump to
         grow = FlowRow(spacing=6)
         kept = (getattr(self, "_layout", {}) or {}).get("game_filter", "")
         kept = kept if kept in moments.GAME_KINDS else ""
@@ -112,10 +112,6 @@ class MomentsMixin:
         self.game_list.itemClicked.connect(self._game_row_clicked)
         self._game_rows, self._game_rows_key = [], None
         sec.body.addWidget(self.game_list)
-        self.game_legend = PlainLabel(_("Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ "
-                                        "Chase-Ende – Maus darüber zeigt mehr"), "dim")
-        self.game_legend.setWordWrap(True)
-        sec.body.addWidget(self.game_legend)
         self.moment_status = PlainLabel("", "dim")
         sec.body.addWidget(self.moment_status)
 
@@ -182,15 +178,12 @@ class MomentsMixin:
         has_inputs = any((getattr(self, "_input_events", {}) or {}).values())
         has_game = any((getattr(self, "_game_events", {}) or {}).values())          # 1.57.138
         self.game_filter_box.setVisible(has_game)
-        self.game_legend.setVisible(has_game)
         self._game_list_fill()
         self.moment_list.setVisible(bool(found))
         self.moment_clip_btn.setEnabled(bool(found) and not getattr(self, "_montage", False))
         self.idle_btn.setEnabled(has_inputs and bool(self.parts))
         self.dark_btn.setEnabled(bool(self.parts) and not self._dark_busy)
-        sec = getattr(self, "sections", {}).get("moments")
-        if sec is not None:
-            sec.setVisible(bool(self.parts) and self.info.ok)
+        self._fit("moments", bool(self.parts) and self.info.ok)
 
     def _moment_row(self):
         row = self.moment_list.currentRow()

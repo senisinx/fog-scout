@@ -21,7 +21,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 
-from . import fsops
+from . import filekey, fsops
 from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
@@ -822,12 +822,13 @@ def mark_spans(marks, clip_s: float, duration: float = 0.0) -> list:
 
 
 def cut_marks(path: str, spans, cdir: str, ffmpeg: str | None = None, run=None, cancel=None,
-              progress=None, taken=None) -> list:
+              progress=None, taken=None, keys: dict | None = None) -> list:
     """One copy-mode ``cut`` per span of ``path`` into ``cdir``, named ``clip_name`` + ".mp4" – a span whose clip
     is there already (or being written) is skipped, so a second run makes only what is missing. ``cancel`` (a
     threading.Event) stops before the next cut; ``progress(done, total)`` after each span. Returns
     [(out, start, end, state, error)] with state "made" / "there" / "failed" (spans not reached are left out).
-    ``taken()``: files other exports will write (1.57.174: waiting in the queue, they do not exist yet)."""
+    ``taken()``: files other exports will write (1.57.174: waiting in the queue, they do not exist yet). ``keys``: gets the
+    filekey of each clip made, as ``keys[out]``."""
     done = []
     spans = list(spans)
     for i, (start, end) in enumerate(spans):
@@ -838,7 +839,10 @@ def cut_marks(path: str, spans, cdir: str, ffmpeg: str | None = None, run=None, 
         if os.path.exists(out) or os.path.exists(out + PART_EXT) or os.path.normcase(os.path.abspath(out)) in busy:
             done.append((out, start, end, "there", ""))
         else:
+            at = filekey.clip_place(out)
             ok, err = cut(path, start, end, out, "copy", ffmpeg=ffmpeg, run=run)
+            if ok and keys is not None:
+                keys[out] = filekey.of_clip(out, at)
             done.append((out, start, end, "made" if ok else "failed", err))
         if progress is not None:
             progress(i + 1, len(spans))
@@ -922,6 +926,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
         info = probe(path, ffmpeg)
+    if info is not None and info.ok:
+        enc = enc.fit(info.width, info.height)                  # FSC-0080: a small picture – the CPU encodes, as in edit_graph
     flt, amap = audio_graph(info.audio_tracks if info else 0, mix, mask=info.mask if info else 0)
     try:
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
@@ -943,9 +949,17 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         args += ["-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-avoid_negative_ts", "make_zero"]
     else:
         args += ["-c", "copy", "-avoid_negative_ts", "make_zero"]
+    if mode != "copy":                                          # FSC-0080: ``-to`` alone lets a picture past the end in
+        vf = trim_end(start, end) + ("," + vf if vf else "")
     graphs, vmap = [], "0:v:0"
     if censor:
-        graphs.append(censor_graph(censor, censor_style, info.width, info.height, vf, base=start, fps=info.fps))
+        src, base, filled = "[0:v]", start, any(box_window(b) for b in censor)
+        if filled:
+            fill, base = without_gaps(round(start, 3), end, info.fps, round(start, 3))
+            graphs.append(f"[0:v]{trim_end(start, end)},{fill}[vl]")
+            src, vf = "[vl]", vf[len(trim_end(start, end)) + 1:]
+        graphs.append(censor_graph(censor, censor_style, info.width, info.height, vf, src=src, base=base, fps=info.fps,
+                                   filled=filled))
         vmap = "[vout]"
     elif vf:
         args += ["-vf", vf]
@@ -1054,6 +1068,7 @@ def box_active(box, t: float) -> bool:
     return win is None or win[0] - 1e-6 <= float(t) <= win[1] + 1e-6
 
 
+WHOLE_EPS = 0.001                    # s: a clip that leaves off no more than this at its end is the whole recording
 COPY_LEAD_S = 25.0                   # a stream copy may begin this much early: OBS takes a key frame distance of up to 20 s
 KEY_FRAMES = 250                     # … and without one the encoders put a key frame every 250 frames
 
@@ -1109,7 +1124,7 @@ def box_px(box, width: int, height: int) -> tuple:
 
 def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src: str = "[0:v]",
                  out: str = "[vout]", tag: str = "", base: float = 0.0, still_at: float | None = None,
-                 fps: float = 30.0) -> str:
+                 fps: float = 30.0, filled: bool = False) -> str:
     """1.7.2 (user: censor the names on the left): the ffmpeg filter graph that hides ``boxes`` (fraction
     boxes) in a ``width`` × ``height`` picture – "pixel" = coarse blocks, "blur" = blurred, "black" = a black
     box, "retouch" = ffmpeg's delogo (the area is interpolated from its surroundings, no visible box); ``tail`` =
@@ -1117,7 +1132,7 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
     [vout]); ``tag`` = a suffix for the labels inside (one graph per part of an edit). 1.41: a box with a time window
     (box_window, seconds of the recording) works only then – ``base`` = the recording's second at t = 0 of this
     input; ``still_at`` = a held still showing that second (the box is in or out, no timeline); ``fps`` = the
-    recording's (box_hides)."""
+    recording's (box_hides); ``filled``: the pictures come from without_gaps, up to half a one off."""
     parts, cur = [], src
     for i, box in enumerate(boxes):
         win, when = box_hides(box, fps), ""
@@ -1128,6 +1143,8 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
             elif win[1] <= base:                # CR-012: over before this input starts – never shown
                 continue
             else:
+                off = 0.5 / (fps or 30.0) if filled else 0.0
+                win = win[0] - off, win[1] + off
                 when = f":enable='between(t,{max(0.0, win[0] - base):.3f},{max(0.0, win[1] - base):.3f})'"
         x, y, w, h = box_px(box, width, height)
         nxt = f"[c{i}{tag}]"
@@ -1633,6 +1650,11 @@ class Edit:
                 and not self.shapes and self.fade_in <= 0 and self.fade_out <= 0 and not has_effects(self.parts[0])
                 and self.music is None and not self.parts[0].src and not self.card_on())
 
+    def copies(self, duration: float) -> bool:
+        """FSC-0080: "copy" may stay one. Only the whole recording (``duration`` seconds) can: a copy begins at the key frame before
+        its start and runs some pictures past its end – what was cut off would be seen."""
+        return self.simple() and round(self.parts[0].start, 3) <= 0 and self.parts[0].end >= duration - WHOLE_EPS > 0
+
     def montage(self) -> bool:
         """1.22: parts from another recording than the first – each is fitted to the first one's picture."""
         return any(getattr(p, "src", 0) for p in self.parts)
@@ -1854,6 +1876,26 @@ def _card_pictures(edit: Edit, info: Info, mode: str, tmpdir: str, args: list) -
     return x, y
 
 
+def without_gaps(start: float, end: float, fps: float, base: float) -> tuple:
+    """FSC-0080: (the filters that show a picture for every moment from ``start`` to ``end``, seconds of the recording; the
+    recording's second at 0 after them, ``base`` before): used before the boxes with a window. A picture that is shown for longer –
+    a gap in the recording, a sound that goes on after the last one – is repeated, each copy at its own second. Repeated later,
+    it came from before the window: bare. ``fps`` counts from 0, so the times are moved (up to half a picture) to where the
+    recording has its own – else it moves them itself, each picture by another bit."""
+    fps = fps or 30.0
+    off = ((base * fps + 0.5) % 1.0 - 0.5) / fps
+    first = math.ceil((start - base + off) * fps - 0.05) / fps
+    return (f"tpad=stop_mode=clone:stop_duration={end - start + 1:.3f},settb=AVTB,setpts=PTS{off:+.6f}/TB,"
+            f"fps=fps={fps:g}:start_time={max(0.0, first):.6f},trim=end={end - base + off:.6f}"), base - off
+
+
+def trim_end(start: float, end: float) -> str:
+    """FSC-0080: the filter that ends the pictures of an input read with ``-ss start`` at ``end`` (seconds of the recording).
+    ffmpeg's ``-to`` / ``-t`` count from the first picture, not from ``start``: with a start between two pictures one came
+    along that begins past the end."""
+    return f"trim=end={end - round(start, 3):.6f}"
+
+
 def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = DEFAULT_TARGET_MB, censor=None,
                censor_style: str = "pixel", mix=None, shape_inputs=(), gif_h: int = DEFAULT_GIF_H,
                palette: int | None = None, encoding: Encoding | None = None, text_inputs=(),
@@ -1911,23 +1953,31 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         k, base, shared = where[i]
         cur = vsrc[i]
         r0, r1 = read_range(p)
+        pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
+        own_fps = src_info(p.src).fps if multi else fps
+        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if shared:                                       # this part of the input (its times stay those of the input)
-            span = f"start={r0 - base:.3f}:end={r1 - base:.3f}"
-            if most is not None and most < MAX_INPUTS:   # 1.62: for want of room – to the picture what ``-ss`` and ``-t``
-                span = f"start={round(r0, 3) - round(base, 3):.3f}:duration={r1 - r0:.3f}"    # of an input of its own give
+            # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
+            # its times count from (rounded together, a still showed the picture after its own, an end let one more in)
+            span = f"start={round(r0, 3) - round(base, 3):.3f}:end={r1 - round(base, 3):.6f}"
             chains.append(f"{cur}trim={span}[vt{i}]")
             cur = f"[vt{i}]"
+        elif p.hold <= 0:
+            chains.append(f"{cur}{trim_end(base, r1)}[vt{i}]")
+            cur = f"[vt{i}]"
+        filled = p.hold <= 0 and any(box_window(b) for b in mine)
+        if filled:
+            fill, base = without_gaps(round(r0, 3), r1, own_fps, round(base, 3))
+            chains.append(f"{cur}{fill}[vl{i}]")
+            cur = f"[vl{i}]"
         if p.hold > 0:                                   # 1.19: a still – its first picture, held
             frames = max(1, int(round(p.hold * fps)))
             chains.append(f"{cur}trim=end_frame=1,loop=loop={frames - 1}:size=1:start=0,"
                           f"setpts=N/({fps:g})/TB[vh{i}]")
             cur = f"[vh{i}]"
-        pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
-        own_fps = src_info(p.src).fps if multi else fps
-        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if mine:                                                 # on the recording's own picture
             chains.append(censor_graph(mine, censor_style, pw, ph, src=cur, out=f"[vc{i}]", tag=f"_{i}", base=base,
-                                       still_at=p.start if p.hold > 0 else None, fps=own_fps))
+                                       still_at=p.start if p.hold > 0 else None, fps=own_fps, filled=filled))
             cur = f"[vc{i}]"
         for j, inp in enumerate(shape_inputs):
             idx, t0, t1 = inp[:3]
@@ -1938,7 +1988,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
                 if (t1 is not None and t1 < p.start) or (t0 is not None and t0 > p.start):
                     continue
                 when = ""
-            elif (t1 is not None and t1 <= p.start) or (t0 is not None and t0 >= p.end):
+            elif (t1 is not None and t1 < p.start - 1e-6) or (t0 is not None and t0 >= p.end):
                 continue                                         # not shown in this part
             else:
                 when = ""
@@ -1959,7 +2009,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         if multi:                                        # 1.22: the first recording's size and rate
             zero = ""                                    # 1.62.9: which pictures another rate takes counts from 0 – the
             if shared and p.hold <= 0 and most is not None and most < MAX_INPUTS:      # scene's, as in its own input
-                zero = f"setpts=PTS-{round(r0, 3) - round(base, 3):.3f}/TB,"
+                zero = f"setpts=PTS-{round(r0, 3) - (base if filled else round(base, 3)):.6f}/TB,"
             chains.append(f"{cur}{zero}{fit_filter(w, h, fps)}[vn{i}]")
             cur = f"[vn{i}]"
         if edit.crop:
@@ -2151,6 +2201,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
                 (card[0].copy(), dict(card[1])) if card else None)
     if edit.simple() and mode not in ("gif", "shorts"):
         extra = {"censor": censor, "censor_style": censor_style} if censor else {}
+        if mode == "copy" and not edit.copies(info.duration if info.ok else 0.0):
+            mode = "exact"
         return cut(path, parts[0].start, parts[0].end, out, mode, ffmpeg, run=run, target_mb=target_mb, info=info,
                    retry=retry, mix=mix, encoding=encoding, limit_mb=limit_mb, **extra)
     if not info.ok:

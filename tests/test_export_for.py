@@ -55,7 +55,7 @@ def test_a_clip_for_discord_is_marked_and_not_uploaded_by_itself(tmp_path, share
     app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path), add_clip=lambda **m: added.append(m)),
                           _in_clips=lambda _p: True, _yt_auto_clip=lambda name, *a, **k: sent.append(name))
     r = SimpleNamespace(t=1.0, map_id="", label="", role="", killer="", farming=False)
-    win = SimpleNamespace(saved_mix={}, saved_seconds={out: 3.0}, saved_shared={out: shared})
+    win = SimpleNamespace(saved_mix={}, saved_seconds={out: 3.0}, saved_shared={out: shared}, saved_key={out: None})
     RecordingsTab._clip_saved(app, r, out, win)
     assert added[0]["shared"] is shared and sent == ([] if shared else [out])
 
@@ -129,6 +129,8 @@ def _menu(win):
     win._export_menu()
     menu = win._menu
     top = [(a.text().split("\t")[0], a.isEnabled(), a) for a in menu.actions() if a.text()]
+    if hasattr(win, "page_bar"):                                               # the big editor
+        assert top.pop()[0] == "Vorher prüfen lassen: KI und Vorlagen …"       # FSC-0080: only the way there
     files = [(a.text(), a.isEnabled(), a) for a in next(a for _t, _e, a in top if a.menu()).menu().actions() if a.text()]
     menu.hide()
     return top, files
@@ -139,7 +141,7 @@ def test_each_choice_has_its_format_and_what_is_set_stays(opened, settings, writ
     win = opened()
     top, files = _menu(win)
     assert [t for t, _e, _a in top] == ["Discord, 10 MB", "Discord Nitro, 500 MB", "YouTube", "Short", "Datei …"]
-    assert [t for t, _e, _a in files] == ["Wie unter „Export“ eingestellt: Schnell (ohne Neukodieren)", "Schnell (ohne Neukodieren)",
+    assert [t for t, _e, _a in files] == ["Wie unter „Format und Qualität“ eingestellt: Schnell (ohne Neukodieren)", "Schnell (ohne Neukodieren)",
                                           "Genau (neu kodiert)", "Discord, 25 MB", "Discord, 50 MB", "GIF (ohne Ton)"]
     assert all(on for _t, on, _a in top + files)
     for _t, _e, line in top[:4] + files:
@@ -178,7 +180,7 @@ def test_the_button_under_export_takes_what_is_set_there(opened, settings, writt
     _done(qapp, win)
     assert [(m, t) for m, t, _n in written.calls] == [("discord", 50)] and settings["clip_purpose"] == "set"
     assert board() == "mine" and win.saved_shared == {win._last_out: True}
-    assert _menu(win)[0][0][0] == "Wie unter „Export“ eingestellt: Für Discord (Zielgrösse), 50 MB"
+    assert _menu(win)[0][0][0] == "Wie unter „Format und Qualität“ eingestellt: Für Discord (Zielgrösse), 50 MB"
 
 
 @needs_ffmpeg

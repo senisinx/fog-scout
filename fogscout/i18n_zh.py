@@ -2336,14 +2336,12 @@ T = {
         '{ki}：请求过多，请稍后再试。',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         '没有 API 密钥，请在“设置 → 连接 → {ki}”中输入。',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '在大片段编辑器中显示“用 {ki} 编辑”部分：你写下希望对剪辑做什么，{ki} 建议步骤，你可以应用或丢弃。只发送你的要求和以数字表示的剪辑，不发送图片和文件名。需要你自己的 API 密钥。',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '在大片段编辑器的“更多”›“AI 和模板”中：你写下希望对剪辑做什么，{ki} 建议步骤，你可以应用或丢弃。只发送你的要求和以数字表示的剪辑，不发送图片和文件名。需要你自己的 API 密钥。',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '在片段编辑器中使用 {ki}',
-    'Mit {ki} bearbeiten':
-        '用 {ki} 编辑',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '例如：去掉前 10 秒，从 0:40 起两倍速，做成短视频',
     'Vorschlagen':
@@ -3275,8 +3273,7 @@ T = {
         '为标记的录像打开片段编辑器：预览、带标记的时间轴、设置开始/结束，将剪辑保存为 MP4 到“Clips”文件夹。',
     'Clip bearbeiten – {name}':
         '编辑片段 – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        '快速（按关键帧，开头可能提前几秒）',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "快速（整段录像不重新编码，裁短的部分会精确剪切）",
     'Genau (Bild neu kodiert, dauert etwas)':
         '精确（重新编码画面，需要一点时间）',
     '5 Sekunden vor (Shift+→)':
@@ -3777,6 +3774,24 @@ T = {
         '缺少客户端密钥',
     'Mit YouTube verbinden':
         '连接 YouTube',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n} 个在等待重新选择其录像文件夹',
+    'Uploads anderer Ordner herausnehmen …':
+        '移除其他文件夹的上传 …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        '这些上传属于另一个录像文件夹，会等到重新选择该文件夹。确认后将它们全部移出队列；文件本身会保留。',
+    'Uploads anderer Ordner':
+        '其他文件夹的上传',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '{n} 个上传在等待重新选择其录像文件夹。\n\n全部移出队列吗？文件本身会留在原处。',
+    'Herausnehmen':
+        '移除',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube：已将其他文件夹的 {n} 个上传移出队列。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube：尚未保存。如果 Fog Scout 在此之前退出，下次启动时它们会重新出现在队列中。',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        '同一文件已在等待，来自另一个录像文件夹',
     'YouTube-Verbindung trennen':
         '断开 YouTube',
     'Auf YouTube hochladen':
@@ -4278,8 +4293,10 @@ T = {
         '自己的文件夹',
     'Eigener Ordner nicht gefunden: {path}':
         '未找到自己的文件夹：{path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         '淡入',
+    'Am Ende ausblenden':
+        '淡出',
     'Entfernt den markierten Kasten (Entf).':
         '移除标记的框（Del）。',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4593,24 +4610,16 @@ T = {
         '在时间轴上打开',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         '录像 {start} – {end} · 在时间轴上从 {at} 起 · {length} 秒',
-    'Auswahl':
-        '选择',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        '模糊区域：名称、聊天、好友列表（X）。',
     'Bibliothek':
         '媒体库',
     'Bibliothek ein-/ausblenden.':
         '显示/隐藏媒体库。',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        '裁剪：在查看器中拖动画框（C）。',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         '片段已移除，录像保持不变。',
     'Clip geteilt – jetzt {n} Clips.':
         '片段已分割，现在共 {n} 个片段。',
     'Clip {n} von {total}':
         '片段 {n}/{total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        '在时间轴上选择、移动和修剪片段（V）。',
     'Den ganzen Schnitt einpassen (Strg+0).':
         '适应整个剪辑（Ctrl+0）。',
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4625,8 +4634,6 @@ T = {
         '后退一帧（Ctrl+←）；← 后退一秒。',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '从时间轴上移除标记的片段（Del），录像保留。',
-    'Export':
-        '导出',
     'Exportieren':
         '导出',
     'Fog Scout · Editor':
@@ -4635,8 +4642,6 @@ T = {
         '此处无法分割：播放头位于片段边缘。',
     'Hier teilen':
         '在此分割',
-    'Inspector':
-        '检查器',
     'Inspector ein-/ausblenden.':
         '显示/隐藏检查器。',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4661,8 +4666,6 @@ T = {
         '最新的在前',
     'Pause (Leertaste)':
         '暂停（Space）',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        '在画面上绘制箭头、方框、手绘和文字（D）。',
     'Projekt':
         '项目',
     'Projekt geladen: {name}':
@@ -4877,8 +4880,8 @@ T = {
         '始终有效',
     'Datei …':
         '文件 …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '按“导出”中的设置：{format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '按“格式和质量”中的设置：{format}',
     'zu lang (höchstens {limit} min)':
         '太长（最多 {limit} 分钟）',
     'Schnell teilen':
@@ -4965,8 +4968,7 @@ T = {
         '在播放头处分割片段',
     'Entf':
         'Del',
-    'Markierten Clip löschen':
-        '删除标记的片段',
+    "Markierten Clip oder Bereich löschen": "删除选中的片段或区间",
     'Hinein- / herauszoomen':
         '放大/缩小',
     'Strg+0':
@@ -5049,6 +5051,9 @@ T = {
         '重新检查',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '存在一个用于同名录像的项目，但该录像已更改。',
+    "In diesem Bild ist kein Kasten zu sehen.": "此画面中看不到任何框。",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "此剪辑已被编辑（{n} 个片段）。采用预览中的范围（{a}–{b}）将替换它。",
+    "Schnitt behalten": "保留剪辑",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         '此录像有一个已保存的项目（{n} 个片段）。采用预览中的范围（{a}–{b}）将替换其片段。',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5158,6 @@ T = {
         '在预览中拖动片段结束处的画框。',
     'Der Clip zeigt wieder das ganze Bild.':
         '片段重新显示整个画面。',
-    'Effekte':
-        '效果',
     'Effekte entfernen':
         '移除效果',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5236,6 @@ T = {
         '竖屏 1080×1920，用于 YouTube Shorts 和 TikTok，最长 3 分钟',
     'Schriftgrösse des Titels.':
         '标题的字号。',
-    'Short (9:16)':
-        '短视频（9:16）',
     'Short / TikTok (9:16)':
         '短视频 / TikTok（9:16）',
     'Short 1080×1920, {fps} fps':
@@ -6988,8 +6989,6 @@ T = {
         "所有游戏事件",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "时间轴显示哪些游戏事件，以及 N / Shift+N 跳转到哪些。",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "时间轴：■ 挂钩 · ○ 被救下 · ● 倒地 · ◆ 命中 · ✕ 死亡/逃脱 · │ 追逐结束——鼠标悬停查看更多",
     "Beste Serie":
         "最佳连胜",
     "Aktuelle Serie":
@@ -7396,6 +7395,8 @@ T = {
         '队列目前无法读取',
     'Tageskontingent aufgebraucht':
         '每日配额已用完',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube：未从队列中移除 – {file}：{why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：未加入队列 – {file}：{why}',
     'Wartende YouTube-Uploads':
@@ -7485,6 +7486,75 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "横条位于顶部中间。“自定义位置”可将其放到别处。",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "未删除任何内容：{file} 已不存在，或现在已是另一个文件。",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "文字和缩放",
+    "Mehr": "更多",
+    "Namen und anderes im Bild verdecken": "遮住画面中的名字等内容",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "文字、箭头和形状，以及镜头移动",
+    "Tonquellen und Musik": "声音来源和音乐",
+    "Alle übrigen Funktionen": "所有其他功能",
+    "Tempo und rückwärts": "速度和倒放",
+    "Helligkeit und Farbe": "亮度和颜色",
+    "Ausschnitt und Blenden": "裁剪和淡入淡出",
+    "Mehr Material": "更多素材",
+    "Eingaben einblenden": "显示按键操作",
+    "Finden": "查找",
+    "Marken und Momente": "标记和精彩时刻",
+    "KI und Vorlagen": "AI 和模板",
+    "Ausgabe": "输出",
+    "Short mit Untertiteln": "带字幕的短视频",
+    "Format und Qualität": "格式和质量",
+    "Einen Clip auf der Zeitleiste anklicken.": "请点击时间轴上的一个片段。",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "此录像没有记录按键操作。",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "这些设置用于“短视频 / TikTok（9:16）”格式。",
+    "Format „Short / TikTok (9:16)“ einstellen": "设为“短视频 / TikTok（9:16）”",
+    "Funktion suchen": "搜索功能",
+    "Funktion suchen …": "搜索功能 …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "可找到右侧的所有功能，也可用其他说法搜索（Ctrl+F）。",
+    "Oben anheften: eigener Knopf unter den vier": "固定到顶部：在四个按钮下方单独显示",
+    "Oben nicht mehr anheften": "取消固定",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "最多两个，请先取消固定另一个。",
+    "Marken": "标记",
+    "KI": "AI",
+    "Short": "短视频",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "移除此片段的所有框（Ctrl+Z 可恢复）。",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "格式仍为“短视频 / TikTok（9:16）”，可在“格式和质量”中更改。",
+    "Gilt für Clip {n}.": "应用于片段 {n}。",
+    "Gilt für den Clip unter dem Abspielkopf.": "应用于播放头所在的片段。",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "向 {ki} 请求的结果：“更多”→“AI 和模板”。",
+    "Vorher prüfen lassen: KI und Vorlagen …": "先进行检查：AI 和模板 …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "已从预览带入打码框：{n} 个。",
+    "Bild als Foto speichern": "将画面存为照片",
+    "Bereich herausgeschnitten.": "已剪掉该区间。",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "这样就剪掉全部了，至少要保留一段。",
+    "Der Bereich ist zu kurz.": "区间太短。",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "该区间已是这个速度，或者太短无法调整。",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "标记区间：在时间轴上拖动（不按此按钮时按住 Shift 拖动也可以）。然后可以剪掉它、只保留它或更改它的速度。",
+    "Nur das behalten": "只保留这段",
+    "Nur der Bereich ist geblieben.": "只保留了该区间。",
+    "Rausschneiden": "剪掉",
+    "Tempo des Bereichs geändert.": "已更改该区间的速度。",
+    "Tempo ändern": "更改速度",
+    "Untertitel darin, die mit weg sind: {n}.": "其中一并删除的字幕：{n}。",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "已裁短，因此会精确剪切：保存需要更长时间",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "在时间轴上拖动以标记区间。",
+    "Bereich|Zeitleiste": "区间",
+    "Nur hier zensieren": "仅在此处打码",
+    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "拖出一个新框或使用“左下角名称”：它只在片段的 {a} 到 {b} 有效。",
+    "Zensiert nur von {a} bis {b} im Clip.": "仅在片段的 {a} 到 {b} 打码。",
+    "{n} Kästen, einer je Stelle – einzeln verschieben.": "共 {n} 个框，每处一个，请逐个移动。",
+    "Dieser Kasten ist schon da und gilt überall.": "这个框已存在，并且全程有效。",
+    "Hier einfügen": "在此处插入",
+    "Zensurkasten": "打码框",
+    "1 Bild zurück": "后退 1 帧",
+    "1 Bild vor": "前进 1 帧",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "将左侧媒体库中的录像拖到时间轴上，即可追加到末尾。",
+    "Montage": "拼接",
+    "Weitere Aufnahmen (Montage)": "更多录像（拼接）",
+    "Zeichen auf der Zeitleiste": "时间轴上的符号",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "时间轴符号说明，开/关。",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.": "找到 {n} 处文字，可在“打码”中采用或放弃。",
     # FSC-0096
     'Kontakt':
         '联系方式',

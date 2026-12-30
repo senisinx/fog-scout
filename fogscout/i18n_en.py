@@ -1841,14 +1841,12 @@ EN = {
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'No API key – enter one under Settings → Connections → {ki}.',
     # 1.27: Claude in the clip editor
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Shows the section “Edit with {ki}” in the big clip editor: you write what should happen to the cut, {ki} suggests steps, you apply or discard them. Only your wish and the cut as numbers are sent – no picture, no file name. Needs your own API key.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'In the big clip editor under “More” › “AI and templates”: you write what should happen to the cut, {ki} suggests steps, you apply or discard them. Only your wish and the cut as numbers are sent – no picture, no file name. Needs your own API key.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         'Use {ki} in the clip editor',
-    'Mit {ki} bearbeiten':
-        'Edit with {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'e.g. drop the first 10 s, double speed from 0:40, as a short',
     'Vorschlagen':
@@ -2483,7 +2481,7 @@ EN = {
     'Clip bearbeiten …': 'Edit clip …',
     'Öffnet den Clip-Editor für die markierte Aufnahme: Vorschau, Zeitleiste mit Marken, Start/Ende setzen, Ausschnitt als MP4 in den Ordner „Clips“ speichern.': 'Opens the clip editor for the marked recording: preview, timeline with marks, set start/end, save the cut as MP4 into the folder "Clips".',
     'Clip bearbeiten – {name}': 'Edit clip – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)': 'Fast (at key frames, the start may be a few seconds early)',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "Fast (the whole recording without re-encoding, anything shortened is cut exactly)",
     'Genau (Bild neu kodiert, dauert etwas)': 'Exact (picture re-encoded, takes a moment)',
     '5 Sekunden vor (Shift+→)': '5 seconds forward (Shift+→)',
     '5 Sekunden zurück (Shift+←)': '5 seconds back (Shift+←)',
@@ -2766,6 +2764,24 @@ EN = {
         'client ID missing or not ending in .apps.googleusercontent.com',
     'Client-Secret fehlt': 'client secret missing',
     'Mit YouTube verbinden': 'Connect to YouTube',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n} waiting until their recordings folder is chosen again',
+    'Uploads anderer Ordner herausnehmen …':
+        'Take out uploads of other folders …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        'These uploads belong to another recordings folder and wait until it is chosen again. Takes them all out of the queue after a question; the files themselves stay.',
+    'Uploads anderer Ordner':
+        'Uploads of other folders',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '{n} uploads are waiting until their recordings folder is chosen again.\n\nTake all of them out of the queue? The files themselves stay where they are.',
+    'Herausnehmen':
+        'Take out',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: {n} uploads of other folders taken out of the queue.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: this is not saved yet. If Fog Scout ends before that, they will be in the queue again at the next start.',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        'the same file is already waiting, from another recordings folder',
     'YouTube-Verbindung trennen': 'Disconnect YouTube',
     'Auf YouTube hochladen': 'Upload to YouTube',
     'YouTube-Link kopieren': 'Copy YouTube link',
@@ -3139,8 +3155,10 @@ EN = {
         'Own folder',
     'Eigener Ordner nicht gefunden: {path}':
         'Own folder not found: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Fade in',
+    'Am Ende ausblenden':
+        'Fade out',
     'Entfernt den markierten Kasten (Entf).':
         'Removes the marked box (Del).',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -3404,15 +3422,11 @@ EN = {
     "5 Sekunden zurück (Shift+←).": "5 seconds back (Shift+←).",
     "Auf der Zeitleiste öffnen": "Open on the timeline",
     "Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s": "Recording {start} – {end} · on the timeline from {at} · {length} s",
-    "Auswahl": "Select",
-    "Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).": "Blur out areas – names, chat, friends list (X).",
     "Bibliothek": "Library",
     "Bibliothek ein-/ausblenden.": "Show/hide the library.",
-    "Bildausschnitt – den Rahmen in der Vorschau ziehen (C).": "Crop – drag the frame in the viewer (C).",
     "Clip entfernt – die Aufnahme bleibt, wie sie ist.": "Clip removed – the recording stays as it is.",
     "Clip geteilt – jetzt {n} Clips.": "Clip split – {n} clips now.",
     "Clip {n} von {total}": "Clip {n} of {total}",
-    "Clips auf der Zeitleiste wählen, verschieben und trimmen (V).": "Select, move and trim clips on the timeline (V).",
     "Den ganzen Schnitt einpassen (Strg+0).": "Fit the whole cut (Ctrl+0).",
     "Der Clip unter dem Abspielkopf beginnt hier (Taste I).": "The clip under the playhead starts here (key I).",
     "Der Clip unter dem Abspielkopf endet hier (Taste O).": "The clip under the playhead ends here (key O).",
@@ -3420,12 +3434,10 @@ EN = {
     "Ein Bild vor (Strg+→); → eine Sekunde.": "One frame forward (Ctrl+→); → one second.",
     "Ein Bild zurück (Strg+←); ← eine Sekunde.": "One frame back (Ctrl+←); ← one second.",
     "Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.": "Removes the marked clip from the timeline (Del) – the recording stays.",
-    "Export": "Export",
     "Exportieren": "Export",
     "Fog Scout · Editor": "Fog Scout · Editor",
     "Hier lässt sich nichts teilen – der Abspielkopf steht auf einer Clip-Grenze.": "Nothing to split here – the playhead sits on a clip edge.",
     "Hier teilen": "Split here",
-    "Inspector": "Inspector",
     "Inspector ein-/ausblenden.": "Show/hide the inspector.",
     "Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.": "No recordings – OBS recordings and clips appear here, “Import” brings in another video file.",
     "Keine Clips auf der Zeitleiste.": "No clips on the timeline.",
@@ -3439,7 +3451,6 @@ EN = {
     "Name des Projekts – auch der Name des exportierten Clips.": "Name of the project – also the name of the exported clip.",
     "Neueste zuerst": "Newest first",
     "Pause (Leertaste)": "Pause (Space)",
-    "Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).": "Draw arrows, boxes, freehand and text onto the picture (D).",
     "Projekt": "Project",
     "Projekt geladen: {name}": "Project loaded: {name}",
     "Projekt gespeichert: {file}": "Project saved: {file}",
@@ -3556,7 +3567,7 @@ EN = {
     "Gilt bis hier": "Applies up to here",
     "Gilt immer": "Applies always",
     "Datei …": "File …",
-    "Wie unter „Export“ eingestellt: {format}": "As set under “Export”: {format}",
+    "Wie unter „Format und Qualität“ eingestellt: {format}": "As set under “Format and quality”: {format}",
     "zu lang (höchstens {limit} min)": "too long ({limit} min at most)",
     "Schnell teilen": "Quick share",
     "Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.": "Hide names, choose the sound and export the range right here – without the big editor.",
@@ -3601,7 +3612,7 @@ EN = {
     "S oder Strg+B": "S or Ctrl+B",
     "Clip am Abspielkopf teilen": "Split the clip at the playhead",
     "Entf": "Del",
-    "Markierten Clip löschen": "Delete the marked clip",
+    "Markierten Clip oder Bereich löschen": "Delete the marked clip or range",
     "Hinein- / herauszoomen": "Zoom in / out",
     "Strg+0": "Ctrl+0",
     "Ganze Zeitleiste zeigen": "Show the whole timeline",
@@ -3667,6 +3678,9 @@ EN = {
         "Check again",
     "Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.":
         "There is a project for a recording of the same name that has changed.",
+    "In diesem Bild ist kein Kasten zu sehen.": "No box can be seen in this picture.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "This cut has been edited ({n} clips). Taking over the range from the preview ({a}–{b}) replaces it.",
+    "Schnitt behalten": "Keep the cut",
     "Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.":
         "This recording has a saved project ({n} clips). Taking over the range from the preview ({a}–{b}) replaces its clips.",
     "Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.":
@@ -3772,8 +3786,6 @@ EN = {
         "Drag the frame at the clip's end in the preview.",
     "Der Clip zeigt wieder das ganze Bild.":
         "The clip shows the whole picture again.",
-    "Effekte":
-        "Effects",
     "Effekte entfernen":
         "Remove effects",
     "Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.":
@@ -3853,8 +3865,6 @@ EN = {
         "Vertical 1080×1920 for YouTube Shorts and TikTok, at most 3 min",
     "Schriftgrösse des Titels.":
         "Font size of the title.",
-    "Short (9:16)":
-        "Short (9:16)",
     "Short / TikTok (9:16)":
         "Short / TikTok (9:16)",
     "Short 1080×1920, {fps} fps":
@@ -5421,8 +5431,6 @@ EN = {
         "All game events",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "Which game events the timeline shows and N / Shift+N jump to.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "Timeline: ■ hook · ○ unhooked · ● downed · ◆ hit · ✕ dead/escaped · │ chase end – hover for more",
     "Beste Serie":
         "Best streak",
     "Aktuelle Serie":
@@ -5830,6 +5838,8 @@ EN = {
         'the queue cannot be read right now',
     'Tageskontingent aufgebraucht':
         'daily quota used up',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: not taken out – {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: not queued – {file}: {why}',
     'Wartende YouTube-Uploads':
@@ -5919,6 +5929,78 @@ EN = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nothing deleted: {file} is no longer there or is a different file by now.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Text & zoom",
+    "Mehr": "More",
+    "Namen und anderes im Bild verdecken": "Cover names and other things in the picture",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Text, arrows and shapes, and the camera move",
+    "Tonquellen und Musik": "Sound sources and music",
+    "Alle übrigen Funktionen": "All other functions",
+    "Tempo und rückwärts": "Speed and reverse",
+    "Helligkeit und Farbe": "Brightness and colour",
+    "Ausschnitt und Blenden": "Crop and fades",
+    "Mehr Material": "More material",
+    "Eingaben einblenden": "Show inputs",
+    "Finden": "Find",
+    "Marken und Momente": "Marks and moments",
+    "KI und Vorlagen": "AI and templates",
+    "Ausgabe": "Output",
+    "Short mit Untertiteln": "Short with subtitles",
+    "Format und Qualität": "Format and quality",
+    "Einen Clip auf der Zeitleiste anklicken.": "Click a clip on the timeline.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "There are no recorded inputs for this recording.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "These controls are for the format “Short / TikTok (9:16)”.",
+    "Format „Short / TikTok (9:16)“ einstellen": "Set format “Short / TikTok (9:16)”",
+    "Funktion suchen": "Search for a function",
+    "Funktion suchen …": "Find a function …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "Finds every function on the right, also by other words (Ctrl+F).",
+    "Oben anheften: eigener Knopf unter den vier": "Pin at the top: its own button below the four",
+    "Oben nicht mehr anheften": "Unpin from the top",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "Two at most – unpin another one first.",
+    "Marken": "Marks",
+    "KI": "AI",
+    "Short": "Short",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Removes all boxes of this clip (Ctrl+Z brings them back).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "The format stays “Short / TikTok (9:16)” – change it under “Format and quality”.",
+    "Gilt für Clip {n}.": "Applies to clip {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Applies to the clip under the playhead.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.":
+        "Result of the request to {ki}: under “More” → “AI and templates”.",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Have it checked first: AI and templates …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Censor boxes taken over from the preview: {n}.",
+    "Bild als Foto speichern": "Save picture as photo",
+    "Bereich herausgeschnitten.": "The range was cut out.",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "That would be the whole cut – at least one piece must stay.",
+    "Der Bereich ist zu kurz.": "The range is too short.",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "The range already has this speed, or it is too short for it.",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "Mark a range: drag across the timeline (also works with Shift, without this button). Then cut it out, keep only it or change its speed.",
+    "Nur das behalten": "Keep only this",
+    "Nur der Bereich ist geblieben.": "Only the range is left.",
+    "Rausschneiden": "Cut out",
+    "Tempo des Bereichs geändert.": "The speed of the range was changed.",
+    "Tempo ändern": "Change speed",
+    "Untertitel darin, die mit weg sind: {n}.": "Subtitles in it that are gone too: {n}.",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "shortened, so it is cut exactly: saving takes longer",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Drag across the timeline to mark a range.",
+    "Bereich|Zeitleiste": "Range",
+    "Nur hier zensieren": "Censor only here",
+    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "Draw a new box or use “Names bottom left”: it counts only from {a} to {b} in the clip.",
+    "Zensiert nur von {a} bis {b} im Clip.": "Censored only from {a} to {b} in the clip.",
+    "{n} Kästen, einer je Stelle – einzeln verschieben.": "{n} boxes, one for each place – move them one by one.",
+    "Dieser Kasten ist schon da und gilt überall.": "This box is already there and counts everywhere.",
+    "Hier einfügen": "Insert here",
+    "Zensurkasten": "Censor box",
+    "1 Bild zurück": "1 frame back",
+    "1 Bild vor": "1 frame on",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "Drag a recording from the library on the left onto the timeline: it is appended.",
+    "Montage": "Montage",
+    "Weitere Aufnahmen (Montage)": "More recordings (montage)",
+    "Zeichen auf der Zeitleiste": "Signs on the timeline",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "Explain the signs on the timeline, on/off.",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.":
+        "{n} text spots found – take or drop them under “Censor”.",
     # FSC-0096
     'Kontakt':
         'Contact',

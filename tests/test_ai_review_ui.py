@@ -423,6 +423,7 @@ def editor(qapp, tmp_path):
     win.show()
     assert _pump(qapp, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
                  and win._pstate != "loading")
+    win.set_page("ai")                                               # FSC-0080: the column shows one page
     win.now = {"key": CLAUDE, "frame": True}
     now = win.now
     win.claude_key, win.claude_frame = (lambda: now["key"]), (lambda: now["frame"])

@@ -68,6 +68,7 @@ def test_the_editor_checks_the_cut_and_a_finding_becomes_a_box_for_a_while(qapp,
         win._commit()                                                         # as the box in the window does
         win.claude_key = lambda: KEY
         win._claude_refresh()
+        win.set_page("ai")
         assert not win.cl_check_btn.isVisible()                               # stills not allowed
         win.claude_check()
         assert fake.bodies == []
@@ -130,6 +131,7 @@ def test_the_editor_proposes_a_title_and_saves_a_censored_thumbnail_without_uplo
         win._censor_style = "black"
         win.claude_key, win.claude_frame = (lambda: KEY), (lambda: True)
         win._claude_refresh()
+        win.set_page("ai")
         assert win.cl_thumb_btn.isVisible()
         win.claude_thumb()
         assert _pump(qapp, lambda: not win._claude_busy, 60)

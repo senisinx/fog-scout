@@ -420,6 +420,7 @@ SPECS = {
                                                                   ("combo", "st.more.yt_pl_round"), ("button", "st.more.yt_pl_load"),
                                                                   ("stretch",))),)),
                                              ("hint", "st.more.yt_status"),
+                                             ("row", (("button", "st.more.yt_elsewhere"), ("stretch",))),      # FSC-0087
                                              ("fold", N_("Erklärung"), (("hint", "st.more.yt_text"),
                                                            ("row", (("button", "st.more.yt_console"), ("stretch",))))))),
                 ("card", "st.more.claude", (("row", (("label", "st.more.cl_service.label"),       # FSC-0016: who answers

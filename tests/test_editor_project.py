@@ -266,10 +266,11 @@ def _clips(tmp_path):
     return sorted(len(json.loads(_read(os.path.join(_folder(tmp_path), n)))["parts"]) for n in _files(tmp_path))
 
 
-def _saved(qapp, clip, tmp_path, reg, *cuts):
+def _saved(qapp, clip, tmp_path, reg, *cuts, hashed=True):
     """A window that cut, saved and was closed."""
     win = _window(qapp, clip, tmp_path, reg)
     try:
+        assert not hashed or _pump(qapp, lambda: win._rec.get("sha256"))      # without it it is not opened by itself
         for at in cuts:
             _cut(win, at)
         win.save_project()
@@ -342,7 +343,7 @@ def unhashed(clip, tmp_path):
 
 def test_begin_anew_leaves_the_project_that_was_found_alone(qapp, unhashed, tmp_path, reg):
     """It was open a moment ago and is still known by the recording."""
-    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0, hashed=False)
     name = _files(tmp_path)[0]
     old = _read(os.path.join(_folder(tmp_path), name))
     win = _window(qapp, unhashed, tmp_path, reg)
@@ -359,9 +360,110 @@ def test_begin_anew_leaves_the_project_that_was_found_alone(qapp, unhashed, tmp_
     assert _read(os.path.join(_folder(tmp_path), name)) == old and _clips(tmp_path) == [2, 3]
 
 
+def test_nothing_is_exported_before_the_project_is_known(qapp, unhashed, tmp_path, reg, monkeypatch):
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0, hashed=False)
+    win = _window(qapp, unhashed, tmp_path, reg)
+    asked = []
+    monkeypatch.setattr(win, "_unhidden", lambda *a: asked.append(a) or True)          # stands right before the work
+    try:
+        assert win.notice.key == "verify"
+        win._inspector_refresh()
+        assert not any(b.isEnabled() for b in (win.save_btn, win.export_btn, win.still_btn))
+        win.export_for("set")
+        win.save()
+        win.save_still(1.0)
+        assert asked == []
+        win.notice.choose("load_unverified")
+        assert all(b.isEnabled() for b in (win.save_btn, win.export_btn, win.still_btn))
+        win.save_still(1.0)
+        assert len(asked) == 1
+    finally:
+        win._closing_asked = True
+        win.close()
+
+
+def _open_early(qapp, clip, tmp_path, reg, until):
+    """A window whose recording is there, its project not yet."""
+    from fogscout import qt_editor
+    win = qt_editor.EditorWindow(clip, [], str(tmp_path / "Clips"), sound=False, registry=reg)
+    win.show()
+    assert _pump(qapp, lambda: win.preview._img is not None and until())
+    return win
+
+
+def test_nothing_is_exported_while_the_project_is_looked_for(qapp, clip, tmp_path, reg, monkeypatch):
+    from fogscout import qt_editor
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+    gate, begun, asked, real = threading.Event(), threading.Event(), [], project.scan
+
+    def scan(*a):
+        if threading.current_thread().name == "project-lookup":
+            begun.set()
+            gate.wait(60)
+        return real(*a)
+    monkeypatch.setattr(project, "scan", scan)
+    monkeypatch.setattr(qt_editor.EditorWindow, "_unhidden", lambda *a: asked.append(a) or True)
+    win = _open_early(qapp, clip, tmp_path, reg, begun.is_set)
+    buttons = win.save_btn, win.export_btn, win.still_btn
+    try:
+        win._refresh()
+        assert win._pstate == "loading" and not any(b.isEnabled() for b in buttons)
+        win.export_last()
+        win.save()
+        win.save_still(1.0)
+        assert asked == []
+        gate.set()
+        assert _pump(qapp, lambda: win._pstate == "bound")
+        assert len(win.parts) == 2 and all(b.isEnabled() for b in buttons)
+    finally:
+        gate.set()
+        _close(qapp, win)
+
+
+@pytest.mark.parametrize("broken", ["a field", "all of it", "the search"])
+def test_the_window_can_be_used_whatever_is_wrong_with_the_project(qapp, clip, tmp_path, reg, monkeypatch, broken):
+    from fogscout import qt_editor
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+    path = os.path.join(_folder(tmp_path), _files(tmp_path)[0])
+    if broken == "a field":
+        data = json.loads(_read(path))
+        data["encoding"] = {"codec": "h264", "height": float("inf")}
+        if "extra" in data:
+            data["extra"]["encoding"] = data["encoding"]
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+    elif broken == "all of it":
+        real, first = qt_editor.EditorWindow._apply, []
+
+        def apply(self, state):
+            if not first:
+                first.append(1)
+                self.parts = []
+                raise RuntimeError("made up")
+            real(self, state)
+        monkeypatch.setattr(qt_editor.EditorWindow, "_apply", apply)
+    else:
+        def scan(*_a):
+            raise RuntimeError("made up")
+        monkeypatch.setattr(project, "scan", scan)
+    held = _read(path)
+    reg.slots.clear()                                                     # the program was started anew
+    win = _open_early(qapp, clip, tmp_path, reg, lambda: True)
+    try:
+        assert _pump(qapp, lambda: win._pstate != "loading", 15)
+        assert win._pstate == "bound" and win.parts and win.history is not None
+        assert all(b.isEnabled() for b in (win.save_btn, win.export_btn, win.still_btn))
+        if broken == "a field":
+            assert len(win.parts) == 2 and win._encoding.height == 0      # the rest of it is there
+        else:
+            assert len(win.parts) == 1 and win.notice.key == "broken" and _read(path) == held
+    finally:
+        _close(qapp, win)
+
+
 def test_the_project_that_was_loaded_is_the_one_written(qapp, unhashed, tmp_path, reg):
     """Two of one recording: loaded unchecked is the one that was not open a moment ago – and written anew is neither."""
-    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0, hashed=False)
     name = _files(tmp_path)[0]
     old = _read(os.path.join(_folder(tmp_path), name))
     closed = reg.slots[0]
@@ -1106,7 +1208,7 @@ def test_a_rescue_copy_never_goes_over_a_newer_state_that_waits(qapp, clip, tmp_
 
 def test_a_project_loaded_by_hand_gets_its_newer_rescue_copy(qapp, unhashed, tmp_path, reg, monkeypatch):
     """Quit while the file was busy: the last state is in the rescue copy only – the next save removes that."""
-    _saved(qapp, unhashed, tmp_path, reg, 3.0)
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, hashed=False)
     win = _window(qapp, unhashed, tmp_path, reg)
     try:
         win.notice.choose("load_unverified")

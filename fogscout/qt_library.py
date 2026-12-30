@@ -11,8 +11,8 @@ import queue
 import threading
 import time
 
-from PySide6.QtCore import QAbstractListModel, QMimeData, QModelIndex, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPixmap
+from PySide6.QtCore import QAbstractListModel, QMimeData, QModelIndex, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QListView, QMenu, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout)
 
@@ -22,8 +22,8 @@ from .qt_common import guard_wheel
 from .qt_timeline import MIME
 from .pictures import open_picture
 
-ROW_H = 54
-THUMB_W, THUMB_H = 72, 40
+TILE_MIN, TILE_PAD = 116, 4          # px: the narrowest tile at 100 %, the room around its picture
+THUMB_W, THUMB_H = 144, 81
 THUMB_AT = 0.3                      # the picture from this share into the video (not the black first frame)
 THUMB_MAX_S = 20.0                  # … but at most this many seconds in
 BUSY_WAIT_S = 5.0                   # 1.57.100: a loader with busy() looks again this often while a round runs
@@ -250,75 +250,91 @@ class MediaModel(QAbstractListModel):
             self.dataChanged.emit(idx, idx)
 
 
+def tile_room(view) -> int:
+    """The width Qt lays the tiles out in: always without the scroll bar, also while there is none."""
+    return view.maximumViewportSize().width() - view.style().pixelMetric(QStyle.PM_ScrollBarExtent, None, view.verticalScrollBar()) - 1
+
+
 class MediaDelegate(QStyledItemDelegate):
     def __init__(self, model: MediaModel, dark: bool, parent=None):
         super().__init__(parent)
         self.model_, self.dark = model, dark
         self._film = {}
 
+    def tile(self, room: int) -> tuple:
+        """(width, height) of one tile in a list ``room`` px wide: two beside each other, more when there is room."""
+        zoom = qt_theme.current_zoom()
+        n = max(1, int(room // (TILE_MIN * min(zoom, 1.2))))
+        w = room // n
+        return w, round((w - 2 * TILE_PAD) * 9 / 16 + 2 * TILE_PAD + 36 * zoom)
+
+    @staticmethod
+    def second_line(it, fm, room: int) -> tuple:
+        """(date and time, what stands before it): rounds on the same map differ only in it, so it is never cut – where
+        there is no room for both, the word before it is."""
+        when = medialib.fmt_when(it.when)
+        if not (it.project or it.kind == "montage"):
+            return when, ""
+        word = _("Projekt")
+        if not when:
+            return "", fm.elidedText(word, Qt.ElideRight, room)
+        dot = " · "
+        left = room - fm.horizontalAdvance(dot + when)
+        word = fm.elidedText(word, Qt.ElideRight, left) if left > 0 else ""
+        return when, word + dot if len(word) > 1 else ""
+
     def sizeHint(self, option, index):
-        return QSize(220, ROW_H)
+        return QSize(*self.tile(tile_room(self.parent())))
 
     def paint(self, p, option, index):
         c = qt_theme.colours(self.dark)
         it = index.data(ITEM_ROLE)
         if it is None:
             return
-        r = QRectF(option.rect)
+        zoom = qt_theme.current_zoom()
+        r = QRectF(option.rect).adjusted(TILE_PAD, TILE_PAD, -TILE_PAD, -TILE_PAD)
         p.save()
-        p.setRenderHint(QPainter.Antialiasing)
-        selected = bool(option.state & QStyle.State_Selected)
-        hover = bool(option.state & QStyle.State_MouseOver)
-        if selected or hover:
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor(c["hover"] if not selected else c["sel_bg"]))   # 1.23.1: not "press" (darker since 1.22.3)
-            p.drawRoundedRect(r.adjusted(4, 2, -4, -2), 6, 6)
-        if selected:
-            p.setBrush(QColor(c["accent"]))
-            p.drawRoundedRect(QRectF(r.left() + 4, r.top() + 10, 3, r.height() - 20), 1.5, 1.5)
-        # picture
-        pr = QRectF(r.left() + 14, r.top() + (r.height() - THUMB_H) / 2, THUMB_W, THUMB_H)
+        p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        selected, hover = bool(option.state & QStyle.State_Selected), bool(option.state & QStyle.State_MouseOver)
+        here = it.key == (self.model_.current or "")
+        pr = QRectF(r.left(), r.top(), r.width(), r.width() * 9 / 16)
         path = QPainterPath()
-        path.addRoundedRect(pr, 4, 4)
+        path.addRoundedRect(pr, 6, 6)
         p.setClipPath(path)
-        p.fillRect(pr, QColor("#0e0f11"))
+        p.fillRect(pr, QColor(c["field"]))
         pm = self.model_.thumbs.get(it.path)
         if pm is not None and not pm.isNull():
-            ratio = pm.devicePixelRatio() or 1.0
-            w, h = pm.width() / ratio, pm.height() / ratio
-            s = max(pr.width() / w, pr.height() / h)
-            dw, dh = w * s, h * s
-            p.drawPixmap(QRectF(pr.center().x() - dw / 2, pr.center().y() - dh / 2, dw, dh).toRect(), pm)
+            s = max(pr.width() / pm.width(), pr.height() / pm.height())
+            w, h = pr.width() / s, pr.height() / s
+            p.drawPixmap(pr, pm, QRectF((pm.width() - w) / 2, (pm.height() - h) / 2, w, h))
         else:
             icon = qt_icons.pixmap("film", c["dim"], 18, option.widget.devicePixelRatioF() if option.widget else 1.0)
             p.drawPixmap(int(pr.center().x() - 9), int(pr.center().y() - 9), icon)
         p.setClipping(False)
-        # text
-        x = pr.right() + 12
-        wtext = r.right() - 12 - x
         font = QFont(option.font)
-        font.setPixelSize(12)
-        font.setWeight(QFont.DemiBold)
+        font.setPixelSize(round(11 * zoom))
         p.setFont(font)
-        fm = p.fontMetrics()
-        name = it.name
-        if it.key == (self.model_.current or ""):
-            p.setPen(QColor(c["accent"]))
-            p.setBrush(QColor(c["accent"]))
-            p.drawEllipse(QRectF(x, r.top() + 15, 6, 6))
-            x += 11
-            wtext -= 11
-        p.setPen(QColor(c["head"] if self.dark else c["fg"]))
-        p.drawText(QRectF(x, r.top() + 8, wtext, 18), Qt.AlignLeft | Qt.AlignVCenter, fm.elidedText(name, Qt.ElideRight, int(wtext)))
-        font.setPixelSize(11)
-        font.setWeight(QFont.Normal)
-        p.setFont(font)
+        if it.seconds > 0:                                   # its length in the corner
+            text = medialib.fmt_len(it.seconds)
+            fm = p.fontMetrics()
+            chip = QRectF(0, 0, fm.horizontalAdvance(text) + 10, fm.height() + 2)
+            chip.moveBottomRight(QPointF(pr.right() - 5, pr.bottom() - 5))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(0, 0, 0, 175))
+            p.drawRoundedRect(chip, 4, 4)
+            p.setPen(QColor("#ffffff"))
+            p.drawText(chip, Qt.AlignCenter, text)
+        if here or selected or hover:
+            p.setPen(QPen(QColor(c["accent"] if here else c["head"] if selected else c["dim"]), 2 if here or selected else 1))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(pr.adjusted(1, 1, -1, -1), 5, 5)
+        p.setPen(QColor(c["head"] if here or selected else c["fg"]))
+        p.drawText(QRectF(r.left() + 1, pr.bottom() + 3, r.width() - 2, 18 * zoom), Qt.AlignLeft | Qt.AlignVCenter,
+                   p.fontMetrics().elidedText(it.name, Qt.ElideRight, int(r.width() - 2)))
+        when, word = self.second_line(it, p.fontMetrics(), int(r.width() - 2))
         p.setPen(QColor(c["dim"]))
-        facts = medialib.facts(it)
-        if it.project:
-            facts = _("Projekt") + " · " + facts
-        p.drawText(QRectF(x, r.top() + 28, wtext, 16), Qt.AlignLeft | Qt.AlignVCenter,
-                   p.fontMetrics().elidedText(facts, Qt.ElideRight, int(wtext)))
+        p.drawText(QRectF(r.left() + 1, pr.bottom() + 3 + 16 * zoom, r.width() - 2, 16 * zoom),
+                   Qt.AlignLeft | Qt.AlignVCenter, word + when)
         p.restore()
 
 
@@ -340,7 +356,7 @@ class MediaLibrary(QFrame):
         self._menu = None
         c = qt_theme.colours(dark)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(10, 10, 10, 8)
+        lay.setContentsMargins(12, 10, 8, 10)
         lay.setSpacing(8)
         head = QHBoxLayout()
         head.setSpacing(6)
@@ -380,6 +396,10 @@ class MediaLibrary(QFrame):
         self.view.setModel(self.model)
         self.view.setItemDelegate(MediaDelegate(self.model, dark, self.view))
         self.view.setUniformItemSizes(True)
+        self.view.setViewMode(QListView.IconMode)
+        self.view.setMovement(QListView.Static)
+        self.view.setResizeMode(QListView.Adjust)
+        self.view.setSpacing(0)
         self.view.setDragEnabled(True)
         self.view.setDragDropMode(QAbstractItemView.DragOnly)
         self.view.setSelectionMode(QAbstractItemView.SingleSelection)

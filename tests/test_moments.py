@@ -109,6 +109,7 @@ def test_the_editor_lists_moments_and_cuts_idle_and_the_loading_screen(qapp, tmp
     try:
         assert _pump(qapp, lambda: win.preview._img is not None and win._pstate != "loading")
         win._inspector_refresh()
+        win.set_page("find")
         assert win.sections["moments"].isVisibleTo(win) and win.moment_list.count() >= 1
         assert any(x <= 32 <= y for x, y, *_r in win._moments)
         before = sequence.duration(win.parts)
@@ -142,6 +143,7 @@ def test_claude_builds_a_short_from_stills_at_the_moments(qapp, tmp_path, monkey
         assert _pump(qapp, lambda: win.preview._img is not None and win._pstate != "loading")
         win.claude_key = lambda: KEY
         win._claude_refresh()
+        win.set_page("ai")
         assert not win.cl_short_btn.isVisible()                 # stills not allowed by the App
         win.claude_short()
         assert fake.bodies == []

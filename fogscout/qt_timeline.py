@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import os
 from dataclasses import replace
+from functools import lru_cache
 
 from PySide6.QtCore import QMimeData, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
-from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QToolTip, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QSizePolicy, QToolTip, QWidget
 
 from . import clipedit, qt_theme, sequence
 from .i18n import _
@@ -45,6 +46,15 @@ SKIM_HALF = 44                                 # 1.57.108: px left/right of the 
 CLIP_COLOURS = {True: {"video": "#355a80", "audio": "#2f6b4c", "text": "#ffffff", "label": QColor(0, 0, 0, 110)},
                 False: {"video": "#a9c4e2", "audio": "#b4dac2", "text": "#17191c", "label": QColor(255, 255, 255, 140)}}
 MUSIC_COLOURS = {True: "#6a4c93", False: "#cdb8e8"}   # 1.21: the clips on A2
+WAVE_CONTRAST = 4.0                            # FSC-0080: the waveform on its clip (was 2.1 dark, 1.3 light)
+
+
+@lru_cache(maxsize=2)
+def wave_colour(dark: bool) -> str:
+    """The clip's text colour over its strip, only as strong as WAVE_CONTRAST needs."""
+    cc = CLIP_COLOURS[bool(dark)]
+    mixes = (qt_theme.blend(cc["text"], cc["audio"], step / 100) for step in range(30, 100, 5))
+    return next((m for m in mixes if qt_theme.contrast(m, cc["audio"]) >= WAVE_CONTRAST), cc["text"])
 
 
 def _qimage(img) -> QImage:
@@ -104,6 +114,48 @@ def paint_game(p, c, x, kind, y=GAME_Y):
     p.restore()
 
 
+MARK_KINDS = ("mark", *GAME_LOOK)             # FSC-0080: every sign of the ruler that is explained
+
+
+class MarkLegend(QFrame):
+    """FSC-0080 (user: "irgendwo die Symbole erklären die unten erscheinen"): the ruler's signs, each with its word – drawn as
+    there (paint_mark, paint_game), the words of editormoments.KIND_WORDS."""
+
+    def __init__(self, colours, ratio, kinds=(), bar=True):
+        super().__init__()
+        if bar:
+            self.setObjectName("legend")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(*((10, 3, 10, 3) if bar else (5, 0, 0, 0)))
+        lay.setSpacing(4)
+        from .editormoments import KIND_WORDS
+        self.items = {}
+        for kind in MARK_KINDS:
+            pix = QPixmap(round(16 * ratio), round(16 * ratio))
+            pix.setDevicePixelRatio(ratio)
+            pix.fill(Qt.transparent)
+            p = QPainter(pix)
+            paint_mark(p, colours, 8, 4.5) if kind == "mark" else paint_game(p, colours, 8, kind, 8)
+            p.end()
+            sign, word = QLabel(), QLabel(_(KIND_WORDS[kind]))
+            sign.setPixmap(pix)
+            sign.setFixedSize(16, 16)
+            word.setTextFormat(Qt.PlainText)
+            word.setProperty("class", "dim")
+            word.setContentsMargins(0, 0, 10, 0)
+            lay.addWidget(sign)
+            lay.addWidget(word)
+            self.items[kind] = sign, word
+        lay.addStretch()
+        self.show_kinds(kinds)
+
+    def show_kinds(self, kinds):
+        self.kinds = list(kinds)
+        for kind, pair in self.items.items():
+            for w in pair:
+                w.setVisible(kind in self.kinds)
+
+
 def game_words(hit) -> str:
     """1.57.138: "Haken · Survivor 2 · 3:41" for an event (t, kind, row) – the words of editormoments.KIND_WORDS."""
     from .editormoments import KIND_WORDS
@@ -126,6 +178,8 @@ class SequenceTimeline(QWidget):
     music_edited = Signal(object)     # 1.21: the clips on A2 after a drag (list of musictrack.AudioClip)
     music_selected = Signal(object)   # 1.21: a clip on A2 (index) or None
     music_dropped = Signal(str, float)    # 1.21: an audio file dropped on A2 at this output time
+    ranged = Signal(object)               # FSC-0080: a stretch was marked, or asked for by a right click (place on the screen)
+    range_changed = Signal()              # … there is another one now, or none
     skimmed = Signal(object)          # 1.57.169: the hover line's output time (None: away) – the editor reads ahead there
     subs_edited = Signal(int, object)     # 1.42.1: (subtitle dragged, [(from, to)] of all) after a drag in the ruler
 
@@ -159,6 +213,8 @@ class SequenceTimeline(QWidget):
         self.offset = 0.0             # output second at the left edge of the tracks
         self.auto_fit = True          # keep the whole sequence in view until the user zooms
         self.selection = None
+        self.range = None             # FSC-0080: (from, to), the marked stretch in output seconds – never beside a selection
+        self.marking = False          # … a drag marks one also without Shift
         self.hover = None             # (kind, index) under the mouse: ("edge_start"/"edge_end"/"body", i)
         self.skim_x = None            # 1.57.108: x of the mouse over the tracks – a thin line with its time
         self._drag = None             # see mousePressEvent
@@ -173,6 +229,10 @@ class SequenceTimeline(QWidget):
 
     # ---- data
     def set_parts(self, parts, keep_selection=True):
+        if list(parts) != self.parts:
+            if self._drag is not None and self._drag[0] == "range":
+                self.cancel_gesture()
+            self.set_range(None)                        # its seconds are others now
         self.parts = list(parts)
         if self.selection is not None and self.selection >= len(self.parts):
             self.selection = None
@@ -205,6 +265,8 @@ class SequenceTimeline(QWidget):
 
     def select_music(self, k):
         k = k if k is not None and 0 <= k < len(self.music) else None
+        if k is not None:
+            self.set_range(None)
         if k != self.music_sel:
             self.music_sel = k
             self.update()
@@ -323,11 +385,25 @@ class SequenceTimeline(QWidget):
     def select(self, i):
         i = i if i is not None and 0 <= i < len(self.parts) else None
         if i is not None:
+            self.set_range(None)
             self.select_music(None)                     # 1.21: one selection at a time (Entf deletes it)
         if i != self.selection:
             self.selection = i
             self.update()
             self.selected.emit(i)
+
+    def set_range(self, span):
+        """Mark the output seconds ``span``, None = no stretch. One thing is marked at a time (Entf means that one)."""
+        if span is not None:
+            a, b = sorted(min(max(0.0, float(t)), self.total()) for t in span)
+            span = (a, b) if b - a >= sequence.MIN_LEN - 1e-9 else None
+        if span is not None:
+            self.select(None)
+            self.select_music(None)
+        if span != self.range:
+            self.range = span
+            self.update()
+            self.range_changed.emit()
 
     def gesture_active(self) -> bool:
         """1.18: a press-drag (seek, trim, move) is under way."""
@@ -536,10 +612,31 @@ class SequenceTimeline(QWidget):
                 self._layer = (key, pm)
             p.drawPixmap(0, 0, self._layer[1])
         p.setClipRect(QRectF(HEAD_W, 0, self._track_width(), self.height()))
+        marked = self._range_now()
+        if marked is not None:
+            self._paint_range(p, c, *marked)
         if self.skim_x is not None and self._drag is None:
             self._paint_skim(p, c)
         self._paint_playhead(p, c)
         p.end()
+
+    def _range_now(self):
+        """The marked stretch as drawn: during its drag the one under the mouse."""
+        if self._drag is not None and self._drag[0] == "range":
+            a, b = sorted(self._drag[1:3])
+            return (a, b) if b > a else None
+        return self.range
+
+    def _paint_range(self, p, c, a, b):
+        """Over the game's two tracks, with its length – the music under them runs on, whatever is done with it."""
+        r = QRectF(self._x(a), RULER_H, (b - a) * self.scale, self._a_rect().bottom() - RULER_H)
+        veil = QColor(c["head"])
+        veil.setAlpha(60)
+        p.fillRect(r, veil)
+        p.setPen(QPen(QColor(c["accent"]), 2))
+        p.setBrush(Qt.NoBrush)
+        p.drawRect(r.adjusted(1, 1, -1, -1))
+        self._paint_chip(p, c, r.center().x(), _("{n} s", n=f"{b - a:.1f}"))
 
     def _paint_skim(self, p, c):
         """1.57.108: where a click would put the playhead – a thin line through the tracks and its time in the
@@ -550,10 +647,13 @@ class SequenceTimeline(QWidget):
         line.setAlpha(90)
         p.setPen(QPen(line, 1))
         p.drawLine(QPointF(x + 0.5, RULER_H), QPointF(x + 0.5, self.height()))
+        self._paint_chip(p, c, x, clipedit.fmt_pos(min(max(0.0, self._t(x)), self.total())))
+
+    def _paint_chip(self, p, c, x, text):
+        """``text`` on a small plate in the ruler, around ``x``."""
         font = QFont(self.font())
         font.setPixelSize(11)
         p.setFont(font)
-        text = clipedit.fmt_pos(min(max(0.0, self._t(x)), self.total()))
         w = min(2 * SKIM_HALF - 4, p.fontMetrics().horizontalAdvance(text) + 12)
         chip = QRectF(x - w / 2, 3, w, RULER_H - 9)
         p.setPen(QPen(QColor(c["border"]), 1))
@@ -705,9 +805,7 @@ class SequenceTimeline(QWidget):
         for x, (_t, kind, _row) in self.game_spots():                  # 1.57.135/137: the game's moments
             paint_game(p, c, x, kind)
         if self.subs:                                                 # 1.20: the short's subtitles
-            sub = QColor(c["accent"])
-            sub.setAlpha(170)
-            p.setBrush(sub)
+            p.setBrush(QColor(c["dim"]))
             for k, (a, b) in enumerate(self._shown_subs()):
                 xa, xb = self._x(a), self._x(b)
                 grabbed = self._drag is not None and self._drag[0].startswith("s_") and self._drag[1] == k
@@ -727,7 +825,7 @@ class SequenceTimeline(QWidget):
         if not faded:
             self._paint_thumbs(p, vrect, part)
             if part.hold <= 0:                                        # 1.19: a still is silent
-                self._paint_wave(p, arect, part, audio)
+                self._paint_wave(p, arect, part)
                 self._paint_inputs(p, arect, part)                    # 1.39.1
         if part.hold > 0:                                             # 1.19: a still – stripes over its picture
             p.save()
@@ -792,15 +890,13 @@ class SequenceTimeline(QWidget):
             j += 1
         p.setClipRect(QRectF(HEAD_W, 0, self._track_width(), self.height()))
 
-    def _paint_wave(self, p, r, part, fill):
+    def _paint_wave(self, p, r, part):
         wave = self.wave if part.src == 0 else self.src_wave.get(part.src, [])   # 1.22: its own recording's
         if not wave or r.width() < 2:
             return
         mid = r.center().y()
         half = r.height() / 2 - 3
-        col = QColor(fill).lighter(160 if self.dark else 85)
-        col.setAlpha(230)
-        p.setPen(QPen(col, 1))
+        p.setPen(QPen(QColor(wave_colour(bool(self.dark))), 1))
         left, right = max(int(r.left()) + 1, HEAD_W), min(int(r.right()), self.width())
         per_px = part.speed / self.scale                              # source seconds under one pixel
         n = len(wave)
@@ -824,7 +920,7 @@ class SequenceTimeline(QWidget):
         if not bins or r.width() < 2:
             return
         top = r.bottom() - self.INPUT_STRIP_H - 1
-        accent = QColor(qt_theme.colours(self.dark)["accent"])
+        busy = QColor(CLIP_COLOURS[bool(self.dark)]["text"])
         left, right = max(int(r.left()) + 1, HEAD_W), min(int(r.right()), self.width())
         per_px = part.speed / self.scale
         n = len(bins)
@@ -839,7 +935,7 @@ class SequenceTimeline(QWidget):
             v = max(bins[max(0, b0):min(n, b1)], default=0.0)
             if v <= 0:
                 continue
-            c = QColor(accent)
+            c = QColor(busy)
             c.setAlpha(int(70 + 185 * v))
             p.setBrush(c)
             p.drawRect(QRectF(x, top, 1, self.INPUT_STRIP_H))
@@ -889,6 +985,8 @@ class SequenceTimeline(QWidget):
         return self.subs
 
     def _cursor_for(self, kind):
+        if self.marking and kind not in ("head", None):
+            return Qt.CrossCursor
         if kind in ("edge_start", "edge_end", "m_edge_start", "m_edge_end", "s_edge_start", "s_edge_end"):
             return Qt.SizeHorCursor
         if kind in ("body", "m_body", "s_body"):
@@ -902,6 +1000,14 @@ class SequenceTimeline(QWidget):
             return
         pt = e.position()
         kind, i = self._hit(pt)
+        if kind != "head" and (self.marking or e.modifiers() & Qt.ShiftModifier) and self.parts:
+            t = self._range_t(pt.x())                         # FSC-0080: marks a stretch, wherever it begins
+            self._drag = ("range", t, t, pt)
+            self.setCursor(Qt.CrossCursor)
+            e.accept()
+            return
+        if kind != "ruler":
+            self.set_range(None)
         if kind in ("s_edge_start", "s_edge_end"):            # 1.42.1: a subtitle's edge in the ruler
             self._drag = ("s_trim_start" if kind == "s_edge_start" else "s_trim_end", i, list(self.subs))
             self.setCursor(Qt.SizeHorCursor)
@@ -956,6 +1062,11 @@ class SequenceTimeline(QWidget):
         kind = self._drag[0]
         if kind == "seek":
             self.seek.emit(self._t(pt.x()))
+        elif kind == "range":
+            self._drag = ("range", self._drag[1], self._range_t(pt.x()), self._drag[3])
+            i, src = sequence.source_at(self.parts, self._drag[2])
+            self.scrubbed.emit(src, self.parts[i].src)               # its edge is seen, as when a clip is trimmed
+            self.update()
         elif kind in ("trim_start", "trim_end"):
             _k, i, _orig = self._drag
             self._trim_to(i, kind, pt.x())
@@ -1082,6 +1193,14 @@ class SequenceTimeline(QWidget):
         self.scrubbed.emit(edge, part.src)
         self.update()
 
+    def _range_t(self, x) -> float:
+        """The output second under ``x``, pulled onto a cut, the playhead or an F8 mark within SNAP_PX."""
+        t = min(self._t(x), self.total())
+        marks = [at for src in {p.src for p in self.parts} for m in self.marks_of(src)
+                 for at in sequence.occurrences(self.parts, m, src)]
+        near = min([*sequence.starts(self.parts), self.pos, *marks], key=lambda at: abs(at - t))
+        return near if abs(near - t) <= SNAP_PX / self.scale else t
+
     def _snap(self, src, part, kind) -> float:
         """Source second ``src`` pulled onto the playhead's source moment or an F8 mark within SNAP_PX."""
         tol = SNAP_PX / self.scale * part.speed
@@ -1100,7 +1219,19 @@ class SequenceTimeline(QWidget):
         if not drag:
             return
         kind = drag[0]
-        if kind in ("trim_start", "trim_end"):
+        if kind == "range":
+            if abs(e.position().x() - drag[3].x()) < QApplication.startDragDistance():     # a click: as one without it
+                self.set_range(None)
+                under, i = self._hit(drag[3])
+                if under in ("body", "edge_start", "edge_end"):
+                    self.select(i)
+                self.seek.emit(self._t(self._click_x(drag[3].x())))
+            else:
+                self.set_range(drag[1:3])
+                self.seek.emit(self.pos)                             # the picture of the playhead again
+                if self.range is not None:
+                    self.ranged.emit(e.globalPosition().toPoint())
+        elif kind in ("trim_start", "trim_end"):
             _k, i, new = drag
             if new != self.parts:
                 self.edited.emit("trim", new)
@@ -1157,6 +1288,9 @@ class SequenceTimeline(QWidget):
         if kind in ("head", None):
             return
         t = self._t(e.pos().x())
+        if self.range is not None and not kind.startswith("m_") and self.range[0] <= t <= self.range[1]:
+            self.ranged.emit(e.globalPos())                      # FSC-0080: what can be done with it
+            return
         menu = QMenu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)                   # 1.16.1: else every right click stays a child
         if kind.startswith("m_"):                                # 1.21: the own audio track A2

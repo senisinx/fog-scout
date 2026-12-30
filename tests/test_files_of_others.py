@@ -889,6 +889,17 @@ def test_a_cut_clip_somebody_holds_gets_its_name_later(tmp_path, made, cut_held,
     assert (c.file, c.kind, c.mix, c.label) == (part, "instant", True, "Coal Tower") and not r._late
 
 
+def test_another_file_in_the_place_of_a_cut_clip_is_not_taken_for_it(tmp_path, made, cut_held):
+    posted, held, clips = cut_held(False)
+    (part,) = _videos(tmp_path)
+    (own,) = [n for n in os.listdir(clips) if n != obsrec.CLIPS_INDEX]
+    put(clips / own / part, THEIRS)
+    held.clear()
+    made[-1]._late_steps(force=True)
+    (d,) = [d for k, d in _drain(posted) if k == "clip"]
+    assert obsrec.load_clips(str(clips)) == [] and not d["key"].is_file(os.stat(d["path"]))      # nor does it go up by itself
+
+
 def test_a_cut_clip_that_never_got_its_name_gets_it_after_the_next_start(tmp_path, made, cut_held):
     _posted, held, clips = cut_held(True)
     (part,) = _videos(tmp_path)
