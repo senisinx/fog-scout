@@ -1917,6 +1917,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             return
         self._claude_cover()                             # FSC-0040: first of all
         if self.history.push(self._state(), key, modes):
+            self._only_unsaid()
             self._refresh_undo()
             self._changed()
         self._refresh()
@@ -2505,6 +2506,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self._zoom_leave()                          # 1.19: the zoom frame belongs to the clip it was opened on
         if i is not None and self.mode == "select":
             self.preview.mark_shape(None)               # FSC-0080: Entf means the clip now
+        if i is not None and self.preview.selected is not None:
+            self.preview.selected = None                # … and never a box, which would leave a name bare
+            self.preview.update()
         self._inspector_refresh()
 
     def _timeline_pick(self, ident, t, i):
@@ -2798,11 +2802,10 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self._box_tool()
         info = self._only_info()
         box = clipedit.names_box(info.width, info.height)
-        if clipedit.has_box(self.preview.boxes, box):      # 1.62.11: pressed again – the box that is there is
+        if self._only is None and clipedit.has_box(self.preview.boxes, box):      # 1.62.11: pressed again – the box that is there is
             self.preview.selected = next(i for i, b in enumerate(self.preview.boxes)       # marked, none added
                                          if clipedit.has_box([b], box))
             self.preview.update()
-            self._only_not_needed()
         else:
             self.preview.add_box(box)
         if not self.censor_box.isChecked():
@@ -2812,15 +2815,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         """1.38: the name boxes of the spectating HUD (hudnames, measured on the user's screenshot)."""
         self._box_tool()
         info = self._only_info()
-        new = [box for box in hudnames.boxes("spectate", (info.width, info.height))
-               if not clipedit.has_box(self.preview.boxes, box)]            # FSC-0080: pressed again – none twice
-        if self._only is None:
-            for box in new:
-                self.preview.add_box(box)
-        elif new:
+        new = hudnames.boxes("spectate", (info.width, info.height))
+        if self._only is not None:
             self.preview.add_boxes(new)                                     # for the same stretch, one step
         else:
-            self._only_not_needed()
+            for box in new:
+                if not clipedit.has_box(self.preview.boxes, box):           # FSC-0080: pressed again – none twice
+                    self.preview.add_box(box)
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
 
@@ -3034,14 +3035,14 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def _censor_hint(self):
         n = len(self.preview.boxes)
+        timed = sum(1 for b in self.preview.boxes if clipedit.box_window(b) is not None)
         if not n:
             text = _("Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ "
                      "lässt dich einen aufziehen.")
-        elif self.preview.editing:
+        elif self.preview.editing or timed == n:             # (one with a window is of this clip only)
             text = _("{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.", n=n)
         else:
-            text = _("{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.", n=n)
-        timed = sum(1 for b in self.preview.boxes if clipedit.box_window(b) is not None)
+            text = _("{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.", n=n - timed)
         if timed:
             text += " " + _("{n} davon nur zeitweise.", n=timed)
         self.censor_hint.setText(text)

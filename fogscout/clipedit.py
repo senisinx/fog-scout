@@ -1932,6 +1932,14 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         k, base, shared = where[i]
         cur = vsrc[i]
         r0, r1 = read_range(p)
+        pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
+        own_fps = src_info(p.src).fps if multi else fps
+        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
+        if p.hold <= 0 and any(box_window(b) for b in mine):
+            # FSC-0080: the sound may go on after the last picture, which is shown until then – repeated before the boxes, each
+            # copy at its own second (made at the end of all, it came from a picture before the window: bare)
+            chains.append(f"{cur}tpad=stop_mode=clone:stop_duration={p.end - p.start + 1:.3f}[vl{i}]")
+            cur = f"[vl{i}]"
         if shared:                                       # this part of the input (its times stay those of the input)
             # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
             # its times count from (rounded together, a still showed the picture after its own, an end let one more in)
@@ -1946,9 +1954,6 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
             chains.append(f"{cur}trim=end_frame=1,loop=loop={frames - 1}:size=1:start=0,"
                           f"setpts=N/({fps:g})/TB[vh{i}]")
             cur = f"[vh{i}]"
-        pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
-        own_fps = src_info(p.src).fps if multi else fps
-        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if mine:                                                 # on the recording's own picture
             chains.append(censor_graph(mine, censor_style, pw, ph, src=cur, out=f"[vc{i}]", tag=f"_{i}", base=base,
                                        still_at=p.start if p.hold > 0 else None, fps=own_fps))
