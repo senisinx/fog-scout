@@ -278,6 +278,8 @@ EN = {
     "Das ist keine Sicherung von Fog Scout ({error}).": "This is no Fog Scout backup ({error}).",
     "{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner":
         "{rounds} rounds, {lost} rounds not counted, {matches} matches, {files} pictures/banners",
+    'fehlende Angaben zu {n} Matches':
+        'missing details of {n} matches',
     "Alles aus der Sicherung ist schon da – nichts hinzuzufügen.": "Everything in the backup is here already – nothing to add.",
     "Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.":
         "Add from the backup: {what}. Already here (stays as it is): {known}. A copy of the rounds and match data goes to backup/ first.",
@@ -658,6 +660,8 @@ EN = {
         "first.",
     "Runde {what} aus der Statistik löschen?": "Delete round {what} from the statistics?",
     "Runde konnte nicht gelöscht werden: {error}": "Could not delete the round: {error}",
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Nothing deleted: these rounds have changed since the question. Please select them again.',
     "Runde gelöscht: {map} ({when}).": "Round deleted: {map} ({when}).",
     "Noch keine Runden gespeichert.": "No rounds saved yet.",
     "Alle Runden löschen": "Delete all rounds",

@@ -237,7 +237,11 @@ DEFAULTS = {
     "farming_crossplay": True,          # 1.2.20: a round whose lobby showed cross-play off is a farming round
     "farming_region": "ap-southeast-1",  # … and every round on this server region ("" = none)
     "rounds_deleted": [],               # FSC-0026: [start, map id] of the rounds deleted by hand (newest last, at most
-                                        # official.DELETED_MAX) – their match must not come back as a round of its own
+                                        # official.DELETED_MAX) – their match must not come back as a round of its own;
+                                        # FSC-0047: [start of the match, map id, "match"] when the match was known
+    "matches_since": None,              # FSC-0047: official matches from this time on count without a round of their own;
+                                        # 0 = all, None = not decided yet: from the oldest own round on
+    "delete_open": None,                # FSC-0047: a deletion of rounds that is not finished (StatsTab._delete_begin)
     "farming_ignored": [],              # 1.6.1: rounds (repr of the start) not to offer as farming again
     "farming_opponents": [],            # 1.8.73: characters (as the stats page names them) you only meet while farming
     "rec_on": False,                    # 1.4: round recordings with OBS (obs-websocket on this PC)
@@ -471,7 +475,7 @@ def export_settings(data: dict, path: str) -> None:
 
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
-LOCAL_KEYS = ("rounds_deleted", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
+LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
               "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
@@ -506,7 +510,7 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
     the user's writing, the reset deleted them without a word. FSC-0040: and what the AI services cost per month –
     FSC-0069: without ``keep_content`` (the program did not start with them) only what is a month and an amount."""
     data = copy.deepcopy(DEFAULTS)
-    for k in ("setup_version", "setup_root", "qt_geometry", "official_dir", "rounds_deleted"):
+    for k in ("setup_version", "setup_root", "qt_geometry", "official_dir", "rounds_deleted", "matches_since", "delete_open"):
         if k in current:
             data[k] = copy.deepcopy(current[k])
     if current.get("welcome_seen"):
@@ -610,6 +614,10 @@ def _load(raw, fixed: list | None = None) -> dict:
     # 1.57.174: {"map": null} or a number in the list ended the start (_show_aliases) – only lists of texts stay
     data["user_aliases"] = {str(k): [t for t in v if isinstance(t, str)] for k, v in data["user_aliases"].items()
                             if isinstance(v, list)}
+    data["killer_aliases"] = {k: v for k, v in data["killer_aliases"].items()       # FSC-0047: one odd entry stopped
+                              if isinstance(k, str) and isinstance(v, str)}         # every reading of the statistics
+    from .official import deleted_kept
+    data["rounds_deleted"] = deleted_kept(data["rounds_deleted"])     # FSC-0047: never more than are looked at
     ov = data["overlay"]
     if ver < 2:  # defaults changed in 1.1
         if ov.get("anchor") == "top-left":

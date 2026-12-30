@@ -152,7 +152,7 @@ def test_the_killer_note_sits_below_the_waiting_lines_and_the_card_fits_the_bar(
 
 # ------------------------------------------------------------------ "Zuletzt hier"
 def _last_texts(rounds, off, before=None, result=None):
-    j = SimpleNamespace(rounds=rounds, off=off)
+    j = SimpleNamespace(rounds=rounds, off=off, match_only=[])
     fake = SimpleNamespace(_joined=lambda: j,
                            _official_result=result or (lambda m: StatsTab._official_result(None, m)))
     return StatsTab._last_round_texts(fake, "coal", before)

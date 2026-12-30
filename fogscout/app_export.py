@@ -12,7 +12,7 @@ import time
 
 from . import history, roundexport, tooltip
 from . import uimodel as ui
-from .catalog import shown
+from .catalog import round_map as shown
 from .i18n import _
 from .lobby import killer_label
 

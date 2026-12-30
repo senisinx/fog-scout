@@ -379,6 +379,8 @@ T = {
         'これは Fog Scout のバックアップではありません（{error}）。',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} ラウンド、数えられなかったラウンド {lost}、{matches} マッチ、{files} 個の画像/バナー',
+    'fehlende Angaben zu {n} Matches':
+        '{n} マッチの不足データ',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         'バックアップの内容はすべて既に存在します – 追加するものはありません。',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'ラウンド {what} を統計から削除しますか？',
     'Runde konnte nicht gelöscht werden: {error}':
         'ラウンドを削除できませんでした：{error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '何も削除していません：その間にこれらのラウンドが変更されました。もう一度選択してください。',
     'Runde gelöscht: {map} ({when}).':
         'ラウンドを削除しました：{map}（{when}）。',
     'Noch keine Runden gespeichert.':

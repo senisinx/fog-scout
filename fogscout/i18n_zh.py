@@ -379,6 +379,8 @@ T = {
         '这不是 Fog Scout 备份（{error}）。',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} 局，{lost} 局未计入，{matches} 场比赛，{files} 个图片/横幅',
+    'fehlende Angaben zu {n} Matches':
+        '{n} 场比赛缺少的数据',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         '备份中的所有内容都已存在，无需添加。',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         '要从统计中删除对局 {what} 吗？',
     'Runde konnte nicht gelöscht werden: {error}':
         '无法删除对局：{error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '未删除任何内容：这些对局在此期间已更改。请重新选择。',
     'Runde gelöscht: {map} ({when}).':
         '对局已删除：{map}（{when}）。',
     'Noch keine Runden gespeichert.':
