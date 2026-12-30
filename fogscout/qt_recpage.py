@@ -220,8 +220,12 @@ class PlayerSplit(QWidget):
         self._show_it = QTimer(self)
         self._show_it.setSingleShot(True)
         self._show_it.setInterval(20)
-        self._tries = 0
         self._show_it.timeout.connect(self.player_in_view)
+        self._owed = False                   # the player is to be seen, and the page is not at rest yet
+        self._calm = QTimer(self)
+        self._calm.setSingleShot(True)
+        self._calm.setInterval(400)
+        self._calm.timeout.connect(self._at_rest)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def add(self, card):
@@ -256,6 +260,8 @@ class PlayerSplit(QWidget):
             if last is not None:
                 last.viewport().installEventFilter(self)
                 last.widget().installEventFilter(self)
+                last.verticalScrollBar().rangeChanged.connect(self._page_changed)
+                last.verticalScrollBar().actionTriggered.connect(self._let_go)
         return last
 
     def _heights(self) -> tuple:
@@ -288,8 +294,7 @@ class PlayerSplit(QWidget):
         if e.type() in (QEvent.ShowToParent, QEvent.HideToParent) and obj in self.cards:
             self.arrange()
             if e.type() == QEvent.ShowToParent and obj is self.cards[-1]:
-                self._tries = 10
-                self._show_it.start()
+                self._bring()
         elif e.type() in (QEvent.Resize, QEvent.LayoutRequest) and obj not in self.cards:
             self._again.start()
         return False
@@ -348,14 +353,12 @@ class PlayerSplit(QWidget):
             else:
                 tall = chrome + more + pic
                 if tall > self.cards[1].height() and self._in_view():        # it stays wholly in view when its picture grows
-                    self._tries = 10
-                    self._show_it.start()
+                    self._bring()
                 need = tall + GAP + row
                 self.cards[1].setGeometry(QRect(0, 0, width, tall))
                 tiles.setGeometry(0, tall + GAP, width, max(self.height() - tall - GAP, row))
             if moved or (more and was != tall):  # „Teilen“ opened or closed: what it has to say is seen, then the picture again
-                self._tries = 10
-                self._show_it.start()
+                self._bring()
         least = QSize(0, need)
         if least != self._least:
             self._least = least
@@ -368,6 +371,32 @@ class PlayerSplit(QWidget):
         top, start = self.mapTo(page.widget(), self.rect().topLeft()).y(), page.verticalScrollBar().value()
         return start <= top and top + self.cards[1].height() <= start + page.viewport().height()
 
+    def _bring(self):
+        """The player is to be seen: now, and again whenever the page gets another height until that rests – how long the page takes
+        to become high enough depends on the PC."""
+        self._owed = True
+        self._show_it.start()
+        self._calm.start()
+
+    def _page_changed(self, _low, _high):
+        if self._owed:
+            self._show_it.start()
+            self._calm.start()
+
+    def _let_go(self, _action):
+        self._owed = False                       # the user scrolls
+
+    def _at_rest(self):
+        self._owed = self._owed and self.player() is not None and not self._beside and not self._reached()
+
+    def _reached(self) -> bool:
+        """The lower end of the player is in view, or its upper one where it is higher than the window."""
+        page = self.page()
+        if page is None:
+            return True
+        end = self.mapTo(page.widget(), self.rect().topLeft()).y() + self.cards[1].height()
+        return end <= page.verticalScrollBar().value() + page.viewport().height()
+
     def player_in_view(self):
         """A tile was opened: the picture and the play button are seen without scrolling."""
         page = self.page()
@@ -378,9 +407,6 @@ class PlayerSplit(QWidget):
         if top < bar.value() or top + tall > bar.value() + page.viewport().height():
             free = page.viewport().height() - tall
             bar.setValue(max(0, top - (free if self._more and free < 0 else max(0, free // 2))))
-            if self._tries and top + tall > bar.value() + page.viewport().height():      # the page is not that high yet
-                self._tries -= 1
-                self._show_it.start()
 
 
 def upload_why(d: dict) -> str:

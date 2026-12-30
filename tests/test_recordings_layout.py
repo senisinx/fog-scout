@@ -81,6 +81,50 @@ def test_the_game_alone_is_never_shown_by_the_player_that_has_the_whole_picture_
     assert done == (["stop", ("play", 7.5)] if wanted and playing else [])
 
 
+def test_the_player_comes_into_view_however_late_the_page_is_high_enough():
+    """«Teilen» in the smallest window: the page was tried ten times, then it stayed at the top. The user's own scrolling wins."""
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QScrollArea, QVBoxLayout, QWidget
+    from fogscout import qt_window
+    from fogscout.qt_recpage import PlayerSplit
+    qapp, area, body = qt_window.application(), QScrollArea(), QWidget()
+    area.setWidget(body)
+    above, part = QWidget(), PlayerSplit()
+    lay = QVBoxLayout(body)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.setSpacing(0)
+    lay.addWidget(above)
+    lay.addWidget(part)
+    above.setFixedHeight(300)
+    part._arrange = lambda: None
+    for _i in range(2):
+        card = QWidget()
+        card.content = SimpleNamespace(look=None)
+        part.add(card)
+    try:
+        area.resize(560, 480)
+        body.resize(540, 500)                        # not as high yet as what it is to show
+        area.show()
+        qapp.processEvents()
+        part.cards[1].setGeometry(0, 0, 540, 680)
+        part._more, bar = 100, area.verticalScrollBar()
+        part._bring()
+        _pump(qapp, lambda: False, 0.5)
+        assert bar.value() == bar.maximum() < 60
+        body.resize(540, 1231)
+        assert _pump(qapp, lambda: bar.value() == 300 + 680 - area.viewport().height(), 5)
+        body.resize(540, 520)                        # and when it shrinks for a moment
+        body.resize(540, 1231)
+        assert _pump(qapp, lambda: bar.value() == 300 + 680 - area.viewport().height(), 5)
+        assert _pump(qapp, lambda: not part._owed, 5)
+        bar.setValue(0)
+        body.resize(540, 1300)
+        _pump(qapp, lambda: False, 0.1)
+        assert bar.value() == 0                      # it was seen: from here on the page is the user's
+    finally:
+        area.close()
+
+
 @needs_ffmpeg
 def test_the_longest_of_the_three_words_takes_room_from_the_others(tmp_path):
     """«Поделиться» was cut in the smallest window: a third of the width was not enough for it, the whole row was."""
@@ -353,8 +397,7 @@ def test_opening_share_keeps_the_players_width(opened):
         app.pump(s=0.3)
         view = app.split.page().viewport()
         bottom = win.strip.mapTo(view, win.strip.rect().bottomLeft()).y()
-        bar = app.split.page().verticalScrollBar()
-        assert 0 < bottom <= view.height(), (size, bottom, view.height(), bar.value(), bar.maximum(), app.split.cards[1].height(), app.split._tries)           # what it opened is seen
+        assert 0 < bottom <= view.height(), (size, bottom, view.height())           # what it opened is seen
         assert not _faults(app, size) or not app.split.beside()
         win.share_btn.click()
         app.pump(s=0.3)
