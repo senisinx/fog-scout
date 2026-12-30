@@ -116,7 +116,11 @@ class InsertMixin:
                 self.censor_box.setChecked(True)
             finally:
                 self._applying = False
-        self.preview.add_box(box_at(spot.place, spot.room, BOX))
+        self._only_src = spot.src                     # where it was clicked: another picture may be there by now
+        try:
+            self.preview.add_box(box_at(spot.place, spot.room, BOX))
+        finally:
+            self._only_src = None
 
     def _insert_shape(self, spot, shape):
         """The pointer stays the tool: the new drawing is marked and can be moved right away."""

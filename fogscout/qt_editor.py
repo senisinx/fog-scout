@@ -603,6 +603,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.preview.boxes_changed.connect(lambda: self._claude_cover())     # FSC-0040: first of all
         self.preview.boxes_changed.connect(self._boxes_changed)
         self.preview.boxes_changed.connect(lambda: self._commit())
+        self.preview.boxes_changed.connect(self._only_done)                      # FSC-0080
+        self.preview.limit = self._only_here
         self.preview.crop_changed.connect(self._crop_moved)
         self.preview.shapes_changed.connect(self._shapes_changed)
         self.preview.shape_picked.connect(self._draw_picked)
@@ -1915,6 +1917,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             return
         self._claude_cover()                             # FSC-0040: first of all
         if self.history.push(self._state(), key, modes):
+            self._only_unsaid()
             self._refresh_undo()
             self._changed()
         self._refresh()
@@ -2010,6 +2013,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             return
         if mode != self.mode:
             self.preview.cancel_gesture()                     # FSC-0080: what the other tool was drawing ends with it
+        if mode != "censor":
+            self._only_end()
         if mode != "select":
             self._zoom_leave()
             if self._short_view:                              # 1.20: tools work on the recording's picture
@@ -2501,6 +2506,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self._zoom_leave()                          # 1.19: the zoom frame belongs to the clip it was opened on
         if i is not None and self.mode == "select":
             self.preview.mark_shape(None)               # FSC-0080: Entf means the clip now
+        if i is not None and self.preview.selected is not None:
+            self.preview.selected = None                # … and never a box, which would leave a name bare
+            self.preview.update()
         self._inspector_refresh()
 
     def _timeline_pick(self, ident, t, i):
@@ -2792,8 +2800,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def _add_names_box(self):
         self._box_tool()
-        box = clipedit.names_box(self.info.width, self.info.height)
-        if clipedit.has_box(self.preview.boxes, box):      # 1.62.11: pressed again – the box that is there is
+        info = self._only_info()
+        box = clipedit.names_box(info.width, info.height)
+        if self._only is None and clipedit.has_box(self.preview.boxes, box):      # 1.62.11: pressed again – the box that is there is
             self.preview.selected = next(i for i, b in enumerate(self.preview.boxes)       # marked, none added
                                          if clipedit.has_box([b], box))
             self.preview.update()
@@ -2805,9 +2814,14 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
     def _add_spectate_boxes(self):
         """1.38: the name boxes of the spectating HUD (hudnames, measured on the user's screenshot)."""
         self._box_tool()
-        for box in hudnames.boxes("spectate", (self.info.width, self.info.height)):
-            if not clipedit.has_box(self.preview.boxes, box):  # FSC-0080: pressed again – none twice
-                self.preview.add_box(box)
+        info = self._only_info()
+        new = hudnames.boxes("spectate", (info.width, info.height))
+        if self._only is not None:
+            self.preview.add_boxes(new)                                     # for the same stretch, one step
+        else:
+            for box in new:
+                if not clipedit.has_box(self.preview.boxes, box):           # FSC-0080: pressed again – none twice
+                    self.preview.add_box(box)
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
 
@@ -3021,14 +3035,14 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def _censor_hint(self):
         n = len(self.preview.boxes)
+        timed = sum(1 for b in self.preview.boxes if clipedit.box_window(b) is not None)
         if not n:
             text = _("Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ "
                      "lässt dich einen aufziehen.")
-        elif self.preview.editing:
+        elif self.preview.editing or timed == n:             # (one with a window is of this clip only)
             text = _("{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.", n=n)
         else:
-            text = _("{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.", n=n)
-        timed = sum(1 for b in self.preview.boxes if clipedit.box_window(b) is not None)
+            text = _("{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.", n=n - timed)
         if timed:
             text += " " + _("{n} davon nur zeitweise.", n=timed)
         self.censor_hint.setText(text)

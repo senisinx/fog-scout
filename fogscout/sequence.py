@@ -201,6 +201,47 @@ def keep_only(parts, a: float, b: float, fps=lambda _src: 30.0) -> tuple[list, l
     return take_out(behind, 0.0, a, fps)
 
 
+def _first_seen(t: float, rates) -> float:
+    """The earliest output second at which a clip that starts at ``t`` is seen in a file of ``rates`` (the clip's own rate first,
+    then those it may be saved with): its edge goes to the nearest picture (clipedit.part_frames), which may lie before it."""
+    def grid(at, rate):
+        return math.ceil(at * rate - 0.5 - 1e-6) / rate
+    return min([t] + [grid(grid(t, rates[0]), r) for r in rates])
+
+
+def windows(parts, a: float, b: float, pad: float, rates=()) -> list:
+    """FSC-0080: [(recording, from, to) …] – the seconds of the recordings that the output seconds ``a``..``b`` show, ``pad`` more
+    on both sides (more pictures where the clip runs faster). Two stretches of one recording are one when no clip shows
+    anything between them: a box for them is one to move, not two. ``rates``: pictures a second of the finished clip – the
+    next clip whose first picture is shown before ``b`` is one of them. Pure."""
+    spans, shown = {}, []
+    for p, t0 in zip(parts, starts(parts)):
+        shown.append((p.start, max(p.end, p.start)))
+        lo, hi = max(a, t0) - t0, min(b, t0 + length(p)) - t0
+        if hi - lo <= 1e-6:
+            if t0 < b - 1e-6 or not rates or _first_seen(t0, rates) >= b - 1e-6:
+                continue
+            lo = hi = 0.0
+        if p.hold > 0:
+            lo = hi = p.start
+        else:
+            lo, hi = (p.end - hi * p.speed, p.end - lo * p.speed) if p.reverse else (p.start + lo * p.speed, p.start + hi * p.speed)
+        wide = pad * max(1.0, p.speed)
+        spans.setdefault(p.src, []).append((max(0.0, lo - wide), hi + wide))
+    out = []
+    for src, mine in spans.items():
+        mine.sort()
+        joined = [mine[0]]
+        for lo, hi in mine[1:]:
+            end = joined[-1][1]
+            if lo <= end or not any(s < lo and e > end for s, e in shown):       # (whichever recording: a window is of all)
+                joined[-1] = (joined[-1][0], max(end, hi))
+            else:
+                joined.append((lo, hi))
+        out += [(src, lo, hi) for lo, hi in joined]
+    return out
+
+
 def range_speed(parts, a: float, b: float, speed: float) -> tuple[list, list]:
     """The output seconds ``a``..``b`` at another tempo, and how time moved. Nothing gets lost: where a remnant would be
     shorter than MIN_LEN, the edge goes to the end of the clip; stills have no tempo."""

@@ -953,7 +953,13 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         vf = trim_end(start, end) + ("," + vf if vf else "")
     graphs, vmap = [], "0:v:0"
     if censor:
-        graphs.append(censor_graph(censor, censor_style, info.width, info.height, vf, base=start, fps=info.fps))
+        src, base, filled = "[0:v]", start, any(box_window(b) for b in censor)
+        if filled:
+            fill, base = without_gaps(round(start, 3), end, info.fps, round(start, 3))
+            graphs.append(f"[0:v]{trim_end(start, end)},{fill}[vl]")
+            src, vf = "[vl]", vf[len(trim_end(start, end)) + 1:]
+        graphs.append(censor_graph(censor, censor_style, info.width, info.height, vf, src=src, base=base, fps=info.fps,
+                                   filled=filled))
         vmap = "[vout]"
     elif vf:
         args += ["-vf", vf]
@@ -1118,7 +1124,7 @@ def box_px(box, width: int, height: int) -> tuple:
 
 def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src: str = "[0:v]",
                  out: str = "[vout]", tag: str = "", base: float = 0.0, still_at: float | None = None,
-                 fps: float = 30.0) -> str:
+                 fps: float = 30.0, filled: bool = False) -> str:
     """1.7.2 (user: censor the names on the left): the ffmpeg filter graph that hides ``boxes`` (fraction
     boxes) in a ``width`` × ``height`` picture – "pixel" = coarse blocks, "blur" = blurred, "black" = a black
     box, "retouch" = ffmpeg's delogo (the area is interpolated from its surroundings, no visible box); ``tail`` =
@@ -1126,7 +1132,7 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
     [vout]); ``tag`` = a suffix for the labels inside (one graph per part of an edit). 1.41: a box with a time window
     (box_window, seconds of the recording) works only then – ``base`` = the recording's second at t = 0 of this
     input; ``still_at`` = a held still showing that second (the box is in or out, no timeline); ``fps`` = the
-    recording's (box_hides)."""
+    recording's (box_hides); ``filled``: the pictures come from without_gaps, up to half a one off."""
     parts, cur = [], src
     for i, box in enumerate(boxes):
         win, when = box_hides(box, fps), ""
@@ -1137,6 +1143,8 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
             elif win[1] <= base:                # CR-012: over before this input starts – never shown
                 continue
             else:
+                off = 0.5 / (fps or 30.0) if filled else 0.0
+                win = win[0] - off, win[1] + off
                 when = f":enable='between(t,{max(0.0, win[0] - base):.3f},{max(0.0, win[1] - base):.3f})'"
         x, y, w, h = box_px(box, width, height)
         nxt = f"[c{i}{tag}]"
@@ -1868,6 +1876,19 @@ def _card_pictures(edit: Edit, info: Info, mode: str, tmpdir: str, args: list) -
     return x, y
 
 
+def without_gaps(start: float, end: float, fps: float, base: float) -> tuple:
+    """FSC-0080: (the filters that show a picture for every moment from ``start`` to ``end``, seconds of the recording; the
+    recording's second at 0 after them, ``base`` before): used before the boxes with a window. A picture that is shown for longer –
+    a gap in the recording, a sound that goes on after the last one – is repeated, each copy at its own second. Repeated later,
+    it came from before the window: bare. ``fps`` counts from 0, so the times are moved (up to half a picture) to where the
+    recording has its own – else it moves them itself, each picture by another bit."""
+    fps = fps or 30.0
+    off = ((base * fps + 0.5) % 1.0 - 0.5) / fps
+    first = math.ceil((start - base + off) * fps - 0.05) / fps
+    return (f"tpad=stop_mode=clone:stop_duration={end - start + 1:.3f},settb=AVTB,setpts=PTS{off:+.6f}/TB,"
+            f"fps=fps={fps:g}:start_time={max(0.0, first):.6f},trim=end={end - base + off:.6f}"), base - off
+
+
 def trim_end(start: float, end: float) -> str:
     """FSC-0080: the filter that ends the pictures of an input read with ``-ss start`` at ``end`` (seconds of the recording).
     ffmpeg's ``-to`` / ``-t`` count from the first picture, not from ``start``: with a start between two pictures one came
@@ -1932,6 +1953,9 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         k, base, shared = where[i]
         cur = vsrc[i]
         r0, r1 = read_range(p)
+        pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
+        own_fps = src_info(p.src).fps if multi else fps
+        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if shared:                                       # this part of the input (its times stay those of the input)
             # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
             # its times count from (rounded together, a still showed the picture after its own, an end let one more in)
@@ -1941,17 +1965,19 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         elif p.hold <= 0:
             chains.append(f"{cur}{trim_end(base, r1)}[vt{i}]")
             cur = f"[vt{i}]"
+        filled = p.hold <= 0 and any(box_window(b) for b in mine)
+        if filled:
+            fill, base = without_gaps(round(r0, 3), r1, own_fps, round(base, 3))
+            chains.append(f"{cur}{fill}[vl{i}]")
+            cur = f"[vl{i}]"
         if p.hold > 0:                                   # 1.19: a still – its first picture, held
             frames = max(1, int(round(p.hold * fps)))
             chains.append(f"{cur}trim=end_frame=1,loop=loop={frames - 1}:size=1:start=0,"
                           f"setpts=N/({fps:g})/TB[vh{i}]")
             cur = f"[vh{i}]"
-        pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
-        own_fps = src_info(p.src).fps if multi else fps
-        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if mine:                                                 # on the recording's own picture
             chains.append(censor_graph(mine, censor_style, pw, ph, src=cur, out=f"[vc{i}]", tag=f"_{i}", base=base,
-                                       still_at=p.start if p.hold > 0 else None, fps=own_fps))
+                                       still_at=p.start if p.hold > 0 else None, fps=own_fps, filled=filled))
             cur = f"[vc{i}]"
         for j, inp in enumerate(shape_inputs):
             idx, t0, t1 = inp[:3]
@@ -1983,7 +2009,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         if multi:                                        # 1.22: the first recording's size and rate
             zero = ""                                    # 1.62.9: which pictures another rate takes counts from 0 – the
             if shared and p.hold <= 0 and most is not None and most < MAX_INPUTS:      # scene's, as in its own input
-                zero = f"setpts=PTS-{round(r0, 3) - round(base, 3):.3f}/TB,"
+                zero = f"setpts=PTS-{round(r0, 3) - (base if filled else round(base, 3)):.6f}/TB,"
             chains.append(f"{cur}{zero}{fit_filter(w, h, fps)}[vn{i}]")
             cur = f"[vn{i}]"
         if edit.crop:
