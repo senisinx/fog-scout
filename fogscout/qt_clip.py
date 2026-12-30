@@ -3210,7 +3210,7 @@ class ClipBase(QWidget):
     def _show_playing(self, on: bool):
         """The play button shows pause while playing."""
         if hasattr(self, "play_btn"):
-            self.play_btn.setText(_("⏸ Pause") if on else _("▶ Abspielen"))
+            self.play_btn.setText((_("⏸ Pause") if on else _("▶ Abspielen"))[:None if getattr(self, "facts", None) is None else 1])
 
     def _stop_player(self):
         self.playing = False
@@ -3727,8 +3727,9 @@ class ClipWindow(ClipBase):
 
     def __init__(self, path: str, marks: list, clips_dir: str, mode: str = "copy", sound: bool = True,
                  compact: bool = True, parent=None, on_expand=None, autoplay: bool = False, player_only: bool = False,
-                 on_step=None, on_close=None, start_at=None, **kw):
+                 on_step=None, on_close=None, start_at=None, facts=None, **kw):
         self.on_expand = on_expand
+        self.facts = facts                    # FSC-0111: what the page's player says about its round, and can do with it
         self.start_at = start_at              # 1.57.176: a moment of the round report – shown first, not the F8 mark
         self.on_step, self.on_close = on_step, on_close      # 1.57.96: the player's ‹ › and × (the page's tiles)
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
@@ -3858,7 +3859,91 @@ class ClipWindow(ClipBase):
                 self.player_next = self._btn(row, "›", lambda: self.on_step(1), _("Die nächste Kachel abspielen."))
             if self.on_close is not None:
                 self.player_close = self._btn(row, "×", self.on_close, _("Schliesst den Spieler."))
+        if self.facts is not None:
+            self._player_look(lay, row)
         self._mode_changed(self.mode_box.currentIndex(), save=False)
+
+    # ---- FSC-0111 (first draft): the player of the recordings page
+    def _sign(self, row, name, slot, tip):
+        from .qt_common import set_glyph
+        b = self._btn(row, "", slot, tip)
+        b.setAccessibleName(tip)
+        b.setProperty("bare", True)
+        b.setProperty("quiet", True)
+        set_glyph(b, name)
+        return b
+
+    def _player_look(self, lay, old):
+        from .qt_common import set_glyph
+        d = self.facts
+        lay.setContentsMargins(12, 10, 12, 12)
+        for v in (self.preview, self.media):
+            if v is not None:
+                v.setMaximumHeight(16777215)
+        head = QHBoxLayout()
+        name = QLabel(d["title"])
+        name.setProperty("class", "big")
+        head.addWidget(name)
+        sub = QLabel(d["sub"])
+        sub.setProperty("class", "dim")
+        head.addWidget(sub)
+        head.addStretch()
+        star = self._sign(head, "star", d["on_keep"], _("Nicht mehr behalten") if d["keep"] else _("Behalten"))
+        star.setCheckable(True)
+        star.setChecked(d["keep"])
+        self._sign(head, "more", d["on_menu"], _("Mehr"))
+        self._sign(head, "close", self.on_close, _("Schliesst den Spieler."))
+        lay.insertLayout(0, head)
+        while old.count():
+            old.takeAt(0)
+        for b in (self.b_back5, self.b_fwd5, self.player_prev, self.player_next, self.player_close):
+            b.hide()
+        self.part_btn = self._sign(old, "crop", self._part_clicked, _("Nur Spielbild"))
+        self.part_btn.setText(_("Nur Spielbild"))
+        self.part_btn.setCheckable(True)
+        self.part_btn.setProperty("quiet", False)
+        self.part_btn.hide()
+        old.addWidget(self.pos_label)
+        old.addStretch()
+        self._sign(old, "to_start", lambda: self.on_step(-1), _("Die Kachel davor abspielen."))
+        self._sign(old, "rewind", lambda: self.step(-STEP_BIG), _("5 Sekunden zurück (Shift+←)"))
+        old.addWidget(self.play_btn)
+        self.play_btn.setMinimumWidth(0)
+        self.play_btn.setFixedWidth(52)
+        self._sign(old, "forward", lambda: self.step(STEP_BIG), _("5 Sekunden vor (Shift+→)"))
+        self._sign(old, "to_end", lambda: self.on_step(1), _("Die nächste Kachel abspielen."))
+        old.addStretch()
+        old.addWidget(self.part_btn)
+        self._sign(old, "volume", lambda: None, _("Lautstärke"))
+        self.vol = QSlider(Qt.Horizontal)
+        self.vol.setFixedWidth(90)
+        self.vol.setValue(80)
+        old.addWidget(self.vol)
+        acts = QHBoxLayout()
+        acts.setSpacing(8)
+        self.player_tube = QPushButton("YouTube")
+        self.player_tube.setToolTip(_("Auf YouTube hochladen"))
+        self.player_tube.clicked.connect(d["on_youtube"])
+        for b, sign in ((self.share_btn, "share"), (self.player_expand, "scissors"), (self.player_tube, "upload")):
+            b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+            set_glyph(b, sign)
+            acts.addWidget(b, 1)
+        self.player_tube.setEnabled(d["can_youtube"])
+        self.player_expand.setText(_("Editor"))
+        self.share_btn.setText(_("Teilen"))
+        lay.insertLayout(lay.indexOf(self.strip), acts)
+
+    def _part_clicked(self):
+        on = self.part_btn.isChecked()
+        self.preview.crop, self.preview.zoom_crop = (tuple(self._content), True) if on else (None, False)
+        self.preview.update()
+
+    def _content_found(self, box):
+        super()._content_found(box)
+        if self.facts is not None:
+            self.part_btn.show()
+            self.part_btn.setChecked(True)
+            self._part_clicked()
 
     def _transport_row(self):
         """Position left, playback in the middle."""

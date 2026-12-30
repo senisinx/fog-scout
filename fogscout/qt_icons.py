@@ -708,7 +708,49 @@ def _picker(p, c):
     p.restore()
 
 
+def _sliders(p, c):
+    """FSC-0111: the values of the recording."""
+    for y, x in ((6.5, 15), (12, 8.5), (17.5, 14)):
+        p.drawLine(QPointF(4, y), QPointF(20, y))
+        p.setBrush(QColor(c))
+        p.drawEllipse(QPointF(x, y), 1.9, 1.9)
+
+
+def _filter(p, c):
+    p.setBrush(Qt.NoBrush)
+    _lines(p, [(4.5, 5.5), (19.5, 5.5), (14, 12), (14, 19), (10, 17), (10, 12), (4.5, 5.5)])
+
+
+def _share(p, c):
+    p.setBrush(QColor(c))
+    p.drawLine(QPointF(7, 12), QPointF(16.5, 6.5))
+    p.drawLine(QPointF(7, 12), QPointF(16.5, 17.5))
+    for x, y in ((7, 12), (16.5, 6.5), (16.5, 17.5)):
+        p.drawEllipse(QPointF(x, y), 2.2, 2.2)
+
+
+def _upload(p, c):
+    """A picture that plays, sent away: YouTube without its sign."""
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(3.5, 6, 17, 12), 3, 3)
+    p.setBrush(QColor(c))
+    p.drawPolygon(QPolygonF([QPointF(10.2, 9.4), QPointF(14.6, 12), QPointF(10.2, 14.6)]))
+
+
+def _tiles(p, c):
+    p.setBrush(Qt.NoBrush)
+    for x in (4.5, 13.5):
+        for y in (4.5, 13.5):
+            p.drawRoundedRect(QRectF(x, y, 6, 6), 1, 1)
+
+
+def _list(p, c):
+    for y in (6.5, 12, 17.5):
+        p.drawLine(QPointF(4.5, y), QPointF(19.5, y))
+
+
 GLYPHS = {
+    "sliders": _sliders, "filter": _filter, "share": _share, "upload": _upload, "tiles": _tiles, "list": _list,        # FSC-0111
     "star": _star, "warning": _warning, "chevron_right": _chevron_right, "chevron_down": _chevron_down,
     "chevron_left": _chevron_left, "chevron_up": _chevron_up, "rotate": _rotate, "record": _record, "back": _back, "external": _external,
     "play": _play, "pause": _pause, "to_start": _to_start, "to_end": _to_end, "rewind": _rewind, "forward": _forward,

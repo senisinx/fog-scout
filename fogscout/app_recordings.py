@@ -181,53 +181,49 @@ class RecordingsTab:
         self._rec_rows = {}                       # iid -> Recording on display
         self._rec_rendered = 0.0
         self.rec_summary_var = ui.StringVar(value="")
-        ui.Label(f, textvariable=self.rec_summary_var, style="Big.TLabel", wraplength=560).pack(anchor="w")
+        row = ui.Frame(f)
+        row.pack(fill="x")
+        ui.Label(row, textvariable=self.rec_summary_var, style="Dim.TLabel", wraplength=560).pack(side="left")
+        self.rec_page_menu = ui.bare(ui.Button(row, text=_("Mehr"), command=self._rec_page_menu), "more")
+        self.rec_page_menu.pack(side="right")
+        self.rec_folder_btn = ui.bare(ui.Button(row, text=_("Aufnahmeordner öffnen"), command=self._rec_open_folder), "folder")
+        self.rec_folder_btn.pack(side="right")
+        self.rec_adopt_btn = ui.Button(row, text=_("Aufnahmen nachtragen …"), command=self._rec_adopt_find)
         self.rec_hint_var = ui.StringVar(value="")
         self.rec_hint_label = ui.Label(f, textvariable=self.rec_hint_var, style="Dim.TLabel", wraplength=560)
-        self.rec_hint_label.pack(anchor="w")
-        # 1.15 (audit of the video system): the recording card – OBS's live state (polled every STATUS_POLL_S only
-        # while this page is shown) and the quick actions: start/stop by hand, pause, F8 clip, mark
         self._obs_state, self._obs_state_t, self._rec_poll_t = None, 0.0, 0.0
         self._rec_paused, self._rec_last_clip = False, None
-        card = self.rec_card = ui.LabelFrame(f, text=_("Aufnahme"), padding=8)
+        card = self.rec_card = ui.Frame(f)                       # FSC-0111: one line
+        card._dbdms_bar = True
         card.pack(fill="x", pady=(8, 0))
-        self.rec_state_var = ui.StringVar(value=_("Warte auf OBS …"))
-        self.rec_state_label = ui.level(ui.Label(card, textvariable=self.rec_state_var, style="Big.TLabel",
-                                                 wraplength=560))           # 1.24.3: the state's colour too
-        self.rec_state_label.pack(anchor="w")
-        self.rec_live_var = ui.StringVar(value="")
-        ui.Label(card, textvariable=self.rec_live_var, style="Dim.TLabel", wraplength=560).pack(anchor="w")
-        self.rec_warn_var = ui.StringVar(value="")
-        self.rec_warn_label = ui.Label(card, textvariable=self.rec_warn_var, style="Note.TLabel",   # 1.24.3: amber
-                                       wraplength=560)
-        self.rec_warn_label.pack(anchor="w")
-        # 1.29 (user: "OBS-Aufnahmen mit guter Qualität"): how sharp OBS records (recquality) – the measured bitrate
-        # while a recording runs, the last one after it; the button explains and, on a click, sets what it can
-        self._rec_quality_last = None
-        qrow = ui.Frame(card)
-        qrow.pack(fill="x", pady=(4, 0))
-        self.rec_quality_var = ui.StringVar(value="")
-        self.rec_quality_label = ui.level(ui.Label(qrow, textvariable=self.rec_quality_var, wraplength=560))
-        self.rec_quality_label.pack(side="left")
-        self.rec_quality_btn = ui.Button(qrow, text=_("Qualität verbessern …"), command=self.rec_quality_open)
-        self.rec_quality_undo = ui.Button(qrow, text=_("OBS-Werte zurücksetzen"), command=self.rec_quality_restore)
         crow = ui.Frame(card)
-        crow.pack(fill="x", pady=(6, 0))
-        # 1.57.94: the four actions in a frame of their own – without OBS none of them can do anything, the row is
-        # then only "Verbindung prüfen …" (four grey buttons were noise above the tiles)
-        acts = self.rec_acts = ui.Frame(crow)
-        acts.pack(side="left")
-        self.rec_start_btn = ui.Button(acts, text=_("Aufnahme starten"), command=self.record_toggle)
-        self.rec_start_btn.pack(side="left")
-        self.rec_pause_btn = ui.Button(acts, text=_("Pause"), command=self.record_pause_toggle, state="disabled")
-        self.rec_pause_btn.pack(side="left", padx=(6, 0))
-        self.rec_f8_btn = ui.Button(acts, text=_("Clip speichern (F8)"), command=self.mark_clip)
-        self.rec_f8_btn.pack(side="left", padx=(6, 0))
-        self.rec_mark_btn = ui.Button(acts, text=_("Marke setzen"), command=self._rec_card_mark_only, state="disabled")
-        self.rec_mark_btn.pack(side="left", padx=(6, 0))
-        # 1.24.3 (phase 2): OBS not reachable – the next step right here (the settings with "Verbindung testen")
-        self.rec_obs_btn = ui.Button(crow, text=_("Verbindung prüfen …"),
-                                    command=lambda: self._reveal_rec("st.more.obs"))
+        crow._dbdms_wrap = True
+        crow.pack(fill="x")
+        self.rec_state_var = ui.StringVar(value=_("Warte auf OBS …"))
+        self.rec_state_label = ui.level(ui.Label(crow, textvariable=self.rec_state_var))
+        self.rec_state_label.pack(side="left")
+        self.rec_live_var = ui.StringVar(value="")
+        ui.Label(crow, textvariable=self.rec_live_var, style="Dim.TLabel").pack(side="left")
+        self.rec_warn_var = ui.StringVar(value="")
+        self.rec_warn_label = ui.Label(card, textvariable=self.rec_warn_var, style="Note.TLabel", wraplength=560)
+        self.rec_warn_label.pack(anchor="w")
+        self._rec_quality_last = None
+        self.rec_quality_var = ui.StringVar(value="")
+        self.rec_quality_label = ui.level(ui.Label(card, textvariable=self.rec_quality_var, wraplength=560))
+        self.rec_quality_btn = ui.Button(card, text=_("Qualität verbessern …"), command=self.rec_quality_open)
+        self.rec_quality_undo = ui.Button(card, text=_("OBS-Werte zurücksetzen"), command=self.rec_quality_restore)
+        self.rec_values_btn = ui.bare(ui.Button(crow, text=_("Qualität und OBS-Werte"), command=self._rec_values_menu), "sliders")
+        self.rec_values_btn.pack(side="right")
+        self.rec_obs_btn = ui.Button(crow, text=_("Verbindung prüfen …"), command=lambda: self._reveal_rec("st.more.obs"))
+        acts = self.rec_acts = crow
+        self.rec_f8_btn = ui.glyph(ui.Button(acts, text=_("Clip speichern (F8)"), command=self.mark_clip), "scissors")
+        self.rec_f8_btn.pack(side="right", padx=(6, 0))
+        self.rec_mark_btn = ui.glyph(ui.Button(acts, text=_("Marke setzen"), command=self._rec_card_mark_only, state="disabled"), "flag")
+        self.rec_mark_btn.pack(side="right", padx=(6, 0))
+        self.rec_pause_btn = ui.glyph(ui.Button(acts, text=_("Pause"), command=self.record_pause_toggle, state="disabled"), "pause")
+        self.rec_pause_btn.pack(side="right", padx=(6, 0))
+        self.rec_start_btn = ui.glyph(ui.Button(acts, text=_("Aufnahme starten"), command=self.record_toggle), "record")
+        self.rec_start_btn.pack(side="right")
         # 1.11.14 (user picked "leere Zustände mit Handlung"): nothing recorded yet – the next step instead of an empty
         # table (the button while recording is off, the note while it is on)
         # design review 26.11.2026: the page with recording off was two grey buttons on an empty page – what recording
@@ -279,26 +275,32 @@ class RecordingsTab:
         self.rec_killer_cb._dbdms_name = _("Killer")
         self.rec_killer_cb.pack(side="left", padx=(8, 0))
         self.rec_killer_cb.bind("<<ComboboxSelected>>", lambda e: self._rec_render(force=True))
-        self._farming_box(fr).pack(side="left", padx=(8, 0))                                    # 1.11.5
+        self._farming_box(fr)
+        self.rec_more_btn = ui.glyph(ui.Button(fr, text=_("Mehr"), command=self._rec_more_menu), "filter")
+        self.rec_more_btn.pack(side="left", padx=(8, 0))
         self._rec_onlys = [(k, _(label)) for k, label in REC_ONLY]
         self.rec_only_var = ui.StringVar(value=self._rec_onlys[0][1])
         cb = ui.Combobox(fr, textvariable=self.rec_only_var, values=[lbl for _k, lbl in self._rec_onlys],
                          state="readonly", width=15)
         cb._dbdms_name = _("Art")
-        cb.pack(side="left", padx=(8, 0))
         cb.bind("<<ComboboxSelected>>", lambda e: self._rec_render(force=True))
         # 1.57.96: all filters of this row back to "all" at once (the statistics have had it since 1.11.14)
         self.rec_reset_btn = ui.Button(fr, text=_("Alle zeigen"), command=lambda: self._rec_filters_reset("rec"))
         self.rec_reset_btn.pack(side="left", padx=(8, 0))
         # 1.57.84 (draft B "Kacheln"): the rounds as tiles with a picture too, or the table as before
+        fr = ui.Frame(f)
+        fr._dbdms_corner = True
+        fr.pack(side="top")
         self._clip_views = [(k, _(label)) for k, label in CLIP_VIEWS]
         self.rec_view_var = ui.StringVar(value=dict(self._clip_views).get(self.settings.get("rounds_view", "tiles"),
                                                                            self._clip_views[0][1]))
         cb = ui.Combobox(fr, textvariable=self.rec_view_var, values=[lbl for _k, lbl in self._clip_views],
                          state="readonly", width=10)
         cb._dbdms_name = _("Ansicht")
-        cb.pack(side="right")
         cb.bind("<<ComboboxSelected>>", lambda e: self._rec_view_changed())
+        for key, sign, label in (("list", "list", _("Liste")), ("tiles", "tiles", _("Kacheln"))):
+            b = ui.bare(ui.Button(fr, text=label, command=lambda lbl=label: (self.rec_view_var.set(lbl), self._rec_view_changed())), sign)
+            ui.pressed(b, lambda lbl=label: self.rec_view_var.get() == lbl).pack(side="right")
         self._rec_sorts = [(k, _(label)) for k, label in REC_SORTS]          # 1.57.91: the order, tiles and table
         self.rec_sort_var = ui.StringVar(value=dict(self._rec_sorts).get(self.settings.get("rec_sort", "new"),
                                                                            self._rec_sorts[0][1]))
@@ -315,35 +317,27 @@ class RecordingsTab:
         # six greyed-out buttons were noise; until then a line says what marking one offers
         self.rec_sel_hint = ui.Label(row, text=_("Aufnahme markieren: abspielen, Clip schneiden, behalten, löschen "
                                                  "– oder Rechtsklick."), style="Dim.TLabel")
-        self.rec_sel_hint.pack(side="left")
+        self.rec_many_var = ui.StringVar(value="")
         sel = self.rec_sel_row = ui.Frame(row)
+        ui.Label(sel, textvariable=self.rec_many_var).pack(side="left")
         self.rec_play_btn = ui.Button(sel, text=_("Abspielen"), command=self._rec_play, state="disabled")
-        self.rec_play_btn.pack(side="left")
         self.rec_show_btn = ui.Button(sel, text=_("Im Explorer zeigen"), command=self._rec_explorer, state="disabled")
-        self.rec_show_btn.pack(side="left", padx=(6, 0))
         self.rec_keep_btn = ui.Button(sel, text=_("Behalten"), command=self._rec_keep, state="disabled")
-        self.rec_keep_btn.pack(side="left", padx=(6, 0))
         self.rec_delete_btn = ui.danger(ui.Button(sel, text=_("Aufnahme löschen"), command=self._rec_delete,
                                                   state="disabled"))
-        self.rec_delete_btn.pack(side="left", padx=(6, 0))
         self.rec_clip_btn = ui.Button(sel, text=_("Clip bearbeiten …"), command=self._rec_clip, state="disabled")   # 1.5.1
-        self.rec_clip_btn.pack(side="left", padx=(6, 0))
         self.rec_yt_btn = ui.Button(sel, text=_("Auf YouTube hochladen"), command=self._rec_youtube, state="disabled")  # 1.10
-        self.rec_yt_btn.pack(side="left", padx=(6, 0))
         # 1.23 (audit, prompt.md): several rows marked – the montage was only in the right-click menu
         # 1.57.131 (analysis: was a right click only) – shown while the marked recording has F8 marks
         self.rec_marks_btn = ui.Button(sel, text=_("Marken als einzelne Clips speichern"),
                                        command=self._rec_marks_clips)
         self.rec_montage_btn = ui.Button(sel, text=_("Als Montage öffnen …"), command=self._recs_montage)
         self._clip_windows = []
-        self.rec_folder_btn = ui.Button(row, text=_("Aufnahmeordner öffnen"), command=self._rec_open_folder)
-        self.rec_folder_btn.pack(side="right")
         # videos in the folder without an index entry (OBS's own names, a crash mid-join) were never listed, never
         # pruned: on a click they are offered, and taken in only after a confirmation
-        self.rec_adopt_btn = ui.Button(row, text=_("Aufnahmen nachtragen …"), command=self._rec_adopt_find)
-        self.rec_adopt_btn.pack(side="right", padx=(0, 6))
 
         row = ui.Frame(f)
+        row._dbdms_grow_row = True
         row._dbdms_player = PLAYER_BESIDE_FROM
         self.rec_tiles_host = ui.Host(row)       # 1.57.84: the tiles (qt_gallery.ClipGallery), put in by _rec_tiles_sync
         self.rec_top_host = ui.Host(row)         # 1.57.94: a clicked round plays here, above the tiles (as the clips)
@@ -373,7 +367,6 @@ class RecordingsTab:
         self._probe_seq = {}                # 1.12.3: newest preview probe per kind ("rec", "clip")
         self._table_menu(self.rec_table, self._rec_menu_items, self._rec_menu_act)       # 1.8.10: right click
         self.rec_marks_var = ui.StringVar(value="")
-        ui.Label(f, textvariable=self.rec_marks_var, style="Dim.TLabel", wraplength=560).pack(anchor="w", pady=(6, 0))
         # "Marken als einzelne Clips speichern" runs in a thread: its progress and a way to stop it
         self._mark_job = None
         jrow = ui.Frame(f)
@@ -381,9 +374,9 @@ class RecordingsTab:
         self.rec_job_var = ui.StringVar(value="")
         ui.Label(jrow, textvariable=self.rec_job_var, style="Dim.TLabel", wraplength=560).pack(side="left")
         self.rec_job_cancel_btn = ui.Button(jrow, text=_("Marken-Clips abbrechen"), command=self._rec_marks_cancel)
-        ui.Label(f, text=_("★ behalten (nie aufgeräumt) · ⚑ Marken (F8 in der Runde) · ▶ auf YouTube · "
+        self.rec_table_note = ui.Label(f, text=_("★ behalten (nie aufgeräumt) · ⚑ Marken (F8 in der Runde) · ▶ auf YouTube · "
                             "Rechtsklick auf die Spaltenköpfe: Spalten ein-/ausblenden"),
-                 style="Dim.TLabel", wraplength=560).pack(anchor="w", pady=(6, 0))
+                 style="Dim.TLabel", wraplength=560)
         self._tab_clips(cp)
         sp = ui.Frame(self.rec_nb, padding=6)                  # 1.12: Steam's F12 screenshots and edited copies
         self.rec_nb.add(sp, text=_("Screenshots"))
@@ -506,6 +499,7 @@ class RecordingsTab:
         # FSC-0080: on a wide page beside them, half of it each
         row = ui.Frame(f)
         row._dbdms_player = PLAYER_BESIDE_FROM
+        row._dbdms_grow_row = True
         self.clip_tiles_host = ui.Host(row)      # 1.57.83: the tiles (qt_gallery.ClipGallery), put in by _clip_tiles_sync
         self.clip_top_host = ui.Host(row)
         self._clip_tiles = []
@@ -865,6 +859,9 @@ class RecordingsTab:
             extra = max(0.0, time.time() - self._obs_state_t) if d is not None else 0.0
             state, live, warn = rec_card_text(d, extra, int(self.settings.get("rec_clip_s", 0) or 0),
                                               last_clip=self._rec_last_clip)
+            self._rec_values_text = live
+            if d and d.get("connected"):
+                live = " · ".join(live.split(" · ")[:2])
         for var, text in ((self.rec_state_var, state), (self.rec_live_var, live), (self.rec_warn_var, warn)):
             if var.get() != text:
                 var.set(text)
@@ -874,20 +871,19 @@ class RecordingsTab:
         # 1.24.3: recordings off and OBS never asked – the summary above says so; the card would say it again
         card = d is not None or on
         if card and not self.rec_card.winfo_manager():
-            self.rec_card.pack(fill="x", pady=(8, 0), after=self.rec_hint_label)
+            self.rec_card.pack(fill="x", pady=(8, 0))
         elif not card and self.rec_card.winfo_manager():
             self.rec_card.pack_forget()
         away = d is not None and not d.get("connected")     # 1.24.6: also with rec_on off – F9 still needs OBS
         if away and not self.rec_obs_btn.winfo_manager():
-            self.rec_obs_btn.pack(side="left", padx=(6, 0))
+            self.rec_obs_btn.pack(side="right", padx=(6, 0))
         elif not away and self.rec_obs_btn.winfo_manager():
             self.rec_obs_btn.pack_forget()
         ours = bool(self.recorder.recording)
         idle = away and not ours                        # 1.57.94: OBS away and nothing running – no dead buttons
-        if idle and self.rec_acts.winfo_manager():
-            self.rec_acts.pack_forget()
-        elif not idle and not self.rec_acts.winfo_manager():
-            self.rec_acts.pack(side="left", before=self.rec_obs_btn)
+        for b, want in ((self.rec_f8_btn, not idle), (self.rec_mark_btn, ours), (self.rec_pause_btn, ours), (self.rec_start_btn, not idle)):
+            if want != bool(b.winfo_manager()):
+                b.pack(side="right") if want else b.pack_forget()
         obs_rec = bool(d and d.get("connected") and d.get("recording"))
         start_text = _("Aufnahme stoppen") if ours else _("Aufnahme starten")
         if self.rec_start_btn.cget("text") != start_text:
@@ -924,10 +920,7 @@ class RecordingsTab:
         shown = bool(v.words)
         for b, want, pad in ((self.rec_quality_btn, shown, (10, 0)),
                              (self.rec_quality_undo, shown and bool(self.settings.get("rec_obs_before")), (6, 0))):
-            if want and not b.winfo_manager():
-                b.pack(side="left", padx=pad)
-            elif not want and b.winfo_manager():
-                b.pack_forget()
+            pass                                          # FSC-0111: behind the sliders
 
     def _rec_quality_text(self, v, d) -> str:
         parts = [v.words]
@@ -1100,7 +1093,7 @@ class RecordingsTab:
                 if n is not None:
                     bits.append(_("Platz für ca. {n} Runden", n=n) if n != 1 else _("Platz für ca. 1 Runde"))
             self.rec_summary_var.set(" · ".join(bits))
-            self.rec_hint_var.set(folder)
+            self.rec_hint_var.set("")
         # the map list follows the index
         labels = sorted({r.label for r in recs if r.label})
         maps = [(None, _("Alle Maps"))] + [(lbl, map_shown(lbl)) for lbl in labels]
@@ -1311,6 +1304,7 @@ class RecordingsTab:
                                   on_menu=lambda pos: self._context_menu(menu[0](), pos, menu[1]),
                                   busy=lambda: bool(self._hist))
             gallery.setMinimumHeight(SHOT_GALLERY_MIN_H)
+            gallery.least_w = 190
             host.set_content(gallery)
             self.__dict__.setdefault("_tile_galleries", []).append(gallery)
         gallery.dark = bool(self.settings.get("dark_mode", True))
@@ -1435,7 +1429,7 @@ class RecordingsTab:
     def _rec_preview_place(self):
         """(model, how it is packed) of the rounds' preview now: above the tiles, or beside the table."""
         if self._recs_as_tiles():
-            return self.rec_top_host, {"fill": "x"}
+            return self.rec_top_host, {"fill": "both", "expand": True}
         return self.rec_host, {"side": "left", "fill": "both"}
 
     def _rec_tiles_sync(self):
@@ -1893,6 +1887,55 @@ class RecordingsTab:
         if win is not None:
             self._editor_show(win)
 
+    # ---- FSC-0111 (first draft)
+    def _rec_page_menu(self):
+        self._context_menu([("adopt", _("Aufnahmen nachtragen …"), True), ("folder", _("Aufnahmeordner öffnen"), True)], None,
+                           lambda i: self._rec_adopt_find() if i == "adopt" else self._rec_open_folder())
+
+    def _rec_values_menu(self):
+        items = [(None, line, False) for line in (self.rec_quality_var.get(), self._rec_values_text) if line]
+        items += [None, ("better", _("Qualität verbessern …"), True)]
+        if self.settings.get("rec_obs_before"):
+            items.append(("undo", _("OBS-Werte zurücksetzen"), True))
+        items.append(("obs", _("Verbindung prüfen …"), True))
+        self._context_menu(items, None, lambda i: {"better": self.rec_quality_open, "undo": self.rec_quality_restore,
+                                                   "obs": lambda: self._reveal_rec("st.more.obs")}[i]())
+
+    def _rec_more_menu(self):
+        items = [("farming", _("Farming ausblenden"), True, self._farming_hidden()), None]
+        items += [(f"only:{k}", lbl, True, self.rec_only_var.get() == lbl) for k, lbl in self._rec_onlys]
+
+        def act(i):
+            if i == "farming":
+                var = self._farming_vars[0]
+                var.set(not self._farming_hidden())
+                self._farming_switch(var)
+            else:
+                self.rec_only_var.set(dict(self._rec_onlys)[i[5:]])
+            self._rec_render(force=True)
+        self._context_menu(items, None, act)
+
+    def _rec_filter_marks(self):
+        n = int(self._farming_hidden()) + int(self.rec_only_var.get() != self._rec_onlys[0][1])
+        self.rec_more_btn.configure(text=_("Mehr") + (f" · {n}" if n else ""))
+        ui.level(self.rec_more_btn, "on" if n else "")
+        some = n or any(v.get() != first for v, first in (
+            (self.rec_period_var, self._rec_periods[0][1]), (self.rec_map_var, self._rec_maps[0][1]),
+            (self.rec_role_var, self._rec_roles[0][1]), (self.rec_killer_var, self._rec_killers[0][1])))
+        if some and not self.rec_reset_btn.winfo_manager():
+            self.rec_reset_btn.pack(side="left", padx=(8, 0))
+        elif not some and self.rec_reset_btn.winfo_manager():
+            self.rec_reset_btn.pack_forget()
+
+    def _rec_facts(self, r) -> dict:
+        """What the player says about its round and can do with it."""
+        n = len(r.marks)
+        bits = [time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), self._rec_role(r, None),
+                (_("{n} Marken", n=n) if n != 1 else _("1 Marke")) if n else ""]
+        return {"title": map_shown(r.label) or "–", "sub": " · ".join(b for b in bits if b and b != "–"), "keep": bool(r.keep),
+                "on_keep": self._rec_keep, "on_menu": lambda: self._context_menu(self._rec_menu_items(), None, self._rec_menu_act),
+                "on_youtube": self._rec_youtube, "can_youtube": self._rec_uploadable(r)}
+
     def _rec_buttons(self):
         r = self._rec_selected()
         state = "normal" if r is not None else "disabled"
@@ -1900,7 +1943,11 @@ class RecordingsTab:
             b.configure(state=state)
         self.rec_keep_btn.configure(text=_("Nicht mehr behalten") if r is not None and r.keep else _("Behalten"))
         self.rec_yt_btn.configure(state="normal" if r is not None and self._rec_uploadable(r) else "disabled")
-        self._sel_buttons(self.rec_sel_row, self.rec_sel_hint, r is not None)
+        n = len(self._recs_selected())
+        self.rec_many_var.set(_("{n} Aufnahmen", n=n) + " " + _("markiert"))
+        if (n > 1) != bool(self.rec_sel_row.winfo_manager()):
+            self.rec_sel_row.pack(side="left") if n > 1 else self.rec_sel_row.pack_forget()
+        self._rec_filter_marks()
         marks = r is not None and bool(r.marks) and len(self._recs_selected()) == 1         # 1.57.131
         if marks and not self.rec_marks_btn.winfo_manager():
             self.rec_marks_btn.pack(side="left", padx=(6, 0), before=self.rec_montage_btn)
@@ -2561,7 +2608,8 @@ class RecordingsTab:
                                 on_expand=lambda s, e, p: self._rec_clip((s, e, p), win, r), info=info,
                                 autoplay=(tiles or at is not None) and not self._hist and self._rec_on_display(),
                                 player_only=tiles, start_at=at,
-                                on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"))
+                                on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"),
+                                facts=self._rec_facts(r) if tiles else None)
         if win is None:
             self._preview_put(host, None)
             model.pack_forget()

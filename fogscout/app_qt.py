@@ -140,6 +140,9 @@ def ui_layout(w, reg: dict):
         node["beside"] = int(w._dbdms_beside)                    # page (the calculator: choices | result)
     if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player, beside each other from this page width on
         node["player"] = int(w._dbdms_player)
+    for name in ("bar", "grow_row", "corner"):    # FSC-0111: a card of one line; a row that takes the free height of the page
+        if getattr(w, "_dbdms_" + name, False):
+            node[name] = True
     if getattr(w, "_dbdms_wrap", False):         # 1.57.200: a row of small groups that wraps like one of controls
         node["wrap"] = True
     return node
@@ -220,6 +223,7 @@ def ui_state(w) -> dict:
         st["pressed"] = bool(pressed())
     if getattr(w, "_dbdms_glyph", None):         # 1.24: a drawn sign before the text (ui.glyph)
         st["glyph"] = w._dbdms_glyph
+        st["bare"] = bool(getattr(w, "_dbdms_bare", False))
     if hasattr(w, "_dbdms_level"):               # 1.24.3: a label's state colour (ui.level)
         st["level"] = w._dbdms_level
     if isinstance(w, (ui.Button, ui.Checkbutton, ui.Radiobutton, ui.Combobox, ui.Entry)):
