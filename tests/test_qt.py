@@ -2240,8 +2240,8 @@ def test_a_theme_change_styles_the_page_on_display_first(qapp, keep):
 
 
 def test_columns_can_be_hidden_by_a_right_click_on_the_heading(qapp, keep):
-    """1.3.6: the heading's menu hides columns (one always stays), the stretching column moves to a shown one;
-    the choice goes to the App and comes back on the next start."""
+    """1.3.6: the heading's menu hides columns (one always stays), the name's part of the spare room moves to a shown
+    one (FSC-0116: it is shared, nobody takes all of it); the choice goes to the App and comes back on the next start."""
     from fogscout import qt_window
     posted = []
     t = keep(qt_window.Table(".nb.f3.treeview9", lambda a, arg=None: posted.append((a, arg))))
@@ -2251,7 +2251,9 @@ def test_columns_can_be_hidden_by_a_right_click_on_the_heading(qapp, keep):
     t._toggle_column("kills", False)
     assert t.isColumnHidden(2) and posted[-1] == ("table_cols", ("map|n|kills", ["kills"]))
     t._toggle_column("map", False)                             # the stretching column: another one stretches
-    assert t.isColumnHidden(0) and t.header().sectionResizeMode(1) == t.header().ResizeMode.Stretch
+    assert t.isColumnHidden(0) and t._stretch_now == 1
+    assert t.header().sectionResizeMode(1) == t.header().ResizeMode.Interactive
+    assert t.columnWidth(1) > t._natural[1]
     t._show_all_columns()
     assert not any(t.isColumnHidden(i) for i in range(3)) and posted[-1] == ("table_cols", ("map|n|kills", []))
     t.set_hidden_map({"map|n|kills": ["map", "n", "kills"]})    # an old setting hiding everything: all shown
@@ -2443,9 +2445,10 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
     assert rec_tab.isAncestorOf(page.controls["st.more.rec_on"][1])
 
 
-def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_widths(qapp, keep):
+def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_four_widths(qapp, keep):
     """1.46 (user: "das Overlay-Fenster ist sehr klein … ein vollwertiger Overlay-Editor"): the page is an editor –
     tool bar, list of elements, the canvas, the inspector of the element picked (before: preview + tools | tabs)."""
+    from PySide6.QtCore import Qt
     from fogscout import qt_overlay, qt_window
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"], "overlay"))
     ed = page.editor
@@ -2471,20 +2474,25 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     # 1.57.87 (user picked the draft "Bühne"): narrow – the preview on top, the elements below it, the settings below
     # them. 1.57.106 (draft "D"): wide – the elements as a list on the left, the preview and the settings beside it;
     # the element's own settings below them (1.57.157: always shown – until then behind "Mehr Einstellungen (n)")
-    for width, mode in ((1600, "stage"), (900, "stage"), (600, "narrow")):
+    # FSC-0116: a full-screen window – the settings beside the preview, as high as it and what is below it
+    for width, mode in ((1700, "wide"), (1500, "stage"), (900, "stage"), (600, "narrow")):
         ed.arrange(width)
         assert ed.mode() == mode
 
     def placed(mode):                     # the parts where the mode puts them
         r, c, i = (w.geometry() for w in (ed.rail, ed.canvas_box, ed.inspector))
+        if mode == "wide":
+            return (r.right() < c.left() and c.right() < i.left() and c.bottom() < ed.under.geometry().top()
+                    and ed.under.isAncestorOf(ed.element_box) and i.bottom() >= ed.under.geometry().bottom())
         if mode == "stage":
             return r.right() < c.left() and c.bottom() < i.top() and c.height() >= qt_overlay.STAGE_MIN_H
         e, o = ed.element_box.geometry(), ed.own_box.geometry()
         return c.bottom() < r.top() and r.bottom() < i.top() and (o.isEmpty() or e.bottom() < o.top())
     page.show()
-    for width in (1500, 700):
+    page.setAttribute(Qt.WA_DontShowOnScreen, True)                    # Windows clips a window to the runner's screen
+    for width in (2400, 1500, 700):
         page.resize(width, 860)
-        for _i in range(3):
+        for _i in range(8):                                            # until the page's height has followed
             qapp.processEvents()
         assert ed.mode() == ed.mode_for(ed.width()) and placed(ed.mode()), (width, ed.width(), ed.mode())
     assert ed.mode() == "narrow"                                       # 700 px fit every screen
@@ -3575,8 +3583,8 @@ def test_the_navigation_shows_six_pages_and_the_others_are_reached_from_their_pl
 
 def test_the_name_column_is_never_squeezed_below_its_contents(qapp, keep):
     """1.17: statistics › System has 15 columns – in a table narrower than them Qt squeezed the stretching name
-    column to "Ba…"; now it keeps its natural width (the table scrolls sideways), and in a wide table it still
-    takes the room that is left."""
+    column to "Ba…"; now it keeps its natural width (the table scrolls sideways). FSC-0116: in a wide table the room
+    that is left is shared – the name gets two parts, every other column one, none more than SPARE px a part."""
     from fogscout import qt_window
     t = keep(qt_window.Table(".nb.sys", lambda a, arg=None: None))
     cols = [("grp", "Wann/Wo", "w")] + [(f"c{i}", f"Spalte {i}", "e") for i in range(14)]
@@ -3596,8 +3604,10 @@ def test_the_name_column_is_never_squeezed_below_its_contents(qapp, keep):
     few.show_state({"columns": cols[:3], "rows": [(r[0], 0, "", r[3][:3], [], False) for r in rows], "colours": {},
                     "selection": [], "selectable": False, "stretch": 0})
     qapp.processEvents()
-    assert few.header().sectionResizeMode(0) == few.header().ResizeMode.Stretch
-    assert few.columnWidth(0) >= need
+    from fogscout import qt_theme, qt_views
+    grown = [few.columnWidth(i) - few._natural[i] for i in range(3)]
+    assert few.columnWidth(0) >= need and grown[0] == 2 * grown[1] == 2 * grown[2] > 0
+    assert grown[1] <= round(qt_views.SPARE * qt_theme.current_zoom())
 
 
 def test_the_play_button_of_an_overview_round_shows_only_with_a_recording(qapp, keep):

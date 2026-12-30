@@ -114,7 +114,7 @@ class MapTile(QFrame):
         self._elide()
 
     def _elide(self):
-        room = max(TILE_W, self.width()) - 16
+        room = max(TILE_W, self.width()) - 20               # the margins and the tile's own edge
         self.name.setText(self.name.fontMetrics().elidedText(self._label, Qt.ElideRight, room))
         if self._mark is not None:
             self.info.setText(self.info.fontMetrics().elidedText(self._mark[0], Qt.ElideRight, room))

@@ -103,6 +103,54 @@ def test_requirement_reductions_and_five_generators():
     assert together == pytest.approx(5 * 90 / 2.2, abs=0.5) and fc < together
 
 
+def test_the_block_at_the_start_is_there_once_and_leaves_four_generators_free():
+    """Corrupt Intervention blocks 3 of the 7 Generators for the first 120 s of the Trial. It was added to every one of
+    the five: four Survivors without perks 5:12 -> 15:12 together, 3:52 -> 7:52 each alone."""
+    team, corrupt = [S()] * 4, K(("Corrupt Intervention",))
+    calm = g.five_together(D, team, K(), Sc())
+    assert g.fmt(calm) == "5:12" and g.five_together(D, team, corrupt, Sc()) == calm      # the 5th begins after 120 s
+    # each alone, 90 s per Generator: the four free ones are taken, the fifth is begun at 120 s instead of 90
+    assert g.five_split(D, team, None, CALM) == pytest.approx(180, abs=0.2)
+    assert g.five_split(D, team, corrupt, CALM) == pytest.approx(210, abs=0.2)
+    assert g.five_split(D, [S()], corrupt, CALM) == g.five_split(D, [S()], None, CALM)
+    for perks in ((), ("Prove Thyself", "Fast Track", "Specialist", "Invocation: Weaving Spiders")):
+        fast = [S(perks, "Commodious Toolbox")] * 4
+        for five in (g.five_together, g.five_split):                    # never more than the block itself
+            assert 0 <= five(D, fast, corrupt, CALM) - five(D, fast, None, CALM) <= 120
+    assert g.one_generator(D, team, corrupt, CALM).seconds == \
+        pytest.approx(g.one_generator(D, team, None, CALM).seconds + 120)               # one of the three: as before
+
+
+def test_a_perk_does_no_more_on_five_generators_than_a_trial_allows(monkeypatch):
+    """Grim Embrace blocks every Generator at the same time (once per hook, not once per Generator); Pain Resonance has
+    4 Tokens, four Survivors make 12 hooks for Undone and Dead Man's Switch."""
+    met, real = [], g.one_generator
+    monkeypatch.setattr(g, "one_generator", lambda data, team, killer, *a, **k: (
+        met.append({n: g._count(data, killer, n) for n in killer.perks}), real(data, team, killer, *a, **k))[1])
+    build = K(("Grim Embrace", "Scourge Hook: Pain Resonance", "Undone", "Dead Man's Switch"), {"Grim Embrace": 2})
+    team = [S()] * 4
+    g.five_together(D, team, build, Sc())
+    assert [m["Grim Embrace"] for m in met] == [2, 0, 0, 0, 0]
+    assert [m["Undone"] for m in met] == [3, 3, 3, 3, 0]
+    assert [m["Scourge Hook: Pain Resonance"] for m in met] == [1, 1, 1, 1, 0]
+    assert [m["Dead Man's Switch"] for m in met] == [1] * 5
+    met.clear()
+    g.five_split(D, team, build, Sc())
+    assert [m["Grim Embrace"] for m in met] == [2, 2, 2, 2, 0]            # all four wait at the same time
+    assert build.counts == {"Grim Embrace": 2}                            # the chosen build itself stays as it is
+
+
+def test_the_next_killer_perk_is_ranked_by_all_five_generators():
+    """Corrupt Intervention was always proposed first: its 120 s counted as if they were there on every Generator."""
+    team = [S()] * 4
+    tips = g.suggest(D, "repair", team, K(), Sc(), top=99)["K"]
+    assert tips and "Corrupt Intervention" not in [t.name for t in tips]
+    base = g.five_together(D, team, K(), Sc())
+    for t in tips:
+        assert t.gain == pytest.approx(g.five_together(D, team, K((t.name,)), Sc()) / base - 1)
+    assert [t.gain for t in tips] == sorted((t.gain for t in tips), reverse=True)
+
+
 def test_the_data_file_is_complete_and_sourced():
     with open(g.FILE, encoding="utf-8") as fh:
         raw = json.load(fh)

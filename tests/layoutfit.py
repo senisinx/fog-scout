@@ -1,7 +1,7 @@
 """Measures whether what a page shows fits: nothing narrower than its own words, nothing past an edge, nothing on top of
 its neighbour. For tests that take a window through many widths (a layout that jumps is wrong just beside the jump)."""
 from PySide6.QtCore import QPoint, QRect
-from PySide6.QtWidgets import QAbstractButton, QAbstractScrollArea, QAbstractSlider, QComboBox, QLabel, QLineEdit, QWidget
+from PySide6.QtWidgets import QAbstractButton, QAbstractScrollArea, QAbstractSlider, QComboBox, QLabel, QLineEdit, QScrollArea, QWidget
 
 PARTS = (QAbstractButton, QLabel, QComboBox, QLineEdit, QAbstractSlider)
 
@@ -44,4 +44,24 @@ def misfits(top: QWidget, slack: int = 1) -> list:
             if both.width() > slack and both.height() > slack and not w.isAncestorOf(other) and not other.isAncestorOf(w):
                 out.append(f"on top of each other: {_name(w)} {_name(other)}")
         seen.append((w, r))
+    return out
+
+
+def cut_on(page: QWidget, slack: int = 1) -> list:
+    """FSC-0116: what of a whole page is cut off at the side, as words: a button or a text narrower than what it says, a
+    part past the right edge of the page, a page that scrolls sideways (a table does so on purpose: inside itself)."""
+    out = []
+    for sa in [page, *page.findChildren(QAbstractScrollArea)]:
+        if isinstance(sa, QScrollArea) and sa.isVisibleTo(page) and sa.widget() is not None \
+                and sa.horizontalScrollBar().maximum() > 0:
+            out.append(f"scrolls sideways: {sa.objectName() or type(sa).__name__} by {sa.horizontalScrollBar().maximum()}")
+    for w in (w for c in PARTS for w in page.findChildren(c)):
+        if not w.isVisibleTo(page) or not w.width() or _inner(w, page) or w.window() is not page.window():
+            continue
+        r, need = _rect(w, page), w.minimumSizeHint().width()
+        words = not isinstance(w, (QLineEdit, QAbstractSlider)) and not (isinstance(w, QAbstractButton) and not w.text())
+        if words and w.width() + slack < need:                     # (a square of a colour has a size of its own)
+            out.append(f"cut: {_name(w)} {w.width()} < {need}")
+        if r.left() < -slack or r.right() > page.width() + slack:
+            out.append(f"past the edge: {_name(w)} {r.left()}–{r.right()} of {page.width()}")
     return out
