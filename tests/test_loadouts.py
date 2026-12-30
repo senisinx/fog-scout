@@ -2138,6 +2138,16 @@ def test_a_name_on_another_row_speaks_against_the_portrait_of_one_who_looks_the_
             v.place(found, grid)
             v.place_by_names(read, grid)
         assert _on_list(v, grid) == right, read
+    v = _killer_round(faces + [None], lines + ("",))                # read, but for the portrait: the same
+    for _ in range(3):
+        v.place(found, grid)
+        v.place_by_names({1: "Morningstar"}, grid)
+    assert _on_list(v, grid)[0] == 1
+    v = _killer_round(faces + [_drawn_face(4)], lines + ("",))      # all four seen, nobody alike: the portrait counts
+    v.place_by_names({1: "Morningstar"}, grid)
+    for _ in range(2):
+        v.place(found, grid)
+    assert _on_list(v, grid)[0] == 0
 
 
 def test_a_portrait_on_two_rows_waits_when_somebody_is_missing_from_the_menu():

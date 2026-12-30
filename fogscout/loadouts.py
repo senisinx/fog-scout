@@ -1624,7 +1624,7 @@ class Votes:
         self._view = None                 # (width, height) of the picture looked at last, None: list unknown there
         self._here = False                # somebody clearly stood on this size's list in this round
         self._elsewhere = False           # somebody clearly stands on another size's list, nobody on this one's
-        self._twice: set = set()          # whose portrait stood on two rows at once, one of the four not in the menu
+        self._twice: set = set()          # whose portrait stood on two rows at once, not all four portraits known
         self._sized = False               # … this round's portraits were found on the list of that size
         self._top, self._top_seen = -1, -1     # who stands on the list's top row (two looks), who did in the last look
         self._list_looks = 0
@@ -1800,15 +1800,21 @@ class Votes:
         return any(k != here and c <= max(1, int(NAME_COST * len(fold_name(read[k])))) and cost.get(here, 99) - c >= NAME_AHEAD
                    and all(name_cost(read[k], o) - c >= NAME_AHEAD for o in others) for k, c in cost.items())
 
+    @property
+    def _unseen(self) -> bool:
+        """The menu did not show all four portraits: one of them may look like another without ``twins`` knowing."""
+        return sum(p["face"] is not None for p in self._people) < MAX_PEOPLE
+
     def _portrait_says(self, who: int, y: float) -> bool:
-        """A portrait found on the row at ``y`` in two looks may put ``who`` there: no name read speaks against it,
-        and with somebody missing from the menu it did not stand on two rows at once in this round (``_twice``)."""
-        return not (self._anothers_name(who, y) or self._named_elsewhere(who, y)
-                    or len(self._people) < MAX_PEOPLE and who in self._twice)
+        """A portrait found on the row at ``y`` in two looks may put ``who`` there: the name read there is nobody
+        else's – and with a portrait missing from the menu, ``who``'s name stands on no other row and the portrait
+        did not stand on two rows at once in this round (``_twice``)."""
+        return not (self._anothers_name(who, y)
+                    or self._unseen and (who in self._twice or self._named_elsewhere(who, y)))
 
     def _note_twice(self, frame, grid) -> None:
-        """Fewer than four read in the menu: whose portrait clearly fits two rows of the list – two look the same."""
-        if len(self._people) >= MAX_PEOPLE:
+        """Fewer than four portraits in the menu: whose one clearly fits two rows of the list – two look the same."""
+        if not self._unseen:
             return
         gx, gy, step, side = grid
         own = self._own(gold_only=True)
