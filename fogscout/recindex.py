@@ -536,6 +536,7 @@ class Clip:
     shared: bool = False         # FSC-0080: exported for Discord („geteilt“)
     tracks: int = 0              # FSC-0076: the OBS tracks its audio tracks are, the first one its own mix (obsrec.clip_tracks), 0 = not known
     quiet: bool = False          # … it plays silent: the first track is, those of ``tracks`` are behind it (obsrec.Behind)
+    own: list | None = None      # FSC-0099: made of a recording without OBS: its audio tracks by name (obsrec.Named)
 
 
 def clips_dir(folder: str) -> str:
@@ -573,6 +574,8 @@ def save_clips(cdir: str, clips: list[Clip]):
         d = asdict(c)
         d.pop("adopted", None)
         d.pop("unread", None)
+        if d["own"] is None:
+            del d["own"]
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
     _write_index(os.path.join(cdir, CLIPS_INDEX), Clip, "".join(lines))
 

@@ -7585,4 +7585,20 @@ T = {
         '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
+    'PC-Ton':
+        'PC 소리',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'PC에서 재생되는 모든 소리(Discord 앱 제외). 음악, 브라우저, 다른 음성 프로그램도 포함됩니다.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord 음성 채팅. 끔 = 클립에 Discord 소리가 없습니다.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        '마이크. 끔 = 클립에 마이크 소리가 없습니다.',
+    'Still in dieser Aufnahme: {names}.':
+        '이 녹화에서 무음: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        '어느 오디오 트랙에 무엇이 들어 있는지 알 수 없습니다. 첫 번째 트랙이 들립니다.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다: Fog Scout는 게임과 배경을 함께 PC 소리로 녹음합니다. '들리는 소리만 업로드'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다",
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '인스턴트 클립에 소리가 없습니다: 선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다.',
 }

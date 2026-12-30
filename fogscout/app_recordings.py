@@ -1795,7 +1795,8 @@ class RecordingsTab:
     def _sound_known(self, path):
         """FSC-0021: what the indexes say of the audio tracks of ``path``, a file open in the clip editor (now, not when it
         was opened): ("clip", Clip.mix, obsrec.clip_mask), ("round", rec_track_mask) or None – no index knows it. A round with one track
-        has everything in it: known only while no source is left out of the clips."""
+        has everything in it: known only while no source is left out of the clips. FSC-0099: obsrec.Named for a mask of a
+        recording made without OBS, an empty one when several entries name the file."""
         folder = self.recorder.folder()
         if not folder:
             return None
@@ -1806,13 +1807,20 @@ class RecordingsTab:
         cdir = obsrec.clips_dir(folder)
         clips = [c for c in obsrec.load_clips(cdir) if same(c.file, cdir)]
         if clips:
-            return "clip", all(c.mix is True for c in clips), obsrec.clip_mask(clips[0]) if len(clips) == 1 else 0
-        rounds = [(r.extra or {}).get("tracks") for r in self._rec_index(folder)[0] if same(r.file, folder)]
-        tracks = rounds[0] if len(rounds) == 1 else None
+            masks = [obsrec.clip_mask(c) for c in clips]
+            return "clip", all(c.mix is True for c in clips), masks[0] if len(masks) == 1 else self._own_any(masks) or 0
+        rounds = [obsrec.round_tracks(r.extra) for r in self._rec_index(folder)[0] if same(r.file, folder)]
+        tracks = rounds[0] if len(rounds) == 1 else self._own_any(rounds)
+        if isinstance(tracks, obsrec.Named):
+            return "round", tracks
         if type(tracks) is not int or (tracks == 1 and
                                        not set(obsrec.SOURCES) <= set(self.settings.get("rec_clip_sources") or ())):
             return None
         return "round", tracks
+
+    @staticmethod
+    def _own_any(masks):
+        return obsrec.Named() if any(isinstance(m, obsrec.Named) for m in masks) else None
 
     def _clip_saved(self, r, out, win):
         """The editor saved a clip or a still of recording ``r``: into the clips index with its round – FSC-0087: the index of the
@@ -1987,7 +1995,7 @@ class RecordingsTab:
 
     def _rec_enqueue(self, r, ident=""):
         self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0,
-                         tracks=(r.extra or {}).get("tracks"), ident=ident)
+                         tracks=obsrec.round_tracks(r.extra), ident=ident)
         self._rec_buttons()
 
     def _rec_path(self, r):

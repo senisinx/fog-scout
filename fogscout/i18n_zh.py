@@ -7585,4 +7585,20 @@ T = {
         '在浏览器中打开 Discord 个人资料。需要先在那里登录 Discord。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    'PC-Ton':
+        '电脑声音',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        '电脑播放的所有声音，不含 Discord 应用。也包括音乐、浏览器和其他语音程序。',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord 语音聊天。关闭 = 片段中没有 Discord 声音。',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        '你的麦克风。关闭 = 片段中没有麦克风的声音。',
+    'Still in dieser Aufnahme: {names}.':
+        '此录像中无声：{names}。',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        '此处不清楚各音轨的内容。听到的是第一条音轨。',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '此录像中没有单独录制任何所选声源：Fog Scout 将游戏和背景一起录制为电脑声音。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '即时片段没有声音：此录像中没有单独录制为其选择的任何声源。',
 }

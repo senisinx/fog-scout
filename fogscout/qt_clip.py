@@ -39,12 +39,16 @@ MARK_BEFORE_S, MARK_AFTER_S = 20.0, 10.0          # a clip around an F8 mark (on
 PLAYER_PREVIEW_H = 320                           # 1.57.93: picture height of the player above the clip tiles
 COMPACT_PREVIEW_H = 360                          # 1.8.8: picture height of the preview beside the recordings
 MIX_MAX = 150                                    # 1.8.6: a source may be raised to 150 %
-SOURCE_LABELS = {"dbd": N_("Spiel"), "discord": N_("Discord"), "mic": N_("Mikrofon"), "other": N_("Hintergrund")}
+SOURCE_LABELS = {"pc": N_("PC-Ton"), "dbd": N_("Spiel"), "discord": N_("Discord"), "mic": N_("Mikrofon"), "other": N_("Hintergrund")}
 SOURCE_TIPS = {"dbd": N_("Nur der Ton von Dead by Daylight – OBS-Spur 2."),
                "discord": N_("Discord-Sprachchat – OBS-Spur 3. Aus = der Clip hat keinen Discord-Ton."),
                "mic": N_("Dein Mikrofon – OBS-Spur 4 (nur, wenn es in OBS aufgenommen wird)."),
                "other": N_("Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der "
                            "Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.")}
+# FSC-0099: … of a recording made without OBS
+OWN_TIPS = {"pc": N_("Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme."),
+            "discord": N_("Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton."),
+            "mic": N_("Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.")}
 ABSENT_TIPS = {"other": N_("In OBS gab es bei dieser Aufnahme keine Hintergrund-Quelle. Für Spotify, Browser & Co. "
                            "in OBS je Programm eine Anwendungs-Audioaufnahme anlegen – das Programm legt sie auf "
                            "Spur 5."),
@@ -1780,8 +1784,9 @@ class ClipBase(QWidget):
         self._kept = [list(e) for e in entries]                           # … without that, as this window knows it
         self._keep = keptboxes.KeptBoxes(self._censor_boxes, entries if kept_known is None else kept_known, self._part)  # … whose
         self._boxes_seen, self._forgets = [], False
-        self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.SOURCES}     # 1.8.6: sound mix
-        self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.SOURCES}
+        # 1.8.6: sound mix; FSC-0099: the PC's sound only once it was chosen itself (_is_on)
+        self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.EVERY_SOURCE if k in obsrec.SOURCES or k in (mix_on or {})}
+        self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.EVERY_SOURCE if k in obsrec.SOURCES or k in (mix_vol or {})}
         self._muted = self._plays_quiet()   # FSC-0080: a recording with one track: this clip has no sound (clip_sound)
         self._sound_set = set()             # … what was chosen in this window: sources, "clip" = clip_sound (sound_over)
         self._own = obsrec.track_sources(self.info.audio_tracks, self._mask(path))      # the sources of the window's recording …
@@ -2009,7 +2014,7 @@ class ClipBase(QWidget):
         squeezed the row into a column of single words next to the recordings table); with no sources to pick the
         hint stands beside the label (``_mix_fill`` moves it). ``stacked`` (1.12.5, the big editor's side column):
         the label on top, one source per line (box, level, value), the hint below."""
-        lines = QVBoxLayout()
+        lines = self._mix_lines = QVBoxLayout()
         lines.setSpacing(4 if stacked else 2)
         self.mix_label = QLabel(_("Ton im Clip"))
         self.mix_boxes, self.mix_sliders, self.mix_values = {}, {}, {}
@@ -2080,6 +2085,51 @@ class ClipBase(QWidget):
             self.mix_sliders[key].sliderReleased.connect(self._mix_changed)
         return lines
 
+    def _is_on(self, key) -> bool:
+        """The switch of ``key``. FSC-0099: the PC's sound has the game and the background in one – never chosen itself, it is off
+        when one of them is."""
+        if key in self._mix_on:
+            return self._mix_on[key]
+        return key in obsrec.own_sources([k for k in obsrec.SOURCES if self._mix_on[k] and self._mix_vol[k] > 0])
+
+    def _level(self, key) -> int:
+        return self._mix_vol.get(key, 100)
+
+    def offered(self, key) -> bool:
+        """There is a switch for the source: of a recording made by OBS all of them, as before; FSC-0099: of one made without
+        it only those it has."""
+        return key in self._sources or bool(self._sources) and key in obsrec.SOURCES and not self._all_own()
+
+    def _all_own(self) -> bool:
+        return all(isinstance(self._mask(path), obsrec.Named) for path, _info in self._used())
+
+    def _mix_pc(self):
+        """FSC-0099: the switch for the PC's sound, before the others – made when the first recording with one is here."""
+        key, top = obsrec.PC, self._mix_top
+        box, sl, val = QCheckBox(_(SOURCE_LABELS[key])), guard_wheel(QSlider(Qt.Horizontal)), QLabel("")
+        sl.setRange(0, MIX_MAX)
+        sl.setToolTip(_("Lautstärke dieser Quelle im Clip (100 % = wie aufgenommen)."))
+        val.setProperty("class", "dim")
+        if top is None:
+            box.setMinimumWidth(130)
+            val.setMinimumWidth(44)
+            val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            line = QHBoxLayout()
+            line.addWidget(box)
+            line.addWidget(sl, 1)
+            line.addWidget(val)
+            self._mix_lines.insertLayout(self._mix_lines.indexOf(self.mix_label) + 1, line)
+        else:
+            sl.setFixedWidth(80)
+            val.setMinimumWidth(38)
+            at = top.indexOf(self.clip_sound) + 1
+            for k, w in enumerate((box, sl, val)):
+                top.insertWidget(at + k, w)
+        self.mix_boxes[key], self.mix_sliders[key], self.mix_values[key] = box, sl, val
+        box.toggled.connect(self._mix_changed)
+        sl.valueChanged.connect(lambda _v: self._mix_slid(key))
+        sl.sliderReleased.connect(self._mix_changed)
+
     def _mix_place_hint(self):
         """No sources: the hint beside the label (before the row's stretch); else in the line below, indented to
         where the sources begin."""
@@ -2098,6 +2148,8 @@ class ClipBase(QWidget):
         """Controls for the sources the file has on their own tracks; none → only the hint. A source whose track
         is silent in the whole recording says so (1.8.18) – OBS recorded nothing there. Showing what is set is no
         change of it: the first box shown would take the others from what the controls had before."""
+        if obsrec.PC in self._sources and obsrec.PC not in self.mix_boxes:
+            self._mix_pc()
         quiet = [QSignalBlocker(w) for w in (*self.mix_boxes.values(), *self.mix_sliders.values(), self.clip_sound)]
         try:
             self._mix_show()
@@ -2110,13 +2162,13 @@ class ClipBase(QWidget):
         self.clip_sound.setChecked(not self._muted)
         self._mix_place_hint()
         legacy = self._sources.get("discord") == obsrec.LEGACY
-        for key in obsrec.SOURCES:
+        for key in self.mix_boxes:
             box, sl, val = self.mix_boxes[key], self.mix_sliders[key], self.mix_values[key]
             have = key in self._sources
             for w in (box, sl, val):
-                w.setVisible(bool(self._sources) and (w is box or not self.compact))   # compact: on/off only
+                w.setVisible(self.offered(key) and (w is box or not self.compact))   # compact: on/off only
                 w.setEnabled(have and not self._muted)
-            box.setChecked(have and self._mix_on[key])
+            box.setChecked(have and self._is_on(key))
             silent = key in self._silent
             if key in self._absent:                                # 1.8.23: nothing there to record
                 box.setText(_("{name} – keine Quelle", name=_(SOURCE_LABELS[key])) if key == "other"
@@ -2124,9 +2176,10 @@ class ClipBase(QWidget):
                 box.setToolTip(_(ABSENT_TIPS.get(key, ABSENT_TIPS["dbd"])))
             else:
                 box.setText(_("{name} – still", name=_(SOURCE_LABELS[key])) if silent else _(SOURCE_LABELS[key]))
-                box.setToolTip(_("Auf Spur {n} ist in der ganzen Aufnahme nichts zu hören.", n=obsrec.SOURCE_TRACKS[key][1])
+                box.setToolTip(_(OWN_TIPS[key]) if key in OWN_TIPS and (key == obsrec.PC or self._all_own())
+                               else _("Auf Spur {n} ist in der ganzen Aufnahme nichts zu hören.", n=obsrec.SOURCE_TRACKS[key][1])
                                if silent else _(SOURCE_TIPS[key]))
-            sl.setValue(self._mix_vol[key] if have else 100)
+            sl.setValue(self._level(key) if have else 100)
             if legacy and key == "discord":                       # 1.8.5 file: Discord only on or off
                 sl.setEnabled(False)
             val.setText(f"{sl.value()} %" if have else "")
@@ -2135,13 +2188,16 @@ class ClipBase(QWidget):
     def _mix_note(self):
         """The line about the sound, by the switches as they are now."""
         lines = self.sound_notes()
-        if self._silent:
+        if self._silent and self._all_own():
+            lines.append(_("Still in dieser Aufnahme: {names}.",
+                           names=", ".join(_(SOURCE_LABELS[k]) for k in obsrec.NAMED_SOURCES if k in self._silent)))
+        elif self._silent:
             names = ", ".join(_("{name} (Spur {n})", name=_(SOURCE_LABELS[k]), n=obsrec.SOURCE_TRACKS[k][1])
                               for k in obsrec.SOURCES if k in self._silent)
             lines.append(_("Still in dieser Aufnahme: {names} – OBS hat dort nichts aufgenommen. In OBS "
                            "prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.", names=names))
         elif not lines and not self._sources:
-            lines.append(_(ONE_TRACK))
+            lines.append(self.one_track_text())
         self.mix_hint.setText("\n".join(lines))
         self.mix_hint.setVisible(bool(lines))
 
@@ -2149,7 +2205,12 @@ class ClipBase(QWidget):
         """FSC-0076: a sentence for each source that is off otherwise, has no switch here and is in the sound all the same."""
         there = {s for path, info in self._used() for s in self._mixed_in(path, info)}
         return [_("Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.", source=_(SOURCE_LABELS[s]))
-                for s in obsrec.SOURCES if s in there]
+                for s in obsrec.EVERY_SOURCE if s in there]
+
+    def one_track_text(self) -> str:
+        """Why there are no switches."""
+        return _("Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.") if self._has_sound and self._all_own() \
+            else _(ONE_TRACK)
 
     def _mixed_in(self, path, info) -> list:
         """The sources that are off and without a switch, but in what is taken of ``path`` (obsrec.mixed_in). Of a clip whose sound
@@ -2161,12 +2222,15 @@ class ClipBase(QWidget):
 
     def _off(self) -> set:
         """The sources that are switched off, whether there is a switch for them now or not."""
-        return {s for s in obsrec.SOURCES if not self._mix_on[s] or self._mix_vol[s] <= 0}
+        return {s for s in obsrec.EVERY_SOURCE if not self._is_on(s) or self._level(s) <= 0}
 
     def _plays_quiet(self) -> bool:
         """FSC-0076: an instant clip that plays silent (obsrec.Behind) is opened as it is: its sound comes back with
-        „Ton der Aufnahme“."""
-        return isinstance(self._mask(self.path), obsrec.Behind) and not getattr(self, "_montage", False)
+        „Ton der Aufnahme“. FSC-0099: so is a recording made without OBS when nobody knows what is on its tracks and a source
+        is off."""
+        mask, own = self._mask(self.path), obsrec.NAMED_SOURCES
+        return (isinstance(mask, obsrec.Behind) or isinstance(mask, obsrec.Named) and not mask.fits(self.info.audio_tracks)
+                and not self._off().isdisjoint(own)) and not getattr(self, "_montage", False)
 
     def _mix_slid(self, key):
         self.mix_values[key].setText(f"{self.mix_sliders[key].value()} %")
@@ -2180,12 +2244,15 @@ class ClipBase(QWidget):
         if not self._sources:
             return None
         return {k: (self.mix_sliders[k].value() / 100.0 if self.mix_boxes[k].isChecked() else 0.0)
-                for k in obsrec.SOURCES if k in self._sources}
+                for k in obsrec.EVERY_SOURCE if k in self._sources}
 
     def _mix_changed(self, *_a):
         """What was changed here goes into the settings, and only that: another window may have changed the rest."""
         if not self._sources:
             return
+        if obsrec.PC in self._sources:                            # from now on what its own switch says
+            self._mix_on.setdefault(obsrec.PC, self._is_on(obsrec.PC))
+            self._mix_vol.setdefault(obsrec.PC, 100)
         for setting, have, shown in (("clip_mix_on", self._mix_on, {k: b.isChecked() for k, b in self.mix_boxes.items()}),
                                      ("clip_mix_vol", self._mix_vol, {k: s.value() for k, s in self.mix_sliders.items()})):
             new = {k: v for k, v in shown.items() if k in self._sources and v != have[k]}
@@ -2210,9 +2277,15 @@ class ClipBase(QWidget):
         return self._masks.get(path, 0)
 
     def _mask_now(self, path) -> tuple:
-        """(which tracks the index says now, is it a clip with a certain sound)."""
+        """(which tracks the index says now, is it a clip with a certain sound). FSC-0099: where it says nothing, what the file
+        calls its tracks – good for the switches, no proof for an upload."""
         kind, proof, *more = self.sound_known(path) or ("", 0)
-        return (proof, False) if kind == "round" else (more[0] if more else 0, kind == "clip" and proof is True)
+        return (proof, False) if kind == "round" else ((more[0] if more else 0) or self._titled(path), kind == "clip" and proof is True)
+
+    def _titled(self, path):
+        infos = dict(zip(getattr(self, "sources", None) or (), getattr(self, "infos", None) or ()))
+        titles = getattr(self.info if path == self.path else infos.get(path), "titles", ())
+        return obsrec.named(titles) if titles else 0
 
     def _masks_follow(self):
         """Before an export: a recording the index says other tracks of by now is taken by those, in the mix and in the question
@@ -2267,6 +2340,8 @@ class ClipBase(QWidget):
             mask = self._mask(at)
             sources = (tuple(obsrec.heard_anyway(n, whole, mask)),
                        tuple(obsrec.not_there(n, mix, set(obsrec.SOURCES) - off, mask)))
+            if mix is None and isinstance(mask, obsrec.Named) and not mask.fits(n):       # its first track is taken, whatever it is
+                sources = tuple(s for s in obsrec.NAMED_SOURCES if s in off), ()
             back = montage and not sources[0] and isinstance(mask, obsrec.Behind) \
                 and obsrec.audio_graph(n, mix, mask=mask)[1] is not None
             if any(sources) or back:
@@ -2444,7 +2519,8 @@ class ClipBase(QWidget):
         """FSC-0080: … and with what sound (take_over): what is on, how loud, which of it was chosen here since another window
         took it – the rest is what the last clip had –, and what the other window calls once it has it."""
         def now():
-            return {**self._mix_on, "clip": not self._muted}, dict(self._mix_vol)
+            return ({**{k: self._is_on(k) for k in self._sources}, **self._mix_on, "clip": not self._muted},
+                    {**{k: self._level(k) for k in self._sources}, **self._mix_vol})
         on, vol = now()
         chosen = set(self._sound_set)
 
