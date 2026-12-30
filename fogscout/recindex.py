@@ -182,9 +182,24 @@ def _open_index(path: str, strict: bool):
 LOCKED_TRIES, LOCKED_WAIT_S = 5, 0.2
 
 
+def _absent(path: str) -> bool:
+    """FSC-0087: ``path`` is for certain not there: its folder can be listed and does not name it, or is itself not there in
+    this way. A drive that dropped out for a moment also says "not found". OSError: it cannot be told."""
+    folder, name = os.path.split(os.path.abspath(path))
+    try:
+        return bool(name) and os.path.normcase(name) not in map(os.path.normcase, os.listdir(folder))
+    except FileNotFoundError:
+        return folder != os.path.abspath(path) and _absent(folder)
+
+
+def _sure_empty(path: str):
+    if not _absent(path):
+        raise OSError("the index could not be read")
+
+
 def load_index(folder: str, strict: bool = False) -> list[Recording]:
     """The recordings of the index. ``strict`` (1.57.174, audit: for whoever writes the index again from what was
-    read): only a missing file is empty – one locked for a moment raises OSError instead of being written empty."""
+    read): only a missing file (_absent) is empty – one locked for a moment raises OSError instead of being written empty."""
     out = []
     adopt_old_file(folder, OLD_INDEX, INDEX)
     try:
@@ -196,8 +211,11 @@ def load_index(folder: str, strict: bool = False) -> list[Recording]:
                         out.append(r)
                 except (ValueError, TypeError, ArithmeticError, RecursionError):
                     continue
-    except OSError as e:
-        if strict and not isinstance(e, FileNotFoundError):
+    except FileNotFoundError:
+        if strict:
+            _sure_empty(os.path.join(folder, INDEX))
+    except OSError:
+        if strict:
             raise
     return out
 
@@ -502,10 +520,18 @@ def clips_dir(folder: str) -> str:
 
 def load_clips(cdir: str, strict: bool = False) -> list[Clip]:
     """The clips of the index; ``strict`` as in load_index."""
+    clips, trouble = _read_clips(cdir, strict)
+    if strict and trouble is not None:
+        raise trouble
+    return clips
+
+
+def _read_clips(cdir: str, patient: bool = False) -> tuple:
+    """(the clips of the index, None when that is all of it – else the OSError). ``patient``: a locked one is tried again."""
     out = []
     adopt_old_file(cdir, OLD_CLIPS_INDEX, CLIPS_INDEX)
     try:
-        with _open_index(os.path.join(cdir, CLIPS_INDEX), strict) as f:
+        with _open_index(os.path.join(cdir, CLIPS_INDEX), patient) as f:
             for line in f:
                 try:
                     d = json.loads(line)
@@ -516,10 +542,14 @@ def load_clips(cdir: str, strict: bool = False) -> list[Clip]:
                         out.append(c)
                 except (ValueError, TypeError, ArithmeticError, RecursionError):
                     continue
+    except FileNotFoundError:
+        try:
+            _sure_empty(os.path.join(cdir, CLIPS_INDEX))
+        except OSError as e:
+            return out, e
     except OSError as e:
-        if strict and not isinstance(e, FileNotFoundError):
-            raise
-    return out
+        return out, e
+    return out, None
 
 
 def save_clips(cdir: str, clips: list[Clip]):
@@ -530,6 +560,51 @@ def save_clips(cdir: str, clips: list[Clip]):
         d.pop("unread", None)
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
     fsops.write_atomic(os.path.join(cdir, CLIPS_INDEX), "".join(lines).encode("utf-8"))   # 1.38.5
+
+
+WAITING, WAITING_FORMAT, WAITING_MAX = "index_waiting.json", 1, 4 * 1024 ** 2
+
+
+def waiting_bytes(notes: list) -> bytes:
+    """FSC-0087: the file ``WAITING`` in the data folder: the entries (Recorder._note) that wait for their index – nothing of what
+    was pressed. Not more than WAITING_MAX."""
+    rows, room = [], WAITING_MAX - 100
+    for row in sorted(json.dumps(n, sort_keys=True) for n in notes):
+        room -= len(row) + 2
+        if room >= 0:
+            rows.append(row)
+    if len(rows) < len(notes):
+        log.warning("Wartende Index-Einträge: %d passen nicht in die Datei", len(notes) - len(rows))
+    return (f'{{"format": {WAITING_FORMAT}, "entries": [' + ",\n".join(rows) + "]}\n").encode("utf-8")
+
+
+def load_waiting(path: str) -> list:
+    """[(what, place, rel, ident, first, entry)] of ``WAITING``; ``entry``: a Recording for a "round", else a Clip's fields.
+    ValueError: broken or not ours."""
+    with open(path, "rb") as fh:
+        raw = fh.read(WAITING_MAX + 1)
+    out = []
+    try:
+        d = json.loads(raw.decode("utf-8")) if len(raw) <= WAITING_MAX else None
+        if not isinstance(d, dict) or d.get("format") != WAITING_FORMAT or not isinstance(d.get("entries"), list):
+            raise ValueError("not ours")
+        for n in d["entries"]:
+            key = [n[k] for k in ("what", "place", "rel", "ident", "first")]
+            if not all(isinstance(x, str) for x in key) or not key[2]:
+                raise ValueError("no entry")
+            if key[0] == "round":
+                entry = _entry(Recording, n["entry"])
+            elif key[0] in ("clip", "rest"):
+                c = _entry(Clip, {**n["entry"], "file": key[2]})
+                entry = {k: getattr(c, k) for k in n["entry"] if k in Clip.__dataclass_fields__}
+            else:
+                raise ValueError("no entry")
+            if entry is None:
+                raise ValueError("no entry")
+            out.append((*key, entry))
+    except (KeyError, TypeError, ArithmeticError, AttributeError, RecursionError) as e:
+        raise ValueError(type(e).__name__) from None
+    return out
 
 
 def _who(who: str) -> tuple[str, str]:
@@ -586,11 +661,12 @@ def list_clips(cdir: str, recs: list[Recording]) -> list[Clip]:
         names = os.listdir(cdir)
     except OSError:
         return []
-    index = {c.file: c for c in load_clips(cdir)}
-    try:
-        unread = not index and os.path.getsize(os.path.join(cdir, CLIPS_INDEX)) > 0
-    except OSError:
-        unread = False
+    clips, trouble = _read_clips(cdir)
+    index = {c.file: c for c in clips}
+    try:                                                    # FSC-0087: also when only a part of it was read
+        unread = trouble is not None or not index and os.path.getsize(os.path.join(cdir, CLIPS_INDEX)) > 0
+    except OSError as e:
+        unread = not isinstance(e, FileNotFoundError)
     out = []
     for name in names:
         p = os.path.join(cdir, name)
