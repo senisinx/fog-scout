@@ -821,6 +821,17 @@ def test_a_buffer_the_user_starts_after_ours_was_refused_is_theirs(talk):
     assert t.after("game", False) == [] and t.obs.replay
 
 
+def test_a_buffer_the_user_starts_after_ours_ended_is_theirs(talk):
+    t = talk(instant=True)
+    assert t.after("game", True)[2:] == ["GetReplayBufferStatus", "StartReplayBuffer"]
+    assert _again(t) == ["GetReplayBufferStatus"]
+    t.obs.replay = False                                                                       # stopped in OBS
+    assert _again(t) == ["GetReplayBufferStatus"]
+    t.obs.replay = True
+    assert _again(t) == ["GetReplayBufferStatus"]
+    assert t.after("game", False) == [] and t.obs.replay
+
+
 def test_an_obs_that_was_restarted_gets_one_start_of_its_own(talk):
     t = talk(instant=True)
     t.after("game", True)

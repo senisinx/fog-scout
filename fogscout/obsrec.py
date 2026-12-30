@@ -2860,6 +2860,7 @@ class Recorder(threading.Thread):
                 self._buffer_check = self._buffer_ours = False
                 self._warn(BUFFER_FAILED())
             elif state is False:
+                self._buffer_ours = False               # FSC-0099: ours ended – one that runs later is the user's
                 self._start_buffer(c)
         except ObsError as e:
             log.info("OBS: Wiederholungspuffer nicht geprüft (%s)", e)
