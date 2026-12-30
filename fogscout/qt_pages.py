@@ -3,6 +3,8 @@ a tab's structure (AutoPage), dialogs and the setup assistant.
 """
 from __future__ import annotations
 
+import itertools
+
 from PIL import Image, ImageDraw
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QIcon, QPainter, QPen
@@ -11,10 +13,10 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
 from . import qt_theme
-from .qt_layouts import FlowRow, TileGrid, WrapCheck, _natural, forget_items
+from .qt_layouts import FlowRow, HeadRows, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
 from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
-from .qt_views import FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
+from .qt_views import ElideLabel, FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
 from .qt_preview import PreviewView
@@ -154,6 +156,19 @@ class NewsBody(QWidget):
 
 
 class OverviewPage(QWidget):
+    PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
+
+    def _pairs(self) -> TileGrid:
+        """The parts of the page above the charts: below each other, in a full-screen window in two columns."""
+        grid = TileGrid(min_width=self.PAIR_W, columns=2, spacing=12)
+        grid.last_spans = True
+
+        def fit(zoom):
+            grid.min_width = round(self.PAIR_W * zoom)
+            grid.invalidate()
+        on_zoom(self, fit)
+        return grid
+
     def __init__(self, post):
         super().__init__()
         self.setObjectName("page")
@@ -237,8 +252,9 @@ class OverviewPage(QWidget):
             self.buttons[key] = b
         info.addLayout(btns)
         cl.addLayout(info, 1)
-        card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)    # without a picture: only as tall as its text
-        page.addWidget(card)
+        cards = self._pairs()
+        page.addLayout(cards)
+        cards.addWidget(card)
 
         # 1.57.76 (user picked the drafts B and C): "Betrieb" – detection, recording, PC and connection side by side,
         # each a word on how it is, a few values and one button (overview.ops)
@@ -246,10 +262,11 @@ class OverviewPage(QWidget):
         ol = QVBoxLayout(self.ops_card)
         ol.setContentsMargins(*qt_theme.PAD_CARD)
         self.ops_row = TileGrid(min_width=220, columns=3, spacing=22)
+        self.ops_row.whole_words = True           # FSC-0116: fewer columns before a button or a value is cut (150 %)
         ol.addLayout(self.ops_row)
         self.op_views = []
         self.ops_card.setVisible(False)
-        page.addWidget(self.ops_card)
+        cards.addWidget(self.ops_card)
 
         # 1.14: "Schnell ein/aus" – one tick box per feature (overview.switches), made as the model names them
         self.switch_card = _card()
@@ -260,14 +277,17 @@ class OverviewPage(QWidget):
         swl.addWidget(TitleRow(_("Funktionen")))
         # 1.28.3 (user: "nicht alles sauber in einer Reihe"): equal columns
         # 1.57.128 (draft E): a grid per group (overview.Switch.group) under its heading – the same columns in each
-        self.switch_box = swl
+        self.switch_box = QVBoxLayout()
+        self.switch_box.setSpacing(8)
+        swl.addLayout(self.switch_box)
+        swl.addStretch()                          # FSC-0116: beside a higher card the boxes stay at the top
         self.switch_grids = []                    # (heading label, TileGrid) per group on display, in order
         self._switch_groups = None                # the group of every box when the grids were last filled
         self.switches = []
         self.switch_items = []
         self.switch_states = []                   # the words under each box (QLabel, property "state")
         self.switch_card.setVisible(False)
-        page.addWidget(self.switch_card)
+        cards.addWidget(self.switch_card)
 
         # 1.8.79: what changed since the version last run (HISTORY.md rows), until "Verstanden"
         self.news_card = _card()
@@ -281,7 +301,8 @@ class OverviewPage(QWidget):
         self.news_lay.addWidget(self.news_title)
         self.news_rows = []
         self.news_card.setVisible(False)
-        page.addWidget(self.news_card)
+        self.news_lay.addStretch()
+        cards.addWidget(self.news_card)
 
         # 1.57.132: one feature not used yet (overview.discover) – "Ansehen", "Ausblenden", "Keine Tipps mehr"
         self.disc_card = _card()
@@ -293,6 +314,7 @@ class OverviewPage(QWidget):
         self.disc_text = _label(cls="dim", wrap=True)
         dl.addWidget(self.disc_title)
         dl.addWidget(self.disc_text)
+        dl.addStretch()
         db = QHBoxLayout()
         self._disc_key = None
         for label, action in ((N_("Ansehen"), "discover_open"), (N_("Ausblenden"), "discover_hide")):
@@ -308,28 +330,40 @@ class OverviewPage(QWidget):
         db.addWidget(off)
         dl.addLayout(db)
         self.disc_card.setVisible(False)
-        page.addWidget(self.disc_card)
+        cards.addWidget(self.disc_card)
 
         # today, the week, the system card, the last rounds and the charts – 1.57.76 below a fold, 1.57.92 always
         # open again (user: "gefällt mir nicht das man es aufklappen muss … die option soll weg")
         page_top = page
         # today
+        days = self._pairs()
+        page.addLayout(days)
+        today, week = QWidget(), QWidget()
+        parts = []
+        for w in (today, week):
+            v = QVBoxLayout(w)
+            v.setContentsMargins(0, 0, 0, 0)
+            v.setSpacing(12)
+            parts.append(v)
+            days.addWidget(w)
+        self._week_part = week
         head = TitleRow(_("Heute"))
         self.today_note = _label(cls="dim")
         head.row.addWidget(self.today_note)
-        page.addWidget(head)
+        parts[0].addWidget(head)
         self.today_grid = TileGrid(min_width=170, columns=5)
         self.tiles, self.tile_cards = [], []
         for _i in range(4):                       # 1.24.7: more on demand (_today_tile) – up to seven facts
             self._today_tile().setVisible(True)
-        page.addLayout(self.today_grid)
+        parts[0].addLayout(self.today_grid)
+        parts[0].addStretch()
 
         # 1.8.83: this week against the last one – shown only once a week has rounds
         self.week_title = TitleRow(_("Diese Woche"), wrap=False)
         self.week_note = _label(cls="dim", wrap=True)
         self.week_title.row.addSpacing(6)
         self.week_title.row.addWidget(self.week_note, 1)
-        page.addWidget(self.week_title)
+        parts[1].addWidget(self.week_title)
         wgrid = TileGrid(min_width=170, columns=5, stretch=False)   # 1.24.7: two tiles not half the page wide
         self.week_tiles, self.week_cards = [], []
         for _i in range(5):
@@ -345,7 +379,9 @@ class OverviewPage(QWidget):
             t.setVisible(False)
         self.week_title.setVisible(False)
         self.week_note.setVisible(False)
-        page.addLayout(wgrid)
+        parts[1].addLayout(wgrid)
+        parts[1].addStretch()
+        week.setVisible(False)
 
         # system values and the last rounds
         row = TileGrid(min_width=300, columns=2)  # side by side, below each other in a narrow window
@@ -375,9 +411,10 @@ class OverviewPage(QWidget):
         self.days_chart = Chart()
         dl.addWidget(self.days_chart)
         self.days_card.setVisible(False)
-        page.addWidget(self.days_card)
         # 1.57.92 (user: "Bau verschiedene Diagramme ein"): when, where, as what and how well – overview.Charts
         self.chart_grid = TileGrid(min_width=380, columns=2)
+        self.chart_grid.last_spans, self.chart_grid.more = True, (900, 3)
+        self.chart_grid.addWidget(self.days_card)            # FSC-0116: one of them (a line of its own before)
         self.times_card, self.times_chart = self._chart_card(_("Wann du spielst – letzte {n} Tage", n=CHART_DAYS),
                                                              Heatmap(None))
         self.maps_card, self.maps_chart = self._chart_card(_("Häufigste Maps – letzte {n} Tage", n=CHART_DAYS),
@@ -386,6 +423,8 @@ class OverviewPage(QWidget):
                                                              MapBars(None))
         self.kills_card, self.kills_chart = self._chart_card(_("Kills der letzten Killer-Runden"), CountBars())
         page.addLayout(self.chart_grid)
+        edge = 2 * qt_theme.PAD_CARD[0] + 2          # side by side only where the heatmap's hours have their room
+        self.chart_grid.least_of = lambda: self.times_chart.wants() + edge if not self.times_card.isHidden() else 0
         self._charts_shown = None
         page_top.addStretch()
 
@@ -495,6 +534,7 @@ class OverviewPage(QWidget):
                 box.show_fact(o.today[i])
             if card.isVisible() != (i < len(o.today)):
                 card.setVisible(i < len(o.today))
+        self._week_part.setVisible(bool(o.week))
         self.week_title.setVisible(bool(o.week))
         self.week_note.setVisible(bool(o.week))
         _set(self.week_note, o.week_note)
@@ -539,7 +579,7 @@ class OverviewPage(QWidget):
             w = WrapCheck(SwitchButton())
             w.key = ""
             w.clicked.connect(lambda on, w=w: self._post("switch", (w.key, bool(on))))
-            state = _label(cls="dim")                          # under the box's text, not under the box
+            state = _label(cls="dim", wrap=True)               # under the box's text, not under the box
             pol = state.sizePolicy()                           # a box with nothing to say keeps the line: the
             pol.setRetainSizeWhenHidden(True)                  # row's boxes stay on one height
             state.setSizePolicy(pol)
@@ -599,6 +639,7 @@ class OverviewPage(QWidget):
         while len(self.switch_grids) < len(names):
             head = _label("", "sub")
             grid = TileGrid(min_width=SWITCH_W, columns=6, spacing=18, stretch=bool(len(names) == 1))
+            grid.least_of = self._switch_least
             self.switch_box.addWidget(head)
             self.switch_box.addLayout(grid)
             self.switch_grids.append((head, grid))
@@ -611,6 +652,10 @@ class OverviewPage(QWidget):
         for i, it in enumerate(items):
             at = names.index(groups[i]) if i < len(groups) else len(names) - 1
             self.switch_grids[at][1].addWidget(it)
+
+    def _switch_least(self) -> int:
+        """FSC-0116: px the longest word of all the boxes needs – one width, so that every group has the same columns."""
+        return max((it.minimumSizeHint().width() for it in self.switch_items if not it.isHidden()), default=0)
 
     def _op_clicked(self, op):
         if op is None or not op.action:
@@ -758,8 +803,7 @@ class RoundRowView(QFrame):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(4, 1, 2, 1)
         lay.setSpacing(6)
-        self.left, self.right = _label(), _label(cls="dim")
-        self.left.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # long names must not widen it
+        self.left, self.right = ElideLabel(), _label(cls="dim")
         lay.addWidget(self.left, 1)
         lay.addWidget(self.right)
         self.play = QPushButton()
@@ -773,7 +817,7 @@ class RoundRowView(QFrame):
         lay.addWidget(self.play)
 
     def show_round(self, r):
-        _set(self.left, r[0])
+        self.left.set_full_text(r[0])                # FSC-0116: a long name ends in "…", it was cut in a letter
         _set(self.right, r[1])
         self._t = r[2] if len(r) > 2 else None
         has = len(r) > 3 and bool(r[3])
@@ -1425,18 +1469,20 @@ class CardColumn(QWidget):
 
     GAP = 12
 
-    def __init__(self, on_order=None, row_w: int = 0):
+    def __init__(self, on_order=None, row_w: int = 0, columns: int = 2):
         super().__init__()
         # 1.57.93 (user, on the settings in a wide window: "ich mag es nicht das es nicht ausgefüllt wird und soviel
         # schwarz bleibt"): with ``row_w`` (px, the most a card is wide) the cards stand in two columns once two
-        # fit – the first cards on the left, the rest on the right, about equally high; else one column as before
+        # fit – the first cards on the left, the rest on the right, about equally high; else one column as before.
+        # FSC-0116: up to ``columns`` of them (a full-screen window), never more than there are cards
         self._row_w = int(row_w)
-        self.two = False
+        self._most = max(2, int(columns)) if row_w else 1
+        self.count = 1                    # the columns in use
         outer = QHBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(self.GAP)
         self._cols = []
-        for _i in range(2):
+        for _i in range(max(2, self._most)):
             w = QWidget()
             v = QVBoxLayout(w)
             v.setContentsMargins(0, 0, 0, 0)
@@ -1445,12 +1491,13 @@ class CardColumn(QWidget):
             outer.addWidget(w, 1, Qt.AlignTop)
             self._cols.append((w, v))
         self._lay = self._cols[0][1]
-        self._cols[1][0].hide()
+        for w, _v in self._cols[1:]:
+            w.hide()
         if self._row_w:
             outer.addStretch(0)
-            self._cols[0][0].setMaximumWidth(self._row_w)
-            self._cols[1][0].setMaximumWidth(self._row_w)
-            self.setMaximumWidth(2 * self._row_w + self.GAP)
+            for w, _v in self._cols:
+                w.setMaximumWidth(self._row_w)
+            self.setMaximumWidth(self._most * self._row_w + (self._most - 1) * self.GAP)
         self.cards = []                   # [(id, card)] in the order shown
         self._grips = []
         self._default = []
@@ -1476,43 +1523,56 @@ class CardColumn(QWidget):
 
     TWO_FROM = 0.72        # two columns once each gets this share of ``row_w`` (below, a row's name would wrap)
 
-    def _split(self) -> int:
-        """How many of the cards (in their order) stand in the left column: all of them in one column, else the
-        count that leaves the two columns closest in height."""
-        shown = [c for _i, c in self.cards if not c.isHidden()]
-        if not self.two or len(shown) < 2:
-            return len(self.cards)
+    @property
+    def two(self) -> bool:
+        return self.count > 1
+
+    def _fit(self) -> int:
+        """The columns for this width."""
+        fit = int((self.width() + self.GAP) // (self._row_w * self.TWO_FROM + self.GAP)) if self._row_w else 1
+        return max(1, min(self._most, fit))
+
+    def _split(self) -> list:
+        """Where a column ends (places in the order of the cards, the last one always the end): the cuts that leave the
+        highest column lowest, then the columns closest in height."""
+        shown = [n for n, (_i, c) in enumerate(self.cards) if not c.isHidden()]
+        columns = min(self.count, len(shown))
+        if columns < 2:
+            return [len(self.cards)]
         def tall(c):                       # as high as it is now; before it was ever laid out, its size hint
             laid_out = c.testAttribute(Qt.WA_WState_Created) and c.height() > 1
             return c.height() if laid_out else max(c.sizeHint().height(), c.minimumHeight())
         heights = [tall(c) + self.GAP if not c.isHidden() else 0 for _i, c in self.cards]
-        total, best, left = sum(heights), (None, len(self.cards)), 0
-        for k, h in enumerate(heights[:-1], 1):
-            left += h
-            gap = abs(total - 2 * left)
-            if best[0] is None or gap < best[0]:
-                best = (gap, k)
+        best = None
+        for cuts in itertools.combinations(shown[1:], columns - 1):
+            ends = [*cuts, len(self.cards)]
+            tops = [sum(heights[a:b]) for a, b in zip([0, *cuts], ends)]
+            score = (max(tops), max(tops) - min(tops))
+            if best is None or score < best[0]:
+                best = (score, ends)
         return best[1]
 
     def _place(self):
         """The cards into the column(s), in their order."""
-        k = self._split()
+        ends = self._split()
         for n, (_i, card) in enumerate(self.cards):
-            lay = self._cols[0][1] if n < k else self._cols[1][1]
-            at = n if n < k else n - k
+            col = next(j for j, end in enumerate(ends) if n < end)
+            lay = self._cols[col][1]
+            at = n - (ends[col - 1] if col else 0)
             if lay.indexOf(card) != at:
                 hidden = card.isHidden()               # a move to the other column reparents the card, and Qt
                 for _w, other in self._cols:           # shows a reparented widget only on the next turn of the loop
                     other.removeWidget(card)
                 lay.insertWidget(at, card)
                 card.setVisible(not hidden)
-        self._cols[1][0].setVisible(k < len(self.cards))
+        for j, (w, _v) in enumerate(self._cols[1:], 1):
+            w.setVisible(j < len(ends))
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        two = bool(self._row_w) and self.width() >= 2 * self._row_w * self.TWO_FROM + self.GAP
-        if two != self.two:
-            self.two = two
+        count = self._fit()
+        if count != self.count:
+            self.count = count
             self._place()
 
     def ids(self) -> list:
@@ -1571,18 +1631,19 @@ class CardColumn(QWidget):
         at = self.mapFromGlobal(global_pos)
         y = at.y()
         others = [(i, c) for i, c in self.cards if c is not card]
-        right = self.two and at.x() > self._cols[1][0].x() - self.GAP // 2       # the column under the pointer
+        columns = [w for w, _v in self._cols if not w.isHidden()]                # the column under the pointer
+        under = max((j for j, w in enumerate(columns) if j == 0 or at.x() > w.x() - self.GAP // 2), default=0)
         pos = None
         last = -1
         for n, (_i, c) in enumerate(others):
-            if self.two and (c.parentWidget() is self._cols[1][0]) != right:
+            if self.two and c.parentWidget() is not self._cols[under][0]:
                 continue
             last = n
             if c.isVisible() and y < c.mapTo(self, c.rect().center()).y():
                 pos = n
                 break
         if pos is None:                    # below the column's last card: after it (an empty right column: the end)
-            pos = last + 1 if last >= 0 else (len(others) if right else 0)
+            pos = last + 1 if last >= 0 else (len(others) if under else 0)
         me = next(e for e in self.cards if e[1] is card)
         if self.cards.index(me) != pos:
             others.insert(pos, me)
@@ -1632,7 +1693,7 @@ class _Arranged:
         # 1.57.89: on the settings a card is at most ROW_COLUMN_W wide (rows, not a page-wide form); 1.57.93: two
         # such columns side by side in a wide window
         row_w = round(ROW_COLUMN_W * qt_theme.current_zoom()) if page_key in SWITCH_PAGES else 0
-        col = CardColumn(lambda ids, n=n: self._post("card_order", (page_key, n, ids)), row_w=row_w)
+        col = CardColumn(lambda ids, n=n: self._post("card_order", (page_key, n, ids)), row_w=row_w, columns=3)
         self.columns.append(col)
         return col
 
@@ -1754,8 +1815,8 @@ class TabList(QListWidget):
             rows, width = sum(sz.height() for sz in sizes), self.list_width()
         if self.width() != width:
             self.setFixedWidth(width)
-        if self.height() != rows + frame + 12:
-            self.setFixedHeight(rows + frame + 12)
+        if self.height() != rows + frame + 4:
+            self.setFixedHeight(rows + frame + 4)
 
     def _picked(self, row):
         if not self._syncing and 0 <= row < self._tabs.count():
@@ -1773,6 +1834,7 @@ class ListBeside(QWidget):
     too narrow for both (a small window, large text): the right edge of the settings was cut off there."""
 
     GAP = 12
+    TOP = 8                             # px above the list beside the tab: its first row level with the first card's title
 
     def __init__(self, side, tab_list, tabs):
         super().__init__()
@@ -1804,6 +1866,9 @@ class ListBeside(QWidget):
             self.box.setDirection(QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom)
             self.updateGeometry()
         self._list.set_across(0 if beside else width)
+        top = self.TOP if beside else 0                    # FSC-0116: above it the rows and the links stand close
+        if self._side.layout().contentsMargins().top() != top:
+            self._side.layout().setContentsMargins(0, top, 0, 0)
 
 
 DENSE_TABS = 11                        # from this many tabs in a row the bar gets less padding (qt_theme)
@@ -2446,6 +2511,7 @@ class AutoPage(QWidget, _Arranged):
         self._tabs = []                    # (key, QTabWidget, [keys of each page], [widget of each page])
         self._tabsets = []
         self._all = []
+        self._low = False
         self.columns = []
         fill = _fills(node) if node else False
         page, lay = _scroll_page(title, scroll=not fill, page_key=page_key)
@@ -2473,6 +2539,14 @@ class AutoPage(QWidget, _Arranged):
                 head, hrow = _card_head(v)
                 self.controls[key + "#title"] = ("title", head, None)
             kids = n.get("children", [])
+            if n.get("head"):                         # FSC-0116: the filters, the links and the way back (statistics)
+                rows = HeadRows(spacing=8)
+                for c in kids:
+                    self._build(c, rows, keys)
+                v.addLayout(rows)
+                lay.addWidget(holder, 0)
+                self.controls[key] = (kind, holder, None)
+                return
             if n.get("grid"):                         # e.g. the game languages
                 g = QGridLayout()
                 g.setHorizontalSpacing(14)
@@ -2664,6 +2738,15 @@ class AutoPage(QWidget, _Arranged):
         else:
             lay.addWidget(w, 1 if grow else 0)
         self.controls[key] = (kind, w, extra)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        low = self.height() < Table.LOW_H
+        if low != self._low:                           # FSC-0116: the window's height, never what the page holds
+            self._low = low
+            for kind, w, _extra in self.controls.values():
+                if kind == "table":
+                    w.set_low(low)
 
     def visible_keys(self) -> set:
         """Keys to read now: everything except the pages of tabs that are not on display. 1.8.70: by the page's
