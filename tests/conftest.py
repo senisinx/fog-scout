@@ -228,6 +228,15 @@ def _never_the_real_data_folder(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def _the_text_zoom_of_the_start():
+    """A test with a window at 150 % left its zoom to the next one, whose sizes were then others than it expects."""
+    yield
+    theme = sys.modules.get("fogscout.qt_theme")
+    if theme is not None and theme.current_zoom() != 1.0:
+        theme.set_dark(theme.current_dark(), 1.0)
+
+
+@pytest.fixture(autouse=True)
 def _never_the_real_hosts_file(monkeypatch):
     if WIN:
         from fogscout import hostsedit

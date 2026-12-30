@@ -95,6 +95,10 @@ def ui_layout(w, reg: dict):
             node["px"] = int(w._dbdms_px)
         if getattr(w, "_dbdms_px_max", None):        # 1.55: … that grows to this width where its row has room
             node["px_max"] = int(w._dbdms_px_max)
+        if getattr(w, "_dbdms_like", None):          # FSC-0111: other words the button can have: it is as wide as the longest
+            node["like"] = [str(t) for t in w._dbdms_like]
+        if getattr(w, "_dbdms_short", None):         # … a label of one line that ends in „…“
+            node["short"] = True
         if getattr(w, "_dbdms_look", None):          # FSC-0113: a control of a row of qt_boards
             node["look"] = w._dbdms_look
         if getattr(w, "_dbdms_slot", None):          # 1.57.95: drawn as a place of a build (the calculator)
@@ -138,8 +142,11 @@ def ui_layout(w, reg: dict):
             "row": not grid and any(n["side"] in ("left", "right") for n in nodes)}
     if getattr(w, "_dbdms_beside", None) and len(nodes) == 2:    # 1.55: two columns beside each other on a wide
         node["beside"] = int(w._dbdms_beside)                    # page (the calculator: choices | result)
-    if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player, beside each other from this page width on
-        node["player"] = int(w._dbdms_player)
+    if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player; the row takes the free height of the page
+        node["player"] = node["grow_row"] = True
+    for name in ("bar", "corner", "steady"):    # FSC-0111: a card of one line; controls beside the tabs; a row that never wraps
+        if getattr(w, "_dbdms_" + name, False):
+            node[name] = True
     if getattr(w, "_dbdms_board", None):         # FSC-0113: drawn by qt_boards
         node["board"] = w._dbdms_board
     if getattr(w, "_dbdms_head", False):         # FSC-0116: rows, the second of them beside another one (HeadRows)
@@ -226,6 +233,7 @@ def ui_state(w) -> dict:
         st["pressed"] = bool(pressed())
     if getattr(w, "_dbdms_glyph", None):         # 1.24: a drawn sign before the text (ui.glyph)
         st["glyph"] = w._dbdms_glyph
+        st["bare"] = bool(getattr(w, "_dbdms_bare", False))
     if hasattr(w, "_dbdms_level"):               # 1.24.3: a label's state colour (ui.level)
         st["level"] = w._dbdms_level
     if isinstance(w, (ui.Button, ui.Checkbutton, ui.Radiobutton, ui.Combobox, ui.Entry)):

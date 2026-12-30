@@ -702,10 +702,10 @@ def test_obs_away_with_recordings_off_but_a_folder_keeps_the_next_step(app_root,
         app._rec_card_state({"connected": False, "error": "x"})
         assert app.rec_state_label._dbdms_level == "warn" and app.rec_obs_btn.winfo_manager()
         assert str(app.rec_f8_btn.cget("state")) == "disabled"                    # 1.24.7: a clip needs OBS too
-        assert not app.rec_acts.winfo_manager()                   # 1.57.94: OBS away – no row of dead buttons
+        assert not app.rec_f8_btn.winfo_manager() and not app.rec_start_btn.winfo_manager()                   # 1.57.94: OBS away – no row of dead buttons
         app._rec_card_state({"connected": True})
         assert str(app.rec_f8_btn.cget("state")) == "normal"
-        assert app.rec_acts.winfo_manager()                       # … and back with OBS
+        assert app.rec_f8_btn.winfo_manager() and app.rec_start_btn.winfo_manager()                       # … and back with OBS
         app._rec_event("status", {"text": "OBS hat die Anmeldung abgelehnt – Passwort falsch?", "ok": False,
                                   "err": True})
         assert app.rec_status_label._dbdms_level == "err"
@@ -1106,6 +1106,17 @@ def test_the_obs_card_does_not_repeat_its_title_in_the_reason():
     assert values.endswith("Passwort falsch")                           # any other message stays as it is
 
 
+def _menu(app, button):
+    """FSC-0111: {entry: can be chosen} of the menu a sign opens, and what choosing one does."""
+    got = []
+    app._context_menu = lambda items, pos, act: got.append(({i[0]: i[2] for i in items if i}, act))
+    try:
+        button.invoke()
+    finally:
+        del app._context_menu
+    return got[0]
+
+
 def test_the_card_rates_the_recording_quality_and_a_click_sets_only_what_obs_takes(app_root, tmp_path, monkeypatch):
     """1.29 (user: "OBS-Aufnahmen mit guter Qualität"): 6 Mbit/s on 2560×1440@60 is mushy (red), the measurement
     stays after the recording; "Qualität verbessern …" asks before writing and hands only the plan to the recorder;
@@ -1119,7 +1130,8 @@ def test_the_card_rates_the_recording_quality_and_a_click_sets_only_what_obs_tak
     try:
         app._rec_card_state(dict(base, recording=True, seconds=60.0, bytes=int(6e6 / 8 * 60)))
         assert "matschig" in app.rec_quality_var.get() and app.rec_quality_label._dbdms_level == "err"
-        assert app.rec_quality_btn.winfo_manager() and not app.rec_quality_undo.winfo_manager()
+        values = _menu(app, app.rec_values_btn)[0]                 # FSC-0111: behind the sliders
+        assert values["better"] and "undo" not in values and app.rec_quality_label.winfo_manager()
         app._rec_card_state(dict(base, recording=False))
         assert "letzte Aufnahme" in app.rec_quality_var.get() and app.rec_quality_label._dbdms_level == "err"
         app.rec_quality_open()                                     # advanced, nothing a request can set: steps only
@@ -1135,7 +1147,7 @@ def test_the_card_rates_the_recording_quality_and_a_click_sets_only_what_obs_tak
         assert applied == [{"video": {"outputWidth": 2560, "outputHeight": 1440}}]
         before = {"video": {"outputWidth": 1920, "outputHeight": 1080}}
         app._rec_event("obs_quality", {"before": before})
-        assert app.settings.get("rec_obs_before") == before and app.rec_quality_undo.winfo_manager()
+        assert app.settings.get("rec_obs_before") == before and _menu(app, app.rec_values_btn)[0]["undo"]
         app._rec_event("obs_quality", {"before": {"video": {"outputWidth": 2560, "outputHeight": 1440},  # 2nd click
                                                   "profile": [("AdvOut", "RecRescale", "true")]}})
         assert app.settings.get("rec_obs_before") == {"video": {"outputWidth": 1920, "outputHeight": 1080},
@@ -1145,7 +1157,7 @@ def test_the_card_rates_the_recording_quality_and_a_click_sets_only_what_obs_tak
         app.rec_quality_restore()
         assert restored == [before]
         app._rec_event("obs_quality", {"done": True, "restore": True})
-        assert app.settings.get("rec_obs_before") == {} and not app.rec_quality_undo.winfo_manager()
+        assert app.settings.get("rec_obs_before") == {} and "undo" not in _menu(app, app.rec_values_btn)[0]
     finally:
         app.quit()
 
@@ -1255,8 +1267,9 @@ def test_videos_beside_the_index_are_offered_and_taken_in_only_after_the_confirm
     files = [("2026-11-14 21-40-05.mkv", 3 * 1024 ** 3, 1.0), ("Farming/x (zusammen).mkv", 1024 ** 3, 2.0)]
     try:
         app._rec_render(force=True)
-        assert app.rec_adopt_btn.winfo_manager() and app.rec_adopt_btn.cget("text") == "Aufnahmen nachtragen …"
-        app.rec_adopt_btn.invoke()
+        entries, act = _menu(app, app.rec_page_menu)               # FSC-0111: „…“ at the top right
+        assert app.rec_page_menu.winfo_manager() and entries["adopt"]
+        act("adopt")
         assert asked == [True] and adopted == []
         app._rec_event("unindexed", {"files": files, "folder": folder, "busy": False})
         title, text, retry, ok_text = app._qt_question[:4]
@@ -1448,6 +1461,38 @@ def test_the_tiles_of_videos_get_pictures_in_tile_size(tmp_path):
     finally:
         g.stop()
         g.close()
+
+
+@pytest.mark.parametrize("name", ["still.png", "STILL.JPG"])
+def test_a_still_shows_itself_on_its_tile_without_ffmpeg(tmp_path, name):
+    """FSC-0111: the tiles' loader looked for the length of a video in it and gave up: „Kein Vorschaubild“."""
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from types import SimpleNamespace
+    from PIL import Image
+    from fogscout import qt_library
+    path = tmp_path / name
+    Image.new("RGB", (1280, 720), (200, 40, 40)).save(path)
+    before = path.read_bytes()
+    broken = tmp_path / "broken.png"
+    broken.write_bytes(b"no picture")
+
+    def load(cache):
+        loader = qt_library.ThumbLoader(str(cache), None, 1.0, size=(528, 297))
+        try:
+            loader.request([SimpleNamespace(path=str(p), seconds=1.0) for p in (broken, path)])
+            got, end = {}, time.monotonic() + 20
+            while len(got) < 2 and time.monotonic() < end:
+                got.update({p: img for p, img, _s in loader.take()})
+                time.sleep(0.01)
+            return got
+        finally:
+            loader.stop()
+    for _again in range(2):                                  # made, then from the cache
+        got = load(tmp_path / "cache")
+        assert got[str(broken)] is None and got[str(path)].size == (528, 297)
+        assert all(abs(a - b) < 8 for a, b in zip(got[str(path)].getpixel((200, 100)), (200, 40, 40)))
+        assert len(list((tmp_path / "cache").iterdir())) == 1
+    assert path.read_bytes() == before
 
 
 def test_the_tile_pictures_are_made_ahead_into_the_cache_only_once_and_never_beside_a_round(tmp_path, monkeypatch):
