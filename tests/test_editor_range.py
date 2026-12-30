@@ -170,7 +170,7 @@ def test_with_the_button_a_drag_marks_a_stretch_and_the_menu_cuts_it_out(win):
     assert not win.tl_range_btn.isChecked() and not win.timeline.marking                    # for one drag
     assert not win.status.text()                                                            # … and its hint goes with it
     assert win.timeline.range == pytest.approx((2.0, 6.0), abs=0.1) and win.timeline.selection is None
-    assert list(_lines(win._menu)) == ["Rausschneiden", "Nur das behalten", "Tempo ändern"]
+    assert list(_lines(win._menu)) == ["Rausschneiden", "Nur das behalten", "Nur hier zensieren", "Tempo ändern"]
     assert win._state() == before and not win.history.can_undo()                            # marking changes nothing
     win._menu.close()
     _lines(win._menu)["Rausschneiden"].trigger()

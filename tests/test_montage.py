@@ -217,6 +217,8 @@ def test_a_drop_on_v1_makes_a_montage_that_saves_and_opens_again(qapp, tmp_path,
 def _close(app, win):
     win._closing_asked = True
     win.close()
+    from fogscout import qt_clip                             # a save that is done but not handed over yet names its recordings
+    _pump(app, lambda: not any(job.win is win for job in qt_clip._SAVES), seconds=5)       # to every test after this one
     _pump(app, seconds=0.1)
 
 

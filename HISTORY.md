@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Big clip editor: censor only here 1.63.26** – Mark a range and choose “Censor only here”: the next new box counts only for that stretch. Your other boxes stay as they are.
 - **Protection per recordings folder 1.63.25** – A video that waits for its upload or is open in the editor is kept in its own folder only. A recording of the same name in another folder is cleaned up as usual.
 - **Uploads per recordings folder 1.63.24** – If you change the recordings folder, its YouTube uploads wait until you choose it again; one button takes them out if you like. The link to a finished video always goes to its own recording.
 - **Big clip editor: mark a range 1.63.23** – Drag across the timeline with “Range” or with Shift, then cut that part out, keep only it or change its speed. Subtitles move along, the music runs on. What you cut off is never in the saved video, not even with “Fast”; saving a shortened clip therefore takes a little longer.
