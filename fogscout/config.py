@@ -257,6 +257,8 @@ DEFAULTS = {
     "rec_buffer_auto": True,            # 1.4.1: start/stop OBS's replay buffer with DBD
     "rec_obs_start": False,             # 1.8.47: start OBS when DBD starts (OBS stays open afterwards)
     "shuffle_used": [],                 # 1.57.120: the Killers the shuffle drew in the running round of its roulette
+    "calc_steps": False,                # FSC-0115: the calculator's "So kommt die Zeit zustande" is open
+    "calc_builds": [],                  # FSC-0115: builds saved in the calculator (gencalc.clean_builds)
     "rec_scenes": False,                # 1.57.119: OBS's scene follows the game between the two scenes named here
     "rec_scene_lobby": "",
     "rec_scene_match": "",
@@ -498,7 +500,7 @@ def no_bar_defaults(data: dict) -> dict:
     return data
 
 
-KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites")   # 1.57.70 (DATA-03): the user's own texts, not settings
+KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites", "calc_builds")   # 1.57.70 (DATA-03): the user's own texts, not settings
 _MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])", re.ASCII)
 KEPT_COSTS = ("claude_spent", "openai_spent", "gemini_spent", "claude_unpriced", "openai_unpriced", "gemini_unpriced")
 
@@ -618,6 +620,8 @@ def _load(raw, fixed: list | None = None) -> dict:
     data["killer_aliases"] = {k: v for k, v in data["killer_aliases"].items()       # FSC-0047: one odd entry stopped
                               if isinstance(k, str) and isinstance(v, str)}         # every reading of the statistics
     from .official import deleted_kept
+    from .gencalc import clean_builds
+    data["calc_builds"] = clean_builds(data["calc_builds"])           # FSC-0115: only what is a build
     data["rounds_deleted"] = deleted_kept(data["rounds_deleted"])     # FSC-0047: never more than are looked at
     ov = data["overlay"]
     if ver < 2:  # defaults changed in 1.1

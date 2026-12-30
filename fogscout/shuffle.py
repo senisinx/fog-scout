@@ -44,7 +44,13 @@ def draw_killer(pool, used, rng=None):
 
 
 def draw_perks(side: str, n: int = BUILD, rng=None) -> list:
-    """``n`` different perks of the side ("S" / "K"), in alphabetical order; fewer when the list is shorter."""
+    """``n`` different perks of the side ("S" / "K"), in alphabetical order; fewer when the list is shorter. A perk with
+    two names (perkinfo.origin: "Will to Live" and "Decisive Strike") comes under one of them at most."""
+    from .perkinfo import origin
     rng = rng or random
-    names = perk_names().get(side, [])
-    return sorted(rng.sample(names, min(n, len(names))))
+    names, out = perk_names().get(side, []), {}
+    for name in rng.sample(names, len(names)):
+        out.setdefault(origin(name), name)
+        if len(out) >= n:
+            break
+    return sorted(out.values())
