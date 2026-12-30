@@ -26,7 +26,7 @@ def start(app_root, monkeypatch):
     monkeypatch.setattr(obsrec.Recorder, "join", lambda self, *a, **k: None)
 
     def go(**settings):
-        stored = {"welcome_seen": True, "rec_on": True, "rec_folder": str(app_root / "rec"), "rec_voices_told": True, **settings}
+        stored = {"settings_version": config.SETTINGS_VERSION, "welcome_seen": True, "rec_on": True, "rec_folder": str(app_root / "rec"), "rec_voices_told": True, **settings}
         (app_root / "settings.json").write_text(json.dumps({k: v for k, v in stored.items() if v is not ...}), encoding="utf-8")
         made.append(App(str(app_root), simulate=str(app_root / "sim")))
         _work(made[-1].recorder)
@@ -82,6 +82,19 @@ def test_a_file_with_settings_never_switches_it_on(tmp_path):
     got = config.read_backup(path, mine)
     assert got["rec_on"] is False and got["rec_own_mic"] is True and got["rec_own_discord"] is False and got["rec_source"] == "own"
     assert config.read_backup(path, {**here, "rec_on": False})["rec_on"] is True   # with OBS as ever
+
+
+def test_an_older_file_brings_nothing_of_it_and_takes_nothing(tmp_path):
+    """The program before this one kept keys it did not know: whoever imported a file with them had them in the settings."""
+    old = {**copy.deepcopy(config.DEFAULTS), **CHOSEN, "rec_own_pc": False, "rec_own_discord": True, "rec_own_mic": True, "rec_own_clip_pc": True,
+           "settings_version": 14}
+    assert {k: config._load(copy.deepcopy(old))[k] for k in KEYS} == KEYS
+    now = config._load({**old, "settings_version": config.SETTINGS_VERSION})
+    assert {k: now[k] for k in KEYS} == {k: old[k] for k in KEYS}                  # chosen in this one: it stays
+    path = str(tmp_path / "a.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({**copy.deepcopy(config.DEFAULTS), "settings_version": 14}, fh)
+    assert {k: config.read_backup(path, now)[k] for k in KEYS} == {k: old[k] for k in KEYS}
 
 
 def test_a_reset_leaves_obs(start):
@@ -219,6 +232,41 @@ def test_what_is_said_before_it_is_switched_on_and_what_that_changes(start, clip
     _pick(app, "own")
     _work(app.recorder)
     assert _own(app) and app._qt_question is None and app.settings["rec_own_clip_pc"] is own_clip
+
+
+def test_another_choice_for_clips_of_obs_is_asked_about_again(start):
+    """The PC's sound in clips was said of the choice before: with only the game chosen meanwhile it is not in them."""
+    app = start()
+    _pick(app, "own")
+    app._qt_answer(True)
+    assert app.settings["rec_own_clip_pc"] is True and app._mix_on_first().get("pc") is None
+    _pick(app, "obs")
+    app.rec_clip_src_vars["mic"].set(False)
+    app._rec_clip_source_changed("mic")
+    assert app.settings["rec_own_clip_pc"] is True                               # nothing to do with it
+    app.rec_clip_src_vars["other"].set(False)
+    app._rec_clip_source_changed("other")
+    assert app.settings["rec_own_clip_pc"] is None and "pc" not in app.recorder.cfg.clip_sources and "pc" not in app.youtube._sound[1]
+    _pick(app, "own")
+    assert not obsrec.own_wanted(app.settings) and "Für Clips hattest du nur den Spielton gewählt" in _asked(app)[1]
+    app._qt_answer(True)
+    _work(app.recorder)
+    assert _own(app) and app.settings["rec_own_clip_pc"] is False and "pc" not in app.recorder.cfg.clip_sources
+    assert app._mix_on_first()["pc"] is False                                     # nor in what the editor makes
+    app.settings.set("clip_mix_on", {"pc": True})
+    assert app._mix_on_first()["pc"] is True                                      # until it is switched on there
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_obs_is_asked_nothing_when_recording_is_off(start, monkeypatch, on):
+    app = start(**CHOSEN, rec_on=on, rec_own_clip_pc=True)
+    app._rec_source_seen()
+    asked = []
+    monkeypatch.setattr(app.recorder, "poll", lambda: asked.append(1))
+    _pick(app, "obs")
+    _work(app.recorder)
+    app._rec_source_seen()
+    assert not _own(app) and bool(asked) is on
 
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
@@ -395,7 +443,7 @@ def test_the_switches_for_its_sound(start):
     _work(app.recorder)
     assert app.settings["rec_own_clip_pc"] is True and "pc" in app.recorder.cfg.clip_sources and "pc" in app.youtube._sound[1]
     clip = {k: str(app._qt_reg["st.more." + k].cget("state")) for k in ("rec_own_clip_pc", "rec_clip_discord", "rec_clip_mic")}
-    assert clip == {"rec_own_clip_pc": "disabled", "rec_clip_discord": "normal", "rec_clip_mic": "disabled"}    # what is not recorded is in no clip
+    assert clip == dict.fromkeys(clip, "normal")          # also what is not recorded any more: an older recording has it, and may go up
     app.rec_own_vars["pc"].set(True)
     app._rec_own_changed("pc")
     assert str(app._qt_reg["st.more.rec_own_clip_pc"].cget("state")) == "normal"

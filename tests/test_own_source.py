@@ -833,7 +833,7 @@ def test_leftovers_are_not_touched_when_they_are_no_ones_or_still_written(own):
     t = own()
     (own.folder / "2026-12-30 14-00-00.picture.part").write_bytes(b"")                          # prepared, never begun
     (own.folder / "2026-12-30 14-00-00.pc.part").write_bytes(b"")
-    (own.folder / "2026-12-30 15-00-00 (Vorlauf) (2).picture.part").write_bytes(b"x" * 50)      # seconds before
+    (own.folder / "2026-12-30 15-00-00 (Vorlauf) (2).picture.part").write_bytes(struct.pack(">I4s", 8, b"ftyp"))      # seconds before
     (own.folder / "2026-12-30 16-00-00.note.part").write_text("{}")                              # filed, and its note forgotten
     mine = {"holiday.picture.part": b"a", "2026-12-30 17-00-00.other.part": b"b", "2026-12-30 18-00-00.picture.part": b"no film at all"}
     (own.folder / "2026-12-30 14-30-00.picture.part").write_bytes(struct.pack(">I4s", 8, b"ftyp"))      # ended before its first picture
@@ -849,6 +849,21 @@ def test_leftovers_are_not_touched_when_they_are_no_ones_or_still_written(own):
         held.close()
         t.look()
     assert {n: (own.folder / n).read_bytes() for n in t.files()} == mine and t.index() == []
+
+
+@pytest.mark.parametrize("name, data", [("(Vorlauf).picture", b"my own picture"), ("(Vorlauf).pc", b"RIFF1234"), ("(Vorlauf) (2).mic", b"\xff"),
+                                        ("(Vorlauf).note", b"a list"), (".picture", b"x"), (".discord", b"notes")])
+def test_a_file_of_somebody_else_with_such_a_name_is_left_alone(tmp_path, name, data):
+    """The name alone is no proof; and what lies beside it under the same name stays as well."""
+    base = "2026-12-30 14-00-00" + ("" if name.startswith(".") else " ")
+    path, beside = tmp_path / (base + name + ".part"), tmp_path / (base + name.rsplit(".", 1)[0] + ".pc.part")
+    path.write_bytes(data)
+    if beside != path:
+        beside.write_bytes(b"\xff\xf1" + bytes(20))
+    [left] = ownrec.left(str(tmp_path))
+    with pytest.raises(obsrec.Refused):
+        ownrec.finish_left(left)
+    assert path.read_bytes() == data and (beside == path or beside.exists())
 
 
 def test_a_note_is_believed_only_as_far_as_it_is_one(tmp_path):

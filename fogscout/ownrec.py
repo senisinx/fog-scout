@@ -684,6 +684,20 @@ def _written_on(paths: list) -> bool:
     return False
 
 
+def _made_here(path: str) -> bool:
+    """What is in the part ``path`` is what the recording writes into one of that name – or nothing yet. A file somebody else gave such
+    a name is left alone."""
+    kind = path.rsplit(".", 2)[1]
+    try:
+        with open(path, "rb") as fh:
+            began = fh.read(8)
+    except OSError:
+        return False
+    if not began or kind == NOTE:
+        return kind != NOTE or began[:1] in (b"", b"{")
+    return began[4:8] == b"ftyp" if kind == ownproc.PICTURE else began[0] == 0xff and len(began) > 1 and began[1] & 0xf0 == 0xf0
+
+
 def _told(path: str) -> dict:
     """The note ``path`` as far as it is one: {} when there is none."""
     try:
@@ -714,6 +728,8 @@ def finish_left(base: str, stop=None) -> tuple | None:
     m = LEFT.fullmatch(os.path.basename(note))
     if m is None or _written_on(there):
         return None
+    if not all(map(_made_here, (*there, *([note] if os.path.isfile(note) else [])))):
+        raise Refused("join")
     fsops.sweep_stale_tmp(base + ".mkv")
     rec, whole = _told(note), base + ".mkv"
     pictures = rec.pop("pictures", None)

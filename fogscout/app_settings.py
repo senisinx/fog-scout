@@ -1410,7 +1410,8 @@ class SettingsTab:
                 var.set("")
                 ui.level(label, "")
             self._obs_state = None
-            self.recorder.poll()
+            if own or self.settings.get("rec_on"):         # OBS is asked only while recording is on
+                self.recorder.poll()
             self._rec_card_render()
             self._rec_render(force=True)
         hint = [_("Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.")] if chosen else []
@@ -1541,9 +1542,8 @@ class SettingsTab:
         states = [(var.get(), keys) for var, keys in pairs]
         states.append((self.rec_window_var.get() and self.rec_overlay_var.get(),                 # 1.57.178
                        tuple("st.more.rec_ov_" + name for name, _a, _r in self.OVERLAY_FEED)))
-        own = obsrec.own_wanted(self.settings)               # FSC-0099: what Fog Scout does not record cannot be in its clip
-        for source, key in (("pc", "st.more.rec_own_clip_pc"), ("discord", "st.more.rec_clip_discord"), ("mic", "st.more.rec_clip_mic")):
-            states.append((self.rec_instant_var.get() and (not own or self.rec_own_vars[source].get()), (key,)))
+        # FSC-0099: also where Fog Scout does not record that sound any more – an older recording still has it, and may be uploaded
+        states.append((self.rec_instant_var.get(), ("st.more.rec_own_clip_pc", "st.more.rec_clip_discord", "st.more.rec_clip_mic")))
         for on, keys in states:
             for key in keys:
                 w = reg.get(key)
@@ -1620,6 +1620,10 @@ class SettingsTab:
 
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
+        if key in ("dbd", "other") and not obsrec.own_wanted(self.settings) and not (
+                self.settings.get("rec_own_clip_pc") is True and self.rec_clip_src_vars["dbd"].get() and self.rec_clip_src_vars["other"].get()):
+            self.settings.set("rec_own_clip_pc", None)    # FSC-0099: it was said of the choice before: asked again (_rec_source_own)
+            self.rec_own_clip_var.set(False)
         self._yt_sound_now()                              # an upload under way must not go on with the old choice
         self._rec_setting()
         if key in VOICE_SOURCES and self.rec_clip_src_vars[key].get():

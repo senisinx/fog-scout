@@ -1554,6 +1554,7 @@ class Recorder(threading.Thread):
         self._own_used = False       # … Fog Scout has recorded by itself: only then there are parts of its recordings
         self._told_own = (None, None)          # … what was told last from the UI thread (configure, use), and …
         self._own_source = None      # … the source that is told it at once (_tell_own)
+        self._sound_due = False      # OBS takes over: its sound is not set up yet (_sound_first)
         self._left_t = 0.0           # … last look for them (_finish_left)
         self._left_alone = set()     # … those of which nothing can be made
 
@@ -2165,7 +2166,7 @@ class Recorder(threading.Thread):
         if source is None or self._quitting:            # at the quit _game_changed ends the buffer, and nothing is recorded any more
             return
         self._stop_buffer()
-        self._changed, self._no_window = True, 0.0
+        self._changed, self._no_window, self._sound_due = True, 0.0, True
         if not by_itself(self):
             self._obs_tried = self._buffer_tried        # docs/regeln/obs.md: OBS's buffer is started once per DBD start
         self._source = source
@@ -3157,6 +3158,7 @@ class Recorder(threading.Thread):
             if not self._source.ready(c, folder):
                 self._say(words(self, "OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
                 return
+            self._sound_first(c)
             pre, pre_tracks, saved = "", None, time.monotonic()
             if self.cfg.pre and pre_roll and BUFFER in self._source.can:
                 try:
@@ -3188,6 +3190,12 @@ class Recorder(threading.Thread):
             return
         self._say(_("Nimmt die Runde auf"), True)
         self._post("started", t=meta.get("t"))
+
+    def _sound_first(self, c):
+        """FSC-0099: OBS took over from Fog Scout's own recording and records before the next look set it up: what is switched off for it
+        is muted before it begins."""
+        if self._sound_due and not by_itself(self) and self.cfg.audio:
+            self._audio(c)
 
     def _start_record(self, c: ObsClient):
         self._source.start(c)
@@ -3924,6 +3932,7 @@ class Recorder(threading.Thread):
             if not self._source.ready(c, folder):
                 self._say(words(self, "OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
                 return
+            self._sound_first(c)
             tracks = self._written_tracks(c)
             steady = self._steady
             self._source.stay_open(c)
@@ -4186,7 +4195,7 @@ class Recorder(threading.Thread):
         each muted or not as set; OBS's desktop audio and microphone muted or not as set. Errors only in the log
         and the status: older OBS (< 28) has no application audio capture. FSC-0021: what is known of the tracks counts
         no more from here on, until _tracks went through once again."""
-        self._routed, self._split = None, False
+        self._routed, self._split, self._sound_due = None, False, False
         before, self._steady = self._steady, None
         notes = []
         try:
