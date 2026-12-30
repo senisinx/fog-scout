@@ -83,7 +83,7 @@ def from_dict(d) -> ShortSpec | None:
             continue
         a, b = _finite(raw[0]), _finite(raw[1])
         text = clean_text(raw[2])
-        if a is None or b is None or not text or b - a < 0.1 or a < 0:
+        if a is None or b is None or not text or round(b - a, 3) < 0.01 or a < 0:
             continue
         subs.append(Sub(a, min(b, a + MAX_S), text))
     spec = ShortSpec(layout, clean_text(d.get("title")), size, sorted(subs, key=lambda s: s.t0))

@@ -13,7 +13,7 @@ from .i18n import _
 
 class RangeMixin:
     _only = None                                          # „Nur hier zensieren“: the stretch that waits for its new box
-    _only_new = 0                                         # … and how many boxes were put for it just now
+    _only_new = ()                                        # … and the recordings of the boxes put for it just now
 
     def _range_button(self):
         """The button above the timeline, and what the timeline says about a stretch."""
@@ -44,6 +44,8 @@ class RangeMixin:
     def _range_changed(self):
         if self.timeline.range is not None:
             self.preview.mark_shape(None)                 # one thing is marked at a time: Entf means the stretch now
+            self.preview.selected = None                  # … no censor box either
+            self.preview.update()
         if self.timeline.range != self._only:
             self._only_end()
         self._inspector_refresh()
@@ -167,7 +169,7 @@ class RangeMixin:
             new = [*place, round(a, 3), round(b, 3)]
             if not clipedit.has_box(self.preview.boxes + out, new):
                 out.append(new)
-        self._only_new += len(out)
+                self._only_new += (src,)
         if not self.censor_box.isChecked():           # one step with the box: undone together
             self._applying = True
             try:
@@ -178,11 +180,13 @@ class RangeMixin:
 
     def _only_done(self):
         """The box is there and marked, the one of the picture on display: the stretch has done its work."""
-        n, self._only_new = self._only_new, 0
+        put, self._only_new = self._only_new, ()
+        n = len(put)
         if not n or self._only is None:
             return
         span, pv = self._only, self.preview
-        seen = [i for i in range(len(pv.boxes) - n, len(pv.boxes)) if pv.now is not None and clipedit.box_active(pv.boxes[i], pv.now)]
+        seen = [i for i, src in enumerate(put, len(pv.boxes) - n)
+                if src == self._only_source() and pv.now is not None and clipedit.box_active(pv.boxes[i], pv.now)]
         if seen:
             pv.selected = seen[-1]
             pv.update()
@@ -206,6 +210,7 @@ class RangeMixin:
             for sub, span in zip(spec.subs, sequence.move_spans(moves, total, [(s.t0, s.t1) for s in spec.subs])):
                 if span is not None:
                     sub.t0, sub.t1 = (round(t, 2) for t in span)
+                    sub.t1 = max(sub.t1, round(sub.t0 + 0.01, 2))
                     left.append(sub)
             gone, spec.subs = len(spec.subs) - len(left), left
             self._short = None if spec.empty() else spec

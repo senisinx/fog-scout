@@ -10,6 +10,7 @@ live), *output time* = seconds of the finished clip (where the playhead of the t
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 
 from .clipedit import HOLD_MAX_S, HOLD_READ_S, Part, SPEEDS, part_seconds, zoom_at
@@ -163,7 +164,10 @@ def _left_of(p: Part, a: float, b: float, fps: float) -> tuple:
                                                          if p.zoom else None) for u, d in ((0.0, a), (b, n - b))]
         return tuple(still)
     lo, hi = (p.end - b * p.speed, p.end - a * p.speed) if p.reverse else (p.start + a * p.speed, p.start + b * p.speed)
-    lo -= 1.0 / (fps or 30.0)
+    fps = fps or 30.0
+    lo -= 1.0 / fps
+    if abs(hi * fps - round(hi * fps)) > 1e-3:               # the export is told milliseconds: rounded down, the picture that
+        hi = math.ceil(hi * 1000 - 1e-6) / 1000              # began a hair before ``hi`` came along
     low = _piece(p, p.start, lo) if lo - p.start >= MIN_LEN - 1e-9 else None
     high = _piece(p, hi, p.end) if p.end - hi >= MIN_LEN - 1e-9 else None
     return (high, low) if p.reverse else (low, high)
