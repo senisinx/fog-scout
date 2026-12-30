@@ -2935,6 +2935,10 @@ class ClipBase(QWidget):
         w, h = clipedit.scaled(self._src_info(part), clipedit.PREVIEW_H)
         return clipedit.preview_filters(self._shown_part(part), w, h, t0=t0, still=still, at=at)
 
+    def _play_hides(self, part, t0) -> str:
+        """FSC-0045: the filter that hides what is played of ``part`` from source second ``t0`` on (the big editor's short)."""
+        return ""
+
     _short_view = False                                # 1.20: the preview shows the composed short (the big editor)
 
     def _play_size(self, part=None):
@@ -3044,7 +3048,8 @@ class ClipBase(QWidget):
                                                        (info.fps or 30.0) if hold else 0.0, fit=fit))
         pl = clipedit.FramePlayer(path, start, info, picture,
                                   lambda: b.ended.emit(mine[0] if mine else None), end=end, ffmpeg=self.ffmpeg,
-                                  speed=speed, vf=vf, reverse=bool(part is not None and part.reverse), size=size, hold=hold)
+                                  speed=speed, vf=vf, reverse=bool(part is not None and part.reverse), size=size, hold=hold,
+                                  hide=self._play_hides(part, start))
         mine.append(pl)
         self.player = pl
         pl.start()

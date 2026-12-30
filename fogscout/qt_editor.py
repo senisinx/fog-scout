@@ -1268,28 +1268,32 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def _picture_vf(self, part, shown, t0, still: bool, at: float = 0.0) -> list:
         """FSC-0045: every filter of a preview picture, in the order of the export: what is hidden (on a short – else the
-        preview draws it), the effects of ``shown`` (``part`` as it is shown), the black bars of a montage, the short."""
+        preview draws it; what is played: _play_hides), the effects of ``shown`` (``part`` as it is shown), the black bars of a montage, the short."""
         if part is None:
             return self._short_vf()
         w, h = clipedit.scaled(self._src_info(part), clipedit.PREVIEW_H)
         return clipedit.preview_filters(shown, w, h, t0=t0, still=still, at=at, fit=self._fit_size(part),
-                                        hide=self._short_hides(part, w, h, t0, still)) + self._short_vf()
+                                        hide=self._short_hides(part, t0, True) if still else "") + self._short_vf()
 
-    def _short_hides(self, part, w, h, t0, still: bool) -> str:
-        """FSC-0045: the censor boxes on the picture a short is made of, only to be seen. A picture that is played has its
-        own time, a single one is that of ``t0`` – in doubt it is hidden."""
+    def _play_hides(self, part, t0) -> str:
+        return self._short_hides(part, t0) if part is not None else ""
+
+    def _short_hides(self, part, t0, single: bool = False) -> str:
+        """FSC-0045: the censor boxes on the picture a short is made of, only to be seen: never more, nor longer, than the
+        export hides. A picture that is played has its own time, a ``single`` one is that of ``t0``."""
         if not self._short_view:
             return ""
         self._short_hid = args = self._censor_args()
         info = self._src_info(part)
         fps = info.fps or 30.0
+        w, h = clipedit.scaled(info, clipedit.PREVIEW_H)
         boxes = keptboxes.on_picture(args.get("censor") or (), self.info, info)
-        if still or part.hold > 0:
-            boxes = [b[:4] for b in clipedit.boxes_in(boxes, t0, t0, still=True, fps=fps)]
+        if single or part.hold > 0:
+            boxes = [b[:4] for b in boxes if clipedit.picture_hides(b, t0, fps, part.hold > 0)]
+        boxes = [b for b in (clipedit.box_inside(b, (info.width, info.height), (w, h)) for b in boxes) if b]
         if not boxes:
             return ""
-        return clipedit.censor_graph(boxes, args["censor_style"], w, h, src="", out="", tag="_h", base=round(t0, 3),
-                                     fps=min(clipedit.FPS_CAP, fps), filled=True)
+        return clipedit.censor_graph(boxes, args["censor_style"], w, h, src="", out="", tag="_h", base=round(t0, 3), fps=fps)
 
     def _shown_part(self, part):
         """FSC-0039: a box or drawing is placed on the whole picture of the recording – with a tool on, no zoom."""
