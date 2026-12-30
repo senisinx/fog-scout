@@ -7585,6 +7585,12 @@ T = {
         '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord는 여기서 별도의 오디오 트랙이 없습니다: 켜거나 끌 수만 있습니다.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        '게임은 여기서 별도의 오디오 트랙이 없습니다: 켜져 있는 동안 게임 음량이 전체 소리에 적용됩니다.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        '여기서는 소리를 재생할 수 없습니다. 화면은 계속 재생되며 내보내기에는 영향이 없습니다.',
     'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
         '그래픽 카드가 중단되어 프로세서로 {file} 인코딩 중 …',
     'Kodiere {file} mit dem Prozessor … {n} %':

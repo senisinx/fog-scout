@@ -7587,6 +7587,12 @@ T = {
         'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'У Discord здесь нет своей звуковой дорожки: его можно только включить или выключить.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'У игры здесь нет своей звуковой дорожки: пока она включена, её громкость действует на весь звук.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'Звук здесь не воспроизводится. Изображение идёт дальше, на экспорт это не влияет.',
     'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
         'Видеокарта прервала работу — {file} кодируется процессором…',
     'Kodiere {file} mit dem Prozessor … {n} %':

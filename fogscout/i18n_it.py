@@ -7588,6 +7588,12 @@ T = {
         "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord qui non ha una traccia audio propria: si può solo attivare o disattivare.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        "Il gioco qui non ha una traccia audio propria: finché è attivo, il suo volume vale per tutto l'audio.",
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        "L'audio non può essere riprodotto qui. L'immagine continua, l'esportazione non ne risente.",
     'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
         'La scheda grafica ha interrotto – codifica di {file} con il processore …',
     'Kodiere {file} mit dem Prozessor … {n} %':

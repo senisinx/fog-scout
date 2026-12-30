@@ -6030,6 +6030,12 @@ EN = {
         'Opens the Discord profile in the browser. You must be signed in to Discord there.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord has no audio track of its own here: it can only be on or off.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'The game has no audio track of its own here: while it is on, its volume applies to all of the sound.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'The sound cannot be played here. The picture goes on, the export is not affected by this.',
     'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
         'The graphics card gave up – encoding {file} with the processor …',
     'Kodiere {file} mit dem Prozessor … {n} %':

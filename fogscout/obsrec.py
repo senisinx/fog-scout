@@ -991,6 +991,15 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "", mask: int = 0) 
     return chain, out
 
 
+def level_counts(n_tracks: int, source: str, mix, mask: int = 0) -> bool:
+    """FSC-0092 (pure): the volume of ``source`` changes what audio_graph takes of a file with ``n_tracks`` audio tracks: it has a
+    track of its own, and not the one with everything is taken – there the game's volume is that of all."""
+    srcs = track_sources(n_tracks, mask)
+    if srcs.get("dbd") == WHOLE:
+        return source == "dbd" or srcs.get(source, LEGACY) >= 0 and not float((mix or {}).get("dbd", 0) or 0) > 0
+    return srcs.get(source, LEGACY) >= 0
+
+
 def heard_anyway(n_tracks: int, mix, mask: int = 0) -> list:
     """1.62.9 (pure): the sources switched off in ``mix`` that a file with ``n_tracks`` audio tracks lets be heard all the
     same, or may – they are in the track audio_graph takes: the one track of a file that has only the mix, track 1 of one
