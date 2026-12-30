@@ -617,6 +617,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.preview.box_pressed.connect(self._box_pressed)
         self.preview.one_box = True                                          # … and „Kasten zeichnen“ draws one, then it ends
         self.preview.drawing_ended.connect(lambda: self.tool_btn.setChecked(False))
+        self.preview.also = self._boxes_also
         self.preview.beside_boxes.connect(lambda: self._set_mode("select"))
         self.preview.box_menu.connect(self._box_menu)
         self._insert_init()                                                  # FSC-0080: a click on free picture
@@ -2979,7 +2980,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         if part is None:
             return
         path, info, ffmpeg, finder = self._src_path(part), self._src_info(part), self.ffmpeg, self._finder
-        existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]    # 1.57.174: at this moment
+        # 1.57.174: at this moment. FSC-0107: without what they hide besides in another format – a name that is covered there in part or for
+        # some seconds would not be suggested any more
+        existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
         self._text_src = path                            # FSC-0039: the playhead may be on another recording by then

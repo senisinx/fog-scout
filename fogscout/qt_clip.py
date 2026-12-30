@@ -632,6 +632,7 @@ class PreviewView(QWidget):
         self.whole = False                # … a tool is on in a cut with a zoom: all of the picture, no crop view either
         self._scaled = None               # (size, QImage) cache of the frame at the drawn size
         self.boxes = []                   # [[x, y, w, h] …] fractions of the picture
+        self.also = lambda boxes, src: []         # FSC-0107: what ``boxes`` hide besides on a picture of recording ``src``: only seen
         self.limit = None                 # FSC-0080: box → what is put for it (the editor: „Nur hier zensieren“)
         self.only_new = False             # … it waits for its box: a press in the picture draws that one, whatever lies there
         self.suggest_of = None
@@ -1135,7 +1136,17 @@ class PreviewView(QWidget):
             p.end()
             return
         accent = QColor(c["accent"])
-        for i, box in enumerate(self._boxes_shown()):
+        boxes = self._boxes_shown()
+        for box in self.also(boxes, self.shown.src if self.shown is not None else self.now_src):
+            if self._box_on(box):
+                r = self._box_rect(box)
+                if self.active:
+                    self._draw_censored(p, scaled, r, vr)
+                if self.editing or not self.active:
+                    p.setPen(QPen(QColor(255, 255, 255, 120), 1, Qt.DotLine))
+                    p.setBrush(Qt.NoBrush)
+                    p.drawRect(r)
+        for i, box in enumerate(boxes):
             now = self._box_on(box)                             # 1.41: a windowed box only then
             if not now and not self.editing:
                 continue
@@ -3338,7 +3349,8 @@ class ClipBase(QWidget):
         path, info, ffmpeg, b = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge
         # 1.57.174 (audit): what the boxes hide in the clip is hidden in its still too – the PNG showed the names
         hide = self._censor_args()
-        boxes, style = clipedit.boxes_in(hide.get("censor") or (), t, t, still=True, fps=info.fps), hide.get("censor_style", "")
+        boxes, style = keptboxes.on_picture(hide.get("censor") or (), self.info, info), hide.get("censor_style", "")
+        boxes = clipedit.boxes_in(boxes, t, t, still=True, fps=info.fps)
         job, held = _SaveJob(self, out), getattr(part, "hold", 0) > 0
 
         def work():
