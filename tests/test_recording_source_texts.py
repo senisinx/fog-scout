@@ -116,7 +116,7 @@ def test_a_bad_picture_never_leads_to_the_game_capture(talk, kind, monkeypatch, 
 def test_an_instant_clip_that_cannot_be_made(talk, kind, monkeypatch, state):
     t = talk(instant=True, replay={"off": False, "not switched on": None}.get(state, True))
     if state == "nothing saved":
-        monkeypatch.setattr(obsrec.ObsSource, "save_buffer", lambda self, c: "")
+        monkeypatch.setattr(obsrec.ObsSource, "save_buffer", lambda self, c, folder: "")
     t.after("clip", {})
     [why] = _texts(t, "clip")
     assert _speaks_of_obs(why) is (kind == "obs")
@@ -135,7 +135,8 @@ def test_the_last_seconds_that_do_not_run_along(talk, kind):
 
 def test_only_what_deals_with_obs_itself_names_it():
     """Every other text of the recorder goes through obsrec.words."""
-    about_obs = {"_test", "_launch_obs", "_setup", "_quality", "_audio", "_video", "_overlay_video", "_scene", "_input_tracks"}
+    about_obs = {"_test", "_launch_obs", "_setup", "_quality", "_audio", "_video", "_overlay_video", "_scene", "_input_tracks", "_refit",
+                 "_look_at_picture"}
     recorder = next(n for n in ast.parse(inspect.getsource(obsrec)).body if isinstance(n, ast.ClassDef) and n.name == "Recorder")
     named = {}
     for f in recorder.body:
