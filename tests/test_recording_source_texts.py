@@ -194,24 +194,37 @@ def app(app_root):
 
 
 def _shown(app) -> dict:
-    return {name: bool(getattr(app, name).winfo_manager()) for name in ("rec_obs_btn", "rec_acts", "rec_pause_btn", "rec_quality_btn")}
+    return {name: bool(getattr(app, name).winfo_manager()) for name in ("rec_obs_btn", "rec_start_btn", "rec_pause_btn", "rec_f8_btn")}
 
 
 def test_the_card_offers_what_the_recording_can_do(kind, app, monkeypatch):
+    app._rec_event("obs_status", READY)
+    assert _shown(app) == {"rec_obs_btn": False, "rec_start_btn": True, "rec_pause_btn": False, "rec_f8_btn": True}
+    app.recorder.active = {"since": time.time(), "marks": []}
     app._rec_event("obs_status", {**READY, "recording": True, "seconds": 60.0, "bytes": 90_000_000})
-    assert _shown(app) == {"rec_obs_btn": False, "rec_acts": True, "rec_pause_btn": True, "rec_quality_btn": kind == "obs"}
-    assert str(app.rec_f8_btn.cget("state")) == "normal"
+    assert _shown(app)["rec_pause_btn"] and str(app.rec_f8_btn.cget("state")) == "normal"
     monkeypatch.setattr(obsrec.ObsSource, "can", frozenset())
     app._rec_card_render()
     assert not _shown(app)["rec_pause_btn"] and str(app.rec_f8_btn.cget("state")) == "disabled"
     monkeypatch.undo()
     app._rec_card_render()
-    assert [w for w in app.rec_acts.winfo_children() if w.winfo_manager()][:2] == [app.rec_start_btn, app.rec_pause_btn]
+    assert _shown(app)["rec_pause_btn"]
+
+
+def test_the_sliders_offer_the_values_of_obs_only_with_obs(kind, app, monkeypatch):
+    app.settings.set("rec_obs_before", {"x": "y"})
+    app._rec_event("obs_status", READY)
+    asked = []
+    monkeypatch.setattr(app, "_context_menu", lambda items, pos, act: asked.append(items))
+    app._rec_values_menu()
+    ids = {i[0] for i in asked[0] if i} - {None}
+    assert ids == ({"better", "undo", "obs"} if kind == "obs" else set()) and any(i and i[1] for i in asked[0])
+    assert any(_speaks_of_obs(i[1]) for i in asked[0] if i) is (kind == "obs")
 
 
 def test_the_card_leads_to_the_connection_only_with_obs(kind, app):
     app._rec_event("obs_status", {"connected": False, "error": "window"})
-    assert _shown(app)["rec_obs_btn"] is (kind == "obs") and not _shown(app)["rec_acts"]
+    assert _shown(app)["rec_obs_btn"] is (kind == "obs") and not (_shown(app)["rec_start_btn"] or _shown(app)["rec_f8_btn"])
     assert _speaks_of_obs(app.rec_state_var.get() + app.rec_live_var.get()) is (kind == "obs")
 
 
