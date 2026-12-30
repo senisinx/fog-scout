@@ -127,6 +127,14 @@ def test_names_that_do_not_fit_the_file_are_never_replaced_by_the_order_obs_has(
             obsrec.one_sound("round", n, obsrec.SOURCES, mask)
 
 
+@pytest.mark.parametrize("mask, proof, sure", [
+    (NAMES, NAMES, True), (NAMES, ("mic", "discord", "pc"), False), (("mic", "discord", "pc"), NAMES, False), ((), NAMES, False), (NAMES, (), False),
+    (NAMES, 0, False), (NAMES, 7, False), (7, NAMES, False), (0, NAMES, False)])
+def test_the_sound_of_an_edit_is_certain_only_by_the_names_the_index_has(mask, proof, sure):
+    mask, proof = (Named(v) if isinstance(v, tuple) else v for v in (mask, proof))
+    assert obsrec.edited_sound(3, {**dict.fromkeys(obsrec.EVERY_SOURCE, 1.0), "discord": 0.0}, ("round", proof), mask) is sure
+
+
 @pytest.mark.parametrize("chosen", CHOICES, ids=_ids)
 @pytest.mark.parametrize("names", SETS, ids=_ids)
 def test_every_choice_for_every_recording(names, chosen):
@@ -378,6 +386,17 @@ def test_a_recording_of_ones_own_with_unknown_tracks_opens_silent(qapp, app, mad
 
 
 @needs_ffmpeg
+def test_a_montage_of_nothing_but_unknown_tracks_asks_too(qapp, app, made):
+    """No switches at all here: the first track of each is taken, and nobody knows that Discord is not on it."""
+    win = _open(qapp, app, _own(app, made, "a.mkv", NAMES, says=()))
+    _add(qapp, win, _own(app, made, "b.mkv", NAMES, says=("mic",)))
+    win._muted = False
+    n = len(app.saved)
+    win.save()
+    assert all(f in _asked(win) for f in ("a.mkv", "b.mkv", "Discord")) and "Mikrofon" not in _asked(win) and len(app.saved) == n
+
+
+@needs_ffmpeg
 def test_a_montage_asks_about_a_recording_whose_tracks_are_not_known(qapp, app, tmp_path, made):
     win = _open(qapp, app, _rec(app, tmp_path, "a.mkv", 31))
     _add(qapp, win, _own(app, made, "b.mkv", NAMES, says=()))
@@ -428,7 +447,8 @@ def test_two_entries_that_differ_prove_nothing(small, tmp_path):
     d = Desk(tmp_path, one_sound=True)
     os.makedirs(d.folder, exist_ok=True)
     job = d.job("r.mkv", kind="round")
-    for second in ({"own": ["pc", "mic", "discord"]}, {"tracks": 7}, {}):
+    for second, proven in (({"own": list(NAMES)}, NAMES), ({"own": ["pc", "mic", "discord"]}, 0), ({"tracks": 7}, 0), ({}, 0)):
+        job.known = False
         obsrec.save_index(d.folder, [obsrec.Recording(t=1.0, file="r.mkv", extra={"own": list(NAMES)}), obsrec.Recording(t=2.0, file="r.mkv", extra=second)])
         d.up._proof(job)
-        assert job.tracks == 0
+        assert job.tracks == proven
