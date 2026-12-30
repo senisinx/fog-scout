@@ -214,6 +214,10 @@ def test_same_id_in_two_files_is_ambiguous_and_nothing_is_preferred(tmp_path):
             content=project.content_dict(_state(), {"name": "anders"}))
     r = project.resolve(rec, project.scan(str(tmp_path)))
     assert r.kind == "ambiguous_id" and len(r.entries) == 2
+    _write2(tmp_path, "e" * 32, _src(rec))                              # another one of the recording can be chosen too
+    for known in (rec, {**rec, "sha256": None}):
+        r = project.resolve(known, project.scan(str(tmp_path)))
+        assert r.kind == "ambiguous_id" and [e.id[0] for e in r.entries].count("e") == 1 and len(r.entries) == 3
 
 
 def test_two_projects_for_one_recording_are_ambiguous(tmp_path):

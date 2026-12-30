@@ -79,7 +79,7 @@ def read_jsonl(path: str) -> list:
         for line in fh:
             try:
                 d = json.loads(line)
-            except ValueError:
+            except (ValueError, RecursionError):
                 continue
             if isinstance(d, dict):
                 out.append(d)

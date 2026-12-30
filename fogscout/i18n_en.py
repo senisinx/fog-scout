@@ -5806,6 +5806,11 @@ EN = {
         'Page forward',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         "Forward again, after going back (Alt+Right or the mouse's forward button).",
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'This project has a zoom and drawings. Earlier versions showed the drawings in the wrong place there. Please check every drawing before you export.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        'The suggestions belong to {file} – they can only be taken on a picture of that recording.',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'This project has a zoom and censor boxes. Earlier versions showed the boxes in the wrong place there. Please check every box before you export.',
     # FSC-0057: a second upload of a file that has a video

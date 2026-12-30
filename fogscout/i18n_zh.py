@@ -7365,6 +7365,11 @@ T = {
         '前进一页',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         '后退之后再次前进（Alt+→ 或鼠标的前进键）。',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        '此项目包含缩放和绘图。旧版本在这种情况下显示的绘图位置有误。请在导出前检查每个绘图。',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        '这些建议属于 {file}，只有在显示该录像的画面时才能采用。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         '此项目包含缩放和打码框。旧版本在这种情况下显示的打码框位置有误。请在导出前检查每个打码框。',
     'Erneut auf YouTube hochladen …':

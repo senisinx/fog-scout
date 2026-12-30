@@ -601,6 +601,7 @@ class Shown(NamedTuple):
     still: float = 0.0          # a clip that holds one picture: the pictures a second of its recording (still_hides)
     head: float | None = None   # the player's picture: the playhead's second then (beside ``t``, see the editor's _box_now)
     no: int = 0                 # the wish it answers (_scrub counts them), 0 = none: a player's
+    fit: tuple | None = None    # where the recording's picture lies in it, black around that (a montage), None = everywhere
 
 
 class PreviewView(QWidget):
@@ -627,6 +628,8 @@ class PreviewView(QWidget):
         self._img = None                  # QImage of the frame
         self.frame_src = None             # FSC-0039: the recording it is of (path; None: not said) …
         self.seen = None                  # … and the part of that one's picture it shows (a zoom), None = all of it
+        self.fit = None                   # FSC-0045: … and where in it that lies (Shown.fit)
+        self.rate = lambda src: 0.0       # … the pictures a second of recording ``src``, 0 = not known
         self.shown = None                 # FSC-0045: Shown of it (None: not said), and whether the tool that is on may
         self.accepts = lambda: True       # … be used on it (the clip editor: not before the tool's own picture is there)
         self.whole = False                # … a tool is on in a cut with a zoom: all of the picture, no crop view either
@@ -684,6 +687,7 @@ class PreviewView(QWidget):
         self._img, self._scaled = img, None
         self.shown = shown
         self.seen = tuple(shown.seen) if shown is not None and shown.seen else None
+        self.fit = tuple(shown.fit) if shown is not None and shown.fit else None
         if shown is not None:
             self.now, self.now_src = shown.t, shown.src
         now = self.recording_rect()
@@ -764,7 +768,7 @@ class PreviewView(QWidget):
         the crop or a drawing tool is on."""
         if not self.last_time or self._img is None or not self.overlays or self.crop_edit or self.shape_tool:
             return []
-        view, out, tall = self.view_rect(), [], qt_theme.icon_px(self.TAG)
+        view, out, tall = self.picture_rect(), [], qt_theme.icon_px(self.TAG)
         wide = min(view.width(), QFontMetrics(self._tag_font()).horizontalAdvance(_("vom letzten Mal")) + 12 + tall)
         if tall > min(wide, view.height()):                      # no room for the × in the picture
             return []
@@ -855,7 +859,7 @@ class PreviewView(QWidget):
     def boxes_seen(self) -> list:
         """FSC-0080: the boxes (indices) that are drawn now, in the part of the picture that is shown: with the tool all of them,
         else those of this moment; none on a short."""
-        view = self.view_rect()
+        view = self.picture_rect()
         return [i for i, b in enumerate(self.boxes)
                 if (self.editing or self._box_on(b)) and self._box_rect(b).intersects(view)] if self.overlays else []
 
@@ -982,9 +986,15 @@ class PreviewView(QWidget):
             shapes[self.shape_sel] = self._drag[3]
         # FSC-0068: with a second not known (Shown.t) only those that are there all the time
         shown = [s for s in shapes if s.src == self.now_src
-                 and (s.t0 is s.t1 is None if self.now is None else s.shown_at(self.now))]
+                 and (s.t0 is s.t1 is None if self.now is None else self._shape_on(s))]
         drawing = getattr(self, "_preview_new", None)
         return shown + [drawing] if drawing is not None else shown
+
+    def _shape_on(self, shape) -> bool:
+        """The clip has the drawing on the picture on display."""
+        still = self.shown.still if self.shown is not None else 0.0
+        rate = still or self.rate(self.now_src)
+        return clipedit.shape_shows(shape, self.now, rate, bool(still)) if rate else shape.shown_at(self.now)
 
     def _active_shape(self):
         """The drawing being drawn or moved right now (None without a drag)."""
@@ -1047,6 +1057,15 @@ class PreviewView(QWidget):
         view = self.view
         return self._on_frame(view) if view else self.frame_rect()
 
+    def fitted_rect(self) -> QRectF:
+        """FSC-0045: where the frame shows the recording's picture – not on the black bars beside it."""
+        return self._on_frame(self.fit) if self.fit else self.frame_rect()
+
+    def picture_rect(self) -> QRectF:
+        """… as far as that is on display."""
+        view = self.view_rect()
+        return view.intersected(self.fitted_rect()) if self.fit else view
+
     def set_box_window(self, i: int, window):
         """1.41: box ``i`` hides only between the seconds ``window`` = (t0, t1) of the recording, None = always."""
         if not 0 <= i < len(self.boxes):
@@ -1061,7 +1080,7 @@ class PreviewView(QWidget):
         """FSC-0039: where the whole picture of the recording would lie – larger than the frame when that shows only a part
         of it (``seen``). Censor boxes, suggestions and drawings are fractions of this one, as in the export; the crop
         is one of the frame (the export cuts after the zoom)."""
-        f = self.frame_rect()
+        f = self.fitted_rect()
         if self.seen is None:
             return f
         x, y, w, h = self.seen
@@ -1080,11 +1099,14 @@ class PreviewView(QWidget):
         return self._part_of(self.recording_rect(), box)
 
     def _to_frac(self, pt) -> tuple:
-        """The mouse in fractions of the recording's picture (the crop tool: of the frame)."""
+        """The mouse in fractions of the recording's picture (the crop tool: of the frame); beside it: of its edge."""
         f = self.frame_rect()
         vx, vy, vw, vh = self.view or (0.0, 0.0, 1.0, 1.0)          # 1.12.6: never into the part not shown
         x = min(max(vx, (pt.x() - f.left()) / max(1.0, f.width())), vx + vw)
         y = min(max(vy, (pt.y() - f.top()) / max(1.0, f.height())), vy + vh)
+        if self.fit and not self.crop_edit:
+            fx, fy, fw, fh = self.fit
+            x, y = min(max(0.0, (x - fx) / fw), 1.0), min(max(0.0, (y - fy) / fh), 1.0)
         if self.seen is None or self.crop_edit:
             return x, y
         sx, sy, sw, sh = self.seen
@@ -1135,6 +1157,8 @@ class PreviewView(QWidget):
         if not self.overlays:                           # 1.20: the composed short – the source's boxes do not fit it
             p.end()
             return
+        if self.fit:
+            p.setClipRect(self.picture_rect())          # FSC-0045: nothing of it on the bars, as in the export
         accent = QColor(c["accent"])
         boxes = self._boxes_shown()
         for box in self.also(boxes, self.shown.src if self.shown is not None else self.now_src):
@@ -1177,7 +1201,9 @@ class PreviewView(QWidget):
             p.setPen(QPen(accent, 1, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
             p.drawRect(self._box_rect(self._drag[2]))
-        self._paint_shapes(p, f, size, accent)
+        self._paint_shapes(p, accent)
+        if self.fit:
+            p.setClipRect(vr)
         self._paint_crop(p, f, accent)
         p.end()
 
@@ -1188,11 +1214,12 @@ class PreviewView(QWidget):
         still = self.shown.still if self.shown is not None else 0.0
         return clipedit.still_hides(box, self.now, still) if still else clipedit.box_active(box, self.now)
 
-    def _paint_shapes(self, p, f, size, accent):
+    def _paint_shapes(self, p, accent):
         """1.12: the drawings as the clip/picture will show them (annotate draws them at the shown size). The ones
         that stay still are kept as one picture; only the drawing under the mouse is drawn again on each move. FSC-0039:
         on a zoomed picture they are stretched with it, as in the export (drawn that large they took hundreds of MB)."""
-        rec = self.recording_rect()
+        rec, f = self.recording_rect(), self.fitted_rect()
+        size = f.toRect().size()
         shown = self._shown_shapes()
         active = self._active_shape()
         still = [s for s in shown if s is not active]
@@ -1285,7 +1312,7 @@ class PreviewView(QWidget):
         """FSC-0080: the topmost box the user sees at ``pt`` (an index), None without one or while the crop or a drawing
         tool is on – the mouse is theirs. Without the censor tool a box is seen only at its own time."""
         if self._img is None or self.crop_edit or self.shape_tool or not self.overlays or not self.accepts() \
-                or not self.view_rect().contains(pt):
+                or not self.picture_rect().contains(pt):
             return None
         for i in reversed(range(len(self.boxes))):
             if self._box_rect(self.boxes[i]).contains(pt) and (self.editing or self._box_on(self.boxes[i])):
@@ -1309,7 +1336,7 @@ class PreviewView(QWidget):
     def _spot_at(self, pt):
         """FSC-0080: ``new_spot`` of the picture at ``pt``; None beside it, while the crop or a drawing tool is on and when
         nothing can be put on this picture."""
-        view = self.view_rect()
+        view = self.picture_rect()
         if self._img is None or self.crop_edit or self.shape_tool or not self.overlays or not self.accepts() \
                 or not view.contains(pt):
             return None
@@ -1320,7 +1347,7 @@ class PreviewView(QWidget):
 
     def _press_shape(self, pt) -> bool:
         """FSC-0080: a press on a drawing with the pointer takes it: marked, and moved by the same press."""
-        i = self._shape_hit(pt) if self.box_click and self.overlays and self.shapes and self.view_rect().contains(pt) else None
+        i = self._shape_hit(pt) if self.box_click and self.overlays and self.shapes and self.picture_rect().contains(pt) else None
         if i is None:
             return False
         self.shape_sel = i
@@ -2413,10 +2440,18 @@ class ClipBase(QWidget):
         return new, self._censor_on and bool(new or self._censor_set > self._censor_said), taken
 
     def sound_over(self) -> tuple:
-        """FSC-0080: … and with what sound (take_over): what is on, how loud, and which of it was chosen here since it was last
-        asked for – the rest is what the last clip had."""
-        chosen, self._sound_set = self._sound_set, set()
-        return {**self._mix_on, "clip": not self._muted}, dict(self._mix_vol), chosen
+        """FSC-0080: … and with what sound (take_over): what is on, how loud, which of it was chosen here since another window
+        took it – the rest is what the last clip had –, and what the other window calls once it has it."""
+        def now():
+            return {**self._mix_on, "clip": not self._muted}, dict(self._mix_vol)
+        on, vol = now()
+        chosen = set(self._sound_set)
+
+        def taken():
+            """Only what went over, as in boxes_over."""
+            on2, vol2 = now()
+            self._sound_set -= {k for k in chosen if (on.get(k), vol.get(k)) == (on2.get(k), vol2.get(k))}
+        return on, vol, chosen, taken
 
     # ---- threads
     def _start_threads(self):
@@ -2461,10 +2496,10 @@ class ClipBase(QWidget):
     def _scrub(self, t: float, quick: bool | None = None, vf=None, part=None, seen=None):
         """Ask the scrub thread for the picture at source second ``t`` (1.19: ``vf`` = the clip's effects; 1.22:
         of ``part``'s recording; FSC-0039: ``seen`` = the part of its picture that ``vf`` leaves)."""
-        size = self._play_size()
+        size = self._play_size(part)
         still = (self._src_info(part).fps or 30.0) if getattr(part, "hold", 0) > 0 else 0.0
         self._asked_no += 1
-        shown = Shown(t, getattr(part, "src", 0), seen, size is not None, still, no=self._asked_no)
+        shown = Shown(t, getattr(part, "src", 0), seen, self._short_view, still, no=self._asked_no, fit=self._fit_shown(part))
         self._key_show(t, tuple(vf or ()), size, self._src_path(part), self._src_info(part), shown)
         with self._scrub_lock:
             self._want = (t, self._first_look if quick is None else quick, tuple(vf or ()), size,
@@ -2580,7 +2615,7 @@ class ClipBase(QWidget):
         being shown (the editor: the moment under the mouse on the timeline) – a jump there finds its picture at
         hand. Only while nothing is asked for; a wish or a newer moment ends the read."""
         with self._scrub_lock:
-            self._ahead = (t, tuple(vf or ()), self._play_size(), self._src_path(part), self._src_info(part))
+            self._ahead = (t, tuple(vf or ()), self._play_size(part), self._src_path(part), self._src_info(part))
             self._scrub_lock.notify()
 
     def _ahead_read(self, t, vf, size, path, info):
@@ -2874,6 +2909,14 @@ class ClipBase(QWidget):
         """FSC-0039: ``part`` with the effects the preview shows while playing (the big editor's tools: no zoom)."""
         return part
 
+    @staticmethod
+    def _held_since(seg, t=None) -> float:
+        """FSC-0045: how long the still of the stretch ``seg`` is held already where it starts, or at player time ``t``."""
+        part = seg_part(seg)
+        if part is None or part.hold <= 0:
+            return 0.0
+        return max(0.0, part.hold - (seg[5] if len(seg) > 5 else part.hold)) + (0.0 if t is None else t - seg[0])
+
     def _play_seen(self, seg, t, still: bool = False, part=None):
         """FSC-0039: the part of the recording's picture that _play_vf leaves in the one played at player time ``t``.
         FSC-0045: ``part`` = _shown_part when the player was started (the tools may have changed since)."""
@@ -2882,18 +2925,25 @@ class ClipBase(QWidget):
             return None
         info = self._src_info(part)
         w, h = clipedit.scaled(info, clipedit.PREVIEW_H)
-        return clipedit.preview_seen(part, w, h, self._seg_source(t, seg), still=still)
+        return clipedit.preview_seen(part, w, h, self._seg_source(t, seg), still=still, at=self._held_since(seg, t), t0=seg[0])
 
-    def _play_vf(self, part, t0, still: bool = False) -> list:
+    def _play_vf(self, part, t0, still: bool = False, at: float = 0.0) -> list:
         """The filters on the preview picture of ``part`` from source second ``t0`` (1.19: its effects; the big
-        editor adds the short's canvas)."""
+        editor adds the short's canvas); ``at``: so far into a still."""
         if part is None:
             return []
         w, h = clipedit.scaled(self._src_info(part), clipedit.PREVIEW_H)
-        return clipedit.preview_filters(self._shown_part(part), w, h, t0=t0, still=still)
+        return clipedit.preview_filters(self._shown_part(part), w, h, t0=t0, still=still, at=at)
 
-    def _play_size(self):
-        """1.20: the size of the preview picture when its filters change it (the big editor's short), else None."""
+    _short_view = False                                # 1.20: the preview shows the composed short (the big editor)
+
+    def _play_size(self, part=None):
+        """1.20: the size of the preview picture when its filters change it (the big editor: a short; FSC-0045: a montage's
+        recording of another format), else None."""
+        return None
+
+    def _fit_shown(self, part):
+        """FSC-0045: where the recording's picture lies in that (Shown.fit; the big editor's montage)."""
         return None
 
     def _play_music(self, seg):
@@ -2917,16 +2967,21 @@ class ClipBase(QWidget):
 
     def _run_hold(self, seg):
         """1.19: a still in the preview – its picture once (with the clip's effects), the playhead runs on a timer
-        for the still's (remaining) time, then the next stretch."""
+        for the still's (remaining) time, then the next stretch. FSC-0045: with a ride it is played like a stretch."""
         start, _end, _speed, _out = seg[:4]
         part = seg_part(seg)
+        zoom = self._shown_part(part).zoom
+        if zoom and zoom[0] != zoom[1]:
+            self._run_player(seg)
+            return
         left = seg[5] if len(seg) > 5 else part.hold
         holder = _Hold(left)
         self.player = holder
         vf = self._play_vf(part, start, still=True)
         path, info, ffmpeg, b, size = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge, \
-            self._play_size()
-        shown = Shown(start, part.src, self._play_seen(seg, start, still=True), size is not None, info.fps or 30.0)
+            self._play_size(part)
+        shown = Shown(start, part.src, self._play_seen(seg, start, still=True), self._short_view, info.fps or 30.0,
+                      fit=self._fit_shown(part))
 
         def still():
             img = clipedit.frame_at(path, start, clipedit.PREVIEW_H, info, ffmpeg, vf=vf, size=size, held=True)
@@ -2975,17 +3030,21 @@ class ClipBase(QWidget):
         b = self.bridge
         start, end, speed, _out = seg[:4]
         part = seg_part(seg)
-        vf, path, size = self._play_vf(part, start), self._src_path(part), self._play_size()
+        vf, path, size = self._play_vf(part, start, at=self._held_since(seg)), self._src_path(part), self._play_size(part)
         with_fx = self._shown_part(part) if part is not None else None      # FSC-0045: as the filters, once
+        short, fit, info, hold = self._short_view, self._fit_shown(part), self._src_info(part), 0.0
+        if part is not None and part.hold > 0:
+            hold, end = part.hold - self._held_since(seg), clipedit.read_range(part)[1]
         mine = []                    # CR-005: the end names this player, not whichever self.player is then
 
         def picture(t, img):
             mine[0].pictured = True
             b.played.emit(mine[0], t, img, path, Shown(self._seg_source(t, seg), getattr(part, "src", 0),
-                                                       self._play_seen(seg, t, part=with_fx), size is not None))
-        pl = clipedit.FramePlayer(path, start, self._src_info(part), picture,
+                                                       self._play_seen(seg, t, part=with_fx), short,
+                                                       (info.fps or 30.0) if hold else 0.0, fit=fit))
+        pl = clipedit.FramePlayer(path, start, info, picture,
                                   lambda: b.ended.emit(mine[0] if mine else None), end=end, ffmpeg=self.ffmpeg,
-                                  speed=speed, vf=vf, reverse=bool(part is not None and part.reverse), size=size)
+                                  speed=speed, vf=vf, reverse=bool(part is not None and part.reverse), size=size, hold=hold)
         mine.append(pl)
         self.player = pl
         pl.start()

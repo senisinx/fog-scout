@@ -422,7 +422,7 @@ def leftovers(path: str) -> list:
                 with open(p, "rb") as fh:
                     data = json.loads(fh.read().decode("utf-8"))
                 seq = int((data.get("rev") or {}).get("seq") or 0) if isinstance(data, dict) else -1
-            except (OSError, ValueError, UnicodeDecodeError, AttributeError):
+            except (OSError, ValueError, UnicodeDecodeError, AttributeError, RecursionError):
                 seq = -1
             out.append((seq, p))
     out.sort(reverse=True)
@@ -537,6 +537,17 @@ def read_rescue(path: str) -> tuple:
     return data, base if isinstance(base, str) and base else None, saved
 
 
+def locked(path: str) -> bool:
+    """The file is there and cannot be opened just now (a sync client, a virus scanner)."""
+    try:
+        with open(path, "rb"):
+            return False
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
 def local_of_recording(folder: str | None, rec: dict, path: str):
     """1.57.173: the newest local copy of a project of the recording ``path`` whatever its project id – (seq, art,
     path) or None. ``rec`` = what is known of the recording (size, qfp, sha256): a copy that names another content is
@@ -610,6 +621,7 @@ class Slot:
         self.registry = registry
         self.path, self.pid = path, pid
         self.keys = set(keys)
+        self.left = set()                     # keys of the recording it is of still, but is not found by any more (leave)
         self.owner = None
         self.next_seq = 1
         self.latest = None
@@ -673,14 +685,17 @@ class Registry:
                     return s
         return None
 
-    def claim(self, keys, token, path: str, pid: str | None = None, base: dict | None = None):
+    def claim(self, keys, token, path: str, pid: str | None = None, base: dict | None = None, new: bool = True):
         """(slot, from_memory): the slot of these keys, now owned by ``token`` – or (slot, None) when another window
         owns it (``slot.owner`` tells which). ``from_memory`` = the newest state of the slot when it is newer than the
         disk (an earlier window's last save still running) – the new window starts with it (I5). ``base`` = what was
-        loaded from disk: ``base_hash``, ``content_hash``, ``view``, ``has_file``."""
+        loaded from disk: ``base_hash``, ``content_hash``, ``view``, ``has_file``. ``new`` False: (None, None) when there is
+        no slot of these keys (any more)."""
         keys = [k for k in keys if k]
         with self.lock:
             slot = next((s for s in self.slots if s.keys & set(keys)), None)
+            if slot is None and not new:
+                return None, None
             if slot is None:
                 slot = Slot(self, path, pid, keys)
                 if base:
@@ -716,13 +731,25 @@ class Registry:
         with self.lock:
             return [s for s in self.slots if s.keys & keys]
 
+    def projects(self) -> list:
+        """Every slot that has a project."""
+        with self.lock:
+            return [s for s in self.slots if s.pid]
+
     def leave(self, keys):
         """The project of a closed window is found by its own id only from now on – a window that opens or starts another
         one for the same recording would go on writing into that one's file."""
         with self.lock:
             for s in self.slots:
                 if s.owner is None and s.pid:
-                    s.keys -= {k for k in keys if k and k != s.pid}
+                    self.part(s, keys)
+
+    @staticmethod
+    def part(slot: Slot, keys):
+        """``slot`` is not found by ``keys`` any more (its own id stays)."""
+        gone = {k for k in keys if k and k != slot.pid} & slot.keys
+        slot.keys -= gone
+        slot.left |= gone
 
     def _known_seq(self, path: str, pid: str | None) -> int:
         """The highest ``seq`` among the project's backups and (with an id) its local copies – 0 when none."""
