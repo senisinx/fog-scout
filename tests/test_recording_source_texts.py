@@ -212,7 +212,7 @@ def test_the_card_offers_what_the_recording_can_do(kind, app, monkeypatch):
 
 
 def test_the_sliders_offer_the_values_of_obs_only_with_obs(kind, app, monkeypatch):
-    app.settings["rec_obs_before"] = {"x": "y"}
+    app.settings.set("rec_obs_before", {"x": "y"})
     app._rec_event("obs_status", READY)
     asked = []
     monkeypatch.setattr(app, "_context_menu", lambda items, pos, act: asked.append(items))

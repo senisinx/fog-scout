@@ -6542,8 +6542,6 @@ T = {
         '平铺',
     'Liste':
         '列表',
-    'Ansicht':
-        '视图',
     'Hell':
         '浅色',
     'Über':
@@ -7747,6 +7745,7 @@ T = {
     "Ton aus / an": "声音关 / 开",
     "Wartet schon auf das Hochladen zu YouTube.": "已在等待上传到 YouTube。",
     "{n} Aufnahmen markiert": "已标记 {n} 个录像",
+    "{n} Clips markiert": "已标记 {n} 个片段",
     "Alle zurücksetzen": "全部重置",
     "Anzeige im Spiel": "游戏内显示",
     "Automatik und Farben": "自动与颜色",

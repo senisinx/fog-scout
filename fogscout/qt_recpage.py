@@ -93,12 +93,11 @@ class StatusRow(QWidget):
 
 
 class TabArea(QScrollArea):
-    """FSC-0111: a tab of a page that scrolls as a whole. ``whole``: as high as what it holds while it is open; the others
-    scroll on their own and ask for no room."""
+    """FSC-0111: a tab of a page that scrolls as a whole: as high as what it holds while it is open."""
 
-    def __init__(self, whole: bool):
+    def __init__(self):
         super().__init__()
-        self._whole, self._need = whole, 0
+        self._need = 0
 
     def setWidget(self, w):                      # noqa: N802
         super().setWidget(w)
@@ -119,7 +118,7 @@ class TabArea(QScrollArea):
 
     def follow(self):
         need, w = 0, self.widget()
-        if self._whole and w is not None and not self.isHidden():
+        if w is not None and not self.isHidden():
             lay = w.layout()
             need = lay.minimumHeightForWidth(self.viewport().width()) if lay.hasHeightForWidth() else 0
             need = max(need, lay.minimumSize().height())
@@ -147,6 +146,7 @@ class TabCorners(QObject):
             lay.setContentsMargins(0, 0, 0, 0)
             lay.addStretch()
             lay.addWidget(inner)
+            box.hide()                           # until its tab is open: the others' lay over the names
         tw.installEventFilter(self)
         tw.tabBar().installEventFilter(self)
         for box in self.boxes.values():
@@ -389,7 +389,7 @@ def upload_why(d: dict) -> str:
 
 
 class PlayerLook(QObject):
-    """What the page's player shows around the picture. ``facts`` (App._rec_facts): what it says about its round and can do."""
+    """What the page's player shows around the picture. ``facts`` (App._rec_facts, _clip_facts): what it says about its round or clip and can do."""
     SIDE, TOP, BOTTOM, SPACE = 12, 10, 12, 8
     borders = {}                             # (width, height) of a recording -> the game part of the last one, None = all of it
 
@@ -571,6 +571,7 @@ class PlayerLook(QObject):
         self.facts = facts
         self.title.setText(facts["title"])
         self.sub.setText(facts["sub"])
+        self.star.setVisible(facts["keep"] is not None)       # a clip is never tidied away
         keep = bool(facts["keep"])
         self.star.setChecked(keep)
         tip = _("Nicht mehr behalten") if keep else _("Behalten")
