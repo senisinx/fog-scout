@@ -325,6 +325,53 @@ def test_a_montage_gets_its_newer_rescue_copy_with_its_recordings(qapp, tmp_path
     assert _saved_montage(saved) == (paths, [0, 1, 2])
 
 
+@pytest.mark.parametrize("how", ["rescue copy", "running save"])
+def test_a_newer_state_of_a_montage_says_which_recordings_it_was_made_of(qapp, tmp_path, reg, three, monkeypatch, how):
+    """The third recording is only in the newer state, and another file lies there by now."""
+    from types import SimpleNamespace
+
+    from fogscout import projectsave
+    paths, saved = three
+    gate, reached = threading.Event(), threading.Event()
+
+    def hook(_slot, n):
+        if n == 0:
+            reached.set()
+            gate.wait(60)
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound" and len(win.parts) == 2)
+        with monkeypatch.context() as m:
+            if how == "rescue copy":
+                m.setattr(projectsave, "write_guarded",
+                          lambda *a, **k: SimpleNamespace(kind="busy", tmp=None, error=None, backup=None))
+            win.timeline.dropped.emit(paths[2])
+            assert _pump(qapp, lambda: len(win.parts) == 3 and win._items[2].get("sha256"))
+            if how == "running save":
+                reg.hook = hook
+            win.goto(1.0)
+            win.split_at_playhead()
+            win.save_project()
+            if how == "rescue copy":
+                assert _pump(qapp, lambda: win._slot.rescued_seq >= win._slot.latest_seq > 0)
+                reg.stop()                                                  # the program ends here
+            else:
+                assert reached.wait(60)
+    finally:
+        _close(qapp, win)
+    _video(paths[2], "320x180", 30, 5)
+    later = reg if how == "running save" else projectsave.Registry(data_dir=str(tmp_path / "local"), sleep=lambda s: None)
+    again = _window(qapp, paths[0], tmp_path, later, montage_file=saved)
+    try:
+        assert _pump(qapp, lambda: again._pstate == "bound" and len(again.parts) == 4, seconds=20)
+        assert _pump(qapp, lambda: again.notice.key == "src_changed", seconds=20) and "c.mp4" in again.notice.text.text()
+    finally:
+        gate.set()
+        _close(qapp, again)
+        later.wait_idle(30)
+        later.stop()
+
+
 @pytest.fixture
 def waiting(qapp, tmp_path, reg, three):
     """The montage's third recording is in a save that has not ended: (paths, file, gate that lets it end)."""

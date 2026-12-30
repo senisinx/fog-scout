@@ -2413,10 +2413,18 @@ class ClipBase(QWidget):
         return new, self._censor_on and bool(new or self._censor_set > self._censor_said), taken
 
     def sound_over(self) -> tuple:
-        """FSC-0080: … and with what sound (take_over): what is on, how loud, and which of it was chosen here since it was last
-        asked for – the rest is what the last clip had."""
-        chosen, self._sound_set = self._sound_set, set()
-        return {**self._mix_on, "clip": not self._muted}, dict(self._mix_vol), chosen
+        """FSC-0080: … and with what sound (take_over): what is on, how loud, which of it was chosen here since another window
+        took it – the rest is what the last clip had –, and what the other window calls once it has it."""
+        def now():
+            return {**self._mix_on, "clip": not self._muted}, dict(self._mix_vol)
+        on, vol = now()
+        chosen = set(self._sound_set)
+
+        def taken():
+            """Only what went over, as in boxes_over."""
+            on2, vol2 = now()
+            self._sound_set -= {k for k in chosen if (on.get(k), vol.get(k)) == (on2.get(k), vol2.get(k))}
+        return on, vol, chosen, taken
 
     # ---- threads
     def _start_threads(self):
