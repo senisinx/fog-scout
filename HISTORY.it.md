@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Domande a un servizio di IA 1.63.29** – Chiudere il programma e scartare i punti trovati ora ritirano una domanda non ancora inviata. I costi mensili restano anche quando il programma è dovuto ripartire con impostazioni nuove.
 - **Editor grande: fermi immagine e riquadri di censura 1.63.28** – Un riquadro di censura che inizia un'immagine dopo un fermo immagine ora copre anche il fermo immagine. Al bordo di un fermo immagine e durante i salti, l'anteprima mostra il riquadro come nel video salvato.
 - **Editor grande: piccoli errori 1.63.27** – Muoversi dentro un fermo immagine ora è veloce. Il riquadro dello zoom si chiude quando passi a un altro clip. Un disegno non riceve più il tempo di un'altra registrazione. Ctrl+S riprova subito dopo un salvataggio non riuscito e la chiusura ferma prima la riproduzione.
 - **Editor grande: censura solo qui 1.63.26** – Segna un intervallo e scegli «Censura solo qui»: il prossimo riquadro nuovo vale solo per quel tratto. Gli altri riquadri restano come sono.
