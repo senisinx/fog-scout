@@ -7678,4 +7678,8 @@ T = {
         'non pronto',
     'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
         'Nessuna registrazione – qui compaiono round e clip, «Importa» aggiunge un altro file video.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Sorgente video riadattata: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        "L'immagine non riempie tutta la registrazione. In OBS clicca la sorgente «{name}», poi «Modifica → Trasforma → Adatta allo schermo» (Ctrl+F).",
 }

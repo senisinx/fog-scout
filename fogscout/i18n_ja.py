@@ -7675,4 +7675,8 @@ T = {
         '準備できていません',
     'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
         '録画がありません – ラウンドの録画とクリップがここに表示されます。「インポート」で別の動画ファイルを取り込めます。',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '映像ソースを合わせ直しました: {name}（{old} → {new}）',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '映像が録画全体に広がっていません。OBS でソース「{name}」をクリックし、「編集 → 変換 → 画面に合わせる」（Ctrl+F）を選んでください。',
 }

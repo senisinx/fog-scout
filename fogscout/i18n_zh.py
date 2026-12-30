@@ -7675,4 +7675,8 @@ T = {
         '未就绪',
     'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
         '没有录像：对局录像和片段会显示在这里，“导入”可导入其他视频文件。',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '已重新适配画面来源：{name}（{old} → {new}）',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '画面没有填满录像。在 OBS 中点击来源“{name}”，然后选择“编辑 → 变换 → 比例适配屏幕”（Ctrl+F）。',
 }
