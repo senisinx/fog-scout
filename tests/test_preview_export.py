@@ -154,7 +154,7 @@ def test_a_still_with_a_ride_moves(editor, qapp, tmp_path, unhurried):
         assert zoom._share(picture) == pytest.approx(zoom._wanted(zoom.RIDE, t / 2), abs=0.012), t
 
 
-def test_a_still_with_a_ride_goes_on_from_the_middle(editor, qapp, unhurried):
+def test_a_still_with_a_ride_goes_on_from_the_middle(editor, qapp, unhurried, monkeypatch):
     """Played from there on to its end, and what comes after it is played too."""
     win = editor()
     zoom._look(qapp, win, [Part(1, 1, hold=2.0, zoom=zoom.RIDE), Part(0, 1)], 1.5)
@@ -165,6 +165,11 @@ def test_a_still_with_a_ride_goes_on_from_the_middle(editor, qapp, unhurried):
         if win.playing:
             seen.append((win.pos, zoom._pil(img)))
     win.preview.set_frame = set_frame
+    made, player = [], clipedit.FramePlayer                    # what the window leaves out on a slow computer counts too
+
+    def counting(path, start, info, on_frame, on_end, **k):
+        return player(path, start, info, lambda t, img: (made.append(bool(k.get("hold"))), on_frame(t, img)), on_end, **k)
+    monkeypatch.setattr(clipedit, "FramePlayer", counting)
     win._media_off = True
     win.toggle_play()
     assert zoom._pump(qapp, lambda: not win.playing, 30)
@@ -172,7 +177,7 @@ def test_a_still_with_a_ride_goes_on_from_the_middle(editor, qapp, unhurried):
     assert still and seen[-1][0] > 2.5
     assert zoom._share(still[0][1]) == pytest.approx(zoom._wanted(zoom.RIDE, still[0][0] / 2), abs=0.012)
     assert zoom._share(still[-1][1]) == pytest.approx(zoom._wanted(zoom.RIDE, still[-1][0] / 2), abs=0.012)
-    assert len(still) > 10 and still[-1][0] > 1.9
+    assert made.count(True) > 10 and still[-1][0] > 1.9
 
 
 # ------------------------------------------------------------------ a ride of a very short clip

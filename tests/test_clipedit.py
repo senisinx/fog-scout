@@ -1810,7 +1810,7 @@ def test_a_player_reports_its_own_end_not_the_current_players(monkeypatch):
     monkeypatch.setattr(qt_clip.clipedit, "FramePlayer", Player)
     s = SimpleNamespace(bridge=SimpleNamespace(played=SimpleNamespace(emit=lambda *a: None),
                                                ended=SimpleNamespace(emit=ended.append)),
-                        _play_vf=lambda part, start, at: "", _src_path=lambda part: "a.mkv",
+                        _play_vf=lambda part, start, at: "", _play_hides=lambda part, start: "", _src_path=lambda part: "a.mkv",
                         _src_info=lambda part: None, ffmpeg="ffmpeg", _play_size=lambda part: None, player=None,
                         _held_since=lambda seg: 0.0, _short_view=False, _fit_shown=lambda part: None)
     qt_clip.ClipBase._run_player(s, (0.0, 5.0, 1.0, 0.0))
