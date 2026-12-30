@@ -7601,6 +7601,34 @@ T = {
         'Запись лежит вне папки записей: {path}',
     'Aufnahme nicht möglich':
         'Запись невозможна',
+    'Aufnahme nicht möglich: {why}':
+        'Запись невозможна: {why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        'Диск для записей почти заполнен.',
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'Окно DBD шире 4096 пикселей, такую ширину видеокарта не записывает. Установите в DBD меньшее разрешение.',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        'В записи нет микрофона: Windows его не находит или не даёт к нему доступ.',
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        'Папка для записей недоступна.',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        'В записи нет звука ПК: Windows его не отдаёт.',
+    'Die Aufnahme hat nicht reagiert.':
+        'Запись не ответила.',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        'Запись прервалась. Подробности в журнале.',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        'Не удалось объединить запись в один файл. Её части остаются в папке для записей.',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        'Не удалось сохранить последние секунды.',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        'В записи нет Discord: он не открыт. Он будет записываться, как только запустится.',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout попробует ещё раз позже.',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        'В Windows нет компонента, который нужен для записи (Media Foundation).',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        'Открыты две программы Discord. Пока вы не закроете одну из них, в записи не будет звука ПК.',
     'Aufnahme sieht beschädigt aus ({why}): {file}':
         'Запись выглядит повреждённой ({why}): {file}',
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':

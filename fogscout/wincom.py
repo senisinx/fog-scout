@@ -45,7 +45,7 @@ INTERFACES = {
                             "VideoProcessorBlt": 53}),
     # the files: Media Foundation
     "IMFAttributes": ("2cd2d921-c447-44a7-a13c-4adabfc247e3",
-                      {"GetStringLength": 11, "SetUINT32": 21, "SetUINT64": 22, "SetGUID": 24, "SetUnknown": 27}),
+                      {"GetString": 12, "SetUINT32": 21, "SetUINT64": 22, "SetGUID": 24, "SetUnknown": 27}),
     "IMFSample": ("c40a00f2-b93a-4d80-ae8c-5a1c634f58e4",
                   {"SetSampleTime": 36, "SetSampleDuration": 38, "GetBufferByIndex": 40, "AddBuffer": 42}),
     "IMFMediaBuffer": ("045fa593-8799-42b8-bc8d-8968c6453507", {"Lock": 3, "Unlock": 4, "SetCurrentLength": 6}),
@@ -236,6 +236,7 @@ MF = {
     "MF_SA_D3D11_BINDFLAGS": "eacf97ad-065c-4408-bee3-fdcbfd128be2",
     "MFT_CATEGORY_VIDEO_ENCODER": "f79eac7d-e545-4387-bdee-d647d7bde42a",
     "MFT_ENUM_HARDWARE_URL": "2fb866ac-b078-4942-ab6c-003d05cda674",
+    "MFT_FRIENDLY_NAME": "314ffbae-5b41-4c95-9c19-4e7d586face3",
     "MFMediaType_Audio": "73647561-0000-0010-8000-00aa00389b71",
     "MFAudioFormat_PCM": "00000001-0000-0010-8000-00aa00389b71",
     "MFAudioFormat_AAC": "00001610-0000-0010-8000-00aa00389b71",

@@ -325,8 +325,11 @@ def test_a_source_that_cannot_is_told_and_no_other_one_records_instead(talk):
     other.away = "window"
     t.after("use", other)
     _posted(t)
+    assert _idle(t) == [] and _posted(t, "warn") == [] and t.recorder.status == "Wartet auf DBD"        # no error yet (test_own_source)
+    t.recorder._no_window -= obsrec.WINDOW_WAIT_S
+    t.recorder._next_check = 0.0
     assert _idle(t) == []
-    assert [d["text"] for _k, d in _posted(t, "warn")] == ["Aufnahme nicht möglich (window)"] and t.recorder.obs_ready is False
+    assert [d["text"] for _k, d in _posted(t, "warn")] == ["Aufnahme nicht möglich: " + obsrec.OWN_CAUSES["window"]] and t.recorder.obs_ready is False
     t.recorder._next_check = 0.0
     assert _idle(t) == [] and _posted(t, "warn") == []                                         # once
     t.after("poll")
@@ -368,7 +371,7 @@ def test_the_card_tells_of_the_source_that_records(talk):
 def test_the_connection_to_obs_can_be_tried_without_a_word_about_its_buffer(talk):
     t = talk(pre=True, replay=True)
     other = _other(t)
-    other.away = "window"
+    other.away = "admin"
     t.after("use", other)
     t.after("game", True)
     _posted(t)
