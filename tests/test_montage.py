@@ -56,7 +56,7 @@ def test_one_recording_gives_the_old_graph_and_a_montage_fits_each_part():
     edit = clipedit.Edit([Part(0, 2), Part(3, 5, src=1), Part(4, 6)], sources=["a", "b"])
     g, _v, a, _enc = clipedit.edit_graph(edit, info, infos=[info, small])
     assert [(s, m) for s, _a, _b, m in clipedit.source_inputs(edit.parts)] == [(0, [0, 2]), (1, [1])]   # per file
-    assert "[1:v]scale=640:272:force_original_aspect_ratio=decrease" in g and "pad=640:272" in g
+    assert "[1:v]trim=end=2.000000[vt1];[vt1]scale=640:272:force_original_aspect_ratio=decrease" in g and "pad=640:272" in g
     assert "fps=30,format=yuv420p[vn1]" in g and "anullsrc=r=48000:cl=stereo,atrim=duration=2.000[a1]" in g
     assert "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[an0]" in g and a == "[aend]"
     shape_inputs = [(3, None, None, 0, 0, 1)]                       # drawn on the second recording only

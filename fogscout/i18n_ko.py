@@ -3273,8 +3273,7 @@ T = {
         '선택한 녹화의 클립 편집기를 엽니다: 미리 보기, 표시가 있는 타임라인, 시작/끝 설정, 편집 결과를 MP4로 ‘Clips’ 폴더에 저장.',
     'Clip bearbeiten – {name}':
         '클립 편집 – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        '빠르게(키프레임 기준, 시작이 몇 초 일찍일 수 있음)',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "빠르게(전체 녹화는 재인코딩 없이, 줄인 부분은 정확하게 자름)",
     'Genau (Bild neu kodiert, dauert etwas)':
         '정확하게(화면 재인코딩, 시간이 조금 걸림)',
     '5 Sekunden vor (Shift+→)':
@@ -4969,8 +4968,7 @@ T = {
         '재생 헤드에서 클립 분할',
     'Entf':
         'Del',
-    'Markierten Clip löschen':
-        '선택한 클립 삭제',
+    "Markierten Clip oder Bereich löschen": "선택한 클립 또는 구간 삭제",
     'Hinein- / herauszoomen':
         '확대 / 축소',
     'Strg+0':
@@ -7527,6 +7525,20 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "먼저 검사: AI와 템플릿 …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "미리보기에서 가져온 가리기 상자: {n}개.",
     "Bild als Foto speichern": "화면을 사진으로 저장",
+    "Bereich herausgeschnitten.": "구간을 잘라냈습니다.",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "전체가 사라지게 됩니다. 최소한 한 조각은 남아야 합니다.",
+    "Der Bereich ist zu kurz.": "구간이 너무 짧습니다.",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "구간이 이미 이 속도이거나 바꾸기에는 너무 짧습니다.",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "구간 표시: 타임라인 위를 드래그합니다(이 버튼 없이 Shift를 누른 채로도 가능). 그런 다음 잘라내거나, 이 구간만 남기거나, 속도를 바꿀 수 있습니다.",
+    "Nur das behalten": "이 구간만 남기기",
+    "Nur der Bereich ist geblieben.": "구간만 남겼습니다.",
+    "Rausschneiden": "잘라내기",
+    "Tempo des Bereichs geändert.": "구간의 속도를 바꿨습니다.",
+    "Tempo ändern": "속도 바꾸기",
+    "Untertitel darin, die mit weg sind: {n}.": "그 안에 있어 함께 삭제된 자막: {n}.",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "길이를 줄여서 정확하게 자릅니다: 저장이 더 오래 걸립니다",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "타임라인 위를 드래그해 구간을 표시하세요.",
+    "Bereich|Zeitleiste": "구간",
     "Hier einfügen": "여기에 삽입",
     "Zensurkasten": "가리기 상자",
     "1 Bild zurück": "1프레임 뒤로",

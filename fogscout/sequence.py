@@ -10,6 +10,7 @@ live), *output time* = seconds of the finished clip (where the playhead of the t
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 
 from .clipedit import HOLD_MAX_S, HOLD_READ_S, Part, SPEEDS, part_seconds, zoom_at
@@ -139,6 +140,117 @@ def with_speed(parts, i: int, speed: float) -> list:
     if 0 <= i < len(out) and out[i].hold <= 0:          # a still has no tempo
         lo, hi = SPEEDS[0], SPEEDS[-1]
         out[i] = replace(out[i], speed=max(lo, min(hi, float(speed))))
+    return out
+
+
+def _piece(p: Part, start: float, end: float) -> Part:
+    """The stretch ``start``..``end`` of clip ``p`` as a clip of its own: it rides its share of the zoom."""
+    zoom = p.zoom
+    if zoom:
+        first, last = (p.end - end, p.end - start) if p.reverse else (start - p.start, end - p.start)
+        span = max(1e-6, p.end - p.start)
+        zoom = zoom_at(p.zoom, first / span), zoom_at(p.zoom, last / span)
+    return replace(p, start=start, end=end, zoom=zoom)
+
+
+def _left_of(p: Part, a: float, b: float, fps: float) -> tuple:
+    """(before, after) – what stays of clip ``p`` without its output seconds ``a``..``b``, None = nothing. No picture that
+    was seen in there is in either: a clip takes the pictures that begin in it, so the lower one ends one picture before,
+    whose own time nobody has to know (a recording's do not lie on multiples of 1/fps). What is shorter than MIN_LEN goes
+    too: no export takes it."""
+    n = length(p)
+    if p.hold > 0:
+        still = [None if d < MIN_LEN - 1e-9 else replace(p, hold=d, zoom=(zoom_at(p.zoom, u / n), zoom_at(p.zoom, (u + d) / n))
+                                                         if p.zoom else None) for u, d in ((0.0, a), (b, n - b))]
+        return tuple(still)
+    lo, hi = (p.end - b * p.speed, p.end - a * p.speed) if p.reverse else (p.start + a * p.speed, p.start + b * p.speed)
+    fps = fps or 30.0
+    lo -= 1.0 / fps
+    if abs(hi * fps - round(hi * fps)) > 1e-3:               # the export is told milliseconds: rounded down, the picture that
+        hi = math.ceil(hi * 1000 - 1e-6) / 1000              # began a hair before ``hi`` came along
+    low = _piece(p, p.start, lo) if lo - p.start >= MIN_LEN - 1e-9 else None
+    high = _piece(p, hi, p.end) if p.end - hi >= MIN_LEN - 1e-9 else None
+    return (high, low) if p.reverse else (low, high)
+
+
+def take_out(parts, a: float, b: float, fps=lambda _src: 30.0) -> tuple[list, list]:
+    """The sequence without its output seconds ``a``..``b``, and how time moved: [(from, to, seconds now)] of the old
+    output time for all that stayed (``moved``). ``fps(source)`` = the pictures a second of a recording."""
+    out, moves, t0 = [], [], 0.0
+    for p in parts:
+        n = length(p)
+        t1 = t0 + n
+        if b <= a or b <= t0 + 1e-6 or a >= t1 - 1e-6:
+            out.append(p)
+            moves.append((t0, t1, n))
+        else:
+            first, second = _left_of(p, max(0.0, a - t0), min(n, b - t0), fps(p.src))
+            if first is not None:
+                out.append(first)
+                moves.append((t0, t0 + length(first), length(first)))
+            if second is not None:
+                out.append(second)
+                moves.append((t1 - length(second), t1, length(second)))
+        t0 = t1
+    return out, moves
+
+
+def keep_only(parts, a: float, b: float, fps=lambda _src: 30.0) -> tuple[list, list]:
+    """As ``take_out``, but all outside of ``a``..``b`` goes."""
+    behind, _moves = take_out(parts, b, duration(parts), fps)
+    return take_out(behind, 0.0, a, fps)
+
+
+def range_speed(parts, a: float, b: float, speed: float) -> tuple[list, list]:
+    """The output seconds ``a``..``b`` at another tempo, and how time moved. Nothing gets lost: where a remnant would be
+    shorter than MIN_LEN, the edge goes to the end of the clip; stills have no tempo."""
+    out, moves, t0 = [], [], 0.0
+    for p in parts:
+        n = length(p)
+        t1 = t0 + n
+        lo, hi = max(0.0, a - t0) * p.speed, min(n, b - t0) * p.speed           # seconds of the recording into the clip
+        if p.reverse:
+            lo, hi = (p.end - p.start) - hi, (p.end - p.start) - lo
+        lo, hi = p.start + lo, p.start + hi
+        if lo - p.start < MIN_LEN - 1e-9:
+            lo = p.start
+        if p.end - hi < MIN_LEN - 1e-9:
+            hi = p.end
+        if p.hold > 0 or b <= t0 + 1e-6 or a >= t1 - 1e-6 or hi - lo < MIN_LEN - 1e-9:
+            pieces = [(p, p)]
+        else:
+            mid = _piece(p, lo, hi)
+            pieces = [(_piece(p, p.start, lo),) * 2] if lo > p.start else []
+            pieces.append((mid, with_speed([mid], 0, speed)[0]))
+            pieces += [(_piece(p, hi, p.end),) * 2] if hi < p.end else []
+            if p.reverse:
+                pieces.reverse()
+        for was, now in pieces:
+            out.append(now)
+            moves.append((t0, t0 + length(was), length(now)))
+            t0 += length(was)
+        t0 = t1
+    return out, moves
+
+
+def moved(moves, t: float) -> float:
+    """Where output second ``t`` is after a change that gave ``moves`` – one that went is where the next begins."""
+    at = 0.0
+    for a, b, n in moves:
+        if t < b:
+            return at + (max(0.0, t - a) / (b - a) * n if b > a else 0.0)
+        at += n
+    return at
+
+
+def move_spans(moves, total: float, spans) -> list:
+    """The (from, to) of the subtitles after that change, None for one that lay in what went (``total`` = the seconds
+    before it; what stands behind the end keeps its distance to it)."""
+    end, out = sum(n for _a, _b, n in moves), []
+    least = MIN_LEN if total - sum(b - a for a, b, _n in moves) > 1e-6 else 0.0       # another tempo takes none away
+    for a, b in spans:
+        x, y = (moved(moves, t) if t <= total else end + t - total for t in (a, b))
+        out.append((x, y) if y - x >= min(least, b - a) - 1e-9 else None)
     return out
 
 

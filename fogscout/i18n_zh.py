@@ -3273,8 +3273,7 @@ T = {
         '为标记的录像打开片段编辑器：预览、带标记的时间轴、设置开始/结束，将剪辑保存为 MP4 到“Clips”文件夹。',
     'Clip bearbeiten – {name}':
         '编辑片段 – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        '快速（按关键帧，开头可能提前几秒）',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "快速（整段录像不重新编码，裁短的部分会精确剪切）",
     'Genau (Bild neu kodiert, dauert etwas)':
         '精确（重新编码画面，需要一点时间）',
     '5 Sekunden vor (Shift+→)':
@@ -4969,8 +4968,7 @@ T = {
         '在播放头处分割片段',
     'Entf':
         'Del',
-    'Markierten Clip löschen':
-        '删除标记的片段',
+    "Markierten Clip oder Bereich löschen": "删除选中的片段或区间",
     'Hinein- / herauszoomen':
         '放大/缩小',
     'Strg+0':
@@ -7527,6 +7525,20 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "先进行检查：AI 和模板 …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "已从预览带入打码框：{n} 个。",
     "Bild als Foto speichern": "将画面存为照片",
+    "Bereich herausgeschnitten.": "已剪掉该区间。",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "这样就剪掉全部了，至少要保留一段。",
+    "Der Bereich ist zu kurz.": "区间太短。",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "该区间已是这个速度，或者太短无法调整。",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "标记区间：在时间轴上拖动（不按此按钮时按住 Shift 拖动也可以）。然后可以剪掉它、只保留它或更改它的速度。",
+    "Nur das behalten": "只保留这段",
+    "Nur der Bereich ist geblieben.": "只保留了该区间。",
+    "Rausschneiden": "剪掉",
+    "Tempo des Bereichs geändert.": "已更改该区间的速度。",
+    "Tempo ändern": "更改速度",
+    "Untertitel darin, die mit weg sind: {n}.": "其中一并删除的字幕：{n}。",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "已裁短，因此会精确剪切：保存需要更长时间",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "在时间轴上拖动以标记区间。",
+    "Bereich|Zeitleiste": "区间",
     "Hier einfügen": "在此处插入",
     "Zensurkasten": "打码框",
     "1 Bild zurück": "后退 1 帧",
