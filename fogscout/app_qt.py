@@ -16,6 +16,7 @@ import traceback
 from . import __version__, i18n, mapnotes, mapprofile, overview, tooltip
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
+from .diagnose import home_masked
 from .i18n import _
 from .lobby import killer_label
 from .mainloop import MainLoop
@@ -477,6 +478,7 @@ class QtShell:
     def _qt_put_question(self, q):
         """1.57.174 (audit): one after the other – a question that came while another was on the screen took its place,
         and the OK just clicked for the first answered the second ("install the update", "delete")."""
+        q = (q[0], home_masked(q[1]), *q[2:])
         now = getattr(self, "_qt_question", None)
         later = self.__dict__.setdefault("_qt_later", [])
         if now is None or now[2] is None or now[:2] == q[:2]:          # a message only (no question): replaced as before

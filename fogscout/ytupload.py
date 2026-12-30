@@ -54,6 +54,7 @@ import urllib.request
 from dataclasses import asdict, dataclass
 
 from . import filekey, fsops, launch, obsrec, spotify
+from .diagnose import home_masked
 from .i18n import N_, _
 from .textnorm import fmt_duration
 
@@ -1368,6 +1369,7 @@ class Uploader(threading.Thread):
         self._stuck.pop(self._id(job), None)
 
     def _say(self, text: str, ok: bool):
+        text = home_masked(text)
         self._said, away = (text, ok), len(self.elsewhere())
         if away:                                          # FSC-0087: whatever is done with the others
             text += " · " + _("{n} warten, bis ihr Aufnahmeordner wieder gewählt ist", n=away)

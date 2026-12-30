@@ -22,6 +22,7 @@ import typing
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout
 
 from . import askai, clipedit, editcommands, highlights, i18n, imageedit, keptboxes, moments, sequence, textfind
+from .diagnose import home_masked
 from .i18n import N_, _
 from .qt_common import PlainLabel, plain_tip
 from .qt_views import ElideButton
@@ -934,7 +935,7 @@ class ClaudeMixin:
         try:
             os.makedirs(self.clips_dir, exist_ok=True)
         except OSError as e:
-            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=e))
+            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=home_masked(e)))
             return
         name = clipedit.NAME_CHARS.sub("", "{} – {}".format(os.path.splitext(os.path.basename(path))[0],
                                                          _("Vorschaubild")))

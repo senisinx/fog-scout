@@ -14,6 +14,7 @@ from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from . import autostart, launch
 from .launch import elevated as is_admin
+from .diagnose import home_masked
 from .paths import frozen, installed
 from .i18n import N_, _
 from .appconst import HOTKEY_LABELS
@@ -1841,6 +1842,7 @@ class SettingsTab:
         self.events.put(("autostart", autostart.autostart_on(), True, ""))
 
     def _autostart_state(self, exists, can_change, info):
+        info = home_masked(info)
         self.autostart_var.set(bool(exists))
         self.autostart_cb.state(["!disabled"] if can_change else ["disabled"])
         self.autostart_info.set(info)
@@ -1895,6 +1897,7 @@ class SettingsTab:
         threading.Thread(target=work, daemon=True, name="update-check").start()
 
     def _update_checked(self, state, msg, can_apply, release=None, quiet=False):
+        msg = home_masked(msg)
         self._upd_checking = False
         self.upd_btn.state(["!disabled"])
         self.upd_status.set(msg)
@@ -2189,6 +2192,7 @@ class SettingsTab:
         threading.Thread(target=work, daemon=True, name="update-download").start()
 
     def _release_failed(self, msg):
+        msg = home_masked(msg)
         self._release_busy = False
         if self._upd_agreed is not None:
             self._update_stopped(msg)
@@ -2390,7 +2394,7 @@ class SettingsTab:
         try:
             ok = restart.spawn_helper(self.root_dir)
         except OSError as e:
-            self.upd_status.set(_("Neustart nicht möglich: {error}", error=e))
+            self.upd_status.set(_("Neustart nicht möglich: {error}", error=home_masked(e)))
             return
         if not ok:
             self.upd_status.set(_("Nur unter Windows: bitte das Programm über start.bat neu starten."))

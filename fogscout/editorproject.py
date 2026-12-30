@@ -25,6 +25,7 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, 
 from . import clipedit, filehash, keptboxes, project, projectsave, sequence
 from .editormontage import QUESTIONS
 from .projectsave import source_meta
+from .diagnose import home_masked
 from .i18n import _
 
 log = logging.getLogger("fogscout")
@@ -780,7 +781,7 @@ class ProjectMixin:
             self.status.setText(_("Inzwischen liegt dort eine Projektdatei – nichts wiederhergestellt."))
             return
         except OSError as e:
-            self.status.setText(_("Wiederherstellen fehlgeschlagen: {error}", error=e))
+            self.status.setText(_("Wiederherstellen fehlgeschlagen: {error}", error=home_masked(e)))
             return
         projectsave.adopt_leftovers(main, self._reg.key, self._reg.writer)
         entry = project.read_entry(main)
