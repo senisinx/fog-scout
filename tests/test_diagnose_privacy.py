@@ -826,3 +826,15 @@ def test_half_a_character_does_not_keep_the_diagnosis_from_being_copied(monkeypa
     app = types.SimpleNamespace(data_dir=str(tmp_path), _log=lambda *a: None, root=types.SimpleNamespace(clipboard_set=copied.append))
     App.show_diagnose(app)
     assert copied == ["OBS: a?b – Ende ✓"] and (tmp_path / "diagnose.txt").read_text(encoding="utf-8") == copied[0]
+
+
+@pytest.mark.parametrize("many", [1, 2, 7, 5000])
+def test_an_escape_is_read_behind_any_number_of_backslashes(many):
+    """The backslashes are stepped over once, on their own; no expression tries every length of them again."""
+    lead = "\\" * many
+    assert diagnose._signs(lead + "xf6rg", 0) == [("\\", 1), ("ö", many + 3)]
+    assert diagnose._signs(lead + "'", 0) == [("\\", 1), ("'", many + 1)]
+    assert diagnose._signs(lead + "ud83d" + lead + "ude00!", 0)[-1] == ("\U0001f600", 2 * many + 10)
+    assert diagnose._signs(lead + "z", 0) == [("\\", 1)]
+    for pattern in (diagnose._ESCAPE, diagnose._SECOND_HALF):
+        assert "+" not in pattern.pattern and "*" not in pattern.pattern
