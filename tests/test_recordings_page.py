@@ -1463,6 +1463,38 @@ def test_the_tiles_of_videos_get_pictures_in_tile_size(tmp_path):
         g.close()
 
 
+@pytest.mark.parametrize("name", ["still.png", "STILL.JPG"])
+def test_a_still_shows_itself_on_its_tile_without_ffmpeg(tmp_path, name):
+    """FSC-0111: the tiles' loader looked for the length of a video in it and gave up: „Kein Vorschaubild“."""
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from types import SimpleNamespace
+    from PIL import Image
+    from fogscout import qt_library
+    path = tmp_path / name
+    Image.new("RGB", (1280, 720), (200, 40, 40)).save(path)
+    before = path.read_bytes()
+    broken = tmp_path / "broken.png"
+    broken.write_bytes(b"no picture")
+
+    def load(cache):
+        loader = qt_library.ThumbLoader(str(cache), None, 1.0, size=(528, 297))
+        try:
+            loader.request([SimpleNamespace(path=str(p), seconds=1.0) for p in (broken, path)])
+            got, end = {}, time.monotonic() + 20
+            while len(got) < 2 and time.monotonic() < end:
+                got.update({p: img for p, img, _s in loader.take()})
+                time.sleep(0.01)
+            return got
+        finally:
+            loader.stop()
+    for _again in range(2):                                  # made, then from the cache
+        got = load(tmp_path / "cache")
+        assert got[str(broken)] is None and got[str(path)].size == (528, 297)
+        assert all(abs(a - b) < 8 for a, b in zip(got[str(path)].getpixel((200, 100)), (200, 40, 40)))
+        assert len(list((tmp_path / "cache").iterdir())) == 1
+    assert path.read_bytes() == before
+
+
 def test_the_tile_pictures_are_made_ahead_into_the_cache_only_once_and_never_beside_a_round(tmp_path, monkeypatch):
     """1.57.100 (user: "Clips-Vorschaubilder im Hintergrund bereits laden"): a warm loader makes the missing tile
     pictures into the cache and hands nothing out; a picture already there is not made again; while ``busy()`` (a
