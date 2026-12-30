@@ -39,7 +39,7 @@ class Talk:
         self.recorder, self.posted = base._recorder(self.obs, self.folder, **cfg)
 
     def said(self) -> list:
-        out = [" ".join([kind, *(json.dumps(v, ensure_ascii=False) for v in data.values())]).replace(json.dumps(self.folder), "FOLDER")
+        out = [" ".join([kind, *(json.dumps(v, ensure_ascii=False) for v in data.values())]).replace(json.dumps(self.folder, ensure_ascii=False), "FOLDER")
                for kind, data in self.obs.requests]
         self.obs.requests.clear()
         return out
@@ -225,6 +225,33 @@ def test_quitting_while_the_recorder_is_busy_stops_obs_only_once(talk, monkeypat
     assert t.after("quit") == ["StopReplayBuffer"]
     beside.join(60)
     assert not beside.is_alive() and t.said() == [] and len(obsrec.load_index(t.folder)) == 1
+
+
+def test_the_answer_to_the_stop_counts_when_the_connection_does_not_close(talk, monkeypatch):
+    """Beside the recorder's thread: OBS has said where the file is, only the connection's end goes wrong."""
+    t = talk()
+    t.after("start", ROUND)
+    real = obsrec.ObsClient.request
+
+    class Stuck:
+        def __init__(self, sock):
+            self.sock = sock
+
+        def __getattr__(self, name):
+            return getattr(self.sock, name)
+
+        def close(self):
+            self.sock.close()
+            raise OSError("made up")
+
+    def request(client, kind, data=None):
+        out = real(client, kind, data)
+        if kind == "StopRecord":
+            client._sock = Stuck(client._sock)
+        return out
+    monkeypatch.setattr(obsrec.ObsClient, "request", request)
+    path = t.recorder._source.stop_beside(t.recorder._air, 60.0)
+    assert path and t.said() == ["StopRecord"] and not t.obs.recording
 
 
 def test_quitting_without_a_round(talk):
