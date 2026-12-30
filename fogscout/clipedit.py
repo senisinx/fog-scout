@@ -1123,10 +1123,16 @@ def shape_span(t0, t1) -> list | None:
 def shape_shows(shape, t: float, fps: float, still: bool = False) -> bool:
     """FSC-0045: whether the export has the drawing on the picture the preview shows for second ``t``."""
     span = shape_span(shape.t0, shape.t1)
-    if span is None or still:
-        return span is None or still_hides(span, t, fps)
-    a, b = box_hides(span, fps)
-    return a <= frame_key(t, fps) / (fps or 30.0) <= b
+    return span is None or picture_hides(span, t, fps, still)
+
+
+def picture_hides(box, t: float, fps: float, still: bool = False) -> bool:
+    """FSC-0045: whether the export hides something for ``box`` in the picture the preview shows for second ``t`` (``still``: in
+    the one a still holds from there on). Never yes for a picture that the export leaves open."""
+    hides = box_hides(box, fps)
+    if still or hides is None:
+        return still_hides(box, t, fps)
+    return hides[0] <= frame_key(t, fps) / (fps or 30.0) <= hides[1]
 
 
 def boxes_in(boxes, start: float, end: float, still: bool = False, fps: float = 30.0) -> list:
@@ -1157,6 +1163,18 @@ def box_px(box, width: int, height: int) -> tuple:
     x1 = min(width, int((x + w) * width + 1)) // 2 * 2
     y1 = min(height, int((y + h) * height + 1)) // 2 * 2
     return x0, y0, max(2, x1 - x0), max(2, y1 - y0)
+
+
+def box_inside(box, own: tuple, size: tuple) -> list | None:
+    """FSC-0045: ``box`` for a picture of ``size`` made smaller from ``own``: only what box_px hides in that one, rounded to the
+    inside – a zoom made two pixels too many of the small picture some 50 of the clip. None = nothing is left of it."""
+    x, y, w, h = box_px(box, *own)
+    kx, ky = size[0] / own[0] / 2, size[1] / own[1] / 2
+    x0, y0 = math.ceil(x * kx - 1e-9) * 2, math.ceil(y * ky - 1e-9) * 2
+    x1, y1 = math.floor((x + w) * kx + 1e-9) * 2, math.floor((y + h) * ky + 1e-9) * 2
+    if x1 <= x0 or y1 <= y0:
+        return None
+    return [(x0 + 0.5) / size[0], (y0 + 0.5) / size[1], (x1 - x0 - 1) / size[0], (y1 - y0 - 1) / size[1], *box[4:]]
 
 
 def _enable(win, base: float, fps: float, filled: bool) -> str:
@@ -1387,7 +1405,7 @@ class FramePlayer(threading.Thread):
 
     def __init__(self, path: str, start: float, info: Info, on_frame, on_end, end: float | None = None,
                  height: int = PREVIEW_H, ffmpeg: str | None = None, speed: float = 1.0, vf=None,
-                 reverse: bool = False, size=None, hold: float = 0.0):
+                 reverse: bool = False, size=None, hold: float = 0.0, hide: str = ""):
         super().__init__(name="clip-player", daemon=True)
         self.path, self.start_t, self.info = path, max(0.0, start), info
         self.end_t = end
@@ -1396,6 +1414,7 @@ class FramePlayer(threading.Thread):
         self.reverse = bool(reverse)                  # 1.19: the stretch backwards (ffmpeg's reverse, small frames)
         self.size = size                              # 1.20: the picture size ``vf`` makes (a short's canvas)
         self.hold = hold                              # FSC-0045: a still: its picture (frame_at, ``held``) for so many seconds
+        self.hide = hide                              # … what hides on the recording's own pictures (a short's boxes)
         self.on_frame, self.on_end = on_frame, on_end
         self.height = height
         self.ffmpeg = ffmpeg or ffmpeg_exe()
@@ -1449,9 +1468,10 @@ class FramePlayer(threading.Thread):
         args = [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-ss", f"{self.start_t:.3f}"]
         if self.end_t is not None:
             args += ["-to", f"{self.end_t:.3f}"]
-        pictures = [f"fps={fps:g}", f"scale={w}:{h}"]
+        # what is hidden goes by the recording's own pictures: of 60 a second not all are shown
+        pictures = [f"scale={w}:{h}", self.hide, f"fps={fps:g}"] if self.hide else [f"fps={fps:g}", f"scale={w}:{h}"]
         if self.hold > 0:                                 # as edit_graph holds it (after setpts no rate is known: 25 a second)
-            pictures = ["trim=end_frame=1", f"scale={w}:{h}",
+            pictures = ["trim=end_frame=1", f"scale={w}:{h}", *([self.hide] if self.hide else ()),
                         f"loop=loop={max(1, round(self.hold * fps)) - 1}:size=1:start=0", f"setpts=N/({fps:g})/TB", f"fps={fps:g}"]
         chain = [*pictures, *self.vf] + (["reverse"] if self.reverse else [])
         args += [*media_input(self.path), "-an", "-vf", ",".join(chain), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]

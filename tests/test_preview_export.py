@@ -3,6 +3,7 @@ of a very short clip, a drawing with times, the boxes on a short. Compared are p
 Generated recordings (test_censor_zoom: a grey one with one green mark), real ffmpeg; nothing is sent."""
 import hashlib
 import os
+import random
 import re
 import subprocess
 import sys
@@ -325,6 +326,56 @@ def test_a_short_of_a_montage_hides_the_place_of_the_other_format_too(editor, qa
     _short(qapp, win, "blur")
     want = zoom._share(zoom._export(win, tmp_path, [2.0], "shorts")[0], BLACK, 20)
     assert want and zoom._share(zoom._picture(win), BLACK, 20) == pytest.approx(want, abs=0.02)
+
+
+@pytest.mark.parametrize("rate, start, window", [(60, 0.0, (0.0, 1.0)), (30, 0.0, (1.1, 1.5)), (60, 0.108, (0.507, 1.01))])
+def test_a_short_never_shows_a_picture_hidden_that_the_clip_has_open(editor, qapp, tmp_path, unhurried, rate, start, window):
+    """At the ends of a box's time, on single pictures and while it plays: rather one that is open, never one too many."""
+    path = str(tmp_path / "r.mp4")
+    subprocess.run([FF, "-loglevel", "error", "-y", "-i", zoom._video(str(tmp_path / "g.mkv")), "-vf", f"fps={rate}", "-c:v",
+                    "libx264", "-g", "30", "-crf", "10", "-pix_fmt", "yuv420p", path], check=True, timeout=120)
+    win = editor(path)
+    zoom._look(qapp, win, [Part(start, 2.0)], 0.5)
+    win.preview.set_boxes([[*zoom.AROUND, *window]])
+    win._commit()
+    _short(qapp, win, "blur")
+    out = str(tmp_path / "s.mp4")
+    ok, why = clipedit.export(win.path, win.edit_plan(), out, "shorts", FF, info=win.info, **win._censor_args())
+    assert ok, why
+    info = clipedit.probe(out, FF)
+    clip = {k: zoom._where(img.resize((270, 480)), GREEN) is None for k, img in
+            clipedit.frames_from(out, 0.0, 200, info.height, info, FF)}
+    edges = [round((t - start) * rate) + d for t in window for d in range(-3, 5)]
+    seen = {}
+    for k in sorted({k for k in edges if 0 <= k < len(clip) - 1}):
+        win.goto(k / rate)
+        zoom._still(qapp, win)
+        seen[k] = zoom._where(zoom._picture(win), GREEN) is None
+    played = {round(t * rate): zoom._where(p, GREEN) is None for t, p, _d in zoom._playing(qapp, win)}
+    for shown in (seen, played):
+        assert True in shown.values() and False in shown.values()
+        assert [k for k, hidden in shown.items() if hidden and not any(clip.get(k + d, True) for d in ((0,) if not start else (-1, 0, 1)))] == []
+        assert sum(clip.get(k, False) and not hidden for k, hidden in shown.items()) <= 4       # it does show the boxes
+
+
+def test_a_box_on_a_smaller_picture_lies_inside_the_one_of_the_clip():
+    g = random.Random(45)
+    boxes = [([0.5017, 0.4, 0.2, 0.2], (3840, 2160), (960, 540))]
+    for _i in range(3000):
+        own = g.choice([(3840, 2160), (2560, 1440), (3440, 1440), (1920, 1080), (640, 360), (1290, 540)])
+        x, y = g.random() * 0.95, g.random() * 0.95
+        boxes.append(([x, y, g.random() * (1 - x), g.random() * (1 - y)], own, (round(own[0] * 540 / own[1] / 2) * 2, 540)))
+    for box, own, small in boxes:
+        x, y, w, h = clipedit.box_px(box, *own)
+        inside = clipedit.box_inside([*box, 1.0, 2.0], own, small)
+        kx, ky = small[0] / own[0], small[1] / own[1]
+        if inside is None:
+            assert w * kx < 4 or h * ky < 4
+            continue
+        a, b, c, d = clipedit.box_px(inside, *small)
+        assert inside[4:] == [1.0, 2.0] and c > 0 and d > 0
+        assert x * kx - 1e-6 <= a < x * kx + 2 and (x + w) * kx - 2 < a + c <= (x + w) * kx + 1e-6, (box, own)
+        assert y * ky - 1e-6 <= b < y * ky + 2 and (y + h) * ky - 2 < b + d <= (y + h) * ky + 1e-6, (box, own)
 
 
 # ------------------------------------------------------------------ what the status line says
