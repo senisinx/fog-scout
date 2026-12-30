@@ -230,6 +230,25 @@ def test_the_last_picture_that_is_held_until_the_sound_ends_is_hidden(tmp_path):
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("parts", [[Part(0, 4)], [Part(0, 1), Part(1, 4)], [Part(3, 4), Part(1.8, 3)]], ids=["whole", "two", "begins in it"])
+def test_a_picture_that_is_shown_over_a_gap_of_the_recording_is_hidden(tmp_path, parts):
+    """No picture between 1.5 and 2.5: the one before is seen until then."""
+    path, out = str(tmp_path / "gap.mkv"), str(tmp_path / "out.mp4")
+    subprocess.run([zoom.FF, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=0xff00ff:s=640x360:r=30:d=4", "-vf",
+                    "drawbox=x=64:y=144:w=52:h=30:color=0x00dc00:t=fill,select='lt(t,1.5)+gte(t,2.5)'", "-fps_mode", "passthrough", "-c:v",
+                    "libx264", "-crf", "10", "-pix_fmt", "yuv444p", path], check=True, timeout=120)
+    info = clipedit.probe(path, zoom.FF)
+    ok, why = clipedit.export(path, clipedit.Edit(parts=parts), out, "exact", zoom.FF, info=info, censor=[[0.05, 0.3, 0.2, 0.3, 1.9, 2.2]],
+                              censor_style="black")
+    assert ok, why
+    done = clipedit.probe(out, zoom.FF)
+
+    def bare(second):                                        # of the recording
+        return zoom._where(clipedit.frame_at(out, sequence.occurrences(parts, second)[0], 360, done, zoom.FF), zoom.GREEN) is not None
+    assert [s for s in (1.92, 2.0, 2.1, 2.19) if bare(s)] == [] and bare(2.7) and bare(3.5)
+
+
+@needs_ffmpeg
 def test_a_box_for_the_whole_of_one_format_leaves_the_other_ones_name_to_the_stretch(opened, qapp, video):
     win = opened(path=video("21:9"))
     win.timeline.dropped.emit(video("16:9"))
