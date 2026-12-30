@@ -7604,4 +7604,8 @@ T = {
         "nessuna delle fonti audio scelte è separata in questa registrazione: Fog Scout registra gioco e sottofondo insieme come audio del PC. Senza la spunta su «Carica solo l'audio udibile» viene caricata con tutte le tracce audio",
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         'La clip istantanea è muta: nessuna delle fonti audio scelte è separata in questa registrazione.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Questa registrazione non può essere messa in pausa.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'con questa registrazione non ci sono clip istantanee',
 }

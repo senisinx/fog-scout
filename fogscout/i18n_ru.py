@@ -7603,4 +7603,8 @@ T = {
         'ни одного из выбранных источников звука нет в этой записи отдельно: Fog Scout записывает игру и фон вместе как звук ПК. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         'Мгновенный клип без звука: ни одного из выбранных для него источников нет в этой записи отдельно.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Эту запись нельзя приостановить.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'с этой записью мгновенных клипов нет',
 }

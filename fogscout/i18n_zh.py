@@ -7601,4 +7601,8 @@ T = {
         '此录像中没有单独录制任何所选声源：Fog Scout 将游戏和背景一起录制为电脑声音。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         '即时片段没有声音：此录像中没有单独录制为其选择的任何声源。',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        '此录像无法暂停。',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        '此录像不支持即时片段',
 }

@@ -6046,4 +6046,8 @@ EN = {
         'none of the chosen sound sources is on its own in this recording: Fog Scout records game and background together as PC sound. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         'The instant clip is silent: none of the sound sources chosen for it is on its own in this recording.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'This recording cannot be paused.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'there are no instant clips with this recording',
 }

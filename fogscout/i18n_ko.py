@@ -7601,4 +7601,8 @@ T = {
         "선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다: Fog Scout는 게임과 배경을 함께 PC 소리로 녹음합니다. '들리는 소리만 업로드'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다",
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         '인스턴트 클립에 소리가 없습니다: 선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        '이 녹화는 일시 정지할 수 없습니다.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        '이 녹화에서는 인스턴트 클립을 쓸 수 없습니다',
 }

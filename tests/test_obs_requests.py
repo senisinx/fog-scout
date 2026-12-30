@@ -765,3 +765,64 @@ def test_a_buffer_that_cannot_be_stopped_is_no_failure(talk, how):
         _on(t, "StopReplayBuffer", _no if how == "refused" else lambda answer: None)
     assert t.after("game", False) == ([] if how == "away" else ["StopReplayBuffer"]) and _told(t) == []
     assert t.after("quit") == []
+
+
+# ---- a source that cannot do everything (ObsSource.can)
+def _cannot(t, *what):
+    t.recorder._source.can = t.recorder._source.can - set(what)
+
+
+def test_obs_can_do_everything_there_is():
+    assert obsrec.ObsSource.can == {obsrec.BUFFER, obsrec.PAUSE}
+
+
+def test_a_source_without_a_pause_is_not_asked_for_one(talk):
+    t = talk()
+    _cannot(t, obsrec.PAUSE)
+    assert t.after("rec_pause", True) == [] and "Keine Aufnahme" in t.recorder.status
+    t.after("start", ROUND)
+    before = dict(t.recorder.active)
+    assert t.after("rec_pause", True) == [] and t.recorder.status == "Diese Aufnahme lässt sich nicht pausieren."
+    assert t.recorder.active == before and not t.recorder.paused and not _posted(t, "paused")
+    assert t.after("stop", {}) == ["StopRecord"]
+
+
+def test_a_source_that_keeps_nothing_before_a_recording_is_not_asked_for_it(talk):
+    """Neither set up nor looked at, no pre-roll – and F8 gets an answer."""
+    t = talk(instant=True, pre=True)
+    _cannot(t, obsrec.BUFFER)
+    assert t.after("game", True) == ["GetInputList", "GetInputList"] and _again(t) == []
+    t.obs.replay = True
+    assert t.after("start", ROUND) == START + ["StartRecord"] and t.recorder.active["pre"] == ""
+    assert t.after("clip", {}) == [] and [(d["ok"], d["why"]) for _k, d in _posted(t, "clip")] == [(False, "mit dieser Aufnahme gibt es keine Sofort-Clips")]
+    assert t.after("stop", {}) == ["StopRecord"] and t.after("game", False) == []
+
+
+@pytest.mark.parametrize("ask", [
+    lambda s, c: s.buffer(c), lambda s, c: s.start_buffer(c), lambda s, c: s.stop_buffer(c), lambda s, c: s.save_buffer(c), lambda s, c: s.look(c, {}),
+    lambda s, c: s.began(c, {}, 1.0), lambda s, c: s.pause(c, {}, True)], ids=["buffer", "start_buffer", "stop_buffer", "save_buffer", "look", "began", "pause"])
+@pytest.mark.parametrize("code, error", [(None, obsrec.AnswerLost), (500, obsrec.Refused)])
+def test_everything_that_is_asked_goes_wrong_in_the_same_three_ways(ask, code, error):
+    class Obs:
+        def request(self, kind, data=None):
+            raise obsrec.ObsError("no", code)
+    with pytest.raises(error) as e:
+        ask(obsrec.ObsSource(None), Obs())
+    assert type(e.value) is error and str(e.value) == "no" and e.value.code == code
+
+
+def test_a_connection_that_was_closed_is_opened_again_or_nobody_is_there():
+    class Obs:
+        closed, asked = True, 0
+
+        def connect(self):
+            self.asked += 1
+            if self.asked > 1:
+                raise obsrec.ObsError("gone")
+    c = Obs()
+    obsrec.ObsSource.stay_open(c)
+    with pytest.raises(obsrec.NotThere, match="gone"):
+        obsrec.ObsSource.stay_open(c)
+    c.closed = False
+    obsrec.ObsSource.stay_open(c)
+    assert c.asked == 2

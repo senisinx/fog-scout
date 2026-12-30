@@ -7601,4 +7601,8 @@ T = {
         '選んだ音声ソースはどれもこの録画に単独では入っていません：Fog Scout はゲームとバックグラウンドをまとめて PC の音声として録音します。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         'インスタントクリップは無音です：選んだ音声ソースはどれもこの録画に単独では入っていません。',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'この録画は一時停止できません。',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'この録画ではインスタントクリップを使えません',
 }
