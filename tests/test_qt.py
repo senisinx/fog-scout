@@ -3995,9 +3995,19 @@ def test_placeholders_grips_and_handles_are_readable_in_every_theme(qapp, keep):
                     assert qt_theme.contrast(c["dim"], bg) >= 4.5, (key, dark, oled)
         qt_theme.set_theme("gold")
         win = keep(qt_window.MainWindow(lambda a, arg=None: None))
+        stages = []
+
+        def look(name):
+            pal = win.search_keys.palette()
+            stages.append((name, pal.color(QPalette.WindowText).name(), hex(pal.resolveMask()),
+                           qapp.palette().color(QPalette.WindowText).name(), str(qapp.styleHints().colorScheme())))
+        look("built")
         win.apply_theme(False, 1.0)
+        look("themed")
         win.show()
+        look("shown")
         qapp.processEvents()
+        look("events")
         from PySide6.QtWidgets import QLineEdit
         field = QLineEdit(win)                               # styled by the window's sheet (sets `color`)
         field.setPlaceholderText("x")
@@ -4016,6 +4026,22 @@ def test_placeholders_grips_and_handles_are_readable_in_every_theme(qapp, keep):
             for step in (qapp.processEvents, lambda: win.search_keys.style().polish(win.search_keys)):
                 step()
                 now.append(win.search_keys.palette().color(QPalette.WindowText).name())
+            import conftest
+            import shiboken6
+            from PySide6.QtWidgets import QLabel
+            col = lambda w: w.palette().color(QPalette.WindowText).name()             # noqa: E731
+            said, w = [], win.search_keys
+            while w is not None:
+                at = shiboken6.getCppPointer(w)[0]
+                said.append((type(w).__name__, len(w.styleSheet()), hex(at), conftest.SHEETS.get(at)))
+                w = w.parentWidget()
+            new = QLabel("n", win._side)
+            new.setProperty("class", "dim")
+            new.ensurePolished()
+            said.append(("a new label there", col(new)))
+            win._side.setStyleSheet(sheet)
+            said.append(("the same sheet again", col(win.search_keys), col(new)))
+            print("WHY", qapp.platformName(), stages, said)
             pytest.fail(repr([now, light, darker, sheet == win._qss, light in sheet, darker in sheet, len(qapp.styleSheet()),
                               qapp.palette().color(QPalette.WindowText).name(),
                               qapp.palette().color(QPalette.PlaceholderText).name(), len(win.search_keys.styleSheet()),

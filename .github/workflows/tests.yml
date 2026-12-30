@@ -22,75 +22,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  pytest-part:
-    name: Linux ${{ matrix.python }}, Teil ${{ matrix.part }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 40                  # a slow runner was at 83 % after 25 (all green, then cut off)
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.13", "3.14"]
-        part: [1, 2]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
-        with:
-          python-version: ${{ matrix.python }}
-          cache: pip
-      - name: Schriften für die Overlay-Tests, Bibliotheken für Qt (offscreen; libpulse0 für QtMultimedia, 1.57.109)
-        # 1.57.149: the index first – the runner image's own was stale twice (04.12.2026, main and PR 583:
-        # libegl-mesa0 404 at security.ubuntu.com, exit 100, no test ran)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-dejavu-core libegl1 libgl1 libxkbcommon0 \
-            libfontconfig1 libdbus-1-3 libglib2.0-0t64 libpulse0
-      - name: Pakete
-        run: |
-          python -m pip install --require-hashes --only-binary=:all: -r requirements-pip.txt   # CR-017: pip with its hash
-          python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
-          python -m pip install -r requirements-dev.txt
-      - name: Update von main aus (nichts, was sich nicht zurückholen liesse)
-        # FSC-0038: what a release would bring to those who start from start.bat, compared with what they have (main)
-        if: matrix.python == '3.12' && matrix.part == 1
-        run: |
-          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
-          python tools/update_guard.py
-      - name: pyflakes
-        if: matrix.python == '3.12' && matrix.part == 1
-        run: python -m pyflakes fogscout tests tools
-      - name: pytest
-        # 1.50.4: in parallel on every core (pytest-xdist); on Windows the files with real windows stay serial
-        # 1.57.110: a hung test dumps its stack and names itself (300 s, a thread) – the job's limit cut it off silently.
-        # faulthandler_timeout as on Windows: that thread says nothing while the hung one never lets Python go
-        run: python -m pytest -q --timeout=300 --timeout-method=thread -o faulthandler_timeout=200 --part=${{ matrix.part }}/2 --durations=15 -n auto tests
-
-  pytest:
-    name: ${{ matrix.python == '3.12' && 'pytest' || format('pytest ({0})', matrix.python) }}
-    # the required checks. always(): a job that is left out counts as passed, so this one has to run and look itself
-    needs: pytest-part
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.13", "3.14"]
-    steps:
-      - name: Alle Teile grün
-        env:
-          RESULT: ${{ needs.pytest-part.result }}
-        run: test "$RESULT" = "success"
-
   windows-part:
-    name: Windows ${{ matrix.python }}, Teil ${{ matrix.part }}
+    name: Windows ${{ matrix.python }}, Kopie ${{ matrix.copy }}
     runs-on: windows-latest
     # the whole suite took 29 to 45 minutes on one runner
     timeout-minutes: 60                  # tools/release_checks.py LIMIT waits for it
     strategy:
       fail-fast: false
       matrix:
+        copy: [1, 2, 3, 4]
         python: ["3.12", "3.14"]
-        part: [1, 2, 3]
+        part: [1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
@@ -106,38 +48,7 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
           python -m pip install -r requirements-dev.txt
           python -m pip install --require-hashes --no-deps -r requirements-extra.txt
-      - name: pytest (Fenster, einzeln)
-        env:
-          PYTHONUNBUFFERED: "1"            # a crash at the very end must not swallow the summary
-        # faulthandler_timeout: a test that hangs prints its stack after 2 minutes, before the job's limit cuts the log off
-        # the files in tests/one_at_a_time.txt need the desktop to themselves (focus, clipboard, hotkeys): one after the
-        # other here, all others in parallel below. Both steps read that list, so every file is in exactly one of the two
+      - name: pytest (Diagnose)
         run: |
-          $alone = Get-Content tests/one_at_a_time.txt
-          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/3 $alone
-      - name: pytest (parallel)
-        env:
-          PYTHONUNBUFFERED: "1"
-        run: |
-          $others = Get-Content tests/one_at_a_time.txt | ForEach-Object { "--ignore=$_" }
-          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/3 --durations=15 -n auto tests $others
-      - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
-        if: matrix.part == 1
-        run: python -m pytest -q -s --timeout=300 -o faulthandler_timeout=120 tests/test_windows.py -k media_foundation
-
-  windows:
-    name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}
-    # as "pytest" above
-    needs: windows-part
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.14"]
-    steps:
-      - name: Alle Teile grün
-        env:
-          RESULT: ${{ needs.windows-part.result }}
-        run: test "$RESULT" = "success"
+          $alone = Get-Content tests/one_at_a_time.txt | Where-Object { $_ -le "tests/test_qt.py" }
+          python -X faulthandler -m pytest -q --timeout=900 --part=1/3 $alone

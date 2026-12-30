@@ -455,3 +455,28 @@ def own_clipboard(monkeypatch):
     board = Clipboard()
     monkeypatch.setattr(QGuiApplication, "clipboard", staticmethod(lambda: board))
     yield board
+
+
+# ---- diagnosis only (never merged): who had a style sheet at an address before
+SHEETS, NOW = {}, [""]
+
+
+@pytest.fixture(autouse=True)
+def _who_styled(request):
+    NOW[0] = request.node.nodeid
+    try:
+        import shiboken6
+        from PySide6.QtWidgets import QWidget
+    except ImportError:
+        yield
+        return
+    if not getattr(QWidget, "_noted", False):
+        real = QWidget.setStyleSheet
+
+        def noted(self, qss):
+            SHEETS.setdefault(shiboken6.getCppPointer(self)[0], []).append(
+                (NOW[0][-60:], type(self).__name__, "dark" if "#9ba1a9" in qss else "light" if "#5f636a" in qss else len(qss)))
+            real(self, qss)
+        QWidget.setStyleSheet = noted
+        QWidget._noted = True
+    yield
