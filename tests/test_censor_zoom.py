@@ -84,12 +84,17 @@ def _picture(win):
 
 def _wishes(win):
     """``win`` remembers the picture it asked for last: what _still waits for."""
-    ask = win._key_show
+    ask, paint = win._key_show, win.preview.set_frame
 
     def wish(*a):
         win.wished = a[-1]
         ask(*a)
-    win._key_show = wish
+        win.first_look = win.preview.shown == win.wished          # the key picture of a still: said to be the one, not yet exact
+
+    def painted(*a):
+        win.first_look = False
+        paint(*a)
+    win._key_show, win.preview.set_frame = wish, painted
     return win
 
 
@@ -98,7 +103,8 @@ def _still(qapp, win, seconds=0.7):
     takes to read it (a fixed time alone was too short there)."""
     assert _pump(qapp, lambda: win._want is None, 20)
     _pump(qapp, lambda: False, seconds)
-    _pump(qapp, lambda: win.playing or win._want is None and win.preview.shown == getattr(win, "wished", win.preview.shown), 30)
+    _pump(qapp, lambda: win.playing or win._want is None and not getattr(win, "first_look", False)
+          and win.preview.shown == getattr(win, "wished", win.preview.shown), 30)
 
 
 def _look(qapp, win, parts, at, style="black"):
