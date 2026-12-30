@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        copy: [1, 2, 3, 4]
+        copy: [1, 2, 3, 4, 5, 6]
         python: ["3.12", "3.14"]
         part: [1]
     steps:
@@ -48,7 +48,9 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
           python -m pip install -r requirements-dev.txt
           python -m pip install --require-hashes --no-deps -r requirements-extra.txt
-      - name: pytest (Diagnose)
+      - name: pytest (Fenster, einzeln)
+        env:
+          PYTHONUNBUFFERED: "1"
         run: |
-          $alone = Get-Content tests/one_at_a_time.txt | Where-Object { $_ -le "tests/test_qt.py" }
-          python -X faulthandler -m pytest -q --timeout=900 --part=1/3 $alone
+          $alone = Get-Content tests/one_at_a_time.txt
+          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/3 $alone

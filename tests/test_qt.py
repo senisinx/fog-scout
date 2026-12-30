@@ -3995,19 +3995,9 @@ def test_placeholders_grips_and_handles_are_readable_in_every_theme(qapp, keep):
                     assert qt_theme.contrast(c["dim"], bg) >= 4.5, (key, dark, oled)
         qt_theme.set_theme("gold")
         win = keep(qt_window.MainWindow(lambda a, arg=None: None))
-        stages = []
-
-        def look(name):
-            pal = win.search_keys.palette()
-            stages.append((name, pal.color(QPalette.WindowText).name(), hex(pal.resolveMask()),
-                           qapp.palette().color(QPalette.WindowText).name(), str(qapp.styleHints().colorScheme())))
-        look("built")
         win.apply_theme(False, 1.0)
-        look("themed")
         win.show()
-        look("shown")
         qapp.processEvents()
-        look("events")
         from PySide6.QtWidgets import QLineEdit
         field = QLineEdit(win)                               # styled by the window's sheet (sets `color`)
         field.setPlaceholderText("x")
@@ -4026,22 +4016,24 @@ def test_placeholders_grips_and_handles_are_readable_in_every_theme(qapp, keep):
             for step in (qapp.processEvents, lambda: win.search_keys.style().polish(win.search_keys)):
                 step()
                 now.append(win.search_keys.palette().color(QPalette.WindowText).name())
-            import conftest
-            import shiboken6
-            from PySide6.QtWidgets import QLabel
+            from PySide6.QtWidgets import QLabel, QWidget
             col = lambda w: w.palette().color(QPalette.WindowText).name()             # noqa: E731
-            said, w = [], win.search_keys
-            while w is not None:
-                at = shiboken6.getCppPointer(w)[0]
-                said.append((type(w).__name__, len(w.styleSheet()), hex(at), conftest.SHEETS.get(at)))
-                w = w.parentWidget()
-            new = QLabel("n", win._side)
+            why, new = [], QLabel("n", win._side)
             new.setProperty("class", "dim")
             new.ensurePolished()
-            said.append(("a new label there", col(new)))
+            why.append(("new label in the navigation", col(new)))
+            side = win.search_keys.parentWidget()
+            why.append(("others in it", sorted({(w.property("class"), col(w)) for w in win._side.findChildren(QLabel)}, key=str)))
+            why.append(("parents", [(type(w).__name__, w.isVisible(), len(w.styleSheet()))
+                                    for w in (side, win._side, win)]))
+            win.search_keys.style().unpolish(win.search_keys)
+            win.search_keys.style().polish(win.search_keys)
+            why.append(("unpolished, polished", col(win.search_keys)))
             win._side.setStyleSheet(sheet)
-            said.append(("the same sheet again", col(win.search_keys), col(new)))
-            print("WHY", qapp.platformName(), stages, said)
+            why.append(("same sheet again", col(win.search_keys), col(new)))
+            win._side.setStyleSheet(sheet + " ")
+            why.append(("sheet and a space", col(win.search_keys), col(new)))
+            print("WHY", qapp.platformName(), len(qapp.allWidgets()), why, QWidget)
             pytest.fail(repr([now, light, darker, sheet == win._qss, light in sheet, darker in sheet, len(qapp.styleSheet()),
                               qapp.palette().color(QPalette.WindowText).name(),
                               qapp.palette().color(QPalette.PlaceholderText).name(), len(win.search_keys.styleSheet()),
