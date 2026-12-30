@@ -23,6 +23,12 @@ Rules used (all from the wiki, retrieved 2026-11-15):
   to every successful check.
 - Kick: −5 %, then −0.25 Charges/s until Survivors repaired +5 % again; at most 8 regression events (instant losses
   of ≥ 2.5 %) per Generator.
+- All five Generators: what a perk can do only so often in a Trial is counted for the Trial, not once more for every
+  Generator (perkdata.json, ``trial``: Pain Resonance has 4 Tokens, Undone and Dead Man's Switch need a hook each time,
+  12 at most; ``all_generators``: Grim Embrace blocks all of them at once, so every Survivor meets it once).
+  Corrupt Intervention (``start_generators``) blocks 3 of the 7 Generators for the first 120 s: work goes on at the
+  other four, only who needs a fifth one earlier waits for the rest of that time. (It ends sooner once a Survivor is
+  downed – not counted, the wait is the longest possible one.)
 """
 from __future__ import annotations
 
@@ -543,17 +549,42 @@ def by_size(data: Data, team, killer: Killer | None = None, scen: Scenario | Non
     return out
 
 
+def _next_generator(data: Data, killer: Killer, used: dict, once: bool) -> Killer:
+    """The Killer's build as it meets one more of the five Generators: what the Trial allows only so often is taken
+    from what is left (``used``, kept up to date), what blocks all Generators at once is met only with ``once``. The
+    block at the start is no matter of one Generator (``_start_wait``)."""
+    counts = dict(killer.counts)
+    for e in _known(data, killer.perks, data.killer):
+        name = e["name"]
+        if e.get("start_generators") or (e.get("all_generators") and not once):
+            counts[name] = 0
+        elif "trial" in e:
+            counts[name] = min(_count(data, killer, name), e["trial"] - used.get(name, 0))
+            used[name] = used.get(name, 0) + counts[name]
+    return replace(killer, counts=counts)
+
+
+def _start_wait(data: Data, killer: Killer, number: int, now: float) -> float:
+    """Seconds until the Generator ``number`` (0 = the first anyone begins) can be repaired at ``now``: the ones
+    that are free are taken first, the rest is blocked from the start (Corrupt Intervention)."""
+    return max((e["seconds"] - now for e in _known(data, killer.perks, data.killer) if e.get("start_generators") and
+                number >= data.mech["generators"] - e["start_generators"] and e["seconds"] > now), default=0.0)
+
+
 def five_together(data: Data, team, killer: Killer | None = None, scen: Scenario | None = None,
                   gens: int = 5) -> float | None:
     """Seconds until ``gens`` Generators are done when the whole team repairs one after the other (Friendly
     Competition carries over from one Generator to the next)."""
-    scen = scen or Scenario()
-    total, buff = 0.0, 0.0
+    killer, scen = killer or Killer(), scen or Scenario()
+    total, buff, used = 0.0, 0.0, {}
     team = [s for s in team if isinstance(s, Survivor)][:MAX_SURVIVORS]
     tool = [tool_charges(data, s) for s in team]      # 1.57.174: used up once – every Generator began with a full one
     fc = next((e for s in team for e in _known(data, s.perks, data.survivor) if e["kind"] == "team_timed"), None)
     for g in range(gens):
-        r = one_generator(data, team, killer, scen, first=(g == 0), buff_s=buff, tool=tool)
+        wait = _start_wait(data, killer, g, total)
+        total += wait
+        r = one_generator(data, team, _next_generator(data, killer, used, g == 0), scen, first=(g == 0),
+                          buff_s=max(0.0, buff - wait), tool=tool)
         if r.seconds is None:
             return None
         total += r.seconds + (scen.walk if g < gens - 1 else 0.0)
@@ -565,16 +596,18 @@ def five_split(data: Data, team, killer: Killer | None = None, scen: Scenario | 
                gens: int = 5) -> float | None:
     """Seconds until ``gens`` Generators are done when every Survivor repairs alone and takes the next free
     Generator when done (list scheduling; the one-time reductions go to each Survivor's first Generator)."""
-    scen = scen or Scenario()
+    killer, scen, used = killer or Killer(), scen or Scenario(), {}
     if not team:
         return None
     free = [0.0] * len(team)
     firsts = [True] * len(team)
     tools = [[tool_charges(data, s)] for s in team]
     finish = 0.0
-    for _g in range(gens):
+    for g in range(gens):
         i = min(range(len(team)), key=lambda j: free[j])
-        r = one_generator(data, [team[i]], killer, scen, first=firsts[i], tool=tools[i], everyone=team)
+        free[i] += _start_wait(data, killer, g, free[i])
+        r = one_generator(data, [team[i]], _next_generator(data, killer, used, firsts[i]), scen, first=firsts[i],
+                          tool=tools[i], everyone=team)
         if r.seconds is None:
             return None
         firsts[i] = False
@@ -937,7 +970,8 @@ def _line_change(old: Line, new: Line) -> float:
 def suggest(data: Data, area_id: str, team, killer: Killer | None = None, scen: Scenario | None = None,
             slots: int = 4, top: int = 3) -> dict:
     """{"S": [Tip], "K": [Tip]}: for each side the perks (not chosen yet, a free slot given) that help it most in
-    this area – Survivors: faster, the Killer: slower Survivors (or a faster Killer in the Killer's own areas)."""
+    this area – Survivors: faster, the Killer: slower Survivors (or a faster Killer in the Killer's own areas).
+    Generators: shown on one Generator, a Killer perk ranked by what it costs on all five (``Tip.gain``)."""
     killer, scen = killer or Killer(), scen or Scenario()
     team = [s for s in team if isinstance(s, Survivor)][:MAX_SURVIVORS]
     out = {"S": [], "K": []}
@@ -967,14 +1001,19 @@ def suggest(data: Data, area_id: str, team, killer: Killer | None = None, scen: 
                     best[name] = Tip(name, "S", i, (base - t) / base, "", base, t, i)
         out["S"] = sorted(best.values(), key=lambda x: -x.gain)[:top]
         if kill_free:
-            tips = []
+            tips, five = [], five_together(data, team, killer, scen)
             for name in data.killer:
                 if name in killer.perks:
                     continue
-                t = one_generator(data, team, replace(killer, perks=tuple(killer.perks) + (name,)),
-                                  scen).seconds
-                if t is not None and t > base + 0.05:
-                    tips.append(Tip(name, "K", KILLER, (t - base) / base, "", base, t))
+                more = replace(killer, perks=tuple(killer.perks) + (name,))
+                t = one_generator(data, team, more, scen).seconds
+                if t is None or t <= base + 0.05:
+                    continue
+                # ranked by what it costs on all five: a block that is there once, at the start, is not worth its
+                # seconds on every Generator (Corrupt Intervention stood first for that)
+                late = five_together(data, team, more, scen)
+                if five and late is not None and late > five + 0.05:
+                    tips.append(Tip(name, "K", KILLER, (late - five) / five, "", base, t))
             out["K"] = sorted(tips, key=lambda x: -x.gain)[:top]
         return out
 
