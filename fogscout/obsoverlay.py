@@ -58,6 +58,13 @@ def _edge(pos: float, size: float, align: int, low: int, high: int) -> float:
     return pos - size / 2.0
 
 
+# FSC-0112: what a canvas in OBS is – the sizes of screens
+CANVASES = ((1280, 720), (1366, 768), (1440, 900), (1600, 900), (1680, 1050), (1920, 1080), (1920, 1200), (2560, 1080), (2560, 1440),
+            (2560, 1600), (3440, 1440), (3840, 1080), (3840, 1600), (3840, 2160), (5120, 1440), (5120, 2160))
+CLOSE = 1.5                      # px: the same place or size
+NEARLY = 0.02                    # of the canvas: a gap this small at its edge is none
+
+
 def picture_rect(tf: dict):
     """Where OBS draws the (cropped) source of a scene item: (left, top, scale_x, scale_y, crop_left, crop_top)
     on the canvas, from its sceneItemTransform (GetSceneItemList). None while the source has no size yet."""
@@ -97,6 +104,42 @@ def picture_rect(tf: dict):
     left = bl + (0.0 if balign & ALIGN_LEFT else bw - pw if balign & ALIGN_RIGHT else (bw - pw) / 2.0)
     top = bt + (0.0 if balign & ALIGN_TOP else bh - ph if balign & ALIGN_BOTTOM else (bh - ph) / 2.0)
     return left, top, sx, sy, cl, ct
+
+
+def old_fit(item: dict, width: float, height: float) -> bool:
+    """FSC-0112: is this scene item of ours fitted into another canvas than the one of ``width`` × ``height``? Only what can be nothing
+    else: whole, upright and scaled into bounds that are a canvas (CANVASES, or one as tall as this), smaller than this one, at its
+    top left or in its middle. Anything a user would do with the mouse is not that – cropped, turned, locked, another size or place."""
+    tf = item.get("sceneItemTransform") or {}
+    if item.get("sceneItemLocked") or tf.get("boundsType") != "OBS_BOUNDS_SCALE_INNER" or tf.get("cropToBounds"):
+        return False
+    if int(tf.get("alignment") or 0) != TOP_LEFT or int(tf.get("boundsAlignment") or 0) or float(tf.get("rotation") or 0) \
+            or any(float(tf.get(k) or 0) for k in ("cropLeft", "cropTop", "cropRight", "cropBottom")) \
+            or float(tf.get("scaleX") or 0) < 0 or float(tf.get("scaleY") or 0) < 0:
+        return False
+
+    def same(a, b):
+        return all(abs(p - q) <= CLOSE for p, q in zip(a, b))
+    bounds = float(tf.get("boundsWidth") or 0), float(tf.get("boundsHeight") or 0)
+    if same(bounds, (width, height)) or bounds[0] > width + CLOSE or bounds[1] > height + CLOSE:
+        return False
+    if not any(same(bounds, size) or same(bounds, (height * size[0] / size[1], height)) for size in CANVASES):
+        return False
+    at = float(tf.get("positionX") or 0), float(tf.get("positionY") or 0)
+    return same(at, (0, 0)) or same(at, ((width - bounds[0]) / 2, (height - bounds[1]) / 2))
+
+
+def fills(tf: dict, width: float, height: float) -> bool | None:
+    """The picture reaches from edge to edge of the canvas, across or down. None: OBS has no picture of the window yet, or it is
+    turned (the user's own)."""
+    rect = picture_rect(tf or {})
+    if rect is None or float(tf.get("rotation") or 0):
+        return None
+    left, top, sx, sy, cl, ct = rect
+    right = left + (float(tf["sourceWidth"]) - cl - float(tf.get("cropRight") or 0)) * sx
+    bottom = top + (float(tf["sourceHeight"]) - ct - float(tf.get("cropBottom") or 0)) * sy
+    near_x, near_y = width * NEARLY, height * NEARLY
+    return left <= near_x and right >= width - near_x or top <= near_y and bottom >= height - near_y
 
 
 def overlay_transform(window_tf: dict, box):

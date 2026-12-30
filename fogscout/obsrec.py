@@ -1641,6 +1641,8 @@ class Recorder(threading.Thread):
         self._obs_open = False       # … an OBS window was open when we looked (its WebSocket server is off)
         self._overlay_item = None    # 1.8.89: (scene, scene item id) of our image source while it is wanted
         self._overlay_box = None     # … where the overlay picture lies, relative to the DBD window (set_overlay)
+        self._picture_scene, self._picture_hint = None, ""      # FSC-0112: where our picture source is, and that it does not fill it
+        self.picture = ""            # … canvas, window and bounds as last seen (diagnosis)
         self._overlay_placed = None  # … the transform sent last (nothing is sent twice)
         self._poll_waiting = False   # 1.15: a "poll" command sits in the queue
         self._slow = {}              # 1.15: slow-changing OBS values for the card (encoder, buffer length, output size)
@@ -2793,7 +2795,7 @@ class Recorder(threading.Thread):
     def _game_changed(self, on: bool):
         self._game = on
         self._ready = False
-        self._overlay_item = self._overlay_placed = None
+        self._overlay_item = self._overlay_placed = self._picture_scene = None
         self._buffer_tried = self._buffer_check = False
         self._obs_started = self._obs_late = False
         if not on:
@@ -2834,7 +2836,8 @@ class Recorder(threading.Thread):
             return
         buffer = self._wants_buffer()
         overlay = self._overlay_wanted() and self._overlay_item is not None and self._overlay_box is not None
-        if not (buffer or overlay):
+        picture = self.cfg.window and self._picture_scene is not None and self.active is None
+        if not (buffer or overlay or picture):
             return
         try:
             c = self._client()
@@ -2844,6 +2847,11 @@ class Recorder(threading.Thread):
             self._buffer_ours = False                   # 1.57.174: … and a buffer in it is not the one we started
             return
         try:
+            if picture:                                 # FSC-0112: before the overlay, which follows it
+                try:
+                    self._look_at_picture(c)
+                except ObsError as e:
+                    log.info("OBS: Bildquelle nicht geprüft (%s)", e)
             if overlay:                                 # 1.8.89: the user may have moved or resized the window
                 try:                                    # item in OBS – our picture follows it
                     self._place_overlay(c)
@@ -4114,6 +4122,7 @@ class Recorder(threading.Thread):
         one of the two that Config.capture names is shown, the other hidden. Returns a problem for the status line,
         else ""."""
         notes = []
+        self._picture_scene, self._picture_hint = None, ""
         want = self._capture() if self.cfg.window else None
         try:
             names = self._input_names(c)
@@ -4124,12 +4133,16 @@ class Recorder(threading.Thread):
             scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
             for key in sorted(ours, key=lambda k: k == want):  # hide the other one first, then show the wanted one
                 self._video_source(c, scene, names, key, key == want, notes)
+            if want is not None and scene:
+                self._picture_scene = scene
+                if video_source(want)[0] in names:        # else it was made and fitted just now
+                    self._refit(c, notes)
         except ObsError as e:
             log.info("OBS: Bildquelle nicht eingerichtet (%s)", e)
             return _("DBD-Fenster in OBS nicht eingerichtet: {error}", error=e)
         for n in notes:
             log.info("OBS: %s", n)
-        return ""
+        return self._picture_hint
 
     def _video_source(self, c: ObsClient, scene: str, names: set, capture: str, wanted: bool, notes: list):
         """One of our picture sources: created / added to the scene / shown again and pointed at DBD when
@@ -4169,13 +4182,52 @@ class Recorder(threading.Thread):
         if exe:
             notes.append(_("Bildquelle {name} zeigt jetzt {exe}", name=name, exe=exe))
 
+    def _refit(self, c: ObsClient, notes: list):
+        """FSC-0112: our picture source is fitted into the canvas once; a canvas made larger later leaves it in the middle, smaller
+        than the recording. Seen for certain (obsoverlay.old_fit) it is fitted again – never while OBS records; anything else is the
+        user's and stays: then only a hint when the picture does not fill the recording."""
+        self._picture_hint = ""
+        name = video_source(self._capture())[0]
+        items = [i for i in c.request("GetSceneItemList", {"sceneName": self._picture_scene}).get("sceneItems", [])
+                 if i.get("sourceName") == name]
+        if len(items) != 1:
+            return                                        # gone, or a second one the user made
+        video = c.request("GetVideoSettings")
+        w, h = int(video.get("baseWidth") or 0), int(video.get("baseHeight") or 0)
+        tf = items[0].get("sceneItemTransform") or {}
+        size = [f"{tf.get(a) or 0:g}×{tf.get(b) or 0:g}" for a, b in (("sourceWidth", "sourceHeight"), ("boundsWidth", "boundsHeight"))]
+        self.picture = f"Leinwand={w}×{h} Fenster={size[0]} Grenzen={size[1]} Lage={tf.get('positionX') or 0:g}/{tf.get('positionY') or 0:g}"
+        if w <= 0 or h <= 0:
+            return
+        if obsoverlay.old_fit(items[0], w, h):
+            if self.active is None and not c.request("GetRecordStatus").get("outputActive"):
+                self._fit(c, self._picture_scene, items[0].get("sceneItemId"), video)
+                self.picture += " neu eingepasst"
+                notes.append(_("Bildquelle neu eingepasst: {name} ({old} → {new})", name=name, old=size[1], new=f"{w}×{h}"))
+        elif obsoverlay.fills(tf, w, h) is False:
+            self._picture_hint = _("Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → "
+                                   "Transformieren → An Bildschirm anpassen“ (Strg+F).", name=name)
+
+    def _look_at_picture(self, c: ObsClient):
+        """The same while DBD runs (_recheck): the canvas may be changed at any time."""
+        notes, before = [], self._picture_hint
+        self._refit(c, notes)
+        for n in notes:
+            log.info("OBS: %s", n)
+        if self._picture_hint and not before:
+            log.info("OBS: Bild füllt die Aufnahme nicht (%s)", self.picture)
+            self._say(_("OBS bereit – Runden werden aufgenommen. {problem}", problem=self._picture_hint), False)
+        elif before and not self._picture_hint and self.status == _("OBS bereit – Runden werden aufgenommen. {problem}", problem=before):
+            self._say(_("OBS bereit – Runden werden aufgenommen"), True)          # the user did it
+
     @staticmethod
-    def _fit(c: ObsClient, scene: str, item_id):
+    def _fit(c: ObsClient, scene: str, item_id, video: dict | None = None):
         """Our new scene item at the top left, scaled into the canvas (the DBD window may differ from it, e.g. a
-        2560×1440 canvas for 3440×1440 with its black bars). Placed once – a later change by the user stays."""
+        2560×1440 canvas for 3440×1440 with its black bars). A later change by the user stays (_refit)."""
         if item_id is None or not scene:
             return
-        video = c.request("GetVideoSettings")
+        if video is None:
+            video = c.request("GetVideoSettings")
         w, h = int(video.get("baseWidth") or 0), int(video.get("baseHeight") or 0)
         if w <= 0 or h <= 0:
             return

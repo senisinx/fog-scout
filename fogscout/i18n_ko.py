@@ -7605,4 +7605,8 @@ T = {
         '이 녹화는 일시 정지할 수 없습니다.',
     'mit dieser Aufnahme gibt es keine Sofort-Clips':
         '이 녹화에서는 인스턴트 클립을 쓸 수 없습니다',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '화면 소스를 다시 맞춤: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '화면이 녹화 전체를 채우지 않습니다. OBS에서 소스 ‘{name}’을(를) 클릭한 뒤 ‘편집 → 변환 → 화면에 맞추기’(Ctrl+F)를 선택하세요.',
 }

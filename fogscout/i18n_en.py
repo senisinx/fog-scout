@@ -6050,4 +6050,8 @@ EN = {
         'This recording cannot be paused.',
     'mit dieser Aufnahme gibt es keine Sofort-Clips':
         'there are no instant clips with this recording',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Picture source fitted again: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        'The picture does not fill the recording. In OBS click the source “{name}”, then “Edit → Transform → Fit to screen” (Ctrl+F).',
 }

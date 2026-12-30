@@ -444,6 +444,8 @@ def collect(app) -> str:
                      f"Status={getattr(rec, 'status', '') or '–'} wartende_Einträge={getattr(rec, 'waiting', 0)} "
                      f"Overlay-Bild={bool(app.settings.get('rec_overlay', False))}/"
                      f"{getattr(getattr(app, '_overlay_writer', None), 'writes', 0)}")
+        if getattr(rec, "picture", ""):                    # FSC-0112
+            lines.append(f"Bildquelle in OBS: {rec.picture}")
     sp = getattr(app, "spotify", None)
     if sp is not None:
         lines.append(sp.diag_line() + f" (Position={app.settings['overlay'].get('media_next_pos')}, "

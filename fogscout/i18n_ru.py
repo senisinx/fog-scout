@@ -7607,4 +7607,8 @@ T = {
         'Эту запись нельзя приостановить.',
     'mit dieser Aufnahme gibt es keine Sofort-Clips':
         'с этой записью мгновенных клипов нет',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Источник изображения подогнан заново: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        'Картинка не заполняет всю запись. В OBS выберите источник «{name}», затем «Правка → Преобразовать → Подогнать по размеру экрана» (Ctrl+F).',
 }

@@ -7605,4 +7605,8 @@ T = {
         '此录像无法暂停。',
     'mit dieser Aufnahme gibt es keine Sofort-Clips':
         '此录像不支持即时片段',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '已重新适配画面来源：{name}（{old} → {new}）',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '画面没有填满录像。在 OBS 中点击来源“{name}”，然后选择“编辑 → 变换 → 比例适配屏幕”（Ctrl+F）。',
 }
