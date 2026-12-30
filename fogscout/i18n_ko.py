@@ -7581,4 +7581,12 @@ T = {
         '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        '그래픽 카드가 중단되어 프로세서로 {file} 인코딩 중 …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '프로세서로 {file} 인코딩 중 … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        '그래픽 카드로 내보내기가 중단되었습니다: {why}',
+    'Der Prozessor hat übernommen.':
+        '프로세서가 이어받았습니다.',
 }

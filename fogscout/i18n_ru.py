@@ -7583,4 +7583,12 @@ T = {
         'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'Видеокарта прервала работу — {file} кодируется процессором…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Кодирование {file} процессором … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Экспорт на видеокарте прерван: {why}',
+    'Der Prozessor hat übernommen.':
+        'Экспорт выполнил процессор.',
 }

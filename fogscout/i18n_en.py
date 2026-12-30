@@ -6026,4 +6026,12 @@ EN = {
         'Opens the Discord profile in the browser. You must be signed in to Discord there.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'The graphics card gave up – encoding {file} with the processor …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Encoding {file} with the processor … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Export with the graphics card aborted: {why}',
+    'Der Prozessor hat übernommen.':
+        'The processor took over.',
 }
