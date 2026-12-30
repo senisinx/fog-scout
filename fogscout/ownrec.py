@@ -1,23 +1,28 @@
 """FSC-0099: Fog Scout's side of its own recording (ownproc): starts the process, says when, knows how it is, makes one file of
 what it leaves. ``OwnSource`` is asked like obsrec.ObsSource and answers with its errors – never AnswerLost: a process that
-does not answer is ended. Nothing calls it yet.
+does not answer is ended. Nothing in the program chooses it yet (Recorder.use).
 
 The recording is a process of its own so that a graphics driver that crashes or hangs never takes Fog Scout with it. What it has
-written stays readable however it ends, ``join`` makes a recording of it."""
+written stays readable however it ends, ``join`` makes a recording of it, at the next start of Fog Scout too (``left``).
+
+The seconds before a recording, and those of the F8 clip, come out of a recording that nobody asked for by hand and that is thrown away: a "leg".
+A new one begins every LEG_S, the one before goes once the new one is as long as wanted; while a real recording is long enough,
+none runs. What is wanted of it is cut out of the growing files (owncut)."""
 from __future__ import annotations
 
 import json
 import logging
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
 import time
 
-from . import fsops, obsrec, ownproc
+from . import fsops, obsrec, owncut, ownproc
 from .launch import elevated
-from .obsrec import NotThere, Refused
+from .obsrec import BUFFER, PAUSE, TRACK_TITLE, Later, Named, NotThere, Refused
 from .paths import frozen
 
 log = logging.getLogger(__name__)
@@ -28,6 +33,16 @@ READY_TRIES = 2
 START_S = 10.0                          # from "start" to the first picture (ownproc gives up after FIRST_PICTURE_S)
 STOP_S = 20.0                           # from "stop" to closed files (a sound track that hangs costs STUCK_S)
 EXIT_S = 5.0                            # after its last word
+PAUSE_S = 5.0                           # … from "pause" to its answer
+LEG_S = 600.0                           # a leg is followed by the next one after this
+LEG_AGAIN_S = 10.0                      # … or, when it ended by itself, not sooner than this after it began
+LEG_FAILS = 3                           # … so many in a row that broke off within LEG_GOOD_S: no more are tried
+LEG_GOOD_S = 60.0
+LEG_END_S = 2.0                         # what is thrown away is not waited for longer
+CATCH_UP_S = 3.0                        # what was just seen is in the file within this
+BEFORE_S = 60.0                         # the seconds kept, unless the source is told otherwise
+WIDEST = 4096                           # H.264 on the graphics cards of today ends here
+BEFORE = " (Vorlauf)"                   # in the name of every file that is only kept for the seconds before
 PREPARING, READY, RUNNING, OVER = "preparing", "ready", "running", "over"
 
 
@@ -48,6 +63,10 @@ class Process:
         self.state, self.why = PREPARING, ""       # why: what ended it (ownproc), "crashed", "killed"
         self.trouble = ""                           # the kind of its error
         self.numbers: dict = {}
+        self.about: dict = {}                       # width, height, fps, encoder
+        self.sounds: dict = {}                      # track -> (whether it hears something, what Windows said when not)
+        self.tracks = Named(t for t in ownproc.TRACKS if t == "pc" or order.get(t))
+        self.zero = 0.0                             # when the first picture was (time.monotonic), later by every pause
         self.began = False                          # it has said "running" once: there is a recording, whatever comes after
         self.finished = False                       # it closed its files itself
         self.whole = False
@@ -96,13 +115,17 @@ class Process:
 
     def _note(self, state: str, said: dict):
         if state == "ready":
-            self.state = READY
+            self.state, self.about = READY, {**said, "encoder": encoder_words(str(said.get("encoder") or ""))}
         elif state == "running":
+            zero = self._heard - float(said.get("seconds") or 0.0)
+            # the message that took least time tells best; after a pause anew
+            self.zero = zero if not self.began or self.numbers.get("paused") or said.get("paused") else min(self.zero, zero)
             self.state, self.began, self.numbers = RUNNING, True, said
         elif state == "error":
             self.trouble = str(said.get("kind"))
             log.info("Eigene Aufnahme: Fehler %s (%s)", self.trouble, said.get("detail"))
         elif state == "sound":
+            self.sounds[said.get("track")] = bool(said.get("on")), str(said.get("code") or "")
             log.info("Eigene Aufnahme: Ton %s %s %s", said.get("track"), "an" if said.get("on") else "aus", said.get("code"))
         elif state == "finished":
             self.why, self.whole = str(said.pop("why", "")), bool(said.pop("whole", False))
@@ -116,9 +139,20 @@ class Process:
     def over(self) -> bool:
         return self.state == OVER
 
+    def seconds(self) -> float:
+        """How long the recording is by what it said last."""
+        return float(self.numbers.get("seconds") or 0.0)
+
+    def place(self, moment: float) -> float:
+        """The second of the recording that belongs to ``moment`` (time.monotonic)."""
+        return self.seconds() if self.numbers.get("paused") or self.over() else moment - self.zero
+
     def stuck(self) -> bool:
         """It has not said a word for STUCK_S while it should (prepared and not begun, it has nothing to say)."""
-        return self.state in (PREPARING, RUNNING) and time.monotonic() - self._heard > STUCK_S
+        return self.state in (PREPARING, RUNNING) and self.silent() > STUCK_S
+
+    def silent(self) -> float:
+        return time.monotonic() - self._heard
 
     def kill(self):
         with self._changed:
@@ -136,24 +170,52 @@ class Process:
 class Connection:
     """For one start or one stop, like OBS's: whoever asked for it closes it. What was prepared and not begun ends with it."""
 
-    def __init__(self, source: OwnSource, window: int):
-        self._source, self.window = source, window
+    def __init__(self, source: OwnSource, window):
+        self._source, self.window, self.width = source, window.hwnd if window else 0, getattr(window, "width", 0)
+        self.closed = False
 
     def close(self):
+        self.closed = True
         self._source.drop_unused()
 
 
 class OwnSource:
     """``find()``: the game's window (capture.find_game_window) or None – the only one that is ever recorded. ``discord`` and
-    ``microphone``: their tracks, off unless the user wants them; Discord is never in the PC's own track."""
+    ``microphone``: their tracks, off unless the user wants them; Discord is never in the PC's own track. ``folder()``: where
+    recordings go, or None – without it the seconds before a recording cannot be kept; ``seconds()``: how many of them.
+    Asked by the recorder's thread; ``stop_beside`` may come from another one. The words of what goes wrong are kinds
+    (obsrec.OWN_CAUSES)."""
+    name = "own"
+    late = True                                     # a stop while the program ends: only ``stop_beside``, there is no time to join
 
-    def __init__(self, find, discord: bool = False, microphone: bool = False, args: list | None = None):
+    def __init__(self, find, discord: bool = False, microphone: bool = False, args: list | None = None, folder=None, seconds=None):
         self._find, self._tracks, self._args = find, {"discord": discord, "mic": microphone}, args
-        self._running: Process | None = None
+        self._folder, self._seconds = folder, seconds or (lambda: BEFORE_S)
+        self.can = frozenset({PAUSE} | ({BUFFER} if folder else set()))
+        self._running: Process | None = None        # the recording
+        self._written = self._saved = Named()       # the tracks of the file that ``stop``, ``save_buffer`` made last
+        self._before = None                         # (leg, base) of what ``save_buffer`` promised and ``start`` cuts out
+        self._legs: list = []                       # the oldest first
+        self._keep = False                          # the seconds before are wanted
+        self._fails, self._again = 0, 0.0
+        self.gave_up = ""                           # why they are not kept any more though they are wanted
+        self._note: tuple | None = None             # (its path, what it says)
 
+    # ---- one recording
     def open(self) -> Connection:
-        window = self._find()
-        return Connection(self, window.hwnd if window else 0)
+        """NotThere: nothing is recorded, nothing could be, and nothing is left to clear away."""
+        p, window = self._running, self._find()
+        if (p is None or p.over() and not p.began) and not self._legs:
+            if elevated():
+                raise NotThere("admin")
+            if not window:
+                raise NotThere("window")
+        return Connection(self, window)
+
+    @staticmethod
+    def stay_open(c: Connection):
+        if c.closed:                                # what was prepared is gone with it
+            raise NotThere("crashed")
 
     def ready(self, c: Connection, folder: str) -> bool:
         """Everything is prepared, the encoder too: ``start`` begins at once. False: one runs already. Never as administrator: the
@@ -164,17 +226,10 @@ class OwnSource:
             return False
         if not c.window:
             raise NotThere("window")
-        named = base = os.path.join(os.path.abspath(folder), time.strftime("%Y-%m-%d %H-%M-%S"))
-        n = 2
-        while parts(base) or os.path.lexists(base + ".mkv"):       # Windows would write over them
-            base, n = f"{named} ({n})", n + 1
-        order = {"window": c.window, "base": base, **self._tracks}
+        self._note = None
+        order = {"window": c.window, "base": free_base(folder), **self._tracks}
         for _ in range(READY_TRIES):
-            try:
-                p = Process(self._args or command(), order)
-            except OSError as e:
-                raise NotThere(type(e).__name__) from e
-            self._running = p
+            self._running = p = self._process(order)
             p.wait(lambda: p.state != PREPARING, READY_S)
             if p.state == READY:
                 return True
@@ -184,51 +239,119 @@ class OwnSource:
             self._discard(p)
             if not hung:                            # it said why, or crashed: once more would not help
                 break
-        raise NotThere(p.trouble or p.why)
+        raise NotThere(self._kind(p, c.width))
+
+    def _process(self, order: dict) -> Process:
+        try:
+            return Process(self._args or command(), order)
+        except OSError as e:
+            log.info("Eigene Aufnahme: nicht gestartet (%s)", type(e).__name__)
+            raise NotThere("crashed") from e
+
+    @staticmethod
+    def _kind(p: Process, width: int = 0) -> str:
+        return "wide" if p.trouble == "encoder" and width > WIDEST else p.trouble or p.why
 
     def start(self, c: Connection):
         """Begins; returns with the first picture in the file. Refused: it did not – and when that is not certain (it crashed, it
         had to be ended) what there is of it stays for ``join``."""
         p = self._running
+        before, self._before = self._before, None
         if p is None or p.over():
-            raise NotThere(p.trouble or p.why if p else "")
+            raise NotThere(p.trouble or p.why if p else "crashed")
         p.tell({"do": "start"})
         p.wait(lambda: p.began or p.over() or p.trouble, START_S)
         if not p.began and not p.over():
             p.let_go(STOP_S if p.trouble else 0)
         if p.began:                                 # also when it is over again: ``stop`` has its file
+            if before and all(before[0].about.get(k) == p.about.get(k) for k in ("width", "height")):      # else no one file of both
+                try:
+                    self._cut(*before, until=p.zero)      # they end where this one begins
+                except Refused:
+                    pass                            # said in the log: the recording has no seconds before it
             return
         if p.finished:
             self._discard(p)
         raise Refused(p.trouble or p.why)
 
     def status(self) -> dict:
-        """"state" (PREPARING … OVER; "" without one), "stuck", "why", "trouble" and ownproc's numbers."""
-        p = self._running
+        """"state" (PREPARING … OVER; "" without one), "stuck", "why", "trouble", ownproc's numbers, "encoder", "width", "height" and
+        "fps" – of the recording, else of the seconds kept before one. "buffer_s": how many of those there are."""
+        p = self._running or (self._legs[-1] if self._legs else None)
+        kept = {"buffer_s": int(min(self._seconds(), max((q.place(time.monotonic()) for q in self._chain()), default=0.0)))} if self._keep else {}
         if p is None:
-            return {"state": ""}
-        return {**p.numbers, "state": p.state, "stuck": p.stuck(), "why": p.why, "trouble": p.trouble}
+            return {"state": "", **kept}
+        return {**p.about, **p.numbers, "state": p.state, "stuck": p.stuck(), "why": p.why, "trouble": p.trouble, **kept}
+
+    @staticmethod
+    def note(a, status: dict):
+        """What ``status`` says about the running recording ``a``."""
+        if a is not None:
+            a["gone"] = status.get("state") in ("", OVER) or bool(status.get("stuck"))
+
+    @staticmethod
+    def foreign(c: Connection, a, unseen: bool = False) -> bool:
+        """Nobody but Fog Scout ends or begins these recordings."""
+        return False
+
+    def look(self, c: Connection, a):
+        self.note(a, self.status() if self._running else {"state": ""})
+
+    def began(self, c: Connection, a, since: float):
+        """How many seconds before ``since`` the first picture was."""
+        p = self._running
+        self.look(c, a)
+        if p is None or not p.began or p.over():
+            return None
+        return round(since - (time.time() - (time.monotonic() - p.zero)), 3)
+
+    def pause(self, c: Connection, a, on: bool) -> bool:
+        """It is paused, or goes on. Refused: it did not answer; then it does what it did before."""
+        p = self._running
+        if p is None or p.over():
+            raise Refused(p.trouble or p.why if p else "crashed")
+        p.tell({"do": "pause" if on else "resume"})
+        if not p.wait(lambda: bool(p.numbers.get("paused")) == on or p.over(), PAUSE_S) or p.over():
+            p.tell({"do": "resume" if on else "pause"})
+            raise Refused("pause")
+        return True
+
+    def tracks(self, c: Connection | None) -> Named:
+        """The tracks of the recording that starts, or – after ``stop`` – of its file."""
+        return self._running.tracks if self._running else self._written
 
     def stop(self, c: Connection | None = None, a=None) -> str:
-        """Ends the recording, also one that ended by itself, and returns its file; "" when there is none. Refused: it could not
-        be made one file – its parts stay, ``join`` can do it later."""
+        """Ends the recording, also one that ended by itself, and returns its file; "" when there is none. Later: it could not be
+        made one file now, its parts stay."""
         p = self._running
         if p is None:
             return ""
         if not p.over():
             p.let_go(STOP_S)
-        self._running = None
-        return join(p.base, p.numbers.get("pictures") if p.whole else None)
+        self._running, self._written = None, sounding(p.base)
+        if self._keep and not self._legs:           # the seconds before go on while this is made one file
+            try:
+                self._new_leg()
+            except NotThere:
+                pass                                # buffer() tries again
+        self._jot_pictures(p)
+        try:
+            return join(p.base, p.numbers.get("pictures") if p.whole else None)
+        except Refused as e:
+            return Later(str(e))
 
     def stop_beside(self, a, seconds: float) -> str:
         """The program ends: the recording is over within ``seconds``, its files are joined at the next start (``join``)."""
         p = self._running
         if p and not p.over():
             p.let_go(max(0.0, seconds - 1.0))
-        return ""
+        if p:
+            self._jot_pictures(p)
+        return Later()
 
     def drop_unused(self):
         p = self._running
+        self._before = None
         if p and p.state == READY:
             p.let_go(STOP_S)
             self._discard(p)
@@ -240,11 +363,178 @@ class OwnSource:
         for path in [] if p.began else parts(p.base):
             _delete(path)
 
+    def hints(self) -> list:
+        """What the user should know about what is recorded now though it runs: kinds of obsrec.OWN_CAUSES."""
+        p = self._running or (self._legs[-1] if self._legs else None)
+        out = []
+        for track, (on, code) in list(p.sounds.items()) if p and p.began and not p.over() else ():
+            if not on:
+                out.append("two discords" if code == ownproc.TWO_DISCORDS else f"no {track}")
+        return out
+
+    # ---- the note beside the parts: what a crash of Fog Scout would leave nobody to know
+    def jot(self, what: dict):
+        """``what`` is known of the recording, for ``finish_left``; written when it is something new."""
+        if self._running is None:
+            return
+        path = ownproc.part_path(self._running.base, NOTE)
+        if self._note != (path, what):
+            fsops.write_atomic(path, json.dumps(what, ensure_ascii=False).encode())
+            self._note = path, dict(what)
+
+    def _jot_pictures(self, p: Process):
+        """How many pictures the closed file has goes into the note: ``finish_left`` asks for no fewer than ``stop`` did."""
+        path = ownproc.part_path(p.base, NOTE)
+        if p.whole and p.numbers.get("pictures") and self._note and self._note[0] == path:
+            what = {**self._note[1], "pictures": p.numbers["pictures"]}
+            try:
+                fsops.write_atomic(path, json.dumps(what, ensure_ascii=False).encode())
+                self._note = path, what
+            except OSError as e:
+                log.info("Eigene Aufnahme: Zettel nicht geschrieben (%s)", type(e).__name__)
+
+    def forget(self):
+        """The recording is in the index: its note goes."""
+        note, self._note = self._note, None
+        if note:
+            _delete(note[0])
+
+    # ---- the seconds before
+    def _chain(self) -> list:
+        """What reaches back from now on, the longest first."""
+        p = self._running
+        return [q for q in (*self._legs, *([p] if p else [])) if q.began and not q.over()]
+
+    def buffer(self, c: Connection | None = None) -> bool:
+        """The seconds before run along. Looks after them: called every half minute at least (Recorder._recheck)."""
+        for p in [p for p in self._legs if p.over() or p.silent() > (STUCK_S if p.began else READY_S)]:
+            if p.trouble or p.why not in ("window", "size", "stop"):      # those are no fault of the recording
+                good = p.seconds() >= LEG_GOOD_S
+                self._fails = 1 if good else self._fails + 1
+                if self._fails >= LEG_FAILS:
+                    self._keep, self.gave_up = False, self._kind(p, getattr(self._find(), "width", 0)) or "killed"
+            self._drop([p])
+        p = self._running
+        recording = p is not None and p.began and not p.over()
+        if recording and p.numbers.get("paused") and self._legs:
+            recording = False                       # it stands still: the legs go on, and none grows without end meanwhile
+        newest = p if recording else self._legs[-1] if self._legs else None
+        if newest and newest.seconds() >= self._seconds():
+            self._drop([leg for leg in self._legs if leg is not newest])
+        if not self._keep:
+            self._drop(list(self._legs))
+        elif not recording and (newest is None or newest.seconds() >= LEG_S) and time.monotonic() >= self._again:
+            self._new_leg()
+        return self._keep
+
+    def _new_leg(self):
+        self._again = time.monotonic() + LEG_AGAIN_S
+        window, folder = self._find(), self._folder()
+        if not window or not folder or not room(folder, obsrec.MIN_FREE):
+            return
+        p = self._process({"window": window.hwnd, "base": free_base(folder, BEFORE), **self._tracks})
+        p.tell({"do": "start"})                     # as soon as it can
+        self._legs.append(p)
+
+    def start_buffer(self, c: Connection | None = None):
+        if elevated():
+            raise NotThere("admin")
+        self._keep, self._fails, self._again, self.gave_up = True, 0, 0.0, ""
+        self.buffer(c)
+
+    def stop_buffer(self, c: Connection | None = None):
+        self._keep = False
+        self._drop(list(self._legs))
+
+    def _drop(self, legs: list):
+        """They end and their files go."""
+        for p in legs:
+            p.tell({"do": "stop"})
+        for p in legs:
+            if not p.wait(p.over, LEG_END_S):
+                p.kill()
+            self._legs.remove(p)
+            for path in parts(p.base):
+                _delete(path)
+
+    def saved_tracks(self, c: Connection | None = None) -> Named:
+        """The tracks of what ``save_buffer`` saved last."""
+        return self._saved
+
+    def save_buffer(self, c: Connection | None = None, folder: str | None = None) -> str:
+        """The last seconds as a file in ``folder``; "" when there are none. With a recording prepared the file is made by ``start``:
+        they end with its first picture."""
+        self._saved = Named()
+        chain = self._chain()
+        if not chain:
+            return ""
+        p = chain[0]
+        base = free_base(folder or os.path.dirname(p.base), BEFORE)
+        if self._running and self._running.state == READY:
+            self._before, self._saved = (p, base), p.tracks
+            return base + ".mkv"
+        return self._cut(p, base)
+
+    def _cut(self, p: Process, base: str, until: float | None = None) -> str:
+        """The seconds of ``p`` up to ``until`` (time.monotonic; None: now) become the file ``base``.mkv."""
+        now = time.monotonic()
+        end, asked = p.place(until if until is not None else now), now
+        try:
+            film = owncut.Film(ownproc.part_path(p.base, ownproc.PICTURE))
+            while film.seconds < end and not p.over() and time.monotonic() - asked < CATCH_UP_S:
+                time.sleep(0.05)
+                film.grow()
+            pictures, begin = film.write(ownproc.part_path(base, ownproc.PICTURE), max(0.0, end - self._seconds()), end)
+            for track in p.tracks if pictures else ():
+                owncut.write_sound(ownproc.part_path(p.base, track), ownproc.part_path(base, track), begin, end)
+            self._saved = sounding(base)
+            return join(base, pictures) if pictures else ""
+        except (OSError, ValueError) as e:
+            log.info("Eigene Aufnahme: die letzten Sekunden nicht gespeichert (%s)", type(e).__name__)
+            raise Refused("buffer") from e
+        finally:
+            for path in parts(base):                # copies, all of them
+                _delete(path)
+
+
+def encoder_words(name: str) -> str:
+    """The graphics driver's name for its encoder in the words the recording card uses for OBS's (obsrec.encoder_label)."""
+    for maker, words in (("nvidia", "NVENC H.264"), ("amd", "AMD AMF H.264"), ("intel", "Quick Sync H.264")):
+        if maker in name.lower():
+            return words
+    return name[:40]
+
 
 # ------------------------------------------------------------------ one file of all of it
-NAMES = {"pc": "PC", "discord": "Discord", "mic": "Mic"}
+NOTE = "note"
 READ = re.compile(rb"Input stream #(\d+):\d+ \(\w+\): (\d+) packets read")
 WRITTEN = re.compile(rb"Output stream #0:(\d+) \(\w+\): (\d+) packets muxed")
+
+
+_given: set = set()                     # every name given: its files come only when the process has begun
+
+
+def free_base(folder: str, kind: str = "") -> str:
+    """Where the next recording goes, without its ending: nothing there has that name yet – Windows would write over it –, and it was
+    given to nobody else."""
+    named = base = os.path.join(os.path.abspath(folder), time.strftime("%Y-%m-%d %H-%M-%S") + kind)
+    n = 2
+    while base in _given or parts(base) or any(os.path.lexists(p) for p in (base + ".mkv", ownproc.part_path(base, NOTE))):
+        base, n = f"{named} ({n})", n + 1
+    _given.add(base)
+    return base
+
+
+def room(folder: str, needed: int) -> bool:
+    try:
+        return shutil.disk_usage(folder).free >= needed
+    except OSError:
+        return False
+
+
+def sounding(base: str) -> Named:
+    """The sound tracks ``join`` puts into the file of ``base``, in their order."""
+    return Named(t for t in ownproc.TRACKS if (path := ownproc.part_path(base, t)) in parts(base) and os.path.getsize(path))
 
 
 def parts(base: str) -> list:
@@ -265,29 +555,32 @@ def _packets(pattern, said: bytes) -> list:
     return [int(n) for _, n in sorted((int(i), n) for i, n in pattern.findall(said))]
 
 
-def join(base: str, pictures: int | None = None) -> str:
+def join(base: str, pictures: int | None = None, stop=None) -> str:
     """The parts of ``base`` become one .mkv beside them, nothing is encoded again; its path, "" without a picture. The parts go
-    only when every packet of theirs is in it – read back from the finished file – and with ``pictures`` as many pictures."""
+    only when every packet of theirs is in it – read back from the finished file – and with ``pictures`` as many pictures.
+    ``stop()``: asked meanwhile, True breaks it off (Refused, the parts stay)."""
     there = parts(base)
     found = [p for p in there if os.path.getsize(p)]
     if not found or found[0] != ownproc.part_path(base, ownproc.PICTURE):
         return ""
     ffmpeg = obsrec.ffmpeg_exe()
     if not ffmpeg:
-        raise Refused("ffmpeg")
+        raise Refused("join")
+    if not room(os.path.dirname(base), sum(map(os.path.getsize, found)) + ownproc.MIN_FREE):
+        raise Refused("full")
     inputs, streams = [], ["-map", "0:v"]
     for i, path in enumerate(found):
         inputs += obsrec.media_input(path, kind="aac" if i else "mp4")
         if i:
-            streams += ["-map", f"{i}:a", f"-metadata:s:a:{i - 1}", f"title={NAMES[path.split('.')[-2]]}"]
+            streams += ["-map", f"{i}:a", f"-metadata:s:a:{i - 1}", f"title={TRACK_TITLE}{path.split('.')[-2]}"]
     tmp = fsops.tmp_name(base + ".mkv")
     try:
-        code, said = obsrec._run([ffmpeg, "-hide_banner", "-v", "verbose", "-n", *inputs, *streams, "-c", "copy", "-f", "matroska", tmp])
+        code, said = obsrec._run([ffmpeg, "-hide_banner", "-v", "verbose", "-n", *inputs, *streams, "-c", "copy", "-f", "matroska", tmp], stop=stop)
         read = _packets(READ, said)
         whole = code == 0 and len(read) == len(found) and min(read) > 0 and read == _packets(WRITTEN, said) and pictures in (None, read[0])
         if whole:
             code, said = obsrec._run([ffmpeg, "-hide_banner", "-v", "verbose", *obsrec.media_input(tmp, kind="matroska"),
-                                      "-map", "0", "-c", "copy", "-f", "null", "-"])
+                                      "-map", "0", "-c", "copy", "-f", "null", "-"], stop=stop)
             whole = code == 0 and _packets(WRITTEN, said) == read
         if not whole:
             log.info("Eigene Aufnahme: nicht zusammengefügt (%s, %s)", code, read)
@@ -300,9 +593,101 @@ def join(base: str, pictures: int | None = None) -> str:
             except FileExistsError:
                 out, n = f"{base} ({n}).mkv", n + 1
     except OSError as e:
-        raise Refused(type(e).__name__) from e
+        log.info("Eigene Aufnahme: nicht zusammengefügt (%s)", type(e).__name__)
+        raise Refused("join") from e
     finally:
         fsops.discard_tmp(tmp)
     for path in there:                              # not what came meanwhile: nobody has looked at that
         _delete(path)
     return out
+
+
+# ------------------------------------------------------------------ what an earlier start left
+LITTLE = 200_000                        # bytes, some seconds of sound: less without a picture is no recording
+SAVED = re.compile(r"\d{4}-\d\d-\d\d \d\d-\d\d-\d\d \(Vorlauf\)(?: \(\d+\))?\.mkv")      # what save_buffer calls its files
+LEFT = re.compile(r"((\d{4}-\d\d-\d\d \d\d-\d\d-\d\d)( \(Vorlauf\))?(?: \(\d+\))?)\.(?:picture|pc|discord|mic|note)\.part")
+
+
+def left(folder: str) -> list:
+    """The recordings in ``folder`` that are parts still, the oldest first. Only names this module gives."""
+    try:
+        found = {m[1] for m in map(LEFT.fullmatch, os.listdir(folder)) if m}
+    except OSError:
+        return []
+    return [os.path.join(folder, name) for name in sorted(found)]
+
+
+def _written_on(paths: list) -> bool:
+    """Somebody has one of them open – a recording that has not ended yet. (Windows only: elsewhere there is none.)"""
+    for path in paths:
+        try:
+            fsops.ExclusiveHandle(path, plain=True).close()
+        except OSError:
+            return True
+    return False
+
+
+def _told(path: str) -> dict:
+    """The note ``path`` as far as it is one: {} when there is none."""
+    try:
+        with open(path, "rb") as fh:
+            said = json.loads(fh.read(1 << 20))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(said, dict):
+        return {}
+    out = {k: said[k][:200] for k in ("map_id", "label", "role", "killer", "pre") if isinstance(said.get(k), str)}
+    out.update((k, float(said[k])) for k in ("t", "since") if isinstance(said.get(k), (int, float)) and 0 < said[k] < 1e11)
+    out.update((k, True) for k in ("farming", "manual") if said.get(k) is True)
+    if not SAVED.fullmatch(out.get("pre", "")):
+        out.pop("pre", None)                        # no other video is ever taken for the seconds before
+    if type(said.get("pictures")) is int and said["pictures"] > 0:
+        out["pictures"] = said["pictures"]
+    if isinstance(said.get("marks"), list):
+        out["marks"] = [float(m) for m in said["marks"] if isinstance(m, (int, float)) and 0 <= m < 1e6]
+    out.update((k, obsrec.named(said[k])) for k in ("tracks", "pre_tracks") if said.get(k) is not None)
+    return out
+
+
+def finish_left(base: str, stop=None) -> tuple | None:
+    """What an earlier start left of ``base`` (``left``) becomes a recording: (what is known of it, its file). None: there was none, and
+    nothing is left of it – or it is still being written. Refused: not now ("full"), or not at all ("join"); it stays.
+    The note stays until the recording is in the index (``forget_left``)."""
+    note, there = ownproc.part_path(base, NOTE), parts(base)
+    m = LEFT.fullmatch(os.path.basename(note))
+    if m is None or _written_on(there):
+        return None
+    fsops.sweep_stale_tmp(base + ".mkv")
+    rec, whole = _told(note), base + ".mkv"
+    pictures = rec.pop("pictures", None)
+    if there and not m[3]:
+        picture, seen = ownproc.part_path(base, ownproc.PICTURE), False
+        if picture in there:
+            try:
+                film = owncut.Film(picture)
+                seen = bool(film.fragments) or not film.head and os.path.getsize(picture) > 0      # not even a beginning: ffmpeg says
+            except (OSError, ValueError):
+                seen = True
+        if seen:
+            rec["tracks"], rec["end"] = sounding(base), os.path.getmtime(picture)
+            whole = join(base, pictures, stop=stop)
+        elif sum(map(os.path.getsize, there)) > LITTLE:
+            raise Refused("join")                   # there is sound of it, so there was a picture: nothing is thrown away
+        else:
+            whole = ""
+    elif m[3] or not rec or not os.path.isfile(whole):       # seconds before that nobody asked for; a note without a recording
+        whole = ""
+    if not whole:
+        for path in (*there, *([note] if os.path.lexists(note) else [])):
+            _delete(path)
+        return None
+    if not rec.get("t"):
+        rec["t"] = time.mktime(time.strptime(m[2], "%Y-%m-%d %H-%M-%S"))
+    rec.setdefault("end", os.path.getmtime(whole))
+    return rec, whole
+
+
+def forget_left(base: str):
+    note = ownproc.part_path(base, NOTE)
+    if os.path.lexists(note):
+        _delete(note)

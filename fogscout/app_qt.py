@@ -142,6 +142,8 @@ def ui_layout(w, reg: dict):
         node["player"] = int(w._dbdms_player)
     if getattr(w, "_dbdms_board", None):         # FSC-0113: drawn by qt_boards
         node["board"] = w._dbdms_board
+    if getattr(w, "_dbdms_head", False):         # FSC-0116: rows, the second of them beside another one (HeadRows)
+        node["head"] = True
     if getattr(w, "_dbdms_wrap", False):         # 1.57.200: a row of small groups that wraps like one of controls
         node["wrap"] = True
     return node

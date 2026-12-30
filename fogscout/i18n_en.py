@@ -1316,7 +1316,6 @@ EN = {
     "Tägliche Kopie von rounds.jsonl und official.jsonl nach {folder}/ (nur bei Änderungen, die letzten {n} Stände je Datei; vor „Alle Runden löschen“ eine zusätzliche): {state}":
         "Daily copy of rounds.jsonl and official.jsonl to {folder}/ (only on changes, the last {n} copies per file; one more before \"Delete all rounds\"): {state}",
     "Verstanden": "Got it",
-    "Aus HISTORY.de.md, die neuesten zuerst.": "From HISTORY.md, newest first.",
     "Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.":
         "Hides the card \"New since …\" until the next new version arrives.",
     "Offizielle Match-Daten": "Official match data",
@@ -6046,6 +6045,34 @@ EN = {
         'Recording is outside the recordings folder: {path}',
     'Aufnahme nicht möglich':
         'Cannot record',
+    'Aufnahme nicht möglich: {why}':
+        'Cannot record: {why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        'The recording drive is almost full.',
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'The DBD window is wider than 4096 pixels; the graphics card does not record that wide. Set a lower resolution in DBD.',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        'The microphone is missing in the recording: Windows finds none or does not allow access to it.',
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        'The recording folder cannot be reached.',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        "The PC's sound is missing in the recording: Windows does not provide it.",
+    'Die Aufnahme hat nicht reagiert.':
+        'The recording did not respond.',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        'The recording broke off. The log says more.',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        'The recording could not be joined into one file. Its parts stay in the recording folder.',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        'The last seconds could not be saved.',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        'Discord is missing in the recording: it is not open. It is recorded as soon as it runs.',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout will try again later.',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        'Windows lacks a part that recording needs (Media Foundation).',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        "Two Discord programs are open. Until you close one of them, the PC's sound is missing in the recording.",
     'Aufnahme sieht beschädigt aus ({why}): {file}':
         'Recording looks broken ({why}): {file}',
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':

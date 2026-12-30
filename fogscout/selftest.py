@@ -53,7 +53,10 @@ class Checks:
 
 
 def _files(root: str) -> str:
-    missing = [f for f in FILES if not os.path.isfile(os.path.join(root, *f.split("/")))]
+    from . import __version__, whatsnew
+    news = [f"{whatsnew.NEWS}/{__version__}.md"] if whatsnew.parse_version(__version__) >= whatsnew.parse_version(
+        whatsnew.NEWS_FROM) else []                  # the card "Neu seit …" (FSC-0114)
+    missing = [f for f in (*FILES, *news) if not os.path.isfile(os.path.join(root, *f.split("/")))]
     if missing:
         raise FileNotFoundError(", ".join(missing))
     return f"{len(FILES)} Dateien"

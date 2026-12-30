@@ -610,7 +610,7 @@ def test_only_a_start_by_hand_on_main_publishes_and_only_that_job_may_write():
     assert release.index("actions/attest-build-provenance@") < release.index("gh release create")
     assert 'TAG: build-${{ github.run_number }}' in release and "sha256sum" in release and "--latest" in release
     assert "${{ github.event" not in release.split("run: |", 1)[1]           # no expression inside the script
-    # 1.33.4: notes from HISTORY.md (checkout without a token), then only older build-<N> releases are removed
+    # 1.33.4: notes from the checkout, without a token, then only older build-<N> releases are removed
     assert "actions/checkout@11d5960a326750d5838078e36cf38b85af677262" in release
     assert "persist-credentials: false" in release and "tools/release_notes.py" in release
     assert 'gh release delete "$t" --cleanup-tag --yes' in release
@@ -656,12 +656,13 @@ def test_the_release_is_in_english_first():
     with open(os.path.join(ROOT, ".github", "workflows", "build.yml"), encoding="utf-8") as fh:
         release = fh.read().split("\n  release:", 1)[1]
     checkout, script = release.split("run: |", 1)
-    for name in ("HISTORY.md", "HISTORY.de.md", "tools/release_guide.md", "tools/release_guide.de.md"):
+    assert re.search(r"^ +news$", checkout, re.M) and '../tools/release_notes.py "$version"' in script      # FSC-0114
+    for name in ("tools/release_guide.md", "tools/release_guide.de.md"):
         assert re.search(rf"^ +{re.escape(name)}$", checkout, re.M), name
         assert f"../{name}" in script and os.path.isfile(os.path.join(ROOT, *name.split("/"))), name
     notes = script[script.index("printf 'Fog Scout %s"):script.index("} > notes.md")]
     order = [notes.index(s) for s in ("## What is new", "SHA-256 of", "Run anyway", "cat ../tools/release_guide.md",
-                                      "# Deutsch", "## Neu\\n", "Trotzdem", "cat ../tools/release_guide.de.md")]
+                                      "# Deutsch", "Trotzdem", "cat ../tools/release_guide.de.md")]
     assert order == sorted(order)
 
 
