@@ -1349,7 +1349,9 @@ class SettingsTab:
         clips = self.settings.get("rec_clip_sources") or ()
         if self.settings.get("rec_own_told") is not True or self.settings.get("rec_own_clip_pc") is None:
             if not self._ask(_("Fog Scout nimmt selbst auf"), OWN_NOTE("dbd" in clips and "other" not in clips), self._rec_source_own,
-                             ok_text=_("Verstanden, einschalten")):
+                             ok_text=_("Verstanden, einschalten"), unasked=True):         # Enter alone agrees to nothing
+                if self.qt is not None and self.qt.message.isVisible():
+                    self.qt.message.activateWindow()          # … but a click led here: the keyboard goes with it
                 return
             self.settings.set("rec_own_told", True)
             self.settings.set("rec_own_clip_pc", "dbd" in clips and "other" in clips)     # the game's sound cannot be had without the rest
@@ -1534,12 +1536,14 @@ class SettingsTab:
                  (self.rec_audio_var, ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
                                        "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),
                  (self.rec_instant_var, ("st.more.rec_clip", "st.more.rec_clip_notify", "st.more.rec_clip_dbd",
-                                         "st.more.rec_clip_discord", "st.more.rec_clip_mic", "st.more.rec_clip_other",
-                                         "st.more.rec_own_clip_pc")))
+                                         "st.more.rec_clip_other")))
         reg = self.__dict__.get("_qt_reg", {})
         states = [(var.get(), keys) for var, keys in pairs]
         states.append((self.rec_window_var.get() and self.rec_overlay_var.get(),                 # 1.57.178
                        tuple("st.more.rec_ov_" + name for name, _a, _r in self.OVERLAY_FEED)))
+        own = obsrec.own_wanted(self.settings)               # FSC-0099: what Fog Scout does not record cannot be in its clip
+        for source, key in (("pc", "st.more.rec_own_clip_pc"), ("discord", "st.more.rec_clip_discord"), ("mic", "st.more.rec_clip_mic")):
+            states.append((self.rec_instant_var.get() and (not own or self.rec_own_vars[source].get()), (key,)))
         for on, keys in states:
             for key in keys:
                 w = reg.get(key)

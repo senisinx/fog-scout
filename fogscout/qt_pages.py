@@ -2912,12 +2912,22 @@ class MessageBox(QDialog):
         self.ok.setAutoDefault(not careful)
         self._open = True
         self.setAttribute(Qt.WA_ShowWithoutActivating, not activate)
+        self.setFixedWidth(self.WIDTH)
         self.adjustSize()
         # 1.29 (offscreen screenshot of the quality steps): adjustSize took the wrapped text's height for a wider
         # line than WIDTH leaves it – the last line of a long text was cut off; the layout's height for the width
         lay = self.layout()
         lay.activate()
-        self.resize(self.WIDTH, max(self.height(), lay.totalHeightForWidth(self.WIDTH)))
+        width, high = self.WIDTH, lay.totalHeightForWidth(self.WIDTH)
+        room = self.screen().availableGeometry()
+        while high > room.height() - 40 and width + 120 <= room.width():      # FSC-0099: a long note in large text on a small screen –
+            width += 120                                                      # wider, so that its buttons are there
+            high = lay.totalHeightForWidth(width)
+        if width > self.WIDTH:
+            self.setFixedWidth(width)
+            self.resize(width, high)
+        else:
+            self.resize(width, max(self.height(), high))
         self.show()
         self.raise_()
         if careful:

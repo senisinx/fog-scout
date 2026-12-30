@@ -221,6 +221,23 @@ def test_what_is_said_before_it_is_switched_on_and_what_that_changes(start, clip
     assert _own(app) and app._qt_question is None and app.settings["rec_own_clip_pc"] is own_clip
 
 
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+def test_the_note_fits_the_screen_and_enter_does_not_agree(start, zoom):
+    app = start(ui_zoom=zoom, rec_clip_sources=["dbd"])
+    app.qt.show()
+    _pick(app, "own")
+    assert _asked(app)
+    box = app.qt.message
+    room = box.screen().availableGeometry()
+    assert box.isVisible() and box.height() <= room.height() and box.width() <= room.width()
+    assert box.text.height() >= box.text.heightForWidth(box.text.width())        # nothing of it is cut off
+    assert box.cancel.isDefault() and not box.ok.isDefault()
+    app._qt_answer(False)
+    app._inform("Kurz", "Ein Satz.")
+    app._qt_refresh(force=True)
+    assert box.width() == box.WIDTH
+
+
 def test_the_note_on_voices_seen_with_obs_does_not_stand_for_it(start):
     app = start(rec_voices_told=True)
     _pick(app, "own")
@@ -377,6 +394,11 @@ def test_the_switches_for_its_sound(start):
     app._rec_own_clip_changed()
     _work(app.recorder)
     assert app.settings["rec_own_clip_pc"] is True and "pc" in app.recorder.cfg.clip_sources and "pc" in app.youtube._sound[1]
+    clip = {k: str(app._qt_reg["st.more." + k].cget("state")) for k in ("rec_own_clip_pc", "rec_clip_discord", "rec_clip_mic")}
+    assert clip == {"rec_own_clip_pc": "disabled", "rec_clip_discord": "normal", "rec_clip_mic": "disabled"}    # what is not recorded is in no clip
+    app.rec_own_vars["pc"].set(True)
+    app._rec_own_changed("pc")
+    assert str(app._qt_reg["st.more.rec_own_clip_pc"].cget("state")) == "normal"
     app.rec_instant_var.set(False)
     app._rec_setting()
     assert str(app._qt_reg["st.more.rec_own_clip_pc"].cget("state")) == "disabled"
