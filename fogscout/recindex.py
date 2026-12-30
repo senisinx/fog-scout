@@ -170,9 +170,9 @@ def _open_index(path: str, strict: bool):
     """The index for reading; ``strict``: a file locked for a moment (sync client, virus scanner) is tried again."""
     for left in range(LOCKED_TRIES - 1, -1, -1):
         try:
-            # 1.12.3: errors="replace" and only objects – a line cut inside a character or one that is no object
-            # made the whole index unreadable (pruning, marks and the recordings page failed on every call)
-            return open(path, encoding="utf-8", errors="replace")
+            # 1.12.3: no error for a line cut inside a character – it made the whole index unreadable (pruning, marks and
+            # the recordings page failed on every call). FSC-0108: nor is anything of a line changed (_raw_lines)
+            return open(path, encoding="utf-8", errors="surrogateescape", newline="")
         except PermissionError:
             if not strict or not left:
                 raise
@@ -197,6 +197,40 @@ def _sure_empty(path: str):
         raise OSError("the index could not be read")
 
 
+def _raw_lines(f):
+    """The lines of an index (_open_index) as they are in the file, with what ends them."""
+    return (line.encode("utf-8", "surrogateescape") for line in f)
+
+
+def _parsed(cls, raw: bytes):
+    """The entry (Recording/Clip) one line of an index is, None = none this version can read – also when the name of its file
+    is damaged: the entry would go with the file that is not there."""
+    try:
+        d = json.loads(raw.decode("utf-8", "replace"))
+        r = _entry(cls, d)
+        if r is not None and "\ufffd" in r.file and "\ufffd".encode() not in raw:
+            return None
+        if cls is Clip and r is not None and not isinstance(d.get("kind"), str):
+            r.kind = ""                              # FSC-0073: not said – no clip of the editor for that
+        return r
+    except (ValueError, TypeError, ArithmeticError, RecursionError):
+        return None
+
+
+def _write_index(path: str, cls, text: str):
+    """``text`` (the entries) as the index ``path``. FSC-0108: a line in it that is no entry (_parsed: damaged, or of another
+    version) stays, byte for byte, behind them. OSError, and nothing is written, when they cannot be looked at."""
+    stay = []
+    try:
+        with _open_index(path, True) as f:
+            stay.extend(raw for raw in _raw_lines(f) if raw.strip() and _parsed(cls, raw) is None)
+    except FileNotFoundError:
+        _sure_empty(path)
+    if stay and not stay[-1].endswith((b"\n", b"\r")):
+        stay.append(b"\n")
+    fsops.write_atomic(path, text.encode("utf-8") + b"".join(stay))     # 1.38.5 (see history._rewrite)
+
+
 def load_index(folder: str, strict: bool = False) -> list[Recording]:
     """The recordings of the index. ``strict`` (1.57.174, audit: for whoever writes the index again from what was
     read): only a missing file (_absent) is empty – one locked for a moment raises OSError instead of being written empty."""
@@ -204,13 +238,7 @@ def load_index(folder: str, strict: bool = False) -> list[Recording]:
     adopt_old_file(folder, OLD_INDEX, INDEX)
     try:
         with _open_index(os.path.join(folder, INDEX), strict) as f:
-            for line in f:
-                try:
-                    r = _entry(Recording, json.loads(line))
-                    if r is not None:
-                        out.append(r)
-                except (ValueError, TypeError, ArithmeticError, RecursionError):
-                    continue
+            out.extend(r for r in (_parsed(Recording, raw) for raw in _raw_lines(f)) if r is not None)
     except FileNotFoundError:
         if strict:
             _sure_empty(os.path.join(folder, INDEX))
@@ -222,7 +250,7 @@ def load_index(folder: str, strict: bool = False) -> list[Recording]:
 
 def save_index(folder: str, recs: list[Recording]):
     text = "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in sorted(recs, key=lambda r: r.t))
-    fsops.write_atomic(os.path.join(folder, INDEX), text.encode("utf-8"))     # 1.38.5 (see history._rewrite)
+    _write_index(os.path.join(folder, INDEX), Recording, text)
 
 
 FARMING_DAYS = (0, 3, 7, 14, 30)      # 1.8.23 (user's pick): farming recordings go after this many days (0 = never)
@@ -532,16 +560,7 @@ def _read_clips(cdir: str, patient: bool = False) -> tuple:
     adopt_old_file(cdir, OLD_CLIPS_INDEX, CLIPS_INDEX)
     try:
         with _open_index(os.path.join(cdir, CLIPS_INDEX), patient) as f:
-            for line in f:
-                try:
-                    d = json.loads(line)
-                    c = _entry(Clip, d)
-                    if c is not None:
-                        if not isinstance(d.get("kind"), str):
-                            c.kind = ""              # FSC-0073: not said – no clip of the editor for that
-                        out.append(c)
-                except (ValueError, TypeError, ArithmeticError, RecursionError):
-                    continue
+            out.extend(c for c in (_parsed(Clip, raw) for raw in _raw_lines(f)) if c is not None)
     except FileNotFoundError:
         try:
             _sure_empty(os.path.join(cdir, CLIPS_INDEX))
@@ -559,7 +578,7 @@ def save_clips(cdir: str, clips: list[Clip]):
         d.pop("adopted", None)
         d.pop("unread", None)
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
-    fsops.write_atomic(os.path.join(cdir, CLIPS_INDEX), "".join(lines).encode("utf-8"))   # 1.38.5
+    _write_index(os.path.join(cdir, CLIPS_INDEX), Clip, "".join(lines))
 
 
 WAITING, WAITING_FORMAT, WAITING_MAX = "index_waiting.json", 1, 4 * 1024 ** 2
