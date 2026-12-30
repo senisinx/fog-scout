@@ -423,8 +423,8 @@ TIPS = {
                              "reicht; der Link erscheint danach im Rechtsklick-Menü.",
     "Auch Lobby, Suche und Menü anzeigen": "Aus = der Status erscheint nur während einer Runde; sonst auch „Sucht ein "
                                            "Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.",
-    "Jede Runde mit OBS aufnehmen": "Das Programm startet die OBS-Aufnahme beim Map-Banner und stoppt sie beim "
-                                    "erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.",
+    "Jede Runde aufnehmen": "Das Programm startet die OBS-Aufnahme beim Map-Banner und stoppt sie beim "
+                            "erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.",
     "Verbindung testen": "Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer "
                          "und ob der Aufnahmeordner erreichbar ist.",
     "Aufnahmeordner wählen …": "Ordner, in den OBS die Runden legt – z. B. auf der externen Platte. Gemerkt wird das "

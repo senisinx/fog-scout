@@ -3031,8 +3031,6 @@ T = {
         '소리',
     'Aufräumen':
         '정리',
-    'Jede Runde mit OBS aufnehmen':
-        'OBS로 모든 라운드 녹화',
     'Port':
         '포트',
     'Passwort':
@@ -3424,8 +3422,6 @@ T = {
         '클립 편집기에서 소리를 믹싱하려면 OBS에서: 설정 → 출력 → 출력 방식 ‘고급’ → 녹화 탭 → 오디오 트랙 1–5 체크(1 전체, 2 게임, 3 Discord, 4 마이크, 5 배경)',
     'Jede Tonquelle auf eine eigene OBS-Tonspur':
         '각 소리 소스를 별도 OBS 트랙에',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil.':
-        '이를 위해 OBS에서: 설정 → 출력 → 출력 방식 ‘고급’ → 녹화 탭 → 오디오 트랙 1–5 체크. 프로그램은 DBD가 시작될 때 이를 확인해 ‘OBS로 녹화’ 카드에 알려 주며, OBS 프로필은 바꾸지 않습니다.',
     'Sofort-Clip (F8) mit Ton von:':
         '즉석 클립(F8)에 포함할 소리:',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.':
@@ -5626,8 +5622,6 @@ T = {
         '시작 및 알림',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout는 Windows와 함께 시작해 DBD가 실행될 때까지 알림 영역(시계 옆)에서 조용히 기다릴 수 있습니다. 로비 알림은 매치를 찾으면 소리로 알려 줍니다.',
-    'Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach „Weiter“.':
-        '선택 사항: OBS Studio가 모든 라운드를 녹화하며, Fog Scout는 OBS에 시점만 알려 줍니다. OBS가 없으면 그냥 ‘다음’.',
     '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
         '1. OBS에서: 도구 → WebSocket 서버 설정 → ‘WebSocket 서버 사용’ 체크. ‘연결 정보 표시’에서 포트와 비밀번호를 볼 수 있습니다.',
     '2. Port und Passwort hier eintragen und „Verbindung testen“.':
@@ -7561,6 +7555,56 @@ T = {
         '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
     'Diese Aufnahme hat keinen Ton.':
         '이 녹화에는 소리가 없습니다.',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        '이를 위해 OBS에서: 설정 → 출력 → 출력 방식 ‘고급’ → 녹화 탭 → 오디오 트랙 1–5 체크. 프로그램은 DBD가 시작될 때 이를 확인해 ‘녹화’ 카드에 알려 주며, OBS 프로필은 바꾸지 않습니다.',
+    'Aufnehmen mit:':
+        '녹화 방법:',
+    'Fog Scout (ohne OBS)':
+        'Fog Scout(OBS 없이)',
+    'neu':
+        '신규',
+    'Fog Scout nimmt selbst auf':
+        'Fog Scout가 직접 녹화합니다',
+    'Verstanden, einschalten':
+        '확인했습니다, 켜기',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
+        'Dead by Daylight 창과 PC에서 재생되는 모든 소리(음악 포함)가 녹화됩니다. 게임 소리만 녹음할 수는 없습니다.',
+    'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
+        '목소리: Discord 앱은 직접 켜지 않는 한 녹음되지 않습니다. 녹화 중에 앱이 시작되면 잠깐 누군가의 목소리가 들릴 수 있습니다. 브라우저의 Discord, TeamSpeak 등은 항상 함께 녹음됩니다. 통화에 참여한 모든 사람이 동의한 경우에만 녹화하세요. 그렇지 않으면 처벌받을 수 있습니다.',
+    'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
+        '화면: DBD를 ‘창 모드 전체 화면’으로 설정하세요. 실제 전체 화면에서는 작동하지 않습니다.',
+    'Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. Es löscht das selbst wieder.':
+        'F8과 사전 녹화를 위해 DBD가 실행되는 동안 Fog Scout가 녹화 폴더에 계속 기록합니다(일시적으로 최대 약 3.3GB). 이후 스스로 삭제합니다.',
+    'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
+        '동영상은 내 폴더에 남습니다. YouTube를 사용할 때만 업로드됩니다.',
+    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
+        '클립에는 게임 소리만 선택하셨습니다. 여기서는 따로 분리되지 않습니다. PC 소리를 넣으려면 ‘클립’에서 체크하세요.',
+    'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Discord 앱의 소리를 별도 트랙에 녹음합니다. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
+    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Windows의 기본 마이크를 별도 트랙에 녹음합니다. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
+    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
+        '끄기는 바로, 켜기는 다음 녹화부터 적용됩니다.',
+    'Nur das DBD-Fenster, ohne Overlay.':
+        'DBD 창만, 오버레이 없이.',
+    'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
+        '즉석 클립과 라운드 업로드에 들어가는 PC 소리입니다. 음악이나 다른 프로그램의 목소리가 포함될 수도 있습니다.',
+    'Sekunden vor der Runde mitspeichern':
+        '라운드 직전 몇 초도 저장',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
+        'Fog Scout가 DBD 창을 직접 녹화하고 라운드마다 시작하고 멈춥니다. OBS는 필요 없습니다.\nOBS에서만 가능: 장면 전환, 영상 속 오버레이, 화질 설정, 개별 소리 소스, OBS 함께 시작.',
+    'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
+        'DBD 창만 녹화합니다. DBD는 ‘창 모드 전체 화면’이어야 합니다.',
+    'Gilt ab der nächsten Aufnahme.':
+        '다음 녹화부터 적용됩니다.',
+    'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
+        'Fog Scout가 로딩 화면이나 맵 배너에서 녹화를 시작하고 라운드 종료가 감지되면 멈춥니다. OBS는 필요 없습니다.',
+    'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
+        '녹화가 맵 배너에서야 시작되더라도 라운드의 시작 부분이 함께 담깁니다. 이를 위해 DBD가 실행되는 동안 Fog Scout가 녹화 폴더에 계속 기록하고 필요 없는 부분은 스스로 삭제합니다.',
+    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
+        '선택 사항: 모든 라운드가 자동으로 녹화됩니다. OBS Studio가 녹화하고 Fog Scout는 시점만 알려 주거나, Fog Scout가 직접 녹화합니다. 필요 없다면 ‘다음’을 누르세요.',
+    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
+        '녹화 폴더를 선택하고 녹화를 켜세요.',
     'PC-Ton':
         'PC 소리',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

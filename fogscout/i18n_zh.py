@@ -3031,8 +3031,6 @@ T = {
         '声音',
     'Aufräumen':
         '清理',
-    'Jede Runde mit OBS aufnehmen':
-        '用 OBS 录制每一局',
     'Port':
         '端口',
     'Passwort':
@@ -3424,8 +3422,6 @@ T = {
         '为了在片段编辑器中混音，在 OBS 中：设置 → 输出 → 输出模式“高级” → “录像”选项卡 → 勾选音轨 1 到 5（1 全部，2 游戏，3 Discord，4 麦克风，5 背景）',
     'Jede Tonquelle auf eine eigene OBS-Tonspur':
         '每个声源各占一条 OBS 音轨',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil.':
-        '为此需在 OBS 中：设置 → 输出 → 输出模式“高级” → “录像”选项卡 → 勾选音轨 1 到 5。程序会在 DBD 启动时检查这一点，并在“用 OBS 录像”卡片中报告；它不会更改 OBS 配置文件中的任何内容。',
     'Sofort-Clip (F8) mit Ton von:':
         '即时片段（F8）的声音来自：',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.':
@@ -5626,8 +5622,6 @@ T = {
         '启动和通知',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout 可以随 Windows 启动，并在通知区域（时钟旁边）静静等待，直到 DBD 运行。找到对局时，大厅通知会用声音提醒你。',
-    'Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach „Weiter“.':
-        '可选：OBS Studio 录制每一局，Fog Scout 只告诉 OBS 何时录制。不使用 OBS 请直接点击“下一步”。',
     '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
         '1. 在 OBS 中：工具 → WebSocket 服务器设置 → 勾选“开启 WebSocket 服务器”；“显示连接信息”会显示端口和密码。',
     '2. Port und Passwort hier eintragen und „Verbindung testen“.':
@@ -7561,6 +7555,56 @@ T = {
         '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
     'Diese Aufnahme hat keinen Ton.':
         '此录像没有声音。',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        '为此需在 OBS 中：设置 → 输出 → 输出模式“高级” → “录像”选项卡 → 勾选音轨 1 到 5。程序会在 DBD 启动时检查这一点，并在“录像”卡片中报告；它不会更改 OBS 配置文件中的任何内容。',
+    'Aufnehmen mit:':
+        '录制方式：',
+    'Fog Scout (ohne OBS)':
+        'Fog Scout（无需 OBS）',
+    'neu':
+        '新',
+    'Fog Scout nimmt selbst auf':
+        'Fog Scout 自行录制',
+    'Verstanden, einschalten':
+        '明白，开启',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
+        '录制的内容是 Dead by Daylight 的窗口，以及电脑播放的所有声音，包括音乐。无法只录制游戏的声音。',
+    'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
+        '人声：只要你不开启，Discord 应用就不会被录入。如果它在录制过程中才启动，可能会短暂听到某人的声音。浏览器中的 Discord、TeamSpeak 等始终会被录入。只有在通话中的所有人都同意时才录制，否则可能构成犯罪。',
+    'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
+        '画面：请将 DBD 设为“窗口化全屏”。真正的全屏模式下无法录制。',
+    'Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. Es löscht das selbst wieder.':
+        '为了 F8 和预录，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，暂时最多约 3.3 GB，之后会自行删除。',
+    'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
+        '视频保留在你的文件夹中。只有当你使用 YouTube 时才会上传。',
+    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
+        '你之前为片段只选择了游戏声音，这里无法单独提供。如需电脑声音，请在“片段”下勾选。',
+    'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Discord 应用的声音，位于单独的音轨。通话中的所有人都必须同意录制。',
+    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Windows 的默认麦克风，位于单独的音轨。通话中的所有人都必须同意录制。',
+    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
+        '关闭立即生效，开启从下一次录制起生效。',
+    'Nur das DBD-Fenster, ohne Overlay.':
+        '仅 DBD 窗口，不含覆盖层。',
+    'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
+        '即时片段中以及上传对局时的电脑声音。其中也可能包含音乐和其他程序中的人声。',
+    'Sekunden vor der Runde mitspeichern':
+        '同时保存对局前的几秒',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
+        'Fog Scout 自行录制 DBD 窗口，并随每一局开始和停止，无需 OBS。\n仅 OBS 支持：切换场景、视频中的覆盖层、设置画质、单独的声音来源以及一同启动 OBS。',
+    'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
+        '仅录制 DBD 窗口。DBD 必须设为“窗口化全屏”。',
+    'Gilt ab der nächsten Aufnahme.':
+        '从下一次录制起生效。',
+    'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
+        'Fog Scout 在加载画面或地图横幅出现时开始录制，并在检测到对局结束时停止，无需 OBS。',
+    'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
+        '即使录制在地图横幅出现时才开始，对局的开头也会被录入。为此，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，并自行删除不需要的部分。',
+    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
+        '可选：每一局都会自动录制，可由 OBS Studio 录制（Fog Scout 只告诉它何时开始），也可由 Fog Scout 自行录制。如不需要，直接点击“下一步”。',
+    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
+        '选择录像文件夹并开启录像。',
     'PC-Ton':
         '电脑声音',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

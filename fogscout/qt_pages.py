@@ -80,22 +80,30 @@ SETUP = (
         ("row", (("button", "setup.script"), ("button", "setup.open_site"), ("stretch",))),
         ("check", "setup.off_notify"), ("check", "setup.off_open"),
         ("fold", N_("Erklärung"), (("hint", "setup.off_text"),)))),          # 1.38.13: 449 characters, shut
-    (N_("Aufnahmen mit OBS"), (
-        ("note", N_("Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach "
-                    "„Weiter“.")),
-        ("note", N_("1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; "
-                    "unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.")),
-        ("note", N_("2. Port und Passwort hier eintragen und „Verbindung testen“.")),
-        ("row", (("label", "st.more.rec_port.label"), ("entry", "st.more.rec_port"),
-                 ("label", "st.more.rec_pw.label"), ("entry", "st.more.rec_pw"),
-                 ("button", "st.more.rec_test"), ("stretch",))),
-        ("hint", "st.more.obs_status"),
-        ("note", N_("3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.")),
+    (N_("Aufnahmen"), (
+        ("note", N_("Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout "
+                    "selbst. Wer das nicht braucht, klickt einfach „Weiter“.")),
+        ("row", (("label", "st.more.rec_source.label"), ("combo", "st.more.rec_source"), ("stretch",))),       # FSC-0099
+        ("hint", "st.more.rec_source_hint"),
+        ("only", "st.rec.with_obs", (
+            ("note", N_("1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; "
+                        "unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.")),
+            ("note", N_("2. Port und Passwort hier eintragen und „Verbindung testen“.")),
+            ("row", (("label", "st.more.rec_port.label"), ("entry", "st.more.rec_port"),
+                     ("label", "st.more.rec_pw.label"), ("entry", "st.more.rec_pw"),
+                     ("button", "st.more.rec_test"), ("stretch",))),
+            ("hint", "st.more.obs_status"),
+            ("note", N_("3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.")))),
+        ("only", "st.rec.with_own", (("note", N_("Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.")),)),
         ("row", (("button", "st.more.rec_dir"), ("stretch",))),
         ("hint", "st.more.rec_folder"),                 # FSC-0061: under the button – a long path has the whole width
-        ("check", "st.more.rec_on"), ("check", "st.more.rec_obs_start"),
-        ("note", N_("Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort "
-                    "auch „Qualität verbessern …“.")))),
+        ("check", "st.more.rec_on"),
+        ("only", "st.rec.with_own", (("sub", N_("Ton")), ("check", "st.more.rec_own_pc"), ("check", "st.more.rec_own_discord"),
+                                     ("check", "st.more.rec_own_mic"))),
+        ("only", "st.rec.with_obs", (
+            ("check", "st.more.rec_obs_start"),
+            ("note", N_("Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort "
+                        "auch „Qualität verbessern …“.")))))),
     (N_("Verbindungen"), (
         ("note", N_("Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen "
                     "einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – "
@@ -2333,6 +2341,16 @@ class FormPage(QWidget, _Arranged):
                 self._add(c, il)
             lay.addWidget(box)
             return
+        if kind == "only":                          # FSC-0099: ("only", key, items) – shown with the model's frame ``key``
+            box = QWidget()
+            ol = QVBoxLayout(box)
+            ol.setContentsMargins(0, 0, 0, 0)
+            ol.setSpacing(6)
+            for c in item[2]:
+                self._add(c, ol)
+            lay.addWidget(box)
+            self.__dict__.setdefault("_only", []).append((item[1], box))
+            return
         if kind == "chips":                         # 1.57.187: ("chips", keys) – several choices side by side
             row = FlowRow()
             for key in item[1]:
@@ -2365,6 +2383,10 @@ class FormPage(QWidget, _Arranged):
             st = states.get(key)
             if st is not None:
                 show_control(kind, w, extra, st)
+        for key, box in self.__dict__.get("_only", ()):
+            shown = bool(states.get(key, {}).get("visible", not box.isHidden()))
+            if box.isHidden() == shown:
+                box.setVisible(shown)
         for entry in getattr(self, "_groups", {}).values():   # 1.8.8: after the texts are in
             self._align_group(entry)
         editor = self.__dict__.get("editor")
@@ -2924,7 +2946,7 @@ class MessageBox(QDialog):
         super().done(r)
 
 
-SETUP_OPTIONAL = ("Match-Daten", "Aufnahmen mit OBS", "Verbindungen", "Server")   # steps one can leave out
+SETUP_OPTIONAL = ("Match-Daten", "Aufnahmen", "Verbindungen", "Server")   # steps one can leave out
 SETUP_SIDE_W = 190                # px (logical) of the step list beside the assistant, at least (its longest name)
 
 

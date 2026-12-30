@@ -34,6 +34,8 @@ def start(app_root, monkeypatch):
     yield go
     for app in made:
         app.recorder.active = None
+        if app._qt_question is not None:
+            app._qt_answer(False)
         app.quit()
 
 
@@ -165,3 +167,216 @@ def test_nothing_is_asked_of_obs(start, monkeypatch):
     finally:
         app.simulate, app.game = "x", None
     assert asked == [] and scenes == []
+
+
+# ---- the choice on the page
+def _pick(app, which):
+    """As a click on the choice does it: the value first, then the event."""
+    app.rec_source_var.set(app._rec_sources[which])
+    app._rec_source_picked()
+
+
+def _asked(app):
+    app._qt_refresh(force=True)
+    return app._qt_question
+
+
+@pytest.mark.parametrize("how", ["cancel", "closed", "nothing yet"])
+def test_without_a_yes_it_stays_obs(start, how):
+    app = start(rec_audio_discord=True)
+    before = copy.deepcopy(app.settings.data)
+    _pick(app, "own")
+    title, text = _asked(app)[:2]
+    assert title == "Fog Scout nimmt selbst auf" and app.rec_source_var.get() == "OBS"
+    if how != "nothing yet":
+        app._qt_answer(False)
+        assert app._qt_question is None
+    app._rec_setting()
+    _work(app.recorder)
+    assert {k: app.settings[k] for k in KEYS} == KEYS and not _own(app) and app._own_source is None
+    assert {k: v for k, v in app.settings.data.items() if before.get(k) != v and not k.startswith("qt_")} == {}
+
+
+@pytest.mark.parametrize("clips, own_clip, more", [(["dbd", "discord", "mic", "other"], True, False), (["dbd"], False, True), (["dbd", "discord"], False, True),
+                                                  (["other"], False, False), ([], False, False)], ids=lambda v: "+".join(v) or "none" if isinstance(v, list) else None)
+def test_what_is_said_before_it_is_switched_on_and_what_that_changes(start, clips, own_clip, more):
+    app = start(rec_clip_sources=clips, rec_audio_discord=True, rec_audio_mic=True)
+    before = copy.deepcopy(app.settings.data)
+    _pick(app, "own")
+    text = _asked(app)[1]
+    for words in ("auch Musik", "Nur den Ton des Spiels aufzunehmen geht nicht", "Discord im Browser, TeamSpeak", "alle im Gespräch einverstanden", "strafbar",
+                  "„Fenster-Vollbild“", "bis rund 3,3 GB", "Aufnahmeordner", "löscht", "Die Videos bleiben in deinem Ordner"):
+        assert words in text, words
+    assert ("Für Clips hattest du nur den Spielton gewählt" in text) is more
+    assert not any(w in text for w in ("Spielaufnahme", "erlaubt", "geprüft", "sicher vor"))
+    app._qt_answer(True)
+    _work(app.recorder)
+    assert _own(app) and app.rec_source_var.get() == app._rec_sources["own"] and app.rec_own_clip_var.get() is own_clip
+    assert {k: v for k, v in app.settings.data.items() if before.get(k) != v and not k.startswith("qt_")} == {**CHOSEN, "rec_own_clip_pc": own_clip}
+    _pick(app, "obs")                                                             # and back: nothing is asked, now or later
+    _work(app.recorder)
+    assert not _own(app) and app._qt_question is None and app.settings["rec_source"] == "obs" and app.settings["rec_own_told"] is True
+    _pick(app, "own")
+    _work(app.recorder)
+    assert _own(app) and app._qt_question is None and app.settings["rec_own_clip_pc"] is own_clip
+
+
+def test_the_note_on_voices_seen_with_obs_does_not_stand_for_it(start):
+    app = start(rec_voices_told=True)
+    _pick(app, "own")
+    assert _asked(app) is not None and not _own(app)
+
+
+def test_the_box_of_the_page_itself_goes_back_to_obs(start):
+    """With the real combo box: after "Abbrechen" it does not go on naming Fog Scout."""
+    app = start()
+    app.qt.show_page("settings")
+    app._qt_refresh(force=True)
+    box = app.qt._page("settings").controls["st.more.rec_source"][1]
+    assert [box.itemText(i) for i in range(box.count())] == ["OBS", "Fog Scout (ohne OBS) · neu"]
+    for yes, now in ((False, 0), (True, 1)):
+        box.setCurrentIndex(1)
+        box.activated.emit(1)
+        app._poll()
+        app._qt_refresh(force=True)
+        assert app._qt_question is not None and not _own(app)
+        app._qt_answer(yes)
+        app._poll()
+        app._qt_refresh(force=True)
+        assert box.currentIndex() == now and obsrec.own_wanted(app.settings) is yes
+
+
+# what only OBS can do, and what only the own recording has
+ONLY_OBS = {"rec_link_hint", "rec_obs_start", "rec_scenes", "rec_scene_lobby", "rec_scene_match", "rec_scenes_hint", "rec_buffer", "rec_window", "rec_game",
+            "rec_overlay", "rec_ov_hint", "rec_ov_map", "rec_audio", "rec_audio_dbd", "rec_audio_discord", "rec_audio_desktop", "rec_audio_mic", "rec_tracks",
+            "rec_tracks_hint", "rec_clip_dbd", "rec_clip_other"}
+ONLY_OWN = {"rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_hint", "rec_own_picture", "rec_own_clip_pc", "rec_source_hint"}
+BOTH = {"rec_source", "rec_on", "rec_dir", "rec_limit", "rec_early", "rec_tail", "rec_pre", "rec_merge", "rec_instant", "rec_clip", "rec_clip_discord",
+        "rec_clip_mic", "rec_autosave", "rec_farming", "rec_text"}
+
+
+def _seen(app, page="settings", tab="st.tab.rec") -> set:
+    """What the page shows of the recording, with every fold open."""
+    app.qt.show_page(page)
+    app._qt_refresh(force=True)
+    form = app.qt._page(page)
+    kind, tabs, body = form.controls[tab]
+    tabs.setCurrentWidget(body)
+    app._qt_refresh(force=True)
+    from PySide6.QtWidgets import QPushButton
+    for b in body.findChildren(QPushButton, "fold"):
+        if b.__dict__["_dbdms_fold"].isHidden():
+            b.click()
+    return {k.rsplit(".", 1)[1] for k, (_kind, w, _x) in form.controls.items() if k.startswith("st.more.rec_") and w.isVisibleTo(body)}
+
+
+def _rec_tab():
+    from fogscout import qt_window
+    [tab] = [frame for item in qt_window.SPECS["settings"] if item[0] == "tabs" for frame, label, _rows in item[1] if label == "Aufnahmen"]
+    return tab
+
+
+def test_the_page_shows_what_counts_for_whoever_records(start):
+    app = start(rec_scenes=True, rec_overlay=True, rec_window=True, rec_audio_mic=True)
+    values = {k: app.settings[k] for k in config.DEFAULTS if k.startswith("rec_") and k not in KEYS}
+    seen = _seen(app, tab=_rec_tab())
+    assert ONLY_OBS | BOTH <= seen and not ONLY_OWN & seen
+    _pick(app, "own")
+    app._qt_answer(True)
+    _work(app.recorder)
+    app._rec_source_seen()
+    seen = _seen(app, tab=_rec_tab())
+    assert ONLY_OWN | BOTH <= seen and not ONLY_OBS & seen
+    shown = [w.cget("text") for k, w in app._qt_reg.items() if k.startswith("st.more.rec_") and k.rsplit(".", 1)[1] in seen]
+    said = [t for t in shown if "OBS" in t and t != app._rec_sources["own"]]
+    assert len(said) == 1 and "Nur mit OBS gehen" in said[0] and not any("Spielaufnahme" in t or "Wiederholungspuffer" in t for t in shown)
+    assert {k: app.settings[k] for k in values} == values                         # what is hidden keeps its value
+    _pick(app, "obs")
+    _work(app.recorder)
+    assert _seen(app, tab=_rec_tab()) >= ONLY_OBS | BOTH
+
+
+def test_with_obs_the_page_has_nothing_new_but_the_choice(start):
+    """The rows of before, in their order; the box and its first tick are named without OBS (the choice says it)."""
+    app = start()
+    seen = _seen(app, tab=_rec_tab())
+    assert seen & (ONLY_OWN | {"rec_source"}) == {"rec_source"} and app.rec_source_var.get() == "OBS"
+    reg = app._qt_reg
+    assert reg["st.more.rec"].cget("text") == "Aufnahmen" and reg["st.more.rec_on"].cget("text") == "Jede Runde aufnehmen"
+    assert reg["st.more.rec_pre"].cget("text") == "Vorlauf aus dem OBS-Wiederholungspuffer sichern" and "WebSocket" in reg["st.more.rec_text"].cget("text")
+    assert "OBS muss laufen" in reg["st.more.rec_on"]._dbdms_tip() and "Wiederholungspuffer" in reg["st.more.rec_pre"]._dbdms_tip()
+
+
+def test_the_assistant_offers_both(start):
+    from PySide6.QtWidgets import QLabel
+    app = start(welcome_seen=False)
+    app.qt.show_setup(True)
+    i = [t for t, _items in app._qt_mod.SETUP].index("Aufnahmen")
+    app.qt.setup.go(i)
+
+    def seen():
+        app._qt_refresh(force=True)
+        page = app.qt.setup.pages[i]
+        return ({k.rsplit(".", 1)[1] for k, (_kind, w, _x) in page.controls.items() if w.isVisibleTo(page)},
+                " ".join(w.text() for w in page.findChildren(QLabel) if w.isVisibleTo(page)))
+    keys, text = seen()
+    assert {"rec_source", "rec_port", "rec_pw", "rec_test", "rec_dir", "rec_on", "rec_obs_start"} <= keys and not ONLY_OWN & keys
+    assert "WebSocket" in text and "Wie scharf OBS" in text
+    _pick(app, "own")
+    app._qt_answer(True)
+    _work(app.recorder)
+    app._rec_source_seen()
+    keys, text = seen()
+    assert {"rec_source", "rec_source_hint", "rec_dir", "rec_on", "rec_own_pc", "rec_own_discord", "rec_own_mic"} <= keys
+    assert not {"rec_port", "rec_pw", "rec_test", "rec_obs_start", "obs_status"} & keys and "WebSocket" not in text and "Wie scharf" not in text
+    assert "Fenster-Vollbild" in text
+
+
+def test_a_change_within_a_recording_counts_from_the_next(start):
+    app = start(**CHOSEN, rec_own_clip_pc=True)
+    app._rec_source_seen()
+    assert app.rec_source_hint_var.get().startswith("Nimmt nur das DBD-Fenster auf.") and "nächsten" not in app.rec_source_hint_var.get()
+    app.recorder.active = {"since": 1.0, "marks": []}
+    _pick(app, "obs")
+    _work(app.recorder)
+    app._rec_source_seen()
+    assert _own(app) and app.rec_source_hint_var.get() == "Gilt ab der nächsten Aufnahme."
+    assert app.rec_state_var.get() == "Wartet auf DBD"                            # the card speaks of who records now
+    app.recorder.active = None
+    app.recorder._change_source()
+    app._rec_source_seen()
+    assert not _own(app) and app.rec_source_hint_var.get() == "" and app.rec_state_var.get() == "Warte auf OBS …"
+
+
+def test_what_was_said_of_the_one_is_not_left_for_the_other(start):
+    app = start()
+    app._rec_event("status", {"text": "OBS nicht erreichbar", "ok": False, "err": True})
+    lines = (app.rec_status_label, app.obs_status_label)
+    assert [w.cget("text") for w in lines] == ["OBS nicht erreichbar"] * 2
+    _pick(app, "own")
+    app._qt_answer(True)
+    _work(app.recorder)
+    app._rec_event("status", {"text": "Bereit", "ok": True})
+    assert [w.cget("text") for w in lines] == ["Bereit", ""] and app.obs_status_label._dbdms_level == ""
+    _pick(app, "obs")
+    _work(app.recorder)
+    app._rec_event("status", {"text": "Verbunden", "ok": True})
+    assert [w.cget("text") for w in lines] == ["Verbunden"] * 2
+
+
+def test_the_switches_for_its_sound(start):
+    app = start(**CHOSEN, rec_own_clip_pc=False, rec_voices_told=False)
+    app.rec_own_vars["discord"].set(True)
+    app._rec_own_changed("discord")
+    assert app.settings["rec_own_discord"] is True and app.settings["rec_voices_told"] is True and app._qt_question[0] == "Stimmen in der Aufnahme"
+    assert app.recorder._source._chosen() == ("pc", "discord")
+    app.rec_own_vars["pc"].set(False)
+    app._rec_own_changed("pc")
+    assert app.settings["rec_own_pc"] is False and app.recorder._source._chosen() == ("discord",)
+    app.rec_own_clip_var.set(True)
+    app._rec_own_clip_changed()
+    _work(app.recorder)
+    assert app.settings["rec_own_clip_pc"] is True and "pc" in app.recorder.cfg.clip_sources and "pc" in app.youtube._sound[1]
+    app.rec_instant_var.set(False)
+    app._rec_setting()
+    assert str(app._qt_reg["st.more.rec_own_clip_pc"].cget("state")) == "disabled"

@@ -3031,8 +3031,6 @@ T = {
         'サウンド',
     'Aufräumen':
         'クリーンアップ',
-    'Jede Runde mit OBS aufnehmen':
-        'すべてのラウンドを OBS で録画する',
     'Port':
         'ポート',
     'Passwort':
@@ -3424,8 +3422,6 @@ T = {
         'クリップエディターでの音声ミックスのため、OBS で：「設定」→「出力」→ 出力モード「詳細」→「録画」タブ → 音声トラック 1～5 にチェック（1 すべて、2 ゲーム、3 Discord、4 マイク、5 バックグラウンド）',
     'Jede Tonquelle auf eine eigene OBS-Tonspur':
         '各音声ソースを OBS の個別のトラックに',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil.':
-        'そのため OBS で：「設定」→「出力」→ 出力モード「詳細」→「録画」タブ → 音声トラック 1～5 にチェック。プログラムは DBD の起動時にこれを確認し、「OBS で録画」カードで報告します。OBS のプロファイルは何も変更しません。',
     'Sofort-Clip (F8) mit Ton von:':
         'インスタントクリップ（F8）の音声ソース：',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.':
@@ -5626,8 +5622,6 @@ T = {
         '起動と通知',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout は Windows と同時に起動し、DBD が起動するまで通知領域（時計の横）で静かに待機できます。ロビー通知は、マッチが見つかったときに音で知らせます。',
-    'Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach „Weiter“.':
-        '任意：OBS Studio がすべてのラウンドを録画し、Fog Scout は OBS にタイミングを伝えるだけです。OBS を使わない場合はそのまま「次へ」。',
     '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
         '1. OBS で：「ツール」→「WebSocket サーバー設定」→「WebSocket サーバーを有効にする」にチェック。「接続情報を表示」でポートとパスワードが表示されます。',
     '2. Port und Passwort hier eintragen und „Verbindung testen“.':
@@ -7561,6 +7555,56 @@ T = {
         '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
     'Diese Aufnahme hat keinen Ton.':
         'この録画には音声がありません。',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        'そのため OBS で：「設定」→「出力」→ 出力モード「詳細」→「録画」タブ → 音声トラック 1～5 にチェック。プログラムは DBD の起動時にこれを確認し、「録画」カードで報告します。OBS のプロファイルは何も変更しません。',
+    'Aufnehmen mit:':
+        '録画方法：',
+    'Fog Scout (ohne OBS)':
+        'Fog Scout（OBS なし）',
+    'neu':
+        '新機能',
+    'Fog Scout nimmt selbst auf':
+        'Fog Scout が自分で録画します',
+    'Verstanden, einschalten':
+        '了解して有効にする',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
+        '録画されるのは Dead by Daylight のウィンドウと、PC が再生するすべての音（音楽も含む）です。ゲームの音だけを録音することはできません。',
+    'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
+        '声：Discord アプリは、有効にしない限り録音されません。録画中に起動した場合は、一瞬だけ誰かの声が入ることがあります。ブラウザーの Discord や TeamSpeak などは常に録音されます。通話の参加者全員が同意している場合にのみ録画してください。そうでないと処罰の対象になることがあります。',
+    'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
+        '映像：DBD を「ウィンドウフルスクリーン」にしてください。本来のフルスクリーンでは録画できません。',
+    'Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. Es löscht das selbst wieder.':
+        'F8 とプリロールのため、DBD の実行中は Fog Scout が録画フォルダーに書き込み続けます（一時的に最大約 3.3 GB）。その後は自動で削除されます。',
+    'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
+        '動画はあなたのフォルダーに残ります。アップロードされるのは YouTube を使う場合だけです。',
+    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
+        'クリップにはゲームの音だけを選んでいましたが、ここでは単独では使えません。PC の音声を入れるには「クリップ」でチェックしてください。',
+    'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Discord アプリの音声を専用のトラックに入れます。通話の参加者全員が録画に同意している必要があります。',
+    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Windows の既定のマイクを専用のトラックに入れます。通話の参加者全員が録画に同意している必要があります。',
+    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
+        'オフはすぐに、オンは次の録画から有効になります。',
+    'Nur das DBD-Fenster, ohne Overlay.':
+        'DBD のウィンドウのみ。オーバーレイは入りません。',
+    'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
+        'インスタントクリップとラウンドのアップロードに入る PC の音声。音楽やほかのアプリの声が含まれることもあります。',
+    'Sekunden vor der Runde mitspeichern':
+        'ラウンド前の数秒も保存する',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
+        'Fog Scout が DBD のウィンドウを自分で録画し、ラウンドごとに開始と停止を行います。OBS は不要です。\nOBS でのみ可能：シーンの切り替え、動画へのオーバーレイ、画質の設定、個別の音声ソース、OBS の同時起動。',
+    'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
+        'DBD のウィンドウだけを録画します。DBD は「ウィンドウフルスクリーン」にしてください。',
+    'Gilt ab der nächsten Aufnahme.':
+        '次の録画から有効になります。',
+    'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
+        'Fog Scout はロード画面またはマップのバナーで録画を開始し、ラウンド終了を検出すると停止します。OBS は不要です。',
+    'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
+        '録画がマップのバナーで始まる場合でも、ラウンドの冒頭が録画に入ります。そのため DBD の実行中は Fog Scout が録画フォルダーに書き込み続け、不要な分は自動で削除します。',
+    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
+        '任意：すべてのラウンドが自動で録画されます。録画するのは OBS Studio（Fog Scout はタイミングを伝えるだけ）か、Fog Scout 自身です。不要な場合は「次へ」をクリックしてください。',
+    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
+        '録画用のフォルダーを選び、録画を有効にします。',
     'PC-Ton':
         'PC の音声',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

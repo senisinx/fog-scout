@@ -3031,8 +3031,6 @@ T = {
         'Suono',
     'Aufräumen':
         'Pulizia',
-    'Jede Runde mit OBS aufnehmen':
-        'Registra ogni round con OBS',
     'Port':
         'Porta',
     'Passwort':
@@ -3424,8 +3422,6 @@ T = {
         "Per il mix audio nell'editor di clip, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5 (1 tutto, 2 gioco, 3 Discord, 4 microfono, 5 sottofondo)",
     'Jede Tonquelle auf eine eigene OBS-Tonspur':
         'Ogni fonte audio su una propria traccia OBS',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil.':
-        "Per farlo, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5. Il programma lo controlla all'avvio di DBD e lo segnala nella scheda «Registrazioni con OBS»; non cambia nulla nel profilo di OBS.",
     'Sofort-Clip (F8) mit Ton von:':
         'Clip istantanea (F8) con audio da:',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.':
@@ -5626,8 +5622,6 @@ T = {
         'Avvio e notifiche',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione. La notifica della lobby ti avvisa con un suono quando è stata trovata una partita.",
-    'Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach „Weiter“.':
-        'Facoltativo: OBS Studio registra ogni round, Fog Scout dice solo a OBS quando. Senza OBS basta «Avanti».',
     '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
         '1. In OBS: Strumenti → Impostazioni server WebSocket → spunta «Abilita server WebSocket»; «Mostra informazioni di connessione» mostra porta e password.',
     '2. Port und Passwort hier eintragen und „Verbindung testen“.':
@@ -7564,6 +7558,56 @@ T = {
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
     'Diese Aufnahme hat keinen Ton.':
         'Questa registrazione non ha audio.',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        "Per farlo, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5. Il programma lo controlla all'avvio di DBD e lo segnala nella scheda «Registrazioni»; non cambia nulla nel profilo di OBS.",
+    'Aufnehmen mit:':
+        'Registra con:',
+    'Fog Scout (ohne OBS)':
+        'Fog Scout (senza OBS)',
+    'neu':
+        'novità',
+    'Fog Scout nimmt selbst auf':
+        'Fog Scout registra da solo',
+    'Verstanden, einschalten':
+        'Ho capito, attiva',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
+        "Vengono registrati la finestra di Dead by Daylight e tutto ciò che il tuo PC riproduce, musica compresa. Non è possibile registrare solo l'audio del gioco.",
+    'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
+        "Voci: l'app Discord resta fuori finché non la attivi. Se si avvia solo durante la registrazione, qualcuno può sentirsi per un attimo. Discord nel browser, TeamSpeak e simili sono sempre inclusi. Registra solo se tutti nella conversazione sono d'accordo, altrimenti può essere un reato.",
+    'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
+        'Immagine: imposta DBD su «Schermo intero in finestra». A schermo intero vero e proprio non funziona.',
+    'Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. Es löscht das selbst wieder.':
+        'Per F8 e il pre-roll Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione – temporaneamente fino a circa 3,3 GB. Poi li elimina da solo.',
+    'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
+        'I video restano nella tua cartella. Viene caricato qualcosa solo se usi YouTube.',
+    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
+        "Per le clip avevi scelto solo l'audio del gioco. Qui non esiste da solo. Con l'audio del PC: spunta in «Clip».",
+    'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        "L'audio dell'app Discord, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Il microfono predefinito di Windows, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
+    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
+        "La disattivazione vale subito, l'attivazione dalla prossima registrazione.",
+    'Nur das DBD-Fenster, ohne Overlay.':
+        'Solo la finestra di DBD, senza overlay.',
+    'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
+        "L'audio del PC nella clip istantanea e quando si carica un round. Può contenere anche musica e voci di altri programmi.",
+    'Sekunden vor der Runde mitspeichern':
+        'Salva anche i secondi prima del round',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
+        "Fog Scout registra da solo la finestra di DBD e avvia e ferma la registrazione a ogni round. Non gli serve OBS.\nSolo con OBS: cambiare scena, l'overlay nel video, regolare la qualità, singole sorgenti audio e avviare anche OBS.",
+    'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
+        'Registra solo la finestra di DBD. DBD deve essere su «Schermo intero in finestra».',
+    'Gilt ab der nächsten Aufnahme.':
+        'Vale dalla prossima registrazione.',
+    'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
+        'Fog Scout avvia la registrazione alla schermata di caricamento o al banner della mappa e la ferma quando rileva la fine del round. Non gli serve OBS.',
+    'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
+        "L'inizio di un round entra nella registrazione anche se questa parte solo al banner della mappa. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve.",
+    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
+        'Facoltativo: ogni round viene registrato automaticamente – da OBS Studio, a cui Fog Scout dice solo quando, oppure da Fog Scout stesso. Se non ti serve, clicca semplicemente «Avanti».',
+    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
+        'Scegli una cartella per le registrazioni e attiva la registrazione.',
     'PC-Ton':
         'Audio del PC',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
