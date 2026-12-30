@@ -44,6 +44,11 @@ def shown(label: str) -> str:
     return _SHOWN_LABELS.get(shown_lang(), {}).get(label, label)
 
 
+def round_map(label: str) -> str:
+    """``shown`` for the map of a round in the statistics: FSC-0047, a round without one is „Unbekannte Map“."""
+    return shown(label) if label else _("Unbekannte Map")
+
+
 def _listed_maps(root: str) -> list:
     try:
         with open(os.path.join(root, "maps.json"), encoding="utf-8") as fh:

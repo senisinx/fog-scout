@@ -207,6 +207,8 @@ def _claim_mutex(name: str, elevated=None) -> bool:
 
 def _message(text: str, error: bool = False):
     """A message box without a window of our own (Windows), else stderr."""
+    from .diagnose import home_masked
+    text = home_masked(text)
     if sys.platform == "win32":
         try:
             import ctypes
@@ -219,6 +221,8 @@ def _message(text: str, error: bool = False):
 
 def _ask_yes(text: str) -> bool:
     """A yes/no message box without a window of our own (Windows); False elsewhere (nothing to click)."""
+    from .diagnose import home_masked
+    text = home_masked(text)
     if sys.platform == "win32":
         try:
             import ctypes

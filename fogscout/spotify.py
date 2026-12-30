@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from . import launch
+from .diagnose import home_masked
 from .i18n import _
 
 log = logging.getLogger(__name__)
@@ -358,8 +359,9 @@ def is_encrypted(stored) -> bool:
 def safe_text(text, limit: int = MAX_TEXT) -> str:
     """1.38.57 (security review): a text the program did not write (a server's error description, a message from a
     local peer) before it reaches the log or a status label – control characters (new lines, bidi overrides) as
-    spaces, at most ``limit`` characters, so it can never fake a log line or flood one."""
-    text = _CONTROL.sub(" ", str(text if text is not None else ""))
+    spaces, at most ``limit`` characters, so it can never fake a log line or flood one. The home folder goes before the
+    cut, as in obsrec.ObsClient.clean."""
+    text = home_masked(_CONTROL.sub(" ", home_masked(str(text if text is not None else ""))))
     return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
@@ -574,6 +576,7 @@ class SpotifyLink(threading.Thread):
                 self._retry_at = time.time() + RETRY_S
 
     def _say(self, text: str, ok: bool):
+        text = home_masked(text)
         if text != self.status:
             self.status = text
             try:

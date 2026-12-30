@@ -268,10 +268,11 @@ def _key(t) -> float:
 
 def _plan(data_dir: str, u: _Unpacked, members: dict) -> dict:
     """What a merge would add – nothing is written. Rounds and lost rounds by their start (a round that is in
-    both stays as it is now: later corrections win), matches by their start, files of user_maps/corpus by name."""
+    both stays as it is now: later corrections win), matches by their start, files of user_maps/corpus by name.
+    ``filled`` (FSC-0047): matches that are here, but the backup knows more of them (official.filled)."""
     import json
     from . import history, official
-    plan = {"rounds": [], "lost": [], "matches": [], "gaps": [], "files": [], "known": 0,
+    plan = {"rounds": [], "lost": [], "matches": [], "filled": [], "gaps": [], "files": [], "known": 0,
             "settings": None}
     hist_path = os.path.join(data_dir, history.FILE)
     have = {_key(r.t) for r in history.load(hist_path, strict=True)} \
@@ -298,7 +299,8 @@ def _plan(data_dir: str, u: _Unpacked, members: dict) -> dict:
             have.add(t)
             plan[kind].append(r)
     off_path = os.path.join(data_dir, official.FILE)
-    stored = {round(m.t) for m in official.load(off_path, strict=True)}
+    here = {round(m.t): m for m in official.load(off_path, strict=True)}
+    theirs = {}
     if "official.jsonl" in members:
         for line in _lines(_read(u, members["official.jsonl"])):
             try:
@@ -311,11 +313,15 @@ def _plan(data_dir: str, u: _Unpacked, members: dict) -> dict:
                 continue
             if m is None:
                 continue
-            if round(m.t) in stored:
-                plan["known"] += 1
-                continue
-            stored.add(round(m.t))
+            k = round(m.t)
+            theirs[k] = official.filled(theirs[k], m) if k in theirs else m
+    for k, m in theirs.items():
+        if k not in here:
             plan["matches"].append(m)
+        elif official.filled(m, here[k]) != here[k]:
+            plan["filled"].append(m)
+        else:
+            plan["known"] += 1
     for name, info in sorted(members.items()):
         if "/" not in name:
             continue
@@ -329,8 +335,8 @@ def _plan(data_dir: str, u: _Unpacked, members: dict) -> dict:
 
 
 def inspect(data_dir: str, path: str) -> dict:
-    """What restoring ``path`` would add: {"rounds", "lost", "matches", "files", "known", "settings"} as counts
-    (settings: True when the backup holds them). NotOurs for a ZIP that is no backup of ours."""
+    """What restoring ``path`` would add: {"rounds", "lost", "matches", "filled", "files", "known", "settings"} as
+    counts (settings: True when the backup holds them). NotOurs for a ZIP that is no backup of ours."""
     import zipfile
     try:
         with zipfile.ZipFile(path) as z:
@@ -338,14 +344,16 @@ def inspect(data_dir: str, path: str) -> dict:
     except (OSError, zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, NotImplementedError) as e:
         raise NotOurs(str(e)) from e
     return {"rounds": len(p["rounds"]), "lost": len(p["lost"]), "matches": len(p["matches"]),
-            "files": len(p["files"]), "known": p["known"], "settings": p["settings"] is not None}
+            "filled": len(p["filled"]), "files": len(p["files"]), "known": p["known"],
+            "settings": p["settings"] is not None}
 
 
 def restore(data_dir: str, path: str, now: float | None = None) -> dict:
     """Merge the backup ``path`` into ``data_dir``: rounds, lost rounds and matches it has and we do not are added
-    (what is in both stays as it is now), files of user_maps/ and corpus/ that do not exist yet are written (never
-    over an existing one). The settings are not touched – returned as bytes (``"settings"``, None without) for
-    the caller to offer. A copy of rounds/official data goes to backup/ first (tag "restore"). Counts as inspect."""
+    (what is in both stays as it is now; a match here only gets what it lacks: official.filled), files of user_maps/ and
+    corpus/ that do not exist yet are written (never over an existing one). The settings are not touched – returned as
+    bytes (``"settings"``, None without) for the caller to offer. A copy of rounds/official data goes to backup/ first
+    (tag "restore"). Counts as inspect."""
     import zipfile
     from . import history, official
     try:
@@ -356,7 +364,7 @@ def restore(data_dir: str, path: str, now: float | None = None) -> dict:
         members = _members(z)
         u = _Unpacked(z)
         plan = _plan(data_dir, u, members)
-        if plan["rounds"] or plan["lost"] or plan["matches"]:
+        if plan["rounds"] or plan["lost"] or plan["matches"] or plan["filled"]:
             snapshot(data_dir, now=now, tag="restore")
             # 1.57.174 (audit): the copy promised before anything changes – without it nothing is merged
             if not all(saved(data_dir, n) for n in FILES):
@@ -371,18 +379,26 @@ def restore(data_dir: str, path: str, now: float | None = None) -> dict:
                 plan["rounds"] = [r for r in plan["rounds"] if _key(r.t) not in have]
                 plan["lost"] = [d for d in plan["lost"] if _key(d["t"]) not in have]
                 history._rewrite(hist_path, rounds + plan["rounds"], lost + plan["lost"])
-        added = 0
-        if plan["matches"]:
+        added = more = 0
+        if plan["matches"] or plan["filled"]:
             off_path = os.path.join(data_dir, official.FILE)
             with official.LOCK:
                 gaps = sorted(set(official.load_gaps(off_path, strict=True)) | set(plan["gaps"]))
                 # 1.55.5 (review F6): beyond KEEP the oldest go to the archive (were cut away); counted is what stays
-                now_there = official.load(off_path, strict=True)
-                have = {round(m.t) for m in now_there}
-                plan["matches"] = [m for m in plan["matches"] if round(m.t) not in have]
-                ordered = sorted(now_there + plan["matches"], key=lambda m: m.t)
+                there = {round(m.t): m for m in official.load(off_path, strict=True)}
+                new, better = [], []
+                for m in plan["matches"] + plan["filled"]:
+                    k = round(m.t)
+                    if k not in there:
+                        there[k] = m
+                        new.append(m)
+                    elif (full := official.filled(m, there[k])) != there[k]:
+                        there[k] = full
+                        better.append(full)
+                ordered = sorted(there.values(), key=lambda m: m.t)
                 kept = {id(m) for m in official.write_kept(off_path, ordered, gaps)}
-            added = sum(1 for m in plan["matches"] if id(m) in kept)
+            added = sum(1 for m in new if id(m) in kept)
+            more = sum(1 for m in better if id(m) in kept)
         written = 0
         root = os.path.realpath(data_dir)
         for name in plan["files"]:
@@ -401,5 +417,5 @@ def restore(data_dir: str, path: str, now: float | None = None) -> dict:
                 written += 1
             except FileExistsError:
                 plan["known"] += 1
-    return {"rounds": len(plan["rounds"]), "lost": len(plan["lost"]), "matches": added,
+    return {"rounds": len(plan["rounds"]), "lost": len(plan["lost"]), "matches": added, "filled": more,
             "files": written, "known": plan["known"], "settings": plan["settings"]}

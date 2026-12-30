@@ -379,6 +379,8 @@ T = {
         'Questo non è un backup di Fog Scout ({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} round, {lost} round non contati, {matches} partite, {files} immagini/banner',
+    'fehlende Angaben zu {n} Matches':
+        'dati mancanti di {n} partite',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         "Tutto ciò che è nel backup c'è già – niente da aggiungere.",
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'Eliminare il round {what} dalle statistiche?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Impossibile eliminare il round: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Nulla è stato eliminato: nel frattempo questi round sono cambiati. Selezionali di nuovo.',
     'Runde gelöscht: {map} ({when}).':
         'Round eliminato: {map} ({when}).',
     'Noch keine Runden gespeichert.':

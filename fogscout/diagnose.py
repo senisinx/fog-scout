@@ -279,6 +279,13 @@ def head(data, n: int) -> str:
     return _text(data)[:n].strip()
 
 
+def last_line(text) -> str:
+    """FSC-0070: the last line of an error text (a traceback: what went wrong), masked before the line is taken – a line
+    break may stand for a blank of the home folder's name."""
+    lines = _text(text).splitlines()
+    return lines[-1] if lines else ""
+
+
 def _qt_version() -> str:
     try:
         import PySide6
@@ -543,7 +550,7 @@ def crash_lines(root: str) -> list:
     path = os.path.join(root, CRASH_LAST)
     try:
         with open(path, encoding="utf-8", errors="replace") as fh:
-            text = fh.read().strip().splitlines()
+            text = _text(fh.read()).splitlines()       # 1.38.57: the stack's paths hold the account name
         when = time.strftime("%d.%m.%y %H:%M", time.localtime(os.path.getmtime(path)))
     except OSError:
         return ["Letzter harter Absturz: keiner aufgezeichnet"]
@@ -551,7 +558,7 @@ def crash_lines(root: str) -> list:
         return ["Letzter harter Absturz: keiner aufgezeichnet"]
     more = [f"  … {len(text) - CRASH_LINES} Zeilen mehr in {CRASH_LAST}"] if len(text) > CRASH_LINES else []
     return ([f"Letzter harter Absturz ({when}, {CRASH_LAST}):"]
-            + ["  " + home_masked(t) for t in text[:CRASH_LINES]] + more)   # 1.38.57: the stack's paths hold the account name
+            + ["  " + t for t in text[:CRASH_LINES]] + more)
 
 
 PREVIOUS_LOG = "fogscout.log.1"
@@ -564,13 +571,13 @@ def previous_log_lines(root: str) -> list:
     overwritten) – a problem that ended with a restart still shows here. Masked like the rest (home folder)."""
     try:
         with open(os.path.join(root, PREVIOUS_LOG), encoding="utf-8", errors="replace") as fh:
-            bad = [ln.rstrip() for ln in fh if LOG_TROUBLE.match(ln)]
+            bad = [ln.rstrip() for ln in home_masked(fh.read()).split("\n") if LOG_TROUBLE.match(ln)]
     except OSError:
         return ["Vorige Sitzung: kein Log"]
     if not bad:
         return ["Vorige Sitzung: keine Warnungen oder Fehler im Log"]
     return ([f"Vorige Sitzung ({PREVIOUS_LOG}), letzte {min(len(bad), PREVIOUS_LINES)} von {len(bad)} Warnungen/Fehlern:"]
-            + ["  " + home_masked(ln) for ln in bad[-PREVIOUS_LINES:]])
+            + ["  " + ln for ln in bad[-PREVIOUS_LINES:]])
 
 
 def _lag_line(t, what, took, late) -> str:

@@ -379,6 +379,8 @@ T = {
         'Это не резервная копия Fog Scout ({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         'Раунды: {rounds}, не засчитанные раунды: {lost}, матчи: {matches}, изображения/баннеры: {files}',
+    'fehlende Angaben zu {n} Matches':
+        'недостающие данные матчей: {n}',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         'Всё из копии уже есть — добавлять нечего.',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'Удалить раунд {what} из статистики?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Не удалось удалить раунд: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Ничего не удалено: эти раунды тем временем изменились. Выберите их ещё раз.',
     'Runde gelöscht: {map} ({when}).':
         'Раунд удалён: {map} ({when}).',
     'Noch keine Runden gespeichert.':

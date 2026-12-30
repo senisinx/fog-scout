@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit
 
 from . import annotate, askai, hudnames, imageclaude, imageedit, launch, qt_theme
 from .editcommands import plain
+from .diagnose import home_masked
 from .i18n import N_, _
 from .qt_clip import DRAW_TOOLS, SIZE_LABELS, PreviewView
 from .qt_common import Bridge, PlainLabel, TitleRow, guard_wheel
@@ -76,7 +77,7 @@ class ImageWindow(QWidget):
                 self.original = imageedit.converted(im, "RGB")   # 16-bit grey scaled, not clipped
         except (OSError, ValueError, Image.DecompressionBombError) as e:   # the last: > 2× MAX_IMAGE_PIXELS
             self.original = None
-            self.error = str(e)
+            self.error = home_masked(e)
         else:
             self.error = ""
         self.preview = self._preview_copy(self.original)
@@ -990,7 +991,7 @@ class ImageWindow(QWidget):
             self.on_saved(out)
 
     def _save_failed(self, e):
-        self.status.setText(_("Bild nicht gespeichert: {error}", error=e))
+        self.status.setText(_("Bild nicht gespeichert: {error}", error=home_masked(e)))
         self.log(_("Bild nicht gespeichert: {error}", error=e), "Fehler")
 
     def wait_saved(self, timeout: float = 30.0):

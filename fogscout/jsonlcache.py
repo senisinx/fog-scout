@@ -71,7 +71,7 @@ class LineCache:
                 continue
             try:
                 obj = self.parse(raw.decode("utf-8"))
-            except (ValueError, KeyError, TypeError, UnicodeDecodeError, ArithmeticError):
+            except (ValueError, KeyError, TypeError, UnicodeDecodeError, ArithmeticError, RecursionError):
                 continue                     # 1.12.3: ArithmeticError – int(Infinity) is an OverflowError
             if obj is not None:
                 out.append(obj)
