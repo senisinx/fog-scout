@@ -75,12 +75,13 @@ def qapp():
 
 @pytest.fixture
 def show(qapp):
-    """show(desk, "duel" | "timers", code, zoom, dark) → the page, on the screen."""
+    """show(desk, "duel" | "timers", zoom, dark) → the page, on the screen. ``any_size``: not on it – Windows makes no window larger
+    than the screen, and the one of a CI machine is small."""
     import shiboken6
     from fogscout import qt_window
     before, dark0, made = i18n.current(), qt_theme.current_dark(), []
 
-    def build(desk, which, zoom=1.0, dark=True):
+    def build(desk, which, zoom=1.0, dark=True, any_size=False):
         qt_theme.set_dark(dark, zoom)
         reg = {}
         node = ui_layout(desk.tabs[which], reg)
@@ -99,6 +100,7 @@ def show(qapp):
         made.append(page)
         page.reg, page.refresh = reg, lambda: post("")
         page.refresh()
+        page.setAttribute(Qt.WA_DontShowOnScreen, any_size)
         page.resize(1000, 800)
         page.show()
         _settle(qapp)
@@ -308,7 +310,7 @@ def test_the_last_rounds_are_kept_until_reset_and_only_in_memory(qapp, show, clo
 
 
 def test_a_tall_window_shows_more_rounds(qapp, show):
-    page = show(Desk(), "duel")
+    page = show(Desk(), "duel", any_size=True)
     view = next(w for kind, w, _x in page.controls.values() if kind == "rounds")
     page.resize(1500, 700)
     _settle(qapp)
@@ -321,7 +323,7 @@ def test_a_tall_window_shows_more_rounds(qapp, show):
 @pytest.mark.parametrize("which", ("duel", "timers"))
 def test_a_wide_row_draws_its_symbol_and_score_larger(qapp, show, which):
     from fogscout.qt_boards import Row, Score, Sign
-    page = show(Desk(), which)
+    page = show(Desk(), which, any_size=True)
 
     def seen(width):
         page.resize(width, 1389)
@@ -395,13 +397,15 @@ def test_the_page_fits_at_every_width(qapp, show, clock, which, code, zoom):
     desk = Desk(timer_slots=["unhook", "own", "ds", "own"], timer_own_name="WWWWWWWW", timer_own_s=3600, duel_me="W" * 12,
                 duel_them="W" * 12, chase_stop_on_down=True)
     _round(desk, clock, 754.3, 700)
-    page = show(desk, which, zoom)
+    page = show(desk, which, zoom, any_size=True)
     area = page.findChild(QScrollArea)
     bad = {}
     for window in WIDTHS:
         if window < 560 * zoom:                                      # (the smallest window grows with the text)
             continue
-        page.resize(window - round((200 if window >= 1100 * zoom else 62) * zoom), 900)      # the navigation beside it
+        width = window - round((200 if window >= 1100 * zoom else 62) * zoom)      # the navigation beside it
+        page.resize(width, 900)
+        assert page.width() == width
         _settle(qapp)
         found = misfits(area.widget())
         if area.widget().width() > area.viewport().width():
@@ -454,7 +458,7 @@ def test_the_words_on_a_bar_can_be_read(qapp, dark):
 
 
 def test_the_cards_stand_by_the_width_of_the_page(qapp, show):
-    page = show(Desk(), "duel")
+    page = show(Desk(), "duel", any_size=True)
     from fogscout.qt_boards import RowsCard
 
     def places(width, height):

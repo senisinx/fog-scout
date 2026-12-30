@@ -105,9 +105,12 @@ def test_every_word_is_whole_in_the_narrowest_column(qapp, clip, tmp_path, code,
         assert cut == [] and w.name_edit.width() >= 140
         w.busy.hide()
         w.save_status.setText("")
+        w.hide()
+        w.setAttribute(Qt.WA_DontShowOnScreen)             # Windows makes no window larger than the screen (CI: a small one)
+        w.show()
         w.resize(1900, 900)
         _pump(qapp, seconds=0.05)
-        assert w.brand.isVisible()
+        assert w.width() == 1900 and w.brand.isVisible()
     finally:
         w._closing_asked = True
         w.close()
