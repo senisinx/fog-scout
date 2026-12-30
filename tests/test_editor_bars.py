@@ -6,7 +6,7 @@ import sys
 import pytest
 import test_editor
 import test_editor_functions
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from test_editor import FF, _pump, _window
@@ -357,6 +357,8 @@ def test_the_bars_are_read_whole_in_the_smallest_window(qapp, clip, tmp_path, co
         assert w.fs_btn.geometry().right() <= w.fs_btn.parentWidget().width() and w.inspector.geometry().right() <= w.hsplit.width()
         w.insp_btn.setChecked(False)                       # … and „Mehr“ joins the bar at the top
         _pump(qapp, seconds=0.05)
+        for _n in range(3):                                # a word that has just changed („Speichert …“) gets its room first
+            qapp.sendPostedEvents(None, QEvent.LayoutRequest)
         assert w.width() <= 1024 and w.legend.kinds == list(qt_timeline.MARK_KINDS), (w.width(), w.minimumSizeHint().width())
         for bar in (w.legend, w.tl_split_btn.parentWidget(), w.topbar):
             for x in bar.findChildren(QAbstractButton) + bar.findChildren(QLabel):
