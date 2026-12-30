@@ -389,6 +389,7 @@ class ProjectMixin:
         state, extra, view, notes = got
         self._ploading, before = True, (self._state(), self._project_extra())
         lie = [keptboxes.place(b) for b in self.preview.boxes]
+        self._boxes_gone = [p for p in self._boxes_gone if p not in lie]      # brought back since: also for the next state loaded
         try:
             self._apply_project_extra(extra)
             if state.crop_key == "content" and self.crop_box.findData("content") < 0:
@@ -558,7 +559,9 @@ class ProjectMixin:
             return memory.view
         if slot.has_file and slot.base_hash != base.get("base_hash"):       # … or was finished after the file was read
             raw, data = self._read_entry(slot)
-            if data is not None and projectsave.sha(raw) == slot.base_hash:
+            writer = ((self._shown or {}).get("rev") or {}).get("writer")
+            of = (slot.base_hash,) if writer in (None, "", self._reg.writer) else (slot.base_hash, base.get("base_hash"))
+            if data is not None and projectsave.sha(raw) in of:   # another PC's stays shown: a save asks (conflict)
                 view = self._apply_data(data)
                 if view is not None:
                     self._restore_view(view)

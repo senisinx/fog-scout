@@ -5,6 +5,7 @@ import os
 import shutil
 import sys
 import threading
+import time
 
 import pytest
 
@@ -314,6 +315,52 @@ def test_a_file_put_back_while_it_is_loaded_never_hides_the_newer_state(qapp, cl
         assert (slot.status, _clips(tmp_path)) == (("conflict", [2]) if known else ("saved", [3]))
         slot.retry_at = None
     finally:
+        _close(qapp, win)
+
+
+def test_a_state_of_another_pc_is_not_hidden_by_what_was_saved_here(qapp, clip, tmp_path, held):
+    """The slot of the closed window is known still; the other PC counted less far. Its file is shown, and a save asks."""
+    _saved(qapp, clip, tmp_path, held.reg, 3.0)
+    path = _path(tmp_path)
+    theirs = json.loads(_read(path))
+    _closing(qapp, clip, tmp_path, held, 0)
+    slot = next(s for s in held.reg.slots if s.path == path)
+    slot.retry_at = held.reg.clock() + 600                                    # it stays known
+    held.go()
+    assert _parts(path) == 3 and slot.latest is not None
+    theirs["rev"].update(writer="another-pc", saved=time.time() + 60)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(theirs, fh)
+    win = _window(qapp, clip, tmp_path, held.reg)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+        assert win._slot is slot and len(win.parts) == 2
+        _cut(win, 10.0)
+        win.save_project()
+        assert _pump(qapp, lambda: slot.status == "conflict") and _parts(path) == 2
+        slot.retry_at = None
+    finally:
+        _close(qapp, win)
+
+
+def test_a_box_that_was_brought_back_is_there_after_a_second_state_too(qapp, clip, tmp_path, reg):
+    """A project that is just being saved is loaded twice: from its file, then from memory."""
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+    data = json.loads(_read(_path(tmp_path)))
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+        win._boxes_come(([list(BOX)], True, None), False)
+        win._take_boxes()
+        win.preview.selected = 0
+        assert win.preview.remove_selected() and win.preview.boxes == []
+        win.undo()
+        assert win.preview.boxes == [BOX]
+        assert win._apply_data(data) is not None and win._apply_data(data) is not None
+        win._take_boxes()
+        assert win.preview.boxes == [BOX]
+    finally:
+        win._closing_asked = True
         _close(qapp, win)
 
 
