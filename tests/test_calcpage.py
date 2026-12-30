@@ -299,7 +299,6 @@ def test_a_place_is_picked_with_the_mouse_and_the_keyboard_and_emptied(tmp_path,
     QTest.mouseClick(cards[4].killer, Qt.LeftButton)
     assert desk._calc_place == (KILLER, "item", 0) and "The Trapper" in page.view("shelf").shown()
     lst = page.view("shelf").list
-    lst.setFocus()
     lst.setCurrentIndex(lst.model().index(3, 0))
     _key(lst, Qt.Key_Return)
     assert desk.calc_killer_var.get() == page.view("shelf").shown()[3]
@@ -339,9 +338,11 @@ def test_nothing_moves_while_one_looks_around_and_changes_a_value(tmp_path, show
     assert now() == before
     desk._calc_place_act(("clear", 3, "perk", 0))
     desk._calc_place_act(("place", 1, "addon", 0))
-    after = now()
-    assert {k: after[k] for k in ("builds", "shelf", "detail", "assume", "gains")} == \
-        {k: before[k] for k in ("builds", "shelf", "detail", "assume", "gains")}
+    cards = ("builds", "shelf", "detail", "assume", "gains")
+    for slot in (0, 2):                                                                 # its count is asked, an empty one's not
+        desk._calc_place_act(("place", KILLER, "perk", slot))
+        after = now()
+        assert ui_shown(desk.calc_count_boxes[0]) == (slot == 0) and {k: after[k] for k in cards} == {k: before[k] for k in cards}
 
 
 def test_the_shelf_keeps_its_place_and_scrolls_inside_itself(tmp_path, show):
@@ -384,12 +385,12 @@ def test_the_pictures_come_from_a_thread(tmp_path, show, monkeypatch):
 def test_everything_fits_at_every_width(tmp_path, show, lang, zoom):
     i18n.set_language(lang)
     for area in ("repair", "k_attack"):
-        desk = Desk(tmp_path, {**TEAM, "area": area}, calc_steps=True)
+        desk = Desk(tmp_path, {**TEAM, "area": area}, calc_steps=area != "repair")
         desk._calc_store_open = True
         desk._calc_store_place()
         desk._calc_keep()
         page = show(desk, zoom, 500, 900)
-        for width in (488, 560, 700, 860, 900, 1166, 1454, 1900, 1962, 2300, 3190):
+        for width in (3190, 1454, 488, 560, 700, 860, 900, 1166, 1454, 1900, 1962, 2300, 3190):
             if width < 500 * zoom:
                 continue
             page.resize(width, 900)
