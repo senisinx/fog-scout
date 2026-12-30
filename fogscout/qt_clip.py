@@ -357,6 +357,7 @@ class Timeline(QWidget):
         self.pos = 0.0
         self.start, self.end = 0.0, 1.0
         self.marks, self.game = [], []    # … game: [(second, kind, row)] (moments.load_game)
+        self.below = 0                    # FSC-0111: px of their row under the strip, 0 = it is above it
         self.parts = []                   # 1.12: [(start, end)] of the parts kept – bands above the strip
         self.thumbs = {}
         self.n_thumbs = clipedit.THUMBS
@@ -378,9 +379,16 @@ class Timeline(QWidget):
     def set_signs(self, marks, game):
         """FSC-0080: the F8 marks and what the game showed, a row above the strip while there are any."""
         self.marks, self.game = list(marks), list(game)
+        if self.below:
+            return self.update()
         self.TOP = self.SIGN_H + 5 if self.marks or self.game else type(self).TOP
         self.setMinimumHeight(clipedit.THUMB_H + self.TOP + 4)
         self.update()
+
+    def set_signs_below(self):
+        """FSC-0111: their row is under the strip, and there without any too: another round is not another height."""
+        self.below = self.SIGN_H
+        self.setMinimumHeight(clipedit.THUMB_H + self.TOP + 4 + self.below)
 
     def signs(self) -> list:
         """[(x, [(second, kind, row)])] from left to right; kind "mark" = an F8 mark. Those that would touch are one."""
@@ -397,6 +405,7 @@ class Timeline(QWidget):
 
     def sign_at(self, x: float, y: float):
         """The events of the sign under (x, y), or None."""
+        y -= self._sign_top()
         near = [(abs(at - x), hits) for at, hits in self.signs() if abs(at - x) <= self.SIGN_W / 2] if 0 <= y < self.SIGN_H else []
         return min(near, key=lambda n: n[0])[1] if near else None
 
@@ -454,7 +463,10 @@ class Timeline(QWidget):
 
     # ---- geometry
     def _strip(self) -> QRectF:
-        return QRectF(self.HANDLE, self.TOP, self.width() - 2 * self.HANDLE, self.height() - self.TOP - 2)
+        return QRectF(self.HANDLE, self.TOP, self.width() - 2 * self.HANDLE, self.height() - self.TOP - 2 - self.below)
+
+    def _sign_top(self) -> int:
+        return self.height() - self.below if self.below else 0
 
     def _x(self, t: float) -> float:
         r = self._strip()
@@ -506,7 +518,7 @@ class Timeline(QWidget):
     def _paint_signs(self, p, c):
         """FSC-0080: the shapes and colours of the big editor's ruler; a number for those too close to each other."""
         from .qt_timeline import paint_game, paint_mark
-        middle, font = self.SIGN_H / 2, QFont(self.font())
+        middle, font = self._sign_top() + self.SIGN_H / 2, QFont(self.font())
         font.setPixelSize(10)
         font.setBold(True)
         for x, hits in self.signs():
@@ -678,6 +690,7 @@ class PreviewView(QWidget):
         self._free = None                 # (press point, spot) of a press on free picture, until the button is let go
         self._layer = None                # (key, QImage) of the drawings at the drawn size
         self.source_size = None           # (w, h) of the real picture when the frame is a smaller copy of it
+        self.bare = False                 # FSC-0111: no frame around the picture (the recordings page's player)
         self.plain = False                # 1.16: the editor's viewer – a flat dark area instead of the card frame
         self.setMinimumSize(*PREVIEW_MIN)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -1155,7 +1168,7 @@ class PreviewView(QWidget):
         # big black box (user's screenshot of the big editor at 0:00 of a round)
         if self.plain:
             p.fillRect(self.rect(), QColor(VIEWER_BG))
-        else:
+        elif not self.bare:
             p.setPen(QPen(QColor(c["border"]), 1))
             p.setBrush(QColor(c["card"]))
             p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 8, 8)
@@ -3210,7 +3223,7 @@ class ClipBase(QWidget):
     def _show_playing(self, on: bool):
         """The play button shows pause while playing."""
         if hasattr(self, "play_btn"):
-            self.play_btn.setText((_("⏸ Pause") if on else _("▶ Abspielen"))[:None if getattr(self, "facts", None) is None else 1])
+            self.play_btn.setText(_("⏸ Pause") if on else _("▶ Abspielen"))
 
     def _stop_player(self):
         self.playing = False
@@ -3729,7 +3742,7 @@ class ClipWindow(ClipBase):
                  compact: bool = True, parent=None, on_expand=None, autoplay: bool = False, player_only: bool = False,
                  on_step=None, on_close=None, start_at=None, facts=None, **kw):
         self.on_expand = on_expand
-        self.facts = facts                    # FSC-0111: what the page's player says about its round, and can do with it
+        self.facts, self.look = facts, None   # FSC-0111: what the page's player says about its round, and can do with it
         self.start_at = start_at              # 1.57.176: a moment of the round report – shown first, not the F8 mark
         self.on_step, self.on_close = on_step, on_close      # 1.57.96: the player's ‹ › and × (the page's tiles)
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
@@ -3860,90 +3873,31 @@ class ClipWindow(ClipBase):
             if self.on_close is not None:
                 self.player_close = self._btn(row, "×", self.on_close, _("Schliesst den Spieler."))
         if self.facts is not None:
-            self._player_look(lay, row)
+            from .qt_recpage import PlayerLook
+            self.look = PlayerLook(self, lay, row, self.facts)
+            self.bridge.strip_done.connect(self._strip_read)
         self._mode_changed(self.mode_box.currentIndex(), save=False)
 
-    # ---- FSC-0111 (first draft): the player of the recordings page
-    def _sign(self, row, name, slot, tip):
-        from .qt_common import set_glyph
-        b = self._btn(row, "", slot, tip)
-        b.setAccessibleName(tip)
-        b.setProperty("bare", True)
-        b.setProperty("quiet", True)
-        set_glyph(b, name)
-        return b
-
-    def _player_look(self, lay, old):
-        from .qt_common import set_glyph
-        d = self.facts
-        lay.setContentsMargins(12, 10, 12, 12)
-        for v in (self.preview, self.media):
-            if v is not None:
-                v.setMaximumHeight(16777215)
-        head = QHBoxLayout()
-        name = QLabel(d["title"])
-        name.setProperty("class", "big")
-        head.addWidget(name)
-        sub = QLabel(d["sub"])
-        sub.setProperty("class", "dim")
-        head.addWidget(sub)
-        head.addStretch()
-        star = self._sign(head, "star", d["on_keep"], _("Nicht mehr behalten") if d["keep"] else _("Behalten"))
-        star.setCheckable(True)
-        star.setChecked(d["keep"])
-        self._sign(head, "more", d["on_menu"], _("Mehr"))
-        self._sign(head, "close", self.on_close, _("Schliesst den Spieler."))
-        lay.insertLayout(0, head)
-        while old.count():
-            old.takeAt(0)
-        for b in (self.b_back5, self.b_fwd5, self.player_prev, self.player_next, self.player_close):
-            b.hide()
-        self.part_btn = self._sign(old, "crop", self._part_clicked, _("Nur Spielbild"))
-        self.part_btn.setText(_("Nur Spielbild"))
-        self.part_btn.setCheckable(True)
-        self.part_btn.setProperty("quiet", False)
-        self.part_btn.hide()
-        old.addWidget(self.pos_label)
-        old.addStretch()
-        self._sign(old, "to_start", lambda: self.on_step(-1), _("Die Kachel davor abspielen."))
-        self._sign(old, "rewind", lambda: self.step(-STEP_BIG), _("5 Sekunden zurück (Shift+←)"))
-        old.addWidget(self.play_btn)
-        self.play_btn.setMinimumWidth(0)
-        self.play_btn.setFixedWidth(52)
-        self._sign(old, "forward", lambda: self.step(STEP_BIG), _("5 Sekunden vor (Shift+→)"))
-        self._sign(old, "to_end", lambda: self.on_step(1), _("Die nächste Kachel abspielen."))
-        old.addStretch()
-        old.addWidget(self.part_btn)
-        self._sign(old, "volume", lambda: None, _("Lautstärke"))
-        self.vol = QSlider(Qt.Horizontal)
-        self.vol.setFixedWidth(90)
-        self.vol.setValue(80)
-        old.addWidget(self.vol)
-        acts = QHBoxLayout()
-        acts.setSpacing(8)
-        self.player_tube = QPushButton("YouTube")
-        self.player_tube.setToolTip(_("Auf YouTube hochladen"))
-        self.player_tube.clicked.connect(d["on_youtube"])
-        for b, sign in ((self.share_btn, "share"), (self.player_expand, "scissors"), (self.player_tube, "upload")):
-            b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
-            set_glyph(b, sign)
-            acts.addWidget(b, 1)
-        self.player_tube.setEnabled(d["can_youtube"])
-        self.player_expand.setText(_("Editor"))
-        self.share_btn.setText(_("Teilen"))
-        lay.insertLayout(lay.indexOf(self.strip), acts)
-
-    def _part_clicked(self):
-        on = self.part_btn.isChecked()
-        self.preview.crop, self.preview.zoom_crop = (tuple(self._content), True) if on else (None, False)
-        self.preview.update()
-
+    # ---- FSC-0111: the player of the recordings page (qt_recpage.PlayerLook)
     def _content_found(self, box):
         super()._content_found(box)
-        if self.facts is not None:
-            self.part_btn.show()
-            self.part_btn.setChecked(True)
-            self._part_clicked()
+        if self.look is not None:
+            self.look.content_found(box)
+
+    def _strip_read(self):
+        """The whole strip is there: a recording without black borders has none from now on."""
+        if self.look is not None and self._content is None:
+            self.look.content_none()
+
+    def set_facts(self, facts: dict):
+        if self.look is not None:
+            self.look.set_facts(facts)
+
+    def _show_playing(self, on: bool):
+        if self.look is not None:
+            self.look.playing(on)
+        else:
+            super()._show_playing(on)
 
     def _transport_row(self):
         """Position left, playback in the middle."""
@@ -4042,7 +3996,8 @@ class ClipWindow(ClipBase):
         self.strip.as_card &= self.sharing
         self.strip.sync()
         self.share_btn.setChecked(self.sharing)
-        self.share_btn.setText(_("Schnell teilen") + (" ▴" if self.sharing else " ▾"))
+        if self.look is None:
+            self.share_btn.setText(_("Schnell teilen") + (" ▴" if self.sharing else " ▾"))
         self.strip.answered()
         self.strip.setVisible(self.sharing)
         if not self.player_only:                              # the strip has what the two cards have, but for the format
@@ -4185,7 +4140,7 @@ class ClipWindow(ClipBase):
 
     # ---- 1.57.109: playback through QtMultimedia (the player above the tiles; qt_media)
     def _media_ok(self) -> bool:
-        return self.media is not None and self.info.ok and not self.sharing
+        return self.media is not None and self.info.ok and not self.sharing and not (self.look is not None and self.look.only_part())
 
     def toggle_play(self):
         if not self._media_ok():

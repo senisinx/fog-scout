@@ -7634,4 +7634,17 @@ T = {
         '録音なし',
     "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
         "まだ変更はありません – 最初の変更でプロジェクトが作成されます。",
+    "Auf YouTube hochladen: zuerst in den Einstellungen unter Verbindungen mit YouTube verbinden.": "YouTube にアップロード：先に設定の「接続」で YouTube に接続してください。",
+    "Clip teilen": "クリップを共有",
+    "Das Video ist auf YouTube, sein Link kommt gleich.": "動画は YouTube にあります。リンクはまもなく届きます。",
+    "Editor": "エディター",
+    "Lautstärke: {n} %": "音量：{n} %",
+    "Mehr: Aufnahmen nachtragen …": "その他：未登録の録画を追加 …",
+    "Nur Spielbild": "ゲーム画面のみ",
+    "Nur Spielbild: ohne die schwarzen Ränder der Aufnahme. Gilt nur für die Anzeige.": "ゲーム画面のみ：録画の黒い縁なし。表示だけに適用されます。",
+    "Qualität und OBS-Werte": "画質と OBS の値",
+    "Schon auf YouTube. Link und erneutes Hochladen stehen unter „…“.": "すでに YouTube にあります。リンクと再アップロードは「…」にあります。",
+    "Ton aus / an": "音声オフ / オン",
+    "Wartet schon auf das Hochladen zu YouTube.": "すでに YouTube へのアップロード待ちです。",
+    "{n} Aufnahmen markiert": "{n} 件の録画を選択中",
 }

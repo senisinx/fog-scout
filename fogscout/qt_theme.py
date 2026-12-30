@@ -405,6 +405,8 @@ QPushButton#regionhead {{ background: transparent; border: 1px solid transparent
 QPushButton#regionhead:hover {{ background: {c['hover']}; text-decoration: underline; }}
 QPushButton#regionhead:focus {{ border-color: {c['accent']}; }}
 QFrame[class="card"] QLabel {{ background: transparent; }}
+QWidget#playercard {{ background: {c['card']}; border: 1px solid {card_edge}; border-radius: {RADIUS['xl']}px; }}  /* FSC-0111 */
+QWidget#playercard QLabel {{ background: transparent; }}
 QScrollArea#maprecord, QScrollArea#maprecord > QWidget, QScrollArea#maprecord > QWidget > QWidget {{ background: transparent; }}
 QFrame[class="card"][dragging="true"], QFrame[class="card"][found="true"] {{ border: 1px solid {c['accent']}; }}
 QFrame[class="card"][link="true"]:hover {{ border: 1px solid {c['accent']}; }}

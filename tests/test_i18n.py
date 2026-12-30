@@ -226,7 +226,7 @@ SAME_AS_ENGLISH = {
 KEY_CAPS = {"Ctrl+Enter", "Enter", "Del", "End", "Home / End", "Insert", "PgDn", "PgUp", "Scroll Lock"}
 SAME_IN = {
     "it": {"1 round", "Add-on", "Asia", "BP/H ", "BP/h", "Build A", "CPU max", "Clip", "Clip: {what}",
-           "Clip: {start} – {end} ({length} s)", "FARMING ", "Farming", "Farming?", "File", "Focus",
+           "Clip: {start} – {end} ({length} s)", "Editor", "FARMING ", "Farming", "Farming?", "File", "Focus",
            "Fog Scout · Editor", "GPU max", "Gamepad", "Hong Kong", "Hot spot", "Hot spot max", "Hotkey: {keys}",
            "Hotkey {action}: {keys}.", "INFO", "Info", "Iri", "Killer", "Killer · {killer}", "Layout {n} ({p})",
            "Main", "Mumbai", "Oceania", "Overlay", "Password", "Perk", "Ping (ms)", "Ping {lo}–{hi} ms", "Realm", "Server", "Singapore",

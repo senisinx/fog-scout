@@ -191,6 +191,8 @@ DEFAULTS = {
     "rec_sort": "new",                  # 1.57.91: order of recordings › Runden (recindex.SORTS)
     "clips_sort": "new",                # … and of › Clips
     "rounds_view": "tiles",             # 1.57.84: recordings › Runden as tiles too
+    "player_part": True,                # FSC-0111: the player of the recordings page: only the game, without black borders
+    "player_volume": 100,               # … and how loud it plays (percent)
     "clips_view": "tiles",              # 1.57.83: recordings › Clips as tiles with a picture, or "list" (the table)
     "nav_collapsed": False,             # 1.57.80: the navigation folded to its icons by the user (the arrow at its foot)
     "hidden_columns": {},             # 1.3.6: {"col|col|…" of a table: [column ids]} hidden by a right-click

@@ -95,6 +95,10 @@ def ui_layout(w, reg: dict):
             node["px"] = int(w._dbdms_px)
         if getattr(w, "_dbdms_px_max", None):        # 1.55: … that grows to this width where its row has room
             node["px_max"] = int(w._dbdms_px_max)
+        if getattr(w, "_dbdms_like", None):          # FSC-0111: other words the button can have: it is as wide as the longest
+            node["like"] = [str(t) for t in w._dbdms_like]
+        if getattr(w, "_dbdms_short", None):         # … a label of one line that ends in „…“
+            node["short"] = True
         if getattr(w, "_dbdms_whole", None):         # FSC-0061: … and is never narrower than its longest entry
             node["whole"] = True
         if getattr(w, "_dbdms_slot", None):          # 1.57.95: drawn as a place of a build (the calculator)
@@ -140,7 +144,7 @@ def ui_layout(w, reg: dict):
         node["beside"] = int(w._dbdms_beside)                    # page (the calculator: choices | result)
     if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player, beside each other from this page width on
         node["player"] = int(w._dbdms_player)
-    for name in ("bar", "grow_row", "corner"):    # FSC-0111: a card of one line; a row that takes the free height of the page
+    for name in ("bar", "grow_row", "corner", "steady"):    # FSC-0111: a card of one line; a row that takes the free height of the page
         if getattr(w, "_dbdms_" + name, False):
             node[name] = True
     if getattr(w, "_dbdms_wrap", False):         # 1.57.200: a row of small groups that wraps like one of controls

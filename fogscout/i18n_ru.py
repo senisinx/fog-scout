@@ -7636,4 +7636,17 @@ T = {
         'ничего не записано',
     "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
         "Пока ничего не изменено — проект появится с первым изменением.",
+    "Auf YouTube hochladen: zuerst in den Einstellungen unter Verbindungen mit YouTube verbinden.": "Загрузка на YouTube: сначала подключите YouTube в настройках, раздел «Подключения».",
+    "Clip teilen": "Поделиться",
+    "Das Video ist auf YouTube, sein Link kommt gleich.": "Видео уже на YouTube, ссылка скоро появится.",
+    "Editor": "Редактор",
+    "Lautstärke: {n} %": "Громкость: {n} %",
+    "Mehr: Aufnahmen nachtragen …": "Ещё: добавить недостающие записи …",
+    "Nur Spielbild": "Только игра",
+    "Nur Spielbild: ohne die schwarzen Ränder der Aufnahme. Gilt nur für die Anzeige.": "Только игра: без чёрных полей записи. Действует только на показ.",
+    "Qualität und OBS-Werte": "Качество и параметры OBS",
+    "Schon auf YouTube. Link und erneutes Hochladen stehen unter „…“.": "Уже на YouTube. Ссылка и повторная загрузка — в меню «…».",
+    "Ton aus / an": "Звук выкл. / вкл.",
+    "Wartet schon auf das Hochladen zu YouTube.": "Уже ожидает загрузки на YouTube.",
+    "{n} Aufnahmen markiert": "Отмечено записей: {n}",
 }
