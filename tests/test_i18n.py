@@ -232,6 +232,7 @@ SAME_IN = {
            "Main", "Mumbai", "Oceania", "Overlay", "Password", "Perk", "Ping (ms)", "Ping {lo}–{hi} ms", "Realm", "Server", "Singapore",
            "Sydney", "Timeline", "Tokyo", "Volume", "Zoom", "h", "hot spot max {v} °C", "lobby/menu", "no",
            "ping {ms} ms", "{n} s", "{n}× farming", "Ø {ping} ms", "Killer: {name}",
+           "Round {n}", "s",
            "TIMER", "Timer {n}"},                                     # 1.57.116: "timer" is Italian too
     "ru": KEY_CAPS, "zh": KEY_CAPS, "ja": KEY_CAPS, "ko": KEY_CAPS}
 

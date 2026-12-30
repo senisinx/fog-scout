@@ -141,6 +141,11 @@ class TimerBoard:
             return None
         return max(0.0, r.seconds - gone)
 
+    def running_for(self, slot: int) -> int:
+        """The seconds the slot's countdown was started with, 0 when it rests."""
+        r = self._runs.get(slot)
+        return r.seconds if r is not None else 0
+
     def rang(self, now: float) -> list:
         """The slots that ran out since the last call (each once) – for the sound."""
         out = []
@@ -225,7 +230,7 @@ def card_width(o: dict, gh: int, avail: float) -> int:
 # ------------------------------------------------------------------ 1v1 chase (1.57.117)
 CHASE_WARN_S = 10.0             # the running chase is "warn" this close below the other side's time
 CHASE_MAX_S = 3600.0            # a chase is never longer – a forgotten stop does not count for hours
-CHASE_KEEP = 3                  # finished 1v1 rounds kept for the card's "last" line
+CHASE_KEEP = 6                  # finished 1v1 rounds the page "1v1" can show (in memory only)
 
 
 class Chase:
@@ -239,6 +244,7 @@ class Chase:
         self.done: list = []                # [(side, seconds)] finished since taken (take_done)
         self.score = [0, 0]                 # 1.57.125: pairs won – each side chased once, the longer one wins
         self._pair: dict = {}
+        self.rounds: list = []              # FSC-0113: [(number, side 0's seconds, side 1's, winner 0 / 1 / -1)], the newest first
         # 1.57.129 (user: "Win/Lose anzeigen nach Farben"): the side that won the last pair (0 / 1), -1 = a draw,
         # None = no pair decided since the last chase started
         self.result: int | None = None
@@ -262,6 +268,8 @@ class Chase:
             if a != b:
                 self.score[0 if a > b else 1] += 1
             self.result = -1 if a == b else (0 if a > b else 1)
+            self.rounds.insert(0, ((self.rounds[0][0] if self.rounds else 0) + 1, a, b, self.result))
+            del self.rounds[CHASE_KEEP:]
             self._pair = {}
         return seconds
 
@@ -273,7 +281,7 @@ class Chase:
 
     def reset(self) -> None:
         self.side, self.started, self.times = 0, None, [None, None]
-        self.score, self._pair, self.result = [0, 0], {}, None
+        self.score, self._pair, self.result, self.rounds = [0, 0], {}, None, []
 
     def now(self, side: int, now: float):
         """The side's time to show: running, else its last one, else None."""

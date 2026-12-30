@@ -873,9 +873,13 @@ class OverlayTab:
 
     def _opacity_changed(self):
         """The opacity slider: the element picked (1.2.7; "text" is part of the map's window)."""
-        key = OPACITY_KEYS.get(getattr(self, "_sel", "map"), "opacity")
-        self.settings["overlay"][key] = round(self.opacity_var.get() / 100, 2)
+        self._set_opacity(getattr(self, "_sel", "map"), self.opacity_var.get())
+
+    def _set_opacity(self, name, percent):
+        """Opacity of one element in percent (this page's slider; FSC-0113: the ones on "1v1" and "Timer")."""
+        self.settings["overlay"][OPACITY_KEYS.get(name, "opacity")] = round(percent / 100, 2)
         self._save_soon()
+        self._sel_sync()
         self._tick_overlay(reschedule=False)
 
     def _map_screen_changed(self):

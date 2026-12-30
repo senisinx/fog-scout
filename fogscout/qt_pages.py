@@ -1239,8 +1239,9 @@ def show_control(kind, w, extra, st):
         w.style().polish(w)
     if st.get("primary") and w.objectName() != "primary":     # 1.24: the main action (ui.primary)
         w.setObjectName("primary")
-        w.style().unpolish(w)
-        w.style().polish(w)
+        for part in [w] + w.findChildren(QWidget):            # (FSC-0113: a button's words and key are parts of it)
+            part.style().unpolish(part)
+            part.style().polish(part)
     elif w.objectName() == "primary" and not st.get("primary"):   # 1.57.172: it can move on (the connection window)
         w.setObjectName("")
         w.style().unpolish(w)
@@ -1280,7 +1281,9 @@ def show_control(kind, w, extra, st):
             w.setEchoMode(QLineEdit.Password)
     elif kind == "image":
         pil = st.get("pil")
-        if pil is not getattr(w, "_pil", None):
+        if hasattr(type(w), "show_pil"):
+            w.show_pil(pil)
+        elif pil is not getattr(w, "_pil", None):
             w._pil = pil
             if pil is None:
                 w.setText(st.get("text", ""))
@@ -1328,13 +1331,14 @@ def show_control(kind, w, extra, st):
             s.blockSignals(False)
         s.set_cap(st.get("cap"))
     elif kind in ("table", "chart", "log", "dashboard", "heatmap", "course", "tiles", "regions", "preview", "swatches", "host",
-                  "elements", "anchors"):
+                  "elements", "anchors", "rounds"):
         w.show_state(st)
     elif kind == "hotkey":
         w.show_text(st.get("text", ""))
         w.show_recording(bool(st.get("recording")))
     elif kind in ("box", "card"):
-        pass
+        if "fill" in st:
+            w.set_fill(*st["fill"])
     else:                                                         # button, label, hint, value, title, big
         text = st.get("text", "")
         _set(w, text)
@@ -1840,26 +1844,14 @@ def _accessible(text: str) -> str:
     return " ".join(text.split()).rstrip(":").strip()
 
 
-def _combo_px(w, zoom: float, px: int, top: int, whole: bool = False):
+def _combo_px(w, zoom: float, px: int, top: int):
     """A model choice ``px`` wide at 100 % (1.51), up to ``top`` where the row has room (1.55: FlowRow); 1.55.7: again
-    on every zoom change (qt_common.on_zoom). ``whole`` (FSC-0061): from the start as wide as its longest entry needs,
-    between the two."""
-    if whole:
-        w.setMinimumWidth(round(px * zoom))
-    else:
-        w.setFixedWidth(round(px * zoom))
+    on every zoom change (qt_common.on_zoom)."""
+    w.setFixedWidth(round(px * zoom))
     if top > px:                                  # a long name is cut less often
         w.setMaximumWidth(round(top * zoom))
         w._grow_to = w.maximumWidth()
     w.view().setMinimumWidth(round(260 * zoom))
-
-
-def _whole_combo(w) -> int:
-    """The width a choice needs for its longest entry. Qt's own size hint counts the drawn part of the letters only:
-    a full-width bracket at the end ("（全サバイバー）") was cut."""
-    fm, texts = w.fontMetrics(), [w.itemText(i) for i in range(w.count())]
-    more = max((fm.horizontalAdvance(t) for t in texts), default=0) - max((fm.boundingRect(t).width() for t in texts), default=0)
-    return min(w.maximumWidth(), w.sizeHint().width() + max(0, more))
 
 
 def _height_follows_width(w):
@@ -2404,7 +2396,7 @@ FLOW_KINDS = ("button", "combo", "check", "radio", "label", "entry", "value", "b
 def _grows(node) -> bool:
     """A table, chart or the log below this node: it may take the free height of the page."""
     return (node.get("kind") in ("table", "chart", "log") and not node.get("fit")) or \
-        (node.get("kind") == "host" and bool(node.get("grow"))) or \
+        (node.get("kind") == "host" and bool(node.get("grow"))) or (node.get("board") or ("",))[0] == "plan" or \
         any(_grows(c) for c in node.get("children", ()))
 
 
@@ -2438,6 +2430,10 @@ class AutoPage(QWidget, _Arranged):
 
     def _build(self, n, lay, keys, top=False, column=None):
         kind, key = n["kind"], n["key"]
+        if n.get("board"):                             # FSC-0113: the pages "1v1" and "Timer"
+            from . import qt_boards
+            lay.addWidget(qt_boards.Builder(self, keys).make(n), 1)
+            return
         keys.append(key)
         if kind in ("box", "card"):
             holder = _card() if kind == "card" else QWidget()
@@ -2618,13 +2614,9 @@ class AutoPage(QWidget, _Arranged):
             w._px = int(n["px"])
             on_zoom(w, lambda z, w=w, px=n["px"]: w.setFixedSize(round(px * z), round(px * z)))
         if kind == "combo" and n.get("px"):               # 1.51: as wide as the model says, whatever its longest
-            if n.get("whole"):                             # entry (the list shows all of it: view at its own width)
-                w.natural_width = lambda w=w: _whole_combo(w)
-            else:
-                w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            w.view().setTextElideMode(Qt.ElideNone)
-            on_zoom(w, lambda z, w=w, px=n["px"], top=n.get("px_max", 0), whole=bool(n.get("whole")):
-                    _combo_px(w, z, px, top, whole))
+            w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)   # entry (the list shows all of it:
+            w.view().setTextElideMode(Qt.ElideNone)                                  # view at its own width)
+            on_zoom(w, lambda z, w=w, px=n["px"], top=n.get("px_max", 0): _combo_px(w, z, px, top))
         if kind == "label" and n.get("px"):               # 1.52: names of one width – the choices beside them line up
             on_zoom(w, lambda z, w=w, px=n["px"]: w.setFixedWidth(round(px * z)))     # 1.55.7: and with the zoom
         if n.get("name"):                                 # 1.55.7: a choice without a label is named by the model

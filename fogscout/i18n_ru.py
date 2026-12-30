@@ -6781,14 +6781,8 @@ T = {
         "СЧЁТ",
     "Namen":
         "Имена",
-    "gegen":
-        "против",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        'Слева ваше время погони, справа — соперника, посередине счёт. Очко получает более долгая погоня. Зелёный = дольше соперника, оранжевый = меньше не более чем на 10 с, красный = ещё меньше.',
     "1v1-Anzeigetafel im Spiel zeigen":
         "Показывать табло 1v1 в игре",
-    "Als Nächstes: {name}":
-        "Следующий: {name}",
     "Anzeigetafel":
         "Табло",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6797,8 +6791,6 @@ T = {
         "Часы погони для 1v1 – время, счёт и табло в игре",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Пусто = «Я» и «СОПЕРНИК». Не более 12 символов в имени.",
-    "Läuft: {name}":
-        "Идёт: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "Имена, счёт, горячие клавиши и автоматическая остановка – на странице «1v1» слева в навигации.",
     "Platz und Grösse im Overlay …":
@@ -6813,8 +6805,6 @@ T = {
         "Передаёт часы другой стороне; идущая погоня сначала останавливается.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Обнуляет оба времени и счёт.",
-    "Wer spielt":
-        "Кто играет",
     "Timer im Spiel":
         "Таймеры в игре",
     "1v1-Anzeigetafel":
@@ -6833,18 +6823,12 @@ T = {
         "Запускает этот таймер (заново) – как его горячая клавиша.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Сбрасывает все таймеры – как горячая клавиша.",
-    "Tasten":
-        "Клавиши",
     "Automatik":
         "Автоматика",
     "Erkennung und Aufnahme":
         "Распознавание и запись",
     "Im Spiel sichtbar":
         "Видно в игре",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "Каждый таймер запускается своей кнопкой или клавишей; повторное нажатие запускает его заново. Время – для высшего уровня по данным Dead by Daylight Wiki.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "Место, размер, непрозрачность, вид и тёмная подложка карточки – на странице «Оверлей», элемент «Таймеры».",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "Что считает каждый таймер, клавиши, звук и автоматический запуск – на странице «Таймеры» слева в навигации.",
     "Platz und Aussehen im Overlay …":
@@ -6859,10 +6843,6 @@ T = {
         "В",
     "L":
         "П",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "Очко: {name} · Следующий: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "Ничья · Следующий: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "раундов ещё не сверено – страница показывает только последние 30",
     "Abgleichen …":
@@ -7636,4 +7616,31 @@ T = {
         'ничего не записано',
     "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
         "Пока ничего не изменено — проект появится с первым изменением.",
+    "Alle zurücksetzen": "Сбросить все",
+    "Anzeige im Spiel": "Показ в игре",
+    "Automatik und Farben": "Автоматика и цвета",
+    "Bei einem Down stoppen": "Останавливать при падении",
+    "Chase starten": "Начать погоню",
+    "Chase stoppen": "Остановить погоню",
+    "Die längere Chase bekommt den Punkt.": "Очко получает более долгая погоня.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "Там его можно передвинуть и мышью.",
+    "Dunkle Fläche": "Тёмная подложка",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "Второе нажатие запускает заново. Время высшего уровня по данным Dead by Daylight Wiki.",
+    "Hook-Stufen zeigen": "Показывать стадии крюка",
+    "Im Overlay …": "В оверлее …",
+    "Im Spiel": "В игре",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "Раундов пока нет – раунд появится здесь, когда сыграют обе стороны.",
+    "Punkt geholt": "Очко получено",
+    "Punkt: {name}": "Очко: {name}",
+    "Runde {n}": "Раунд {n}",
+    "Seite wechseln": "Сменить сторону",
+    "Taste für „{action}“": "Клавиша для «{action}»",
+    "Ton am Ende": "Звук в конце",
+    "Unentschieden": "Ничья",
+    "Unhook automatisch starten": "Запускать снятие автоматически",
+    "höchstens 10 s darunter": "не более чем на 10 с меньше",
+    "ist als Nächstes dran": "следующий",
+    "länger als der Gegner": "дольше соперника",
+    "s": "с",
+    "weiter darunter": "меньше более чем на 10 с",
 }

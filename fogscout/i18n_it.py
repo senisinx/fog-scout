@@ -6781,14 +6781,8 @@ T = {
         "PUNTI",
     "Namen":
         "Nomi",
-    "gegen":
-        "contro",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        "A sinistra il tuo tempo di chase, a destra quello dell'avversario, al centro il punteggio. La chase più lunga prende il punto. Verde = più lunga dell'avversario, arancione = al massimo 10 s in meno, rosso = ancora meno.",
     "1v1-Anzeigetafel im Spiel zeigen":
         "Mostra il tabellone 1v1 nel gioco",
-    "Als Nächstes: {name}":
-        "Prossimo: {name}",
     "Anzeigetafel":
         "Tabellone",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6797,8 +6791,6 @@ T = {
         "Cronometro chase per 1v1 – tempi, punteggio e tabellone nel gioco",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Vuoto = «IO» e «AVVERSARIO». Al massimo 12 caratteri per nome.",
-    "Läuft: {name}":
-        "In corso: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "Nomi, punteggio, tasti rapidi e l'arresto automatico sono nella pagina «1v1» a sinistra nella navigazione.",
     "Platz und Grösse im Overlay …":
@@ -6813,8 +6805,6 @@ T = {
         "Passa il cronometro all'altro lato; una chase in corso viene prima fermata.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Azzera entrambi i tempi e il punteggio.",
-    "Wer spielt":
-        "Chi gioca",
     "Timer im Spiel":
         "Timer nel gioco",
     "1v1-Anzeigetafel":
@@ -6833,18 +6823,12 @@ T = {
         "Avvia (di nuovo) questo timer – come il suo tasto rapido.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Azzera tutti i timer – come il tasto rapido.",
-    "Tasten":
-        "Tasti",
     "Automatik":
         "Automatismi",
     "Erkennung und Aufnahme":
         "Rilevamento e registrazione",
     "Im Spiel sichtbar":
         "Visibile nel gioco",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "Ogni timer parte con il suo pulsante o il suo tasto; una seconda pressione lo riavvia. I tempi sono quelli del livello più alto secondo la Dead by Daylight Wiki.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "Posizione, dimensione, opacità, aspetto e area scura della scheda sono nella pagina Overlay, elemento «Timer».",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "Cosa conta ogni timer, i tasti, il suono e l'avvio automatico sono nella pagina «Timer» a sinistra nella navigazione.",
     "Platz und Aussehen im Overlay …":
@@ -6859,10 +6843,6 @@ T = {
         "V",
     "L":
         "P",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "Punto per {name} · Prossimo: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "Pareggio · Prossimo: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "round non ancora sincronizzati – la pagina mostra solo gli ultimi 30",
     "Abgleichen …":
@@ -7637,4 +7617,31 @@ T = {
         'nulla registrato',
     "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
         "Ancora nessuna modifica – il progetto nasce con la prima modifica.",
+    "Alle zurücksetzen": "Azzera tutti",
+    "Anzeige im Spiel": "Visualizzazione nel gioco",
+    "Automatik und Farben": "Automatismi e colori",
+    "Bei einem Down stoppen": "Ferma a un atterramento",
+    "Chase starten": "Avvia chase",
+    "Chase stoppen": "Ferma chase",
+    "Die längere Chase bekommt den Punkt.": "La chase più lunga prende il punto.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "Lì si può anche spostare con il mouse.",
+    "Dunkle Fläche": "Area scura",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "Una seconda pressione riavvia. Tempi del livello più alto secondo la Dead by Daylight Wiki.",
+    "Hook-Stufen zeigen": "Mostra le fasi di gancio",
+    "Im Overlay …": "Nell'overlay …",
+    "Im Spiel": "Nel gioco",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "Ancora nessun round – appare qui quando entrambi hanno giocato.",
+    "Punkt geholt": "Punto preso",
+    "Punkt: {name}": "Punto: {name}",
+    "Runde {n}": "Round {n}",
+    "Seite wechseln": "Cambia lato",
+    "Taste für „{action}“": "Tasto per «{action}»",
+    "Ton am Ende": "Suono alla fine",
+    "Unentschieden": "Pareggio",
+    "Unhook automatisch starten": "Avvia lo sgancio in automatico",
+    "höchstens 10 s darunter": "al massimo 10 s sotto",
+    "ist als Nächstes dran": "tocca dopo",
+    "länger als der Gegner": "più lungo dell'avversario",
+    "s": "s",
+    "weiter darunter": "ancora più sotto",
 }

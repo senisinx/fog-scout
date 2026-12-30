@@ -55,7 +55,7 @@ def _side(w) -> str:
 
 KINDS = ((ui.Treeview, "table"), (ui.Checkbutton, "check"), (ui.Button, "button"), (ui.Combobox, "combo"),
          (ui.Scale, "slider"), (ui.Entry, "entry"), (ui.Radiobutton, "radio"), (ui.Log, "log"),
-         (ui.Chart, "chart"), (ui.Dashboard, "dashboard"), (ui.Tiles, "tiles"), (ui.Regions, "regions"),
+         (ui.Chart, "chart"), (ui.Dashboard, "dashboard"), (ui.Tiles, "tiles"), (ui.Regions, "regions"), (ui.Rounds, "rounds"),
          (ui.Heatmap, "heatmap"), (ui.Course, "course"),
          (ui.Elements, "elements"), (ui.Anchors, "anchors"),          # 1.46: before Preview (subclasses)
          (ui.Preview, "preview"), (ui.Swatches, "swatches"), (ui.Host, "host"))
@@ -95,8 +95,8 @@ def ui_layout(w, reg: dict):
             node["px"] = int(w._dbdms_px)
         if getattr(w, "_dbdms_px_max", None):        # 1.55: … that grows to this width where its row has room
             node["px_max"] = int(w._dbdms_px_max)
-        if getattr(w, "_dbdms_whole", None):         # FSC-0061: … and is never narrower than its longest entry
-            node["whole"] = True
+        if getattr(w, "_dbdms_look", None):          # FSC-0113: a control of a row of qt_boards
+            node["look"] = w._dbdms_look
         if getattr(w, "_dbdms_slot", None):          # 1.57.95: drawn as a place of a build (the calculator)
             node["slot"] = str(w._dbdms_slot)
         if getattr(w, "_dbdms_name", None):          # 1.55.7: the accessible name of a choice without a label
@@ -140,6 +140,8 @@ def ui_layout(w, reg: dict):
         node["beside"] = int(w._dbdms_beside)                    # page (the calculator: choices | result)
     if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player, beside each other from this page width on
         node["player"] = int(w._dbdms_player)
+    if getattr(w, "_dbdms_board", None):         # FSC-0113: drawn by qt_boards
+        node["board"] = w._dbdms_board
     if getattr(w, "_dbdms_wrap", False):         # 1.57.200: a row of small groups that wraps like one of controls
         node["wrap"] = True
     return node
@@ -158,10 +160,12 @@ def ui_state(w) -> dict:
         return st
     if isinstance(w, ui.Host):
         return st
+    if getattr(w, "_dbdms_fill", None) is not None:
+        st["fill"] = w._dbdms_fill()
     if isinstance(w, ui.Swatches):
         st.update(values=[tuple(v) for v in w.values], current=w.current, dark=w.dark)
         return st
-    if isinstance(w, ui.Tiles):
+    if isinstance(w, (ui.Tiles, ui.Rounds)):
         st.update(data=w.data)
         return st
     if isinstance(w, (ui.Dashboard, ui.Heatmap, ui.Course, ui.Regions)):

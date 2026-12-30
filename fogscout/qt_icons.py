@@ -476,6 +476,13 @@ def _speed(p, c):
     p.drawEllipse(QPointF(12, 13), 1.6, 1.6)
 
 
+def _timer(p, c):                           # FSC-0113: a timer of one's own – the stopwatch of the navigation
+    p.setBrush(Qt.NoBrush)
+    p.drawEllipse(QPointF(12, 13.5), 7.5, 7.5)
+    p.drawLine(QPointF(9.5, 3), QPointF(14.5, 3))
+    p.drawLine(QPointF(12, 13.5), QPointF(15.2, 10.3))
+
+
 # ---- 1.24 (phase 2, prompt_phase2.md): glyphs of the main window – they replace the Unicode signs ↻ ▸ ▾ ✕ ★ ⚑ ⚠ ●
 def _star(p, c):
     import math
@@ -721,7 +728,7 @@ GLYPHS = {
     "zoom_fit": _zoom_fit, "magnet": _magnet, "flag": _flag, "pin": _pin, "pinned": _pinned, "crop": _crop, "pen": _pen_tool, "text": _text,
     "rect": _rect, "ellipse": _ellipse, "line": _line, "arrow": _arrow, "free": _free, "censor": _censor,
     "names": _names, "camera": _camera, "close": _close, "check": _check, "plus": _plus, "more": _more,
-    "info": _info, "compass": _compass, "clip": _clip_tool, "speed": _speed,
+    "info": _info, "compass": _compass, "clip": _clip_tool, "speed": _speed, "timer": _timer,
     "eye": _eye, "eye_off": _eye_off, "lock": _lock, "lock_open": _lock_open, "grid": _grid,     # 1.46
     "pixels": _pixels, "blur": _blur, "solid": _solid, "brush": _brush, "rect_add": _rect_add, "people": _people,       # FSC-0110
     "text_find": _text_find, "gamepad": _gamepad, "headphones": _headphones, "mic": _mic, "desktop": _desktop, "music": _music,

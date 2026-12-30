@@ -6781,14 +6781,8 @@ T = {
         "比分",
     "Namen":
         "名字",
-    "gegen":
-        "对",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        '左边是你的追逐时间，右边是对手的，中间是比分。追逐更久的一方得分。绿色 = 比对手久，橙色 = 最多少 10 秒，红色 = 少得更多。',
     "1v1-Anzeigetafel im Spiel zeigen":
         "在游戏中显示 1v1 记分牌",
-    "Als Nächstes: {name}":
-        "下一个：{name}",
     "Anzeigetafel":
         "记分牌",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6797,8 +6791,6 @@ T = {
         "1v1 追逐计时——时间、比分和游戏中的记分牌",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "留空 = “我”和“对手”。每个名字最多 12 个字符。",
-    "Läuft: {name}":
-        "进行中：{name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "名字、比分、热键和自动停止都在左侧导航的“1v1”页面。",
     "Platz und Grösse im Overlay …":
@@ -6813,8 +6805,6 @@ T = {
         "把计时交给另一方；正在进行的追逐会先停止。",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "把双方时间和比分清零。",
-    "Wer spielt":
-        "对战双方",
     "Timer im Spiel":
         "游戏中的计时器",
     "1v1-Anzeigetafel":
@@ -6833,18 +6823,12 @@ T = {
         "（重新）开始这个计时器——与它的热键相同。",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "重置所有计时器——与热键相同。",
-    "Tasten":
-        "按键",
     "Automatik":
         "自动",
     "Erkennung und Aufnahme":
         "识别与录制",
     "Im Spiel sichtbar":
         "游戏中可见",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "每个计时器用自己的按钮或按键启动，再按一次会重新开始。时间取自 Dead by Daylight Wiki 的最高等级。",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "卡片的位置、大小、不透明度、外观和深色底在叠加层页面的“计时器”元素中设置。",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "每个计时器计什么、按键、提示音和自动启动都在左侧导航的“计时器”页面。",
     "Platz und Aussehen im Overlay …":
@@ -6859,10 +6843,6 @@ T = {
         "胜",
     "L":
         "负",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "{name} 得分 · 下一个：{next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "平局 · 下一个：{next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "局尚未同步——页面只显示最近 30 局",
     "Abgleichen …":
@@ -7634,4 +7614,31 @@ T = {
         '未录到内容',
     "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
         "还没有任何更改，第一次更改后会创建项目。",
+    "Alle zurücksetzen": "全部重置",
+    "Anzeige im Spiel": "游戏内显示",
+    "Automatik und Farben": "自动与颜色",
+    "Bei einem Down stoppen": "有人倒地时停止",
+    "Chase starten": "开始追逐",
+    "Chase stoppen": "停止追逐",
+    "Die längere Chase bekommt den Punkt.": "追逐时间更长的一方得分。",
+    "Dort lässt es sich auch mit der Maus verschieben.": "在那里也可以用鼠标移动。",
+    "Dunkle Fläche": "深色背景",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "再按一次会重新开始。时间为最高等级，来自 Dead by Daylight Wiki。",
+    "Hook-Stufen zeigen": "显示挂钩阶段",
+    "Im Overlay …": "在叠加层中 …",
+    "Im Spiel": "游戏中",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "还没有对局——双方都轮过后会显示在这里。",
+    "Punkt geholt": "得分",
+    "Punkt: {name}": "得分：{name}",
+    "Runde {n}": "第 {n} 局",
+    "Seite wechseln": "换另一方",
+    "Taste für „{action}“": "“{action}”的按键",
+    "Ton am Ende": "结束时提示音",
+    "Unentschieden": "平局",
+    "Unhook automatisch starten": "自动开始救人计时",
+    "höchstens 10 s darunter": "最多少 10 秒",
+    "ist als Nächstes dran": "下一个",
+    "länger als der Gegner": "比对手更长",
+    "s": "秒",
+    "weiter darunter": "少得更多",
 }

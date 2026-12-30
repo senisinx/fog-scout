@@ -5222,14 +5222,8 @@ EN = {
         "SCORE",
     "Namen":
         "Names",
-    "gegen":
-        "vs",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        "Your chase time on the left, your opponent's on the right, the score in the middle. The longer chase gets the point. Green = longer than the opponent, orange = at most 10 s below, red = further below.",
     "1v1-Anzeigetafel im Spiel zeigen":
         "Show the 1v1 scoreboard in the game",
-    "Als Nächstes: {name}":
-        "Next: {name}",
     "Anzeigetafel":
         "Scoreboard",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -5238,8 +5232,6 @@ EN = {
         "Chase clock for 1v1 – times, score and the scoreboard in the game",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Empty = \"ME\" and \"OPPONENT\". At most 12 characters per name.",
-    "Läuft: {name}":
-        "Running: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "Names, score, hotkeys and the automatic stop are on the page \"1v1\" in the navigation on the left.",
     "Platz und Grösse im Overlay …":
@@ -5254,8 +5246,6 @@ EN = {
         "Hands the clock to the other side; a running chase is stopped first.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Sets both times and the score to zero.",
-    "Wer spielt":
-        "Who plays",
     "Timer im Spiel":
         "Timers in the game",
     "1v1-Anzeigetafel":
@@ -5274,18 +5264,12 @@ EN = {
         "Starts this timer (again) – like its hotkey.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Resets all timers – like the hotkey.",
-    "Tasten":
-        "Keys",
     "Automatik":
         "Automation",
     "Erkennung und Aufnahme":
         "Detection and recording",
     "Im Spiel sichtbar":
         "Visible in the game",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "Each timer starts with its button or its key; pressing again starts it anew. The times are those of the highest tier according to the Dead by Daylight Wiki.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "The card's place, size, opacity, look and dark area are on the Overlay page at the element \"Timers\".",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "What each timer counts, the keys, the sound and the automatic start are on the page \"Timers\" in the navigation on the left.",
     "Platz und Aussehen im Overlay …":
@@ -5300,10 +5284,6 @@ EN = {
         "W",
     "L":
         "L",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "Point for {name} · Next: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "Draw · Next: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "rounds not synced yet – the page shows only the last 30",
     "Abgleichen …":
@@ -6079,4 +6059,31 @@ EN = {
         'nothing recorded',
     "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
         "Nothing changed yet – the project is made with the first change.",
+    "Alle zurücksetzen": "Reset all",
+    "Anzeige im Spiel": "In-game display",
+    "Automatik und Farben": "Automation and colours",
+    "Bei einem Down stoppen": "Stop on a down",
+    "Chase starten": "Start chase",
+    "Chase stoppen": "Stop chase",
+    "Die längere Chase bekommt den Punkt.": "The longer chase gets the point.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "There it can also be moved with the mouse.",
+    "Dunkle Fläche": "Dark area",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "A second press starts again. Times of the highest tier according to the Dead by Daylight Wiki.",
+    "Hook-Stufen zeigen": "Show hook stages",
+    "Im Overlay …": "In the overlay …",
+    "Im Spiel": "In game",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "No round yet – it appears here once both sides had their turn.",
+    "Punkt geholt": "Got the point",
+    "Punkt: {name}": "Point: {name}",
+    "Runde {n}": "Round {n}",
+    "Seite wechseln": "Change side",
+    "Taste für „{action}“": "Key for \"{action}\"",
+    "Ton am Ende": "Sound at the end",
+    "Unentschieden": "Draw",
+    "Unhook automatisch starten": "Start unhook automatically",
+    "höchstens 10 s darunter": "at most 10 s below",
+    "ist als Nächstes dran": "is next",
+    "länger als der Gegner": "longer than the opponent",
+    "s": "s",
+    "weiter darunter": "further below",
 }

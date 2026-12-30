@@ -6781,14 +6781,8 @@ T = {
         "점수",
     "Namen":
         "이름",
-    "gegen":
-        "대",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        '왼쪽은 내 추격 시간, 오른쪽은 상대, 가운데는 점수입니다. 더 오래 추격한 쪽이 점수를 얻습니다. 초록 = 상대보다 김, 주황 = 최대 10초 짧음, 빨강 = 그보다 더 짧음.',
     "1v1-Anzeigetafel im Spiel zeigen":
         "게임에 1v1 점수판 표시",
-    "Als Nächstes: {name}":
-        "다음: {name}",
     "Anzeigetafel":
         "점수판",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6797,8 +6791,6 @@ T = {
         "1v1용 추격 시계 – 시간, 점수, 게임 안의 점수판",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "비워 두면 '나'와 '상대'. 이름은 최대 12자.",
-    "Läuft: {name}":
-        "진행 중: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "이름, 점수, 단축키, 자동 정지는 왼쪽 내비게이션의 '1v1' 페이지에 있습니다.",
     "Platz und Grösse im Overlay …":
@@ -6813,8 +6805,6 @@ T = {
         "시계를 다른 쪽에 넘깁니다. 진행 중인 추격은 먼저 멈춥니다.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "두 시간과 점수를 0으로 되돌립니다.",
-    "Wer spielt":
-        "대결 상대",
     "Timer im Spiel":
         "게임 속 타이머",
     "1v1-Anzeigetafel":
@@ -6833,18 +6823,12 @@ T = {
         "이 타이머를 (다시) 시작합니다. 단축키와 같습니다.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "모든 타이머를 초기화합니다. 단축키와 같습니다.",
-    "Tasten":
-        "키",
     "Automatik":
         "자동",
     "Erkennung und Aufnahme":
         "인식과 녹화",
     "Im Spiel sichtbar":
         "게임에서 보임",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "각 타이머는 자기 버튼이나 키로 시작하며, 다시 누르면 처음부터 시작합니다. 시간은 Dead by Daylight Wiki의 최고 단계 기준입니다.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "카드의 위치, 크기, 불투명도, 모양, 어두운 배경은 오버레이 페이지의 '타이머' 요소에 있습니다.",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "각 타이머가 무엇을 세는지, 키, 소리, 자동 시작은 왼쪽 내비게이션의 '타이머' 페이지에 있습니다.",
     "Platz und Aussehen im Overlay …":
@@ -6859,10 +6843,6 @@ T = {
         "승",
     "L":
         "패",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "{name} 득점 · 다음: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "무승부 · 다음: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "라운드가 아직 동기화되지 않음 – 페이지는 최근 30개만 보여 줍니다",
     "Abgleichen …":
@@ -7634,4 +7614,31 @@ T = {
         '녹음된 것 없음',
     "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
         "아직 변경 사항이 없습니다 – 처음 변경하면 프로젝트가 만들어집니다.",
+    "Alle zurücksetzen": "모두 초기화",
+    "Anzeige im Spiel": "게임 내 표시",
+    "Automatik und Farben": "자동 및 색상",
+    "Bei einem Down stoppen": "쓰러지면 정지",
+    "Chase starten": "추격 시작",
+    "Chase stoppen": "추격 정지",
+    "Die längere Chase bekommt den Punkt.": "더 긴 추격이 점수를 얻습니다.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "거기서는 마우스로도 옮길 수 있습니다.",
+    "Dunkle Fläche": "어두운 배경",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "다시 누르면 새로 시작합니다. 시간은 최고 단계 기준이며 Dead by Daylight Wiki를 따릅니다.",
+    "Hook-Stufen zeigen": "갈고리 단계 표시",
+    "Im Overlay …": "오버레이에서 …",
+    "Im Spiel": "게임에서",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "아직 라운드가 없습니다 – 양쪽 차례가 끝나면 여기에 나타납니다.",
+    "Punkt geholt": "점수 획득",
+    "Punkt: {name}": "점수: {name}",
+    "Runde {n}": "라운드 {n}",
+    "Seite wechseln": "쪽 바꾸기",
+    "Taste für „{action}“": "'{action}' 키",
+    "Ton am Ende": "끝날 때 소리",
+    "Unentschieden": "무승부",
+    "Unhook automatisch starten": "구출 자동 시작",
+    "höchstens 10 s darunter": "10초 이내로 짧음",
+    "ist als Nächstes dran": "다음 차례",
+    "länger als der Gegner": "상대보다 김",
+    "s": "초",
+    "weiter darunter": "그보다 더 짧음",
 }

@@ -6781,14 +6781,8 @@ T = {
         "スコア",
     "Namen":
         "名前",
-    "gegen":
-        "対",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        '左が自分のチェイス時間、右が相手、中央がスコアです。長くチェイスした側に得点が入ります。緑 = 相手より長い、オレンジ = 差が 10 秒以内、赤 = それ以上短い。',
     "1v1-Anzeigetafel im Spiel zeigen":
         "ゲーム内に 1v1 スコアボードを表示",
-    "Als Nächstes: {name}":
-        "次：{name}",
     "Anzeigetafel":
         "スコアボード",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6797,8 +6791,6 @@ T = {
         "1v1 用チェイス時計 – 時間、スコア、ゲーム内のスコアボード",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "空欄 = 「自分」と「相手」。名前は最大 12 文字。",
-    "Läuft: {name}":
-        "計測中：{name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "名前、スコア、ホットキー、自動停止は左のナビゲーションの「1v1」ページにあります。",
     "Platz und Grösse im Overlay …":
@@ -6813,8 +6805,6 @@ T = {
         "時計をもう一方に渡します。計測中のチェイスは先に止まります。",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "両方の時間とスコアを 0 に戻します。",
-    "Wer spielt":
-        "対戦者",
     "Timer im Spiel":
         "ゲーム内のタイマー",
     "1v1-Anzeigetafel":
@@ -6833,18 +6823,12 @@ T = {
         "このタイマーを（もう一度）開始します。ホットキーと同じです。",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "すべてのタイマーをリセットします。ホットキーと同じです。",
-    "Tasten":
-        "キー",
     "Automatik":
         "自動化",
     "Erkennung und Aufnahme":
         "検出と録画",
     "Im Spiel sichtbar":
         "ゲーム内に表示",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "各タイマーは自分のボタンかキーで開始し、もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki による最高ティアのものです。",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "カードの位置、サイズ、不透明度、見た目、暗い背景はオーバーレイのページの「タイマー」要素にあります。",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "各タイマーが何を数えるか、キー、音、自動開始は左のナビゲーションの「タイマー」ページにあります。",
     "Platz und Aussehen im Overlay …":
@@ -6859,10 +6843,6 @@ T = {
         "勝",
     "L":
         "敗",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "{name} に 1 点 · 次：{next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "引き分け · 次：{next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "ラウンドが未同期 – ページは直近 30 件しか表示しません",
     "Abgleichen …":
@@ -7634,4 +7614,31 @@ T = {
         '録音なし',
     "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
         "まだ変更はありません – 最初の変更でプロジェクトが作成されます。",
+    "Alle zurücksetzen": "すべてリセット",
+    "Anzeige im Spiel": "ゲーム内の表示",
+    "Automatik und Farben": "自動化と色",
+    "Bei einem Down stoppen": "ダウンで停止",
+    "Chase starten": "チェイス開始",
+    "Chase stoppen": "チェイス停止",
+    "Die längere Chase bekommt den Punkt.": "長いチェイスが 1 点を取ります。",
+    "Dort lässt es sich auch mit der Maus verschieben.": "そこではマウスでも動かせます。",
+    "Dunkle Fläche": "暗い背景",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "もう一度押すと最初から。時間は最高レベルで、Dead by Daylight Wiki によります。",
+    "Hook-Stufen zeigen": "フック段階を表示",
+    "Im Overlay …": "オーバーレイで …",
+    "Im Spiel": "ゲーム内",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "まだラウンドがありません – 両者が終えるとここに出ます。",
+    "Punkt geholt": "1 点獲得",
+    "Punkt: {name}": "1 点：{name}",
+    "Runde {n}": "ラウンド {n}",
+    "Seite wechseln": "相手側へ",
+    "Taste für „{action}“": "「{action}」のキー",
+    "Ton am Ende": "終了時に音",
+    "Unentschieden": "引き分け",
+    "Unhook automatisch starten": "救助を自動で開始",
+    "höchstens 10 s darunter": "10 秒以内の遅れ",
+    "ist als Nächstes dran": "次の番",
+    "länger als der Gegner": "相手より長い",
+    "s": "秒",
+    "weiter darunter": "それ以上の遅れ",
 }
