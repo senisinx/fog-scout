@@ -844,6 +844,7 @@ def test_the_result_screen_leaves_the_last_states_in_the_real_loop(tmp_path, mon
         time.sleep(4.0)                                               # it stands 4-5 s before CONTINUE
         screen["over"] = True
         final = wait("hook_final")
+        assert wait("match_end")["end"] == "escaped"                  # FSC-0097: the word below the heading
     finally:
         wk.stop()
         wk.join(timeout=10)

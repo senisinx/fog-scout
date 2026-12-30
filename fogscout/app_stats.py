@@ -2793,7 +2793,7 @@ class StatsTab:
                 return
             self._log(_("Runde gespeichert, die vorher nicht geschrieben werden konnte."), "Statistik")
 
-    def _hist_close(self, t, role=None):
+    def _hist_close(self, t, role=None, end=None):
         rec, self._hist = self._hist, None
         self._inputs_round_end()                    # 1.39.1: the round's inputs go to its recording (before the stop)
         self._game_round_end(rec)                    # 1.57.135: … and what the game showed
@@ -2813,6 +2813,8 @@ class StatsTab:
             rec["sys"] = sysrec.summary()
         if role in history.ROLES:
             rec["role"] = role                        # the result screen is the surest source
+        if end in history.ENDS and rec.get("role") != "killer":       # FSC-0097: a killer's word says nothing about the round
+            rec["end"] = end
         seconds = max(0.0, t - rec["t"])
         if not history.should_record(seconds):
             self.bloodpoints.round_ended(t, counts=False)

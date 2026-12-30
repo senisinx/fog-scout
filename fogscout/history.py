@@ -76,6 +76,7 @@ class Round:
     # 1.57.134: the survivor list's last confirmed states at the round's end (hookstate) – only measured against the
     # stats page so far, shown nowhere: {"dead": n, "escaped": n, "own": state of row 0 | None, "looks": n}
     hud: dict | None = None
+    end: str | None = None          # FSC-0097: what the result screen said of a survivor (ENDS), None: not read – never its text
     # 1.57.145: what happened when – kept for normal rounds only (a farming round's course says nothing). Seconds
     # since the round's start; never a player's name: ``events`` = the survivor list's changes and chase ends
     # [[second, kind, row 0–4]] (EVENT_KINDS, as "<file>.events.json" beside a recording), ``points`` = the score
@@ -408,6 +409,7 @@ def _round_line(line: str):
                  killer=str(d.get("killer") or ""), sys=_sys(d.get("sys")), **_stalls(d),
                  balance=_balance(d.get("balance")), score=_score(d.get("score")), chases=_chases(d.get("chases")),
                  verdict=d.get("verdict") if d.get("verdict") in VERDICTS else None, hud=_hud(d.get("hud")),
+                 end=d.get("end") if d.get("end") in ENDS else None,
                  events=_events(d.get("events")), points=_points(d.get("points")),
                  **_extra(d))
 
@@ -447,6 +449,7 @@ def _hud(v) -> dict | None:
 
 
 VERDICTS = ("W", "L")         # 1.57.118: Round.verdict
+ENDS = ("escaped", "dead")    # FSC-0097: Round.end
 MAX_CHASES = 50               # 1.57.117: chases kept per round – more is a broken line
 
 
