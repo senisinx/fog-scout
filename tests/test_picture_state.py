@@ -1,6 +1,7 @@
 """FSC-0045: what is drawn in the editor belongs to the picture on the screen – its recording, its second, its part – and not
 to what was asked for meanwhile. Reading a picture is held up here, as a slow drive does it. Generated recordings, real
 ffmpeg, a drag with the mouse; nothing is sent."""
+import io
 import json
 import threading
 
@@ -630,6 +631,89 @@ def test_a_box_hides_a_still_as_it_hides_its_picture():
     box = [0.1, 0.1, 0.2, 0.2, 0.0, 1.0]
     assert clipedit.still_hides(box, 1.0) and not clipedit.still_hides(box, 1.1)
     assert clipedit.still_hides(box[:4], 7.0)
+
+
+@pytest.mark.parametrize("opened", ["new", "opened again"])
+@pytest.mark.parametrize("how", ["from the next", "until the one before"])
+@pytest.mark.parametrize("rate", ["30", "50", "60", "30000/1001"])
+@pytest.mark.parametrize("ext", ["mp4", "mkv"])
+def test_a_still_in_the_clip_is_hidden_as_its_picture_is(tmp_path, ext, rate, how, opened):
+    """The clip holds the picture of a whole millisecond, which may be the next one: what is seen there counts. Eight stills
+    and a box for each, on its own place, one picture beside."""
+    path, out = windowed._numbered(str(tmp_path / f"n.{ext}"), rate, 1.0), str(tmp_path / "o.mp4")
+    info = clipedit.probe(path, FF)
+    fps, at = info.fps, [5, 7, 8, 11, 13, 14, 17, 20]
+    parts = [Part(n / fps, n / fps, hold=0.2) for n in at]
+    boxes = [[k / 8, 0.0, 0.125, 0.4, *(((n + 1) / fps, 60.0) if how == "from the next" else (0.0, (n - 1) / fps))]
+             for k, n in enumerate(at)]
+    if opened == "opened again":
+        parts, boxes = _reopened(parts, boxes)
+    ok, why = clipedit.export(path, clipedit.Edit(parts), out, "exact", FF, info=info, censor=boxes, censor_style="black")
+    assert ok, why
+    pictures, each = windowed._pictures(out), max(1, int(round(0.2 * fps)))
+    for k, n in enumerate(at):
+        img = pictures[k * each + each // 2]
+        held, hidden = windowed._number(img), img.getpixel((40 * k + 20, 16)) < 60
+        assert held in (n, n + 1)
+        begin, end = clipedit.box_hides(boxes[k], fps)
+        assert hidden or not begin <= held / fps <= end, (n, held)
+        assert hidden == clipedit.still_hides(boxes[k], parts[k].start, fps)          # what the preview asks
+        far = [*boxes[k][:4], *(((n + 2) / fps, 60.0) if how == "from the next" else (0.0, (n - 2) / fps))]
+        assert not clipedit.still_hides(far, parts[k].start, fps)                      # one too many, never two
+
+
+@pytest.mark.parametrize("ext", ["mp4", "mkv"])
+def test_the_editor_shows_a_box_on_a_still_as_the_clip_has_it(editor, qapp, tmp_path, ext):
+    """A box from the next picture on, where the millisecond is the next one's."""
+    win, out = editor(windowed._numbered(str(tmp_path / f"n.{ext}"), "30")), str(tmp_path / "o.mp4")
+    _look(qapp, win, [Part(5 / 30, 5 / 30, hold=2.0), Part(1, 2)], 0.5)
+    win.preview.set_boxes([[0.25, 0.0, 0.25, 0.4, 6 / 30, 2.0]])
+    ok, why = clipedit.export(win.path, win.edit_plan(), out, "exact", FF, info=win.info, **win._censor_args())
+    assert ok, why
+    assert windowed._pictures(out)[15].getpixel((120, 16)) < 60
+
+    def hidden():
+        f, img = win.preview.view_rect(), zoomed._drawn(win).convert("L")
+        return img.getpixel((round(f.left() + 0.375 * f.width()), round(f.top() + 0.2 * f.height()))) < 60
+    assert hidden()
+    win.timeline.scrubbed.emit(5 / 30, 0, 2.0)
+    _still(qapp, win)
+    assert hidden() and win.preview.shown.still
+
+
+@pytest.mark.parametrize("how", ["its length", "a range"])
+def test_the_edge_of_a_still_is_shown_as_the_still(editor, qapp, how):
+    """The opened project has its second in milliseconds, the box begins finer: the clip hides it, so does the look at its edge."""
+    win = editor()
+    _look(qapp, win, [Part(1.033, 1.033, hold=2.0), Part(2, 4)], 3.0)
+    _timed(win, (1.033333, 5.0))
+    tl = win.timeline
+    if how == "its length":
+        tl._drag = ("trim_end", 0, list(tl.parts))
+        tl._trim_to(0, "trim_end", tl.clip_rect(0).right() - 20)
+    else:
+        at = QPoint(tl.clip_rect(0).center().toPoint())
+        tl._drag = ("range", 0.2, 0.2, at)
+        QTest.mouseMove(tl, at)
+        assert _pump(qapp, lambda: tl._drag[2] > 0.2, 5)
+    _still(qapp, win)
+    assert win.preview.shown.t == 1.033 and zoomed._where(zoomed._drawn(win), GREEN) is None
+    tl._drag = None
+
+
+def test_a_key_picture_that_is_the_still_is_shown_as_the_still(editor, qapp, slow):
+    win = editor()
+    _look(qapp, win, [Part(1.0, 1.0, hold=2.0), Part(2, 4)], 3.5)
+    key = win.preview._img
+    _timed(win, (1.0004, 5.0))
+    _hold(win, slow)
+    with win._key_lock:                                                       # the one at that very second
+        raw = io.BytesIO()
+        _picture(win).save(raw, "JPEG")
+        win._key_times, win._key_pics = [1.0], [raw.getvalue()]
+    win.goto(0.5)
+    assert win.preview._img is not key and win.preview.shown.t == 1.0 and win.preview.shown.still
+    assert win.preview._box_on(win.preview.boxes[0])
 
 
 def test_a_saved_picture_hides_what_the_box_hides_at_its_own_frame_rate(editor, qapp, monkeypatch):

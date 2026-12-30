@@ -1087,9 +1087,11 @@ def box_hides(box, fps: float = 30.0) -> tuple | None:
 def still_hides(box, t: float, fps: float = 30.0) -> bool:
     """FSC-0045: the box hides something in the picture held from second ``t`` on – as box_hides has it for that picture (the
     first at or after ``t``). A project keeps a still's second in milliseconds and a box's finer: compared as they are,
-    „Ab hier“ on a still no longer reached it once the project was opened again. The export and the preview both ask here."""
+    „Ab hier“ on a still no longer reached it once the project was opened again. The export and the preview both ask here.
+    FSC-0068: which picture is held is asked for in whole milliseconds (frame_at), which may be the next one: hidden when either is."""
     hides = box_hides(box, fps)
-    return hides is None or hides[0] <= frame_key(t, fps) / (fps or 30.0) and float(t) <= hides[1]
+    return hides is None or any(hides[0] <= frame_key(at, fps) / (fps or 30.0) and at <= hides[1]
+                                for at in (float(t), round(float(t), 3)))
 
 
 def boxes_in(boxes, start: float, end: float, still: bool = False, fps: float = 30.0) -> list:
