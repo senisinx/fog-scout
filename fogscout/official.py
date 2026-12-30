@@ -23,7 +23,6 @@ import math
 import os
 import re
 import threading
-import traceback
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
 
@@ -207,8 +206,8 @@ def _safe_match(d, now):
     """1.8.38: one match of an odd shape is skipped – it must not cost the others of the file."""
     try:
         return _match(d, now)
-    except Exception:
-        log.warning("Offizielle Daten: ein Match übersprungen (%s)", traceback.format_exc().strip().splitlines()[-1])
+    except Exception as e:                       # all of its text: the log masks it, then nothing is cut
+        log.warning("Offizielle Daten: ein Match übersprungen (%s: %s)", type(e).__name__, e)
         return None
 
 

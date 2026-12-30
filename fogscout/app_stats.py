@@ -17,6 +17,7 @@ from . import scoreview
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
 from .catalog import shown
+from .diagnose import last_line
 from .i18n import N_, _
 from .lobby import KILLERS, killer_label, resolve_killer
 from .textnorm import fold, fold_any
@@ -3105,7 +3106,7 @@ class StatsTab:
                     if cached is None:
                         # at the start there is nothing from before: what can be read, not kept – raised, the
                         # window was never built and the program ended
-                        self._report_once("history", traceback.format_exc().strip().splitlines()[-1])
+                        self._report_once("history", last_line(traceback.format_exc()))
                         return self._official_join(strict=False)
                     return cached[2]
                 self.root.note("Statistik: Runden und Matches laden", (time.perf_counter() - t0) * 1000)   # 1.8.67

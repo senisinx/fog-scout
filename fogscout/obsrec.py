@@ -1839,7 +1839,7 @@ class Recorder(threading.Thread):
         the event carries it only when set (the hints' events stay as they were)."""
         # 1.38.57 (security review): an error may carry a local peer's text – one line; the peer's part is clipped
         # in ObsClient.request already, the limit here only stops a runaway (our own hints are a few hundred chars)
-        text = ObsClient.clean(text, 1000) if err else text
+        text = ObsClient.clean(text, 1000) if err else home_masked(text)
         self.status = text
         self._post("status", text=text, ok=ok, **({"err": True} if err else {}))
 
@@ -2628,7 +2628,7 @@ class Recorder(threading.Thread):
         """``err`` (1.24.6): OBS away at DBD start is a failure (red in the settings), a missing drive a hint.
         ``front`` (1.57.175): the window comes also with DBD in front – no round runs, and the next would be lost."""
         self._say(text, False, err=err)
-        self._post("warn", text=text, **({"front": True} if front else {}))
+        self._post("warn", text=self.status, **({"front": True} if front else {}))
 
     # ---- 1.57.175: a round that is not recorded is said, not only logged
     def _no_drive(self) -> str:
@@ -2652,7 +2652,7 @@ class Recorder(threading.Thread):
         text = (_("{n} Runden in Folge wurden nicht aufgenommen: {why}", n=n, why=why) if n > 1
                 else _("Die Runde wurde nicht aufgenommen: {why}", why=why))
         self._say(text, False, err=True)
-        self._post("lost", text=text, quiet=bool(obs and n > 1))
+        self._post("lost", text=self.status, quiet=bool(obs and n > 1))
 
     def _tell_missed(self):
         """The round that could not be started is over: now the window disturbs nobody."""

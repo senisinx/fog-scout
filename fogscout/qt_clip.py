@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBox
                                QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolTip, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, encoders, filekey, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
+from .diagnose import home_masked
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel
 from .qt_layouts import FlowRow
@@ -3247,7 +3248,7 @@ class ClipBase(QWidget):
         try:
             os.makedirs(self.clips_dir, exist_ok=True)
         except OSError as e:
-            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=e))
+            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=home_masked(e)))
             return
         out = clipedit.unique_path(self.clips_dir, name, ".gif" if mode == "gif" else ".mp4",
                                    taken=[job.out for job in _SAVES])       # CR-005: queued exports' names too
@@ -3343,7 +3344,7 @@ class ClipBase(QWidget):
         try:
             os.makedirs(self.clips_dir, exist_ok=True)
         except OSError as e:
-            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=e))
+            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=home_masked(e)))
             return
         out = clipedit.unique_path(self.clips_dir, name, ".png", taken=running_saves())   # 1.57.174: two in a row
         path, info, ffmpeg, b = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge
@@ -3416,7 +3417,7 @@ class ClipBase(QWidget):
                 mb = (key.size if key is not None else 0) / 1024 ** 2
                 self.status.setText(self._saved_line(job, out, f"{mb:.1f}"))
             else:
-                self._save_failed = _("Clip nicht gespeichert: {why}", why=why or "ffmpeg")
+                self._save_failed = _("Clip nicht gespeichert: {why}", why=home_masked(why) or "ffmpeg")
                 self.status.setText(self._save_failed)
         if ok:
             self.log(_("Clip gespeichert: {file}", file=out), "System")
@@ -3450,7 +3451,7 @@ class ClipBase(QWidget):
             else:
                 self.status.setText(self.clips_dir)
         except OSError as e:
-            self.status.setText(str(e))
+            self.status.setText(home_masked(e))
 
     # ---- closing
     def stop(self):

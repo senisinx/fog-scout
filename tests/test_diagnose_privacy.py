@@ -615,3 +615,201 @@ def test_a_line_of_the_log_page_names_no_account(monkeypatch, tmp_path):
     App._log(app, "Aufnahme nicht gelesen: " + os.path.join(home, "Videos", "Runde.mkv"), "Fehler")
     [(_when, kind, text)] = app._log_entries
     assert kind == "Fehler" and text == f"Aufnahme nicht gelesen: ~{os.sep}Videos{os.sep}Runde.mkv" and app._log_alert
+
+
+# ---- FSC-0070: the home folder in what the windows say, and in lines and pieces taken from a longer text
+BROKEN = "OSError: " + "C:\\Users\\Jörg\nMüller\\film.mkv"            # a line break where the name has its blank
+
+
+def _error(home) -> OSError:
+    return OSError(13, "Permission denied", home + "\\Clips\\a.mp4")
+
+
+@pytest.mark.parametrize("through", ["safe_text", "upload", "spotify"])
+def test_a_text_from_outside_is_masked_before_it_is_clipped(windows_home, monkeypatch, through):
+    from fogscout import spotify, ytupload
+    home = windows_home(NAMES[1])
+    text = "x" * (spotify.MAX_TEXT - 1 - len(home) + 6 - 1) + " " + home + "\\clip"
+    assert text[:spotify.MAX_TEXT - 1].endswith(home[:-6])                       # the clip lies in the name
+    if through == "safe_text":
+        said = spotify.safe_text(text)
+    else:
+        module = ytupload if through == "upload" else spotify
+
+        def opened(*_a, **_k):
+            raise OSError(text)
+        monkeypatch.setattr(module, "_opener", lambda: types.SimpleNamespace(open=opened))
+        with pytest.raises((ytupload.YouTubeError, spotify.SpotifyError)) as e:
+            (ytupload._call if through == "upload" else spotify._request)("https://example.invalid/")
+        said = str(e.value)
+    assert _leaks(said) == [] and "Users" not in said and said.endswith(" ~\\clip") and len(said) <= spotify.MAX_TEXT
+    assert spotify.safe_text(home.replace(" ", "\t") + "\n12:00 INFO", 60) == "~ 12:00 INFO" and spotify.safe_text(None) == ""
+
+
+def test_the_lines_of_the_diagnosis_are_chosen_from_the_masked_text(windows_home, tmp_path):
+    windows_home(NAMES[1])
+    (tmp_path / diagnose.CRASH_LAST).write_text("Fatal Python error: x\n" + BROKEN + "\n", encoding="utf-8")
+    line = "2026-12-30 08:00:00,000 WARNING "
+    (tmp_path / diagnose.PREVIOUS_LOG).write_text(f"{line}{BROKEN}\n{line}zwei\n2026-12-30 08:00:01,000 INFO drei\n", encoding="utf-8")
+    crash, before = diagnose.crash_lines(str(tmp_path)), diagnose.previous_log_lines(str(tmp_path))
+    assert _leaks("\n".join(crash + before)) == []
+    assert crash[1:] == ["  Fatal Python error: x", "  OSError: ~\\film.mkv"]
+    assert before[1:] == [f"  {line}OSError: ~\\film.mkv", f"  {line}zwei"] and "2 von 2" in before[0]
+
+
+def test_the_last_line_of_an_error_is_taken_from_the_masked_text(windows_home, caplog):
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    import logging
+    from fogscout import official
+    from fogscout.app import App
+    from fogscout.worker import DetectionWorker
+    windows_home(NAMES[1])
+    said, text = [], "Traceback (most recent call last):\n  File x\n" + BROKEN + "\n"
+    app = types.SimpleNamespace(_log=lambda text, cat="": said.append(text), _errors_seen=set(),
+                                REPORT_LOG_S=App.REPORT_LOG_S, REPORT_UI_S=App.REPORT_UI_S)
+    App._report_once(app, "history", text)
+    assert len(said) == 1 and "history: OSError: ~\\film.mkv" in said[0] and _leaks(said[0]) == []
+    posted = []
+    worker = types.SimpleNamespace(_report_logged={}, _reported=set(),
+                                   post=lambda kind, **d: posted.append(types.SimpleNamespace(kind=kind, data=d)))
+    DetectionWorker._report(worker, "Erkennung", text)
+    App._event(app, posted[0])
+    assert len(said) == 2 and "Erkennung: OSError: ~\\film.mkv" in said[1] and _leaks(said[1]) == []
+    App._event(app, types.SimpleNamespace(kind="warn", data={"text": "ohne Fehler"}))
+    assert said[2].startswith("ohne Fehler")
+
+    def broken(*_a):
+        raise OSError(BROKEN.partition(": ")[2])
+    with caplog.at_level(logging.WARNING, logger="fogscout"), pytest.MonkeyPatch.context() as m:
+        m.setattr(official, "_match", broken)
+        assert official._safe_match({}, 0) is None
+    line = _filtered(caplog.records[-1])
+    assert "OSError: ~\\film.mkv" in line and _leaks(line) == []
+    assert diagnose.last_line("") == diagnose.last_line(None) == diagnose.last_line(" \n") == ""
+
+
+def test_the_look_for_an_update_says_an_error_without_the_accounts_name(windows_home):
+    from fogscout.app_settings import SettingsTab
+    windows_home(NAMES[1])
+    said, status = [], []
+    app = types.SimpleNamespace(upd_btn=types.SimpleNamespace(state=lambda s: None), upd_status=types.SimpleNamespace(set=status.append),
+                                _log=lambda text, cat="": said.append(text))
+    SettingsTab._update_checked(app, "error", BROKEN, False)
+    assert said == status == ["OSError: ~\\film.mkv"]
+
+
+def test_a_message_and_a_question_name_no_account(windows_home, monkeypatch, capsys):
+    from fogscout import __main__ as main
+    from fogscout.app_qt import QtShell
+    e = _error(windows_home(NAMES[1]))
+    app = types.SimpleNamespace(qt=None)
+    app._qt_put_question = lambda q: QtShell._qt_put_question(app, q)
+    QtShell._inform(app, "Titel", f"Nicht lesbar: {e}")
+    title, text, *rest = app._qt_question
+    assert title == "Titel" and "~\\\\Clips" in text and _leaks(text) == [] and rest == [None, None, False]
+    retry = object()
+    assert QtShell._ask(app, "Frage", f"Löschen? {e}", retry, ok_text="Löschen", danger=True) is False
+    assert QtShell._ask(app, "Frage", f"Löschen? {e}", retry, ok_text="Löschen", danger=True) is False      # the same one again
+    assert app._qt_question[2] is retry and _leaks(app._qt_question[1]) == [] and app._qt_later == []
+    monkeypatch.setattr(sys, "platform", "linux")                                  # never a real message box
+    main._message(f"Übernahme fehlgeschlagen: {e}", error=True)
+    assert main._ask_yes(f"Start fehlgeschlagen: {e}") is False
+    err = capsys.readouterr().err
+    assert err.count("~\\\\Clips") == 2 and _leaks(err) == []
+
+
+def test_what_the_recorder_says_names_no_account_in_the_status_and_the_notification(windows_home):
+    from fogscout import obsrec
+    home = windows_home(NAMES[1])
+    recorder, posted = obsrec.Recorder(lambda kind, **d: None), []
+    recorder._post = lambda kind, **d: posted.append((kind, d))
+    recorder._say("Aufnahme liegt in OBS' eigenem Ordner: " + home + "\\Videos\\a.mkv", False)
+    assert recorder.status == posted[0][1]["text"] == "Aufnahme liegt in OBS' eigenem Ordner: ~\\Videos\\a.mkv"
+    for err in (False, True):
+        del posted[:]
+        recorder._warn(f"OBS konnte nicht gestartet werden: {_error(home)}", err=err)
+        (_s, status), (kind, note) = posted
+        assert kind == "warn" and note["text"] == status["text"] and "~\\\\Clips" in note["text"] and _leaks(note["text"]) == []
+    del posted[:]
+    recorder._lost(str(_error(home)))
+    assert [k for k, _d in posted] == ["status", "lost"] and _leaks(posted) == [] and "~" in posted[1][1]["text"]
+
+
+@pytest.mark.parametrize("name", ["spotify", "ytupload"])
+def test_the_status_of_a_connection_names_no_account(windows_home, name):
+    import importlib
+    module, home, posted = importlib.import_module("fogscout." + name), windows_home(NAMES[1]), []
+    cls = module.SpotifyLink if name == "spotify" else module.Uploader
+    client = types.SimpleNamespace(status="", _post=lambda *a: posted.append(a), _tell=lambda *a: posted.append(a), elsewhere=lambda: [])
+    cls._say(client, f"Fehler – {_error(home)}", False)
+    assert "~\\\\Clips" in client.status and _leaks(posted) == _leaks(client.status) == [] and len(posted) == 1
+
+
+def test_a_status_field_gets_an_error_without_the_accounts_name():
+    """Guard: ``….set(_("… {error}", error=e))`` and ``….setText(…)`` show the error itself – with the path it is about."""
+    import ast
+    found = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "fogscout", "*.py"))):
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("set", "setText") and node.args):
+                continue
+            for part in ast.walk(node.args[-1]):
+                if isinstance(part, ast.Call) and getattr(part.func, "id", "") == "str" and ast.unparse(part) == "str(e)":
+                    found.append(f"{os.path.basename(path)}:{part.lineno}")
+                for kw in part.keywords if isinstance(part, ast.Call) and getattr(part.func, "id", "") == "_" else ():
+                    if kw.arg == "error" and not ast.unparse(kw.value).startswith("home_masked(") \
+                            and ast.unparse(kw.value) not in ("self.error", "known_reason(srv.error) or '?'"):
+                        found.append(f"{os.path.basename(path)}:{part.lineno}")
+    assert found == []
+
+
+def test_the_editors_say_an_error_without_the_accounts_name(windows_home, monkeypatch):
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from fogscout import app_export, app_server, app_settings, picturedlg, qt_clip, qt_image
+    home, said = windows_home(NAMES[1]), []
+    field = types.SimpleNamespace(setText=said.append, set=said.append, get=lambda: "", state=lambda s: None)
+
+    def refuse(*_a, **_k):
+        raise _error(home)
+    with monkeypatch.context() as m:
+        m.setattr(os, "makedirs", refuse)
+        qt_clip.ClipWindow._open_clips(types.SimpleNamespace(clips_dir=home + "\\Clips", status=field))
+    clip = types.SimpleNamespace(_closed=False, status=field, _saving=lambda on: None, log=lambda *a: None)
+    qt_clip.ClipBase._saved(clip, False, "a.mp4", f"OSError: {_error(home)}")
+    qt_image.ImageWindow._save_failed(types.SimpleNamespace(status=field, log=lambda *a: None), _error(home))
+    app_settings.SettingsTab._autostart_state(types.SimpleNamespace(autostart_var=field, autostart_cb=field, autostart_info=field),
+                                                "", True, f"Fehlgeschlagen: {_error(home)}")
+    said = [s for s in said if s is not False]
+    assert len(said) == 4 and _leaks(said) == [] and all("~\\\\Clips" in s for s in said), said
+    assert app_export.home_masked is app_server.home_masked is picturedlg.home_masked is diagnose.home_masked
+
+
+def test_the_result_of_the_self_check_names_no_account(windows_home, monkeypatch, tmp_path):
+    from fogscout import selftest
+    home = windows_home(NAMES[1])
+    result = {"ok": False, "version": "1", "frozen": True, "root": home + "\\FogScout", "passed": ["OCR: " + home + "\\m.onnx", "Qt"],
+              "failed": [f"ffmpeg: OSError: {_error(home)}"], "start": {"modules_ms": 12}}
+    out = tmp_path / "result.json"
+    monkeypatch.setattr(selftest, "run", lambda root, clock=None: result)
+    assert selftest.main(home, str(out)) == 1
+    text = out.read_text(encoding="utf-8")
+    got = json.loads(text)
+    assert _leaks(text) == [] and got["root"] == "~\\FogScout" and got["passed"] == ["OCR: ~\\m.onnx", "Qt"]
+    assert got["ok"] is False and got["frozen"] is True and got["start"] == {"modules_ms": 12} and "~" in got["failed"][0]
+
+    def broken(root, clock=None):
+        raise _error(home)
+    monkeypatch.setattr(selftest, "run", broken)
+    assert selftest.main(home, str(out)) == 1 and _leaks(out.read_text(encoding="utf-8")) == []
+
+
+def test_half_a_character_does_not_keep_the_diagnosis_from_being_copied(monkeypatch, tmp_path):
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from fogscout.app import App
+    monkeypatch.setattr(diagnose, "collect", lambda app: "OBS: " + json.loads('"a\\ud800b"') + " – Ende ✓")
+    copied = []
+    app = types.SimpleNamespace(data_dir=str(tmp_path), _log=lambda *a: None, root=types.SimpleNamespace(clipboard_set=copied.append))
+    App.show_diagnose(app)
+    assert copied == ["OBS: a?b – Ende ✓"] and (tmp_path / "diagnose.txt").read_text(encoding="utf-8") == copied[0]
