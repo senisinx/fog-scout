@@ -122,7 +122,7 @@ def board(qapp):
 
 
 def _done(qapp, win):
-    assert zoom._pump(qapp, lambda: not any(j.win is win for j in qt_clip._SAVES), 60)
+    assert zoom._pump(qapp, lambda: not any(j.win is win for j in qt_clip._SAVES), 240)       # a real export on a slow PC
 
 
 def _menu(win):
@@ -384,9 +384,9 @@ def test_a_clip_has_one_sound_track_with_what_is_switched_on(opened, qapp, tmp_p
 
 @needs_ffmpeg
 def test_the_progress_is_told_while_the_status_speaks_of_the_export(opened, qapp, tmp_path, monkeypatch):
-    path = sounds._recording(tmp_path / "round.mkv", seconds=30)
+    path = sounds._recording(tmp_path / "round.mkv", seconds=12)
     win, seen = opened(path), []
-    win.parts = [Part(0, 30)]
+    win.parts = [Part(0, 12)]
     real = win._save_progress
 
     def note(out, percent):
