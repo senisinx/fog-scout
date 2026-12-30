@@ -169,7 +169,7 @@ def game_words(hit) -> str:
 
 class SequenceTimeline(QWidget):
     seek = Signal(float)              # the playhead wanted at this output time
-    scrubbed = Signal(float, int)     # show this source second (a trimmed edge) of that recording (1.22)
+    scrubbed = Signal(float, int, float)     # show this source second (a trimmed edge) of that recording (1.22), held that long
     selected = Signal(object)         # a clip index or None
     edited = Signal(str, object)      # (what, new parts): "trim" / "move" / "split" / "delete" / "speed"
     picked = Signal(str, float, object)   # right-click menu: (ident, output time, clip index or None)
@@ -1065,7 +1065,7 @@ class SequenceTimeline(QWidget):
         elif kind == "range":
             self._drag = ("range", self._drag[1], self._range_t(pt.x()), self._drag[3])
             i, src = sequence.source_at(self.parts, self._drag[2])
-            self.scrubbed.emit(src, self.parts[i].src)               # its edge is seen, as when a clip is trimmed
+            self.scrubbed.emit(src, self.parts[i].src, self.parts[i].hold)               # its edge is seen, as when a clip is trimmed
             self.update()
         elif kind in ("trim_start", "trim_end"):
             _k, i, _orig = self._drag
@@ -1177,7 +1177,7 @@ class SequenceTimeline(QWidget):
             length = (st[i + 1] - out) if kind == "trim_start" else (out - st[i])
             new = sequence.set_hold(self.parts, i, round(max(0.1, length) * 10) / 10)
             self._drag = (kind, i, new)
-            self.scrubbed.emit(part.start, part.src)
+            self.scrubbed.emit(part.start, part.src, part.hold)
             self.update()
             return
         if part.reverse:                                    # 1.19: backwards, the left edge is the source's end
@@ -1190,7 +1190,7 @@ class SequenceTimeline(QWidget):
         new = sequence.trim(self.parts, i, edge_name, src, self.source_duration(part.src))
         self._drag = (kind, i, new)
         edge = new[i].start if edge_name == "start" else new[i].end
-        self.scrubbed.emit(edge, part.src)
+        self.scrubbed.emit(edge, part.src, 0.0)
         self.update()
 
     def _range_t(self, x) -> float:

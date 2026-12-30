@@ -54,6 +54,7 @@ import urllib.request
 from dataclasses import asdict, dataclass
 
 from . import filekey, fsops, launch, obsrec, spotify
+from .diagnose import home_masked
 from .i18n import N_, _
 from .textnorm import fmt_duration
 
@@ -390,7 +391,7 @@ class Job:
     attempts: int = 0
     video: str = ""                  # 1.11: the uploaded video's id while the playlist step is still due
     ident: str = ""                  # 1.57.174: which file it was when queued (``identity``); "" = queued before that
-    tracks: int = 0                  # FSC-0021: a round's OBS tracks (obsrec.rec_track_mask), 0 = not known
+    tracks: int = 0                  # FSC-0021: a round's OBS tracks (obsrec.rec_track_mask), 0 = not known. FSC-0099: or obsrec.Named
     copy: str = ""                   # … what the session sends: a name in Uploader.cache, PLAIN, or "" = the whole file
     copy_ident: str = ""             # … which file that copy is
     copy_mix: str = ""               # … a round: the sources it was made for (another choice: made again)
@@ -598,11 +599,19 @@ def sound_unknown_text(why: str) -> str:
     """Why a video stays here with the box ticked (obsrec.SoundUnknown)."""
     if why == "none":
         return _("für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)")
+    if why == "own":
+        return _("keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund "
+                 "zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch")
     if why == "clip":
         return _("bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das "
                  "Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch")
     return _("die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen "
              "„Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch")
+
+
+def says_tracks(tracks) -> bool:
+    """What an index says of the audio tracks of a round (obsrec.round_tracks) is a word at all."""
+    return isinstance(tracks, obsrec.Named) or type(tracks) is int and tracks > 0
 
 
 def valid_session(uri) -> bool:
@@ -784,6 +793,7 @@ class Uploader(threading.Thread):
         self.paused = False
         self.hold_back = lambda: False    # FSC-0073: the app's word whether a lobby or a round has begun, asked on this thread …
         #                                   … right before anything goes out: ``paused`` is told only with the window's next tick
+        self.awaited = lambda rel, ident, place: False    # FSC-0087: … and whether the file's entry still waits for its index
         self.jobs: list = []
         self.quota = Quota()
         self.store = store                # FSC-0032: the file of both ("" = only in memory, for the tests) …
@@ -1367,6 +1377,7 @@ class Uploader(threading.Thread):
         self._stuck.pop(self._id(job), None)
 
     def _say(self, text: str, ok: bool):
+        text = home_masked(text)
         self._said, away = (text, ok), len(self.elsewhere())
         if away:                                          # FSC-0087: whatever is done with the others
             text += " · " + _("{n} warten, bis ihr Aufnahmeordner wieder gewählt ist", n=away)
@@ -1785,6 +1796,11 @@ class Uploader(threading.Thread):
         raise YouTubeError(_("der Aufnahme-Index ist gerade nicht lesbar") if self._folder_answers() else
                            _("Aufnahmeordner nicht da"), "wait")
 
+    def _entry_there(self, job: Job):
+        """FSC-0087: before the index is asked about ``job``: its entry may still wait for it, and then so does the job."""
+        if self.awaited(job.rel, job.ident, job.folder):
+            raise YouTubeError(_("der Aufnahme-Index ist gerade nicht lesbar"), "wait")
+
     def _proof(self, job: Job):
         """FSC-0073: what the queue's file says of the sound of an earlier start's upload is not believed: the index
         tells it, as when it was queued. The caller holds the file."""
@@ -1797,12 +1813,14 @@ class Uploader(threading.Thread):
         if clip:
             if not job.mix:                               # FSC-0087: no entry can prove it any more: nothing to wait for
                 raise obsrec.SoundUnknown("clip")
+            self._entry_there(job)
             name = os.path.basename(job.rel)
             of = [c for c in self._index(True) if c.file == name]
             job.mix = bool(of) and all(c.mix for c in of)
         else:
-            of = [(r.extra or {}).get("tracks") for r in self._index(False) if r.file == job.rel]
-            sure = bool(of) and type(of[0]) is int and of[0] > 0 and all(n == of[0] for n in of)
+            self._entry_there(job)
+            of = [obsrec.round_tracks(r.extra) for r in self._index(False) if r.file == job.rel]
+            sure = bool(of) and says_tracks(of[0]) and all(n == of[0] for n in of)
             job.tracks = of[0] if sure else 0
         job.known = True
 
@@ -1812,6 +1830,7 @@ class Uploader(threading.Thread):
         times). The caller holds the file."""
         if job.kind != "clip":
             return True
+        self._entry_there(job)
         name = os.path.basename(job.rel)
         clips = [c for c in self._index(True) if c.file == name]
         if clips and all(c.kind == "clip" for c in clips):      # its length was chosen in the editor

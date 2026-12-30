@@ -379,6 +379,8 @@ T = {
         'これは Fog Scout のバックアップではありません（{error}）。',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} ラウンド、数えられなかったラウンド {lost}、{matches} マッチ、{files} 個の画像/バナー',
+    'fehlende Angaben zu {n} Matches':
+        '{n} マッチの不足データ',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         'バックアップの内容はすべて既に存在します – 追加するものはありません。',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'ラウンド {what} を統計から削除しますか？',
     'Runde konnte nicht gelöscht werden: {error}':
         'ラウンドを削除できませんでした：{error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '何も削除していません：その間にこれらのラウンドが変更されました。もう一度選択してください。',
     'Runde gelöscht: {map} ({when}).':
         'ラウンドを削除しました：{map}（{when}）。',
     'Noch keine Runden gespeichert.':
@@ -1118,6 +1122,8 @@ T = {
         'Ctrl または Alt と組み合わせてください',
     'schon von einem anderen Programm belegt':
         '既に他のプログラムで使用されています',
+    'keine gültige Tastenkombination':
+        '有効なキーの組み合わせではありません',
     'Für „{map}“ gibt es kein Bild.':
         '「{map}」の画像がありません。',
     'Bild konnte nicht geladen werden: {path} ({error})':
@@ -5334,8 +5340,8 @@ T = {
         'A2 にオーディオクリップ {n} 個。',
     'Als Montage öffnen …':
         'モンタージュとして開く…',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "モザイク枠はどの録画でも画面の同じ位置にあります – ここで確認してください。",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "画面比率が異なるため、各モザイク枠はここで最初の録画と同じ位置と換算後の位置の2か所を隠します – 確認してください。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'サイズが異なります（{w}×{h}）– エクスポートでは黒帯を付けて合わせます。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7359,6 +7365,11 @@ T = {
         '次のページに進む',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'このプロジェクトにはズームと描画があります。以前のバージョンでは、この場合に描画の位置が正しく表示されませんでした。エクスポートの前にすべての描画を確認してください。',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        '提案は {file} のものです – この録画の画像が表示されているときだけ採用できます。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'このプロジェクトにはズームと検閲枠があります。以前のバージョンでは、この場合に枠の位置が正しく表示されませんでした。エクスポートの前にすべての枠を確認してください。',
     'Erneut auf YouTube hochladen …':
@@ -7574,4 +7585,38 @@ T = {
         'Discord のプロフィールをブラウザーで開きます。ブラウザーで Discord にログインしている必要があります。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
+    'PC-Ton':
+        'PC の音声',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'PC で再生されるすべての音声（Discord アプリを除く）。音楽、ブラウザー、その他の通話プログラムも含まれます。',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord のボイスチャット。オフ = クリップに Discord の音声が入りません。',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'マイク。オフ = クリップにマイクの音声が入りません。',
+    'Still in dieser Aufnahme: {names}.':
+        'この録画では無音：{names}。',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'どの音声トラックに何が入っているか分かりません。聞こえるのは 1 つ目のトラックです。',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '選んだ音声ソースはどれもこの録画に単独では入っていません：Fog Scout はゲームとバックグラウンドをまとめて PC の音声として録音します。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'インスタントクリップは無音です：選んだ音声ソースはどれもこの録画に単独では入っていません。',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'この録画は一時停止できません。',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'この録画ではインスタントクリップを使えません',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord はここでは専用の音声トラックがありません：オンかオフのみ選べます。',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'ゲームはここでは専用の音声トラックがありません：オンの間は、その音量がすべての音に適用されます。',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'ここでは音声を再生できません。映像はそのまま再生され、エクスポートには影響しません。',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'グラフィックカードが中断したため、{file} をプロセッサーでエンコード中…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '{file} をプロセッサーでエンコード中 … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'グラフィックカードでのエクスポートが中断されました：{why}',
+    'Der Prozessor hat übernommen.':
+        'CPU が引き継ぎました。',
 }

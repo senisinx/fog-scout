@@ -179,7 +179,7 @@ def _box(op: dict):
         return None
     x0, y0 = max(0.0, x), max(0.0, y)
     w, h = min(1.0, x + w) - x0, min(1.0, y + h) - y0
-    if w < 0.005 or h < 0.005:
+    if min(w, h) < 0.005 - 1e-9:                 # 0.01 + 0.005 - 0.01 is a little less than 0.005 (as highlights._box)
         return None
     return [round(x0, 4), round(y0, 4), round(w, 4), round(h, 4)]
 

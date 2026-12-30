@@ -2398,13 +2398,14 @@ def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(ap
     from fogscout.lobby import Found
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
-    starts = []
+    starts, played = [], []
     app.recorder.start_round = lambda **k: starts.append(k)
     try:
         def play(found, seconds=600):
             app._queue = {"state": "lobby", "found": found}
             app._hist_open("coal-tower", 1, "auto")
-            t = app._hist["t"]
+            played.append(found)                                  # matches are told apart by the second they start
+            t = app._hist["t"] = app._hist["t"] - 20 + 5 * len(played)
             app._hist_close(t + seconds)
             return t
 

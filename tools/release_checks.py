@@ -3,7 +3,7 @@
     GH_REPO=owner/name GITHUB_SHA=<commit> python tools/release_checks.py
 
 Finds the run of ``tests.yml`` for exactly this commit – by the workflow's file, a push, on main – waits for it while it
-is still going and wants every job in JOBS of that run to have succeeded. Before, the checks of the commit were read once
+is still going (and a moment for it to appear) and wants every job in JOBS of that run to have succeeded. Before, the checks of the commit were read once
 and known by their names alone: a release started too early stopped, and a check of the same name from another workflow or
 event would have counted. GitHub's own word "success" for a run is not enough: a run with a skipped job has it too.
 
@@ -22,6 +22,7 @@ JOBS = ("pytest", "pytest (3.13)", "pytest (3.14)", "windows", "windows (3.14)")
 # timeout-minutes); 10 more for a runner to become free. After that something hangs, and waiting on helps nobody.
 LIMIT = 70 * 60
 PAUSE = 30                # s between two questions
+APPEAR = 3 * 60           # s for the run to appear: right after the merge GitHub does not list it yet
 PER_PAGE = 100            # the most GitHub gives
 MAX_PAGES = 20
 TRIES = 5                 # so many failed questions in a row end it
@@ -128,15 +129,16 @@ def _check_jobs(api, repo, run) -> None:
 def wait_for_tests(repo, sha, api=gh_api, sleep=time.sleep, clock=time.monotonic, say=print) -> int:
     """The id of the green run of tests.yml for ``sha``; raises NotTested."""
     def tell(text):
-        say(_line(text))
-    end, failed = clock() + LIMIT, 0
+        say(_line(text), flush=True)               # seen in the job's log while it waits, not at its end
+    begin, failed, seen = clock(), 0, False
     while True:
         try:
             run = _newest_run(api, repo, sha)
-            if run is None:
+            if run is None and (seen or clock() + PAUSE > begin + APPEAR):       # one that was there and is gone: at once
                 raise NotTested(f"kein Lauf von tests.yml für {sha} (Push auf main)")
-            state = f"{run.get('status')}/{run.get('conclusion')}"
-            if run.get("status") == "completed":
+            seen = run is not None
+            state = f"{run.get('status')}/{run.get('conclusion')}" if seen else ""
+            if seen and run.get("status") == "completed":
                 if run.get("conclusion") != "success":
                     raise NotTested(f"Tests-Lauf {run['id']} für {sha} nicht erfolgreich ({state})")
                 _check_jobs(api, repo, run)
@@ -146,13 +148,13 @@ def wait_for_tests(repo, sha, api=gh_api, sleep=time.sleep, clock=time.monotonic
                 tell(f"Tests-Lauf {run['id']} für {sha}: alle {len(JOBS)} Jobs grün")
                 return run["id"]
             failed = 0
-            tell(f"Tests-Lauf {run['id']} läuft noch ({state}) – warte")
+            tell(f"Tests-Lauf {run['id']} läuft noch ({state}) – warte" if seen else "Tests-Lauf noch nicht da – warte")
         except ApiError as e:
             failed += 1
             tell(f"Abfrage fehlgeschlagen: {e}")
             if failed >= TRIES:
                 raise NotTested(f"GitHub gibt keine brauchbare Antwort ({e})") from e
-        if clock() + PAUSE > end:
+        if clock() + PAUSE > begin + LIMIT:
             raise NotTested(f"Tests-Lauf für {sha} auch nach {LIMIT // 60} Minuten nicht fertig")
         sleep(PAUSE)
 

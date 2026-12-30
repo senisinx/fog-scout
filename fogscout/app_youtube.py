@@ -32,6 +32,7 @@ class YouTubeUpload:
         self._yt_folder, self._yt_folder_at = (None, ""), 0.0
         self._yt_queued = set()              # rels waiting (mirror of the thread's queue, for the tables)
         self.youtube.hold_back = self._yt_round_runs
+        self.youtube.awaited = lambda *file: self.recorder.awaited(*file)
         self._youtube_setting(save=False)    # reads the queue, before the thread looks for work
         if not self.settings.get("youtube_client_id"):
             self.youtube.hold()              # started over or not readable: the choice of the sound was another one
@@ -483,7 +484,7 @@ class YouTubeUpload:
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
                     source: float = 0.0, tracks=0, mix=False, ident="", key=None):
         """A file of the recordings folder into the upload queue (nothing twice). ``tracks``: the audio tracks OBS wrote
-        into a round, as its index entry says (FSC-0021, 0/None = it does not). ``mix``: a clip's first track is for
+        into a round, as its index entry says (FSC-0021, 0/None = it does not; FSC-0099: obsrec.Named). ``mix``: a clip's first track is for
         certain the sound chosen for it (Clip.mix). ``source``: the start of the round
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
         its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again).
@@ -529,7 +530,7 @@ class YouTubeUpload:
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
         stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
-                                     ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
+                                     ident=ident, tracks=tracks if ytupload.says_tracks(tracks) else 0,
                                      mix=mix is True, folder=place))
         self._yt_coming = set()
         self._rec_protect()                                       # now with its folder

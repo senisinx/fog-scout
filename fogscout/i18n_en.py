@@ -278,6 +278,8 @@ EN = {
     "Das ist keine Sicherung von Fog Scout ({error}).": "This is no Fog Scout backup ({error}).",
     "{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner":
         "{rounds} rounds, {lost} rounds not counted, {matches} matches, {files} pictures/banners",
+    'fehlende Angaben zu {n} Matches':
+        'missing details of {n} matches',
     "Alles aus der Sicherung ist schon da – nichts hinzuzufügen.": "Everything in the backup is here already – nothing to add.",
     "Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.":
         "Add from the backup: {what}. Already here (stays as it is): {known}. A copy of the rounds and match data goes to backup/ first.",
@@ -658,6 +660,8 @@ EN = {
         "first.",
     "Runde {what} aus der Statistik löschen?": "Delete round {what} from the statistics?",
     "Runde konnte nicht gelöscht werden: {error}": "Could not delete the round: {error}",
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Nothing deleted: these rounds have changed since the question. Please select them again.',
     "Runde gelöscht: {map} ({when}).": "Round deleted: {map} ({when}).",
     "Noch keine Runden gespeichert.": "No rounds saved yet.",
     "Alle Runden löschen": "Delete all rounds",
@@ -820,6 +824,7 @@ EN = {
     "Taste „{key}“ geht nicht als Hotkey": "Key “{key}” cannot be used as a hotkey",
     "Bitte mit Strg und/oder Alt kombinieren": "Please combine with Ctrl and/or Alt",
     "schon von einem anderen Programm belegt": "already used by another program",
+    "keine gültige Tastenkombination": "not a valid key combination",
 
     # ------------------------------------------------------------------ overlay / map actions
     "Für „{map}“ gibt es kein Bild.": "There is no picture for “{map}”.",
@@ -3963,8 +3968,8 @@ EN = {
         "{n} audio clip(s) on A2.",
     "Als Montage öffnen …":
         "Open as montage …",
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "The censor boxes lie at the same place of the picture in every recording – please check them here.",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "Another picture format: every censor box covers two places here, the one of the first recording and the converted one – please check.",
     "Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.":
         "Different size ({w}×{h}) – fitted with black borders in the export.",
     "Aufnahme fehlt oder ist nicht lesbar: {file}":
@@ -5801,6 +5806,11 @@ EN = {
         'Page forward',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         "Forward again, after going back (Alt+Right or the mouse's forward button).",
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'This project has a zoom and drawings. Earlier versions showed the drawings in the wrong place there. Please check every drawing before you export.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        'The suggestions belong to {file} – they can only be taken on a picture of that recording.',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'This project has a zoom and censor boxes. Earlier versions showed the boxes in the wrong place there. Please check every box before you export.',
     # FSC-0057: a second upload of a file that has a video
@@ -6020,4 +6030,38 @@ EN = {
         'Opens the Discord profile in the browser. You must be signed in to Discord there.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'PC-Ton':
+        'PC sound',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Everything your PC plays, without the Discord app. Music, browser and other voice programs too.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord voice chat. Off = the clip has no Discord sound.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Your microphone. Off = the clip has no sound from the microphone.',
+    'Still in dieser Aufnahme: {names}.':
+        'Silent in this recording: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'It is not known here which audio track holds what. You hear the first one.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'none of the chosen sound sources is on its own in this recording: Fog Scout records game and background together as PC sound. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'The instant clip is silent: none of the sound sources chosen for it is on its own in this recording.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'This recording cannot be paused.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'there are no instant clips with this recording',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord has no audio track of its own here: it can only be on or off.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'The game has no audio track of its own here: while it is on, its volume applies to all of the sound.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'The sound cannot be played here. The picture goes on, the export is not affected by this.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'The graphics card gave up – encoding {file} with the processor …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Encoding {file} with the processor … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Export with the graphics card aborted: {why}',
+    'Der Prozessor hat übernommen.':
+        'The processor took over.',
 }

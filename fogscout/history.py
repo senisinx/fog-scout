@@ -128,9 +128,9 @@ def archive_path(path: str, name: str) -> str:
     return os.path.join(os.path.dirname(os.path.abspath(path)), name)
 
 
-def _archived_tail(path: str, size: int) -> set:
-    """The start times (``t``) of the complete lines in the last ``size`` bytes of the archive file ``path``."""
-    out = set()
+def _archived_tail(path: str, size: int) -> list:
+    """What the complete lines say (with a start time ``t``) in the last ``size`` bytes of the archive file ``path``."""
+    out = []
     try:
         with open(path, "rb") as fh:
             end = fh.seek(0, os.SEEK_END)
@@ -144,8 +144,9 @@ def _archived_tail(path: str, size: int) -> set:
         try:
             d = json.loads(raw.decode("utf-8"))
             if isinstance(d, dict):
-                out.add(float(d["t"]))
-        except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+                float(d["t"])
+                out.append(d)
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError, RecursionError):
             continue
     return out
 
@@ -153,20 +154,21 @@ def _archived_tail(path: str, size: int) -> set:
 def archive_lines(path: str, lines) -> None:
     """1.50.6: ``lines`` at the end of the archive file ``path``, on the disk before the caller drops them from its
     own file (OSError when not). 1.55.5 (review F7): when the caller's rewrite failed after the archive was written,
-    its next tidying hands over the same lines again – lines whose ``t`` already stands in the archive's end (as
-    many bytes as these lines) are left out. Only the end is compared, not "older than the newest archived line":
+    its next tidying hands over the same lines again – lines that already stand in the archive's end (as many bytes as
+    these lines) are left out. FSC-0047: only the same ones, not all of the same ``t`` – one completed or corrected
+    meanwhile was lost. Only the end is compared, not "older than the newest archived line":
     a restore can bring rounds older than those, and they must still reach the archive."""
     lines = list(lines)
     if not lines:
         return
     seen = _archived_tail(path, sum(len(line.encode("utf-8")) + 1 for line in lines) + 1)
     if seen:
-        def t_of(line):
+        def there(line):
             try:
-                return float(json.loads(line)["t"])
-            except (ValueError, KeyError, TypeError):
-                return None
-        lines = [line for line in lines if t_of(line) not in seen]
+                return json.loads(line) in seen
+            except (ValueError, RecursionError):
+                return False
+        lines = [line for line in lines if not there(line)]
         if not lines:
             return
     with fsops.open_own_for_append(path) as fh:
@@ -330,7 +332,7 @@ def _lost_lines(path: str, stored: dict | None = None, strict: bool = False) -> 
                         d["t"] = float(d["t"])
                         if plausible(d["t"]):          # red-team RS-001: a lost round of a restored backup too
                             out.append(d)
-                except (ValueError, KeyError, TypeError, ArithmeticError):     # CR-009: also 10**400
+                except (ValueError, KeyError, TypeError, ArithmeticError, RecursionError):     # CR-009: also 10**400
                     continue
     except OSError as e:
         if strict and not isinstance(e, FileNotFoundError):
@@ -649,7 +651,7 @@ def select(rounds, since=None, region=None, role="all", killer=None, map_label=N
     "farming"); 1.2.20–1.11.4 every role filter but "farming" left them out. ``killer``: None = all, else only
     killer rounds with this killer; ``map_label`` (1.2.16): only this map (the label as the tables group it)."""
     out = [r for r in rounds if since is None or r.t >= since]
-    if map_label:
+    if map_label is not None:                 # FSC-0047: "" = the rounds without a map
         out = [r for r in out if r.map == map_label]
     if killer:
         out = [r for r in out if r.killer == killer and r.role == "killer" and not r.custom]

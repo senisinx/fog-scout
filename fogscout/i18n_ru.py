@@ -379,6 +379,8 @@ T = {
         'Это не резервная копия Fog Scout ({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         'Раунды: {rounds}, не засчитанные раунды: {lost}, матчи: {matches}, изображения/баннеры: {files}',
+    'fehlende Angaben zu {n} Matches':
+        'недостающие данные матчей: {n}',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         'Всё из копии уже есть — добавлять нечего.',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'Удалить раунд {what} из статистики?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Не удалось удалить раунд: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Ничего не удалено: эти раунды тем временем изменились. Выберите их ещё раз.',
     'Runde gelöscht: {map} ({when}).':
         'Раунд удалён: {map} ({when}).',
     'Noch keine Runden gespeichert.':
@@ -1118,6 +1122,8 @@ T = {
         'Сочетайте с Ctrl и/или Alt',
     'schon von einem anderen Programm belegt':
         'уже используется другой программой',
+    'keine gültige Tastenkombination':
+        'недопустимое сочетание клавиш',
     'Für „{map}“ gibt es kein Bild.':
         'Для «{map}» нет изображения.',
     'Bild konnte nicht geladen werden: {path} ({error})':
@@ -5334,8 +5340,8 @@ T = {
         'Аудиоклипов на A2: {n}.',
     'Als Montage öffnen …':
         'Открыть как монтаж…',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "Рамки цензуры находятся в одном и том же месте кадра в каждой записи – проверьте их здесь.",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "Другой формат кадра: каждая рамка цензуры закрывает здесь два места – как в первой записи и пересчитанное. Проверьте, пожалуйста.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'Другой размер ({w}×{h}) — при экспорте вписывается с чёрными полосами.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7359,6 +7365,11 @@ T = {
         'Страница вперёд',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'В этом проекте есть зум и рисунки. Прежние версии показывали рисунки не на том месте. Проверьте каждый рисунок перед экспортом.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        'Предложения относятся к {file} — принять их можно только на кадре этой записи.',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'В этом проекте есть зум и области цензуры. Прежние версии показывали эти области не на том месте. Проверьте каждую область перед экспортом.',
     'Erneut auf YouTube hochladen …':
@@ -7576,4 +7587,38 @@ T = {
         'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
+    'PC-Ton':
+        'Звук ПК',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Всё, что воспроизводит ваш ПК, кроме приложения Discord. В том числе музыка, браузер и другие голосовые программы.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Голосовой чат Discord. Выкл. = в клипе нет звука Discord.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Ваш микрофон. Выкл. = в клипе нет звука микрофона.',
+    'Still in dieser Aufnahme: {names}.':
+        'Тишина в этой записи: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'Здесь неизвестно, что на какой звуковой дорожке. Слышна первая.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'ни одного из выбранных источников звука нет в этой записи отдельно: Fog Scout записывает игру и фон вместе как звук ПК. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'Мгновенный клип без звука: ни одного из выбранных для него источников нет в этой записи отдельно.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Эту запись нельзя приостановить.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'с этой записью мгновенных клипов нет',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'У Discord здесь нет своей звуковой дорожки: его можно только включить или выключить.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'У игры здесь нет своей звуковой дорожки: пока она включена, её громкость действует на весь звук.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'Звук здесь не воспроизводится. Изображение идёт дальше, на экспорт это не влияет.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'Видеокарта прервала работу — {file} кодируется процессором…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Кодирование {file} процессором … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Экспорт на видеокарте прерван: {why}',
+    'Der Prozessor hat übernommen.':
+        'Экспорт выполнил процессор.',
 }

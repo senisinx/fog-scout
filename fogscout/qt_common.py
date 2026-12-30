@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 
 from PIL import Image
@@ -343,6 +344,25 @@ def _card():
 def _set(widget, text):
     if widget.text() != text:
         widget.setText(text)
+
+
+def steady_text(label, text: str, like: str | None = None):
+    """1.63.37 (user: "hier vibriert das fenster irgendwie", the recordings while one played): ``text`` with running digits –
+    in Segoe UI Variable a 1 is narrower than the others, so a time was up to 6 px wider or narrower ten times a second, and
+    what stood beside it moved. The label is as wide as the widest digits need. ``like``: a longer text it has to hold as well."""
+    label.ensurePolished()
+    fm = label.fontMetrics()
+    widest = max("0123456789", key=fm.horizontalAdvance)
+    key = tuple(re.sub("[0-9]", widest, t) for t in (text, like or text)), label.font().key()
+    if label.__dict__.get("_dbdms_steady") != key:
+        label.__dict__["_dbdms_steady"] = key
+        label.setMinimumWidth(0)                        # (QLabel.sizeHint is never below it)
+        need = 0
+        for t in key[0]:
+            label.setText(t)
+            need = max(need, label.sizeHint().width())
+        label.setMinimumWidth(need)
+    label.setText(text)
 
 
 def on_zoom(widget, fn):

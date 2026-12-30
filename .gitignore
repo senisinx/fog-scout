@@ -20,6 +20,9 @@ debug/
 user_maps/
 rounds.jsonl
 official.jsonl
+index_waiting.json
+index_waiting.json.broken
+.index_waiting.json.*.tmp
 youtube_queue.json
 youtube_queue.json.broken
 youtube_queue.json.before

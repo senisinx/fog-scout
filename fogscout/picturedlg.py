@@ -13,6 +13,7 @@ from PIL import Image
 
 from . import launch, mapimage as mi, tooltip
 from . import uimodel as ui
+from .diagnose import home_masked
 from .i18n import _
 from .textnorm import fold_any, name_chars
 from .pictures import open_picture
@@ -170,7 +171,7 @@ class PictureDialog:
             with open_picture(path) as im:
                 im.load()
         except (OSError, Image.DecompressionBombError) as e:     # 1.38.57: a huge picture, the normal message
-            self.msg.set(_("Das ist kein lesbares Bild: {error}", error=e))
+            self.msg.set(_("Das ist kein lesbares Bild: {error}", error=home_masked(e)))
             return
         self.src = path
         self.file_var.set(os.path.basename(path))
@@ -205,7 +206,7 @@ class PictureDialog:
                     result = mi.convert(self._base, height=PREVIEW_H, title=self._title(), prepared=True)
                 before = preview(im)
         except (OSError, ValueError, Image.DecompressionBombError) as e:
-            self.msg.set(_("Bild konnte nicht verarbeitet werden: {error}", error=e))
+            self.msg.set(_("Bild konnte nicht verarbeitet werden: {error}", error=home_masked(e)))
             return
         self.before._dbdms_pil, self.after._dbdms_pil = before, preview(result)
         self.msg.set(note)
@@ -244,7 +245,7 @@ class PictureDialog:
         try:
             mi.save(self.src, dest, self.bg_var.get(), self._title())
         except (OSError, ValueError, Image.DecompressionBombError) as e:
-            self.msg.set(_("Speichern fehlgeschlagen: {error}", error=e))
+            self.msg.set(_("Speichern fehlgeschlagen: {error}", error=home_masked(e)))
             return
         self.app.picture_saved(dest, map_id, variant)
         self.dlg.destroy()
@@ -262,7 +263,7 @@ class PictureDialog:
         try:
             os.remove(path)
         except OSError as e:
-            self.msg.set(_("Löschen fehlgeschlagen: {error}", error=e))
+            self.msg.set(_("Löschen fehlgeschlagen: {error}", error=home_masked(e)))
             return
         self.app.picture_deleted(label)
         self.dlg.destroy()

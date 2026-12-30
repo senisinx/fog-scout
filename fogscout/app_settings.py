@@ -14,6 +14,7 @@ from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from . import autostart, launch
 from .launch import elevated as is_admin
+from .diagnose import home_masked
 from .paths import frozen, installed
 from .i18n import N_, _
 from .appconst import HOTKEY_LABELS
@@ -60,6 +61,7 @@ def rec_status_level(text: str, ok: bool, err: bool = False) -> str:
     return "warn"
 
 CLIP_QUIET = N_("Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.")
+CLIP_QUIET_OWN = N_("Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.")
 APPEARANCES = (("light", N_("Hell")), ("dark", N_("Dunkel")), ("oled", N_("OLED-Schwarz")))   # 1.57.85: one choice
 
 # 1.57.172 (Saru: "es ist nicht klar wie man sich mit diesen Diensten verbindet … ein neues Fenster … wo dich
@@ -767,8 +769,9 @@ class SettingsTab:
 
     def _restore_archive(self, path=None):
         """1.38.42 (user: "zusammenführen"): a ZIP of "Alles sichern" merged back – rounds, lost rounds, matches,
-        own map pictures and banners the data folder does not have yet are added, nothing that is there changes
-        (backups.restore). Looked at in a thread first, then one question with what would come; the settings of
+        own map pictures and banners the data folder does not have yet are added, nothing that is there changes – a
+        match only gets what it lacks (backups.restore). Looked at in a thread first, then one question with what would
+        come; the settings of
         the backup only on a second, separate question ("Einstellungen importieren"). Never while a round runs."""
         if path is None:
             self._qt_file("open", _("Aus Sicherung wiederherstellen"), "", self._restore_archive, pattern="ZIP (*.zip)")
@@ -791,12 +794,13 @@ class SettingsTab:
 
     @staticmethod
     def _restore_counts(c) -> str:
-        return _("{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner",
+        text = _("{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner",
                  rounds=c["rounds"], lost=c["lost"], matches=c["matches"], files=c["files"])
+        return text + (", " + _("fehlende Angaben zu {n} Matches", n=c["filled"]) if c.get("filled") else "")
 
     def _restore_ask(self, path, plan):
         title = _("Aus Sicherung wiederherstellen")
-        if not (plan["rounds"] or plan["lost"] or plan["matches"] or plan["files"]):
+        if not (plan["rounds"] or plan["lost"] or plan["matches"] or plan.get("filled") or plan["files"]):
             if plan["settings"]:
                 self._restore_settings_offer(path)
             else:
@@ -812,12 +816,16 @@ class SettingsTab:
             self._inform(title, _("Während einer Runde nicht möglich – nach dem Rundenende noch einmal."))
             return
 
+        self._restoring = True                           # FSC-0047: nothing is deleted meanwhile (StatsTab._stats_held)
+
         def run():
             try:
                 got = backups.restore(self.data_dir, path)
             except (backups.NotOurs, OSError) as e:
                 self.events.put(("call", self._log, (_("Wiederherstellen fehlgeschlagen: {error}", error=e), "Fehler")))
                 return
+            finally:
+                self._restoring = False
             self.events.put(("call", self._restore_done, (path, got)))
         threading.Thread(target=run, daemon=True, name="restore").start()
 
@@ -1566,7 +1574,10 @@ class SettingsTab:
             self._rec_dirty = True
         elif kind == "clip":                    # 1.6: F8 instant clip
             if d.get("quiet"):
-                self._log(_(CLIP_QUIET), "System")
+                self._log(_(CLIP_QUIET_OWN if d.get("own") else CLIP_QUIET), "System")
+            kept = _("Der ganze Puffer ist behalten: {file}", file=d["kept"]) if d.get("kept") else ""      # FSC-0099
+            if kept:
+                self._log(kept, "Fehler")
             if d.get("ok") and d.get("whole"):  # not cut: the whole buffer is kept – never uploaded by itself
                 self._log(_("Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
                           "Fehler")
@@ -1581,7 +1592,7 @@ class SettingsTab:
                           "System")
                 self._rec_dirty = True
                 quiet = d.get("quiet") is True
-                self._clip_toast(_("Clip gespeichert ✓"), _(CLIP_QUIET) if quiet
+                self._clip_toast(_("Clip gespeichert ✓"), " ".join(filter(None, (_(CLIP_QUIET_OWN if d.get("own") else CLIP_QUIET), kept))) if quiet
                                  else _("{n} s · im Tab Aufnahmen → Clips", n=d.get("seconds", 0)), *([8] if quiet else []))
                 self._rec_card_clip_saved(d.get("file", ""))                                    # 1.15
                 if quiet and self._yt_takes_clips():           # FSC-0076: what it plays is not what was wanted
@@ -1835,6 +1846,7 @@ class SettingsTab:
         self.events.put(("autostart", autostart.autostart_on(), True, ""))
 
     def _autostart_state(self, exists, can_change, info):
+        info = home_masked(info)
         self.autostart_var.set(bool(exists))
         self.autostart_cb.state(["!disabled"] if can_change else ["disabled"])
         self.autostart_info.set(info)
@@ -1889,6 +1901,7 @@ class SettingsTab:
         threading.Thread(target=work, daemon=True, name="update-check").start()
 
     def _update_checked(self, state, msg, can_apply, release=None, quiet=False):
+        msg = home_masked(msg)
         self._upd_checking = False
         self.upd_btn.state(["!disabled"])
         self.upd_status.set(msg)
@@ -2183,6 +2196,7 @@ class SettingsTab:
         threading.Thread(target=work, daemon=True, name="update-download").start()
 
     def _release_failed(self, msg):
+        msg = home_masked(msg)
         self._release_busy = False
         if self._upd_agreed is not None:
             self._update_stopped(msg)
@@ -2384,7 +2398,7 @@ class SettingsTab:
         try:
             ok = restart.spawn_helper(self.root_dir)
         except OSError as e:
-            self.upd_status.set(_("Neustart nicht möglich: {error}", error=e))
+            self.upd_status.set(_("Neustart nicht möglich: {error}", error=home_masked(e)))
             return
         if not ok:
             self.upd_status.set(_("Nur unter Windows: bitte das Programm über start.bat neu starten."))

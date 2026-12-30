@@ -379,6 +379,8 @@ T = {
         'Questo non è un backup di Fog Scout ({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} round, {lost} round non contati, {matches} partite, {files} immagini/banner',
+    'fehlende Angaben zu {n} Matches':
+        'dati mancanti di {n} partite',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         "Tutto ciò che è nel backup c'è già – niente da aggiungere.",
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'Eliminare il round {what} dalle statistiche?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Impossibile eliminare il round: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Nulla è stato eliminato: nel frattempo questi round sono cambiati. Selezionali di nuovo.',
     'Runde gelöscht: {map} ({when}).':
         'Round eliminato: {map} ({when}).',
     'Noch keine Runden gespeichert.':
@@ -1118,6 +1122,8 @@ T = {
         'Combinalo con Ctrl e/o Alt',
     'schon von einem anderen Programm belegt':
         'già usato da un altro programma',
+    'keine gültige Tastenkombination':
+        'combinazione di tasti non valida',
     'Für „{map}“ gibt es kein Bild.':
         "Non c'è un'immagine per «{map}».",
     'Bild konnte nicht geladen werden: {path} ({error})':
@@ -5334,8 +5340,8 @@ T = {
         '{n} clip audio su A2.',
     'Als Montage öffnen …':
         'Apri come montaggio …',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "I riquadri di censura si trovano nello stesso punto dell'immagine in ogni registrazione – controllali qui.",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "Formato immagine diverso: qui ogni riquadro di censura copre due punti, quello della prima registrazione e quello convertito – controlla.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         "Dimensione diversa ({w}×{h}) – adattata con bordi neri nell'esportazione.",
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7359,6 +7365,11 @@ T = {
         'Pagina avanti',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'Questo progetto contiene uno zoom e disegni. Le versioni precedenti mostravano i disegni nel punto sbagliato. Controlla ogni disegno prima di esportare.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        "I suggerimenti appartengono a {file} – si possono accettare solo su un'immagine di questa registrazione.",
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'Questo progetto contiene uno zoom e riquadri di censura. Le versioni precedenti mostravano i riquadri nel punto sbagliato. Controlla ogni riquadro prima di esportare.',
     'Erneut auf YouTube hochladen …':
@@ -7577,4 +7588,38 @@ T = {
         "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    'PC-Ton':
+        'Audio del PC',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Tutto ciò che il PC riproduce, senza l’app di Discord. Anche musica, browser e altri programmi vocali.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Chat vocale di Discord. Disattivato = la clip non ha l’audio di Discord.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Il tuo microfono. Disattivato = la clip non ha l’audio del microfono.',
+    'Still in dieser Aufnahme: {names}.':
+        'Muto in questa registrazione: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'Qui non si sa che cosa contiene ogni traccia audio. Si sente la prima.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "nessuna delle fonti audio scelte è separata in questa registrazione: Fog Scout registra gioco e sottofondo insieme come audio del PC. Senza la spunta su «Carica solo l'audio udibile» viene caricata con tutte le tracce audio",
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'La clip istantanea è muta: nessuna delle fonti audio scelte è separata in questa registrazione.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Questa registrazione non può essere messa in pausa.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'con questa registrazione non ci sono clip istantanee',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord qui non ha una traccia audio propria: si può solo attivare o disattivare.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        "Il gioco qui non ha una traccia audio propria: finché è attivo, il suo volume vale per tutto l'audio.",
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        "L'audio non può essere riprodotto qui. L'immagine continua, l'esportazione non ne risente.",
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'La scheda grafica ha interrotto – codifica di {file} con il processore …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Codifica di {file} con il processore … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Esportazione con la scheda grafica interrotta: {why}',
+    'Der Prozessor hat übernommen.':
+        'È subentrato il processore.',
 }

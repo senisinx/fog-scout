@@ -379,6 +379,8 @@ T = {
         'Fog Scout 백업이 아닙니다({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '라운드 {rounds}개, 집계되지 않은 라운드 {lost}개, 매치 {matches}개, 이미지/배너 {files}개',
+    'fehlende Angaben zu {n} Matches':
+        '매치 {n}개의 누락된 데이터',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         '백업의 모든 항목이 이미 있습니다 – 추가할 것이 없습니다.',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         '{what} 라운드를 통계에서 삭제할까요?',
     'Runde konnte nicht gelöscht werden: {error}':
         '라운드를 삭제할 수 없습니다: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '아무것도 삭제하지 않았습니다: 그사이에 이 라운드들이 변경되었습니다. 다시 선택하세요.',
     'Runde gelöscht: {map} ({when}).':
         '라운드 삭제됨: {map}({when}).',
     'Noch keine Runden gespeichert.':
@@ -1118,6 +1122,8 @@ T = {
         'Ctrl 및/또는 Alt와 함께 사용하세요',
     'schon von einem anderen Programm belegt':
         '이미 다른 프로그램에서 사용 중',
+    'keine gültige Tastenkombination':
+        '올바른 키 조합이 아님',
     'Für „{map}“ gibt es kein Bild.':
         '‘{map}’의 이미지가 없습니다.',
     'Bild konnte nicht geladen werden: {path} ({error})':
@@ -5334,8 +5340,8 @@ T = {
         'A2에 오디오 클립 {n}개.',
     'Als Montage öffnen …':
         '몽타주로 열기 …',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "가림 상자는 모든 녹화에서 화면의 같은 위치에 있습니다 – 여기서 확인하세요.",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "화면 비율이 다릅니다. 각 가림 상자가 여기서 첫 녹화의 위치와 환산된 위치, 두 곳을 가립니다 – 확인하세요.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '크기가 다릅니다({w}×{h}) – 내보낼 때 검은 테두리로 맞춥니다.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7359,6 +7365,11 @@ T = {
         '다음 페이지로',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        '이 프로젝트에는 확대와 그림이 있습니다. 이전 버전에서는 이 경우 그림 위치가 잘못 표시되었습니다. 내보내기 전에 모든 그림을 확인하세요.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        '제안은 {file}의 것입니다 – 이 녹화의 화면에서만 적용할 수 있습니다.',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         '이 프로젝트에는 확대와 가리기 상자가 있습니다. 이전 버전에서는 이 경우 상자 위치가 잘못 표시되었습니다. 내보내기 전에 모든 상자를 확인하세요.',
     'Erneut auf YouTube hochladen …':
@@ -7574,4 +7585,38 @@ T = {
         '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
+    'PC-Ton':
+        'PC 소리',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'PC에서 재생되는 모든 소리(Discord 앱 제외). 음악, 브라우저, 다른 음성 프로그램도 포함됩니다.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord 음성 채팅. 끔 = 클립에 Discord 소리가 없습니다.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        '마이크. 끔 = 클립에 마이크 소리가 없습니다.',
+    'Still in dieser Aufnahme: {names}.':
+        '이 녹화에서 무음: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        '어느 오디오 트랙에 무엇이 들어 있는지 알 수 없습니다. 첫 번째 트랙이 들립니다.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다: Fog Scout는 게임과 배경을 함께 PC 소리로 녹음합니다. '들리는 소리만 업로드'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다",
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '인스턴트 클립에 소리가 없습니다: 선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        '이 녹화는 일시 정지할 수 없습니다.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        '이 녹화에서는 인스턴트 클립을 쓸 수 없습니다',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord는 여기서 별도의 오디오 트랙이 없습니다: 켜거나 끌 수만 있습니다.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        '게임은 여기서 별도의 오디오 트랙이 없습니다: 켜져 있는 동안 게임 음량이 전체 소리에 적용됩니다.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        '여기서는 소리를 재생할 수 없습니다. 화면은 계속 재생되며 내보내기에는 영향이 없습니다.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        '그래픽 카드가 중단되어 프로세서로 {file} 인코딩 중 …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '프로세서로 {file} 인코딩 중 … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        '그래픽 카드로 내보내기가 중단되었습니다: {why}',
+    'Der Prozessor hat übernommen.':
+        '프로세서가 이어받았습니다.',
 }

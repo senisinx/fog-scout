@@ -379,6 +379,8 @@ T = {
         '这不是 Fog Scout 备份（{error}）。',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} 局，{lost} 局未计入，{matches} 场比赛，{files} 个图片/横幅',
+    'fehlende Angaben zu {n} Matches':
+        '{n} 场比赛缺少的数据',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         '备份中的所有内容都已存在，无需添加。',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         '要从统计中删除对局 {what} 吗？',
     'Runde konnte nicht gelöscht werden: {error}':
         '无法删除对局：{error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '未删除任何内容：这些对局在此期间已更改。请重新选择。',
     'Runde gelöscht: {map} ({when}).':
         '对局已删除：{map}（{when}）。',
     'Noch keine Runden gespeichert.':
@@ -1118,6 +1122,8 @@ T = {
         '请与 Ctrl 和/或 Alt 组合使用',
     'schon von einem anderen Programm belegt':
         '已被其他程序占用',
+    'keine gültige Tastenkombination':
+        '不是有效的按键组合',
     'Für „{map}“ gibt es kein Bild.':
         '没有“{map}”的图片。',
     'Bild konnte nicht geladen werden: {path} ({error})':
@@ -5334,8 +5340,8 @@ T = {
         'A2 上有 {n} 个音频片段。',
     'Als Montage öffnen …':
         '作为合集打开…',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "遮挡框在每段录像中都位于画面的同一位置 – 请在此检查。",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "画面比例不同：每个遮挡框在此处遮住两个位置，即第一段录像中的位置和换算后的位置 – 请检查。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '尺寸不同（{w}×{h}），导出时会加黑边适配。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7359,6 +7365,11 @@ T = {
         '前进一页',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         '后退之后再次前进（Alt+→ 或鼠标的前进键）。',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        '此项目包含缩放和绘图。旧版本在这种情况下显示的绘图位置有误。请在导出前检查每个绘图。',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        '这些建议属于 {file}，只有在显示该录像的画面时才能采用。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         '此项目包含缩放和打码框。旧版本在这种情况下显示的打码框位置有误。请在导出前检查每个打码框。',
     'Erneut auf YouTube hochladen …':
@@ -7574,4 +7585,38 @@ T = {
         '在浏览器中打开 Discord 个人资料。需要先在那里登录 Discord。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    'PC-Ton':
+        '电脑声音',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        '电脑播放的所有声音，不含 Discord 应用。也包括音乐、浏览器和其他语音程序。',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord 语音聊天。关闭 = 片段中没有 Discord 声音。',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        '你的麦克风。关闭 = 片段中没有麦克风的声音。',
+    'Still in dieser Aufnahme: {names}.':
+        '此录像中无声：{names}。',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        '此处不清楚各音轨的内容。听到的是第一条音轨。',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '此录像中没有单独录制任何所选声源：Fog Scout 将游戏和背景一起录制为电脑声音。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '即时片段没有声音：此录像中没有单独录制为其选择的任何声源。',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        '此录像无法暂停。',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        '此录像不支持即时片段',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord 在此没有单独的音轨：只能开启或关闭。',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        '游戏在此没有单独的音轨：游戏开启时，其音量适用于全部声音。',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        '此处无法播放声音。画面会继续播放，导出不受影响。',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        '显卡中断了编码，正在用处理器编码 {file}…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '正在用处理器编码 {file} … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        '使用显卡的导出已中断：{why}',
+    'Der Prozessor hat übernommen.':
+        '已改由处理器完成。',
 }

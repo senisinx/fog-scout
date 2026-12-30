@@ -405,7 +405,7 @@ class DetectionWorker(threading.Thread):
         if key not in self._reported:
             self._reported.add(key)
             last = text.strip().splitlines()[-1] if text.strip() else key
-            self.post("warn", text=f"{key}: {last}")
+            self.post("warn", text=f"{key}: {last}", key=key, error=text)      # the App takes the line (diagnose.last_line)
 
     def _tick_failed(self, text: str, fails: int) -> bool:
         """1.8.38: a tick raised (OCR, capture, a tracker …). The full text goes to the log (a repeated one at most
@@ -749,7 +749,7 @@ class DetectionWorker(threading.Thread):
                         mid = self.map_on_screen and tracker.in_trial and tick - trial_since >= MID_MATCH_AFTER
                         bars = self._vbar_looks[-1][:2] if boxed and not mid else None
                         with self.times.measure("banner"):
-                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars, dim=not mid)
+                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars, dim=not mid, now=tick)
                     if sep is not None:
                         if not session:
                             session, session_frames, session_t, session_saved = True, [], tick, None
@@ -764,9 +764,6 @@ class DetectionWorker(threading.Thread):
                             session_said = False
                         last_seen = tick
                         if res is not None:
-                            # 1.63.13: one look at a faint line is no proof of a trial (it arms a hand-picked map)
-                            session_named = session_named or (name_chars(res.name_text) >= MIN_NAME_CHARS
-                                                              and (not res.faint or acc.good_frames > 0))
                             # 1.57.149 (the user's logs: 31 "banner" lines for 10 maps): a line with no text under
                             # it – the Rift's paths, a frame in a menu – is no banner; "reading …" is said with
                             # the first look that reads a name
@@ -781,6 +778,9 @@ class DetectionWorker(threading.Thread):
                                         hold=session_strict and tick - session_t < MID_MATCH_SPAN)
                             if acc.good_frames != good:
                                 named_t = tick
+                            # 1.63.13: one look at a faint line is no proof of a trial (it arms a hand-picked map)
+                            session_named = session_named or (name_chars(res.name_text) >= MIN_NAME_CHARS
+                                                              and (not res.faint or acc.good_frames > 1))
                             if session_strict and (d is not None or (session_saved is None
                                                                      and tick - self._last_sighting_save >= 10)):
                                 # always kept (no debug switch needed): the only way to see what fooled the reader

@@ -16,6 +16,7 @@ import traceback
 from . import __version__, i18n, mapnotes, mapprofile, overview, tooltip
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
+from .diagnose import home_masked
 from .i18n import _
 from .lobby import killer_label
 from .mainloop import MainLoop
@@ -477,6 +478,7 @@ class QtShell:
     def _qt_put_question(self, q):
         """1.57.174 (audit): one after the other – a question that came while another was on the screen took its place,
         and the OK just clicked for the first answered the second ("install the update", "delete")."""
+        q = (q[0], home_masked(q[1]), *q[2:])
         now = getattr(self, "_qt_question", None)
         later = self.__dict__.setdefault("_qt_later", [])
         if now is None or now[2] is None or now[:2] == q[:2]:          # a message only (no question): replaced as before
@@ -539,6 +541,9 @@ class QtShell:
         1.22.4 in the next pass of the event loop (_poll_soon). 1.44.2 (user: dragging in the preview stuttered): a
         stream of the same drag ("place"/"resize"/"limit" of one element) keeps only its newest value – before,
         every mouse move was a full commit with an overlay tick, all of them one after the other."""
+        if action == "quit":          # FSC-0069: from the click on no question goes out, not only once this is handled
+            from . import askai
+            askai.end_questions()
         if action == "answer":        # 1.57.174: noted now – until it is handled another question may stand there
             arg = (bool(arg), getattr(self.__dict__.get("qt"), "_question", None))
         slot = coalesce_slot(action, arg)

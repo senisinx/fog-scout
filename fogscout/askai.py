@@ -29,6 +29,7 @@ import weakref
 import urllib.error
 import urllib.request
 
+from .config import amount
 from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
@@ -280,6 +281,7 @@ def mark(key) -> tuple:
 
 
 _permits = weakref.WeakSet()         # every Permit still in use
+_ending = False                      # FSC-0069: the program was told to end, and that is not handled yet (end_questions)
 
 
 def recheck() -> None:
@@ -292,13 +294,23 @@ def recheck() -> None:
 
 
 def end_questions() -> None:
-    """The program ends (FSC-0040): no question goes out any more, and none waits."""
+    """The program ends (FSC-0040): no question goes out any more, and none waits. Said so, should it stay open after all.
+    Any thread. FSC-0069: nor one that is asked from now on, by a click that was made before – until ``questions_again``."""
+    global _ending
     with _services_lock:
+        _ending = True
         known = list(_permits)
     for p in known:
         p.withdraw("closed")
     for a in list(_askers):
-        a.clear()
+        a.end()
+
+
+def questions_again() -> None:
+    """The end is being handled, and every older click was: what is asked from now on is asked because the program stayed open."""
+    global _ending
+    with _services_lock:
+        _ending = False
 
 
 class Permit:
@@ -316,6 +328,8 @@ class Permit:
         self.mark = mark(key_of())
         with _services_lock:
             _permits.add(self)
+            if _ending:
+                self.withdrawn = "closed"
 
     def key(self):
         """The key to ask with, bound to this permit ("" = not allowed). Not kept here."""
@@ -451,12 +465,6 @@ class Meter:
         with self._lock:
             n, self._untaken_unpriced = self._untaken_unpriced, 0
         return n
-
-
-def amount(v):
-    """A stored counter (costs, requests) – 0 for anything that is none: another type, NaN, infinite, negative or absurdly
-    large (FSC-0022, 25)."""
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e9 else 0
 
 
 def book(*settings: dict) -> bool:
@@ -872,10 +880,16 @@ def ask(key: str, question: str, catalogue) -> tuple[str, list[str]]:
     return parse(request(key, SYSTEM, question_blocks(question, catalogue), SCHEMA), [i for i, _t in catalogue])
 
 
+def _permit_of(who):
+    """The permit of a question by what it is asked with: itself, or a key bound to one (None: a bare key)."""
+    return who if isinstance(who, Permit) else getattr(who, "permit", None)
+
+
 class Asker(threading.Thread):
     """One question at a time in the background; a newer question replaces one still waiting. ``post(kind, **kw)``
     gets ("answer", answer=, ids=, question=), 1.35 ("stats", answer=, question=) or ("error", error=, question=); each with
-    the ``permit`` its question was asked with (FSC-0028, 7: two questions may have the same words)."""
+    the ``permit`` its question was asked with (FSC-0028, 7: two questions may have the same words). FSC-0069: a question
+    waits with its permit alone, the key is taken from it when its turn comes."""
 
     def __init__(self, post):
         super().__init__(daemon=True, name="askai")
@@ -888,29 +902,42 @@ class Asker(threading.Thread):
     def drop(self, key):
         """A question still waiting with this key: not asked any more, and said so."""
         with self._jobs.mutex:
-            old = [j for j in self._jobs.queue if j is not None and _print(j[1]) == _print(key)]
+            old = [j for j in self._jobs.queue if j is not None
+                   and (j[1].mark[:2] if isinstance(j[1], Permit) else _print(j[1])) == _print(key)]
             for j in old:
                 self._jobs.queue.remove(j)
-        for j in old:
-            self._post("error", error="nokey", question=j[2], permit=getattr(j[1], "permit", None))
+        self._over(old, "nokey")
 
-    def clear(self):
+    def _over(self, jobs, why: str):
+        for _what, who, question, _extra in jobs:
+            self._post("error", error=why, question=question, permit=_permit_of(who))
+
+    def clear(self) -> list:
+        """Nothing waits any more; what did."""
+        old = []
         while True:
             try:
-                self._jobs.get_nowait()
+                old.append(self._jobs.get_nowait())
             except queue.Empty:
-                break
+                return old
+
+    def end(self):
+        """The program ends: the question that waits is over, and said so."""
+        old = self.clear()
+        if None in old:                                        # the word to stop stays
+            self._jobs.put(None)
+        self._over([j for j in old if j is not None], "closed")
 
     def _put(self, job):
         self.clear()                                           # only the newest question counts
         self._jobs.put(job)
 
     def ask(self, key: str, question: str, catalogue):
-        self._put(("search", key, question, list(catalogue)))
+        self._put(("search", _permit_of(key) or key, question, list(catalogue)))
 
     def ask_stats(self, key: str, question: str, data: dict):
         """1.35: a statistics question with the summed-up round values (statsclaude.summary)."""
-        self._put(("stats", key, question, data))
+        self._put(("stats", _permit_of(key) or key, question, data))
 
     def stop(self):
         self._put(None)                                        # FSC-0040: before it stood behind the question that waited
@@ -923,10 +950,11 @@ class Asker(threading.Thread):
             self._do(*job)
             del job                                            # nothing here holds the key while it waits
 
-    def _do(self, what, key, question, extra):
+    def _do(self, what, who, question, extra):
         self.asked += 1
-        permit = getattr(key, "permit", None)
+        permit = _permit_of(who)
         try:
+            key = who.need() if isinstance(who, Permit) else who
             if what == "stats":
                 from . import statsclaude
                 reply = request(key, statsclaude.SYSTEM, statsclaude.blocks(question, extra), statsclaude.SCHEMA,

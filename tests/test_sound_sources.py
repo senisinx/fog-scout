@@ -435,9 +435,11 @@ def test_a_source_that_is_off_and_in_the_one_track_is_named(qapp, app, tmp_path,
 @needs_ffmpeg
 @pytest.mark.parametrize("compact", [False, True], ids=["editor", "compact"])
 def test_a_microphone_mixed_into_the_game_is_named_as_well(qapp, app, tmp_path, compact):
+    from fogscout import qt_clip
     app.settings["clip_mix_on"] = {**dict.fromkeys(obsrec.SOURCES, True), "mic": False}
     win = _open(qapp, app, _rec(app, tmp_path, "a.mkv", 0b101), compact)
-    assert _notes(win) == NOTE.format("Mikrofon")
+    locked = [] if compact else [qt_clip.LEVEL_WHOLE]                 # FSC-0092: Discord's slider, the game being on
+    assert _notes(win).split("\n") == [NOTE.format("Mikrofon"), *locked]
     win.mix_boxes["dbd"].setChecked(False)
     assert _notes(win) == ""
     win.mix_boxes["dbd"].setChecked(True)

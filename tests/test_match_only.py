@@ -3,7 +3,7 @@ only where its data say something. All data invented."""
 import datetime
 import json
 import os
-import time
+import sys
 import types
 from unittest.mock import MagicMock
 
@@ -78,8 +78,16 @@ def rnd(t, seconds=600.0, map_id=COAL, role="killer", **kw):
 
 
 class _Settings(dict):
+    locked = False                                     # settings.json cannot be written now
+    file = None                                        # what it holds
+
     def set(self, key, value):
         self[key] = value
+
+    def save(self):
+        if not self.locked:
+            self.file = json.loads(json.dumps(self))
+        return not self.locked
 
 
 class _Table:
@@ -173,6 +181,9 @@ class Desk(StatsTab):
             official.merge(self._official_path(), list(matches))
 
     def _log(self, text, _cat="System"):
+        self.logs.append(text)
+
+    def _inform(self, _title, text):
         self.logs.append(text)
 
     def _report_once(self, _key, text):
@@ -430,23 +441,33 @@ def test_nothing_of_it_is_stored(desk):
 
 
 def test_a_long_history_is_joined_without_looking_at_every_pair(tmp_path, catalog):
-    """5000 rounds and 5000 matches apart from them against the same with every match tied."""
-    def took(folder, shift):
+    """Rounds and matches apart from them: twice as many are about twice the work, not four times. Counted in lines of the
+    program that ran – how long it takes says more about the PC."""
+    def lines(count):
+        folder = tmp_path / str(count)
         folder.mkdir()
-        rounds = [rnd(T0 + i * 2000 + 38, 500) for i in range(5000)]
         with open(folder / history.FILE, "w", encoding="utf-8") as fh:
-            fh.writelines(history._dump(r) + "\n" for r in rounds)
+            fh.writelines(history._dump(rnd(T0 + i * 2000 + 38, 500)) + "\n" for i in range(count))
         d = Desk(folder, catalog)
-        official.write_kept(d._official_path(), [match(T0 + i * 2000 + shift, 500) for i in range(5000)], [])
+        official.write_kept(d._official_path(), [match(T0 + i * 2000 + 1000, 500) for i in range(count)], [])
         d._joined()
         os.utime(d._hist_path(), (1, 1))                                 # joined again, the lines are known
-        t = time.perf_counter()
-        n = len(d._joined().rounds)
-        return n, time.perf_counter() - t
-    n_tied, tied = took(tmp_path / "a", 0)
-    n_only, alone = took(tmp_path / "b", 1000)
-    assert (n_tied, n_only) == (5000, 10000)
-    assert alone < 3 * tied + 0.5
+        ran = 0
+
+        def count_line(_frame, event, _arg):
+            nonlocal ran
+            ran += event == "line"
+            return count_line
+        before = sys.gettrace()
+        sys.settrace(count_line)
+        try:
+            j = d._joined()
+        finally:
+            sys.settrace(before)
+        assert len(j.rounds) == 2 * count                                # none of them is tied
+        return ran
+    few, many = lines(400), lines(800)
+    assert few > 400 and many < 2.5 * few, (few, many)
 
 
 # ------------------------------------------------------------------ 3. evaluations that would be wrong
@@ -823,13 +844,14 @@ def test_a_damaged_memory_does_not_stop_the_statistics(desk):
         d.settings.set(DELETED, broken)
         assert starts(d._joined().rounds) == [-86400, 0, 2000]
     d.delete(T0)
-    assert d.settings.get(DELETED) == [[T0, COAL]]
+    assert d.settings.get(DELETED) == [[T0, COAL, "match"]]
 
 
 def test_the_memory_is_saved_with_the_deletion(desk):
-    d = desk([FIRST, rnd(T0 + 38)], [match(T0)])
-    d.delete(T0 + 38)
-    assert d._save_soon.called and d.settings.get(DELETED) == [[T0 + 38, COAL]]
+    """FSC-0047: on the disk with the deletion, and with the start of the match when it is known."""
+    d = desk([FIRST, rnd(T0 + 38), rnd(T0 + 9038)], [match(T0)])
+    d.delete(T0 + 38, T0 + 9038)
+    assert d.settings.file[DELETED] == d.settings.get(DELETED) == [[T0, COAL, "match"], [T0 + 9038, COAL]]
 
 
 def test_all_rounds_deleted_brings_no_match_back(desk):
