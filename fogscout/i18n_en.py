@@ -3964,8 +3964,8 @@ EN = {
         "{n} audio clip(s) on A2.",
     "Als Montage öffnen …":
         "Open as montage …",
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "The censor boxes lie at the same place of the picture in every recording – please check them here.",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "Another picture format: every censor box covers two places here, the one of the first recording and the converted one – please check.",
     "Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.":
         "Different size ({w}×{h}) – fitted with black borders in the export.",
     "Aufnahme fehlt oder ist nicht lesbar: {file}":

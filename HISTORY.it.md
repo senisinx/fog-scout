@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Riquadri di censura nei montaggi 1.63.31** – Quando un montaggio unisce registrazioni con formati d'immagine diversi, per esempio 16:9 e ultrawide, un riquadro di censura ora copre lo stesso punto del gioco in ognuna. Nelle altre resta coperto anche il punto della prima registrazione: controllale prima di condividere.
 - **Le registrazioni restano nell'elenco 1.63.30** – Se in quel momento l'elenco delle registrazioni non può essere scritto, per esempio perché l'unità non è collegata, Fog Scout conserva la nuova voce e la aggiunge più tardi, anche dopo un riavvio. Prima andava persa alla chiusura del programma.
 - **Domande a un servizio di IA 1.63.29** – Chiudere il programma e scartare i punti trovati ora ritirano una domanda non ancora inviata. I costi mensili restano anche quando il programma è dovuto ripartire con impostazioni nuove.
 - **Editor grande: fermi immagine e riquadri di censura 1.63.28** – Un riquadro di censura che inizia un'immagine dopo un fermo immagine ora copre anche il fermo immagine. Al bordo di un fermo immagine e durante i salti, l'anteprima mostra il riquadro come nel video salvato.

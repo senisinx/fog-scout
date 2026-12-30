@@ -84,6 +84,7 @@ class Info:
     audio_tracks: int = 0           # 1.8.5: OBS writes track 2 (without Discord) when set up for it
     kind: str = ""                  # 1.62: what ffmpeg read it as ("matroska", "mov") – obsrec.media_input
     mask: int = 0                   # FSC-0076: the OBS tracks its audio tracks are (obsrec.track_sources); export sets it
+    stamp: tuple = field(default=(), compare=False, repr=False)     # FSC-0107: (size, mtime_ns) of the file it is of
 
     @property
     def ok(self) -> bool:
@@ -116,11 +117,25 @@ def probe(path: str, ffmpeg: str | None = None) -> Info:
             return replace(_PROBED[key])
     info = _probe(path, ffmpeg)
     if key is not None and info.ok:
+        info.stamp = key[1:]
         with _PROBED_LOCK:
             _PROBED[key] = replace(info)
             while len(_PROBED) > PROBE_KEPT:
                 _PROBED.popitem(last=False)
     return info
+
+
+def _other_format(path: str, info: Info, ffmpeg: str) -> bool:
+    """FSC-0107: another file lies there since ``info`` was read, with pictures of another size – pressed into the old one they
+    would show the names beside their boxes."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return False
+    if not info.stamp or info.stamp == (st.st_size, st.st_mtime_ns):
+        return False
+    now = probe(path, ffmpeg)
+    return now.ok and (now.width, now.height) != (info.width, info.height)
 
 
 def _probe(path: str, ffmpeg: str) -> Info:
@@ -311,7 +326,7 @@ def frame_at(path: str, t: float, height: int = PREVIEW_H, info: Info | None = N
     from PIL import Image
     ffmpeg = ffmpeg or ffmpeg_exe()
     info = info or probe(path, ffmpeg)
-    if not ffmpeg or not info.ok:
+    if not ffmpeg or not info.ok or _other_format(path, info, ffmpeg):
         return None
     w, h = scaled(info, height)
     ow, oh = size or (w, h)
@@ -1150,10 +1165,10 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
                 when = f":enable='between(t,{max(0.0, win[0] - base):.3f},{max(0.0, win[1] - base):.3f})'"
         x, y, w, h = box_px(box, width, height)
         nxt = f"[c{i}{tag}]"
-        if style == "black":
+        if style == "black" or min(w, h) < 4 and style in ("blur", "retouch"):      # too thin for them, ffmpeg would refuse
             parts.append(f"{cur}drawbox=x={x}:y={y}:w={w}:h={h}:color=black:t=fill{when}{nxt}")
         elif style == "retouch":            # 1.7.3 (user: "retouchieren"): painted over from the surroundings
-            x, y = max(EDGE_PX, x), max(EDGE_PX, y)
+            x, y = max(EDGE_PX, min(x, width - EDGE_PX - 2)), max(EDGE_PX, min(y, height - EDGE_PX - 2))
             w, h = max(2, min(w, width - EDGE_PX - x)), max(2, min(h, height - EDGE_PX - y))
             parts.append(f"{cur}delogo=x={x}:y={y}:w={w}:h={h}{when}{nxt}")
         else:
@@ -1918,6 +1933,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
     w, h = info.width, info.height
     infos = list(infos) if infos else [info]
     multi = edit.montage() if hasattr(edit, "montage") else False
+    from . import keptboxes                               # (it imports this module)
 
     def src_info(s):
         return infos[s] if 0 <= s < len(infos) else info
@@ -1957,7 +1973,8 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         r0, r1 = read_range(p)
         pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
         own_fps = src_info(p.src).fps if multi else fps
-        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
+        mine = keptboxes.on_picture(censor or (), info, src_info(p.src)) if multi else censor or ()
+        mine = boxes_in(mine, p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if shared:                                       # this part of the input (its times stay those of the input)
             # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
             # its times count from (rounded together, a still showed the picture after its own, an end let one more in)
