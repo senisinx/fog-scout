@@ -7771,6 +7771,8 @@ T = {
         "Elimina build",
     "„{name}“ aus den gespeicherten Builds löschen?":
         "Eliminare «{name}» dalle build salvate?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "Le barre si sommano una dopo l’altra. «Che cosa incide di più?» mostra invece che cosa cambierebbe togliendo solo quell’elemento: per questo i numeri possono essere diversi.",
     "Was bringt am meisten?":
         "Che cosa incide di più?",
     "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":

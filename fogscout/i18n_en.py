@@ -6214,6 +6214,8 @@ EN = {
         "Delete build",
     "„{name}“ aus den gespeicherten Builds löschen?":
         "Delete “{name}” from the saved builds?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "The bars add up one after the other. “What helps the most?” shows what would change without that one thing – so the numbers can differ.",
     "Was bringt am meisten?":
         "What helps the most?",
     "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":

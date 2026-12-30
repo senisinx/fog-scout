@@ -7770,6 +7770,8 @@ T = {
         "Удалить билд",
     "„{name}“ aus den gespeicherten Builds löschen?":
         "Удалить «{name}» из сохранённых билдов?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "Полосы складываются по порядку. «Что влияет сильнее всего?» показывает, что изменилось бы без одного этого элемента, – поэтому числа могут отличаться.",
     "Was bringt am meisten?":
         "Что влияет сильнее всего?",
     "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":

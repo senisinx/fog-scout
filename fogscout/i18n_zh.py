@@ -7768,6 +7768,8 @@ T = {
         "删除配装",
     "„{name}“ aus den gespeicherten Builds löschen?":
         "要从已保存的配装中删除“{name}”吗？",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "条形按顺序逐项累加。“哪个影响最大？”则显示只去掉这一项时会有什么变化，因此数字可能不同。",
     "Was bringt am meisten?":
         "哪个影响最大？",
     "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":

@@ -7768,6 +7768,8 @@ T = {
         "빌드 삭제",
     "„{name}“ aus den gespeicherten Builds löschen?":
         "저장된 빌드에서 '{name}'을(를) 삭제할까요?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "막대는 차례대로 더해집니다. “무엇이 가장 큰 영향을 주나요?”는 그 하나만 뺐을 때의 차이를 보여 주므로 숫자가 다를 수 있습니다.",
     "Was bringt am meisten?":
         "무엇이 가장 큰 영향을 주나요?",
     "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":

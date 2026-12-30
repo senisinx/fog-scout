@@ -377,6 +377,10 @@ class CalcTab:
         self.calc_steps_btn = ui.Button(row, text=_("So kommt die Zeit zustande"), command=self._calc_steps_flip)
         self.calc_steps_btn.pack(side="left")
         self.calc_steps = self._calc_painted(rf, "steps")
+        self.calc_steps_note = ui.Label(rf, style="Dim.TLabel", wraplength=640, text=_(
+            "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – "
+            "darum können sich die Zahlen unterscheiden."))
+        self.calc_steps_note.pack(anchor="w")
         ui.board(rf, "panel")
 
         desk = ui.Frame(f)
@@ -1023,8 +1027,10 @@ class CalcTab:
         ui.glyph(self.calc_steps_btn, "chevron_down" if on else "chevron_right")
         if on and not self.calc_steps.winfo_manager():
             self.calc_steps.pack(fill="x")
+            self.calc_steps_note.pack(anchor="w")
         elif not on and self.calc_steps.winfo_manager():
             self.calc_steps.pack_forget()
+            self.calc_steps_note.pack_forget()
 
     def calc_tip_lines(self) -> list:
         """Every line of "Bester nächster Perk" as shown: the proposals (each with "Einsetzen"), then the notes."""

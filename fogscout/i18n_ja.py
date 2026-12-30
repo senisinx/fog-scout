@@ -7768,6 +7768,8 @@ T = {
         "ビルドを削除",
     "„{name}“ aus den gespeicherten Builds löschen?":
         "保存したビルドから「{name}」を削除しますか？",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "バーは上から順に積み上げた値です。「一番効くのは？」は、それ一つだけを外したときの差を示すため、数値が異なることがあります。",
     "Was bringt am meisten?":
         "一番効くのは？",
     "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
