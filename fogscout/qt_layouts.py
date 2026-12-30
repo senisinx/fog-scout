@@ -212,6 +212,34 @@ class FlowRow(_Layout):
         return y - self._gap - rect.y()
 
 
+class HeadRows(FlowRow):
+    """FSC-0116: whole rows below each other (the filters, …, the way back). The second one (``links``) shares a line,
+    at its right end: that of the first row where both fit, else that of the last one, else it has a line of its own."""
+
+    def _place(self, rect, apply):
+        shown = self._shown()
+        links = self._items[1] if len(self._items) > 1 and self._items[1] in shown else None
+        rows = [it for it in shown if it is not links]
+        beside = None
+        if links is not None:
+            room = _natural(links) + self._gap
+            beside = next((it for it in (rows[:1] + rows[1:][-1:]) if _natural(it) + room <= rect.width()), None)
+            if beside is None:
+                rows.insert(1, links)
+        y = rect.y()
+        for it in rows:
+            w = rect.width() - (_natural(links) + self._gap if it is beside else 0)
+            h = _height(it, w)
+            if it is beside:
+                h = max(h, _height(links, _natural(links)))
+                if apply:
+                    links.setGeometry(QRect(rect.right() + 1 - _natural(links), y, _natural(links), h))
+            if apply:
+                it.setGeometry(QRect(rect.x(), y, w, h))
+            y += h + self._gap
+        return max(0, y - self._gap - rect.y())
+
+
 class TileGrid(_Layout):
     """Tiles of equal width: as many columns as fit with ``min_width`` each (at most ``columns``), the rest on
     the next lines – six tiles side by side in a wide window, two or three below each other in a narrow one."""

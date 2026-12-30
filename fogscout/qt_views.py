@@ -274,7 +274,7 @@ class Table(QTreeWidget):
         self._key, self._post = key, post
         self._shape = None
         self._fit = False
-        self.setMinimumHeight(200)
+        self.set_low(False)
         self.setHeader(TableHead(self))
         self.header().setStretchLastSection(False)
         self.header().setMinimumSectionSize(48)
@@ -305,6 +305,18 @@ class Table(QTreeWidget):
         self._model_sel = set()
         self._empty = ""                  # 1.24.3: words in the empty table (filters hide every row)
         self._signs = None                # 1.25: the delegate of the model's _dbdms_signs columns
+
+    LOW_H, LOW_MIN_H, MIN_H = 560, 132, 200      # px: FSC-0116 in a window this low a table keeps fewer rows (the page
+                                                # below it stays in view)
+
+    def set_low(self, low: bool):
+        h = self.LOW_MIN_H if low else self.MIN_H
+        if not self._fit and self.minimumHeight() != h:
+            self.setMinimumHeight(h)
+
+    def sizeHint(self):
+        hint = super().sizeHint()               # Qt's own 192 px would keep the page as high as before
+        return hint if self._fit else QSize(hint.width(), min(hint.height(), self.minimumHeight()))
 
     def col_key(self) -> str:
         """The table's name in the setting: its columns – unlike the model path it stays the same when a later
@@ -773,6 +785,9 @@ class Chart(QWidget):
     hovering a column/point shows its tooltip text."""
 
     PANEL_H = 190
+    GAP = 10                              # px below a panel
+    BESIDE_W, BESIDE_GAP = 600, 32        # px (× zoom): FSC-0116 two panels side by side from this width of each on
+    TALL = 1.7                            # … and as high as the page leaves them, up to this many times PANEL_H
     TITLE_TOP, VALUE_H = 4, 22            # px above a panel's title; between its line and the plot (the newest value)
 
     def __init__(self):
@@ -786,9 +801,21 @@ class Chart(QWidget):
         """FSC-0116: a panel's height with the lines of its text (title, newest value, days) at the text's size."""
         return self.PANEL_H + 3 * max(0, self.fontMetrics().height() - 18)
 
+    def across(self) -> int:
+        """Panels side by side at this width."""
+        z = qt_theme.current_zoom()
+        gap = round(self.BESIDE_GAP * z)
+        return max(1, min(len(self._st.get("panels", ())) if self._st else 1,
+                          (self.width() + gap) // (round(self.BESIDE_W * z) + gap)))
+
     def _fit_text(self):
         panels = len(self._st.get("panels", ())) if self._st else 0
-        self.setMinimumHeight(panels * (self.panel_h() + 10) if self._st else self.panel_h())
+        rows = -(-panels // self.across())
+        self.setMinimumHeight(rows * (self.panel_h() + self.GAP) if self._st else self.panel_h())
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit_text()                  # another height only where the panels move beside or below each other
 
     def changeEvent(self, e):
         super().changeEvent(e)
@@ -813,13 +840,18 @@ class Chart(QWidget):
         col = COLORS[bool(st.get("dark", True))]
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        width, panel_h = max(200, self.width()), self.panel_h()
+        across, gap = self.across(), round(self.BESIDE_GAP * qt_theme.current_zoom())
+        rows = max(1, -(-len(st.get("panels", ())) // across))
+        width = max(200, (self.width() - gap * (across - 1)) // across)
+        panel_h = max(self.panel_h(), min(round(self.panel_h() * self.TALL), self.height() // rows - self.GAP))
         text_h = p.fontMetrics().height()
         for n, role in enumerate(st.get("panels", ())):
             d = st["data"].get(role)
             if not d:
                 continue
-            top = n * (panel_h + 10)
+            left, top = n % across * (width + gap), n // across * (panel_h + self.GAP)
+            p.resetTransform()
+            p.translate(left, 0)
             # titled like the cards (qt_common.TitleRow): 1.17, FSC-0081 – plain, a fine line over the whole width
             look, f = qt_theme.colours(bool(st.get("dark", True))), p.font()
             big = type(f)(f)
@@ -874,7 +906,7 @@ class Chart(QWidget):
                     p.setPen(QColor(col["text"]))
                     ly = (y1 - (value - lo) * scale) - 6
                     p.drawText(round(mid) - 60, round(ly) - text_h, 120, text_h, Qt.AlignHCenter | Qt.AlignBottom, d["last"])
-                self._hits.append((mid - slot / 2, y0 - 10, mid + slot / 2, y1, tip))
+                self._hits.append((left + mid - slot / 2, y0 - 10, left + mid + slot / 2, y1, tip))
             if d.get("kind") == "line":
                 p.setPen(QPen(QColor(col[role]), 2))
                 for a, b in segments(line):

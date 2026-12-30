@@ -974,9 +974,9 @@ def test_the_settings_are_rows_and_say_how_each_connection_is(qapp, keep):
     assert w.box.geometry().left() > w.label.geometry().right() - 2          # the switch after its text
     label, combo = page.controls["st.dark.label"][1], page.controls["st.dark"][1]
     assert combo.geometry().left() > label.geometry().right() + 40            # the choice at the row's right end
-    # 1.57.93: a card is still at most that wide – two such columns stand side by side in a wide window
+    # 1.57.93: a card is still at most that wide – two such columns stand side by side in a wide window, FSC-0116 three
     assert all(w.maximumWidth() == qt_pages.ROW_COLUMN_W for c in page.columns for w, _lay in c._cols)
-    assert all(c.maximumWidth() == 2 * qt_pages.ROW_COLUMN_W + c.GAP for c in page.columns)
+    assert all(c.maximumWidth() == 3 * qt_pages.ROW_COLUMN_W + 2 * c.GAP for c in page.columns)
     assert {f"st.link.{k}" for k, _n in overview.LINKS} <= qt_window.page_keys("settings")
 
     def app(**settings):
