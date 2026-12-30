@@ -379,6 +379,8 @@ T = {
         'Это не резервная копия Fog Scout ({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         'Раунды: {rounds}, не засчитанные раунды: {lost}, матчи: {matches}, изображения/баннеры: {files}',
+    'fehlende Angaben zu {n} Matches':
+        'недостающие данные матчей: {n}',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         'Всё из копии уже есть — добавлять нечего.',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'Удалить раунд {what} из статистики?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Не удалось удалить раунд: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Ничего не удалено: эти раунды тем временем изменились. Выберите их ещё раз.',
     'Runde gelöscht: {map} ({when}).':
         'Раунд удалён: {map} ({when}).',
     'Noch keine Runden gespeichert.':
@@ -7361,6 +7365,11 @@ T = {
         'Страница вперёд',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'В этом проекте есть зум и рисунки. Прежние версии показывали рисунки не на том месте. Проверьте каждый рисунок перед экспортом.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        'Предложения относятся к {file} — принять их можно только на кадре этой записи.',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'В этом проекте есть зум и области цензуры. Прежние версии показывали эти области не на том месте. Проверьте каждую область перед экспортом.',
     'Erneut auf YouTube hochladen …':

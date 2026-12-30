@@ -23,7 +23,7 @@ import math
 import os
 import re
 import threading
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from functools import lru_cache
 
 from . import fsops, history, jsonlcache
@@ -259,8 +259,13 @@ _LINES = jsonlcache.LineCache(_match_line)   # 1.11.10: parsed again only when t
 def load(path: str, strict: bool = False) -> list:
     """All stored matches, oldest first; broken lines and gap lines are skipped. Fresh objects each call (the
     lists inside – opponents, loadout – are shared with the cache and never changed in place). ``strict``: see
-    jsonlcache.LineCache.items – for every reading whose result is written back."""
-    return sorted((jsonlcache.clone(m) for m in _LINES.items(path, strict)), key=lambda m: m.t)
+    jsonlcache.LineCache.items – for every reading whose result is written back. FSC-0047: a start that stands in the
+    file twice is one match (``filled``: the later line, completed from the earlier one)."""
+    one = {}
+    for m in _LINES.items(path, strict):
+        k = round(m.t)
+        one[k] = filled(one[k], m) if k in one else jsonlcache.clone(m)
+    return sorted(one.values(), key=lambda m: m.t)
 
 
 def _stored_extra(d) -> dict:
@@ -339,8 +344,84 @@ def _write(path: str, matches, gaps) -> None:
     fsops.write_atomic(path, text.encode("utf-8"))   # 1.38.5 (see history._rewrite)
 
 
+def _known(v) -> int:
+    """How much a stored value says: its texts and numbers that are not empty."""
+    if isinstance(v, Player):
+        return sum(map(bool, (v.role, v.character, v.status, v.img)))
+    if isinstance(v, list):
+        return sum(map(_known, v))
+    return int(bool(v))
+
+
+def _status_of(old, new) -> tuple:
+    """(status, picture) of a match or a player from both: they belong together (the picture alone tells an abandon from
+    an escape), so what only ``old`` knows is taken when the two do not contradict each other."""
+    both = [(a, b) for a, b in ((old.status, new.status), (old.img, new.img)) if a and b]
+    kinds = {classify(old.status, old.img), classify(new.status, new.img)} - {None}
+    if any(a != b for a, b in both) or not both and len(kinds) > 1:
+        return new.status, new.img
+    return new.status or old.status, new.img or old.img
+
+
+def _pairs(a: list, b: list, name) -> list | None:
+    """The entries of ``a`` and ``b`` that are the same thing (``name`` of it), in the order of the longer list, as
+    (of a or None, of b or None) – None when that is not certain."""
+    if len(a) == len(b) and all(not name(x) or not name(y) or name(x) == name(y) for x, y in zip(a, b)):
+        return list(zip(a, b))
+    of_a, of_b = {name(x): x for x in a}, {name(y): y for y in b}
+    if len(of_a) < len(a) or len(of_b) < len(b) or "" in of_a or "" in of_b:
+        return None
+    long, short = (of_a, of_b) if len(of_a) >= len(of_b) else (of_b, of_a)
+    return [(of_a.get(k), of_b.get(k)) for k in long] if short.keys() <= long.keys() else None
+
+
+def _list_of(a: list, b: list) -> list:
+    """The list – opponents, perks, one [id, name] … – ``b`` with what only ``a`` knows of the same entries; when it is not
+    certain which are the same, the one that says more."""
+    if not a or not b:
+        return a or b
+    if all(isinstance(x, str) for x in a + b):                       # one [id, name]
+        return [y or x for x, y in zip(a, b)] if len(a) == len(b) and (a[0] == b[0] or not (a[0] and b[0])) else b
+    players = all(isinstance(x, Player) for x in a + b)
+    if not players and not all(isinstance(x, list) and x for x in a + b):
+        pairs = None
+    else:
+        pairs = _pairs(a, b, (lambda p: p.character) if players else (lambda r: r[0] or r[1]))
+    if pairs is None:
+        return a if _known(a) > _known(b) else b
+    out = []
+    for x, y in pairs:
+        if x is None or y is None:
+            out.append(x or y)
+        elif players:
+            status, img = _status_of(x, y)
+            out.append(Player(y.role or x.role, y.character or x.character, status, img))
+        else:
+            out.append([v or u for u, v in zip(x, y)] if len(x) == len(y) else y)
+    return out
+
+
+def filled(old: Match, new: Match) -> Match:
+    """FSC-0047: ``new`` with what only ``old`` (the same match) knows – an export that says less takes nothing away.
+    A known value of ``new`` counts as before; empty, 0 or missing leaves the one of ``old``. Status: _status_of, lists:
+    _list_of."""
+    keep = {}
+    for f in fields(Match):
+        a, b = getattr(old, f.name), getattr(new, f.name)
+        if isinstance(b, dict):
+            b = {**a, **{k: v for k, v in b.items() if v or k not in a}}
+        elif isinstance(b, list):
+            b = _list_of(a, b)
+        elif b is None or a and not b:                               # prestige 0 is a value, None is none
+            b = a
+        keep[f.name] = b
+    keep["status"], keep["img"] = _status_of(old, new)
+    return Match(**keep)
+
+
 def merge(path: str, matches) -> tuple:
-    """Add matches (a match already stored is replaced by the newer copy). -> (new matches, gap or None).
+    """Add matches (a match already stored takes over what the newer copy knows: ``filled``). -> (new matches, gap or
+    None).
     1.57.173 (reproduced: 100 stored matches gone): a file that could not be read for a moment counted as empty and
     was written anew with the new matches only – now OSError, and nothing is written."""
     with LOCK:
@@ -348,15 +429,17 @@ def merge(path: str, matches) -> tuple:
         gaps = load_gaps(path, strict=True)
         newest = max(stored) if stored else None
         new = len({round(m.t) for m in matches} - stored.keys())      # 1.57.174: a start twice in the file is one
-        if not new and all(stored[round(m.t)] == m for m in matches):
+        after = dict(stored)
+        for m in matches:
+            k = round(m.t)
+            after[k] = filled(after[k], m) if k in after else m
+        if not new and after == stored:
             return 0, None                                             # nothing new: not written again
         gap = None
         if newest is not None and len(matches) >= PAGE_LIMIT and min(m.t for m in matches) > newest:
             gap = (float(newest), min(m.t for m in matches))
             gaps.append(gap)
-        for m in matches:
-            stored[round(m.t)] = m
-        write_kept(path, sorted(stored.values(), key=lambda m: m.t), gaps)
+        write_kept(path, sorted(after.values(), key=lambda m: m.t), gaps)
         return new, gap
 
 
@@ -594,7 +677,7 @@ def opponent_names(m: Match) -> set:
 
 def kills(m: Match):
     """Survivors that died or abandoned in a killer match (an abandon counts as a kill, like the killer's
-    result in the game); None: no killer match or a status is unknown."""
+    result in the game); None: no killer match or the status or (FSC-0047) the role of an opponent is unknown."""
     try:
         return m.__dict__["_kills"]      # 1.3.5: kept on the match (never changed once read): the statistics
     except KeyError:                     # asked ~17 000 times per filter click with 5000 rounds
@@ -603,7 +686,7 @@ def kills(m: Match):
         n = None
     else:
         kinds = [classify(p.status, p.img) for p in survivors(m)]
-        n = None if None in kinds else kinds.count("dead") + kinds.count("abandoned")
+        n = None if None in kinds or not all(p.role for p in m.opp) else kinds.count("dead") + kinds.count("abandoned")
     m.__dict__["_kills"] = n
     return n
 
@@ -649,7 +732,7 @@ def clean_kills(pairs) -> list:
     """Kills of the killer matches in which no survivor abandoned or left (a 4v4 to the end)."""
     out = []
     for _r, m in pairs:
-        if m.role != "killer" or not survivors(m):
+        if m.role != "killer" or not survivors(m) or kills(m) is None:
             continue
         fs = [fate(p.status, p.img) for p in survivors(m)]
         if None not in fs and "abandoned" not in fs and "gone" not in fs:
@@ -766,35 +849,76 @@ def link(rounds, matches, map_id_of) -> tuple:
     return tied, other
 
 
+def whole_first(rounds, whole: int, tied: dict, map_id_of) -> None:
+    """FSC-0047: a round whose end was missed (index from ``whole`` on) hands its match in ``tied`` to a complete one
+    without a match that fits it as well: the same map, the banner where a banner can be. link() only knows the starts,
+    so the round counted twice – once alone, once with the length of the match."""
+    free = sorted((rounds[k].t, k) for k in range(whole) if k not in tied)
+    for i in sorted(i for i in tied if i >= whole):
+        m, r = tied[i], rounds[i]
+        a, b = bisect.bisect_left(free, (m.t - LINK_BEFORE,)), bisect.bisect_right(free, (m.t + OTHER_MAP[1], whole))
+        fits = [(abs(t - m.t - LINK_TYPICAL), t, k) for t, k in free[a:b] if rounds[k].map_id == r.map_id
+                and map_id_of(m.map) in (None, r.map_id) and (not m.seconds or t < m.t + m.seconds)]
+        if fits:
+            _off, t, k = min(fits)
+            tied[k] = tied.pop(i)
+            free.remove((t, k))
+
+
 DELETED_MAX = 500                       # rounds deleted by hand that are remembered (setting rounds_deleted)
+
+
+EXACT = "match"                         # third value of such an entry: its start is the start of the match itself
 
 
 @dataclass
 class Deleted:
-    """A round the user deleted, as far as link() needs it."""
+    """A round the user deleted, as far as link() needs it. ``exact`` (FSC-0047): ``t`` is the start of its match, not
+    the time of its banner."""
     t: float
     map_id: str
+    exact: bool = False
+
+
+def deleted_kept(raw) -> list:
+    """The setting rounds_deleted, [[start, map id], [start, map id, EXACT], …], the newest DELETED_MAX without what is
+    no such entry (the file can be edited)."""
+    return [x for x in (raw if isinstance(raw, list) else ())
+            if isinstance(x, (list, tuple)) and (len(x) == 2 or len(x) == 3 and x[2] == EXACT)
+            and type(x[0]) in (int, float) and abs(x[0]) < 1e12 and isinstance(x[1], str)][-DELETED_MAX:]
 
 
 def deleted_rounds(raw) -> list:
-    """The setting rounds_deleted, [[start, map id], …], without what is no such pair (the file can be edited)."""
-    return [Deleted(float(x[0]), x[1]) for x in (raw if isinstance(raw, list) else ())
-            if isinstance(x, (list, tuple)) and len(x) == 2 and type(x[0]) in (int, float) and abs(x[0]) < 1e12
-            and isinstance(x[1], str)][-DELETED_MAX:]
+    """``deleted_kept`` as Deleted."""
+    return [Deleted(float(x[0]), x[1], len(x) == 3) for x in deleted_kept(raw)]
 
 
-def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
+def deleted_starts(deleted) -> set:
+    """The starts of the matches deleted by hand that are known exactly (as merge() tells matches apart)."""
+    return {round(d.t) for d in deleted if d.exact}
+
+
+def since_of(raw):
+    """The setting matches_since: a time, 0 for no limit, None when it is not decided (or no such number)."""
+    return float(raw) if type(raw) in (int, float) and 0 <= raw < 1e12 else None
+
+
+def alone(matches, taken, counted, map_id_of, since, deleted=(), off=None) -> tuple:
     """FSC-0026: the matches that count as a round of their own because Fog Scout was not running (or missed them) ->
     (those, the ones left out because they overlap a round of ``counted``).
 
     A match counts exactly once: not when its id() is in ``taken`` (a counted round has it), not when an own counted
     round lies over it although link() did not tie the two, not when it is shorter than a round or of unknown length,
-    not before ``since`` (None: there are no own rounds) and not when it belongs to a round of ``deleted`` – by
-    the rules of link(), so it also stays away when it is only read after the round was deleted."""
+    not before ``since`` (None: none counts) and not when it belongs to a round of ``deleted``: by its start when that
+    was known, else by the rules of link(), so it also stays away when it is only read after the round was deleted.
+    ``off`` (id(round) -> its match): such a round ends no later than its match – the end is noticed late."""
     if since is None:
         return [], []
-    left = [m for m in matches if id(m) not in taken and m.seconds >= MIN_ROUND and m.t >= since]
-    spans = sorted((r.t, r.t + r.seconds) for r in counted)
+    exact = deleted_starts(deleted)
+    left = [m for m in matches if id(m) not in taken and m.seconds >= MIN_ROUND and m.t >= since
+            and round(m.t) not in exact]
+    ends_at = {i: m.t + m.seconds for i, m in (off or {}).items() if m.seconds > 0}
+    spans = sorted((r.t, min(r.t + r.seconds, ends_at.get(id(r), math.inf))) for r in counted)
     starts, ends, top = [a for a, _b in spans], [], float("-inf")
     for _a, b in spans:                              # the latest end of all rounds up to this one
         top = max(top, b)
@@ -803,7 +927,7 @@ def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
     for m in left:
         k = bisect.bisect_left(starts, m.t + m.seconds)
         (over if k and ends[k - 1] > m.t else out).append(m)
-    gone, _other = link(deleted, out, map_id_of)
+    gone, _other = link([d for d in deleted if not d.exact], out, map_id_of)
     ids = {id(m) for m in gone.values()}
     return [m for m in out if id(m) not in ids], over
 

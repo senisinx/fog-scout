@@ -10,8 +10,8 @@ import datetime
 import time
 from dataclasses import dataclass
 
-from . import official
-from .catalog import shown
+from . import history, official
+from .catalog import round_map as shown
 from .dashboard import Result, Tile, play_time, rounds_target
 from .i18n import _
 from .textnorm import fmt_duration
@@ -71,12 +71,14 @@ def streak(items) -> Streak:
 def streak_rounds(items) -> list:
     """1.38.54: the start times of the best streak of ``items`` ([(start, hit)], as ``streak``: unknown results
     skipped) – the first of equally long ones, as ``streak`` counts it; [] without a hit."""
-    best, run = [], []
-    for t, hit in sorted((i for i in items if i[1] is not None), key=lambda i: i[0]):
-        run = run + [t] if hit else []
-        if len(run) > len(best):
-            best = list(run)
-    return best
+    known = sorted((i for i in items if i[1] is not None), key=lambda i: i[0])
+    first = best = best_first = 0             # FSC-0047: where the run began – copied once, not with every round
+    for n, (_t, hit) in enumerate(known):
+        if not hit:
+            first = n + 1
+        elif n + 1 - first > best:
+            best, best_first = n + 1 - first, first
+    return [t for t, _hit in known[best_first:best_first + best]]
 
 
 def _day(t: float) -> float:
@@ -273,10 +275,11 @@ def tiles(rounds, pairs, killer_name=None) -> list:
     ``killer_name`` turns a killer id into its display name."""
     kills = [(r.t, official.kills(m)) for r, m in pairs]
     esc = [(r.t, official.escaped(m)) for r, m in pairs]
-    esc_run = [(r.t, official.escaped(m)) for r, m in pairs if not r.farming]     # 1.57.204: no farming in a streak
+    esc_run = [(r.t, official.escaped(m)) for r, m in pairs if history.normal(r)]     # 1.57.204: no farming in a
+                                                                            # streak, FSC-0047: and no custom game
     # 1.38.54 (user: "mach das auch für die anderen Kacheln, wo es Sinn macht"): every record that comes from rounds
     # marks them under „Letzte Runden“ on a click (dashboard.rounds_target)
-    four = [(r.t, result(r, m)) for r, m in pairs if m.role == "killer" and not r.farming]      # 3K or more
+    four = [(r.t, result(r, m)) for r, m in pairs if m.role == "killer" and history.normal(r)]      # 3K or more
     out = [_streak_tile(_("Sieg-Serie (Killer)"), streak(four), _("keine Killer-Runden mit Stats-Daten"), four),
            _streak_tile(_("Entkommen-Serie"), streak(esc_run), _("keine Survivor-Runden mit Stats-Daten"),
                         esc_run)]
@@ -370,9 +373,9 @@ def record_line(by_map: dict, by_pair: dict, map_id: str, role: str, killer: str
 def role_streak(rounds, off: dict, role: str, killer: str = "") -> Streak:
     """The streak of the normal ``rounds`` played as ``role`` – as killer only those with ``killer`` – in time order;
     each round's win from ``result`` (official, else the own verdict). 1.57.204 (user): farming never counts – letting
-    everybody go there broke a streak in the statistics that the overlay still showed."""
+    everybody go there broke a streak in the statistics that the overlay still showed. FSC-0047: nor does a custom game."""
     return streak([(r.t, result(r, off.get(id(r)))) for r in rounds
-                   if r.role == role and not r.farming and (role != "killer" or r.killer == killer)])
+                   if r.role == role and history.normal(r) and (role != "killer" or r.killer == killer)])
 
 
 def streak_text(rounds, off: dict, role: str, killer: str = "", killer_name=None) -> str:

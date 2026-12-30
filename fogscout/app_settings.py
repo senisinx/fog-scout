@@ -768,8 +768,9 @@ class SettingsTab:
 
     def _restore_archive(self, path=None):
         """1.38.42 (user: "zusammenführen"): a ZIP of "Alles sichern" merged back – rounds, lost rounds, matches,
-        own map pictures and banners the data folder does not have yet are added, nothing that is there changes
-        (backups.restore). Looked at in a thread first, then one question with what would come; the settings of
+        own map pictures and banners the data folder does not have yet are added, nothing that is there changes – a
+        match only gets what it lacks (backups.restore). Looked at in a thread first, then one question with what would
+        come; the settings of
         the backup only on a second, separate question ("Einstellungen importieren"). Never while a round runs."""
         if path is None:
             self._qt_file("open", _("Aus Sicherung wiederherstellen"), "", self._restore_archive, pattern="ZIP (*.zip)")
@@ -792,12 +793,13 @@ class SettingsTab:
 
     @staticmethod
     def _restore_counts(c) -> str:
-        return _("{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner",
+        text = _("{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner",
                  rounds=c["rounds"], lost=c["lost"], matches=c["matches"], files=c["files"])
+        return text + (", " + _("fehlende Angaben zu {n} Matches", n=c["filled"]) if c.get("filled") else "")
 
     def _restore_ask(self, path, plan):
         title = _("Aus Sicherung wiederherstellen")
-        if not (plan["rounds"] or plan["lost"] or plan["matches"] or plan["files"]):
+        if not (plan["rounds"] or plan["lost"] or plan["matches"] or plan.get("filled") or plan["files"]):
             if plan["settings"]:
                 self._restore_settings_offer(path)
             else:
@@ -813,12 +815,16 @@ class SettingsTab:
             self._inform(title, _("Während einer Runde nicht möglich – nach dem Rundenende noch einmal."))
             return
 
+        self._restoring = True                           # FSC-0047: nothing is deleted meanwhile (StatsTab._stats_held)
+
         def run():
             try:
                 got = backups.restore(self.data_dir, path)
             except (backups.NotOurs, OSError) as e:
                 self.events.put(("call", self._log, (_("Wiederherstellen fehlgeschlagen: {error}", error=e), "Fehler")))
                 return
+            finally:
+                self._restoring = False
             self.events.put(("call", self._restore_done, (path, got)))
         threading.Thread(target=run, daemon=True, name="restore").start()
 
