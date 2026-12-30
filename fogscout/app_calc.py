@@ -354,7 +354,8 @@ class CalcTab:
         self.calc_store_btn = b = ui.Button(row, text=_("Meine Builds"), command=self._calc_store_flip)
         ui.pressed(b, lambda: self._calc_store_open).pack(side="left")
         self.calc_loadout_btn = ui.Button(row, text=_("Letztes Loadout übernehmen"), command=self._calc_loadout_use)
-        self.calc_loadout_btn.pack(side="left", padx=(8, 0))
+        if os.path.isfile(self._official_path()):            # known now: a button that goes after the first look moves the page
+            self.calc_loadout_btn.pack(side="left", padx=(8, 0))
         ui.Button(row, text=_("Build speichern"), command=self._calc_store_save).pack(side="left", padx=(8, 0))
         self.calc_head = head
         self._calc_store_box(f)

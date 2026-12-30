@@ -331,6 +331,20 @@ def test_what_opens_later_is_on_the_page_in_its_place(tmp_path, show):
     assert [v.get() for v, _n, _m in desk.calc_kill][0] == "Undone" and desk.calc_killer_var.get() == "The Nurse"
 
 
+@pytest.mark.parametrize("data", [False, True])
+def test_the_button_for_the_last_loadout_is_there_or_not_from_the_first_look_on(tmp_path, show, data):
+    """It went after the first look, and all below it moved up by a line."""
+    desk = Desk(tmp_path, TEAM)
+    path = desk._official_path()
+    if data:
+        official.merge(path, [official.Match(t=time.time(), map="Coal Tower", role="killer", character="The Nurse", seconds=600, perks=[["1", "Undone"]])])
+        desk = Desk(tmp_path, TEAM)
+    first = bool(desk.calc_loadout_btn.winfo_manager())
+    page = show(desk)
+    page.refresh()
+    assert first is data is bool(desk.calc_loadout_btn.winfo_manager())
+
+
 def test_a_builds_name_is_never_cut_to_the_same_word_and_the_killers_are_not_sorted_by_effect(tmp_path, show):
     i18n.set_language("ru")
     desk = Desk(tmp_path, TEAM)
