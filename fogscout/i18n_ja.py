@@ -7585,4 +7585,10 @@ T = {
         'Discord のプロフィールをブラウザーで開きます。ブラウザーで Discord にログインしている必要があります。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord はここでは専用の音声トラックがありません：オンかオフのみ選べます。',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'ゲームはここでは専用の音声トラックがありません：オンの間は、その音量がすべての音に適用されます。',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'ここでは音声を再生できません。映像はそのまま再生され、エクスポートには影響しません。',
 }

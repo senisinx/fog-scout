@@ -45,6 +45,10 @@ SOURCE_TIPS = {"dbd": N_("Nur der Ton von Dead by Daylight – OBS-Spur 2."),
                "mic": N_("Dein Mikrofon – OBS-Spur 4 (nur, wenn es in OBS aufgenommen wird)."),
                "other": N_("Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der "
                            "Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.")}
+# FSC-0092: why a slider is locked, and what a playback without its sound says
+LEVEL_LEGACY = N_("Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.")
+LEVEL_WHOLE = N_("Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.")
+SILENT_PREVIEW = N_("Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.")
 ABSENT_TIPS = {"other": N_("In OBS gab es bei dieser Aufnahme keine Hintergrund-Quelle. Für Spotify, Browser & Co. "
                            "in OBS je Programm eine Anwendungs-Audioaufnahme anlegen – das Programm legt sie auf "
                            "Spur 5."),
@@ -82,6 +86,15 @@ PUMP_MS = 15                      # 1.8.66: how often the window takes what its 
 CLOSED_PUMP_MS = 200              # how often the saves of closed editors are looked after (_drain_closed)
 SAVE_TIMEOUT_S = 3600             # one ffmpeg run of a save at least this long (1.50.6: clipedit.export_timeout)
 STOP_WAIT_S = 2.0                 # quitting waits this long for the stopped saves to tidy up (within QUIT_WATCHDOG_S)
+
+
+def has_output() -> bool:
+    """FSC-0092: Windows has something to play sound on. Where that cannot be asked: yes."""
+    try:
+        import ctypes
+        return ctypes.windll.winmm.waveOutGetNumDevs() > 0
+    except (AttributeError, OSError):
+        return True
 
 
 def _qimage(img) -> QImage:
@@ -131,6 +144,7 @@ class _Bridge(Bridge):
              "moments",      # 1.39.2: the dark pictures at the start/end looked at (editormoments)
              "textfind",     # 1.41.1: text boxes found on the still at the playhead (textfind) or why not
              "save_progress",  # FSC-0080: how far the running export is (path, percent)
+             "silent",       # FSC-0092: the sound of the playback (its round) could not be made
              "save_turn",    # 1.42.2: a queued export's turn came (path) – ffmpeg starts now
              "library")      # CR-011: the names of the recordings with a project file (qt_editor, read in a thread)
     LATEST = ("frame", "played", "save_progress")      # only the newest of a batch is drawn
@@ -1790,6 +1804,7 @@ class ClipBase(QWidget):
         self._silent = set()                # 1.8.18: sources whose own track holds nothing in this recording
         # 1.8.23: the sources OBS had on their own track when the round was recorded (None = not known: older
         # recordings) – a silent track of a source that was not there says "keine Quelle", not "still"
+        self._sound_lost, self._sound_told = None, False          # FSC-0092: the playback without its sound; it was said
         self._recorded = None if sources is None else set(sources)
         self._absent = set()
         self._content = None                # 1.12.6: the game part when the recording has black borders
@@ -2109,7 +2124,6 @@ class ClipBase(QWidget):
         self.clip_sound.setVisible(self._one_track() or self._muted)      # off stays off, and seen, when others join
         self.clip_sound.setChecked(not self._muted)
         self._mix_place_hint()
-        legacy = self._sources.get("discord") == obsrec.LEGACY
         for key in obsrec.SOURCES:
             box, sl, val = self.mix_boxes[key], self.mix_sliders[key], self.mix_values[key]
             have = key in self._sources
@@ -2127,14 +2141,26 @@ class ClipBase(QWidget):
                 box.setToolTip(_("Auf Spur {n} ist in der ganzen Aufnahme nichts zu hören.", n=obsrec.SOURCE_TRACKS[key][1])
                                if silent else _(SOURCE_TIPS[key]))
             sl.setValue(self._mix_vol[key] if have else 100)
-            if legacy and key == "discord":                       # 1.8.5 file: Discord only on or off
-                sl.setEnabled(False)
             val.setText(f"{sl.value()} %" if have else "")
         self._mix_note()
 
+    def _mix_locks(self) -> list:
+        """FSC-0092: a slider that changes nothing in any recording of the clip is locked and says why – also, once each, for
+        the line about the sound. Its value stays what it was."""
+        mix, used, why = self.mix(), [(info.audio_tracks, self._mask(path)) for path, info in self._used()], []
+        for key in self._sources:
+            counts = any(obsrec.level_counts(n, key, mix, mask) for n, mask in used)
+            text = "" if counts else _(LEVEL_LEGACY if self._sources[key] == obsrec.LEGACY else LEVEL_WHOLE)
+            self.mix_sliders[key].setEnabled(counts and not self._muted)
+            self.mix_values[key].setEnabled(counts and not self._muted)
+            self.mix_sliders[key].setToolTip(text or _("Lautstärke dieser Quelle im Clip (100 % = wie aufgenommen)."))
+            if text and text not in why:
+                why.append(text)
+        return [] if self.compact or self._muted else why         # compact: no sliders there
+
     def _mix_note(self):
         """The line about the sound, by the switches as they are now."""
-        lines = self.sound_notes()
+        lines = self.sound_notes() + self._mix_locks()
         if self._silent:
             names = ", ".join(_("{name} (Spur {n})", name=_(SOURCE_LABELS[k]), n=obsrec.SOURCE_TRACKS[k][1])
                               for k in obsrec.SOURCES if k in self._silent)
@@ -2469,6 +2495,7 @@ class ClipBase(QWidget):
         b.still.connect(self._still_saved)
         b.sound.connect(self._sound_ready)
         b.chunk.connect(self._chunk_ready)
+        b.silent.connect(self._sound_failed)
         b.levels.connect(self._show_levels)
         b.content.connect(self._content_found)
         b.encoders.connect(self._encoders_known)
@@ -2846,11 +2873,31 @@ class ClipBase(QWidget):
         # the player plays the file as every other one does: of a silent instant clip the silent track, not what is behind it
         as_file = mix is None and getattr(self, "player_only", False) and not self.sharing
         mask = 0 if as_file else self._mask(path)
+        bridge, rnd = self.bridge, self._chunk_round
 
         def job():
-            return clipedit.sound_wav(path, a, b, ffmpeg, mix=mix, n_tracks=n, speed=speed, volume=vol, reverse=back,
-                                      music=music, mask=mask)
+            try:
+                return clipedit.sound_wav(path, a, b, ffmpeg, mix=mix, n_tracks=n, speed=speed, volume=vol, reverse=back,
+                                          music=music, mask=mask, failed=lambda: bridge.silent.emit(rnd))
+            except OSError:                                     # no temporary file to be had: the picture waits for an answer
+                bridge.silent.emit(rnd)
+                return None
         return job
+
+    def _sound_failed(self, rnd):
+        """FSC-0092: the playback ``rnd`` goes on without its sound."""
+        self._sound_lost = rnd
+        self._sound_say()
+
+    def _sound_say(self):
+        """… said once in this window, and only when the picture does play."""
+        if self._sound_lost == self._chunk_round and self.playing and getattr(self.player, "pictured", False):
+            self._tell_silent()
+
+    def _tell_silent(self):
+        if not self._sound_told:
+            self._sound_told = True
+            self.status.setText(_(SILENT_PREVIEW))
 
     def _fetch_chunk(self, k):
         """1.55.8: make piece ``k`` of the playing stretch's sound in a thread (``chunk`` brings it back)."""
@@ -2882,7 +2929,8 @@ class ClipBase(QWidget):
             return
         k, wav = nxt
         if wav:
-            self._play_wav(wav)                                 # stops the piece before (it is at its end)
+            if self._play_wav(wav) is False:                    # stops the piece before (it is at its end)
+                self._sound_failed(self._chunk_round)
             old, self._wav = self._wav, wav
             if old:
                 self._drop_wav(old)
@@ -2899,12 +2947,13 @@ class ClipBase(QWidget):
             self._drop_wav(nxt[1])
 
     @staticmethod
-    def _play_wav(wav):
+    def _play_wav(wav) -> bool:
         try:
             import winsound
             winsound.PlaySound(wav, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
         except Exception:                                   # no sound device: the picture still plays
-            pass
+            return False
+        return has_output()                                 # SND_ASYNC says nothing of it (measured: not even of a broken file)
 
     def _shown_part(self, part):
         """FSC-0039: ``part`` with the effects the preview shows while playing (the big editor's tools: no zoom)."""
@@ -3026,8 +3075,9 @@ class ClipBase(QWidget):
         if pl is None or pl is not self.player or not getattr(pl, "pictured", False):
             return                                              # a picture of the player before it, still queued
         self._sound_due = None
-        if self._wav:
-            self._play_wav(self._wav)
+        if self._wav and self._play_wav(self._wav) is False:
+            self._sound_lost = self._chunk_round
+        self._sound_say()
         self._sound_t0 = time.perf_counter()                    # 1.55.8: the clock of the further pieces
         self._fetch_chunk(1)
 
@@ -3674,7 +3724,7 @@ class ClipWindow(ClipBase):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(12, 12, 12, 12)
         lay.setSpacing(10)
-        self.media = None                                    # 1.57.109: QtMultimedia plays (qt_media)
+        self.media, self._no_output = None, False            # 1.57.109: QtMultimedia plays (qt_media)
         if self.player_only and qt_media.available():
             self.media = qt_media.MediaView()
             self.media.setMaximumHeight(PLAYER_PREVIEW_H)
@@ -3964,6 +4014,7 @@ class ClipWindow(ClipBase):
         self.playing, self._played_no = True, self._asked_no
         self._show_playing(True)
         self.media.set_sound(self.sound_box.isChecked(), self._volume)
+        self._no_output = self._sound_wanted() and self.info.audio_tracks > 0 and not has_output()
         self.preview.hide()
         self.media.show()
         self.media.play(start, end if end < (self.info.duration or 0.0) - 0.05 else None)
@@ -3975,6 +4026,8 @@ class ClipWindow(ClipBase):
 
     def _media_at(self, t):
         if self.playing:
+            if self._no_output:
+                self._tell_silent()
             self._played_at(t)
             self._show_pos()
 

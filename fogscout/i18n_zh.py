@@ -7585,4 +7585,10 @@ T = {
         '在浏览器中打开 Discord 个人资料。需要先在那里登录 Discord。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord 在此没有单独的音轨：只能开启或关闭。',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        '游戏在此没有单独的音轨：游戏开启时，其音量适用于全部声音。',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        '此处无法播放声音。画面会继续播放，导出不受影响。',
 }
