@@ -1,5 +1,6 @@
 """FSC-0024: the look before a release (.github/workflows/build.yml, job ``release``) run as the runner runs it – bash
 and jq, with a made-up ``gh`` and ``python3`` before everything else on the PATH. Nothing goes out."""
+import hashlib
 import json
 import os
 import re
@@ -88,13 +89,19 @@ filter=.; for a in "$@"; do [ "$last" = -q ] && filter=$a; last=$a; done
 case "$*" in
   "release view --json name -q .name") echo "Fog Scout 1.2.2 (Build 11)"; exit 0 ;;
   "release download "*) echo '{"format": "fogscout-downloads", "builds": {"build-4": {"setup": 100}}}' > "$7"; exit 0 ;;
-  "release create "*) cat notes.md > "$FAKE/notes"; exit 0 ;;
+  "release create "*)
+    cat notes.md > "$FAKE/notes"; printf '%s\n' "$@" > "$FAKE/created"; mkdir "$FAKE/up"
+    for a in "${@:4}"; do case "$a" in --*) break ;; esac; cat "$a" > "$FAKE/up/${a##*/}"; done
+    exit 0 ;;
   "release delete "*) [ ! -f "$FAKE/keeps-$3" ]; exit ;;
   "api -X DELETE "*) exit 0 ;;
   "release list "*) jq -r '.[].tag_name' < "$(ls "$FAKE"/releases* | sed -n '$p')"; exit ;;
   "api repos/$GH_REPO/releases?per_page=100"*)
     n=$(cat "$FAKE/asked" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$FAKE/asked"
     while [ ! -f "$FAKE/releases$n" ]; do n=$((n - 1)); done; f="$FAKE/releases$n" ;;
+  "api repos/$GH_REPO/git/matching-refs/tags/$TAG")
+    n=$(cat "$FAKE/tags" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$FAKE/tags"
+    while [ ! -f "$FAKE/tag$n" ]; do n=$((n - 1)); done; f="$FAKE/tag$n" ;;
   "api repos/$GH_REPO/git/matching-refs/tags/build-"*) f="$FAKE/refs" ;;
   *) exit 9 ;;
 esac
@@ -104,6 +111,7 @@ PYTHON = r'''#!/usr/bin/env bash
 printf '%s\n' "python3 $*" >> "$FAKE/calls"
 exit "$(cat "$FAKE/tested")"
 '''
+SLEEP = '#!/usr/bin/env bash\nprintf "%s\\n" "sleep $*" >> "$FAKE/calls"\n'
 
 
 @pytest.fixture
@@ -220,8 +228,13 @@ def test_a_newer_tested_build_may_be_published(look):
 
 
 def test_a_release_that_is_there_already_is_left_alone(look):
-    code, said, out, calls = look(releases=("build-12", "build-11"))
+    here = ("build-12", "commit", SHA)
+    code, said, out, calls = look(releases=("build-12", "build-11"), refs=[here, ("build-120", "commit", OTHER)])
     assert (code, said) == NO and "gibt es schon" in out and "python3 tools/release_checks.py" not in calls
+    for refs in ([], [("build-12", "commit", OTHER)], [("build-12", "tag", SHA)], [("build-120", "commit", SHA)]):
+        code, said, out, calls = look(releases=("build-12", "build-11"), refs=refs)
+        assert code == 1 and said == [] and "::error::" in out and "von Hand" in out, out
+        assert "python3 tools/release_checks.py" not in calls and not [c for c in calls if "delete" in c.lower()]
 
 
 @pytest.mark.parametrize("answer", [{"fails": ["releases1"]}, {"raw": {"releases1": ""}}, {"raw": {"releases1": "{}"}},
@@ -271,6 +284,7 @@ def test_an_answer_of_another_form_never_means_that_there_is_nothing(look, asked
 
 
 SETUP = "FogScout-Setup-1.2.3.exe"
+BYTES = b"MZ\r\n\x00\xff\x1a setup\n"
 HALF = {
     "a draft": {"draft": True},
     "a prerelease": {"prerelease": True},
@@ -301,25 +315,32 @@ def test_two_releases_of_one_tag_are_nothing_to_go_on_with(look):
 @pytest.fixture
 def publish(tmp_path, shell):
     """``publish(first, second, …)``: the releases GitHub lists each time it is asked (the last answer stays); a text is
-    sent as it is. → (exit code, output, calls)."""
+    sent as it is. ``at``: the same for what the new tag is at – (kind, commit), None while GitHub does not list it.
+    → (exit code, output, calls)."""
     fake = tmp_path / "fake"
     _checkout(tmp_path)
 
-    def go(*answers, tags=("build-9", "build-11", "build-12", "build-13", "build-120", "other"), keeps=(), refs=None):
+    def go(*answers, tags=("build-9", "build-11", "build-12", "build-13", "build-120", "other"), keeps=(), refs=None,
+           at=(("commit", SHA),)):
         for folder in (fake, tmp_path / "setup", tmp_path / "kept"):
             shutil.rmtree(folder, ignore_errors=True)
         fake.mkdir()
         (tmp_path / "setup").mkdir()
-        (tmp_path / "setup" / SETUP).write_bytes(b"MZ")
+        (tmp_path / "setup" / SETUP).write_bytes(BYTES)
         for n, answer in enumerate(answers, 1):
             text = answer if isinstance(answer, str) else json.dumps([t if isinstance(t, dict) else _release(t) for t in answer])
             (fake / f"releases{n}").write_text(text, encoding="utf-8")
         found = [{"ref": f"refs/tags/{t}", "object": {"type": "commit", "sha": OTHER}} for t in tags]
         (fake / "refs").write_text(json.dumps(found) if refs is None else refs, encoding="utf-8")
+        for n, answer in enumerate(at, 1):
+            new = [("build-120", ("commit", OTHER))] + ([("build-12", answer)] if answer else [])
+            new = [{"ref": f"refs/tags/{t}", "object": {"type": kind, "sha": sha}} for t, (kind, sha) in new] \
+                if not isinstance(answer, str) else answer
+            (fake / f"tag{n}").write_text(new if isinstance(new, str) else json.dumps(new), encoding="utf-8")
         for tag in keeps:
             (fake / f"keeps-{tag}").touch()
         python = f'#!/usr/bin/env bash\nexec "{sys.executable.replace(os.sep, "/")}" "$@"\n'
-        r = shell(_steps()[-1], {"gh": GH_RELEASE, "python3": python}, FAKE=fake.as_posix(), GH_REPO="o/r",
+        r = shell(_steps()[-1], {"gh": GH_RELEASE, "python3": python, "sleep": SLEEP}, FAKE=fake.as_posix(), GH_REPO="o/r",
                   TAG="build-12", RUN="12", SHOWN="2", GITHUB_SHA=SHA, GITHUB_REPOSITORY="o/r",
                   GITHUB_WORKSPACE=tmp_path.as_posix())
         return r.returncode, r.stdout + r.stderr, (fake / "calls").read_text(encoding="utf-8").splitlines()
@@ -345,6 +366,34 @@ def test_the_release_comes_out_and_only_older_ones_go(publish, tmp_path):
         "build-5": {"version": "1.1", "setup": 20, "sha256": 0},
         **{f"build-{n}": {"version": "1.2.3", "setup": 3, "sha256": 3} for n in (9, 11)}}
     assert _gone(calls) == (["build-11", "build-9"], ["build-9", "build-11"])           # never 13 or 120, nor other names
+
+
+def test_what_goes_up_is_the_setup_that_was_built_and_its_checksum(publish, tmp_path):
+    whole = hashlib.sha256(BYTES).hexdigest()
+    code, out, _calls = publish(("build-11",))
+    assert code == 0, out
+    up = {p.name: p.read_bytes() for p in (tmp_path / "fake" / "up").iterdir()}
+    assert sorted(up) == [SETUP, SETUP + ".sha256"] and up[SETUP] == BYTES
+    assert up[SETUP + ".sha256"].decode().replace("*", "").split() == [whole, SETUP]
+    assert f"SHA-256 of {SETUP}: {whole}\n" in (tmp_path / "fake" / "notes").read_text(encoding="utf-8")
+    assert (tmp_path / "fake" / "created").read_text(encoding="utf-8").splitlines() == [
+        "release", "create", "build-12", SETUP, SETUP + ".sha256", "--target", SHA,
+        "--title", "Fog Scout 1.2.3 (Build 2)", "--notes-file", "notes.md", "--latest"]
+
+
+def test_nothing_older_goes_before_the_new_tag_is_at_this_commit(publish):
+    def waited(calls):
+        return calls.count("sleep 2")
+    code, out, calls = publish(("build-11",))
+    assert code == 0 and waited(calls) == 0 and _gone(calls)[0] == ["build-11"], out
+    code, out, calls = publish(("build-11",), at=(None, None, ("commit", SHA)))          # listed a moment later
+    assert code == 0 and waited(calls) == 2 and _gone(calls)[0] == ["build-11"], out
+    code, out, calls = publish(("build-11",), at=("", "<html>", None, "{}", ("commit", SHA)))      # or no answer for a moment
+    assert code == 0 and waited(calls) == 4 and _gone(calls)[0] == ["build-11"], out
+    for at in (("commit", OTHER), ("tag", SHA), None, "", "[{}]"):
+        code, out, calls = publish(("build-11",), at=(at,))
+        assert code == 1 and _made(calls) and _gone(calls) == ([], []) and waited(calls) == 4, out
+        assert "::error::build-12 ist veröffentlicht" in out and "von Hand" in out
 
 
 def _with_file(tag, **kw):

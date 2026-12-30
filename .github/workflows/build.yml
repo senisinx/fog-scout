@@ -355,7 +355,7 @@ jobs:
       #   to main, waits for it while it is going and wants all five jobs green. The question for the newest build comes
       #   after it: another release may have come out during the wait.
       # - A tag of this name left without a release: gh would hang the release on it as it is (--target counts for a new
-      #   tag only), so it has to be at this very commit.
+      #   tag only), so it has to be at this very commit. The same for a release that is there already (a re-run).
       - name: Vor dem Veröffentlichen – nur ein neuerer Build, nur ein geprüfter Commit
         id: look
         env:
@@ -368,6 +368,9 @@ jobs:
           [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
           # FSC-0024: one JSON document, a list, every entry with the fields read here – anything else stops the job
           checked() { gh api "repos/$GH_REPO/$1" | jq -s --arg what "$2" -f "$GITHUB_WORKSPACE/tools/release_answers.jq"; }
+          # what the tag of this build is at: "commit <sha>", nothing without such a tag
+          tag_at() { checked "git/matching-refs/tags/$TAG" refs | jq -r --arg ref "refs/tags/$TAG" \
+            '[.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ")'; }
           releases=$(checked "releases?per_page=100" releases)
           there=$(jq -r --arg tag "$TAG" '[.[] | select(.tag_name == $tag)]
             | if length == 0 then "no" elif length > 1 or .[0].draft or .[0].prerelease then "half" else
@@ -379,6 +382,11 @@ jobs:
             exit 1
           fi
           if [ "$there" = whole ]; then
+            at=$(tag_at)
+            if [ "$at" != "commit $GITHUB_SHA" ]; then
+              echo "::error::$TAG gibt es schon, aber der Tag ist nicht auf diesem Commit (${at:-kein Tag}) – nichts geändert, nichts gelöscht; von Hand: den Tag $TAG auf $GITHUB_SHA setzen, ihn und das Release nicht löschen (ohne Tag wird das Release zum Entwurf)"
+              exit 1
+            fi
             echo "$TAG gibt es schon (erneuter Lauf)"
             echo "publish=no" >> "$GITHUB_OUTPUT"
             exit 0
@@ -392,9 +400,7 @@ jobs:
             echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
             exit 1
           fi
-          refs=$(checked "git/matching-refs/tags/$TAG" refs)
-          at=$(jq -r --arg ref "refs/tags/$TAG" \
-            '[.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ")' <<< "$refs")
+          at=$(tag_at)
           if [ -n "$at" ] && [ "$at" != "commit $GITHUB_SHA" ]; then
             echo "::error::Den Tag $TAG gibt es schon ohne Release, aber nicht auf diesem Commit ($at) – nichts veröffentlicht"
             exit 1
@@ -419,6 +425,9 @@ jobs:
           [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
           # FSC-0024: one JSON document, a list, every entry with the fields read here – anything else stops the job
           checked() { gh api "repos/$GH_REPO/$1" | jq -s --arg what "$2" -f "$GITHUB_WORKSPACE/tools/release_answers.jq"; }
+          # what the tag of this build is at: "commit <sha>", nothing without such a tag
+          tag_at() { checked "git/matching-refs/tags/$TAG" refs | jq -r --arg ref "refs/tags/$TAG" \
+            '[.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ")'; }
           # only a build with a smaller number is an older one: what is carried on and deleted below
           older() { [[ "$1" =~ ^build-([0-9]{1,9})$ ]] && [ "${BASH_REMATCH[1]}" -lt "$RUN" ]; }
           # the version the newest release had ("Fog Scout 1.33.3 (Build 13)") – the notes list what came since
@@ -472,6 +481,17 @@ jobs:
           fi
           gh release create "$TAG" "$setup" "$setup.sha256" --target "$GITHUB_SHA" \
             --title "Fog Scout $version (Build $SHOWN)" --notes-file notes.md --latest
+          # the tag gh made has to be at this commit, before anything older goes: GitHub's source files are those of the tag.
+          # It may take a moment until GitHub lists a new one.
+          for try in 1 2 3 4 5; do
+            at=$(tag_at) || at="keine Antwort"
+            if [ "$at" = "commit $GITHUB_SHA" ]; then break; fi
+            if [ "$try" -lt 5 ]; then sleep 2; fi
+          done
+          if [ "$at" != "commit $GITHUB_SHA" ]; then
+            echo "::error::$TAG ist veröffentlicht, aber der Tag ist nicht auf diesem Commit (${at:-kein Tag}) – nichts gelöscht; von Hand: den Tag $TAG auf $GITHUB_SHA setzen, ihn und das Release nicht löschen (ohne Tag wird das Release zum Entwurf). Ältere Builds räumt das nächste Release weg."
+            exit 1
+          fi
           # 1.33.4 (Saru: "alte Builds entfernen"): only the newest release stays – Fog Scout only asks for it; its
           # text (1.57.114) keeps the counts of the ones removed here.
           # Only our own build-<N> releases with a smaller number and their tags; a failure here leaves the new release.

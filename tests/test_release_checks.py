@@ -121,7 +121,27 @@ def test_only_the_push_of_this_commit_to_main_counts(what):
     hub = GitHub(NOT_THE_RUN[what])
     with pytest.raises(rc.NotTested, match="kein Lauf"):
         hub.check()
-    assert hub.now == 0                                               # a run that is not there is not waited for
+    assert hub.now == rc.APPEAR == 180                                # it has that long to appear, not the whole wait
+
+
+def test_a_run_that_is_not_listed_yet_gets_a_moment():
+    said = []
+    hub = GitHub([], [], [_run("queued")], [_run()])
+    assert rc.wait_for_tests(REPO, SHA, api=hub.api, sleep=hub.sleep, clock=lambda: hub.now, say=said.append) == 7
+    assert hub.now == 3 * rc.PAUSE and said[:2] == ["Tests-Lauf noch nicht da – warte"] * 2 and "läuft noch" in said[2]
+    late = GitHub(*[[]] * 6, [_run("failure")])                       # at the very end of that time; then as ever
+    with pytest.raises(rc.NotTested, match="nicht erfolgreich"):
+        late.check()
+    assert late.now == rc.APPEAR
+
+
+def test_a_run_that_is_gone_again_is_not_waited_for():
+    for rounds, waited in (([[_run("in_progress")], []], 1), ([[], [_run("in_progress")], []], 2),
+                           ([[_run()], [], []], 1)):                  # the last: gone while its jobs were read
+        hub = GitHub(*rounds)
+        with pytest.raises(rc.NotTested, match="kein Lauf"):
+            hub.check()
+        assert hub.now == waited * rc.PAUSE
 
 
 @pytest.mark.parametrize("job", JOBS)
