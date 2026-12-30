@@ -9,6 +9,7 @@ import pytest
 from fogscout import obsrec
 
 import test_obsrec as base
+import test_quit_recording
 
 ROUND = {"t": 1000.0, "map_id": "coal-tower", "label": "Coal Tower", "role": "killer", "killer": "Nurse"}
 
@@ -264,3 +265,132 @@ def test_obs_is_busy_when_the_round_ends(talk):
     t.recorder._pending = (t.recorder._pending[0], 0.0)
     t.recorder._due()
     assert t.said() == ["StopRecord"] and t.recorder.active is None
+
+
+# ---- a start that goes wrong: who has the recording afterwards?
+BY = {"round": ("start", ROUND, "stop", {}), "by hand": ("rec_start", {}, "rec_stop", None)}
+NOT_STARTED, NOT_THERE = "OBS hat die Aufnahme nicht gestartet", "OBS nicht erreichbar"
+
+
+def _on_start(t, does):
+    """``does(answer)`` instead of the answer to StartRecord: a changed answer, None = the connection breaks."""
+    send = t.obs._send
+
+    def instead(conn, obj):
+        if obj["d"].get("requestType") == "StartRecord":
+            obj = does(obj)
+            if obj is None:
+                raise OSError("the answer is lost")
+        send(conn, obj)
+    t.obs._send = instead
+
+
+def _told(t) -> list:
+    """What was posted, without the state of the drive."""
+    out = []
+    while not t.posted.empty():
+        kind, data = t.posted.get_nowait()
+        if kind in ("started", "saved", "lost"):
+            out.append((kind, data.get("text", "").removeprefix("Die Runde wurde nicht aufgenommen: ")))
+        elif data.get("err"):
+            out.append(("error", ""))
+    return out
+
+
+@pytest.mark.parametrize("by", BY)
+def test_the_answer_to_the_start_is_lost_and_obs_records(talk, by):
+    """It is ours: nobody else would stop it."""
+    start, meta, stop, end = BY[by]
+    t = talk()
+    _on_start(t, lambda answer: None)
+    assert t.after(start, meta) == START + ["StartRecord", "GetRecordStatus"]
+    assert t.obs.recording and t.recorder.active is not None and _told(t) == [("started", "")]
+    assert t.after(stop, end) == ["StopRecord"]
+    assert t.obs.recording is None and len(obsrec.load_index(t.folder)) == 1 and _told(t) == [("saved", "")]
+
+
+@pytest.mark.parametrize("by", BY)
+@pytest.mark.parametrize("why", ["it records nothing", "it is gone"])
+def test_the_answer_to_the_start_is_lost_and_nothing_is_known_to_record(talk, by, why):
+    start, meta, stop, end = BY[by]
+    t = talk()
+
+    def lost(answer):
+        if why == "it is gone":
+            t.recorder.cfg.port = 1
+        else:
+            t.obs.recording = None
+    _on_start(t, lost)
+    assert t.after(start, meta) == START + ["StartRecord"] + ["GetRecordStatus"] * (why == "it records nothing")
+    assert t.recorder.active is None and _told(t) == [("error", "")]
+    assert t.after(stop, end) == []
+    assert _told(t) == ([("error", ""), ("lost", NOT_STARTED)] if by == "round" else [])
+
+
+@pytest.mark.parametrize("by", BY)
+def test_a_start_obs_refuses_is_not_asked_about(talk, monkeypatch, by):
+    """The user began a recording of their own just before: it is theirs, although OBS records."""
+    monkeypatch.setattr(base, "FakeObs", test_quit_recording.Obs)                              # a second connection is answered too
+    start, meta, stop, end = BY[by]
+    t = talk()
+
+    def refused(answer):
+        t.obs.recording = "own.mkv"
+        answer["d"]["requestStatus"] = {"result": False, "code": 500, "comment": "The output is already running."}
+        return answer
+    _on_start(t, refused)
+    assert t.after(start, meta) == START + ["StartRecord"]
+    assert t.recorder.active is None and _told(t) == [("error", "")]
+    assert t.after(stop, end) == t.after("quit") == [] and t.obs.recording == "own.mkv"
+    assert _told(t) == ([("error", ""), ("lost", NOT_STARTED)] if by == "round" else [])
+
+
+@pytest.mark.parametrize("by", BY)
+def test_a_recording_that_runs_already_is_no_failure(talk, by):
+    start, meta, stop, end = BY[by]
+    t = talk()
+    t.obs.recording = "own.mkv"
+    assert t.after(start, meta) == ["GetRecordStatus"] and "nimmt schon auf" in t.recorder.status
+    assert t.after(stop, end) == [] and _told(t) == [] and t.obs.recording == "own.mkv"
+
+
+@pytest.mark.parametrize("by", BY)
+def test_obs_is_away_at_the_start(talk, by):
+    start, meta, stop, end = BY[by]
+    t = talk()
+    t.recorder.cfg.port = 1
+    assert t.after(start, meta) == [] and t.recorder.active is None and _told(t) == [("error", "")]
+    assert t.after(stop, end) == []
+    assert _told(t) == ([("error", ""), ("lost", NOT_THERE)] if by == "round" else [])
+
+
+@pytest.mark.parametrize("by", BY)
+def test_an_obs_that_cannot_set_the_folder_records_all_the_same(talk, by):
+    start, meta, stop, end = BY[by]
+    t = talk()
+    send = t.obs._send
+
+    def old(conn, obj):
+        if obj["d"].get("requestType") == "SetRecordDirectory":
+            obj["d"]["requestStatus"] = {"result": False, "code": 204, "comment": "Unknown request."}
+        send(conn, obj)
+    t.obs._send = old
+    assert t.after(start, meta) == START + ["StartRecord"] and _told(t) == [("started", "")]
+    assert t.after(stop, end) == ["StopRecord"] and _told(t) == [("saved", "")]
+
+
+@pytest.mark.parametrize("by", BY)
+def test_a_look_at_the_tracks_that_breaks_the_connection_does_not_keep_the_recording_from_starting(talk, by):
+    start, meta, stop, end = BY[by]
+    t = talk(audio=True)
+    t.after("game", True)
+    send, broken = t.obs._send, []
+
+    def once(conn, obj):
+        if obj["d"].get("requestType") == "GetInputAudioTracks" and not broken:
+            broken.append(1)
+            raise OSError("the answer is lost")
+        send(conn, obj)
+    t.obs._send = once
+    assert t.after(start, meta) == START + LOOK[:4] + ["StartRecord"] and t.recorder.active is not None
+    assert t.after(stop, end) == ["StopRecord"]                                                # not known what is where: not compared
