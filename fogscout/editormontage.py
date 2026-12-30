@@ -558,8 +558,7 @@ class MontageMixin:
         self._items = [dict(i) for i in idents]
         if not self._items[0]:
             self._items[0] = _identity(self.path, self.info)
-        items = entry.source.get("items") if isinstance(entry.source.get("items"), list) else []
-        self._saved_items = [dict(i) if isinstance(i, dict) else {} for i in items]
+        self._saved_items = _items_in(entry.source)
         self._missing = {s for s in range(1, len(self.sources)) if not (self.infos[s] and self.infos[s].ok)}
         self.timeline.set_missing(self._missing)
         for s in range(len(self.sources)):
@@ -567,6 +566,8 @@ class MontageMixin:
         self._load_entry(entry, manual=False)
         if self._other_sources():
             return
+        if self._shown is not None:                          # a newer state than the file's: what its recordings were
+            self._saved_items = _items_in(self._shown.get("source"))
         if self._missing:
             names = ", ".join(os.path.basename(self.sources[s]) for s in sorted(self._missing))
             self.notice.show_notice("src_missing", _("Nicht gefunden: {files} – ihre Clips sind rot, Exportieren "
@@ -584,6 +585,12 @@ class MontageMixin:
         lib = getattr(self, "library", None)
         if lib is not None and hasattr(lib, "refresh_montages"):
             lib.refresh_montages()
+
+
+def _items_in(source) -> list:
+    """What a montage's ``source`` says of each recording."""
+    items = source.get("items") if isinstance(source, dict) else None
+    return [dict(i) if isinstance(i, dict) else {} for i in items] if isinstance(items, list) else []
 
 
 def _identity(path, info) -> dict:

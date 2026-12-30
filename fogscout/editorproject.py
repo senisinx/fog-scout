@@ -143,6 +143,8 @@ class ProjectMixin:
         self._pending_take_over = None
         self._sound_there = None          # FSC-0080: the sound of the preview it goes on from (_take_sound)
         self._boxes_there = [], False, None                    # … and the boxes made there (_take_boxes)
+        self._boxes_gone = []             # places of boxes that were removed in this window (_apply_data)
+        self._broken_slot = None          # the closed window's slot that is shown where the look for a project failed
         self._boxes_had = None            # what waited for a project and is here already
         self._manual_seq = None
         self._migrated_from = None
@@ -203,7 +205,7 @@ class ProjectMixin:
             except OSError:
                 pass
             try:
-                self._known_before = self._reg.known([self._src_key(), rec["sha256"]])
+                self._known_before = self._reg.projects()         # which are of this recording is seen later (_unseen)
                 entries = project.scan(folder)
             except Exception:                                    # FSC-0080: the window waits for this – it goes on without
                 log.exception("Projektsuche")
@@ -233,8 +235,9 @@ class ProjectMixin:
         else:
             self._resolve_now()
 
-    def _not_readable(self):
-        self._start_new(quiet=True, instead=False)
+    def _not_readable(self, instead: bool = False):
+        self._start_new(quiet=True, instead=instead)
+        self._broken_slot = self._slot if self._slot is not None and self._slot.pid else None
         self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                 [("ignore", _("Neu beginnen"))])
 
@@ -269,7 +272,7 @@ class ProjectMixin:
     def _resolve_now(self):
         res = project.resolve(self._rec, self._entries)
         if res.kind == "auto":
-            unseen = self._unseen()
+            unseen = self._unseen(res)
             if unseen:                                            # not the only one of this recording
                 res = project.Resolution("ambiguous_recording", res.entries + unseen)
         self._resolution = res
@@ -306,21 +309,27 @@ class ProjectMixin:
                                     [("ignore", _("Ignorieren")), ("load_unverified", _("Trotzdem laden"))])
         elif kind in ("ambiguous_id", "ambiguous_recording"):
             self._start_new(quiet=True)
-            menu = [(f"pick:{i}", f"{e.name} · {_when(e.saved)}") for i, e in enumerate(entries)]
-            self.notice.show_notice("ambiguous", _("{n} Projektdateien passen zu dieser Aufnahme – keine wurde "
-                                                   "geöffnet.", n=len(entries)),
-                                    [("ignore", _("Keine öffnen")), ("pick", _("Eine wählen …"), menu)])
+            self._which(entries)
         self._offer_local()
         self._offer_interrupted()
         self._status_tick()
 
-    def _unseen(self) -> list:
-        """Projects of this recording that closed windows left and the look through the folder missed: a write puts the
-        file aside for a moment."""
-        seen, out = {e.id for e in self._entries}, []
+    def _which(self, entries):
+        menu = [(f"pick:{i}", f"{e.name} · {_when(e.saved)}") for i, e in enumerate(entries)]
+        self.notice.show_notice("ambiguous", _("{n} Projektdateien passen zu dieser Aufnahme – keine wurde "
+                                               "geöffnet.", n=len(entries)),
+                                [("ignore", _("Keine öffnen")), ("pick", _("Eine wählen …"), menu)])
+
+    def _unseen(self, res) -> list:
+        """Projects of this recording that closed windows left and that are not in ``res``: the look through the folder missed
+        them (a write puts the file aside for a moment), or their file is from before the recording's hash was known."""
+        seen, out, sha = {e.id for e in self._entries}, [], (self._rec or {}).get("sha256")
         for s in self._known_before:
             job = s.latest
-            if s.owner is None and s.pid and s.pid not in seen and job is not None \
+            if s.owner is not None or job is None or s.pid in {e.id for e in res.entries}:
+                continue
+            of = job.source.get("sha256")
+            if (of == sha if of and sha else s.pid not in seen and {self._src_key(), sha} & (s.keys | s.left)) \
                     and (self._reg.newer(s) is not None or os.path.isfile(s.path)):
                 data = project.to_dict2(job.content, s.pid, job.source, {"seq": job.seq}, job.view, job.checked)
                 out.append(project.Entry(s.path, data, "", SimpleNamespace(st_size=0, st_mtime_ns=0)))
@@ -360,7 +369,7 @@ class ProjectMixin:
             with open(entry.path, "rb") as fh:
                 raw = fh.read()
             return raw, json.loads(raw.decode("utf-8"))
-        except (OSError, ValueError, UnicodeDecodeError):
+        except (OSError, ValueError, UnicodeDecodeError, RecursionError):
             return None, None
 
     def _apply_data(self, data) -> dict | None:
@@ -379,6 +388,7 @@ class ProjectMixin:
             return None
         state, extra, view, notes = got
         self._ploading, before = True, (self._state(), self._project_extra())
+        lie = [keptboxes.place(b) for b in self.preview.boxes]
         try:
             self._apply_project_extra(extra)
             if state.crop_key == "content" and self.crop_box.findData("content") < 0:
@@ -402,28 +412,35 @@ class ProjectMixin:
         if "parts" in notes:
             self.status.setText(_("Die Clips des Projekts waren unlesbar – der Standardclip wird gezeigt."))
         self._project_loaded, self._shown = True, data
+        there, on, taken = self._boxes_there                      # one that was removed here does not come again with it
+        self._boxes_there = [b for b in there if keptboxes.place(b) in lie or keptboxes.place(b) not in self._boxes_gone], on, taken
         self._boxes_unchecked, self._check_open = project.boxes_unchecked(data, state), None
         return view or {}
 
     def _same_project(self, entry, now, data) -> bool:
-        """``now`` = what the file of ``entry`` holds since: still that project, of the same recording."""
+        """``now`` = what the file of ``entry`` holds since: still that project, of the same recording – and it says so as
+        fully as when it was looked at (no hash: known from a closed window only)."""
         rec = self._rec or {}
-        return now.ok and now.id == entry.id and not any(
-            now.source.get(k) and (entry.source.get(k) or rec.get(k))
-            and now.source[k] != (entry.source.get(k) or rec.get(k)) for k in ("sha256", "qfp", "size"))
+        return now.ok and now.id == entry.id and all(
+            now.source.get(k) == entry.source[k] if entry.source.get(k) and (entry.hash or now.source.get(k))
+            else not now.source.get(k) or not rec.get(k) or now.source[k] == rec[k] for k in ("sha256", "qfp", "size"))
 
     def _load_entry(self, entry, manual: bool):
         raw, data = self._read_entry(entry)
-        if data is None and any(s.owner is None and self._reg.newer(s) for s in self._reg.known([entry.id])):
+        slots = [s for s in self._reg.known([entry.id]) if s.owner is None]
+        copy = any(os.path.normcase(os.path.abspath(s.path)) != os.path.normcase(os.path.abspath(entry.path)) for s in slots)
+        if data is None and not copy and any(self._reg.newer(s) for s in slots):
             self._lock_editing(False)                             # put aside by the write that is running: from memory
             self.notice.clear()
-            self._bind(entry.id, entry.path, base={})
-            if self._pending_take_over is not None:
-                self._offer_take_over()
-            self._take_sound()
-            return
+            if self._bind(entry.id, entry.path, base=None) is not False:
+                if self._pending_take_over is not None:
+                    self._offer_take_over()
+                self._take_sound()
+                return
         if data is None:
-            self._not_readable()
+            raw, data = self._read_entry(entry)                   # … which ended since: it is in the file
+        if data is None:
+            self._not_readable(instead=copy or not slots)
             return
         if projectsave.sha(raw) != entry.hash:                   # written since the folder was looked through
             now = project.Entry(entry.path, data, projectsave.sha(raw),
@@ -435,7 +452,7 @@ class ProjectMixin:
             entry = now
         view = self._apply_data(data)
         if view is None:
-            self._start_new(quiet=True, instead=False)
+            self._start_new(quiet=True, instead=copy or not slots)
             if self._apply_failed:                                # 1.57.70 (STAB-06): say it, as for an unreadable file
                 self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                         [("ignore", _("Neu beginnen"))])
@@ -446,7 +463,10 @@ class ProjectMixin:
         self._saved_at = entry.saved or None
         content = project.content_dict(self._state(), self._project_extra())
         newer_version = int(data.get("version") or 1) > project.CURRENT
-        if entry.version >= project.VERSION2 and entry.id:
+        if copy:                                                  # the other file of this id is still being saved: a project of its own
+            self._unverified = True
+            self._bind(None, "", base={"baseline_hash": project.content_hash(content)}, instead=True)
+        elif entry.version >= project.VERSION2 and entry.id:
             base = {"base_hash": entry.hash, "content_hash": project.content_hash(content), "view": data.get("view"),
                     "baseline_hash": project.content_hash(content), "meta": projectsave.source_meta(entry.source),
                     "seq": (entry.rev or {}).get("seq")}                                  # CR-002
@@ -455,13 +475,13 @@ class ProjectMixin:
                 self._reg.submit_fifo(self._slot, "vor-zuordnung", raw)
                 self._unverified = True
                 self._pdirty = True
-            if newer_version and self._slot is not None:
-                self._slot.status = "readonly"
         else:                                                    # format 1, carried on as a new format-2 project
             self._migrated_from = entry.name
             self._unverified = True
-            self._bind(None, "", base={"baseline_hash": None})
+            self._bind(None, "", base={"baseline_hash": None}, instead=True)
             self._pdirty = True
+        if newer_version and self._slot is not None:
+            self._slot.status = "readonly"
         self._restore_view(newer or view)
         self.status.setText(_("Projekt geladen: {name}", name=self.name_edit.text() or entry.name))
         self._take_rescued()
@@ -495,8 +515,7 @@ class ProjectMixin:
         if slot is None:
             return
         with self._reg.lock:
-            slot.keys.discard(self._src_key())
-            slot.keys.discard((self._rec or {}).get("sha256"))
+            self._reg.part(slot, [self._src_key(), (self._rec or {}).get("sha256")])
         self._reg.release(slot, self._token)
 
     def _durations(self):
@@ -515,13 +534,16 @@ class ProjectMixin:
 
     def _bind(self, pid, path, base, instead=False) -> dict | None:
         """The slot of project ``pid`` (None = none yet; ``instead`` = and not the one a closed window had). A state newer
-        than the one the window shows is shown – its view comes back."""
+        than the one the window shows is shown – its view comes back. ``base`` None = only a slot that is there; else False."""
         self._unbind()
         self._forget_submitted()
         keys = self._bind_keys(pid)
         if pid or instead:
             self._reg.leave(keys)
-        slot, memory = self._reg.claim(keys, self._token, path, pid, base=base)
+        slot, memory = self._reg.claim(keys, self._token, path, pid, base=base, new=base is not None)
+        if slot is None:
+            return False
+        base = base or {}
         if memory is False:                                       # another window holds this project
             self._slot = None
             self._pstate = "unbound"
@@ -536,7 +558,7 @@ class ProjectMixin:
             return memory.view
         if slot.has_file and slot.base_hash != base.get("base_hash"):       # … or was finished after the file was read
             raw, data = self._read_entry(slot)
-            if data is not None and projectsave.sha(raw) in (slot.base_hash, base.get("base_hash")):
+            if data is not None and projectsave.sha(raw) == slot.base_hash:
                 view = self._apply_data(data)
                 if view is not None:
                     self._restore_view(view)
@@ -552,7 +574,7 @@ class ProjectMixin:
 
     def _show_job(self, job) -> bool:
         """Show a state the slot holds, with its view."""
-        if self._apply_data(project.to_dict2(job.content, self._slot.pid or "", {}, {}, job.view, job.checked)) is None:
+        if self._apply_data(project.to_dict2(job.content, self._slot.pid or "", job.source, {}, job.view, job.checked)) is None:
             return False
         self._restore_view(job.view or {})
         return True
@@ -601,7 +623,7 @@ class ProjectMixin:
         self._rescue_offer = self._rescue_chosen = None
         if slot is None or not slot.pid:
             return
-        have, newest, own = max(slot.written_seq, slot.latest_seq), None, set()
+        have, newest, own, late = max(slot.written_seq, slot.latest_seq), None, set(), None
         for seq, art, path in projectsave.local_candidates(
                 self._reg.local_folder(), projectsave.local_key(slot.pid, self._local_source_path())):
             if art != "rettung":
@@ -610,13 +632,17 @@ class ProjectMixin:
                 break
             data, base, at = projectsave.read_rescue(path)
             if data is None:
+                if (path == chosen or chosen is None and newest is None and late is None and seq > have) and projectsave.locked(path):
+                    late = path                                   # asked about: it can be read in a moment
                 continue
+            seq = projectsave._seq_of((data.get("rev") or {}).get("seq")) or seq       # the file's name may count further than its state
             if base is not None and base == slot.base_hash or chosen is not None and path <= chosen:
                 own.add(path)
-            if newest is None and (chosen is None or path == chosen):
+            if path == chosen or chosen is None and (newest is None or seq > newest[0]):
                 newest = seq, path, data, base, at
         with slot.cv:
             slot.rescues.update(dict.fromkeys(own, slot.next_seq))        # gone with the next save, not with one under way
+        self._rescue_offer = late
         if newest is None:
             return
         seq, path, data, base, at = newest
@@ -625,7 +651,7 @@ class ProjectMixin:
             if path not in own:
                 writer = ((self._shown or {}).get("rev") or {}).get("writer")
                 if seq > have or later and writer not in (None, "", self._reg.writer):     # counted elsewhere: by time
-                    self._rescue_offer = path
+                    self._rescue_offer = late or path
                     self._rescue_notice()
                 return
             if seq <= have or not later:
@@ -718,6 +744,8 @@ class ProjectMixin:
                 self.status.setText(_("Projekt geöffnet – der Bereich aus der Vorschau wurde nicht übernommen."))
             elif key == "rescue":
                 self._rescue_offer = None
+            elif key == "broken" and self._broken_slot is not None and self._broken_slot is self._slot:
+                self._detach(_("Kein Projekt – Strg+S legt ein neues an."))
             elif key == "missing":
                 self._detach(_("Kein Projekt – Strg+S legt ein neues an."))
             return
@@ -727,6 +755,13 @@ class ProjectMixin:
         elif ident == "load_unverified":
             entries = getattr(self._resolution, "entries", []) or []
             if entries:
+                entries = entries + self._unseen(self._resolution)
+            if len(entries) > 1:                                  # which one is not for the program to say
+                if self._pstate == "verify":
+                    self._start_new(quiet=True)
+                self._resolution = project.Resolution("ambiguous_recording", entries)
+                self._which(entries)
+            elif entries:
                 self._load_entry(entries[0], manual=True)
         elif ident == "load_legacy":
             self._load_entry(self._resolution.entries[0], manual=True)
@@ -1060,10 +1095,10 @@ class ProjectMixin:
             return
         waits = self._pstate in ("loading", "verify")
         if sound is not None:
-            on, vol, chosen = sound
+            on, vol, chosen, taken = sound
             if waits and self._sound_there is not None:
                 chosen = chosen | self._sound_there[2]
-            self._sound_there = on, vol, chosen
+            self._sound_there = on, vol, chosen, taken
             self._sound_set -= chosen
         if boxes is not None:
             self._boxes_come(boxes, waits)
@@ -1086,6 +1121,8 @@ class ProjectMixin:
     def _boxes_come(self, boxes, waits: bool):
         there, on, _taken = self._boxes_there if waits else ((), False, None)
         self._boxes_there = [*there, *boxes[0]], on or boxes[1], boxes[2]
+        came = [keptboxes.place(b) for b in boxes[0]]
+        self._boxes_gone = [p for p in self._boxes_gone if p not in came]
         if waits and any(boxes[:2]):                              # this window may close before: the next one has them
             there, on = self._reg.boxes_waiting.get(self._src_key(), ((), False))
             self._reg.boxes_waiting[self._src_key()] = [*there, *boxes[0]], on or boxes[1]
@@ -1100,6 +1137,13 @@ class ProjectMixin:
         self._boxes_come(boxes, waits)
         if not waits:
             self._take_boxes()
+
+    def _boxes_changed(self):
+        before = self._boxes_seen
+        super()._boxes_changed()
+        there = [keptboxes.place(b) for b in self._boxes_seen]
+        if len(there) < len(before):                              # removed – one that was moved is not
+            self._boxes_gone += [p for p in map(keptboxes.place, before) if p not in there]
 
     def _take_boxes(self):
         """FSC-0080: the boxes made in the preview are here too, whatever the project has; one that lies there already is not
@@ -1132,7 +1176,10 @@ class ProjectMixin:
         self._take_boxes()
         if self._sound_there is None or self._montage:            # by now it has other recordings too
             return
-        on, vol, chosen = self._sound_there
+        on, vol, chosen, taken = self._sound_there
+        if self._pstate == "bound" and taken is not None:         # a window that closes before leaves it to the next one
+            taken()
+            self._sound_there = on, vol, chosen, None
         before = dict(self._mix_on), dict(self._mix_vol), self._muted
         keys = {"clip"} if self._one_track() else {*self._sources, *(("clip",) if self._plays_quiet() else ())}
         for key in keys - self._sound_set:

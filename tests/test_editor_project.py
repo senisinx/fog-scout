@@ -475,6 +475,7 @@ def test_the_project_that_was_loaded_is_the_one_written(qapp, unhashed, tmp_path
     try:
         assert win.notice.key == "verify"
         win.notice.choose("load_unverified")
+        win.notice.choose("pick:0")                                           # which of the two is for the user to say
         assert len(win.parts) == 1 and win._slot.pid == data["id"]
         _cut(win)
         win.save_project()
