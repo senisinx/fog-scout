@@ -617,6 +617,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.preview.box_pressed.connect(self._box_pressed)
         self.preview.one_box = True                                          # … and „Kasten zeichnen“ draws one, then it ends
         self.preview.drawing_ended.connect(lambda: self.tool_btn.setChecked(False))
+        self.preview.also = self._boxes_also
         self.preview.beside_boxes.connect(lambda: self._set_mode("select"))
         self.preview.box_menu.connect(self._box_menu)
         self._insert_init()                                                  # FSC-0080: a click on free picture
@@ -2143,9 +2144,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.status.setText(_("{at} liegt in keinem Clip der Zeitleiste.", at=clipedit.fmt_pos(src)))
             self._scrub(src, vf=self._short_vf(), part=clipedit.Part(src, src, src=source or 0))
 
-    def _scrub_edge(self, src, source: int = 0):
-        """A trimmed edge: show that picture (the playhead stays)."""
-        self._scrub(src, quick=True, vf=self._short_vf(), part=clipedit.Part(src, src, src=source))
+    def _scrub_edge(self, src, source: int = 0, hold: float = 0.0):
+        """A trimmed edge: show that picture (the playhead stays) – FSC-0068: of a still (``hold``) as one."""
+        self._scrub(src, quick=True, vf=self._short_vf(), part=clipedit.Part(src, src, src=source, hold=hold))
 
     def _apply_take_over(self, start: float, end: float, pos: float):
         """1.8.8: the compact editor hands over its range and position (source seconds). 1.18.1: called by
@@ -2979,10 +2980,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         if part is None:
             return
         path, info, ffmpeg, finder = self._src_path(part), self._src_info(part), self.ffmpeg, self._finder
-        existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]    # 1.57.174: at this moment
+        # 1.57.174: at this moment. FSC-0107: without what they hide besides in another format – a name that is covered there in part or for
+        # some seconds would not be suggested any more
+        existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
         self._text_src = path                            # FSC-0039: the playhead may be on another recording by then
+        self._names_over()
         self.preview.set_suggest([])
         self.status.setText(_("Suche Text im Bild …"))
         self._censor_hint()
@@ -3025,6 +3029,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         new = [list(b) for b in seen]                    # not what the click was for
         if not new or self.preview.suggest is not seen or not self.preview.suggest_fits():
             return
+        self._names_over()
         self.preview.set_suggest([])
         self._boxes_add(new)
         self.status.setText(_("{n} Kästen gesetzt.", n=len(new)))
@@ -3045,6 +3050,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
     def drop_text(self):
         if self.status.owner is not None and self.status.owner in (self.preview.suggest_of, self._claude_permit):
             self.status.setText("")                      # FSC-0028 (Codex 07): what was said or awaited about them goes too
+        self._names_over()
         self.preview.set_suggest([])
         self._censor_hint()
 

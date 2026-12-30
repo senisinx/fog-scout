@@ -632,6 +632,7 @@ class PreviewView(QWidget):
         self.whole = False                # … a tool is on in a cut with a zoom: all of the picture, no crop view either
         self._scaled = None               # (size, QImage) cache of the frame at the drawn size
         self.boxes = []                   # [[x, y, w, h] …] fractions of the picture
+        self.also = lambda boxes, src: []         # FSC-0107: what ``boxes`` hide besides on a picture of recording ``src``: only seen
         self.limit = None                 # FSC-0080: box → what is put for it (the editor: „Nur hier zensieren“)
         self.only_new = False             # … it waits for its box: a press in the picture draws that one, whatever lies there
         self.suggest_of = None
@@ -999,6 +1000,10 @@ class PreviewView(QWidget):
         img = annotate.layer(size.width(), size.height(), shapes)
         return QImage(img.tobytes(), img.width, img.height, img.width * 4, QImage.Format_RGBA8888).copy()
 
+    def _big_enough(self, w, h) -> bool:
+        """FSC-0069: 0.03 - 0.02 is a little less than 0.01."""
+        return min(w, h) >= self.MIN_BOX - 1e-9
+
     def _crop_box_for(self, x0, y0, x1, y1) -> tuple:
         """A crop box from the corner that stays (``x0``, ``y0``) and the mouse (fractions), held to ``crop_ratio``
         (the width leads). A box under MIN_BOX comes back empty – the release drops it (clamp_box raised it to a
@@ -1013,7 +1018,7 @@ class PreviewView(QWidget):
                 w = h * ih * self.crop_ratio / iw
             y = y0 - h if y1 < y0 else y0
             x = x0 - w if x1 < x0 else x0
-        if w < self.MIN_BOX or h < self.MIN_BOX:
+        if not self._big_enough(w, h):
             return x, y, 0.0, 0.0
         return imageedit.clamp_box((x, y, w, h), self.MIN_BOX)
 
@@ -1131,7 +1136,17 @@ class PreviewView(QWidget):
             p.end()
             return
         accent = QColor(c["accent"])
-        for i, box in enumerate(self._boxes_shown()):
+        boxes = self._boxes_shown()
+        for box in self.also(boxes, self.shown.src if self.shown is not None else self.now_src):
+            if self._box_on(box):
+                r = self._box_rect(box)
+                if self.active:
+                    self._draw_censored(p, scaled, r, vr)
+                if self.editing or not self.active:
+                    p.setPen(QPen(QColor(255, 255, 255, 120), 1, Qt.DotLine))
+                    p.setBrush(Qt.NoBrush)
+                    p.drawRect(r)
+        for i, box in enumerate(boxes):
             now = self._box_on(box)                             # 1.41: a windowed box only then
             if not now and not self.editing:
                 continue
@@ -1441,7 +1456,7 @@ class PreviewView(QWidget):
         self._drag = None
         self._preview_new = None
         if kind.startswith("crop"):
-            if box[2] >= self.MIN_BOX and box[3] >= self.MIN_BOX:
+            if self._big_enough(*box[2:4]):
                 self.crop = tuple(box)
                 self.crop_changed.emit()
         elif kind == "shape_new":
@@ -1547,7 +1562,7 @@ class PreviewView(QWidget):
         kind, _p, box = drag[:3]
         self._drag = None
         if kind == "new":
-            if box[2] >= self.MIN_BOX and box[3] >= self.MIN_BOX:
+            if self._big_enough(*box[2:4]):
                 self.add_box(box)
             else:
                 self.update()
@@ -2493,7 +2508,8 @@ class ClipBase(QWidget):
         except (OSError, ValueError):
             return
         self._key_shown = t
-        self._paint(img, path, shown and shown._replace(t=at, still=0.0))
+        same = clipedit.frame_key(at, info.fps) in (clipedit.frame_key(t, info.fps), clipedit.frame_key(round(t, 3), info.fps))
+        self._paint(img, path, shown and shown._replace(t=at, still=shown.still if same else 0.0))     # (a still's own picture)
 
     def _key_loop(self):
         """The key pictures of the recording, after the strip (the cache of an earlier opening, else read now –
@@ -3341,7 +3357,8 @@ class ClipBase(QWidget):
         path, info, ffmpeg, b = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge
         # 1.57.174 (audit): what the boxes hide in the clip is hidden in its still too – the PNG showed the names
         hide = self._censor_args()
-        boxes, style = clipedit.boxes_in(hide.get("censor") or (), t, t, still=True, fps=info.fps), hide.get("censor_style", "")
+        boxes, style = keptboxes.on_picture(hide.get("censor") or (), self.info, info), hide.get("censor_style", "")
+        boxes = clipedit.boxes_in(boxes, t, t, still=True, fps=info.fps)
         job, held = _SaveJob(self, out), getattr(part, "hold", 0) > 0
 
         def work():

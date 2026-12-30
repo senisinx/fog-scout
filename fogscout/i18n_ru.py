@@ -1118,6 +1118,8 @@ T = {
         'Сочетайте с Ctrl и/или Alt',
     'schon von einem anderen Programm belegt':
         'уже используется другой программой',
+    'keine gültige Tastenkombination':
+        'недопустимое сочетание клавиш',
     'Für „{map}“ gibt es kein Bild.':
         'Для «{map}» нет изображения.',
     'Bild konnte nicht geladen werden: {path} ({error})':
@@ -5334,8 +5336,8 @@ T = {
         'Аудиоклипов на A2: {n}.',
     'Als Montage öffnen …':
         'Открыть как монтаж…',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "Рамки цензуры находятся в одном и том же месте кадра в каждой записи – проверьте их здесь.",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "Другой формат кадра: каждая рамка цензуры закрывает здесь два места – как в первой записи и пересчитанное. Проверьте, пожалуйста.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'Другой размер ({w}×{h}) — при экспорте вписывается с чёрными полосами.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':

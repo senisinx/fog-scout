@@ -1118,6 +1118,8 @@ T = {
         '请与 Ctrl 和/或 Alt 组合使用',
     'schon von einem anderen Programm belegt':
         '已被其他程序占用',
+    'keine gültige Tastenkombination':
+        '不是有效的按键组合',
     'Für „{map}“ gibt es kein Bild.':
         '没有“{map}”的图片。',
     'Bild konnte nicht geladen werden: {path} ({error})':
@@ -5334,8 +5336,8 @@ T = {
         'A2 上有 {n} 个音频片段。',
     'Als Montage öffnen …':
         '作为合集打开…',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "遮挡框在每段录像中都位于画面的同一位置 – 请在此检查。",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "画面比例不同：每个遮挡框在此处遮住两个位置，即第一段录像中的位置和换算后的位置 – 请检查。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '尺寸不同（{w}×{h}），导出时会加黑边适配。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':

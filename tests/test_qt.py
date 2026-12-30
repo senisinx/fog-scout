@@ -3998,7 +3998,7 @@ def test_placeholders_grips_and_handles_are_readable_in_every_theme(qapp, keep):
         win.apply_theme(False, 1.0)
         win.show()
         qapp.processEvents()
-        from PySide6.QtWidgets import QLineEdit
+        from PySide6.QtWidgets import QLabel, QLineEdit
         field = QLineEdit(win)                               # styled by the window's sheet (sets `color`)
         field.setPlaceholderText("x")
         field.ensurePolished()
@@ -4011,12 +4011,22 @@ def test_placeholders_grips_and_handles_are_readable_in_every_theme(qapp, keep):
         # the navigation has, whether the application has one, and the application's own colours
         light, darker = qt_theme.colours(False)["dim"], qt_theme.colours(True)["dim"]
         sheet = win._side.styleSheet()
-        assert got.name() == light, {
-            "got": got.name(), "side sheet is the window's": sheet == win._qss, "light dim in it": light in sheet,
-            "dark dim in it": darker in sheet, "application sheet": len(qapp.styleSheet()),
-            "application text": qapp.palette().color(QPalette.WindowText).name(),
-            "application placeholder": qapp.palette().color(QPalette.PlaceholderText).name(),
-            "own sheet": len(win.search_keys.styleSheet()), "class": win.search_keys.property("class")}
+        if got.name() != light:                              # again on Windows 3.14 (1.63.30): said in full, pytest cut it off
+            now = [got.name()]
+            for step in (qapp.processEvents, lambda: win.search_keys.style().polish(win.search_keys)):
+                step()
+                now.append(win.search_keys.palette().color(QPalette.WindowText).name())
+            others = {(w.property("class"), w.palette().color(QPalette.WindowText).name()) for w in win._side.findChildren(QLabel)}
+            new = QLabel("n", win._side)                     # the whole navigation, or this one label?
+            new.setProperty("class", "dim")
+            new.ensurePolished()
+            now += [new.palette().color(QPalette.WindowText).name(), sorted(map(str, others))]
+            win._side.setStyleSheet(sheet + " ")             # … and is it over once Qt reads the sheet anew?
+            now += [w.palette().color(QPalette.WindowText).name() for w in (win.search_keys, new)]
+            pytest.fail(repr([now, light, darker, sheet == win._qss, light in sheet, darker in sheet, len(qapp.styleSheet()),
+                              qapp.palette().color(QPalette.WindowText).name(),
+                              qapp.palette().color(QPalette.PlaceholderText).name(), len(win.search_keys.styleSheet()),
+                              win.search_keys.property("class")]))
     finally:
         qt_theme.set_theme("gold")
 

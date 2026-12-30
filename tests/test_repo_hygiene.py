@@ -12,7 +12,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # CLAUDE.md "Laufzeitdateien, nicht committen"
-RUNTIME = re.compile(r"(^|/)((settings|youtube_queue)\.json(\.broken)?|\.youtube_queue\.json\..*\.tmp|(fogscout|dbdmapscout)\.log|diagnose\.txt|rounds\.jsonl|"
+RUNTIME = re.compile(r"(^|/)((settings|youtube_queue|index_waiting)\.json(\.broken)?|\.(youtube_queue|index_waiting)\.json\..*\.tmp|(fogscout|dbdmapscout)\.log|diagnose\.txt|rounds\.jsonl|"
                      r"official\.jsonl|(rounds|official)-archive\.jsonl|update_status\.txt|(fogscout|dbdmapscout)-crash(-last)?\.txt|"
                      r"(fogscout|dbdmapscout)-matches.*\.json|(fogscout|dbdmapscout)-structure\.json)$|"
                      r"(^|/)(debug|user_maps|cache|backup|\.venv)/|^corpus/")
@@ -36,13 +36,14 @@ def test_no_runtime_file_is_tracked():
     assert [p for p in _tracked() if RUNTIME.search(p)] == []
 
 
-def test_what_a_broken_off_write_of_the_queue_leaves_is_known():
+@pytest.mark.parametrize("own", ["youtube_queue.json", "index_waiting.json"])
+def test_what_a_broken_off_write_of_the_queue_leaves_is_known(own):
     """FSC-0032: fsops.tmp_name beside youtube_queue.json – titles and upload addresses."""
     from fogscout import fsops
-    name = os.path.basename(fsops.tmp_name("youtube_queue.json"))
+    name = os.path.basename(fsops.tmp_name(own))
     assert RUNTIME.search(name) and RUNTIME.search("x/" + name)
     with open(os.path.join(ROOT, ".gitignore"), encoding="utf-8") as fh:
-        assert any(fnmatch.fnmatch(name, line.strip()) for line in fh if line.startswith(".youtube"))
+        assert any(fnmatch.fnmatch(name, line.strip()) for line in fh if line.startswith("." + own))
 
 
 def test_no_tracked_text_file_holds_a_key_or_token():

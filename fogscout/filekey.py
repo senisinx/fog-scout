@@ -33,8 +33,8 @@ class FileKey:
         return self.seen and self.ident == fsops.identity(st)
 
     def proves(self, st) -> bool:
-        """… and for certain, as far as this session can tell: it has its number still."""
-        return self.is_file(st) and self.number == st.st_ino
+        """… and for certain, as far as this session can tell: it has its number still. 0 is none: not known, or the drive has none."""
+        return self.is_file(st) and self.number == st.st_ino != 0
 
 
 def _kernel32():

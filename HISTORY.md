@@ -4,6 +4,11 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Damaged lines in the list of recordings 1.63.32** – A line in the list of your recordings or clips that Fog Scout cannot read, for example after a power cut, now stays in the file instead of being lost with the next save.
+- **Censor boxes in montages 1.63.31** – When a montage joins recordings of different picture shapes, for example 16:9 and ultrawide, a censor box now covers the same place of the game in every one of them. In the others the place it had in the first recording stays covered too, so please look at them before you share.
+- **Recordings stay in the list 1.63.30** – If the list of your recordings cannot be written just now, for example because the drive is away, Fog Scout keeps the new entry and adds it later, also after a restart. Before, it was lost when the program closed.
+- **Questions to an AI service 1.63.29** – Quitting and discarding the found places now take back a question that has not been sent yet. The costs per month stay when the program had to start over with new settings.
+- **Big clip editor: still pictures and censor boxes 1.63.28** – A censor box that begins one picture after a still picture now hides the still picture too. At the edge of a still picture and while jumping, the preview shows the box as the saved video has it.
 - **Big clip editor: small faults 1.63.27** – Moving inside a still picture is quick now. The zoom frame closes when you go into another clip. A drawing no longer gets the time of another recording. Ctrl+S tries again at once after a failed save, and quitting stops the playback first.
 - **Big clip editor: censor only here 1.63.26** – Mark a range and choose “Censor only here”: the next new box counts only for that stretch. Your other boxes stay as they are.
 - **Protection per recordings folder 1.63.25** – A video that waits for its upload or is open in the editor is kept in its own folder only. A recording of the same name in another folder is cleaned up as usual.

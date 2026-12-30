@@ -190,7 +190,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self.srv_state = {}              # result of regions.current_state()
         self._srv_busy = False
         self._srv_last_ping = 0.0
-        self.recorder = obsrec.Recorder(lambda kind, **d: self.events.put(("obs", kind, d)))   # 1.4: OBS on this PC
+        self.recorder = obsrec.Recorder(lambda kind, **d: self.events.put(("obs", kind, d)),   # 1.4: OBS on this PC
+                                        os.path.join(self.data_dir, obsrec.WAITING))
         self.recorder.protect(None)      # FSC-0032: nothing is cleaned up before the waiting uploads are known (_rec_protect)
         self.recorder.start()
         self._start_step("OBS")
@@ -272,7 +273,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._progress(0.72, _("Öffne Fenster …"))
         # notification area icon; "minimise" hides the window there
         from .tray import Tray
-        self.tray = Tray(lambda action: self.events.put(("tray", action)))
+        self.tray = Tray(self._tray_post)
         if IS_WIN and self.settings.get("tray", True):
             self._tray_start()
         self._start_step("Infobereich")
@@ -2244,11 +2245,19 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._log(_("Kann {path} nicht öffnen: {error}", path=path, error=e), "Fehler")
 
     # ================================================================ quit
+    def _tray_post(self, action):
+        """A line of the tray's menu, on the tray's thread."""
+        if action == "quit":                     # FSC-0069: no question goes out from the click on
+            from . import askai
+            askai.end_questions()
+        self.events.put(("tray", action))
+
     def quit(self):
         if self._quitting:                       # e.g. tray "Beenden" and the window's X in the same poll
             return
         from . import askai
         askai.end_questions()                    # FSC-0040: also while the editors are still being secured
+        askai.questions_again()                  # … which may be broken off
         if not self._quit_phase1(self.quit):     # 1.18.1: the editors' states are safe first (the watchdog after)
             return
         self._quitting = True
@@ -2277,7 +2286,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                      self.hotkeys.stop,
                      lambda: self.worker.join(timeout=4),        # let a running OCR call finish cleanly
                      # 1.8.38: OBS stops a round still running – else it records on and blocks the next start
-                     lambda: self.recorder.join(timeout=QUIT_RECORDER_S)]
+                     lambda: self.recorder.join(timeout=QUIT_RECORDER_S),
+                     # FSC-0069: the answer to a question that was out already may have come meanwhile – it was paid for
+                     # (not into settings that were replaced: they are not saved any more)
+                     lambda: not self.settings.frozen and askai.book(self.settings.data) and self.settings.save()]
             if hasattr(self.overlay, "destroy"):
                 steps.append(self.overlay.destroy)
             if self.hud is not None:

@@ -32,6 +32,7 @@ class YouTubeUpload:
         self._yt_folder, self._yt_folder_at = (None, ""), 0.0
         self._yt_queued = set()              # rels waiting (mirror of the thread's queue, for the tables)
         self.youtube.hold_back = self._yt_round_runs
+        self.youtube.awaited = lambda *file: self.recorder.awaited(*file)
         self._youtube_setting(save=False)    # reads the queue, before the thread looks for work
         if not self.settings.get("youtube_client_id"):
             self.youtube.hold()              # started over or not readable: the choice of the sound was another one
