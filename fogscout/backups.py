@@ -352,7 +352,8 @@ def restore(data_dir: str, path: str, now: float | None = None) -> dict:
     """Merge the backup ``path`` into ``data_dir``: rounds, lost rounds and matches it has and we do not are added
     (what is in both stays as it is now; a match here only gets what it lacks: official.filled), files of user_maps/ and
     corpus/ that do not exist yet are written (never over an existing one). The settings are not touched – returned as
-    bytes (``"settings"``, None without) for the caller to offer. A copy of rounds/official data goes to backup/ first (tag "restore"). Counts as inspect."""
+    bytes (``"settings"``, None without) for the caller to offer. A copy of rounds/official data goes to backup/ first
+    (tag "restore"). Counts as inspect."""
     import zipfile
     from . import history, official
     try:

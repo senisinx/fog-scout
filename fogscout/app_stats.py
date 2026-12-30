@@ -1264,7 +1264,7 @@ class StatsTab:
             ks = res.get(name, {}).get("kills") or []
             s = runs.get(name)
             rows.append((name, killer_label(name), n, sum(ks) / len(ks) if ks else None, ks.count(4) if ks else None,
-                         s.best if s and s.rounds else None, s.current if s and s.rounds else None, avg, shown(top)))
+                         s.best if s and s.rounds else None, s.current if s and s.rounds else None, avg, shown(top) if top else ""))
         rows = self._kill_rows_sorted(rows)
         for name, label, n, kills, four, best, cur, avg, top in rows:
             t.insert("", "end", iid=name, values=(label, n, f"{kills:.2f}" if kills is not None else "–",

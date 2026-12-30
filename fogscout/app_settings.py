@@ -768,7 +768,8 @@ class SettingsTab:
     def _restore_archive(self, path=None):
         """1.38.42 (user: "zusammenführen"): a ZIP of "Alles sichern" merged back – rounds, lost rounds, matches,
         own map pictures and banners the data folder does not have yet are added, nothing that is there changes – a
-        match only gets what it lacks (backups.restore). Looked at in a thread first, then one question with what would come; the settings of
+        match only gets what it lacks (backups.restore). Looked at in a thread first, then one question with what would
+        come; the settings of
         the backup only on a second, separate question ("Einstellungen importieren"). Never while a round runs."""
         if path is None:
             self._qt_file("open", _("Aus Sicherung wiederherstellen"), "", self._restore_archive, pattern="ZIP (*.zip)")
