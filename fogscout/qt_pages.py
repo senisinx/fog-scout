@@ -1411,7 +1411,7 @@ def show_control(kind, w, extra, st):
             s.blockSignals(False)
         s.set_cap(st.get("cap"))
     elif kind in ("table", "chart", "log", "dashboard", "heatmap", "course", "tiles", "regions", "preview", "swatches", "host",
-                  "elements", "anchors", "rounds"):
+                  "elements", "anchors", "rounds", "view"):
         w.show_state(st)
     elif kind == "hotkey":
         w.show_text(st.get("text", ""))
@@ -2497,7 +2497,7 @@ FLOW_KINDS = ("button", "combo", "check", "radio", "label", "entry", "value", "b
 def _grows(node) -> bool:
     """A table, chart or the log below this node: it may take the free height of the page."""
     return (node.get("kind") in ("table", "chart", "log") and not node.get("fit")) or \
-        (node.get("kind") == "host" and bool(node.get("grow"))) or (node.get("board") or ("",))[0] == "plan" or \
+        (node.get("kind") == "host" and bool(node.get("grow"))) or (node.get("board") or ("",))[0] in ("plan", "desk") or \
         any(_grows(c) for c in node.get("children", ()))
 
 

@@ -1978,16 +1978,8 @@ T = {
         'Пять генераторов, все вместе',
     'Fünf Generatoren, jeder allein':
         'Пять генераторов, каждый отдельно',
-    'Great Skill Checks':
-        'Отличные проверки реакции',
-    'Kicks am Generator':
-        'Удары по генератору',
     'Killer kommt bei':
         'Убийца приходит при',
-    'Killer-Build':
-        'Билд убийцы',
-    'Laufweg zwischen Generatoren':
-        'Путь между генераторами',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         'С убывающей отдачей: {on} · без неё: {off} (один генератор, все, без убийцы).',
     'Rechner':
@@ -2008,10 +2000,6 @@ T = {
         'Шанс проверки реакции в секунду (с выбранными навыками): {odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         'Скорость на генераторе (зарядов в секунду, базовая 1): {speeds}',
-    'Verfehlte Skill Checks':
-        'Проваленные проверки реакции',
-    'Weg nach dem Kick':
-        'Отсутствие после удара',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         'Значения из Dead by Daylight Wiki (deadbydaylight.wiki.gg, на {date}), проверять после каждого патча. Не учитываются: {names}.',
     'mit Killer':
@@ -2116,8 +2104,6 @@ T = {
         'Раунды от баннера карты до конца раунда (от 1 мин), хранятся только локально.',
     ' für Survivor {n}':
         ' для выжившего {n}',
-    'Als Build A merken':
-        'Запомнить как билд A',
     'Andere heilen':
         'Лечение других',
     'Aufheben und Ablegen':
@@ -2132,8 +2118,6 @@ T = {
         'Условие',
     'Befreien':
         'Снять с крюка',
-    'Bereich':
-        'Область',
     'Bester nächster Perk':
         'Лучший следующий перк',
     'Bewegung (Haste, Hindered)':
@@ -2172,8 +2156,6 @@ T = {
         'Лечение и восстановление',
     'Hex-Totem segnen':
         'Благословить Hex-тотем',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        'Запоминает текущий выбор (билды и допущения) как билд A. Таблица результатов затем показывает его рядом со всем, что вы меняете, – так можно сравнить два билда.',
     'Item':
         'Предмет',
     'Killer mit 3,85 m/s':
@@ -2300,8 +2282,6 @@ T = {
         '{side}: ни один другой перк здесь ничего не меняет.',
     '{s} s lang':
         'на {s} с',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '«Запомнить как билд A» фиксирует текущий выбор; затем таблица показывает каждое изменение рядом.',
     'Tempo (relativ)':
         'Относительная скорость',
     '+{n} Ladungen im Werkzeugkasten':
@@ -2322,8 +2302,6 @@ T = {
         '+ ещё {n}',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         'Обновление заблокировано: OBS ведёт запись – перезапуск прервал бы её. Остановите запись и снова нажмите «Обновить и перезапустить».',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        'Улучшения: все у выбранного убийцы. Рассчитываются те, что дают Haste, Hindered, Mangled или скорость действий; сама сила учитывается только там, где её усиливает выбранное улучшение.',
     'Ohne berechenbare Wirkung: {names}.':
         'Без рассчитываемого действия: {names}.',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -6580,34 +6558,16 @@ T = {
         'Улучшение {n}',
     'Beispiel laden':
         'Загрузить пример',
-    'Der Killer kostet':
-        'Убийца стоит',
-    'Ein Generator, alle {n}':
-        'Один генератор, все {n}',
-    'Ein Generator, allein':
-        'Один генератор, в одиночку',
     'Einsetzen':
         'Вставить',
-    'Fünf Generatoren':
-        'Пять генераторов',
     'Für alle übernehmen':
         'Применить ко всем',
-    'Ladungen pro Sekunde':
-        'зарядов в секунду',
     'Perk {n}':
         'Навык {n}',
-    'Tempo Survivor 1':
-        'Скорость выжившего 1',
-    'auf fünf Generatoren':
-        'на пять генераторов',
-    'ohne Killer {t}':
-        'без убийцы {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
         'Ставит этот навык в первое свободное место сборки, для которой он предложен.',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         'Заполняет калькулятор типичным случаем (четверо выживших на генераторах против убийцы) – чтобы попробовать. Текущий выбор теряется.',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        'Берёт сборку выжившего 1 – навыки, предмет, улучшения – для всех выживших команды.',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         'Поворачивает эту карту на 90° по часовой стрелке (запоминается для карты).',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -7775,4 +7735,173 @@ T = {
     "länger als der Gegner": "дольше соперника",
     "s": "с",
     "weiter darunter": "меньше более чем на 10 с",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        'Улучшения: все у выбранного убийцы. Рассчитываются те, что дают Haste, Hindered, Mangled или скорость действий; сама сила учитывается только там, где её усиливает выбранное улучшение.',
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "Починка",
+    "Heilen":
+        "Лечение",
+    "Bewegung":
+        "Передвижение",
+    "Vaults":
+        "Перелезание",
+    "Totems, Tore":
+        "Тотемы, ворота",
+    "Am Haken":
+        "На крюке",
+    "Angriffe":
+        "Атаки",
+    "Ein Generator, alle zusammen":
+        "Один генератор, все вместе",
+    "wirkt hier nicht":
+        "здесь не действует",
+    "nicht berechnet":
+        "не рассчитано",
+    "kein Einfluss":
+        "не влияет",
+    "Keine Perks":
+        "Без навыков",
+    "Items und Add-ons":
+        "Предметы и улучшения",
+    "Kicks des Killers":
+        "Удары убийцы",
+    "Add-ons des Killers":
+        "Улучшения убийцы",
+    "Dein Ergebnis":
+        "Ваш результат",
+    "Was die große Zahl zeigt":
+        "Что показывает большое число",
+    "Gespeicherter Build":
+        "Сохранённый билд",
+    "Name des Builds":
+        "Название билда",
+    "Gespeichert: {name}":
+        "Сохранено: {name}",
+    "Build löschen":
+        "Удалить билд",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "Удалить «{name}» из сохранённых билдов?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "Полосы складываются по порядку. «Что влияет сильнее всего?» показывает, что изменилось бы без одного этого элемента, – поэтому числа могут отличаться.",
+    "Was bringt am meisten?":
+        "Что влияет сильнее всего?",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "Пока ничего не выбрано. Содержимое билдов появится здесь, по силе влияния.",
+    "Meine Builds":
+        "Мои билды",
+    "Letztes Loadout übernehmen":
+        "Взять последнее снаряжение",
+    "So kommt die Zeit zustande":
+        "Из чего складывается время",
+    "So kommt das Tempo zustande":
+        "Из чего складывается скорость",
+    "Für alle":
+        "Для всех",
+    "Great Checks":
+        "Отличные проверки",
+    "Verfehlt":
+        "Проваленные",
+    "Kicks je Generator":
+        "Удары на генератор",
+    "Weg nach Kick":
+        "Уход после удара",
+    "Laufweg":
+        "Путь",
+    "Alle Ergebnisse":
+        "Все результаты",
+    "In die gewählte Karte laden":
+        "Загрузить в выбранную карточку",
+    "In dieser Karte ist noch nichts gewählt.":
+        "В этой карточке пока ничего не выбрано.",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "Нельзя сохранить больше {n} билдов – сначала удалите один.",
+    "Geladen: {name}":
+        "Загружено: {name}",
+    "Gelöscht: {name}":
+        "Удалено: {name}",
+    "fünf, alle zusammen":
+        "пять, все вместе",
+    "ein Generator, alle":
+        "один генератор, все",
+    "fünf, jeder allein":
+        "пять, поодиночке",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "Без базового значения здесь нечего складывать.",
+    "Perk für {who}, Platz {n}":
+        "Навык: {who}, место {n}",
+    "Add-on für {who}, Platz {n}":
+        "Улучшение: {who}, место {n}",
+    "Item für {who}":
+        "Предмет: {who}",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "Сначала выберите убийцу выше – здесь появятся его улучшения.",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "Сначала выберите предмет – здесь появятся его улучшения.",
+    "Für dieses Item gibt es keine Add-ons.":
+        "Для этого предмета нет улучшений.",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "Расчёт при {n} % отличных проверок реакции.",
+    "der Killer kostet":
+        "убийца отнимает",
+    "Killer wählen":
+        "Выбрать убийцу",
+    "Spart {t} bei „{what}“.":
+        "Экономит {t}: «{what}».",
+    "Kostet {t} bei „{what}“.":
+        "Отнимает {t}: «{what}».",
+    "Ändert „{what}“ um {t}.":
+        "Меняет «{what}» на {t}.",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "Здесь учитывается, но с этими билдами ничего не меняет.",
+    "Tokens: {names}":
+        "Жетоны: {names}",
+    "Build speichern":
+        "Сохранить билд",
+    "Vergleich merken":
+        "Запомнить для сравнения",
+    "Perks":
+        "Навыки",
+    "Items":
+        "Предметы",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "Нажмите на плитку: здесь будет показано, что она даёт.",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "Влияет не на этот результат, а на другую область.",
+    "Ohne berechenbare Wirkung.":
+        "Без рассчитываемого эффекта.",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "по влиянию на ваш результат",
+    "Wirkt hier":
+        "Действует здесь",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "Вкл.: только то, что меняет результат. Выкл.: всё, включая то, что здесь не действует или не рассчитывается.",
+    "Auswahl":
+        "Выбор",
+    "leer":
+        "пусто",
+    "Nichts gefunden.":
+        "Ничего не найдено.",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "Показывает или скрывает сохранённые билды: загрузить, удалить, дать имя следующему. Они хранятся только на этом ПК.",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "Переносит в калькулятор навыки, предмет или убийцу и улучшения из самого нового матча в импортированных данных.",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "Сохраняет билд выбранной карточки под именем из «Мои билды»; без имени – по содержимому. То же имя заменяет прежний вариант.",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "Помещает сохранённый билд в выбранную карточку. Билд убийцы всегда идёт в карточку убийцы.",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "Удаляет сохранённый билд из списка. Содержимое карточек остаётся.",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "Запоминает текущий выбор (билды и допущения) как билд A. Затем он стоит вверху и в таблице рядом со всем, что вы меняете, – так можно сравнить два билда.",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "Показывает по шагам, как билды и убийца меняют результат. Открыто или закрыто – запоминается.",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "Ставит показанное в выбранное место. То же делает двойной щелчок по плитке.",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "Ставит показанное каждому выжившему команды, у кого его ещё нет и есть свободное место. Предмет заменяет прежний.",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "Освобождает выбранное место. То же делает щелчок правой кнопкой по месту или Del.",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "Применяет билд выбранной карточки – навыки, предмет, улучшения – ко всем выжившим команды.",
 }

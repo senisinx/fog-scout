@@ -756,6 +756,10 @@ class Anchors(Preview):
     element picked; ``command(("cell", col, row))`` or ``command(("auto",))``."""
 
 
+class Painted(Preview):
+    """FSC-0115: a part of the calculator's page drawn by qt_boards (VIEWS) – which one says ``ui.look``."""
+
+
 class Host(Widget):
     """1.8.8: a place on an auto-built page where the App puts a real Qt widget of its own (the compact clip editor
     of the recordings tab) – the model only says whether it is shown (packed)."""

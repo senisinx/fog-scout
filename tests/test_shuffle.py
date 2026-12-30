@@ -39,9 +39,16 @@ def test_a_build_is_four_different_perks_of_the_side():
     assert len(shuffle.killers()) > 35
 
 
-def test_the_killer_perk_names_are_the_wikis_perks_that_are_no_survivor_perks():
-    """The guard: after ``tools/check_perkdata.py --accept`` saw a new perk, perkdata.json's list follows."""
+def test_the_perks_are_the_wikis_each_on_its_side_and_none_that_never_came():
+    """Will to Live, Artefact Hunter, Last Standing, Overconfidence and Tough Runner stood among the Killer perks:
+    everything the loadout reader did not know was taken for one, and perks that were never in the game came too."""
     with open(os.path.join(ROOT, "tools", "perkdata_wiki.json"), encoding="utf-8") as fh:
-        wiki = set(json.load(fh)["perks"])
+        wiki = json.load(fh)
     names = shuffle.perk_names()
-    assert set(names["K"]) == wiki - set(names["S"])
+    for side in ("S", "K"):
+        assert set(names[side]) == {n for n, s in wiki["sides"].items() if s == side} - set(wiki["unused"])
+    assert set(names["S"]) | set(names["K"]) | set(wiki["unused"]) == set(wiki["perks"])
+    assert "Will to Live" in names["S"] and not {"In the Dark", "Overconfidence", "Tough Runner"} & set(names["K"])
+    with open(os.path.join(ROOT, "fogscout", "loadoutnames.json"), encoding="utf-8") as fh:
+        read = set(json.load(fh)["perks"].values())
+    assert read <= set(names["S"])                             # what the loadout reader knows is a Survivor's
