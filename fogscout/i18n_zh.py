@@ -1118,6 +1118,8 @@ T = {
         '请与 Ctrl 和/或 Alt 组合使用',
     'schon von einem anderen Programm belegt':
         '已被其他程序占用',
+    'keine gültige Tastenkombination':
+        '不是有效的按键组合',
     'Für „{map}“ gibt es kein Bild.':
         '没有“{map}”的图片。',
     'Bild konnte nicht geladen werden: {path} ({error})':

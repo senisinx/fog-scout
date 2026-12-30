@@ -1118,6 +1118,8 @@ T = {
         'Combinalo con Ctrl e/o Alt',
     'schon von einem anderen Programm belegt':
         'già usato da un altro programma',
+    'keine gültige Tastenkombination':
+        'combinazione di tasti non valida',
     'Für „{map}“ gibt es kein Bild.':
         "Non c'è un'immagine per «{map}».",
     'Bild konnte nicht geladen werden: {path} ({error})':

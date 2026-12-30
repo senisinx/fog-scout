@@ -820,6 +820,7 @@ EN = {
     "Taste „{key}“ geht nicht als Hotkey": "Key “{key}” cannot be used as a hotkey",
     "Bitte mit Strg und/oder Alt kombinieren": "Please combine with Ctrl and/or Alt",
     "schon von einem anderen Programm belegt": "already used by another program",
+    "keine gültige Tastenkombination": "not a valid key combination",
 
     # ------------------------------------------------------------------ overlay / map actions
     "Für „{map}“ gibt es kein Bild.": "There is no picture for “{map}”.",

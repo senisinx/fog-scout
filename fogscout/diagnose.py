@@ -434,7 +434,7 @@ def collect(app) -> str:
     if rec is not None:
         lines.append(f"OBS-Aufnahme: an={bool(app.settings.get('rec_on', False))} nimmt_auf={rec.recording} "
                      f"REC-Punkt={getattr(getattr(app, 'overlay', None), '_rec', None)} "
-                     f"Status={getattr(rec, 'status', '') or '–'} "
+                     f"Status={getattr(rec, 'status', '') or '–'} wartende_Einträge={getattr(rec, 'waiting', 0)} "
                      f"Overlay-Bild={bool(app.settings.get('rec_overlay', False))}/"
                      f"{getattr(getattr(app, '_overlay_writer', None), 'writes', 0)}")
     sp = getattr(app, "spotify", None)

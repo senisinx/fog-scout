@@ -1000,6 +1000,10 @@ class PreviewView(QWidget):
         img = annotate.layer(size.width(), size.height(), shapes)
         return QImage(img.tobytes(), img.width, img.height, img.width * 4, QImage.Format_RGBA8888).copy()
 
+    def _big_enough(self, w, h) -> bool:
+        """FSC-0069: 0.03 - 0.02 is a little less than 0.01."""
+        return min(w, h) >= self.MIN_BOX - 1e-9
+
     def _crop_box_for(self, x0, y0, x1, y1) -> tuple:
         """A crop box from the corner that stays (``x0``, ``y0``) and the mouse (fractions), held to ``crop_ratio``
         (the width leads). A box under MIN_BOX comes back empty – the release drops it (clamp_box raised it to a
@@ -1014,7 +1018,7 @@ class PreviewView(QWidget):
                 w = h * ih * self.crop_ratio / iw
             y = y0 - h if y1 < y0 else y0
             x = x0 - w if x1 < x0 else x0
-        if w < self.MIN_BOX or h < self.MIN_BOX:
+        if not self._big_enough(w, h):
             return x, y, 0.0, 0.0
         return imageedit.clamp_box((x, y, w, h), self.MIN_BOX)
 
@@ -1452,7 +1456,7 @@ class PreviewView(QWidget):
         self._drag = None
         self._preview_new = None
         if kind.startswith("crop"):
-            if box[2] >= self.MIN_BOX and box[3] >= self.MIN_BOX:
+            if self._big_enough(*box[2:4]):
                 self.crop = tuple(box)
                 self.crop_changed.emit()
         elif kind == "shape_new":
@@ -1558,7 +1562,7 @@ class PreviewView(QWidget):
         kind, _p, box = drag[:3]
         self._drag = None
         if kind == "new":
-            if box[2] >= self.MIN_BOX and box[3] >= self.MIN_BOX:
+            if self._big_enough(*box[2:4]):
                 self.add_box(box)
             else:
                 self.update()
