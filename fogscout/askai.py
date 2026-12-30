@@ -29,6 +29,7 @@ import weakref
 import urllib.error
 import urllib.request
 
+from .config import amount
 from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
@@ -464,12 +465,6 @@ class Meter:
         with self._lock:
             n, self._untaken_unpriced = self._untaken_unpriced, 0
         return n
-
-
-def amount(v):
-    """A stored counter (costs, requests) – 0 for anything that is none: another type, NaN, infinite, negative or absurdly
-    large (FSC-0022, 25)."""
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e9 else 0
 
 
 def book(*settings: dict) -> bool:

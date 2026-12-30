@@ -386,6 +386,12 @@ def _range(key: str):
     return None
 
 
+def amount(v):
+    """A stored counter (costs, requests) – 0 for anything that is none: another type, NaN, infinite, negative or absurdly
+    large (FSC-0022, 25)."""
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e9 else 0
+
+
 def _number(v) -> bool:
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return False
@@ -510,7 +516,6 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
             if k in current and _fits(k, current[k], DEFAULTS.get(k)) and isinstance(current[k], type(DEFAULTS[k])):
                 data[k] = copy.deepcopy(current[k])
     else:
-        from .askai import amount
         now = time.strftime("%Y-%m")                      # later ones would push this month out (askai.book)
         for k in KEPT_COSTS:
             if isinstance(current.get(k), dict):
