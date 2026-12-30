@@ -717,6 +717,11 @@ class ObsSource:
     def stop_buffer(self, c: ObsClient):
         self._ask(c, "StopReplayBuffer")
 
+    def saved_tracks(self, c: ObsClient):
+        """Which audio tracks what save_buffer saved last has: a Named from a source that names them, an empty one when it does not
+        know. None: it does not say – OBS; the recorder finds out, as for a round (_written_tracks, _reaches)."""
+        return None
+
     def save_buffer(self, c: ObsClient) -> str:
         """SaveReplayBuffer and the path of *this* replay. OBS writes the buffer asynchronously: a fixed 0.3-s wait
         (1.4–1.5.3) often still got the previous replay's path or none – the new file then stayed behind under
@@ -3058,12 +3063,13 @@ class Recorder(threading.Thread):
             if not self._source.ready(c, folder):
                 self._say(_("OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
                 return
-            pre, saved = "", time.monotonic()
+            pre, pre_tracks, saved = "", None, time.monotonic()
             if self.cfg.pre and pre_roll and BUFFER in self._source.can:
                 try:
                     if self._buffer_state(c):
                         saved = time.monotonic()
                         pre = self._save_replay(c)
+                        pre_tracks = self._source.saved_tracks(c)
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
             tracks = self._written_tracks(c)
@@ -3077,7 +3083,7 @@ class Recorder(threading.Thread):
             c.close()
         self._missed = None
         self._free_t = time.time()                      # as by hand: OBS's output is looked at from FREE_CHECK_S on
-        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=tracks, steady=steady, pre_sure_s=sure_s,
+        self.active = dict(meta, pre=pre, pre_tracks=pre_tracks, since=time.time(), marks=[], tracks=tracks, steady=steady, pre_sure_s=sure_s,
                            sources=sorted(self._routed) if self._routed is not None else None)    # 1.8.23
         self._on_air()
         if meta.get("early"):
@@ -3202,8 +3208,11 @@ class Recorder(threading.Thread):
                 extra["tracks"] = int(rec["tracks"])
         # … but a pre-roll older than what is known of them makes the joined file uncertain: the entry never says more
         # than the file it will name holds
-        unsure = {}
-        if (extra.get("tracks") or "own" in extra) and pre_name and not bad and self.cfg.merge and not self._quitting:
+        unsure, before = {}, rec.get("pre_tracks")
+        # FSC-0099: a pre-roll that names its tracks is joined only to a round with the very same ones
+        apart = isinstance(before, Named) and (not len(before) or named(extra.get("own")) != before)
+        if ((extra.get("tracks") or "own" in extra) and pre_name and not bad and self.cfg.merge and not self._quitting
+                and not isinstance(before, Named)):
             if not self._reaches(os.path.join(pre_dest, pre_name), rec.get("pre_sure_s", 0.0)):
                 unsure = self._not_said(extra)
         pre_prefix = pre_sub + "/" if pre_sub else ""
@@ -3240,7 +3249,7 @@ class Recorder(threading.Thread):
         first = entry.file
         if pre_name and not bad and self.cfg.merge:    # 1.4.2: pre-roll + round → one file
             joined = False
-            if not self._quitting:
+            if not self._quitting and not apart:
                 final, pre_name, pre_s, joined = self._join(dest, os.path.join(pre_dest, pre_name), final)
             if joined:
                 # another one when the round's file was swapped
@@ -4559,7 +4568,9 @@ class Recorder(threading.Thread):
                 return
             asked, saved = time.time(), time.monotonic()
             src = self._save_replay(c)
-            mask = self._written_tracks(c)
+            mask = self._source.saved_tracks(c)
+            if mask is None:
+                mask = self._written_tracks(c)
         except ObsError as e:
             self._post("clip", ok=False, why=str(e))
             raise

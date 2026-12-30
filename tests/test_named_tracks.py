@@ -668,3 +668,41 @@ def test_the_preview_hands_over_a_switch_it_did_not_have(qapp, app, made):
     big = _open(qapp, app, path)
     big.take_over(0.0, 2.0, 0.0, sound=small.sound_over())
     assert set(big.mix()) == {"pc", "mic"}
+
+
+# ---- a pre-roll that names its tracks (ObsSource.saved_tracks)
+@pytest.mark.parametrize("before, tracks, joins", [
+    (NAMES, NAMES, True), (("discord", "mic"), ("pc", "mic"), False), (("mic", "pc"), ("pc", "mic"), False), (("pc", "mic"), NAMES, False), ((), NAMES, False),
+    (NAMES, (), False), ((), (), False), (("pc",), 31, False)], ids=lambda v: _ids(v) if isinstance(v, tuple) else str(v))
+def test_a_pre_roll_is_joined_only_to_a_round_with_the_same_tracks(tmp_path, monkeypatch, before, tracks, joins):
+    """Else both files stay, and it is said. How long the tracks were known (_reaches) is no question then."""
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    monkeypatch.setattr(obsrec, "_run", _fake_ffmpeg()[0])
+    tracks = Named(tracks) if isinstance(tracks, tuple) else tracks
+    monkeypatch.setattr(obsrec.Recorder, "_written_tracks", lambda self, c: tracks)
+    monkeypatch.setattr(obsrec.Recorder, "_reaches", staticmethod(lambda *a, **k: False))
+    monkeypatch.setattr(obsrec.ObsSource, "saved_tracks", lambda self, c: Named(before))
+    obs = FakeObs(record_dir=str(tmp_path), replay=True)
+    obs.start()
+    try:
+        r, _posted = _recorder(obs, str(tmp_path), pre=True, merge=True)
+        r._begin({"t": 1.0, "label": "A"})
+        r._finish({})
+    finally:
+        obs.stop()
+    [rec] = obsrec.load_index(str(tmp_path))
+    there = sorted(f for f in os.listdir(tmp_path) if f.endswith((".mkv", ".mp4")))
+    assert there == sorted(filter(None, (rec.file, rec.pre))) and bool(rec.pre) is (not joins)
+    assert ("nicht angefügt" in r.status) is (not joins)
+    assert rec.extra.get("own") == (list(tracks) if isinstance(tracks, Named) else None)          # the round's own, whatever the pre-roll has
+
+
+@needs_ffmpeg
+def test_an_instant_clip_is_cut_by_the_tracks_of_the_buffer_not_those_recorded_now(obs, app, monkeypatch, made):
+    monkeypatch.setattr(obsrec.ObsSource, "saved_tracks", lambda self, c: Named(("discord", "mic")))
+    d, [c] = _f8(obs, app, monkeypatch, made(("discord", "mic")), Named(("pc", "mic")), ("dbd", "other", "mic"))
+    assert _tones(d["path"]) == ["mic"] and c.own == ["mic"] and c.mix
+
+
+def test_obs_does_not_name_the_tracks_of_its_buffer():
+    assert obsrec.ObsSource(None).saved_tracks(None) is None
