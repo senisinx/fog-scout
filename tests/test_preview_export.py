@@ -177,7 +177,7 @@ def test_a_still_with_a_ride_goes_on_from_the_middle(editor, qapp, unhurried, mo
     assert still and seen[-1][0] > 2.5
     assert zoom._share(still[0][1]) == pytest.approx(zoom._wanted(zoom.RIDE, still[0][0] / 2), abs=0.012)
     assert zoom._share(still[-1][1]) == pytest.approx(zoom._wanted(zoom.RIDE, still[-1][0] / 2), abs=0.012)
-    assert made.count(True) > 10 and still[-1][0] > 1.9
+    assert made.count(True) >= 14                                             # 1.5 to 2.0 s are 15 pictures: to the end of it
 
 
 # ------------------------------------------------------------------ a ride of a very short clip
