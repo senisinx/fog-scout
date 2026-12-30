@@ -28,8 +28,9 @@ if mode == "no encoder":
     say("error", kind="encoder", detail=""); say("finished", why="encoder", whole=False, pictures=0); sys.exit()
 if mode == "dies at once": os._exit(3)
 say("ready", width=2, height=2)
-if next(told, None) is None or mode == "dropped":
-    say("finished", why="parent", whole=True, pictures=0); sys.exit()
+first = next(told, None)
+if not first or first["do"] != "start":
+    say("finished", why="stop" if first else "parent", whole=False, seconds=0.0, pictures=0); sys.exit()
 if mode == "no picture":
     say("error", kind="window", detail=""); say("finished", why="window", whole=False, pictures=0); sys.exit()
 if mode == "says nothing": time.sleep(600)
@@ -53,6 +54,7 @@ def source(tmp_path, monkeypatch):
     monkeypatch.setattr(ownrec, "STOP_S", LONG)
     monkeypatch.setattr(ownrec, "EXIT_S", LONG)
     monkeypatch.setattr(ownrec, "STUCK_S", LONG)
+    monkeypatch.setattr(ownrec, "elevated", lambda: False)     # GitHub's Windows runs tests as administrator
     joined = []
 
     def join(base, pictures=None):
@@ -119,6 +121,14 @@ def test_without_the_game_nothing_is_started(source):
     assert s.status() == {"state": ""} and os.listdir(folder) == []
 
 
+def test_never_as_administrator(source, monkeypatch):
+    s, c, folder = source("good")
+    monkeypatch.setattr(ownrec, "elevated", lambda: True)
+    with pytest.raises(NotThere) as e:
+        s.ready(c, folder)
+    assert str(e.value) == "admin" and s.status() == {"state": ""} and os.listdir(folder) == []
+
+
 @pytest.mark.parametrize("mode, why", [("no encoder", "encoder"), ("dies at once", "crashed")])
 def test_what_cannot_begin_says_why_and_leaves_nothing(source, mode, why):
     s, c, folder = source(mode)
@@ -151,19 +161,39 @@ def test_a_start_without_a_picture_is_refused(source):
     assert s.ready(s.open(), folder)                           # the way is free again
 
 
-def test_a_start_without_an_answer_is_ended(source, monkeypatch):
+def test_a_start_without_an_answer_is_ended_and_its_files_stay(source, monkeypatch):
+    """Nobody knows whether it had begun: what there is of it is not thrown away."""
     s, c, folder = source("says nothing")
     assert s.ready(c, folder)
     monkeypatch.setattr(ownrec, "START_S", 0.01)
     with pytest.raises(Refused):
         s.start(c)
-    assert s._running.over() and left(folder) == []
+    assert s._running.over() and len(left(folder)) == 2
+
+
+@pytest.mark.parametrize("mode", ["dies", "window closed"])
+def test_one_that_was_over_before_anybody_looked_still_has_its_file(source, monkeypatch, mode):
+    """It began and ended while the thread that started it had no turn."""
+    s, c, folder = source(mode)
+    assert s.ready(c, folder)
+    p, wait = s._running, ownrec.Process.wait
+
+    def late(self, reached, seconds):
+        assert wait(self, self.over, LONG)
+        return wait(self, reached, seconds)
+    monkeypatch.setattr(ownrec.Process, "wait", late)
+    s.start(c)
+    assert p.over() and len(left(folder)) == 2
+    c.close()
+    assert s.stop() and len(source.joined) == 1 and len(left(folder)) == 2
 
 
 def test_what_was_prepared_and_not_begun_ends_with_its_connection(source):
-    s, c, folder = source("dropped")
+    s, c, folder = source("good")
     assert s.ready(c, folder)
+    p = s._running
     c.close()
+    assert (p.why, p.began, p.finished) == ("stop", False, True)     # told to stop: it did not take that for a start
     assert s.status() == {"state": ""} and left(folder) == []
 
 
@@ -255,6 +285,19 @@ def test_the_parts_go_only_when_all_of_them_is_in_the_file(base, tmp_path, monke
     assert ownrec.join(base, 61) == base + ".mkv"
     assert os.listdir(tmp_path) == ["r.mkv"]
     assert [a for a in calls[0] if a.startswith("title=")] == ["title=PC", "title=Mic"] and "copy" in calls[0]
+
+
+def test_a_part_that_came_meanwhile_stays(base, tmp_path, monkeypatch):
+    calls = fake_ffmpeg(monkeypatch, said("read", 61, 48, 48) + said("written", 61, 48, 48), said("written", 61, 48, 48))
+    os.remove(tmp_path / "r.discord.part")
+    run = obsrec._run
+
+    def meanwhile(args, **more):
+        (tmp_path / "r.discord.part").write_bytes(b"another one's")
+        return run(args, **more)
+    monkeypatch.setattr(obsrec, "_run", meanwhile)
+    assert ownrec.join(base, 61) and len(calls) == 2
+    assert sorted(os.listdir(tmp_path)) == ["r.discord.part", "r.mkv"]
 
 
 @pytest.mark.parametrize("joined, reread, codes, pictures", [

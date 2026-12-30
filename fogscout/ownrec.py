@@ -16,6 +16,7 @@ import threading
 import time
 
 from . import fsops, obsrec, ownproc
+from .launch import elevated
 from .obsrec import NotThere, Refused
 from .paths import frozen
 
@@ -47,6 +48,8 @@ class Process:
         self.state, self.why = PREPARING, ""       # why: what ended it (ownproc), "crashed", "killed"
         self.trouble = ""                           # the kind of its error
         self.numbers: dict = {}
+        self.began = False                          # it has said "running" once: there is a recording, whatever comes after
+        self.finished = False                       # it closed its files itself
         self.whole = False
         self._changed = threading.Condition()
         self._heard = time.monotonic()
@@ -95,7 +98,7 @@ class Process:
         if state == "ready":
             self.state = READY
         elif state == "running":
-            self.state, self.numbers = RUNNING, said
+            self.state, self.began, self.numbers = RUNNING, True, said
         elif state == "error":
             self.trouble = str(said.get("kind"))
             log.info("Eigene Aufnahme: Fehler %s (%s)", self.trouble, said.get("detail"))
@@ -103,7 +106,7 @@ class Process:
             log.info("Eigene Aufnahme: Ton %s %s %s", said.get("track"), "an" if said.get("on") else "aus", said.get("code"))
         elif state == "finished":
             self.why, self.whole = str(said.pop("why", "")), bool(said.pop("whole", False))
-            self.numbers = said
+            self.finished, self.numbers = True, said
 
     def wait(self, reached, seconds: float) -> bool:
         """Until ``reached()`` – False when that did not come true in time."""
@@ -153,7 +156,10 @@ class OwnSource:
         return Connection(self, window.hwnd if window else 0)
 
     def ready(self, c: Connection, folder: str) -> bool:
-        """Everything is prepared, the encoder too: ``start`` begins at once. False: one runs already."""
+        """Everything is prepared, the encoder too: ``start`` begins at once. False: one runs already. Never as administrator: the
+        process would inherit the rights, and a recording needs none."""
+        if elevated():
+            raise NotThere("admin")
         if self._running and not self._running.over():
             return False
         if not c.window:
@@ -181,17 +187,19 @@ class OwnSource:
         raise NotThere(p.trouble or p.why)
 
     def start(self, c: Connection):
-        """Begins; returns with the first picture in the file."""
+        """Begins; returns with the first picture in the file. Refused: it did not – and when that is not certain (it crashed, it
+        had to be ended) what there is of it stays for ``join``."""
         p = self._running
         if p is None or p.over():
             raise NotThere(p.trouble or p.why if p else "")
         p.tell({"do": "start"})
-        p.wait(lambda: p.state in (RUNNING, OVER) or p.trouble, START_S)
-        if p.state == RUNNING:
-            return
-        if not p.over():
+        p.wait(lambda: p.began or p.over() or p.trouble, START_S)
+        if not p.began and not p.over():
             p.let_go(STOP_S if p.trouble else 0)
-        self._discard(p)
+        if p.began:                                 # also when it is over again: ``stop`` has its file
+            return
+        if p.finished:
+            self._discard(p)
         raise Refused(p.trouble or p.why)
 
     def status(self) -> dict:
@@ -229,7 +237,7 @@ class OwnSource:
     @staticmethod
     def _discard(p: Process):
         """What a recording that never began left behind: files without a picture."""
-        for path in parts(p.base):
+        for path in [] if p.began else parts(p.base):
             _delete(path)
 
 
@@ -260,7 +268,8 @@ def _packets(pattern, said: bytes) -> list:
 def join(base: str, pictures: int | None = None) -> str:
     """The parts of ``base`` become one .mkv beside them, nothing is encoded again; its path, "" without a picture. The parts go
     only when every packet of theirs is in it – read back from the finished file – and with ``pictures`` as many pictures."""
-    found = [p for p in parts(base) if os.path.getsize(p)]
+    there = parts(base)
+    found = [p for p in there if os.path.getsize(p)]
     if not found or found[0] != ownproc.part_path(base, ownproc.PICTURE):
         return ""
     ffmpeg = obsrec.ffmpeg_exe()
@@ -294,6 +303,6 @@ def join(base: str, pictures: int | None = None) -> str:
         raise Refused(type(e).__name__) from e
     finally:
         fsops.discard_tmp(tmp)
-    for path in parts(base):
+    for path in there:                              # not what came meanwhile: nobody has looked at that
         _delete(path)
     return out

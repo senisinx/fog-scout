@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import ctypes
 import functools
+import threading
+import time
 import uuid
 from ctypes import byref, c_int32, c_uint32, c_uint64, c_void_p
 
@@ -162,8 +164,11 @@ def release(*pointers):
 
 class Callback:
     """A COM object with one method of our own, for the two places where Windows calls back (a picture is there, a sound source
-    is open). ``fn`` runs on a thread of Windows. Kept for as long as the process runs: Windows may hold it at any time."""
+    is open). ``fn`` runs on a thread of Windows. It is kept until ``let_go`` and Windows has released it too – and KEPT_S longer:
+    the call that released it is one into this very object and may not have returned yet."""
     _kept: list = []
+    _lock = threading.Lock()
+    KEPT_S = 5.0
 
     def __init__(self, interface: str, argcount: int, fn):
         known = [iid(n) for n in (interface, "IUnknown", "IAgileObject")]
@@ -171,6 +176,8 @@ class Callback:
         def query_interface(this, wanted, out):
             fits = GUID.from_address(wanted) in known
             c_void_p.from_address(out).value = this if fits else None
+            if fits:
+                self._count(1)
             return 0 if fits else E_NOINTERFACE
 
         def invoke(_this, *args):
@@ -178,12 +185,26 @@ class Callback:
             return 0
         count = ctypes.WINFUNCTYPE(c_uint32, c_void_p)
         self._methods = (ctypes.WINFUNCTYPE(c_int32, c_void_p, c_void_p, c_void_p)(query_interface),
-                         count(lambda this: 2), count(lambda this: 1),
+                         count(lambda this: self._count(1)), count(lambda this: self._count(-1)),
                          ctypes.WINFUNCTYPE(c_int32, c_void_p, *[c_void_p] * argcount)(invoke))
         self._table = (c_void_p * 4)(*[ctypes.cast(m, c_void_p) for m in self._methods])
         self._object = c_void_p(ctypes.addressof(self._table))
         self.pointer = c_void_p(ctypes.addressof(self._object))
-        self._kept.append(self)
+        self._holders, self._free_since = 1, 0.0
+        now = time.monotonic()
+        with self._lock:
+            self._kept[:] = [c for c in self._kept if c._holders > 0 or now - c._free_since < self.KEPT_S]
+            self._kept.append(self)
+
+    def _count(self, change: int) -> int:
+        with self._lock:
+            self._holders += change
+            self._free_since = time.monotonic()
+            return max(0, self._holders)
+
+    def let_go(self):
+        """Nobody here needs it any more."""
+        self._count(-1)
 
 
 # ---- Media Foundation's attributes: every setting and every format is one

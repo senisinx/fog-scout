@@ -1,13 +1,13 @@
 """Fog Scout's own recording: a process of its own that records one window and up to three sound tracks (FSC-0099).
 
 ``ownrec`` starts Fog Scout itself in this role (``--own-recording``, __main__) and tells it by its standard input what to do,
-one JSON object per line: first what to record, then ``{"do": "start"}`` and ``{"do": "stop"}``. The answers go to the standard
-output the same way (``say``):
+one JSON object per line: first what to record, then ``{"do": "start"}`` and ``{"do": "stop"}`` – a "stop" without a "start"
+before it ends it with nothing recorded. The answers go to the standard output the same way (``say``):
 
     step        a step of the preparation begins ("name") – the last one named is where it hangs when it hangs
     ready       the encoder is there, "start" begins at once
     running     at the first picture and then once a second: "seconds", "pictures", "missing" (sixtieths of a second without a picture), "bytes"
-    sound       a source could be opened or not: "track", "on", "code"
+    sound       a track hears something or not: "track", "on", "code" (what Windows said, or TWO_DISCORDS)
     error       "kind" (Trouble) and what Windows said
     finished    the files are closed: "why" it ended, "whole" (nothing went wrong) and the numbers
 
@@ -42,14 +42,16 @@ SAMPLE = 4
 SOUND_BLOCK = SOUND_RATE // 10          # written at once
 SOUND_SLACK = SOUND_RATE // 100         # a packet this far off its place is moved: before it silence, or its start is cut
 SOUND_LATE_S = 0.5                      # nothing heard for so long: silence is written (a source is silent by not delivering)
-RETRY_S = 1.0                           # a source that could not be opened, or went away, is tried again
+RETRY_S = 1.0                           # a source that could not be opened, or went away, is tried again after this, then after …
+RETRY_MOST_S = 16.0                     # … twice as long each time, at most this – until one has lasted this long
 DISCORD_S = 0.25                        # how often Discord's window is looked for
 MIN_FREE = 1024 ** 3                    # the drive this full: the files are closed while they still can be
 SIZE_S = 1.0                            # another size for so long is one: a window that comes back is tiny for a picture
-STUCK_S = 10.0                          # a sound track that has not moved for so long is told
+STUCK_S = 10.0                          # a sound track that has not moved for so long is told; without Fog Scout: time to end
 
 TRACKS = ("pc", "discord", "mic")       # all but Discord, Discord, the microphone
 PICTURE = "picture"
+TWO_DISCORDS = "two discords"           # Windows can leave one program out, not two: the PC's track is silent meanwhile
 
 
 def megabits(width: int, height: int) -> int:
@@ -104,17 +106,22 @@ def _write_out():
 
 
 class Orders(threading.Thread):
-    """The lines of the standard input; None once it is closed."""
+    """The lines of the standard input; None once it is closed. Then Fog Scout is gone and nobody is left to end a recording that
+    hangs: this process gets STUCK_S to close its files and is over then, whatever its other threads are waiting for."""
 
     def __init__(self):
         super().__init__(daemon=True)
         self._lines: queue.SimpleQueue = queue.SimpleQueue()
 
     def run(self):
-        with open(0, "rb", closefd=False) as fh:
-            for line in fh:
-                self._lines.put(json.loads(line))
-        self._lines.put(None)
+        try:
+            with open(0, "rb", closefd=False) as fh:
+                for line in fh:
+                    self._lines.put(json.loads(line))
+        finally:
+            self._lines.put(None)
+            time.sleep(STUCK_S)
+            os._exit(1)
 
     def wait(self):
         return self._lines.get()
@@ -204,11 +211,12 @@ DISCORD_CLASS = "Chrome_WidgetWin_1"
 DISCORD_TITLE = re.compile(r"(^|.* - )Discord( PTB| Canary)?")
 
 
-def discord_pid(known: int = 0) -> int:
-    """The process behind Discord's window (open, minimised or in the notification area), ``known`` while it still has one; 0
-    without. Windows needs it to keep Discord's sound apart. The only place in Fog Scout that asks for a window's process, and
-    only for a window that is Discord's by its class and title – never the game's; the process itself is not opened."""
-    text, found, window = ctypes.create_unicode_buffer(512), 0, None
+def discord_pid() -> list:
+    """The process behind Discord's window (open, minimised or in the notification area) – of every Discord there is: it and its
+    test versions run side by side. Windows needs it to keep Discord's sound apart. The only place in Fog Scout that asks for a
+    window's process, and only for a window that is Discord's by its class and title – never the game's; the process itself is
+    not opened."""
+    text, found, window = ctypes.create_unicode_buffer(512), [], None
     while True:
         window = _next_window(None, window, DISCORD_CLASS, None)
         if not window:
@@ -217,9 +225,8 @@ def discord_pid(known: int = 0) -> int:
         if DISCORD_TITLE.fullmatch(text.value):
             pid = c_uint32()
             _window_process(window, byref(pid))
-            if pid.value == known:
-                return known
-            found = found or pid.value
+            if pid.value and pid.value not in found:
+                found.append(pid.value)
 
 
 def lift_driver_threads(starting: threading.Event):
@@ -482,8 +489,9 @@ class WindowPicture:
         _wait(self._event, ms)
 
     def frames(self):
-        """What has arrived: (texture, its time, (width, height) of the window). The texture is Windows' own until the next."""
-        while True:
+        """What has arrived: (texture, its time, (width, height) of the window). The texture is Windows' own until the next. Not
+        more than Windows holds at once: with a game faster than the encoder there would always be one more."""
+        for _ in range(POOL):
             frame = c_void_p()
             _next_frame(self._pool, byref(frame))
             if not frame:
@@ -559,19 +567,27 @@ def loopback_client(process: int, mode: int) -> c_void_p:
     process id; the process is not touched."""
     params = LoopbackParams(1, process, mode)                          # …_TYPE_PROCESS_LOOPBACK
     blob = BlobVariant(kind=65, size=ctypes.sizeof(params), data=ctypes.addressof(params))      # VT_BLOB
-    done, answer = threading.Event(), []
+    done, late, answer = threading.Event(), threading.Event(), []
 
     def opened(operation):
         code, client = c_int32(-1), c_void_p()
         failed = _open_result.ask(c_void_p(operation), byref(code), byref(client))
+        if late.is_set():                                              # nobody waits for it any more
+            com.release(client)
+            callback.let_go()
+            return
         answer.append((failed if failed < 0 else code.value, client))
         done.set()
     callback = com.Callback("IActivateAudioInterfaceCompletionHandler", 1, opened)
     operation = com.new(_open_loopback, LOOPBACK_DEVICE, byref(com.iid("IAudioClient")), byref(blob), callback.pointer)
-    done.wait(OPEN_S)
+    if done.wait(OPEN_S):
+        callback.let_go()
+    else:
+        late.set()
     com.release(operation)
     code, client = answer[0] if answer else (-2147023436, None)        # ERROR_TIMEOUT
     if code < 0:
+        com.release(client)
         raise com.ComError("ActivateAudioInterfaceAsync", code)
     return client
 
@@ -579,23 +595,29 @@ def loopback_client(process: int, mode: int) -> c_void_p:
 def microphone_client() -> c_void_p:
     """Windows' default recording device."""
     devices = com.new(_create_object, byref(MM_DEVICE_ENUMERATOR), None, IN_PROCESS, byref(com.iid("IMMDeviceEnumerator")))
-    device = com.new(_default_device, devices, RECORDING_DEVICE, DEFAULT_ROLE)
-    client = com.new(_open_device, device, byref(com.iid("IAudioClient")), IN_PROCESS, None)
-    com.release(device, devices)
-    return client
+    device = None
+    try:
+        device = com.new(_default_device, devices, RECORDING_DEVICE, DEFAULT_ROLE)
+        return com.new(_open_device, device, byref(com.iid("IAudioClient")), IN_PROCESS, None)
+    finally:
+        com.release(device, devices)
 
 
 class Source:
     """One open sound source: MIC, or (mode, process id)."""
 
     def __init__(self, what, event: int):
-        self._client = microphone_client() if what == MIC else loopback_client(what[1], what[0])
+        self._client, self._packets = microphone_client() if what == MIC else loopback_client(what[1], what[0]), None
         flags = FLAG_EVENT | (FLAG_CONVERT if what == MIC else FLAG_LOOPBACK)
         form = WaveFormat(1, 2, SOUND_RATE, SOUND_RATE * SAMPLE, SAMPLE, 16, 0)
-        _sound_begin(self._client, 0, flags, BUFFER_TICKS, 0, byref(form), None)
-        _sound_event(self._client, event)
-        self._packets = com.new(_sound_service, self._client, byref(com.iid("IAudioCaptureClient")))
-        _sound_start(self._client)
+        try:
+            _sound_begin(self._client, 0, flags, BUFFER_TICKS, 0, byref(form), None)
+            _sound_event(self._client, event)
+            self._packets = com.new(_sound_service, self._client, byref(com.iid("IAudioCaptureClient")))
+            _sound_start(self._client)
+        except com.ComError:
+            self.close()
+            raise
 
     def packets(self):
         """What was heard since the last look: (when it began, samples, their address or None for silence)."""
@@ -662,7 +684,17 @@ class Clock:
     def __init__(self):
         self.begin = self.end = 0.0
         self.begun, self.ended = threading.Event(), threading.Event()
-        self.discord = 0
+        self.discord, self.two_discords = 0, False
+
+    def note_discord(self, found: list):
+        """``found``: discord_pid()'s answer. When Discord is gone its id stays: nothing is switched before there is another."""
+        if found and self.discord not in found:
+            self.discord = found[0]
+        self.two_discords = len(found) > 1
+
+    def samples(self) -> int:
+        """How many a track may have: no more than the picture lasts, once that is known."""
+        return round((self.end - self.begin) * SOUND_RATE) if self.ended.is_set() else sys.maxsize
 
 
 class Track(threading.Thread):
@@ -678,11 +710,13 @@ class Track(threading.Thread):
         self.seconds = 0.0
 
     def wanted(self):
-        """What to listen to now; None: nothing (Discord is not open)."""
+        """What to listen to now; None: nothing (Discord is not open, or twice)."""
         if self.track == "mic":
             return MIC
         if self.track == "discord":
             return (ONLY_PROCESS, self._clock.discord) if self._clock.discord else None
+        if self._clock.two_discords:
+            return None
         return ALL_BUT_PROCESS, self._clock.discord or os.getpid()     # never Discord – not even when it is not recorded
 
     def run(self):
@@ -696,22 +730,28 @@ class Track(threading.Thread):
 
     def _record(self):
         out, event = SoundFile(self._path), _make_event(None, 0, 0, None)
-        source, current, again, told = None, None, 0.0, None
+        source, current, told = None, (), None                         # (): nothing asked for yet
+        opened = again = 0.0
+        pause = RETRY_S
         while not self._clock.ended.is_set():
             self.moved = time.perf_counter()
             wanted = self.wanted()
             if wanted != current or (source is None and wanted and self.moved >= again):
                 if source:
                     source.close()
-                source, current, on, code = None, wanted, False, ""
+                if wanted != current:
+                    pause = RETRY_S
+                source, current, on, code = None, wanted, False, TWO_DISCORDS if self.track == "pc" and not wanted else ""
                 if wanted:
                     try:
-                        source, on = Source(wanted, event), True
+                        source, on, opened = Source(wanted, event), True, time.perf_counter()
                     except com.ComError as e:
-                        again, code = time.perf_counter() + RETRY_S, str(e)
+                        code = str(e)
+                        again, pause = time.perf_counter() + pause, min(2 * pause, RETRY_MOST_S)
                 if (on, code) != told:                                 # not every second anew
                     told = on, code
                     say("sound", track=self.track, on=on, code=code)
+                continue                                               # opening may take seconds: has it ended meanwhile?
             if source:
                 _wait(event, 50)
             else:
@@ -721,18 +761,23 @@ class Track(threading.Thread):
                     self._listen(source, None)
                 continue
             if source and not self._listen(source, out):
-                source, again = None, time.perf_counter() + RETRY_S
+                source.close()
+                source, now = None, time.perf_counter()
+                if now - opened > RETRY_MOST_S:
+                    pause = RETRY_S
+                again, pause = now + pause, min(2 * pause, RETRY_MOST_S)
             late = round((time.perf_counter() - SOUND_LATE_S - self._clock.begin) * SOUND_RATE) - out.written
             if late > 0:
                 self._silence(out, late)
         if source:
             source.close()
         if self._clock.begun.is_set():
-            self._silence(out, round((self._clock.end - self._clock.begin) * SOUND_RATE) - out.written)
+            self._silence(out, self._clock.samples())
         out.close()
         self.seconds = out.written / SOUND_RATE
 
     def _silence(self, out: SoundFile, count: int):
+        count = min(count, self._clock.samples() - out.written)
         if count > 0:
             out.write(count)
             self.silence += count
@@ -753,7 +798,7 @@ class Track(threading.Thread):
             gap, skip = fit_sound(out.written, round((began - self._clock.begin) * SOUND_RATE), count)
             self._silence(out, gap)
             self.cut += skip
-            out.write(count - skip, data and data + skip * SAMPLE)
+            out.write(min(count - skip, self._clock.samples() - out.written), data and data + skip * SAMPLE)
 
 
 # ------------------------------------------------------------------ the recording
@@ -788,7 +833,7 @@ class Recording:
     def run(self, orders: Orders) -> str:
         """Records until something ends it; returns what."""
         step("recording")
-        self._clock.discord = discord_pid()
+        self._clock.note_discord(discord_pid())
         self._tracks = [Track(n, part_path(self._base, n), self._clock) for n in self._names]
         for t in self._tracks:
             t.start()
@@ -810,7 +855,7 @@ class Recording:
                 return why
             if now >= look:
                 look = now + DISCORD_S
-                self._clock.discord = discord_pid(self._clock.discord) or self._clock.discord      # gone: stays as it is
+                self._clock.note_discord(discord_pid())
             if now >= tell:
                 tell = now + 1.0
                 self._look_after(now, started)
@@ -894,7 +939,7 @@ def _guarded(work, *args):
     return None, trouble
 
 
-def main() -> int:
+def main():
     if sys.platform != "win32":
         return 2
     sys.setswitchinterval(0.001)                                       # a picture must not wait 5 ms for a sound track
@@ -914,12 +959,13 @@ def main() -> int:
     if recording:
         starting.clear()
         say("ready", width=recording.width, height=recording.height)
-        if orders.wait():                                              # "start"; None: Fog Scout went away or let it go
+        said = orders.wait()
+        if said and said.get("do") == "start":
             starting.set()
             why, trouble = _guarded(recording.run, orders)
         else:
-            why = "parent"
+            why = "stop" if said else "parent"                         # let go before it began, or Fog Scout went away
         whole, numbers = recording.finish()
     say("finished", why=trouble.kind if trouble else why, whole=whole and trouble is None, **numbers)
     writer.join(5.0)
-    return 0
+    os._exit(0)                                                        # Windows' threads may still call back: never into a Python that ends

@@ -1,9 +1,13 @@
 """FSC-0099: the recording's own process – what of it is no Windows call, and which Windows calls it may make at all.
 Nothing here needs a graphics card, a sound device or Windows."""
 import ast
+import ctypes
+import io
+import itertools
 import os
 import subprocess
 import sys
+import types
 
 import pytest
 
@@ -110,15 +114,27 @@ def windows(monkeypatch):
 def test_only_a_window_of_discord_is_asked_for_its_process(windows):
     there, asked = windows
     there.update({1: ("DeadByDaylight  ", 11), 2: ("Discord fans - Browser", 12), 3: ("#general | Friends - Discord", 13), 4: ("", 14)})
-    assert ownproc.discord_pid() == 13 and asked == [3]
+    assert ownproc.discord_pid() == [13] and asked == [3]
     del there[3]
-    assert ownproc.discord_pid(13) == 0
+    assert ownproc.discord_pid() == []
 
 
-def test_the_discord_that_is_known_stays_while_it_has_a_window(windows):
+def test_two_discords_silence_the_track_that_could_leave_out_only_one(windows):
     there, _ = windows
-    there.update({1: ("Discord", 21), 2: ("Friends - Discord PTB", 22)})
-    assert ownproc.discord_pid() == 21 and ownproc.discord_pid(22) == 22
+    clock = ownproc.Clock()
+    pc, discord = ownproc.Track("pc", "", clock), ownproc.Track("discord", "", clock)
+
+    def look():
+        clock.note_discord(ownproc.discord_pid())
+        return pc.wanted(), discord.wanted()
+    there.update({1: ("Discord", 21), 2: ("", 21), 3: ("Friends - Discord", 21)})      # one program, several windows
+    assert look() == ((ownproc.ALL_BUT_PROCESS, 21), (ownproc.ONLY_PROCESS, 21))
+    there[4] = ("Friends - Discord PTB", 22)
+    assert look() == (None, (ownproc.ONLY_PROCESS, 21))
+    del there[1], there[3]
+    assert look() == ((ownproc.ALL_BUT_PROCESS, 22), (ownproc.ONLY_PROCESS, 22))       # the other one is left
+    there.clear()
+    assert look() == ((ownproc.ALL_BUT_PROCESS, 22), (ownproc.ONLY_PROCESS, 22))       # gone: nothing is switched
 
 
 def test_without_a_track_of_its_own_discord_is_still_kept_out():
@@ -129,7 +145,256 @@ def test_without_a_track_of_its_own_discord_is_still_kept_out():
     assert pc.wanted() == (ownproc.ALL_BUT_PROCESS, 77) and discord.wanted() == (ownproc.ONLY_PROCESS, 77)
 
 
+# ------------------------------------------------------------------ a sound track, with a clock and a source of the test's own
+class SoundFile:
+    def __init__(self, _path):
+        self.written, self.parts = 0, []
+
+    def write(self, count, data=None):
+        if count > 0:
+            self.written += count
+            self.parts.append((count, data))
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def sound(monkeypatch):
+    """.now is the time: waiting moves it. .run(track) records with Source = .source, which the test sets; .said = the messages."""
+    s = types.SimpleNamespace(now=0.0, said=[], file=None, source=None, at_time=lambda: None)
+
+    def wait(seconds):
+        s.now += seconds
+        s.at_time()
+
+    def made(path):
+        s.file = SoundFile(path)
+        return s.file
+
+    def run(name, clock):
+        track = ownproc.Track(name, "", clock)
+        track._record()
+        return track
+    s.run = run
+    monkeypatch.setattr(ownproc, "time", types.SimpleNamespace(perf_counter=lambda: s.now, sleep=wait))
+    monkeypatch.setattr(ownproc, "_wait", lambda _event, ms: wait(ms / 1000))
+    monkeypatch.setattr(ownproc, "_make_event", lambda *_a: 1)
+    monkeypatch.setattr(ownproc, "SoundFile", made)
+    monkeypatch.setattr(ownproc, "Source", lambda what, event: s.source(what))
+    monkeypatch.setattr(ownproc, "say", lambda state, **more: s.said.append((state, more)))
+    return s
+
+
+def end(clock, at):
+    clock.end = at
+    clock.ended.set()
+
+
+def begun(at=0.0):
+    clock = ownproc.Clock()
+    clock.begin = at
+    clock.begun.set()
+    return clock
+
+
+def test_two_discords_are_said_with_a_reason_of_their_own(sound):
+    clock = begun()
+    clock.note_discord([21, 22])
+    sound.at_time = lambda: sound.now > 2 and not clock.ended.is_set() and end(clock, sound.now)
+    track = sound.run("pc", clock)
+    assert sound.said == [("sound", {"track": "pc", "on": False, "code": ownproc.TWO_DISCORDS})]
+    assert sound.file.written == clock.samples() == track.silence and {d for _, d in sound.file.parts} == {None}
+
+
+def test_a_source_that_opens_after_the_end_adds_nothing(sound):
+    """The picture lasted two seconds, the source opens in the fifth: the track is two seconds long, all of it silence."""
+    clock = begun()
+
+    def source(_what):
+        end(clock, 2.0)
+        sound.now = 5.0
+        return types.SimpleNamespace(packets=lambda: iter([(4.9, 480, 1000)]), close=lambda: None)
+    sound.source = source
+    sound.run("pc", clock)
+    assert sound.file.written == 2 * ownproc.SOUND_RATE and {d for _, d in sound.file.parts} == {None}
+
+
+def test_what_is_heard_after_the_picture_ended_is_left_out(sound):
+    clock = begun()
+
+    def packets():
+        yield 0.0, 48000, 1000
+        end(clock, 1.5)                                        # while the packets are read
+        yield 1.0, 48000, 2000
+        yield 3.0, 48000, 3000
+    sound.source = lambda _what: types.SimpleNamespace(packets=packets, close=lambda: None)
+    sound.run("pc", clock)
+    assert sound.file.parts == [(48000, 1000), (24000, 2000)]
+
+
+@pytest.mark.parametrize("fails", ["opening", "listening"])
+def test_a_source_that_keeps_failing_is_closed_and_asked_less_and_less(sound, fails):
+    clock, opened, closed = begun(), [], []
+    sound.at_time = lambda: sound.now > 600 and not clock.ended.is_set() and end(clock, sound.now)
+
+    def packets():
+        raise wincom.ComError("GetNextPacketSize", -2004287484)
+        yield
+
+    def source(_what):
+        opened.append(sound.now)
+        if fails == "opening":
+            raise wincom.ComError("ActivateAudioInterfaceAsync", -1)
+        return types.SimpleNamespace(packets=packets, close=lambda: closed.append(sound.now))
+    sound.source = source
+    sound.run("mic", clock)
+    pauses = [b - a for a, b in zip(opened, opened[1:])]
+    assert pauses[0] < 2 * ownproc.RETRY_S and pauses[-1] >= ownproc.RETRY_MOST_S and len(opened) < 600 / ownproc.RETRY_MOST_S + 6
+    assert len(closed) == (len(opened) if fails == "listening" else 0)
+    assert sound.file.written == clock.samples()
+
+
+def test_a_source_that_lasted_is_tried_again_soon(sound):
+    clock, opened = begun(), []
+    sound.at_time = lambda: sound.now > 200 and not clock.ended.is_set() and end(clock, sound.now)
+
+    def packets():
+        if sound.now - opened[-1] > 50:
+            raise wincom.ComError("GetNextPacketSize", -2004287484)
+        return iter(())
+
+    def source(_what):
+        opened.append(sound.now)
+        return types.SimpleNamespace(packets=lambda: iter_or_raise(packets), close=lambda: None)
+
+    def iter_or_raise(make):
+        yield from make()
+    sound.source = source
+    sound.run("mic", clock)
+    assert len(opened) == 4 and all(b - a < 50 + 2 * ownproc.RETRY_S for a, b in zip(opened, opened[1:]))
+
+
+def test_a_source_that_cannot_begin_lets_go_of_what_it_opened(monkeypatch):
+    released = []
+
+    def refuse(*_a):
+        raise wincom.ComError("IAudioClient.Initialize", -1)
+    monkeypatch.setattr(ownproc, "loopback_client", lambda *_a: "client")
+    monkeypatch.setattr(ownproc, "_sound_begin", refuse)
+    monkeypatch.setattr(ownproc, "_sound_stop", types.SimpleNamespace(ask=lambda _c: None))
+    monkeypatch.setattr(wincom, "release", lambda *p: released.extend(x for x in p if x))
+    with pytest.raises(wincom.ComError):
+        ownproc.Source((ownproc.ONLY_PROCESS, 5), 1)
+    assert released == ["client"]
+
+
+@pytest.fixture
+def activation(monkeypatch):
+    """ActivateAudioInterfaceAsync as Windows does it: holds the handler, calls it (``answers``), lets it go. It never succeeds."""
+    monkeypatch.setattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE, raising=False)
+    monkeypatch.setattr(wincom.Callback, "_kept", [])
+    monkeypatch.setattr(wincom.Callback, "KEPT_S", 0.0)
+    a = types.SimpleNamespace(answers=True)
+
+    def method(this, place, *more):
+        table = ctypes.cast(ctypes.cast(this, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+        return ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_void_p, *[ctypes.c_void_p] * len(more))(table[place])(this, *more)
+
+    def activate(_device, _iid, _params, handler, _out):
+        method(handler, 1)
+        if a.answers:
+            method(handler, 3, None)
+            method(handler, 2)
+
+    def result(_operation, _code, _client):
+        return -1
+    monkeypatch.setattr(ownproc, "_open_loopback", activate)
+    monkeypatch.setattr(ownproc, "_open_result", types.SimpleNamespace(ask=result))
+    return a
+
+
+def test_a_handler_goes_when_windows_let_it_go(activation, monkeypatch):
+    for _ in range(30):
+        with pytest.raises(wincom.ComError):
+            ownproc.loopback_client(5, ownproc.ONLY_PROCESS)
+    assert len(wincom.Callback._kept) == 1                     # the newest, until the next one is made
+    monkeypatch.setattr(ownproc, "OPEN_S", 0.0)
+    activation.answers = False
+    for _ in range(3):
+        with pytest.raises(wincom.ComError):
+            ownproc.loopback_client(5, ownproc.ONLY_PROCESS)
+    assert len(wincom.Callback._kept) == 3                     # Windows may still call these
+
+
 # ------------------------------------------------------------------ the role
+def orders_of(monkeypatch, text):
+    """The Orders after reading ``text``, and what it did once there was nothing more to read."""
+    did = []
+    monkeypatch.setattr(ownproc, "open", lambda *_a, **_k: io.BytesIO(text), raising=False)
+    monkeypatch.setattr(ownproc, "time", types.SimpleNamespace(sleep=lambda s: did.append(s)))
+    monkeypatch.setattr(ownproc.os, "_exit", lambda code: did.append("exit"))
+    orders = ownproc.Orders()
+    orders.run()
+    return orders, did
+
+
+def test_without_fog_scout_it_ends_even_when_it_hangs(monkeypatch):
+    orders, did = orders_of(monkeypatch, b'{"do": "start"}\n')
+    assert did == [ownproc.STUCK_S, "exit"]                    # on the thread that reads: no other one has to come back
+    assert orders.wait() == {"do": "start"} and orders.now() == "parent"
+
+
+@pytest.mark.parametrize("lines, recorded, why", [
+    (b'{"window": 1}\n{"do": "start"}\n{"do": "stop"}\n', True, "stop"),
+    (b'{"window": 1}\n{"do": "stop"}\n', False, "stop"),
+    (b'{"window": 1}\n', False, "parent")])
+def test_only_a_start_starts(monkeypatch, lines, recorded, why):
+    orders, did = orders_of(monkeypatch, lines)
+    did.clear()
+    orders.start = lambda: None
+    runs, said = [], []
+
+    class Recording:
+        width = height = 2
+
+        def __init__(self, _order, _starting):
+            pass
+
+        def run(self, orders):
+            runs.append(1)
+            return orders.now()
+
+        def finish(self):
+            return True, {}
+    monkeypatch.setattr(ownproc, "sys", types.SimpleNamespace(platform="win32", setswitchinterval=lambda _s: None))
+    monkeypatch.setattr(ownproc, "Orders", lambda: orders)
+    monkeypatch.setattr(ownproc, "Recording", Recording)
+    monkeypatch.setattr(ownproc, "say", lambda state, **more: said.append((state, more.get("why"))))
+    for name in ("_write_out", "_set_priority_class", "lift_driver_threads", "begin_thread"):
+        monkeypatch.setattr(ownproc, name, lambda *_a: None)
+    ownproc.main()
+    assert did == ["exit"]                                     # at once: Windows may still call back
+    assert bool(runs) == recorded and said == [("ready", None), ("finished", why)]
+
+
+def test_a_game_that_is_always_ahead_does_not_hold_the_loop(monkeypatch):
+    """There is a next picture every time it is asked for one."""
+    def another(_pool, out):
+        out._obj.value = 1
+    monkeypatch.setattr(ownproc, "_next_frame", another)
+    for name in ("_frame_time", "_frame_size", "close"):
+        monkeypatch.setattr(ownproc, name, lambda *_a: None)
+    for name in ("new", "query", "release", "iid"):
+        monkeypatch.setattr(wincom, name, lambda *_a: ctypes.c_void_p(1))
+    picture = object.__new__(ownproc.WindowPicture)
+    picture._pool = ctypes.c_void_p(1)
+    frames = picture.frames()
+    count = len(list(itertools.islice(frames, 1000)))
+    frames.close()
+    assert count == ownproc.POOL
+
+
 def test_the_role_loads_nothing_but_the_standard_library():
     """Started as Fog Scout starts it, told nothing: it ends. Then with the packages of this Python in reach: none is loaded."""
     p = subprocess.run([*ownrec.command()], cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
