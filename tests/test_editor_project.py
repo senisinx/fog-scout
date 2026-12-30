@@ -270,6 +270,7 @@ def _saved(qapp, clip, tmp_path, reg, *cuts):
     """A window that cut, saved and was closed."""
     win = _window(qapp, clip, tmp_path, reg)
     try:
+        assert _pump(qapp, lambda: win._rec.get("sha256"))         # a project without it is not opened by itself
         for at in cuts:
             _cut(win, at)
         win.save_project()
