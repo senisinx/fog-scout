@@ -112,7 +112,7 @@ def _fed(off, show_map=True):
         settings=Settings(rec_on=True, rec_window=True, rec_overlay=True, rec_overlay_off=off,
                           overlay={"show_map": show_map}),
         game=object(), worker=SimpleNamespace(), _stage_live=lambda: False, _game_rect=lambda: (0, 0, 100, 100),
-        OVERLAY_FEED=SettingsTab.OVERLAY_FEED,
+        OVERLAY_FEED=SettingsTab.OVERLAY_FEED, recorder=None,
         _overlay_writer=SimpleNamespace(key=None, submit=lambda elements, xy, key: sent.append((elements, key))))
     for i, (name, attr, rect) in enumerate(SettingsTab.OVERLAY_FEED):
         pic = pics[name] = Image.new("RGBA", (5, 5), (i, 0, 0, 255))

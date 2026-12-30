@@ -1620,7 +1620,7 @@ class SettingsTab:
 
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
-        if key in ("dbd", "other") and not obsrec.own_wanted(self.settings) and not (
+        if key in ("dbd", "other") and self.settings.get("rec_own_clip_pc") is not None and not obsrec.own_wanted(self.settings) and not (
                 self.settings.get("rec_own_clip_pc") is True and self.rec_clip_src_vars["dbd"].get() and self.rec_clip_src_vars["other"].get()):
             self.settings.set("rec_own_clip_pc", None)    # FSC-0099: it was said of the choice before: asked again (_rec_source_own)
             self.rec_own_clip_var.set(False)
