@@ -1978,16 +1978,8 @@ T = {
         '発電機5台、全員で一緒に',
     'Fünf Generatoren, jeder allein':
         '発電機5台、各自で',
-    'Great Skill Checks':
-        'グレートスキルチェック',
-    'Kicks am Generator':
-        '発電機を蹴る回数',
     'Killer kommt bei':
         'キラーが来る進捗',
-    'Killer-Build':
-        'キラーのビルド',
-    'Laufweg zwischen Generatoren':
-        '発電機間の移動',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         '効果逓減あり：{on} · なし：{off}（発電機1台、全員、キラーなし）。',
     'Rechner':
@@ -2008,10 +2000,6 @@ T = {
         '1秒あたりのスキルチェック発生率（選択したパーク込み）：{odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         '発電機での速度（毎秒チャージ、基本値 1）：{speeds}',
-    'Verfehlte Skill Checks':
-        '失敗したスキルチェック',
-    'Weg nach dem Kick':
-        '蹴られた後に離れる時間',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         '数値は Dead by Daylight Wiki（deadbydaylight.wiki.gg、{date} 時点）によります。パッチのたびに確認が必要です。計算対象外：{names}。',
     'mit Killer':
@@ -2116,8 +2104,6 @@ T = {
         'マップバナーからラウンド終了まで（1分以上）のラウンド。保存はこのPCのみ。',
     ' für Survivor {n}':
         '（サバイバー{n}）',
-    'Als Build A merken':
-        'ビルドAとして記憶',
     'Andere heilen':
         '他者を治療',
     'Aufheben und Ablegen':
@@ -2132,8 +2118,6 @@ T = {
         '条件',
     'Befreien':
         'フックから救助',
-    'Bereich':
-        '分野',
     'Bester nächster Perk':
         '次に最適なパーク',
     'Bewegung (Haste, Hindered)':
@@ -2172,8 +2156,6 @@ T = {
         '治療と回復',
     'Hex-Totem segnen':
         'Hexトーテムを祝福',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        '現在の選択（ビルドと前提）をビルドAとして記憶します。以後、結果の表が変更内容と並べて表示するので、2つのビルドを比較できます。',
     'Item':
         'アイテム',
     'Killer mit 3,85 m/s':
@@ -2300,8 +2282,6 @@ T = {
         '{side}：ここで効果のあるパークは他にありません。',
     '{s} s lang':
         '{s}秒間',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '「ビルドAとして記憶」で現在の選択を保存すると、以後の変更が表に並べて表示されます。',
     'Tempo (relativ)':
         '相対速度',
     '+{n} Ladungen im Werkzeugkasten':
@@ -2322,8 +2302,6 @@ T = {
         '+ 他{n}件',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         'アップデートはロック中です：OBSが録画中です。再起動すると録画が終了します。録画を停止してから、もう一度「アップデートして再起動」をクリックしてください。',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        'アドオン：選んだキラーのすべて。計算されるのはHaste、Hindered、Mangled、アクション速度の効果を持つものです。能力そのものは、選んだアドオンが強化する場合にのみ計上されます。',
     'Ohne berechenbare Wirkung: {names}.':
         '計算できる効果なし：{names}。',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -6564,34 +6542,16 @@ T = {
         'アドオン {n}',
     'Beispiel laden':
         '例を読み込む',
-    'Der Killer kostet':
-        'キラーによる損失',
-    'Ein Generator, alle {n}':
-        '発電機 1 台、{n} 人全員',
-    'Ein Generator, allein':
-        '発電機 1 台、単独',
     'Einsetzen':
         '入れる',
-    'Fünf Generatoren':
-        '発電機 5 台',
     'Für alle übernehmen':
         '全員に適用',
-    'Ladungen pro Sekunde':
-        '毎秒のチャージ',
     'Perk {n}':
         'パーク {n}',
-    'Tempo Survivor 1':
-        'サバイバー 1 の速度',
-    'auf fünf Generatoren':
-        '発電機 5 台の合計',
-    'ohne Killer {t}':
-        'キラーなし {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
         'このパークを、提案されたビルドの最初の空き枠に入れます。',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         'よくある場面（サバイバー 4 人が発電機を修理、キラー 1 人）を計算機に入れます。試すためのもので、現在の選択は失われます。',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        'サバイバー 1 のビルド（パーク、アイテム、アドオン）をチームの全サバイバーに使います。',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         'このマップを時計回りに 90° 回します（マップごとに記憶）。',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -7817,4 +7777,173 @@ T = {
     "länger als der Gegner": "相手より長い",
     "s": "秒",
     "weiter darunter": "それ以上の遅れ",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        'アドオン：選んだキラーのすべて。計算されるのはHaste、Hindered、Mangled、アクション速度の効果を持つものです。能力そのものは、選んだアドオンが強化する場合にのみ計上されます。',
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "修理",
+    "Heilen":
+        "治療",
+    "Bewegung":
+        "移動",
+    "Vaults":
+        "乗り越え",
+    "Totems, Tore":
+        "トーテム、ゲート",
+    "Am Haken":
+        "フック",
+    "Angriffe":
+        "攻撃",
+    "Ein Generator, alle zusammen":
+        "発電機1台、全員で一緒に",
+    "wirkt hier nicht":
+        "ここでは効果なし",
+    "nicht berechnet":
+        "計算対象外",
+    "kein Einfluss":
+        "影響なし",
+    "Keine Perks":
+        "パークなし",
+    "Items und Add-ons":
+        "アイテムとアドオン",
+    "Kicks des Killers":
+        "キラーのキック",
+    "Add-ons des Killers":
+        "キラーのアドオン",
+    "Dein Ergebnis":
+        "あなたの結果",
+    "Was die große Zahl zeigt":
+        "大きな数字の内容",
+    "Gespeicherter Build":
+        "保存したビルド",
+    "Name des Builds":
+        "ビルドの名前",
+    "Gespeichert: {name}":
+        "保存しました：{name}",
+    "Build löschen":
+        "ビルドを削除",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "保存したビルドから「{name}」を削除しますか？",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "バーは上から順に積み上げた値です。「一番効くのは？」は、それ一つだけを外したときの差を示すため、数値が異なることがあります。",
+    "Was bringt am meisten?":
+        "一番効くのは？",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "まだ何も選ばれていません。ビルドの中身が効果の大きい順にここに表示されます。",
+    "Meine Builds":
+        "マイビルド",
+    "Letztes Loadout übernehmen":
+        "前回のロードアウトを使う",
+    "So kommt die Zeit zustande":
+        "時間の内訳",
+    "So kommt das Tempo zustande":
+        "速度の内訳",
+    "Für alle":
+        "全員に入れる",
+    "Great Checks":
+        "グレート",
+    "Verfehlt":
+        "失敗",
+    "Kicks je Generator":
+        "発電機ごとのキック",
+    "Weg nach Kick":
+        "キック後の離脱",
+    "Laufweg":
+        "移動時間",
+    "Alle Ergebnisse":
+        "すべての結果",
+    "In die gewählte Karte laden":
+        "選んだカードに読み込む",
+    "In dieser Karte ist noch nichts gewählt.":
+        "このカードではまだ何も選ばれていません。",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "保存できるビルドは {n} 個までです。先に1つ削除してください。",
+    "Geladen: {name}":
+        "読み込みました：{name}",
+    "Gelöscht: {name}":
+        "削除しました：{name}",
+    "fünf, alle zusammen":
+        "5台、全員で",
+    "ein Generator, alle":
+        "1台、全員で",
+    "fünf, jeder allein":
+        "5台、各自1人で",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "基本値がないため、ここには内訳がありません。",
+    "Perk für {who}, Platz {n}":
+        "{who}のパーク、枠{n}",
+    "Add-on für {who}, Platz {n}":
+        "{who}のアドオン、枠{n}",
+    "Item für {who}":
+        "{who}のアイテム",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "先に上でキラーを選ぶと、そのアドオンがここに表示されます。",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "先にアイテムを選ぶと、そのアドオンがここに表示されます。",
+    "Für dieses Item gibt es keine Add-ons.":
+        "このアイテムにはアドオンがありません。",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "グレートスキルチェック {n} % で計算しています。",
+    "der Killer kostet":
+        "キラーによる損失",
+    "Killer wählen":
+        "キラーを選ぶ",
+    "Spart {t} bei „{what}“.":
+        "「{what}」が {t} 短くなります。",
+    "Kostet {t} bei „{what}“.":
+        "「{what}」が {t} 長くなります。",
+    "Ändert „{what}“ um {t}.":
+        "「{what}」が {t} 変わります。",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "ここで計算されますが、このビルドでは何も変わりません。",
+    "Tokens: {names}":
+        "トークン：{names}",
+    "Build speichern":
+        "ビルドを保存",
+    "Vergleich merken":
+        "比較用に記憶",
+    "Perks":
+        "パーク",
+    "Items":
+        "アイテム",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "タイルをクリックすると、その効果がここに表示されます。",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "この結果ではなく、別の分野に効果があります。",
+    "Ohne berechenbare Wirkung.":
+        "計算できる効果はありません。",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "結果への効果順",
+    "Wirkt hier":
+        "ここで有効",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "オン：結果を変えるものだけ。オフ：ここで効果がないものや計算対象外のものも含めてすべて。",
+    "Auswahl":
+        "選択",
+    "leer":
+        "空き",
+    "Nichts gefunden.":
+        "見つかりませんでした。",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "保存したビルドの表示を切り替えます：読み込み、削除、次のビルドの名前付け。このPCにのみ保存されます。",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "取り込んだマッチデータの最新マッチから、パーク、アイテムまたはキラー、アドオンを計算機に入れます。",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "選んだカードのビルドを「マイビルド」に入力した名前で保存します。名前がなければ中身から付けます。同じ名前は上書きされます。",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "保存したビルドを選んだカードに入れます。キラーのビルドは必ずキラーのカードに入ります。",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "保存したビルドを一覧から削除します。カードの中身はそのままです。",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "現在の選択（ビルドと前提）をビルドAとして記憶します。その後は上部と表で変更内容の隣に表示され、2つのビルドを比べられます。",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "ビルドとキラーが結果をどう変えるかを段階ごとに表示します。開閉の状態は記憶されます。",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "表示中のものを選んだ枠に入れます。タイルのダブルクリックでも同じです。",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "まだ持っておらず空き枠のあるチームのサバイバー全員に、表示中のものを入れます。アイテムは今のものと置き換わります。",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "選んだ枠を空にします。枠の右クリックまたは Del でも同じです。",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "選んだカードのビルド（パーク、アイテム、アドオン）をチームのサバイバー全員に適用します。",
 }

@@ -1978,16 +1978,8 @@ T = {
         'Cinque generatori, tutti insieme',
     'Fünf Generatoren, jeder allein':
         'Cinque generatori, ognuno da solo',
-    'Great Skill Checks':
-        'Prove di abilità ottime',
-    'Kicks am Generator':
-        'Calci al generatore',
     'Killer kommt bei':
         'Il killer arriva al',
-    'Killer-Build':
-        'Build del killer',
-    'Laufweg zwischen Generatoren':
-        'Tragitto tra i generatori',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         'Con rendimenti decrescenti: {on} · senza: {off} (un generatore, tutti, senza killer).',
     'Rechner':
@@ -2008,10 +2000,6 @@ T = {
         'Probabilità di una prova di abilità al secondo (con le competenze scelte): {odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         'Velocità al generatore (cariche al secondo, base 1): {speeds}',
-    'Verfehlte Skill Checks':
-        'Prove di abilità fallite',
-    'Weg nach dem Kick':
-        'Assenza dopo il calcio',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         'Valori dal Dead by Daylight Wiki (deadbydaylight.wiki.gg, al {date}), da verificare dopo ogni patch. Non calcolati: {names}.',
     'mit Killer':
@@ -2116,8 +2104,6 @@ T = {
         'Partite dal banner della mappa alla fine (da 1 min), salvate solo in locale.',
     ' für Survivor {n}':
         ' per il sopravvissuto {n}',
-    'Als Build A merken':
-        'Memorizza come build A',
     'Andere heilen':
         'Curare gli altri',
     'Aufheben und Ablegen':
@@ -2132,8 +2118,6 @@ T = {
         'Condizione',
     'Befreien':
         'Liberare dal gancio',
-    'Bereich':
-        'Ambito',
     'Bester nächster Perk':
         'Miglior perk successivo',
     'Bewegung (Haste, Hindered)':
@@ -2172,8 +2156,6 @@ T = {
         'Cura e recupero',
     'Hex-Totem segnen':
         'Benedire un totem Hex',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        'Memorizza la scelta attuale (build e ipotesi) come build A. La tabella dei risultati la mostra poi accanto a ogni modifica: così si confrontano due build.',
     'Item':
         'Oggetto',
     'Killer mit 3,85 m/s':
@@ -2300,8 +2282,6 @@ T = {
         '{side}: nessun altro perk cambia qualcosa qui.',
     '{s} s lang':
         'per {s} s',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '«Memorizza come build A» fissa la scelta attuale; poi la tabella mostra ogni modifica accanto.',
     'Tempo (relativ)':
         'Velocità relativa',
     '+{n} Ladungen im Werkzeugkasten':
@@ -2322,8 +2302,6 @@ T = {
         '+ altri {n}',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         'Aggiornamento bloccato: OBS sta registrando – il riavvio interromperebbe la registrazione. Ferma la registrazione, poi fai di nuovo clic su «Aggiorna e riavvia».',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        "Accessori: tutti quelli del killer scelto. Vengono calcolati quelli con Haste, Hindered, Mangled o velocità d'azione; il potere stesso conta solo dove un accessorio scelto lo rafforza.",
     'Ohne berechenbare Wirkung: {names}.':
         'Senza un effetto calcolabile: {names}.',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -6564,34 +6542,16 @@ T = {
         'Accessorio {n}',
     'Beispiel laden':
         'Carica un esempio',
-    'Der Killer kostet':
-        'Il Killer costa',
-    'Ein Generator, alle {n}':
-        'Un generatore, tutti e {n}',
-    'Ein Generator, allein':
-        'Un generatore, da solo',
     'Einsetzen':
         'Inserisci',
-    'Fünf Generatoren':
-        'Cinque generatori',
     'Für alle übernehmen':
         'Usa per tutti',
-    'Ladungen pro Sekunde':
-        'cariche al secondo',
     'Perk {n}':
         'Competenza {n}',
-    'Tempo Survivor 1':
-        'Velocità del Sopravvissuto 1',
-    'auf fünf Generatoren':
-        'su cinque generatori',
-    'ohne Killer {t}':
-        'senza Killer {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
         'Mette questa competenza nel primo posto libero della build per cui è proposta.',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         'Riempie il calcolatore con un caso comune (quattro Sopravvissuti ai generatori contro un Killer), per provare. La scelta attuale va persa.',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        'Usa la build del Sopravvissuto 1 – competenze, oggetto, accessori – per tutti i Sopravvissuti della squadra.',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         'Ruota questa mappa di 90° in senso orario (ricordato per la mappa).',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -7820,4 +7780,173 @@ T = {
     "länger als der Gegner": "più lungo dell'avversario",
     "s": "s",
     "weiter darunter": "ancora più sotto",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        "Accessori: tutti quelli del killer scelto. Vengono calcolati quelli con Haste, Hindered, Mangled o velocità d'azione; il potere stesso conta solo dove un accessorio scelto lo rafforza.",
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "Riparazione",
+    "Heilen":
+        "Cure",
+    "Bewegung":
+        "Movimento",
+    "Vaults":
+        "Scavalcamenti",
+    "Totems, Tore":
+        "Totem, cancelli",
+    "Am Haken":
+        "Al gancio",
+    "Angriffe":
+        "Attacchi",
+    "Ein Generator, alle zusammen":
+        "Un generatore, tutti insieme",
+    "wirkt hier nicht":
+        "qui non ha effetto",
+    "nicht berechnet":
+        "non calcolato",
+    "kein Einfluss":
+        "nessuna influenza",
+    "Keine Perks":
+        "Nessun perk",
+    "Items und Add-ons":
+        "Oggetti e accessori",
+    "Kicks des Killers":
+        "Calci del killer",
+    "Add-ons des Killers":
+        "Accessori del killer",
+    "Dein Ergebnis":
+        "Il tuo risultato",
+    "Was die große Zahl zeigt":
+        "Che cosa mostra il numero grande",
+    "Gespeicherter Build":
+        "Build salvata",
+    "Name des Builds":
+        "Nome della build",
+    "Gespeichert: {name}":
+        "Salvata: {name}",
+    "Build löschen":
+        "Elimina build",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "Eliminare «{name}» dalle build salvate?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "Le barre si sommano una dopo l’altra. «Che cosa incide di più?» mostra invece che cosa cambierebbe togliendo solo quell’elemento: per questo i numeri possono essere diversi.",
+    "Was bringt am meisten?":
+        "Che cosa incide di più?",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "Ancora niente di scelto. Ciò che è nelle build appare qui, ordinato per effetto.",
+    "Meine Builds":
+        "Le mie build",
+    "Letztes Loadout übernehmen":
+        "Usa l'ultimo loadout",
+    "So kommt die Zeit zustande":
+        "Come si compone il tempo",
+    "So kommt das Tempo zustande":
+        "Come si compone la velocità",
+    "Für alle":
+        "Per tutti",
+    "Great Checks":
+        "Prove ottime",
+    "Verfehlt":
+        "Fallite",
+    "Kicks je Generator":
+        "Calci per generatore",
+    "Weg nach Kick":
+        "Via dopo il calcio",
+    "Laufweg":
+        "Tragitto",
+    "Alle Ergebnisse":
+        "Tutti i risultati",
+    "In die gewählte Karte laden":
+        "Carica nella scheda scelta",
+    "In dieser Karte ist noch nichts gewählt.":
+        "In questa scheda non è ancora scelto nulla.",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "Non si possono salvare più di {n} build: eliminane prima una.",
+    "Geladen: {name}":
+        "Caricata: {name}",
+    "Gelöscht: {name}":
+        "Eliminata: {name}",
+    "fünf, alle zusammen":
+        "cinque, tutti insieme",
+    "ein Generator, alle":
+        "un generatore, tutti",
+    "fünf, jeder allein":
+        "cinque, ognuno da solo",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "Senza un valore base qui non c'è nulla da comporre.",
+    "Perk für {who}, Platz {n}":
+        "Perk per {who}, posto {n}",
+    "Add-on für {who}, Platz {n}":
+        "Accessorio per {who}, posto {n}",
+    "Item für {who}":
+        "Oggetto per {who}",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "Scegli prima il killer qui sopra: i suoi accessori appariranno qui.",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "Scegli prima un oggetto: i suoi accessori appariranno qui.",
+    "Für dieses Item gibt es keine Add-ons.":
+        "Per questo oggetto non ci sono accessori.",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "Calcola con il {n} % di prove di abilità ottime.",
+    "der Killer kostet":
+        "il killer costa",
+    "Killer wählen":
+        "Scegli il killer",
+    "Spart {t} bei „{what}“.":
+        "Fa risparmiare {t} su «{what}».",
+    "Kostet {t} bei „{what}“.":
+        "Costa {t} su «{what}».",
+    "Ändert „{what}“ um {t}.":
+        "Cambia «{what}» di {t}.",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "Qui conta, ma con queste build non cambia nulla.",
+    "Tokens: {names}":
+        "Gettoni: {names}",
+    "Build speichern":
+        "Salva build",
+    "Vergleich merken":
+        "Tieni per il confronto",
+    "Perks":
+        "Perk",
+    "Items":
+        "Oggetti",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "Fai clic su un riquadro: qui si legge che cosa porta.",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "Non incide su questo risultato, ma su un altro ambito.",
+    "Ohne berechenbare Wirkung.":
+        "Senza un effetto calcolabile.",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "in ordine di effetto sul tuo risultato",
+    "Wirkt hier":
+        "Ha effetto qui",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "Attivo: solo ciò che cambia il risultato. Disattivo: tutto, anche ciò che qui non ha effetto o non è calcolato.",
+    "Auswahl":
+        "Selezione",
+    "leer":
+        "vuoto",
+    "Nichts gefunden.":
+        "Nessun risultato.",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "Mostra o nasconde le build salvate: caricare, eliminare e dare un nome alla prossima. Restano solo su questo PC.",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "Riporta nel calcolatore perk, oggetto o killer e accessori della partita più recente nei dati importati.",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "Salva la build della scheda scelta con il nome scritto in «Le mie build»; senza nome, in base al contenuto. Lo stesso nome sostituisce quella precedente.",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "Mette la build salvata nella scheda scelta. Una build da killer va sempre nella scheda del killer.",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "Elimina la build salvata dall'elenco. Ciò che è nelle schede resta.",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "Tiene la scelta attuale (build e ipotesi) come build A. In alto e nella tabella resta accanto a tutto ciò che cambi, così si confrontano due build.",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "Mostra passo per passo come le build e il killer cambiano il risultato. Resta aperto o chiuso come lo lasci.",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "Mette ciò che è mostrato nel posto scelto. Funziona anche con un doppio clic sul riquadro.",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "Mette ciò che è mostrato a ogni sopravvissuto della squadra che non lo ha ancora e ha un posto libero. Un oggetto sostituisce quello attuale.",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "Svuota il posto scelto. Funziona anche con un clic destro sul posto o con Canc.",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "Usa la build della scheda scelta – perk, oggetto, accessori – per tutti i sopravvissuti della squadra.",
 }
