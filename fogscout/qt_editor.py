@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QFrame
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
                                QToolButton, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, hudnames, imageedit, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
+from . import annotate, clipedit, hudnames, imageedit, keptboxes, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
 from . import qt_media, textfind
 from .i18n import N_, _
 from .editorclaude import ClaudeMixin
@@ -617,6 +617,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.preview.box_pressed.connect(self._box_pressed)
         self.preview.one_box = True                                          # … and „Kasten zeichnen“ draws one, then it ends
         self.preview.drawing_ended.connect(lambda: self.tool_btn.setChecked(False))
+        self.preview.also = self._boxes_also
         self.preview.beside_boxes.connect(lambda: self._set_mode("select"))
         self.preview.box_menu.connect(self._box_menu)
         self._insert_init()                                                  # FSC-0080: a click on free picture
@@ -2979,7 +2980,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         if part is None:
             return
         path, info, ffmpeg, finder = self._src_path(part), self._src_info(part), self.ffmpeg, self._finder
-        existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]    # 1.57.174: at this moment
+        existing = [b for b in keptboxes.on_picture(self.preview.boxes, self.info, info)
+                    if clipedit.box_active(b, src_t)]                                        # 1.57.174: at this moment
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
         self._text_src = path                            # FSC-0039: the playhead may be on another recording by then

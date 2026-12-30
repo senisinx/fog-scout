@@ -14,7 +14,8 @@ import math
 import weakref
 from typing import NamedTuple
 
-from .clipedit import NAMES_BOX, _numbers, box_window, has_box, renewed_boxes
+from . import hudnames
+from .clipedit import NAMES_BOX, _numbers, box_window, game_part, has_box, renewed_boxes
 
 SAME_PART = 0.001                # so close two formats are the same (1366x768 is one of 16:9)
 
@@ -103,6 +104,32 @@ def shown(kept, part) -> list:
         if not has_box([b for b, of in out if of != e[4:]], box):
             out.append((box, e[4:]))
     return [b for b, _of in out]
+
+
+def moved(box, own, other) -> list:
+    """Where ``box``, seen on a picture of the size of ``own``, lies on one of ``other`` (both clipedit.Info): over the same of the
+    game. With bars above and below in one of them both heights are covered."""
+    x, y, w, h = here([*box[:4], game_part(own.width, own.height)], game_part(other.width, other.height))
+    (oy, oh), (ty, th) = (hudnames.game_rect(i.width, i.height)[1::2] for i in (own, other))
+    a, b = ((v * own.height - oy) / oh * th / other.height + ty / other.height for v in (y, y + h))
+    if abs(a - y) > 0.002 or abs(b - y - h) > 0.002:
+        a, b = max(0.0, min(a, y)), min(1.0, max(b, y + h))
+        y, h = round(a, 4), round(b - a, 4)
+    return [x, y, w, h]
+
+
+def on_picture(boxes, first, own) -> list:
+    """FSC-0107: what the ``boxes`` of a montage hide on the picture of one of its recordings (``own``, a clipedit.Info): themselves,
+    and in another format than that of the ``first`` recording also where each lies there (moved), for the same seconds. The one
+    sum for the preview, every export, a still and what an AI sees; in the first one's format ``boxes`` as they are."""
+    out = [list(b) for b in boxes]
+    if own is first or min(first.width, first.height, own.width, own.height) <= 0:
+        return out
+    for box in boxes:
+        there = [*moved(box, first, own), *box[4:]]
+        if not has_box(out, there):
+            out.append(there)
+    return out
 
 
 class _Right:

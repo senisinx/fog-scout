@@ -22,7 +22,7 @@ import os
 import threading
 import time
 
-from . import clipedit, filehash, obsrec, project, sequence
+from . import clipedit, filehash, keptboxes, obsrec, project, sequence
 from .i18n import _
 
 log = logging.getLogger("fogscout")
@@ -70,6 +70,10 @@ class MontageMixin:
         s = self._src_of(part)
         info = self.infos[s] if s and s < len(self.infos) else None
         return info if info is not None else self.info
+
+    def _boxes_also(self, boxes, src: int) -> list:
+        """FSC-0107: where ``boxes`` hide besides in recording ``src`` (keptboxes.on_picture)."""
+        return keptboxes.on_picture(boxes, self.info, self._src_info(clipedit.Part(0.0, 0.0, src=src)))[len(boxes):]
 
     def _mark_rows(self) -> list:
         """[(recording, source second)] of every F8 mark – the first recording's, then each other one's."""
@@ -294,9 +298,9 @@ class MontageMixin:
         if (info.width, info.height) != (first.width, first.height):
             hint = " " + _("Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.",
                            w=info.width, h=info.height)
-        # FSC-0086: one place for all recordings of a montage – in another format it is not the same of the game
-        if self.preview.boxes and clipedit.game_part(info.width, info.height) != clipedit.game_part(first.width, first.height):
-            hint += " " + _("Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.")
+        if self._boxes_also(self.preview.boxes, s):           # FSC-0107: another format – both places are covered
+            hint += " " + _("Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die "
+                            "umgerechnete – bitte prüfen.")
         self.status.setText(_("{file}: {n} Clip(s) angehängt.", file=name, n=len(new)) + hint)
 
     def _become_montage(self):

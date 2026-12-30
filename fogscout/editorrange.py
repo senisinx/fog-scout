@@ -9,7 +9,7 @@ import os
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QMenu, QWidgetAction
 
-from . import clipedit, hudnames, keptboxes, qt_icons, sequence
+from . import clipedit, keptboxes, qt_icons, sequence
 from .i18n import _
 
 
@@ -175,16 +175,8 @@ class RangeMixin:
         return sequence.windows(self.parts, *span, 2.0 / fps, (self._range_fps(0), clipedit.FPS_CAP, clipedit.GIF_FPS))
 
     def _only_place(self, box, src: int) -> list:
-        """Where ``box``, seen on the picture on display, lies in recording ``src``: over the same of the game. With bars above
-        and below in one of them both heights are covered."""
-        own, other = self._only_info(), self._src_info(clipedit.Part(0.0, 0.0, src=src))
-        x, y, w, h = keptboxes.here([*box[:4], clipedit.game_part(own.width, own.height)], clipedit.game_part(other.width, other.height))
-        (oy, oh), (ty, th) = (hudnames.game_rect(i.width, i.height)[1::2] for i in (own, other))
-        a, b = ((v * own.height - oy) / oh * th / other.height + ty / other.height for v in (y, y + h))
-        if abs(a - y) > 0.002 or abs(b - y - h) > 0.002:
-            a, b = max(0.0, min(a, y)), min(1.0, max(b, y + h))
-            y, h = round(a, 4), round(b - a, 4)
-        return [x, y, w, h]
+        """Where ``box``, seen on the picture on display, lies in recording ``src``."""
+        return keptboxes.moved(box, self._only_info(), self._src_info(clipedit.Part(0.0, 0.0, src=src)))
 
     def _only_here(self, box) -> list:
         """What is put for the new ``box``: itself, or for each stretch of a recording one with its seconds (rather a picture too

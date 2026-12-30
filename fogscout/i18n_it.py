@@ -5334,8 +5334,8 @@ T = {
         '{n} clip audio su A2.',
     'Als Montage öffnen …':
         'Apri come montaggio …',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "I riquadri di censura si trovano nello stesso punto dell'immagine in ogni registrazione – controllali qui.",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "Formato immagine diverso: qui ogni riquadro di censura copre due punti, quello della prima registrazione e quello convertito – controlla.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         "Dimensione diversa ({w}×{h}) – adattata con bordi neri nell'esportazione.",
     'Aufnahme fehlt oder ist nicht lesbar: {file}':

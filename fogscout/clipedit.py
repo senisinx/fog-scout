@@ -1918,6 +1918,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
     w, h = info.width, info.height
     infos = list(infos) if infos else [info]
     multi = edit.montage() if hasattr(edit, "montage") else False
+    from . import keptboxes                               # (it imports this module)
 
     def src_info(s):
         return infos[s] if 0 <= s < len(infos) else info
@@ -1957,7 +1958,8 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         r0, r1 = read_range(p)
         pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
         own_fps = src_info(p.src).fps if multi else fps
-        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
+        mine = keptboxes.on_picture(censor or (), info, src_info(p.src)) if multi else censor or ()
+        mine = boxes_in(mine, p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if shared:                                       # this part of the input (its times stay those of the input)
             # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
             # its times count from (rounded together, a still showed the picture after its own, an end let one more in)

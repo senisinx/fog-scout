@@ -21,7 +21,7 @@ import typing
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout
 
-from . import askai, clipedit, editcommands, highlights, i18n, imageedit, moments, sequence, textfind
+from . import askai, clipedit, editcommands, highlights, i18n, imageedit, keptboxes, moments, sequence, textfind
 from .i18n import N_, _
 from .qt_common import PlainLabel, plain_tip
 from .qt_views import ElideButton
@@ -573,7 +573,7 @@ class ClaudeMixin:
         i, src_t = sequence.source_at(state.parts, self.pos)
         part = state.parts[i] if i is not None else None
         path, info, ffmpeg = self._src_path(part), self._src_info(part), self.ffmpeg
-        boxes, style = [list(b) for b in state.boxes], state.censor_style
+        boxes, style = keptboxes.on_picture(state.boxes, self.info, info), state.censor_style
 
         def make():
             img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg)
@@ -677,7 +677,7 @@ class ClaudeMixin:
             jobs.append((t, self._src_path(part), self._src_info(part), src_t))
         if not jobs:
             return
-        boxes = [list(b) for b in base.boxes]
+        boxes, first = [list(b) for b in base.boxes], self.info
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         language = i18n.language_name()
         ffmpeg = self.ffmpeg
@@ -699,7 +699,7 @@ class ClaudeMixin:
                     img = clipedit.frame_at(path, src_t, highlights.STILL_H, info, ffmpeg)
                     if img is None:
                         continue
-                    for b in boxes:              # always hidden in what is sent – also while „anwenden“ is off
+                    for b in keptboxes.on_picture(boxes, first, info):    # always hidden in what is sent – also while „anwenden“ is off
                         img = imageedit.censor_area(img, b, style)
                     stills.append((t, askai.image_block(img, highlights.STILL_SIDE)))
                 if not stills:
@@ -735,14 +735,14 @@ class ClaudeMixin:
         boxes = [list(b) for b in base.boxes]
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         crop = tuple(base.crop) if base.crop else None
-        ffmpeg = self.ffmpeg
-        first = self.info if any(p.src for p in base.parts) else None              # a montage (clipedit.Edit.montage)
+        ffmpeg, own = self.ffmpeg, self.info
+        first = own if any(p.src for p in base.parts) else None              # a montage (clipedit.Edit.montage)
 
         def picture(path, info, src_t, height):
             img = clipedit.frame_at(path, src_t, height, info, ffmpeg)
             if img is None:
                 return None
-            for b in boxes:                      # always hidden in what is sent – also while „anwenden“ is off
+            for b in keptboxes.on_picture(boxes, own, info):     # always hidden in what is sent – also while „anwenden“ is off
                 img = imageedit.censor_area(img, b, style)
             if first is not None:
                 from PIL import Image
@@ -1052,7 +1052,7 @@ class ClaudeMixin:
         if self.preview.suggest_src not in (None, path):            # FSC-0039: found in another recording's picture
             return
         base = self._state()
-        boxes = [list(b) for b in self.preview.boxes]
+        boxes = keptboxes.on_picture(self.preview.boxes, self.info, info)
         style = self._censor_style if self._censor_style in imageedit.CENSOR_STYLES else "pixel"
         self.preview.set_suggest(hits, src=self.preview.suggest_src)
         asked, spot = self.preview.suggest, self._text_spot()     # this list itself: a later search finds a new one
@@ -1138,7 +1138,7 @@ class ClaudeMixin:
             jobs.append((t, self._src_path(part), self._src_info(part), src_t))
         if not jobs:
             return
-        boxes = [list(b) for b in base.boxes]
+        boxes, first = [list(b) for b in base.boxes], self.info
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         language = i18n.language_name()
         from . import shorts
@@ -1164,7 +1164,7 @@ class ClaudeMixin:
                     img = clipedit.frame_at(path, src_t, highlights.STILL_H, info, ffmpeg)
                     if img is None:
                         continue
-                    for b in boxes:              # always hidden in what is sent
+                    for b in keptboxes.on_picture(boxes, first, info):    # always hidden in what is sent
                         img = imageedit.censor_area(img, b, style)
                     content += [{"type": "text", "text": f"Still at {round(t, 1):g} s:"},
                                 askai.image_block(img, highlights.STILL_SIDE)]
