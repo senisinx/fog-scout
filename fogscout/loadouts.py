@@ -2024,8 +2024,10 @@ class Votes:
 
     def find_list(self, frame) -> tuple:
         """1.63.18: (grid of DBD's list, {who: place}) of one look at the HUD. Another size than the one known counts
-        after two looks in a row with the same survivors on the same rows; what was placed on the wrong list is placed again. The survivor on the top row is
-        the own one – also when a colour filter hides the menu's gold (``_own``)."""
+        after two looks in a row with the same survivors on the same rows; what was placed on the wrong list is placed
+        again. A hurt survivor and one with another's portrait count for the size as well, but nobody is placed whose
+        portrait a second one shares (the names tell those apart). The survivor on the top row is the own one – also
+        when a colour filter hides the menu's gold (``_own``)."""
         h, w = frame.shape[:2]
         self._view = (w, h) if w * 9 >= h * 15.9 else None        # (taller than 16:9: DBD's list was never measured)
         faces = {i: p["face"] for i, p in enumerate(self._people) if p["face"] is not None}
