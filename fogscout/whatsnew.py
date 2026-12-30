@@ -12,20 +12,31 @@ file (`app.py`) or a theme carry no version and are skipped. The overview shows 
 1.57.124 (user: "mach die Notizen in allen sieben Sprachen"): the other five languages have a list of their own,
 HISTORY.<code>.md in the form of HISTORY.md, translated from ``LANG_FROM`` on; a version older than that comes from
 the English list (``load`` fills it in). Every new version needs its line in all of them
-(tests/test_whatsnew.py)."""
+(tests/test_whatsnew.py).
+
+From 1.65 on a release has one short note of its own, news/<version>.md, with a section per language (news/README.md).
+The card shows its points under the version's title in place of the sentence, and the page of the GitHub release is made
+of it (``release_page``, tools/release_notes.py)."""
 from __future__ import annotations
 
 import os
 import re
 
 MAX_ROWS = 8          # the overview shows at most this many versions, the newest first
-RELEASE_ROWS = 100    # at most this many versions in a GitHub release's notes (GitHub takes 125 000 characters)
+CARD_POINTS = 20      # … and stops before the release whose points would make more than this many
 DETAIL_CHARS = 240    # a longer background is cut with an ellipsis
 _VERSION = re.compile(r"\b(\d+\.\d+(?:\.\d+)*)\b")
 _ITEM = re.compile(r"- \*\*(.+) (\d+\.\d+(?:\.\d+)*)\*\*(?: – (.*))?")     # a line of HISTORY.md
 LANGS = ("it", "ru", "zh", "ja", "ko")    # 1.57.124: a list of their own (HISTORY.<code>.md)
 LANG_FROM = "1.57.90"                     # … translated from this version on; older ones in English
 ENGLISH = "HISTORY.md"
+NEWS = "news"                             # the folder of the releases' notes
+NEWS_FROM = "1.65"                        # from this version on every release has one
+NAMES = {"en": "English", "de": "Deutsch", "it": "Italiano", "ru": "Русский", "zh": "简体中文", "ja": "日本語",
+         "ko": "한국어"}                    # the order of the sections and of the release's page
+POINTS = 10                               # eight, two more for what has to be said (news/README.md)
+POINT_CHARS = 200
+_INTERNAL = re.compile(r"#\d|\bPR\b|\b(?:FSC|FTR|FOG)-\d|\w\.(?:py|md|json|jsonl|js|yml|txt)\b")
 
 
 def file_name(lang: str) -> str:
@@ -112,7 +123,13 @@ def _news(rows: list, seen: str, limit: int) -> list:
 
 def load(path: str, seen: str, limit: int = MAX_ROWS) -> list:
     """``news`` of the file at ``path``; [] when it cannot be read. A translated list (HISTORY.<code>.md of
-    ``LANGS``) is filled in from HISTORY.md next to it; without that, it is shown as it is."""
+    ``LANGS``) is filled in from HISTORY.md next to it; without that, it is shown as it is. A release with a note of
+    its own (news/ next to it) shows that one's points."""
+    name, folder = os.path.basename(path), os.path.dirname(path)
+    return _with_points(_load(path, seen, limit), folder, next((c for c in NAMES if file_name(c) == name), "en"))
+
+
+def _load(path: str, seen: str, limit: int) -> list:
     try:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
@@ -127,17 +144,66 @@ def load(path: str, seen: str, limit: int = MAX_ROWS) -> list:
     return news(text, seen, limit)
 
 
-def release_notes(text: str, version: str, previous: str = "", limit: int = RELEASE_ROWS) -> str:
-    """1.33.4: the notes of the GitHub release of ``version`` (.github/workflows/build.yml, job ``release``) – the
-    version rows after ``previous`` (the release it replaces) up to ``version``, the newest first, as a Markdown list
-    of title and the sentence for the user (never the background in parentheses). Without ``previous`` or when the
-    table does not name it: only the row of ``version``. "" when the table has no row for ``version``."""
-    rows = entries(text, cut=0)
-    at = [i for i, r in enumerate(rows) if r[0] == version]
-    if not at:
+def points(text: str) -> dict:
+    """{language: [point]} of a release's note: "## de", below it one "- …" per point."""
+    out, lang = {}, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            lang = line[3:].strip()
+            out.setdefault(lang, [])
+        elif line.startswith("- ") and lang is not None:
+            out[lang].append(line[2:].strip())
+    return out
+
+
+def problems(text: str) -> list:
+    """What is wrong with a release's note, in words; [] = it can go out."""
+    found, out = points(text), []
+    if list(found) != list(NAMES):
+        out.append(f"languages: {', '.join(found) or 'none'} – wanted, in this order: {', '.join(NAMES)}")
+    counts = {code: len(p) for code, p in found.items()}
+    if len(set(counts.values())) > 1:
+        out.append("not the same number of points: " + ", ".join(f"{c} {n}" for c, n in counts.items()))
+    for code, own in found.items():
+        if not 1 <= len(own) <= POINTS:
+            out.append(f"{code}: {len(own)} points – wanted: 1 to {POINTS}")
+        out += [f"{code}: longer than {POINT_CHARS} characters: {p}" for p in own if len(p) > POINT_CHARS]
+        out += [f"{code}: names a file, a task or a pull request: {p}" for p in own if _INTERNAL.search(p)]
+        out += [f"{code}: an empty or doubled point" for _ in range(len(own) - len({p for p in own if p}))]
+    return out
+
+
+def note(folder: str, version: str) -> str:
+    """The text of news/<version>.md in ``folder``; "" without one."""
+    if not parse_version(version):
         return ""
-    end = at[-1]
-    before = [i for i, r in enumerate(rows[:end]) if r[0] == previous] if previous else []
-    start = before[-1] + 1 if before else end
-    picked = list(reversed(rows[start:end + 1]))[:limit]
-    return "\n".join(f"- **{title} {ver}**" + (f" – {detail}" if detail else "") for ver, title, detail in picked)
+    try:
+        with open(os.path.join(folder, NEWS, f"{version}.md"), encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+def _with_points(rows: list, folder: str, lang: str) -> list:
+    """The card's rows, newest first: a version with a note of its own shows its points, one a line. The newest release
+    is always whole; what no longer fits (``CARD_POINTS``) is left out release by release."""
+    out, lines = [], 0
+    for version, title, detail in rows:
+        found = points(note(folder, version))
+        own = found.get(lang) or found.get("en") or []
+        lines += len(own)
+        if out and lines > CARD_POINTS:
+            break
+        out.append((version, title, "\n".join(f"• {p}" for p in own) or detail))
+    return out
+
+
+def release_page(text: str) -> str:
+    """The note on the page of the GitHub release: English open, every other language to unfold."""
+    found = points(text)
+    parts = ["\n".join(f"- {p}" for p in found.get("en", ()))]
+    for code, name in NAMES.items():
+        if code != "en" and found.get(code):
+            parts.append(f"<details><summary>{name}</summary>\n\n" + "\n".join(f"- {p}" for p in found[code])
+                         + "\n\n</details>")
+    return "\n\n".join(parts)

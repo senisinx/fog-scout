@@ -1746,8 +1746,6 @@ T = {
         'rounds.jsonl と official.jsonl を毎日 {folder}/ にコピー（変更時のみ、ファイルごとに直近 {n} 個のコピー。「すべてのラウンドを削除」の前にもう 1 個）：{state}',
     'Verstanden':
         '了解',
-    'Aus HISTORY.de.md, die neuesten zuerst.':
-        'HISTORY.ja.md より、新しい順。',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         '次の新バージョンが届くまで「… 以降の新機能」カードを隠します。',
     'Offizielle Match-Daten':

@@ -66,7 +66,10 @@ def _checkout(folder):
     step = next(t for t in _steps() if "sparse-checkout: |" in t)
     for name in step.split("sparse-checkout: |\n", 1)[1].split("sparse-checkout-cone-mode", 1)[0].split():
         (folder / name).parent.mkdir(exist_ok=True)
-        shutil.copy(os.path.join(ROOT, *name.split("/")), folder / name)
+        there = os.path.join(ROOT, *name.split("/"))
+        (shutil.copytree if os.path.isdir(there) else shutil.copy)(there, folder / name)
+    note = "".join(f"## {code}\n- {code}: neu\n" for code in ("en", "de", "it", "ru", "zh", "ja", "ko"))
+    (folder / "news" / "1.2.3.md").write_text(note, encoding="utf-8")
 
 
 GH = r'''#!/usr/bin/env bash
@@ -224,7 +227,8 @@ def test_the_harness_has_no_way_to_a_real_gh(shell):
 def test_a_newer_tested_build_may_be_published(look):
     code, said, out, calls = look()
     assert (code, said) == YES, out
-    assert "python3 tools/release_checks.py" in calls
+    asked = [c for c in calls if c.startswith("python3 ")]             # FSC-0114: the note first, then the long wait
+    assert asked == ["python3 tools/release_notes.py --check", "python3 tools/release_checks.py"]
     assert look(releases=())[:2] == YES                                  # the first; a tag with a longer name
     assert look(refs=[("build-120", "commit", OTHER)])[:2] == YES
 
@@ -372,6 +376,18 @@ def test_the_release_comes_out_and_only_older_ones_go(publish, tmp_path):
         "build-5": {"version": "1.1", "setup": 20, "sha256": 0},
         **{f"build-{n}": {"version": "1.2.3", "setup": 3, "sha256": 3} for n in (9, 11)}}
     assert _gone(calls) == (["build-11", "build-9"], ["build-10"])       # a tag left alone; never 13 or 120, nor other names
+
+
+def test_the_page_has_the_note_in_seven_languages_and_nothing_comes_out_without_it(publish, tmp_path):
+    """FSC-0114"""
+    code, out, _calls = publish(("build-11",))
+    assert code == 0, out
+    notes = (tmp_path / "fake" / "notes").read_text(encoding="utf-8")
+    assert "## What is new\n\n- en: neu\n\n<details><summary>Deutsch</summary>\n\n- de: neu\n\n</details>" in notes
+    assert notes.count("<details>") == 6 and notes.index("ko: neu") < notes.index("SHA-256 of") < notes.index("## Guide")
+    (tmp_path / "news" / "1.2.3.md").unlink()
+    code, out, calls = publish(("build-11",))
+    assert code != 0 and "news/1.2.3.md" in out and not _made(calls) and _gone(calls) == ([], [])
 
 
 def test_what_goes_up_is_the_setup_that_was_built_and_its_checksum(publish, tmp_path):
