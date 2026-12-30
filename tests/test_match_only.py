@@ -3,7 +3,7 @@ only where its data say something. All data invented."""
 import datetime
 import json
 import os
-import time
+import sys
 import types
 from unittest.mock import MagicMock
 
@@ -441,23 +441,33 @@ def test_nothing_of_it_is_stored(desk):
 
 
 def test_a_long_history_is_joined_without_looking_at_every_pair(tmp_path, catalog):
-    """5000 rounds and 5000 matches apart from them against the same with every match tied."""
-    def took(folder, shift):
+    """Rounds and matches apart from them: twice as many are about twice the work, not four times. Counted in lines of the
+    program that ran – how long it takes says more about the PC."""
+    def lines(count):
+        folder = tmp_path / str(count)
         folder.mkdir()
-        rounds = [rnd(T0 + i * 2000 + 38, 500) for i in range(5000)]
         with open(folder / history.FILE, "w", encoding="utf-8") as fh:
-            fh.writelines(history._dump(r) + "\n" for r in rounds)
+            fh.writelines(history._dump(rnd(T0 + i * 2000 + 38, 500)) + "\n" for i in range(count))
         d = Desk(folder, catalog)
-        official.write_kept(d._official_path(), [match(T0 + i * 2000 + shift, 500) for i in range(5000)], [])
+        official.write_kept(d._official_path(), [match(T0 + i * 2000 + 1000, 500) for i in range(count)], [])
         d._joined()
         os.utime(d._hist_path(), (1, 1))                                 # joined again, the lines are known
-        t = time.perf_counter()
-        n = len(d._joined().rounds)
-        return n, time.perf_counter() - t
-    n_tied, tied = took(tmp_path / "a", 0)
-    n_only, alone = took(tmp_path / "b", 1000)
-    assert (n_tied, n_only) == (5000, 10000)
-    assert alone < 3 * tied + 0.5
+        ran = 0
+
+        def count_line(_frame, event, _arg):
+            nonlocal ran
+            ran += event == "line"
+            return count_line
+        before = sys.gettrace()
+        sys.settrace(count_line)
+        try:
+            j = d._joined()
+        finally:
+            sys.settrace(before)
+        assert len(j.rounds) == 2 * count                                # none of them is tied
+        return ran
+    few, many = lines(400), lines(800)
+    assert few > 400 and many < 2.5 * few, (few, many)
 
 
 # ------------------------------------------------------------------ 3. evaluations that would be wrong
