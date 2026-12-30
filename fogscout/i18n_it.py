@@ -3185,8 +3185,8 @@ T = {
         'Registrazioni',
     'Aufnahmen einrichten …':
         'Configura registrazioni …',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'Apre le impostazioni delle registrazioni con OBS (cartella, connessione).',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        'Apre le impostazioni delle registrazioni (cartella, connessione).',
     'Platte nicht angeschlossen':
         'unità non collegata',
     'kein Ordner gewählt':
@@ -3698,8 +3698,8 @@ T = {
         "I riquadri vengono nascosti nella clip salvata (per questo l'immagine viene ricodificata, anche nel formato «Veloce»).",
     'Kasten zeichnen':
         'Disegna riquadro',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        "Trascina un'area sull'immagine; i riquadri si possono spostare e ridimensionare dall'angolo in basso a destra. Premi di nuovo per terminare lo strumento.",
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        "Trascina un'area sull'immagine; i riquadri si possono spostare e ridimensionare trascinando il bordo. Premi di nuovo per terminare lo strumento.",
     'Namen links unten':
         'Nomi in basso a sinistra',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3710,10 +3710,10 @@ T = {
         'Rimuove il riquadro selezionato (tasto Canc).',
     'Alle entfernen':
         'Rimuovi tutti',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        'Ancora nessun riquadro. «Nomi in basso a sinistra» ne mette uno sui nomi dei Sopravvissuti, «Disegna riquadro» ti fa trascinarne uno.',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '{n} riquadri – trascina = sposta, angolo in basso a destra = dimensione, clic = seleziona.',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        'Ancora nessun riquadro. «Nomi» ne mette uno sui nomi dei Sopravvissuti, «Disegna riquadro» ti fa trascinarne uno.',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '{n} riquadri – trascina = sposta, trascina il bordo = dimensione, clic = seleziona.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '{n} riquadri memorizzati – valgono anche per la prossima clip.',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         'Luminosità, contrasto e saturazione di nuovo al 100 %.',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'Altezza della GIF – più piccola = file più piccolo (Discord, chat).',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        "Trascina un'area nell'immagine che viene resa illeggibile – nomi, chat, lista amici. I riquadri si possono spostare e ridimensionare dall'angolo in basso a destra.",
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        "Trascina nell'immagine (testo: clic). Fai clic su un disegno per selezionarlo, trascina per spostarlo, Canc lo rimuove.",
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        "Trascina un'area nell'immagine che viene resa illeggibile – nomi, chat, lista amici. I riquadri si possono spostare e ridimensionare trascinando il bordo.",
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        "Trascina nell'immagine (testo: clic). Fai clic su un disegno per selezionarlo, trascina per spostarlo, trascina il bordo tratteggiato per ridimensionarlo, Canc lo rimuove.",
     'Immer':
         'Sempre',
     'In Zwischenablage':
@@ -4594,16 +4594,16 @@ T = {
         'avviata in OBS stesso',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         'Ferma ora la registrazione in corso (un round senza la coda) e la archivia nella cartella registrazioni.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        'Mette in pausa la registrazione in corso (OBS si mette in pausa); «Riprendi» la continua nello stesso file. I segni mantengono la loro posizione.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        'Mette in pausa la registrazione in corso; «Riprendi» la continua nello stesso file. I segni mantengono la loro posizione.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         "Annota questo momento nella registrazione in corso (⚑) – l'editor di clip ci salta più tardi. Senza clip istantanea.",
     'Setzt die pausierte Aufnahme fort.':
         'Continua la registrazione in pausa.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        'Avvia ora a mano una registrazione OBS – anche fuori da un round. Dura finché non la fermi o DBD si chiude; un banner della mappa le dà il nome. Hotkey configurabile.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'Come F8: salva gli ultimi secondi del buffer di replay di OBS come clip istantanea (durata in Impostazioni → Registrazioni) e imposta un segno se è in corso una registrazione.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        'Avvia ora a mano una registrazione – anche fuori da un round. Dura finché non la fermi o DBD si chiude; un banner della mappa le dà il nome. Hotkey configurabile.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'Come F8: salva gli ultimi secondi come clip istantanea (durata in Impostazioni → Registrazioni) e imposta un segno se è in corso una registrazione.',
     '1 Eintrag':
         '1 voce',
     '{n} Einträge':
@@ -4678,8 +4678,6 @@ T = {
         'Progetto caricato: {name}',
     'Projekt gespeichert: {file}':
         'Progetto salvato: {file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        'Salva il progetto (Ctrl+S) – taglio, ritaglio, disegni, censura e impostazioni di esportazione di questa registrazione, per continuare più tardi.',
     'Rückgängig (Strg+Z).':
         'Annulla (Ctrl+Z).',
     'Rückgängig.':
@@ -4832,8 +4830,8 @@ T = {
         'Salta lì e suggerisce un riquadro di censura per questo punto.',
     'Springt hin.':
         'Salta lì.',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        'Suggerimento a {at} – «Accetta i suggerimenti» nasconde il punto.',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        'Suggerimento a {at} – «Applica» nasconde il punto.',
     'Name lesbar':
         'Nome leggibile',
     'Chat lesbar':
@@ -4862,8 +4860,8 @@ T = {
         "Impossibile cercare testo nell'immagine.",
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         'Nessun testo trovato che non sia già nascosto.',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        '{n} punti con testo trovati – «Accetta i suggerimenti» li nasconde.',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        '{n} punti con testo trovati – «Applica» li nasconde.',
     '{n} Kästen gesetzt.':
         '{n} riquadri impostati.',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -4896,8 +4894,8 @@ T = {
         'Nascondi i nomi, scegli l’audio ed esporta l’intervallo direttamente qui – senza l’editor grande.',
     'Namen zensieren':
         'Nascondi nomi',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, l’angolo in basso a destra ridimensiona, Canc rimuove.',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, trascina il bordo per ridimensionare, Canc rimuove.',
     'Aus = der Clip hat keinen Ton.':
         'Disattivato = la clip non ha audio.',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
@@ -5284,8 +5282,6 @@ T = {
         'La musica sfuma verso la fine della clip.',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         "L'anteprima riproduce anche la musica – i fermi immagine sono muti nell'anteprima, nell'esportazione la musica continua.",
-    'Eigene Tonspur (A2)':
-        'Traccia audio propria (A2)',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         'Metti un tuo file audio o video (musica, commento) sulla traccia A2 alla testina – oppure trascina il file su A2.',
     'Höchstens {n} Ton-Clips.':
@@ -6785,14 +6781,8 @@ T = {
         "PUNTI",
     "Namen":
         "Nomi",
-    "gegen":
-        "contro",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        "A sinistra il tuo tempo di chase, a destra quello dell'avversario, al centro il punteggio. La chase più lunga prende il punto. Verde = più lunga dell'avversario, arancione = al massimo 10 s in meno, rosso = ancora meno.",
     "1v1-Anzeigetafel im Spiel zeigen":
         "Mostra il tabellone 1v1 nel gioco",
-    "Als Nächstes: {name}":
-        "Prossimo: {name}",
     "Anzeigetafel":
         "Tabellone",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6801,8 +6791,6 @@ T = {
         "Cronometro chase per 1v1 – tempi, punteggio e tabellone nel gioco",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Vuoto = «IO» e «AVVERSARIO». Al massimo 12 caratteri per nome.",
-    "Läuft: {name}":
-        "In corso: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "Nomi, punteggio, tasti rapidi e l'arresto automatico sono nella pagina «1v1» a sinistra nella navigazione.",
     "Platz und Grösse im Overlay …":
@@ -6817,8 +6805,6 @@ T = {
         "Passa il cronometro all'altro lato; una chase in corso viene prima fermata.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Azzera entrambi i tempi e il punteggio.",
-    "Wer spielt":
-        "Chi gioca",
     "Timer im Spiel":
         "Timer nel gioco",
     "1v1-Anzeigetafel":
@@ -6837,18 +6823,12 @@ T = {
         "Avvia (di nuovo) questo timer – come il suo tasto rapido.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Azzera tutti i timer – come il tasto rapido.",
-    "Tasten":
-        "Tasti",
     "Automatik":
         "Automatismi",
     "Erkennung und Aufnahme":
         "Rilevamento e registrazione",
     "Im Spiel sichtbar":
         "Visibile nel gioco",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "Ogni timer parte con il suo pulsante o il suo tasto; una seconda pressione lo riavvia. I tempi sono quelli del livello più alto secondo la Dead by Daylight Wiki.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "Posizione, dimensione, opacità, aspetto e area scura della scheda sono nella pagina Overlay, elemento «Timer».",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "Cosa conta ogni timer, i tasti, il suono e l'avvio automatico sono nella pagina «Timer» a sinistra nella navigazione.",
     "Platz und Aussehen im Overlay …":
@@ -6863,10 +6843,6 @@ T = {
         "V",
     "L":
         "P",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "Punto per {name} · Prossimo: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "Pareggio · Prossimo: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "round non ancora sincronizzati – la pagina mostra solo gli ultimi 30",
     "Abgleichen …":
@@ -7553,7 +7529,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Trascina sulla timeline per segnare un intervallo.",
     "Bereich|Zeitleiste": "Intervallo",
     "Nur hier zensieren": "Censura solo qui",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "Disegna un nuovo riquadro o usa «Nomi in basso a sinistra»: vale solo da {a} a {b} nella clip.",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "Disegna un nuovo riquadro o usa «Nomi»: vale solo da {a} a {b} nella clip.",
     "Zensiert nur von {a} bis {b} im Clip.": "Censurato solo da {a} a {b} nella clip.",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "{n} riquadri, uno per ogni punto: spostali uno a uno.",
     "Dieser Kasten ist schon da und gilt überall.": "Questo riquadro c’è già e vale ovunque.",
@@ -7622,4 +7598,144 @@ T = {
         'Esportazione con la scheda grafica interrotta: {why}',
     'Der Prozessor hat übernommen.':
         'È subentrato il processore.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'La registrazione è nera ({n}ª partita di fila): {file}. In DBD scegli «Schermo intero in finestra» in Grafica.',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        'La registrazione è fuori dalla cartella delle registrazioni: {path}',
+    'Aufnahme nicht möglich':
+        'Registrazione non possibile',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        'La registrazione sembra danneggiata ({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        'La registrazione mostra solo un\'immagine ferma ({n}ª partita di fila): {file}. In DBD scegli «Schermo intero in finestra» in Grafica o riavvia DBD.',
+    'Aufnahmen mit Fog Scout':
+        'Registrazioni con Fog Scout',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        'La registrazione si è fermata – manca il resto di questa partita o tutta.',
+    'Die Aufnahme war schon zu Ende':
+        'La registrazione era già finita',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'La scheda grafica non può registrare questa immagine.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        'Gli ultimi secondi non vengono conservati: niente clip istantanee (F8) né pre-roll fino al prossimo avvio di DBD.',
+    'Die letzten {n} s':
+        'Gli ultimi {n} s',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout è in esecuzione come amministratore e così non registra. Avvialo normalmente.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout registra ogni round: avvio al banner della mappa, stop alla fine del round. Off: nessuna nuova registrazione e nessuna clip F8 – una registrazione in corso termina col round come al solito. Tutto il resto in Impostazioni → Registrazioni.',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout registra da solo ogni round e lo nomina con mappa e ruolo. F8 salva una clip, l\'editor la taglia.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'Nessuna immagine di DBD. In DBD scegli «Schermo intero in finestra» in Grafica.',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        'Riavvio non possibile ora: è in corso una partita o una registrazione oppure si sta salvando una clip. Riprova dopo.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'Ancora nessuna registrazione – si registra dal prossimo banner della mappa. I round compaiono qui, le clip (F8 o dall\'editor) nella scheda «Clip».',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'Aggiornamento bloccato: è in corso una registrazione – il riavvio la interromperebbe. Ferma la registrazione, poi fai di nuovo clic su «Aggiorna e riavvia».',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        'Durante una registrazione non si aggiunge nulla – viene scritta in questo momento nella cartella delle registrazioni.',
+    'die Aufnahme endete vor dem Rundenende':
+        'la registrazione è finita prima della partita',
+    'die Aufnahme ist nicht angelaufen':
+        'la registrazione non è partita',
+    'die Aufnahme liess sich nicht vorbereiten':
+        'non è stato possibile preparare la registrazione',
+    'die letzten Sekunden laufen gerade nicht mit':
+        'gli ultimi secondi al momento non vengono conservati',
+    'die letzten Sekunden liessen sich nicht speichern':
+        'non è stato possibile salvare gli ultimi secondi',
+    'die letzten {n} s für F8 laufen mit':
+        'gli ultimi {n} s restano pronti per F8',
+    'nicht benutzt':
+        'non usato',
+    'nicht bereit':
+        'non pronto',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        'Nessuna registrazione – qui compaiono round e clip, «Importa» aggiunge un altro file video.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Sorgente video riadattata: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        "L'immagine non riempie tutta la registrazione. In OBS clicca la sorgente «{name}», poi «Modifica → Trasforma → Adatta allo schermo» (Ctrl+F).",
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        'Da qui',
+    'Bis hier':
+        'Fino a qui',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        'Il colore come numero, ad es. #ff8800 – Invio lo applica.',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        'Rimuovi questo riquadro (Ctrl+Z lo ripristina).',
+    'Dieser Ton-Clip':
+        'Questo clip audio',
+    'Eigene Musik (Spur A2)':
+        'Musica propria (traccia A2)',
+    'Farbton':
+        'Tonalità',
+    'Freie Farbe':
+        'Colore libero',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        "Colore libero – un clic apre la scelta qui sotto, l'ultimo viene ricordato.",
+    'Ganze Aufnahme':
+        'Tutta la registrazione',
+    'Gefundener Text':
+        'Testo trovato',
+    'Gespeichert':
+        'Salvato',
+    'Hinzufügen':
+        'Aggiungi',
+    'Kasten {n}':
+        'Riquadro {n}',
+    'Kästen in diesem Clip':
+        'Riquadri in questa clip',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS non ha registrato nulla lì. Controlla in OBS: sorgente nella scena della registrazione, non silenziata, traccia spuntata.',
+    'Retusche':
+        'Ritocco',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        'Salva = il progetto per continuare a lavorarci (Ctrl+S): montaggio, ritaglio, disegni, censura e impostazioni di esportazione di questa registrazione.',
+    'Exportieren = das fertige Video.':
+        'Esporta = il video finito.',
+    'Sättigung und Helligkeit':
+        'Saturazione e luminosità',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        'La censura è disattivata: i riquadri non ci sono nella clip finita.',
+    'Zuschauen':
+        'Spettatore',
+    'in OBS aus':
+        'disattivata in OBS',
+    'keine Quelle':
+        'nessuna sorgente',
+    'nichts aufgenommen':
+        'nulla registrato',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "Ancora nessuna modifica – il progetto nasce con la prima modifica.",
+    "Alle zurücksetzen": "Azzera tutti",
+    "Anzeige im Spiel": "Visualizzazione nel gioco",
+    "Automatik und Farben": "Automatismi e colori",
+    "Bei einem Down stoppen": "Ferma a un atterramento",
+    "Chase starten": "Avvia chase",
+    "Chase stoppen": "Ferma chase",
+    "Die längere Chase bekommt den Punkt.": "La chase più lunga prende il punto.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "Lì si può anche spostare con il mouse.",
+    "Dunkle Fläche": "Area scura",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "Una seconda pressione riavvia. Tempi del livello più alto secondo la Dead by Daylight Wiki.",
+    "Hook-Stufen zeigen": "Mostra le fasi di gancio",
+    "Im Overlay …": "Nell'overlay …",
+    "Im Spiel": "Nel gioco",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "Ancora nessun round – appare qui quando entrambi hanno giocato.",
+    "Punkt geholt": "Punto preso",
+    "Punkt: {name}": "Punto: {name}",
+    "Runde {n}": "Round {n}",
+    "Seite wechseln": "Cambia lato",
+    "Taste für „{action}“": "Tasto per «{action}»",
+    "Ton am Ende": "Suono alla fine",
+    "Unentschieden": "Pareggio",
+    "Unhook automatisch starten": "Avvia lo sgancio in automatico",
+    "höchstens 10 s darunter": "al massimo 10 s sotto",
+    "ist als Nächstes dran": "tocca dopo",
+    "länger als der Gegner": "più lungo dell'avversario",
+    "s": "s",
+    "weiter darunter": "ancora più sotto",
 }

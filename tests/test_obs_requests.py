@@ -1,6 +1,7 @@
 """FSC-0099: everything the recorder asks OBS, in its order, from the start of DBD to the end of the program – as it is today.
 Each test drives the commands of the recorder's thread one after the other; nothing here waits for a clock."""
 import json
+import os
 import threading
 import time
 
@@ -627,6 +628,20 @@ def test_another_recording_is_not_paused(talk, on):
     assert t.after("stop", {}) == []
 
 
+def test_the_end_of_a_recording_that_is_over_does_not_end_the_next_one(talk):
+    t = talk(tail_s=1000)
+    t.after("start", ROUND)
+    assert t.after("stop", {}) == []                                                           # the seconds after the end
+    t.recorder.active["seen_ms"] = 99000                                                       # ours was longer: this one is the user's
+    assert t.after("rec_pause", True) == ["GetRecordStatus"] and t.recorder.active is None
+    t.obs.recording = None
+    assert t.after("rec_start", {}) == START + ["StartRecord"]
+    if t.recorder._pending is not None:
+        t.recorder._pending = (t.recorder._pending[0], 0.0)                                    # they are over
+    t.recorder._due()
+    assert t.said() == [] and t.obs.recording and t.recorder.active["manual"]
+
+
 @pytest.mark.parametrize("what", ["away", "refused", "lost"])
 def test_a_pause_obs_does_not_make_is_none(talk, what):
     t = talk()
@@ -661,6 +676,16 @@ def test_a_round_is_recorded_when_its_pre_roll_cannot_be_saved(talk, at, how):
     assert t.after("start", ROUND) == START + asked + ["StartRecord"]
     assert t.recorder.active["pre"] == "" and _told(t) == [("started", "")]
     assert t.after("stop", {}) == ["StopRecord"] + (LOOK if how == "refused" else []) and _told(t) == [("saved", "")]
+
+
+@pytest.mark.parametrize("at", ["GetReplayBufferStatus", "SaveReplayBuffer", "GetLastReplayBufferReplay"])
+def test_a_round_is_recorded_without_a_look_at_the_tracks_when_the_connection_broke_at_its_pre_roll(talk, at):
+    t = talk(pre=True, replay=True)
+    _on(t, at, lambda answer: None)
+    asked = SAVE[:{"GetReplayBufferStatus": 1, "SaveReplayBuffer": 3}.get(at, 2)]
+    assert t.after("start", ROUND) == START + asked + ["StartRecord"]
+    assert t.obs.recording and t.recorder.active["pre"] == "" and _told(t) == [("started", "")]
+    assert t.after("stop", {}) == ["StopRecord"] and _told(t) == [("saved", "")]
 
 
 @pytest.mark.parametrize("how", ["lost", "refused"])
@@ -735,6 +760,56 @@ def test_a_replay_is_waited_for_until_its_file_is_there(talk):
     assert [d["ok"] for _k, d in _posted(t, "clip")] == [True]
 
 
+def _users_replay(t, folder="") -> str:
+    """The replay the user saved a moment ago: OBS names it for as long as ours is not written."""
+    old = (folder or t.folder) + "/Replay_old.mkv"
+    with open(old, "wb") as fh:
+        fh.write(b"old")
+    t.obs.last_replay = old
+    return old
+
+
+@pytest.mark.parametrize("what", ["clip", "start"])
+def test_a_replay_that_was_there_before_is_not_ours(talk, what):
+    """OBS does not say which one was the last: ours is the one whose file was not there when it was asked for."""
+    t = talk(instant=True, pre=True, replay=True)
+    old = _users_replay(t)
+    t.obs.replay_delay = 3
+    _on(t, "GetLastReplayBufferReplay", _no)
+    asked = SAVE + ["GetLastReplayBufferReplay"] * 2
+    assert t.after(what, ROUND) == (asked if what == "clip" else START + asked + ["StartRecord"])
+    if what == "clip":
+        assert [d["ok"] for _k, d in _posted(t, "clip")] == [True] and not os.path.exists(t.folder + "/Replay_1.mkv")
+    else:
+        assert os.path.basename(t.recorder.active["pre"]) == "Replay_1.mkv"
+    assert open(old, "rb").read() == b"old"
+
+
+@pytest.mark.parametrize("why", ["never", "event", "elsewhere", "unread"])
+def test_a_replay_that_may_be_the_users_is_left_alone(talk, tmp_path_factory, monkeypatch, why):
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 0.2)
+    t = talk(instant=True, replay=True)
+    old = _users_replay(t, str(tmp_path_factory.mktemp("elsewhere")) if why == "elsewhere" else "")
+    t.obs.replay_delay = 10 ** 6
+    conns, serve, listdir = [], t.obs.serve, os.listdir
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+
+    def refused(answer):
+        if why == "event":                                                                     # it was saved right then
+            t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": old}}})
+        return _no(answer)
+    _on(t, "GetLastReplayBufferReplay", refused)
+    if why == "unread":
+        def unread(path="."):
+            if os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(t.folder)):
+                raise PermissionError(path)
+            return listdir(path)
+        monkeypatch.setattr(os, "listdir", unread)
+    asked = t.after("clip", {})
+    assert asked[:4] == SAVE and set(asked[4:]) <= {"GetLastReplayBufferReplay"}
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and open(old, "rb").read() == b"old"
+
+
 def _again(t) -> list:
     """The next look while DBD runs."""
     t.recorder._next_check = 0.0
@@ -765,6 +840,17 @@ def test_a_buffer_the_user_starts_after_ours_was_refused_is_theirs(talk):
     _on(t, "StartReplayBuffer", _no)
     t.obs.replay_fails = True
     t.after("game", True)
+    t.obs.replay = True
+    assert _again(t) == ["GetReplayBufferStatus"]
+    assert t.after("game", False) == [] and t.obs.replay
+
+
+def test_a_buffer_the_user_starts_after_ours_ended_is_theirs(talk):
+    t = talk(instant=True)
+    assert t.after("game", True)[2:] == ["GetReplayBufferStatus", "StartReplayBuffer"]
+    assert _again(t) == ["GetReplayBufferStatus"]
+    t.obs.replay = False                                                                       # stopped in OBS
+    assert _again(t) == ["GetReplayBufferStatus"]
     t.obs.replay = True
     assert _again(t) == ["GetReplayBufferStatus"]
     assert t.after("game", False) == [] and t.obs.replay

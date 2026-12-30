@@ -443,11 +443,18 @@ def collect(app) -> str:
         lines.extend("  " + h for h in hist[-40:])
     rec = getattr(app, "recorder", None)                 # 1.8.31: the REC dot shows only while this records
     if rec is not None:
+        from .obsrec import by_itself
+    if rec is not None and by_itself(rec):
+        lines.append(f"Eigene Aufnahme: an={bool(app.settings.get('rec_on', False))} {rec.state()} "
+                     f"wartende_Einträge={getattr(rec, 'waiting', 0)}")
+    elif rec is not None:
         lines.append(f"OBS-Aufnahme: an={bool(app.settings.get('rec_on', False))} nimmt_auf={rec.recording} "
                      f"REC-Punkt={getattr(getattr(app, 'overlay', None), '_rec', None)} "
                      f"Status={getattr(rec, 'status', '') or '–'} wartende_Einträge={getattr(rec, 'waiting', 0)} "
                      f"Overlay-Bild={bool(app.settings.get('rec_overlay', False))}/"
                      f"{getattr(getattr(app, '_overlay_writer', None), 'writes', 0)}")
+        if getattr(rec, "picture", ""):                    # FSC-0112
+            lines.append(f"Bildquelle in OBS: {rec.picture}")
     sp = getattr(app, "spotify", None)
     if sp is not None:
         lines.append(sp.diag_line() + f" (Position={app.settings['overlay'].get('media_next_pos')}, "

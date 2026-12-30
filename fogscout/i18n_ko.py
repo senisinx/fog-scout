@@ -3185,8 +3185,8 @@ T = {
         '녹화',
     'Aufnahmen einrichten …':
         '녹화 설정 …',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'OBS 녹화 설정(폴더, 연결)을 엽니다.',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        '녹화 설정(폴더, 연결)을 엽니다.',
     'Platte nicht angeschlossen':
         '드라이브가 연결되지 않음',
     'kein Ordner gewählt':
@@ -3698,8 +3698,8 @@ T = {
         '저장된 클립에서 상자 부분이 가려집니다(이를 위해 ‘빠르게’ 형식에서도 화면이 재인코딩됨).',
     'Kasten zeichnen':
         '상자 그리기',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        '화면에서 영역을 끌어 지정하세요. 상자는 옮길 수 있고 오른쪽 아래 모서리로 크기를 바꿀 수 있습니다. 다시 누르면 도구가 끝납니다.',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        '화면에서 영역을 끌어 지정하세요. 상자는 옮길 수 있고 테두리를 끌어 크기를 바꿀 수 있습니다. 다시 누르면 도구가 끝납니다.',
     'Namen links unten':
         '왼쪽 아래 이름',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3710,10 +3710,10 @@ T = {
         '선택한 상자를 제거합니다(Del 키).',
     'Alle entfernen':
         '모두 제거',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        '아직 상자가 없습니다. ‘왼쪽 아래 이름’은 생존자 이름 위에 상자를 놓고, ‘상자 그리기’로 직접 끌어 만들 수 있습니다.',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '상자 {n}개 – 끌기 = 이동, 오른쪽 아래 모서리 = 크기, 클릭 = 선택.',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        '아직 상자가 없습니다. ‘이름’은 생존자 이름 위에 상자를 놓고, ‘상자 그리기’로 직접 끌어 만들 수 있습니다.',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '상자 {n}개 – 끌기 = 이동, 테두리 끌기 = 크기, 클릭 = 선택.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '상자 {n}개 기억됨 – 다음 클립에도 적용됩니다.',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         '밝기, 대비, 채도를 100%로 되돌립니다.',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'GIF의 높이 – 작을수록 파일이 작아집니다(Discord, 채팅).',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        '화면에서 읽을 수 없게 만들 영역을 끌어 지정하세요 – 이름, 채팅, 친구 목록. 상자는 옮길 수 있고 오른쪽 아래 모서리로 크기를 바꿀 수 있습니다.',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        '화면에서 끌어 그리세요(텍스트: 클릭). 그림을 클릭하면 선택, 끌면 이동, Del로 제거합니다.',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        '화면에서 읽을 수 없게 만들 영역을 끌어 지정하세요 – 이름, 채팅, 친구 목록. 상자는 옮길 수 있고 테두리를 끌어 크기를 바꿀 수 있습니다.',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        '화면에서 끌어 그리세요(텍스트: 클릭). 그림을 클릭하면 선택, 끌면 이동, 점선 테두리를 끌면 크기 변경, Del로 제거합니다.',
     'Immer':
         '항상',
     'In Zwischenablage':
@@ -4594,16 +4594,16 @@ T = {
         'OBS에서 직접 시작함',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         '진행 중인 녹화를 지금 중지하고(라운드 종료 후 추가 녹화 없이) 녹화 폴더에 정리합니다.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        '진행 중인 녹화를 일시 정지합니다(OBS가 일시 정지). ‘재개’를 누르면 같은 파일에 이어서 녹화합니다. 표시는 위치를 유지합니다.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        '진행 중인 녹화를 일시 정지합니다. ‘재개’를 누르면 같은 파일에 이어서 녹화합니다. 표시는 위치를 유지합니다.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         '진행 중인 녹화에 이 순간을 기록합니다(⚑) – 나중에 클립 편집기가 여기로 이동합니다. 즉석 클립은 만들지 않습니다.',
     'Setzt die pausierte Aufnahme fort.':
         '일시 정지된 녹화를 이어서 합니다.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        '지금 OBS 녹화를 직접 시작합니다 – 라운드 밖에서도. 중지하거나 DBD를 닫을 때까지 계속되며, 맵 배너가 이름을 정합니다. 단축키 설정 가능.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'F8처럼: OBS 리플레이 버퍼의 마지막 몇 초를 즉석 클립으로 저장하고(길이는 설정 → 녹화), 녹화가 진행 중이면 표시를 설정합니다.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        '지금 녹화를 직접 시작합니다 – 라운드 밖에서도. 중지하거나 DBD를 닫을 때까지 계속되며, 맵 배너가 이름을 정합니다. 단축키 설정 가능.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'F8처럼: 마지막 몇 초를 즉석 클립으로 저장하고(길이는 설정 → 녹화), 녹화가 진행 중이면 표시를 설정합니다.',
     '1 Eintrag':
         '항목 1개',
     '{n} Einträge':
@@ -4678,8 +4678,6 @@ T = {
         '프로젝트 불러옴: {name}',
     'Projekt gespeichert: {file}':
         '프로젝트 저장됨: {file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        '프로젝트 저장(Ctrl+S) – 이 녹화의 편집, 자르기, 그림, 가리기, 내보내기 설정을 저장해 나중에 이어서 작업합니다.',
     'Rückgängig (Strg+Z).':
         '실행 취소(Ctrl+Z).',
     'Rückgängig.':
@@ -4832,8 +4830,8 @@ T = {
         '그 위치로 이동하고 이 지점에 가리기 상자를 제안합니다.',
     'Springt hin.':
         '그 위치로 이동합니다.',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        '{at}에 제안 – ‘제안 적용’을 누르면 그 지점을 가립니다.',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        '{at}에 제안 – ‘적용’을 누르면 그 지점을 가립니다.',
     'Name lesbar':
         '이름이 보임',
     'Chat lesbar':
@@ -4862,8 +4860,8 @@ T = {
         '화면에서 텍스트를 찾을 수 없었습니다.',
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         '아직 가려지지 않은 텍스트를 찾지 못했습니다.',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        '텍스트 위치 {n}곳 찾음 – ‘제안 적용’을 누르면 가려집니다.',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        '텍스트 위치 {n}곳 찾음 – ‘적용’을 누르면 가려집니다.',
     '{n} Kästen gesetzt.':
         '상자 {n}개 설정됨.',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -4896,8 +4894,8 @@ T = {
         '이름을 가리고 소리를 고른 뒤 선택한 구간을 바로 여기서 내보냅니다. 큰 편집기가 필요 없습니다.',
     'Namen zensieren':
         '이름 가리기',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        '클립의 상자를 가립니다. 아직 상자가 없으면 왼쪽 아래 생존자 이름에 하나를 놓습니다. 화면에서 끌면 이동하고, 오른쪽 아래 모서리로 크기를 바꾸며, Del 키로 삭제합니다.',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        '클립의 상자를 가립니다. 아직 상자가 없으면 왼쪽 아래 생존자 이름에 하나를 놓습니다. 화면에서 끌면 이동하고, 테두리를 끌면 크기가 바뀌며, Del 키로 삭제합니다.',
     'Aus = der Clip hat keinen Ton.':
         '끔 = 클립에 소리가 없습니다.',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
@@ -5284,8 +5282,6 @@ T = {
         '클립 끝으로 갈수록 음악이 페이드 아웃됩니다.',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         '미리 보기에서도 음악이 재생됩니다 – 정지 화면은 미리 보기에서는 무음이지만 내보내기에서는 음악이 계속 재생됩니다.',
-    'Eigene Tonspur (A2)':
-        '내 오디오 트랙(A2)',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         '직접 준비한 오디오 또는 동영상 파일(음악, 해설)을 재생 헤드 위치의 A2 트랙에 넣습니다 – 또는 파일을 A2로 끌어 놓으세요.',
     'Höchstens {n} Ton-Clips.':
@@ -6785,14 +6781,8 @@ T = {
         "점수",
     "Namen":
         "이름",
-    "gegen":
-        "대",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        '왼쪽은 내 추격 시간, 오른쪽은 상대, 가운데는 점수입니다. 더 오래 추격한 쪽이 점수를 얻습니다. 초록 = 상대보다 김, 주황 = 최대 10초 짧음, 빨강 = 그보다 더 짧음.',
     "1v1-Anzeigetafel im Spiel zeigen":
         "게임에 1v1 점수판 표시",
-    "Als Nächstes: {name}":
-        "다음: {name}",
     "Anzeigetafel":
         "점수판",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6801,8 +6791,6 @@ T = {
         "1v1용 추격 시계 – 시간, 점수, 게임 안의 점수판",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "비워 두면 '나'와 '상대'. 이름은 최대 12자.",
-    "Läuft: {name}":
-        "진행 중: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "이름, 점수, 단축키, 자동 정지는 왼쪽 내비게이션의 '1v1' 페이지에 있습니다.",
     "Platz und Grösse im Overlay …":
@@ -6817,8 +6805,6 @@ T = {
         "시계를 다른 쪽에 넘깁니다. 진행 중인 추격은 먼저 멈춥니다.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "두 시간과 점수를 0으로 되돌립니다.",
-    "Wer spielt":
-        "대결 상대",
     "Timer im Spiel":
         "게임 속 타이머",
     "1v1-Anzeigetafel":
@@ -6837,18 +6823,12 @@ T = {
         "이 타이머를 (다시) 시작합니다. 단축키와 같습니다.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "모든 타이머를 초기화합니다. 단축키와 같습니다.",
-    "Tasten":
-        "키",
     "Automatik":
         "자동",
     "Erkennung und Aufnahme":
         "인식과 녹화",
     "Im Spiel sichtbar":
         "게임에서 보임",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "각 타이머는 자기 버튼이나 키로 시작하며, 다시 누르면 처음부터 시작합니다. 시간은 Dead by Daylight Wiki의 최고 단계 기준입니다.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "카드의 위치, 크기, 불투명도, 모양, 어두운 배경은 오버레이 페이지의 '타이머' 요소에 있습니다.",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "각 타이머가 무엇을 세는지, 키, 소리, 자동 시작은 왼쪽 내비게이션의 '타이머' 페이지에 있습니다.",
     "Platz und Aussehen im Overlay …":
@@ -6863,10 +6843,6 @@ T = {
         "승",
     "L":
         "패",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "{name} 득점 · 다음: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "무승부 · 다음: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "라운드가 아직 동기화되지 않음 – 페이지는 최근 30개만 보여 줍니다",
     "Abgleichen …":
@@ -7551,7 +7527,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "타임라인 위를 드래그해 구간을 표시하세요.",
     "Bereich|Zeitleiste": "구간",
     "Nur hier zensieren": "여기만 가리기",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "새 상자를 그리거나 “왼쪽 아래 이름”을(를) 사용하세요. 클립의 {a}부터 {b}까지만 적용됩니다.",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "새 상자를 그리거나 “이름”을(를) 사용하세요. 클립의 {a}부터 {b}까지만 적용됩니다.",
     "Zensiert nur von {a} bis {b} im Clip.": "클립의 {a}부터 {b}까지만 가립니다.",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "상자 {n}개, 위치마다 하나씩입니다. 하나씩 옮기세요.",
     "Dieser Kasten ist schon da und gilt überall.": "이 상자는 이미 있으며 전체에 적용됩니다.",
@@ -7619,4 +7595,144 @@ T = {
         '그래픽 카드로 내보내기가 중단되었습니다: {why}',
     'Der Prozessor hat übernommen.':
         '프로세서가 이어받았습니다.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        '녹화가 검은 화면입니다({n}번째 연속 라운드): {file}. DBD의 그래픽 설정에서 ‘창 모드 전체 화면’을 선택하세요.',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        '녹화가 녹화 폴더 밖에 있습니다: {path}',
+    'Aufnahme nicht möglich':
+        '녹화할 수 없음',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        '녹화가 손상된 것 같습니다({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        '녹화에 정지된 화면만 있습니다({n}번째 연속 라운드): {file}. DBD의 그래픽 설정에서 ‘창 모드 전체 화면’을 선택하거나 DBD를 다시 시작하세요.',
+    'Aufnahmen mit Fog Scout':
+        'Fog Scout로 녹화',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        '녹화가 멈췄습니다 – 이 게임의 나머지 또는 전체가 없습니다.',
+    'Die Aufnahme war schon zu Ende':
+        '녹화는 이미 끝났습니다',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        '그래픽 카드가 이 화면을 녹화할 수 없습니다.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        '마지막 몇 초가 보관되지 않습니다: 다음 DBD 시작까지 즉석 클립(F8)과 사전 녹화가 없습니다.',
+    'Die letzten {n} s':
+        '마지막 {n}초',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout가 관리자 권한으로 실행 중이라 녹화하지 않습니다. 일반 권한으로 시작하세요.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout가 모든 라운드를 녹화합니다: 맵 배너에서 시작, 라운드 종료 시 중지. 끄기: 새 녹화와 F8 클립 없음 – 진행 중인 녹화는 평소처럼 라운드와 함께 끝납니다. 나머지는 모두 설정 → 녹화에 있습니다.',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout가 라운드마다 자동으로 녹화하고 맵과 역할로 이름을 붙입니다. F8로 클립을 저장하고 편집기에서 자릅니다.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'DBD 화면이 없습니다. DBD의 그래픽 설정에서 ‘창 모드 전체 화면’을 선택하세요.',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        '지금은 다시 시작할 수 없습니다: 라운드나 녹화가 진행 중이거나 클립을 저장하는 중입니다. 나중에 다시 시도하세요.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        '아직 녹화 없음 – 다음 맵 배너부터 녹화합니다. 라운드는 여기에, 클립(F8 또는 편집기에서)은 ‘클립’ 탭에 표시됩니다.',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        '업데이트 잠김: 녹화 중입니다. 다시 시작하면 녹화가 끝납니다. 녹화를 중지한 뒤 ‘업데이트 후 다시 시작’을 다시 클릭하세요.',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        '녹화 중에는 아무것도 추가하지 않습니다 – 녹화가 녹화 폴더에 기록되고 있습니다.',
+    'die Aufnahme endete vor dem Rundenende':
+        '라운드가 끝나기 전에 녹화가 끝났습니다',
+    'die Aufnahme ist nicht angelaufen':
+        '녹화가 시작되지 않았습니다',
+    'die Aufnahme liess sich nicht vorbereiten':
+        '녹화를 준비할 수 없었습니다',
+    'die letzten Sekunden laufen gerade nicht mit':
+        '지금은 마지막 몇 초가 보관되지 않습니다',
+    'die letzten Sekunden liessen sich nicht speichern':
+        '마지막 몇 초를 저장할 수 없었습니다',
+    'die letzten {n} s für F8 laufen mit':
+        'F8용으로 마지막 {n}초 보관 중',
+    'nicht benutzt':
+        '사용 안 함',
+    'nicht bereit':
+        '준비되지 않음',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        '녹화 없음 – 라운드 녹화와 클립이 여기에 나타나며, ‘가져오기’로 다른 동영상 파일을 불러올 수 있습니다.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '화면 소스를 다시 맞춤: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '화면이 녹화 전체를 채우지 않습니다. OBS에서 소스 ‘{name}’을(를) 클릭한 뒤 ‘편집 → 변환 → 화면에 맞추기’(Ctrl+F)를 선택하세요.',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        '여기부터',
+    'Bis hier':
+        '여기까지',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        '색을 숫자로 입력합니다(예: #ff8800). Enter로 적용합니다.',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        '이 상자를 제거합니다(Ctrl+Z로 되돌림).',
+    'Dieser Ton-Clip':
+        '이 소리 클립',
+    'Eigene Musik (Spur A2)':
+        '내 음악(트랙 A2)',
+    'Farbton':
+        '색조',
+    'Freie Farbe':
+        '자유 색상',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        '자유 색상 – 클릭하면 아래에 선택란이 열리고 마지막 색이 기억됩니다.',
+    'Ganze Aufnahme':
+        '전체 녹화',
+    'Gefundener Text':
+        '찾은 텍스트',
+    'Gespeichert':
+        '저장됨',
+    'Hinzufügen':
+        '추가',
+    'Kasten {n}':
+        '상자 {n}',
+    'Kästen in diesem Clip':
+        '이 클립의 상자',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS가 그곳에 아무것도 녹음하지 않았습니다. OBS에서 확인하세요: 녹화 장면에 소스가 있는지, 음소거가 아닌지, 트랙이 선택되었는지.',
+    'Retusche':
+        '보정',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        '저장 = 계속 작업할 프로젝트(Ctrl+S): 이 녹화의 컷, 자르기, 그림, 가리기 및 내보내기 설정.',
+    'Exportieren = das fertige Video.':
+        '내보내기 = 완성된 동영상.',
+    'Sättigung und Helligkeit':
+        '채도와 밝기',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        '가리기가 꺼져 있습니다. 완성된 클립에는 상자가 들어가지 않습니다.',
+    'Zuschauen':
+        '관전',
+    'in OBS aus':
+        'OBS에서 꺼짐',
+    'keine Quelle':
+        '소스 없음',
+    'nichts aufgenommen':
+        '녹음된 것 없음',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "아직 변경 사항이 없습니다 – 처음 변경하면 프로젝트가 만들어집니다.",
+    "Alle zurücksetzen": "모두 초기화",
+    "Anzeige im Spiel": "게임 내 표시",
+    "Automatik und Farben": "자동 및 색상",
+    "Bei einem Down stoppen": "쓰러지면 정지",
+    "Chase starten": "추격 시작",
+    "Chase stoppen": "추격 정지",
+    "Die längere Chase bekommt den Punkt.": "더 긴 추격이 점수를 얻습니다.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "거기서는 마우스로도 옮길 수 있습니다.",
+    "Dunkle Fläche": "어두운 배경",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "다시 누르면 새로 시작합니다. 시간은 최고 단계 기준이며 Dead by Daylight Wiki를 따릅니다.",
+    "Hook-Stufen zeigen": "갈고리 단계 표시",
+    "Im Overlay …": "오버레이에서 …",
+    "Im Spiel": "게임에서",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "아직 라운드가 없습니다 – 양쪽 차례가 끝나면 여기에 나타납니다.",
+    "Punkt geholt": "점수 획득",
+    "Punkt: {name}": "점수: {name}",
+    "Runde {n}": "라운드 {n}",
+    "Seite wechseln": "쪽 바꾸기",
+    "Taste für „{action}“": "'{action}' 키",
+    "Ton am Ende": "끝날 때 소리",
+    "Unentschieden": "무승부",
+    "Unhook automatisch starten": "구출 자동 시작",
+    "höchstens 10 s darunter": "10초 이내로 짧음",
+    "ist als Nächstes dran": "다음 차례",
+    "länger als der Gegner": "상대보다 김",
+    "s": "초",
+    "weiter darunter": "그보다 더 짧음",
 }

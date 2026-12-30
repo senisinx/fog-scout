@@ -3185,8 +3185,8 @@ T = {
         '録画',
     'Aufnahmen einrichten …':
         '録画を設定…',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'OBS での録画の設定（フォルダー、接続）を開きます。',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        '録画の設定（フォルダー、接続）を開きます。',
     'Platte nicht angeschlossen':
         'ドライブが接続されていません',
     'kein Ordner gewählt':
@@ -3698,8 +3698,8 @@ T = {
         '保存したクリップでは枠の部分が隠されます（そのため映像は再エンコードされます。「高速」形式でも同様です）。',
     'Kasten zeichnen':
         '枠を描く',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        '画像上で領域をドラッグしてください。枠は移動でき、右下の角でサイズを変更できます。もう一度押すとツールを終了します。',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        '画像上で領域をドラッグしてください。枠は移動でき、端をドラッグしてサイズを変更できます。もう一度押すとツールを終了します。',
     'Namen links unten':
         '左下の名前',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3710,10 +3710,10 @@ T = {
         '選択した枠を削除します（Del キー）。',
     'Alle entfernen':
         'すべて削除',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        'まだ枠がありません。「左下の名前」でサバイバー名に枠を置くか、「枠を描く」でドラッグして作成できます。',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '枠 {n} 個 – ドラッグ = 移動、右下の角 = サイズ、クリック = 選択。',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        'まだ枠がありません。「名前」でサバイバー名に枠を置くか、「枠を描く」でドラッグして作成できます。',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '枠 {n} 個 – ドラッグ = 移動、端をドラッグ = サイズ、クリック = 選択。',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '枠 {n} 個を記憶 – 次のクリップにも適用されます。',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         '明るさ、コントラスト、彩度を 100 % に戻します。',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'GIF の高さ – 小さいほどファイルも小さくなります（Discord、チャット）。',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        '画像上で読めなくする領域をドラッグしてください – 名前、チャット、フレンドリスト。枠は移動でき、右下の角でサイズを変更できます。',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        '画像上でドラッグしてください（テキスト：クリック）。描画をクリックで選択、ドラッグで移動、Del で削除。',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        '画像上で読めなくする領域をドラッグしてください – 名前、チャット、フレンドリスト。枠は移動でき、端をドラッグしてサイズを変更できます。',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        '画像上でドラッグしてください（テキスト：クリック）。描画をクリックで選択、ドラッグで移動、破線の枠をドラッグでサイズ変更、Del で削除。',
     'Immer':
         '常に',
     'In Zwischenablage':
@@ -4594,16 +4594,16 @@ T = {
         'OBS 自体で開始',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         '実行中の録画を今すぐ停止し（余白なしのラウンド）、録画フォルダーに保存します。',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        '実行中の録画を一時停止します（OBS が一時停止）。「再開」で同じファイルに続けて録画します。マークの位置は保たれます。',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        '実行中の録画を一時停止します。「再開」で同じファイルに続けて録画します。マークの位置は保たれます。',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         '実行中の録画にこの瞬間を記録します（⚑）– 後でクリップエディターがそこへジャンプします。インスタントクリップは作成しません。',
     'Setzt die pausierte Aufnahme fort.':
         '一時停止中の録画を再開します。',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        '今すぐ手動で OBS の録画を開始します – ラウンド外でも可能です。停止するか DBD を閉じるまで続き、マップバナーで名前が付きます。ホットキーは設定可能です。',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'F8 と同様：OBS のリプレイバッファの直近の数秒をインスタントクリップとして保存し（長さは「設定」→「録画」で）、録画が実行中ならマークを設定します。',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        '今すぐ手動で録画を開始します – ラウンド外でも可能です。停止するか DBD を閉じるまで続き、マップバナーで名前が付きます。ホットキーは設定可能です。',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'F8 と同様：直近の数秒をインスタントクリップとして保存し（長さは「設定」→「録画」で）、録画が実行中ならマークを設定します。',
     '1 Eintrag':
         '1 件',
     '{n} Einträge':
@@ -4678,8 +4678,6 @@ T = {
         'プロジェクトを読み込みました：{name}',
     'Projekt gespeichert: {file}':
         'プロジェクトを保存しました：{file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        'プロジェクトを保存します（Ctrl+S）– この録画のカット、切り抜き、描画、検閲、エクスポート設定を、後で続けられるように。',
     'Rückgängig (Strg+Z).':
         '元に戻す（Ctrl+Z）。',
     'Rückgängig.':
@@ -4832,8 +4830,8 @@ T = {
         'その場所へジャンプし、この箇所に検閲枠を提案します。',
     'Springt hin.':
         'その場所へジャンプします。',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        '{at} に提案あり – 「提案を採用」でその箇所を隠します。',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        '{at} に提案あり – 「適用」でその箇所を隠します。',
     'Name lesbar':
         '名前が読める',
     'Chat lesbar':
@@ -4862,8 +4860,8 @@ T = {
         '画像内のテキストを検索できませんでした。',
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         'まだ隠されていないテキストは見つかりませんでした。',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        'テキスト箇所が {n} 個見つかりました – 「提案を採用」で隠します。',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        'テキスト箇所が {n} 個見つかりました – 「適用」で隠します。',
     '{n} Kästen gesetzt.':
         '枠を {n} 個設定しました。',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -4896,8 +4894,8 @@ T = {
         '名前を隠し、音声を選んで、選択範囲をここで直接エクスポートします（大きなエディターは不要）。',
     'Namen zensieren':
         '名前を隠す',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、右下の角でサイズ変更、Del で削除します。',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、端のドラッグでサイズ変更、Del で削除します。',
     'Aus = der Clip hat keinen Ton.':
         'オフ = クリップに音声は入りません。',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
@@ -5284,8 +5282,6 @@ T = {
         'クリップの終わりに向けて音楽がフェードアウトします。',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         'プレビューでも音楽を再生します – 静止画はプレビューでは無音ですが、エクスポートでは音楽が流れ続けます。',
-    'Eigene Tonspur (A2)':
-        '独自のオーディオトラック（A2）',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         '独自の音声または動画ファイル（音楽、解説）を再生ヘッドの位置でトラック A2 に置きます – またはファイルを A2 にドラッグしてください。',
     'Höchstens {n} Ton-Clips.':
@@ -6785,14 +6781,8 @@ T = {
         "スコア",
     "Namen":
         "名前",
-    "gegen":
-        "対",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        '左が自分のチェイス時間、右が相手、中央がスコアです。長くチェイスした側に得点が入ります。緑 = 相手より長い、オレンジ = 差が 10 秒以内、赤 = それ以上短い。',
     "1v1-Anzeigetafel im Spiel zeigen":
         "ゲーム内に 1v1 スコアボードを表示",
-    "Als Nächstes: {name}":
-        "次：{name}",
     "Anzeigetafel":
         "スコアボード",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6801,8 +6791,6 @@ T = {
         "1v1 用チェイス時計 – 時間、スコア、ゲーム内のスコアボード",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "空欄 = 「自分」と「相手」。名前は最大 12 文字。",
-    "Läuft: {name}":
-        "計測中：{name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "名前、スコア、ホットキー、自動停止は左のナビゲーションの「1v1」ページにあります。",
     "Platz und Grösse im Overlay …":
@@ -6817,8 +6805,6 @@ T = {
         "時計をもう一方に渡します。計測中のチェイスは先に止まります。",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "両方の時間とスコアを 0 に戻します。",
-    "Wer spielt":
-        "対戦者",
     "Timer im Spiel":
         "ゲーム内のタイマー",
     "1v1-Anzeigetafel":
@@ -6837,18 +6823,12 @@ T = {
         "このタイマーを（もう一度）開始します。ホットキーと同じです。",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "すべてのタイマーをリセットします。ホットキーと同じです。",
-    "Tasten":
-        "キー",
     "Automatik":
         "自動化",
     "Erkennung und Aufnahme":
         "検出と録画",
     "Im Spiel sichtbar":
         "ゲーム内に表示",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "各タイマーは自分のボタンかキーで開始し、もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki による最高ティアのものです。",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "カードの位置、サイズ、不透明度、見た目、暗い背景はオーバーレイのページの「タイマー」要素にあります。",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "各タイマーが何を数えるか、キー、音、自動開始は左のナビゲーションの「タイマー」ページにあります。",
     "Platz und Aussehen im Overlay …":
@@ -6863,10 +6843,6 @@ T = {
         "勝",
     "L":
         "敗",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "{name} に 1 点 · 次：{next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "引き分け · 次：{next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "ラウンドが未同期 – ページは直近 30 件しか表示しません",
     "Abgleichen …":
@@ -7551,7 +7527,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "タイムライン上をドラッグして範囲を選択します。",
     "Bereich|Zeitleiste": "範囲",
     "Nur hier zensieren": "ここだけ隠す",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "新しい枠を描くか「左下の名前」を使ってください。クリップの {a}～{b} だけに有効です。",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "新しい枠を描くか「名前」を使ってください。クリップの {a}～{b} だけに有効です。",
     "Zensiert nur von {a} bis {b} im Clip.": "クリップの {a}～{b} だけを隠します。",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "枠は {n} 個、場所ごとに1つです。移動は1つずつ行ってください。",
     "Dieser Kasten ist schon da und gilt überall.": "この枠はすでにあり、全体に有効です。",
@@ -7619,4 +7595,144 @@ T = {
         'グラフィックカードでのエクスポートが中断されました：{why}',
     'Der Prozessor hat übernommen.':
         'CPU が引き継ぎました。',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        '録画が真っ黒です（{n} 試合連続）: {file}。DBD の「グラフィック」で「ウィンドウフルスクリーン」を選択してください。',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        '録画は録画フォルダーの外にあります：{path}',
+    'Aufnahme nicht möglich':
+        '録画できません',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        '録画が壊れているようです（{why}）：{file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        '録画が静止画のままです（{n} 試合連続）: {file}。DBD の「グラフィック」で「ウィンドウフルスクリーン」を選択するか、DBD を再起動してください。',
+    'Aufnahmen mit Fog Scout':
+        'Fog Scout で録画',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        '録画が停止しました – この試合の残り、または全体が欠けています。',
+    'Die Aufnahme war schon zu Ende':
+        '録画はすでに終了していました',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'グラフィックカードはこの画面を録画できません。',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        '直近の数秒が保持されていません：次回の DBD 起動まで、インスタントクリップ（F8）もプリロールもありません。',
+    'Die letzten {n} s':
+        '直近 {n} 秒',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout は管理者として実行中のため録画しません。通常どおり起動してください。',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout がすべてのラウンドを録画します：マップバナーで開始、ラウンド終了で停止。オフ：新しい録画も F8 クリップもなし – 実行中の録画は通常どおりラウンドとともに終了します。その他はすべて「設定」→「録画」で。',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout は各ラウンドを自動で録画し、マップとロールで名前を付けます。F8 でクリップを保存し、エディターで編集します。',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'DBD の画面がありません。DBD の「グラフィック」で「ウィンドウフルスクリーン」を選択してください。',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        '今は再起動できません：ラウンド中、録画中、またはクリップを保存中です。後でもう一度お試しください。',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'まだ録画はありません – 次のマップバナーから録画します。ラウンドはここに、クリップ（F8 またはエディターから）は「クリップ」タブに表示されます。',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'アップデートはロック中です：録画中です。再起動すると録画が終了します。録画を停止してから、もう一度「アップデートして再起動」をクリックしてください。',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        '録画中は何も追加しません – 録画が録画フォルダーに書き込まれています。',
+    'die Aufnahme endete vor dem Rundenende':
+        'ラウンド終了前に録画が終了しました',
+    'die Aufnahme ist nicht angelaufen':
+        '録画が始まりませんでした',
+    'die Aufnahme liess sich nicht vorbereiten':
+        '録画を準備できませんでした',
+    'die letzten Sekunden laufen gerade nicht mit':
+        '現在、直近の数秒は保持されていません',
+    'die letzten Sekunden liessen sich nicht speichern':
+        '直近の数秒を保存できませんでした',
+    'die letzten {n} s für F8 laufen mit':
+        'F8 用に直近 {n} 秒を保持中',
+    'nicht benutzt':
+        '未使用',
+    'nicht bereit':
+        '準備できていません',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        '録画がありません – ラウンドの録画とクリップがここに表示されます。「インポート」で別の動画ファイルを取り込めます。',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '映像ソースを合わせ直しました: {name}（{old} → {new}）',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '映像が録画全体に広がっていません。OBS でソース「{name}」をクリックし、「編集 → 変換 → 画面に合わせる」（Ctrl+F）を選んでください。',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        'ここから',
+    'Bis hier':
+        'ここまで',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        '色を数値で指定します（例：#ff8800）。Enter で適用します。',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        'この枠を削除します（Ctrl+Z で元に戻せます）。',
+    'Dieser Ton-Clip':
+        'この音声クリップ',
+    'Eigene Musik (Spur A2)':
+        '自分の音楽（トラック A2）',
+    'Farbton':
+        '色相',
+    'Freie Farbe':
+        '自由な色',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        '自由な色 – クリックすると下に選択欄が開きます。最後の色は記憶されます。',
+    'Ganze Aufnahme':
+        '録画全体',
+    'Gefundener Text':
+        '見つかった文字',
+    'Gespeichert':
+        '保存しました',
+    'Hinzufügen':
+        '追加',
+    'Kasten {n}':
+        '枠 {n}',
+    'Kästen in diesem Clip':
+        'このクリップの枠',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS はそこで何も録音していません。OBS で確認してください：録画のシーンにソースがあるか、ミュートされていないか、トラックにチェックがあるか。',
+    'Retusche':
+        '修復',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        '保存 = 編集を続けるためのプロジェクト（Ctrl+S）：この録画のカット、切り抜き、描画、検閲、エクスポート設定。',
+    'Exportieren = das fertige Video.':
+        'エクスポート = 完成した動画。',
+    'Sättigung und Helligkeit':
+        '彩度と明るさ',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        '検閲はオフです。完成したクリップに枠は入りません。',
+    'Zuschauen':
+        '観戦',
+    'in OBS aus':
+        'OBS でオフ',
+    'keine Quelle':
+        'ソースなし',
+    'nichts aufgenommen':
+        '録音なし',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "まだ変更はありません – 最初の変更でプロジェクトが作成されます。",
+    "Alle zurücksetzen": "すべてリセット",
+    "Anzeige im Spiel": "ゲーム内の表示",
+    "Automatik und Farben": "自動化と色",
+    "Bei einem Down stoppen": "ダウンで停止",
+    "Chase starten": "チェイス開始",
+    "Chase stoppen": "チェイス停止",
+    "Die längere Chase bekommt den Punkt.": "長いチェイスが 1 点を取ります。",
+    "Dort lässt es sich auch mit der Maus verschieben.": "そこではマウスでも動かせます。",
+    "Dunkle Fläche": "暗い背景",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "もう一度押すと最初から。時間は最高レベルで、Dead by Daylight Wiki によります。",
+    "Hook-Stufen zeigen": "フック段階を表示",
+    "Im Overlay …": "オーバーレイで …",
+    "Im Spiel": "ゲーム内",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "まだラウンドがありません – 両者が終えるとここに出ます。",
+    "Punkt geholt": "1 点獲得",
+    "Punkt: {name}": "1 点：{name}",
+    "Runde {n}": "ラウンド {n}",
+    "Seite wechseln": "相手側へ",
+    "Taste für „{action}“": "「{action}」のキー",
+    "Ton am Ende": "終了時に音",
+    "Unentschieden": "引き分け",
+    "Unhook automatisch starten": "救助を自動で開始",
+    "höchstens 10 s darunter": "10 秒以内の遅れ",
+    "ist als Nächstes dran": "次の番",
+    "länger als der Gegner": "相手より長い",
+    "s": "秒",
+    "weiter darunter": "それ以上の遅れ",
 }

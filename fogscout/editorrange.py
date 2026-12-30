@@ -149,7 +149,7 @@ class RangeMixin:
         self.tool_btn.setChecked(True)
         self.preview.set_editing(True)
         self._only, self._only_new, self.preview.only_new = span, None, True
-        self.status.setText(_("Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.",
+        self.status.setText(_("Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.",
                               a=clipedit.fmt_pos(span[0]), b=clipedit.fmt_pos(span[1])))
 
     def _only_end(self):

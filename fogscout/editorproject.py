@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
 
-from . import clipedit, filehash, keptboxes, project, projectsave, sequence
+from . import editorparts, clipedit, filehash, keptboxes, project, projectsave, sequence
 from .editormontage import QUESTIONS
 from .projectsave import source_meta
 from .diagnose import home_masked
@@ -160,7 +160,7 @@ class ProjectMixin:
 
     def _project_widgets(self, topbar_layout, index):
         """The status label beside the name (inserted at ``index`` of the top bar) and the notice bar."""
-        self.save_status = QLabel("")
+        self.save_status = editorparts.ShortLine()
         self.save_status.setObjectName("savestatus")
         self.save_status.setProperty("class", "dim")
         topbar_layout.insertWidget(index, self.save_status)
@@ -1047,8 +1047,17 @@ class ProjectMixin:
         self._manual_seq = self._submit(view_event=True, force=True, to_project=True)
         if self._manual_seq:
             self.status.setText(_("Projekt wird gespeichert …"))
-        elif self._slot is not None and self._slot.has_file and self._slot.written_seq >= self._slot.latest_seq:
-            self.status.setText(_("Projekt gespeichert: {file}", file=os.path.basename(self._slot.path)))
+        elif self._slot is not None and self._slot.written_seq >= self._slot.latest_seq:
+            self._save_through(self._slot)
+
+    def _save_through(self, slot):
+        """Strg+S is through: say where it went. FSC-0110: an untouched recording has no project file – then it says that."""
+        if not slot.has_file:
+            self.status.setText(_("Noch nichts geändert – das Projekt entsteht mit der ersten Änderung."))
+            return
+        self._saved_now()
+        self.status.setText(_("Projekt gespeichert: {file}", file=os.path.basename(slot.path)))
+        self.log(_("Projekt gespeichert: {file}", file=slot.path), "System")
 
     def project_flush(self):
         """Quit/close: the state now, with the view."""
@@ -1084,9 +1093,8 @@ class ProjectMixin:
                 self._saved_at = time.time()
                 self._library_flag()
             if self._manual_seq and slot.written_seq >= self._manual_seq and slot.status == "saved":
-                self._manual_seq = None                           # Strg+S is through: say where it went
-                self.status.setText(_("Projekt gespeichert: {file}", file=os.path.basename(slot.path)))
-                self.log(_("Projekt gespeichert: {file}", file=slot.path), "System")
+                self._manual_seq = None
+                self._save_through(slot)
             elif self._manual_seq and slot.status not in ("saved",) and slot.rescued_seq >= self._manual_seq:
                 self._manual_seq = None                           # Strg+S reached only the local copy
                 self.status.setText(_("⚠ Nicht im Projekt gespeichert – lokal gesichert"))
@@ -1118,6 +1126,7 @@ class ProjectMixin:
         self._boxes_notice()
         if self.save_status.text() != text:
             self.save_status.setText(text)
+            self._brand_room()
 
     def _library_flag(self):
         """The library's row of this recording shows its project once a file is written."""

@@ -203,8 +203,8 @@ def test_the_choice_boxes_leave_the_keys_with_the_window(qapp, clip, tmp_path):
     win = _window(qapp, clip, tmp_path)
     try:
         boxes = win.findChildren(QComboBox)
-        assert {win.speed_box, win.crop_box, win.fade_in_box, win.mode_box, win.gif_box, win.style_box} <= set(boxes)
-        assert [b for b in boxes if b.focusPolicy() != Qt.NoFocus] == []
+        assert {win.speed_box, win.crop_box, win.fade_in_box, win.mode_box, win.gif_box, win.draw_when_box} <= set(boxes)
+        assert [b for b in [*boxes, *win.style_box.btns, *win.draw_size_box.btns] if b.focusPolicy() != Qt.NoFocus] == []
         if not OFFSCREEN:                    # the popup and the focus below: offscreen only (no real desktop)
             return
         win.goto(3.0)

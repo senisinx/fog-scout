@@ -476,6 +476,13 @@ def _speed(p, c):
     p.drawEllipse(QPointF(12, 13), 1.6, 1.6)
 
 
+def _timer(p, c):                           # FSC-0113: a timer of one's own – the stopwatch of the navigation
+    p.setBrush(Qt.NoBrush)
+    p.drawEllipse(QPointF(12, 13.5), 7.5, 7.5)
+    p.drawLine(QPointF(9.5, 3), QPointF(14.5, 3))
+    p.drawLine(QPointF(12, 13.5), QPointF(15.2, 10.3))
+
+
 # ---- 1.24 (phase 2, prompt_phase2.md): glyphs of the main window – they replace the Unicode signs ↻ ▸ ▾ ✕ ★ ⚑ ⚠ ●
 def _star(p, c):
     import math
@@ -586,6 +593,128 @@ def _grid(p, c):                               # 1.46: the quick places (3×3)
         p.drawLine(QPointF(4, v), QPointF(20, v))
 
 
+# ---- FSC-0110: the pages of the big editor
+def _pixels(p, c):
+    p.setPen(Qt.NoPen)
+    for y in range(4):
+        for x in range(4):
+            if (x + y) % 2 == 0:
+                p.drawRect(QRectF(4 + 4 * x, 4 + 4 * y, 4, 4))
+
+
+def _blur(p, c):
+    p.setPen(Qt.NoPen)
+    for y, half in ((5, 3.2), (8.5, 6.2), (12, 7.6), (15.5, 6.2), (19, 3.2)):
+        n = int(half // 1.9)
+        for k in range(-n, n + 1):
+            r = 1.35 - 0.16 * abs(k)
+            p.drawEllipse(QPointF(12 + 3.6 * k / (1 if n < 2 else 1.5), y), r, r)
+
+
+def _solid(p, c):
+    p.drawRoundedRect(QRectF(5, 5, 14, 14), 1.5, 1.5)
+
+
+def _brush(p, c):
+    p.drawLine(QPointF(19.5, 4.5), QPointF(12, 12.5))
+    path = QPainterPath()
+    path.moveTo(11.5, 12.2)
+    path.cubicTo(7, 11.5, 8.5, 17, 4.5, 18.5)
+    path.cubicTo(8, 20.5, 14, 19, 12.6, 13.4)
+    path.closeSubpath()
+    p.drawPath(path)
+
+
+def _rect_add(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(4.5, 4.5, 15, 15), 2, 2)
+    _lines(p, [(12, 8.5), (12, 15.5)], [(8.5, 12), (15.5, 12)])
+
+
+def _people(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawEllipse(QPointF(9, 8.5), 3, 3)
+    path = QPainterPath()
+    path.moveTo(3.5, 19)
+    path.cubicTo(3.5, 12.5, 14.5, 12.5, 14.5, 19)
+    path.moveTo(15, 5.8)
+    path.cubicTo(18, 6.3, 18, 10.7, 15, 11.2)
+    path.moveTo(17, 14.6)
+    path.cubicTo(19.4, 15.2, 20.5, 16.8, 20.5, 19)
+    p.drawPath(path)
+
+
+def _text_find(p, c):
+    _lines(p, [(4, 8), (4, 4), (8, 4)], [(16, 4), (20, 4), (20, 8)], [(20, 16), (20, 20), (16, 20)], [(8, 20), (4, 20), (4, 16)],
+           [(8.5, 8.5), (15.5, 8.5)], [(12, 8.5), (12, 16)])
+
+
+def _gamepad(p, c):
+    p.setBrush(Qt.NoBrush)
+    path = QPainterPath()
+    path.moveTo(7.5, 7)
+    path.lineTo(16.5, 7)
+    path.cubicTo(20.5, 7, 21.5, 14, 20.5, 17)
+    path.cubicTo(19.5, 19.5, 17, 18, 15.5, 15)
+    path.lineTo(8.5, 15)
+    path.cubicTo(7, 18, 4.5, 19.5, 3.5, 17)
+    path.cubicTo(2.5, 14, 3.5, 7, 7.5, 7)
+    p.drawPath(path)
+    _lines(p, [(8.5, 9), (8.5, 13)], [(6.5, 11), (10.5, 11)])
+    p.setBrush(QColor(c))
+    p.drawEllipse(QPointF(15.8, 11), 0.6, 0.6)
+
+
+def _headphones(p, c):
+    p.setBrush(Qt.NoBrush)
+    path = QPainterPath()
+    path.moveTo(4.5, 15)
+    path.cubicTo(4.5, 2, 19.5, 2, 19.5, 15)
+    p.drawPath(path)
+    p.drawRoundedRect(QRectF(4.5, 13.5, 3.8, 6), 1.5, 1.5)
+    p.drawRoundedRect(QRectF(15.7, 13.5, 3.8, 6), 1.5, 1.5)
+
+
+def _mic(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(9, 3.5, 6, 10.5), 3, 3)
+    path = QPainterPath()
+    path.moveTo(5.5, 11)
+    path.cubicTo(5.5, 19.5, 18.5, 19.5, 18.5, 11)
+    p.drawPath(path)
+    _lines(p, [(12, 17.5), (12, 20.5)], [(8.5, 20.5), (15.5, 20.5)])
+
+
+def _desktop(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(3.5, 4.5, 17, 11.5), 1.5, 1.5)
+    _lines(p, [(12, 16), (12, 19.5)], [(8, 19.5), (16, 19.5)])
+
+
+def _music(p, c):
+    _lines(p, [(9, 17), (9, 6), (18.5, 4.5), (18.5, 9.5)])
+    p.setBrush(Qt.NoBrush)
+    p.drawEllipse(QPointF(6.6, 17), 2.4, 2.4)
+    _lines(p, [(17, 13), (17, 20)], [(13.5, 16.5), (20.5, 16.5)])
+
+
+def _picker(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.save()
+    p.translate(12, 12)
+    p.rotate(45)
+    p.drawRoundedRect(QRectF(-2.2, -10.5, 4.4, 7), 2, 2)
+    p.drawLine(QPointF(-4.2, -3.5), QPointF(4.2, -3.5))
+    path = QPainterPath()
+    path.moveTo(-2.2, -3.5)
+    path.lineTo(-2.2, 6)
+    path.lineTo(0, 10)
+    path.lineTo(2.2, 6)
+    path.lineTo(2.2, -3.5)
+    p.drawPath(path)
+    p.restore()
+
+
 GLYPHS = {
     "star": _star, "warning": _warning, "chevron_right": _chevron_right, "chevron_down": _chevron_down,
     "chevron_left": _chevron_left, "chevron_up": _chevron_up, "rotate": _rotate, "record": _record, "back": _back, "external": _external,
@@ -599,8 +728,11 @@ GLYPHS = {
     "zoom_fit": _zoom_fit, "magnet": _magnet, "flag": _flag, "pin": _pin, "pinned": _pinned, "crop": _crop, "pen": _pen_tool, "text": _text,
     "rect": _rect, "ellipse": _ellipse, "line": _line, "arrow": _arrow, "free": _free, "censor": _censor,
     "names": _names, "camera": _camera, "close": _close, "check": _check, "plus": _plus, "more": _more,
-    "info": _info, "compass": _compass, "clip": _clip_tool, "speed": _speed,
+    "info": _info, "compass": _compass, "clip": _clip_tool, "speed": _speed, "timer": _timer,
     "eye": _eye, "eye_off": _eye_off, "lock": _lock, "lock_open": _lock_open, "grid": _grid,     # 1.46
+    "pixels": _pixels, "blur": _blur, "solid": _solid, "brush": _brush, "rect_add": _rect_add, "people": _people,       # FSC-0110
+    "text_find": _text_find, "gamepad": _gamepad, "headphones": _headphones, "mic": _mic, "desktop": _desktop, "music": _music,
+    "picker": _picker,
 }
 
 

@@ -776,6 +776,7 @@ class NavFoot(QFrame):
     for the foot): an entry each for OBS and the server like the state above them – the dot in the level's colour
     on the icons' column, a small heading, the state in words below it – then "Log" and the arrow that folds the
     navigation to its icons or opens it again. Folded: only the dots (the words as hover text) and the arrow."""
+    KEYS = ("rec", "server")                      # what the entries are about, whatever their headings say
 
     def __init__(self, on_log, on_fold, on_row=None):
         super().__init__()
@@ -834,7 +835,7 @@ class NavFoot(QFrame):
         if e.type() == QEvent.MouseButtonRelease and e.button() == Qt.LeftButton and self._on_row is not None:
             for i, (row, _dot, _name, _words) in enumerate(self.rows):
                 if obj is row and i < len(self._data):
-                    self._on_row(self._data[i][0])
+                    self._on_row(self.KEYS[i])
                     return True
         return super().eventFilter(obj, e)
 
@@ -1308,9 +1309,10 @@ class MainWindow(QMainWindow):
             b.style().unpolish(b)
             b.style().polish(b)
 
-    def _foot_row_clicked(self, title: str):
-        """A click on "OBS" or "Server" at the foot: the OBS connection in the settings, the server page."""
-        if title == "OBS":
+    def _foot_row_clicked(self, key: str):
+        """A click on "OBS" or "Server" at the foot: the OBS connection in the settings (FSC-0099: the recordings, when Fog Scout
+        records by itself), the server page."""
+        if key == "rec":
             self._post("rec_setup_obs")
         else:
             self.show_page("server")
