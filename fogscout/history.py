@@ -127,9 +127,9 @@ def archive_path(path: str, name: str) -> str:
     return os.path.join(os.path.dirname(os.path.abspath(path)), name)
 
 
-def _archived_tail(path: str, size: int) -> set:
-    """The start times (``t``) of the complete lines in the last ``size`` bytes of the archive file ``path``."""
-    out = set()
+def _archived_tail(path: str, size: int) -> list:
+    """What the complete lines say (with a start time ``t``) in the last ``size`` bytes of the archive file ``path``."""
+    out = []
     try:
         with open(path, "rb") as fh:
             end = fh.seek(0, os.SEEK_END)
@@ -143,7 +143,8 @@ def _archived_tail(path: str, size: int) -> set:
         try:
             d = json.loads(raw.decode("utf-8"))
             if isinstance(d, dict):
-                out.add(float(d["t"]))
+                float(d["t"])
+                out.append(d)
         except (ValueError, KeyError, TypeError, UnicodeDecodeError, RecursionError):
             continue
     return out
@@ -152,20 +153,21 @@ def _archived_tail(path: str, size: int) -> set:
 def archive_lines(path: str, lines) -> None:
     """1.50.6: ``lines`` at the end of the archive file ``path``, on the disk before the caller drops them from its
     own file (OSError when not). 1.55.5 (review F7): when the caller's rewrite failed after the archive was written,
-    its next tidying hands over the same lines again – lines whose ``t`` already stands in the archive's end (as
-    many bytes as these lines) are left out. Only the end is compared, not "older than the newest archived line":
+    its next tidying hands over the same lines again – lines that already stand in the archive's end (as many bytes as
+    these lines) are left out. FSC-0047: only the same ones, not all of the same ``t`` – one completed or corrected
+    meanwhile was lost. Only the end is compared, not "older than the newest archived line":
     a restore can bring rounds older than those, and they must still reach the archive."""
     lines = list(lines)
     if not lines:
         return
     seen = _archived_tail(path, sum(len(line.encode("utf-8")) + 1 for line in lines) + 1)
     if seen:
-        def t_of(line):
+        def there(line):
             try:
-                return float(json.loads(line)["t"])
-            except (ValueError, KeyError, TypeError):
-                return None
-        lines = [line for line in lines if t_of(line) not in seen]
+                return json.loads(line) in seen
+            except (ValueError, RecursionError):
+                return False
+        lines = [line for line in lines if not there(line)]
         if not lines:
             return
     with fsops.open_own_for_append(path) as fh:

@@ -37,6 +37,13 @@ def test_a_round_that_does_not_fit_leaves_the_match_to_the_lost_one(desk, t, map
     assert starts(j.rescued) == [38] and starts(j.rounds) == sorted([-86400, t, 38])
 
 
+def test_a_round_after_the_end_of_the_match_does_not_get_it(desk):
+    d = desk([FIRST, rnd(T0 + 85, 300)], [match(T0, 70)])
+    _lost(d, T0 + 20)
+    j = d._joined()
+    assert starts(j.rounds) == [-86400, 0, 85] and starts(only_of(j)) == [0]
+
+
 def test_two_lost_rounds_and_two_complete_ones_each_have_their_own(desk):
     d = desk([FIRST, rnd(T0 + 50, 500), rnd(T0 + 1050, 500)], [match(T0), match(T0 + 1000)])
     _lost(d, T0 + 38)
@@ -67,6 +74,15 @@ def test_an_opponent_without_a_role_makes_the_result_unknown_and_not_smaller(des
 
 
 # ------------------------------------------------------------------ rounds without a map
+def test_the_average_of_clean_games_leaves_out_what_has_no_result():
+    m = match(T0, role="killer", kills=2)
+    whole = official.parse({"format": official.FORMAT, "script": 5, "matches": [m]}, T0 + 9e4)[0][0] if isinstance(m, dict) else m
+    assert len(official.clean_kills([(None, whole)])) == 1
+    import dataclasses
+    part = dataclasses.replace(whole, opp=[whole.opp[0], *(dataclasses.replace(p, role="") for p in whole.opp[1:])])
+    assert official.kills(part) is None and official.clean_kills([(None, part)]) == []
+
+
 def test_the_filter_for_rounds_without_a_map_shows_those(desk):
     d = desk([FIRST], [match(T0, map=""), match(T0 + 1000, map_id=SQUARE)])
     d.stats_map_var = base._Var()

@@ -814,12 +814,16 @@ class SettingsTab:
             self._inform(title, _("Während einer Runde nicht möglich – nach dem Rundenende noch einmal."))
             return
 
+        self._restoring = True                           # FSC-0047: nothing is deleted meanwhile (StatsTab._stats_held)
+
         def run():
             try:
                 got = backups.restore(self.data_dir, path)
             except (backups.NotOurs, OSError) as e:
                 self.events.put(("call", self._log, (_("Wiederherstellen fehlgeschlagen: {error}", error=e), "Fehler")))
                 return
+            finally:
+                self._restoring = False
             self.events.put(("call", self._restore_done, (path, got)))
         threading.Thread(target=run, daemon=True, name="restore").start()
 

@@ -107,6 +107,41 @@ def test_opponents_are_taken_as_a_whole_the_list_that_says_more(tmp_path):
     assert official.filled(a, b).opp == official.filled(b, a).opp == b.opp
 
 
+def test_a_list_is_completed_entry_by_entry():
+    """Three perks with names said more than four without: the fourth was gone."""
+    ids = [["a", ""], ["b", ""], ["c", ""], ["d", ""]]
+    named = [["c", "C"], ["a", "A"], ["b", "B"]]
+    want = [["a", "A"], ["b", "B"], ["c", "C"], ["d", ""]]
+    for old, new in ((ids, named), (named, ids)):
+        got = official.filled(Match(T0, "x", perks=old), Match(T0, "x", perks=new)).perks
+        assert sorted(got) == want
+        assert official.filled(Match(T0, "x", perks=got), Match(T0, "x", perks=new)).perks == got      # and stays so
+    assert official.filled(Match(T0, "x", offering=["o", ""]), Match(T0, "x", offering=["", "O"])).offering == ["o", "O"]
+    assert official.filled(Match(T0, "x", offering=["o", "O"]), Match(T0, "x", offering=["p", ""])).offering == ["p", ""]
+    old = [Player("survivor", "Meg", "", "VE_Killed"), Player("survivor", "Meg"), Player("", "Dwight", "ESCAPED")]
+    new = [Player("", "Meg"), Player("survivor", "", "DEAD"), Player("survivor", "Dwight")]
+    assert official.filled(Match(T0, "x", opp=old), Match(T0, "x", opp=new)).opp == [
+        Player("survivor", "Meg", "", "VE_Killed"), Player("survivor", "Meg", "DEAD"), Player("survivor", "Dwight", "ESCAPED")]
+
+
+def test_a_death_and_an_escape_are_not_put_together():
+    death, escape = Match(T0, "x", img="VE_Killed"), Match(T0, "x", status="ESCAPED")
+    assert official.filled(escape, death) == death and official.filled(death, escape) == escape
+
+
+def test_prestige_zero_is_known():
+    assert official.filled(Match(T0, "x", prestige=0), Match(T0, "x")).prestige == 0
+
+
+def test_a_completed_match_reaches_the_archive(tmp_path):
+    path = str(tmp_path / "a.jsonl")
+    history.archive_lines(path, ['{"t": 5.0, "map": ""}'])
+    history.archive_lines(path, ['{"t": 5.0, "map": "x"}', '{"t": 6.0, "map": "y"}'])
+    history.archive_lines(path, ['{"map": "x", "t": 5.0}', '{"t": 6.0, "map": "y"}'])            # the same again: once
+    with open(path, encoding="utf-8") as fh:
+        assert [(d["t"], d["map"]) for d in map(json.loads, fh)] == [(5.0, ""), (5.0, "x"), (6.0, "y")]
+
+
 def test_a_result_asked_before_is_not_kept_for_the_completed_match():
     old, new = export(full())[0], export({"start": T0, "player": {"role": "VE_Slasher"}})[0]
     assert official.kills(new) is None and official.kills(official.filled(old, new)) == 4
@@ -261,7 +296,7 @@ def test_the_memory_is_written_before_the_round_goes_and_taken_back_when_it_stay
     monkeypatch.setattr(history, "delete_many", locked)
     d.delete(T0 + 38)
     assert held == [[[T0 - 5e6, COAL], [T0, COAL, "match"]]]
-    assert _mark(d) == [[T0 - 5e6, COAL]] and d._save_soon.called
+    assert _mark(d) == d.settings.file[DELETED] == [[T0 - 5e6, COAL]] and d.settings.file["delete_open"] is None
     assert starts(d._joined().rounds) == [-86400, 38]
 
 
@@ -456,8 +491,85 @@ def test_a_history_that_stays_keeps_its_limit(desk, monkeypatch):
     limit = _saved(d)
     monkeypatch.setattr(history, "clear", lambda _p: False)
     d._stats_clear()
-    assert starts(d._joined().rounds) == [-86400, 0] and d.settings["matches_since"] == limit
-    assert d._save_soon.called
+    assert starts(d._joined().rounds) == [-86400, 0] and d.settings["matches_since"] == limit == _saved(d)
+
+
+class Stopped(BaseException):
+    """The program ends here."""
+
+
+@pytest.mark.parametrize("gone", [False, True], ids=["before the rounds", "after them"])
+def test_a_deletion_that_was_cut_off_is_finished_or_taken_back_at_the_next_start(desk, monkeypatch, gone):
+    d = _start(desk([FIRST, rnd(T0 + 38)], [match(T0), match(T0 + 2000)]))
+    limit, real = _saved(d), history.delete_many
+
+    def cut(*a):
+        if gone:
+            real(*a)
+        raise Stopped
+    with monkeypatch.context() as m:
+        m.setattr(history, "delete_many", cut)
+        m.setattr(d, "_delete_end", lambda _gone: None)
+        with pytest.raises(Stopped):
+            d.delete(T0 + 38, T0 + 2000)
+    d = _start(d)
+    assert starts(d._joined().rounds) == ([-86400] if gone else [-86400, 38, 2000])
+    assert d.settings["delete_open"] is None and _saved(d) == limit and bool(_mark(d)) == gone
+
+
+@pytest.mark.parametrize("gone", [False, True], ids=["before the rounds", "after them"])
+def test_clearing_that_was_cut_off_is_finished_or_taken_back(desk, monkeypatch, gone):
+    d = _start(desk([FIRST], [match(T0)]))
+    limit, real = _saved(d), history.clear
+
+    def cut(path):
+        if gone:
+            real(path)
+        raise Stopped
+    with monkeypatch.context() as m:
+        m.setattr(history, "clear", cut)
+        m.setattr(d, "_delete_end", lambda _gone: None)
+        with pytest.raises(Stopped):
+            d._stats_clear()
+    d = _start(d)
+    assert starts(d._joined().rounds) == ([] if gone else [-86400, 0]) and (_saved(d) == limit) != gone
+    assert d.settings["delete_open"] is None
+
+
+@pytest.mark.parametrize("odd", ["x", 5, [], {}, {"t": [None, "a"]}, {"t": 3, "rounds_deleted": 7, "matches_since": "x"}])
+def test_an_odd_open_deletion_does_not_stop_the_start(desk, odd):
+    assert starts(_start(desk([FIRST], [match(T0)]), delete_open=odd)._joined().rounds) == [-86400, 0]
+
+
+@pytest.mark.parametrize("what", ["file", "restore"])
+def test_nothing_is_deleted_while_a_file_cannot_be_read_or_a_backup_comes_in(desk, monkeypatch, what):
+    """Locked at the start: an own round shows as its match – deleting that would leave the round."""
+    d = _start(desk([FIRST, rnd(T0 + 38)], [match(T0), match(T0 + 2000)]))
+    real = history.load
+
+    def locked(path, strict=False):
+        if strict:
+            raise PermissionError(13, "locked")
+        return [r for r in real(path) if r.t < T0]
+    d._report_once = lambda *_a: None
+    if what == "file":
+        monkeypatch.setattr(history, "load", locked)
+        assert starts(d._joined().rounds) == [-86400, 0, 2000]
+    else:
+        d._restoring = True
+    d.delete(T0 + 2000)
+    d._stats_clear()
+    monkeypatch.setattr(history, "load", real)
+    d._restoring = False
+    assert starts(_start(d)._joined().rounds) == [-86400, 38, 2000] and not _mark(d)
+    assert len(d.logs) == 2 and all("gerade gesperrt" in text for text in d.logs)
+
+
+def test_a_backup_folder_that_cannot_be_listed_decides_nothing(desk, monkeypatch):
+    d = desk((), [match(T0)])
+    os.mkdir(os.path.join(d.folder, "backup"))
+    monkeypatch.setattr(os, "listdir", lambda *_a: (_ for _ in ()).throw(PermissionError(13, "locked")))
+    assert _saved(_start(d)) is None
 
 
 def test_the_limit_stays_on_this_pc(tmp_path):

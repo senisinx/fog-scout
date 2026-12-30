@@ -354,23 +354,69 @@ def _known(v) -> int:
     return int(bool(v))
 
 
+def _status_of(old, new) -> tuple:
+    """(status, picture) of a match or a player from both: they belong together (the picture alone tells an abandon from
+    an escape), so what only ``old`` knows is taken when the two do not contradict each other."""
+    both = [(a, b) for a, b in ((old.status, new.status), (old.img, new.img)) if a and b]
+    kinds = {classify(old.status, old.img), classify(new.status, new.img)} - {None}
+    if any(a != b for a, b in both) or not both and len(kinds) > 1:
+        return new.status, new.img
+    return new.status or old.status, new.img or old.img
+
+
+def _pairs(a: list, b: list, name) -> list | None:
+    """The entries of ``a`` and ``b`` that are the same thing (``name`` of it), in the order of the longer list, as
+    (of a or None, of b or None) – None when that is not certain."""
+    if len(a) == len(b) and all(not name(x) or not name(y) or name(x) == name(y) for x, y in zip(a, b)):
+        return list(zip(a, b))
+    of_a, of_b = {name(x): x for x in a}, {name(y): y for y in b}
+    if len(of_a) < len(a) or len(of_b) < len(b) or "" in of_a or "" in of_b:
+        return None
+    long, short = (of_a, of_b) if len(of_a) >= len(of_b) else (of_b, of_a)
+    return [(of_a.get(k), of_b.get(k)) for k in long] if short.keys() <= long.keys() else None
+
+
+def _list_of(a: list, b: list) -> list:
+    """The list – opponents, perks, one [id, name] … – ``b`` with what only ``a`` knows of the same entries; when it is not
+    certain which are the same, the one that says more."""
+    if not a or not b:
+        return a or b
+    if all(isinstance(x, str) for x in a + b):                       # one [id, name]
+        return [y or x for x, y in zip(a, b)] if len(a) == len(b) and (a[0] == b[0] or not (a[0] and b[0])) else b
+    players = all(isinstance(x, Player) for x in a + b)
+    if not players and not all(isinstance(x, list) and x for x in a + b):
+        pairs = None
+    else:
+        pairs = _pairs(a, b, (lambda p: p.character) if players else (lambda r: r[0] or r[1]))
+    if pairs is None:
+        return a if _known(a) > _known(b) else b
+    out = []
+    for x, y in pairs:
+        if x is None or y is None:
+            out.append(x or y)
+        elif players:
+            status, img = _status_of(x, y)
+            out.append(Player(y.role or x.role, y.character or x.character, status, img))
+        else:
+            out.append([v or u for u, v in zip(x, y)] if len(x) == len(y) else y)
+    return out
+
+
 def filled(old: Match, new: Match) -> Match:
     """FSC-0047: ``new`` with what only ``old`` (the same match) knows – an export that says less takes nothing away.
-    A known value of ``new`` counts as before; empty, 0 or missing leaves the one of ``old``. The status and its picture
-    belong together (the picture alone tells an abandon from an escape); a list – opponents, perks … – is taken as a
-    whole, the one that says more."""
+    A known value of ``new`` counts as before; empty, 0 or missing leaves the one of ``old``. Status: _status_of, lists:
+    _list_of."""
     keep = {}
     for f in fields(Match):
         a, b = getattr(old, f.name), getattr(new, f.name)
         if isinstance(b, dict):
             b = {**a, **{k: v for k, v in b.items() if v or k not in a}}
         elif isinstance(b, list):
-            b = a if _known(a) > _known(b) else b
-        elif a and not b and f.name not in ("status", "img"):
+            b = _list_of(a, b)
+        elif b is None or a and not b:                               # prestige 0 is a value, None is none
             b = a
         keep[f.name] = b
-    if not any(b and a and a != b for a, b in ((old.status, new.status), (old.img, new.img))):
-        keep.update(status=new.status or old.status, img=new.img or old.img)
+    keep["status"], keep["img"] = _status_of(old, new)
     return Match(**keep)
 
 
@@ -687,7 +733,7 @@ def clean_kills(pairs) -> list:
     """Kills of the killer matches in which no survivor abandoned or left (a 4v4 to the end)."""
     out = []
     for _r, m in pairs:
-        if m.role != "killer" or not survivors(m):
+        if m.role != "killer" or not survivors(m) or kills(m) is None:
             continue
         fs = [fate(p.status, p.img) for p in survivors(m)]
         if None not in fs and "abandoned" not in fs and "gone" not in fs:
@@ -813,7 +859,7 @@ def whole_first(rounds, whole: int, tied: dict, map_id_of) -> None:
         m, r = tied[i], rounds[i]
         a, b = bisect.bisect_left(free, (m.t - LINK_BEFORE,)), bisect.bisect_right(free, (m.t + OTHER_MAP[1], whole))
         fits = [(abs(t - m.t - LINK_TYPICAL), t, k) for t, k in free[a:b] if rounds[k].map_id == r.map_id
-                and map_id_of(m.map) in (None, r.map_id)]
+                and map_id_of(m.map) in (None, r.map_id) and (not m.seconds or t < m.t + m.seconds)]
         if fits:
             _off, t, k = min(fits)
             tied[k] = tied.pop(i)
