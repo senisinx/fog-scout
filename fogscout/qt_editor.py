@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QFrame
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
                                QToolButton, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, hudnames, imageedit, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
+from . import annotate, clipedit, hudnames, imageedit, keptboxes, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
 from . import qt_media, textfind
 from .i18n import N_, _
 from .editorclaude import ClaudeMixin
@@ -421,7 +421,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self._claude_init()                 # 1.27: „Mit Claude bearbeiten“ (editorclaude)
         self._inputs_init(path)             # 1.39.1: the input card (editorinputs)
         self._moments_init()                # 1.39.2: moments, idle, loading screen (editormoments)
-        self._short_view = False            # 1.20: the preview shows the composed short
+        self._short_view = False            # 1.20: the preview shows the composed short …
+        self._suggest_said = ("", "", None)      # FSC-0045: what the status line says of them (_suggest_say)
+        self._short_hid = {}                # FSC-0045: … with these boxes (_censor_args)
         self._crop_saved = (None, None, False)
         self._ahead_t, self._ahead_timer = None, None    # 1.57.169: the moment under the mouse (_skim_ahead)
         self._mplayer = None                # 1.57.110: QtMultimedia for the plain stretches (qt_media) …
@@ -610,6 +612,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.preview.shapes_changed.connect(self._shapes_changed)
         self.preview.shape_picked.connect(self._draw_picked)
         self.preview.source_changed.connect(self._censor_hint)               # FSC-0039: do the suggestions belong to it?
+        self.preview.source_changed.connect(self._suggest_follow)
         self.preview.new_times = self._times_from_here
         self.preview.new_src = lambda: self._picture_at()[1]                 # 1.22: drawn on that recording
         self.preview.accepts = lambda: not self._edit_locked() and self._picture_fits()
@@ -618,6 +621,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.preview.one_box = True                                          # … and „Kasten zeichnen“ draws one, then it ends
         self.preview.drawing_ended.connect(lambda: self.tool_btn.setChecked(False))
         self.preview.also = self._boxes_also
+        self.preview.rate = self._range_fps                                  # FSC-0045: the edges of a drawing's times
         self.preview.beside_boxes.connect(lambda: self._set_mode("select"))
         self.preview.box_menu.connect(self._box_menu)
         self._insert_init()                                                  # FSC-0080: a click on free picture
@@ -1241,8 +1245,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         _w, h = clipedit.scaled(self.info, clipedit.PREVIEW_H)
         return h * 9 // 16 // 2 * 2, h // 2 * 2
 
-    def _play_size(self):
-        return self._short_canvas() if self._short_view else None
+    def _play_size(self, part=None):
+        return self._short_canvas() if self._short_view else self._fit_size(part)
 
     def _short_vf(self) -> list:
         """1.20: the clip crop and the short's canvas on the preview picture (only while it shows the short)."""
@@ -1259,8 +1263,37 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         out.append(shorts.canvas_filters(spec.layout, cw, ch, label="p"))
         return out
 
-    def _play_vf(self, part, t0, still: bool = False) -> list:
-        return super()._play_vf(part, t0, still) + self._short_vf()
+    def _play_vf(self, part, t0, still: bool = False, at: float = 0.0) -> list:
+        return self._picture_vf(part, self._shown_part(part), t0, still, at)
+
+    def _picture_vf(self, part, shown, t0, still: bool, at: float = 0.0) -> list:
+        """FSC-0045: every filter of a preview picture, in the order of the export: what is hidden (on a short – else the
+        preview draws it; what is played: _play_hides), the effects of ``shown`` (``part`` as it is shown), the black bars of a montage, the short."""
+        if part is None:
+            return self._short_vf()
+        w, h = clipedit.scaled(self._src_info(part), clipedit.PREVIEW_H)
+        return clipedit.preview_filters(shown, w, h, t0=t0, still=still, at=at, fit=self._fit_size(part),
+                                        hide=self._short_hides(part, t0, True) if still else "") + self._short_vf()
+
+    def _play_hides(self, part, t0) -> str:
+        return self._short_hides(part, t0) if part is not None else ""
+
+    def _short_hides(self, part, t0, single: bool = False) -> str:
+        """FSC-0045: the censor boxes on the picture a short is made of, only to be seen: never more, nor longer, than the
+        export hides. A picture that is played has its own time, a ``single`` one is that of ``t0``."""
+        if not self._short_view:
+            return ""
+        self._short_hid = args = self._censor_args()
+        info = self._src_info(part)
+        fps = info.fps or 30.0
+        w, h = clipedit.scaled(info, clipedit.PREVIEW_H)
+        boxes = keptboxes.on_picture(args.get("censor") or (), self.info, info)
+        if single or part.hold > 0:
+            boxes = [b[:4] for b in boxes if clipedit.picture_hides(b, t0, fps, part.hold > 0)]
+        boxes = [b for b in (clipedit.box_inside(b, (info.width, info.height), (w, h)) for b in boxes) if b]
+        if not boxes:
+            return ""
+        return clipedit.censor_graph(boxes, args["censor_style"], w, h, src="", out="", tag="_h", base=round(t0, 3), fps=fps)
 
     def _shown_part(self, part):
         """FSC-0039: a box or drawing is placed on the whole picture of the recording – with a tool on, no zoom."""
@@ -1295,6 +1328,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             i = self._zoom_edit[0]
             if sequence.index_at(self.parts, self.pos) != i or shown.src != self.parts[i].src:
                 return False
+        if shown.fit != self._fit_shown(clipedit.Part(0.0, 0.0, src=shown.src)):        # FSC-0045: with the bars, or without
+            return False
         part = self._part_now()
         zoomed = self._zoom_edit is None and part is not None and bool(part.zoom)
         return (shown.seen is not None) == zoomed
@@ -1931,6 +1966,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self._refresh_undo()
             self._changed()
         self._refresh()
+        if self._short_view and self._short_hid != self._censor_args():      # FSC-0045: other boxes on the short
+            self.goto(self.pos)
 
     def _refresh_undo(self):
         if self.history is None:
@@ -2084,7 +2121,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self._show_pos()
         self._names_follow()
         drag = self.timeline.gesture_active() or None   # 1.40.1: while dragging the key frame at once, exact at rest
-        self._scrub(src, quick=drag, vf=self._effects_vf(i, src), part=part, seen=self._effects_seen(i, src))
+        self._scrub(src, quick=drag, vf=self._effects_vf(i, src, self.pos), part=part, seen=self._effects_seen(i, src, self.pos))
 
     AHEAD_MS = 120                      # the mouse rests this long on the timeline before its moment is read ahead
 
@@ -2106,18 +2143,20 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         t = self._ahead_t
         if t is None or self._closed or self.playing or self.timeline.gesture_active() or not self.parts:
             return
-        i, src = sequence.source_at(self.parts, min(max(0.0, float(t)), self.timeline.total()))
+        t = min(max(0.0, float(t)), self.timeline.total())
+        i, src = sequence.source_at(self.parts, t)
         if i is None:
             return
-        self._read_ahead(src, self._effects_vf(i, src), self.parts[i])
+        self._read_ahead(src, self._effects_vf(i, src, t), self.parts[i])
 
-    def _effects_vf(self, i, src) -> list:
-        """1.19: the effects of clip ``i`` on the still at ``src``."""
+    def _effects_vf(self, i, src, pos: float) -> list:
+        """1.19: the effects of clip ``i`` on the still at ``src``, the playhead at ``pos``."""
         p = self._still_part(i)
-        if p is None:
-            return []
-        w, h = clipedit.scaled(self._src_info(p), clipedit.PREVIEW_H)
-        return clipedit.preview_filters(p, w, h, t0=src, still=True) + self._short_vf()
+        return [] if p is None else self._picture_vf(p, p, src, True, self._held_at(i, pos))
+
+    def _held_at(self, i, pos: float) -> float:
+        """FSC-0045: how long clip ``i``, a still, is held already at output second ``pos``."""
+        return max(0.0, pos - sequence.starts(self.parts)[i]) if self.parts[i].hold > 0 else 0.0
 
     def _still_part(self, i):
         """Clip ``i`` as its still shows it – the zoom tool shows the whole picture (its boxes are drawn over it)."""
@@ -2126,10 +2165,11 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         p = self.parts[i]
         return replace(p, zoom=None) if self._zoom_edit is not None else self._shown_part(p)
 
-    def _effects_seen(self, i, src):
+    def _effects_seen(self, i, src, pos: float):
         """FSC-0039: the part of the recording's picture that _effects_vf leaves, None = all of it."""
         p = self._still_part(i)
-        return clipedit.preview_seen(p, *clipedit.scaled(self._src_info(p), clipedit.PREVIEW_H), src, still=True) if p else None
+        return clipedit.preview_seen(p, *clipedit.scaled(self._src_info(p), clipedit.PREVIEW_H), src, still=True,
+                                     at=self._held_at(i, pos)) if p else None
 
     def goto_src(self, src, source: int | None = None):
         """The playhead to the output moment at which source second ``src`` plays (the nearest one when the
@@ -2142,11 +2182,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.goto(min(where, key=lambda t: abs(t - self.pos)))
         else:
             self.status.setText(_("{at} liegt in keinem Clip der Zeitleiste.", at=clipedit.fmt_pos(src)))
-            self._scrub(src, vf=self._short_vf(), part=clipedit.Part(src, src, src=source or 0))
+            part = clipedit.Part(src, src, src=source or 0)
+            self._scrub(src, vf=self._picture_vf(part, part, src, True), part=part)
 
     def _scrub_edge(self, src, source: int = 0, hold: float = 0.0):
         """A trimmed edge: show that picture (the playhead stays) – FSC-0068: of a still (``hold``) as one."""
-        self._scrub(src, quick=True, vf=self._short_vf(), part=clipedit.Part(src, src, src=source, hold=hold))
+        part = clipedit.Part(src, src, src=source, hold=hold)
+        self._scrub(src, quick=True, vf=self._picture_vf(part, part, src, True), part=part)
 
     def _apply_take_over(self, start: float, end: float, pos: float):
         """1.8.8: the compact editor hands over its range and position (source seconds). 1.18.1: called by
@@ -2255,12 +2297,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def _media_fits(self, seg) -> bool:
         """A stretch Qt can play as the file is: no effect, the file's own tempo, no short canvas, no zoom frame being edited,
-        no music on A2 and no input card under it, and – with sound – the sources at their full volume (Qt plays the
-        recording's track 1, the mix of all). Everything else goes the ffmpeg way, which knows all of it."""
+        no black bars beside it (a montage), no music on A2 and no input card under it, and – with sound – the sources at their
+        full volume (Qt plays the recording's track 1, the mix of all). Everything else goes the ffmpeg way, which knows all of it."""
         if self._media_off:
             return False
         part = seg_part(seg)
-        if part is None or clipedit.has_effects(part) or self._short_view or self._zoom_edit is not None:
+        if part is None or clipedit.has_effects(part) or self._short_view or self._zoom_edit is not None \
+                or self._fit_size(part) is not None:
             return False
         if abs(seg[2] - self.MEDIA_RATE) > 1e-6 or self._play_music(seg) is not None:
             return False
@@ -3011,14 +3054,31 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.status.setText(_("Das Bild liess sich nicht nach Text durchsuchen."))
         elif not found:
             self.status.setText(_("Kein Text gefunden, der nicht schon verdeckt ist."))
-        elif self.page == "censor":
-            self.status.setText(_("{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.", n=len(found)))
-        else:                                                 # FSC-0080: a result never changes the page
-            self.status.setText(_("{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.", n=len(found)))
         self.preview.set_suggest(found or [], src=self._text_src)
+        if found:
+            self._suggest_say(_("{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.", n=len(found))
+                              if self.page == "censor" else       # FSC-0080: a result never changes the page
+                              _("{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.", n=len(found)))
         if found and self.mode != "censor" and self.page == "censor":
             self._set_mode("censor")
         self._censor_hint()
+
+    def _suggest_say(self, text, owner=None):
+        """FSC-0045: ``text`` tells to take the suggestions – over the picture of another recording that cannot be done, and the
+        line says of which one they are."""
+        if not self.preview.suggest_fits():
+            shown = _("Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.",
+                      file=os.path.basename(self.preview.suggest_src))
+        else:
+            shown = text
+        self._suggest_said = shown, text, owner
+        self.status.setText(shown, owner)
+
+    def _suggest_follow(self):
+        """Another recording's picture is on display now: what the line says of the suggestions goes by it."""
+        shown, text, owner = self._suggest_said
+        if shown and self.preview.suggest and self.status.text() == shown:
+            self._suggest_say(text, owner)
 
     def take_text(self):
         """The suggestions become censor boxes – one change, one undo step. FSC-0039: only over a picture of the recording

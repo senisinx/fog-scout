@@ -17,7 +17,7 @@ from . import uimodel as ui
 from .capture import IS_WIN, find_game_window
 from .catalog import Catalog
 from .config import DEFAULTS as CONFIG_DEFAULTS, Settings
-from .diagnose import home_masked, tail
+from .diagnose import home_masked, last_line, tail
 from .toast import Toast
 from .bloodpoints import BloodpointWatch
 from .mainloop import SLOW_MS
@@ -124,6 +124,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._ai_names()
         self._secrets_plain = self._secrets_upgrade()     # 1.28: "plain:" → encrypted, before anything reads them
         self._joined_preload()           # 1.16.2: the statistics files are parsed while the window is built
+        self._matches_since_decide()
         self._start_step("Einstellungen (App)")
         self._progress(0.3, _("Lade Maps …"))
         self.catalog = Catalog(root_dir, self.settings["languages"], self.settings.get("user_aliases"),
@@ -942,6 +943,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             text = collect(self)
         except Exception as e:  # pragma: no cover
             text = home_masked(f"Diagnose fehlgeschlagen: {e}")
+        text = text.encode("utf-8", "replace").decode("utf-8")     # half a character (from OBS' JSON): no file, no clipboard took it
         try:
             with fsops.open_own_for_write(os.path.join(self.data_dir, "diagnose.txt")) as fh:   # never through a link
                 fh.write(text)
@@ -1464,7 +1466,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         elif k == "banner_missed":                # no banner decided a while after the match began (once a round)
             self._banner_missed()
         elif k == "warn":
-            self._log(_("{text} – Details in fogscout.log", text=d.get("text", "")), "Fehler")
+            text = f"{d['key']}: {last_line(d['error']) or d['key']}" if d.get("error") else d.get("text", "")
+            self._log(_("{text} – Details in fogscout.log", text=text), "Fehler")
         elif k == "scan_result":
             self._scan_result(d)
         elif k == "error":
@@ -1600,7 +1603,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         REPORT_LOG_S per (kind, last line), the next entry with how often it came meanwhile; the window the first
         time and then at most every REPORT_UI_S with the count."""
         now = time.monotonic() if now is None else now
-        last = text.strip().splitlines()[-1] if text.strip() else text
+        last = last_line(text)
         counts = self.__dict__.setdefault("_error_counts", {})
         counts[key] = counts.get(key, 0) + 1
         st = self.__dict__.setdefault("_error_state", {}).setdefault(

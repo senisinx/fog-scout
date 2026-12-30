@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import math
 
 from . import bloodpoints, history, official
-from .catalog import shown
+from .catalog import round_map as shown
 from .i18n import N_, _, current as _language
 from .textnorm import fmt_duration
 

@@ -278,6 +278,8 @@ EN = {
     "Das ist keine Sicherung von Fog Scout ({error}).": "This is no Fog Scout backup ({error}).",
     "{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner":
         "{rounds} rounds, {lost} rounds not counted, {matches} matches, {files} pictures/banners",
+    'fehlende Angaben zu {n} Matches':
+        'missing details of {n} matches',
     "Alles aus der Sicherung ist schon da – nichts hinzuzufügen.": "Everything in the backup is here already – nothing to add.",
     "Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.":
         "Add from the backup: {what}. Already here (stays as it is): {known}. A copy of the rounds and match data goes to backup/ first.",
@@ -658,6 +660,8 @@ EN = {
         "first.",
     "Runde {what} aus der Statistik löschen?": "Delete round {what} from the statistics?",
     "Runde konnte nicht gelöscht werden: {error}": "Could not delete the round: {error}",
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Nothing deleted: these rounds have changed since the question. Please select them again.',
     "Runde gelöscht: {map} ({when}).": "Round deleted: {map} ({when}).",
     "Noch keine Runden gespeichert.": "No rounds saved yet.",
     "Alle Runden löschen": "Delete all rounds",
@@ -5802,6 +5806,11 @@ EN = {
         'Page forward',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         "Forward again, after going back (Alt+Right or the mouse's forward button).",
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'This project has a zoom and drawings. Earlier versions showed the drawings in the wrong place there. Please check every drawing before you export.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        'The suggestions belong to {file} – they can only be taken on a picture of that recording.',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'This project has a zoom and censor boxes. Earlier versions showed the boxes in the wrong place there. Please check every box before you export.',
     # FSC-0057: a second upload of a file that has a video

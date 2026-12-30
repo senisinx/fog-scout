@@ -71,6 +71,24 @@ class MontageMixin:
         info = self.infos[s] if s and s < len(self.infos) else None
         return info if info is not None else self.info
 
+    def _fit_sizes(self, part) -> tuple | None:
+        """FSC-0045: (own, the first one's) preview size when the export puts black bars beside the picture of ``part``. The
+        zoom tool works on the recording's own picture, without them."""
+        own = self._src_info(part)
+        if not self._montage or part is None or self._zoom_edit is not None or not own.ok or not self.info.ok:
+            return None
+        sizes = clipedit.scaled(own, clipedit.PREVIEW_H), clipedit.scaled(self.info, clipedit.PREVIEW_H)
+        return None if clipedit.fit_place(*sizes) == (0.0, 0.0, 1.0, 1.0) else sizes
+
+    def _fit_size(self, part) -> tuple | None:
+        """The size of the preview picture with them, None = it has none."""
+        sizes = self._fit_sizes(part)
+        return sizes and sizes[1]
+
+    def _fit_shown(self, part) -> tuple | None:
+        sizes = self._fit_sizes(part)
+        return sizes and clipedit.fit_place(*sizes)
+
     def _boxes_also(self, boxes, src: int) -> list:
         """FSC-0107: where ``boxes`` hide besides in recording ``src`` (keptboxes.on_picture)."""
         return keptboxes.on_picture(boxes, self.info, self._src_info(clipedit.Part(0.0, 0.0, src=src)))[len(boxes):]
@@ -308,6 +326,9 @@ class MontageMixin:
         is a new project in Clips/Montagen (made with the first save)."""
         if self._slot is not None and self._pstate == "bound":
             self._submit(view_event=True)                  # a change still waiting goes to the round's project
+        if self._open_choice is not None:                  # nobody is asked any more which one that is
+            self._open_choice = self._pending_take_over = None
+            self._handed_over()
         self._montage = True
         self._rec = None
         self._unverified, self._migrated_from, self._project_loaded = False, None, False
@@ -499,10 +520,10 @@ class MontageMixin:
         self.notice.clear()
         self.status.setText("")
 
-    def _start_new(self, quiet: bool = False, instead: bool = True):
+    def _start_new(self, quiet: bool = False, instead: bool = True, choice: bool = False):
         if self._blank is not None:                        # a montage file that is not (or no more) to be shown
             self._montage_blank()
-        super()._start_new(quiet, instead)
+        super()._start_new(quiet, instead, choice)
 
     def _other_sources(self) -> bool:
         """The state shown is a newer one than the recordings were looked at for: its clips would point at others. Let go
@@ -562,8 +583,7 @@ class MontageMixin:
         self._items = [dict(i) for i in idents]
         if not self._items[0]:
             self._items[0] = _identity(self.path, self.info)
-        items = entry.source.get("items") if isinstance(entry.source.get("items"), list) else []
-        self._saved_items = [dict(i) if isinstance(i, dict) else {} for i in items]
+        self._saved_items = _items_in(entry.source)
         self._missing = {s for s in range(1, len(self.sources)) if not (self.infos[s] and self.infos[s].ok)}
         self.timeline.set_missing(self._missing)
         for s in range(len(self.sources)):
@@ -571,6 +591,8 @@ class MontageMixin:
         self._load_entry(entry, manual=False)
         if self._other_sources():
             return
+        if self._shown is not None:                          # a newer state than the file's: what its recordings were
+            self._saved_items = _items_in(self._shown.get("source"))
         if self._missing:
             names = ", ".join(os.path.basename(self.sources[s]) for s in sorted(self._missing))
             self.notice.show_notice("src_missing", _("Nicht gefunden: {files} – ihre Clips sind rot, Exportieren "
@@ -588,6 +610,12 @@ class MontageMixin:
         lib = getattr(self, "library", None)
         if lib is not None and hasattr(lib, "refresh_montages"):
             lib.refresh_montages()
+
+
+def _items_in(source) -> list:
+    """What a montage's ``source`` says of each recording."""
+    items = source.get("items") if isinstance(source, dict) else None
+    return [dict(i) if isinstance(i, dict) else {} for i in items] if isinstance(items, list) else []
 
 
 def _identity(path, info) -> dict:

@@ -405,7 +405,7 @@ class DetectionWorker(threading.Thread):
         if key not in self._reported:
             self._reported.add(key)
             last = text.strip().splitlines()[-1] if text.strip() else key
-            self.post("warn", text=f"{key}: {last}")
+            self.post("warn", text=f"{key}: {last}", key=key, error=text)      # the App takes the line (diagnose.last_line)
 
     def _tick_failed(self, text: str, fails: int) -> bool:
         """1.8.38: a tick raised (OCR, capture, a tracker …). The full text goes to the log (a repeated one at most

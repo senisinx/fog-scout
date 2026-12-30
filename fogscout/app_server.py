@@ -7,6 +7,7 @@ import threading
 import time
 from . import regions
 from . import uimodel as ui
+from .diagnose import home_masked
 from .i18n import _
 
 
@@ -127,7 +128,7 @@ class ServerTab:
         if not self._srv_busy:
             self._srv_lock()
         if err:
-            self.srv_status.set(_("hosts-Datei nicht lesbar: {error}", error=st["error"]))
+            self.srv_status.set(_("hosts-Datei nicht lesbar: {error}", error=home_masked(st["error"])))
             self._srv_render()
             return
         rs = st["regions"]
@@ -193,7 +194,7 @@ class ServerTab:
         self._srv_lock()
         if "_error" in res:
             self._srv_render()
-            self.srv_status.set(_("Ping fehlgeschlagen: {error}", error=res["_error"]))
+            self.srv_status.set(_("Ping fehlgeschlagen: {error}", error=home_masked(res["_error"])))
             ui.level(self.srv_status_label, "err")
             return
         self.srv_ping = res
@@ -285,7 +286,7 @@ class ServerTab:
             else:
                 self.srv_status.set(_("Keine Änderung nötig.") + "  " + self.srv_status.get())
         else:
-            err = res.get("error") or _("unbekannter Fehler")
+            err = home_masked(res.get("error")) or _("unbekannter Fehler")
             self._log(_("Serverregionen: {text}", text=err), "System" if res.get("cancelled") else "Fehler")
             self.srv_status.set(err)
             ui.level(self.srv_status_label, "" if res.get("cancelled") else "err")       # 1.24.3

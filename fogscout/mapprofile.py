@@ -121,6 +121,8 @@ def build(mine, off: dict, killer_name=str, result=None) -> Profile:
     for r in reversed(mine[-RECENT_KEPT:]):
         who = (killer_name(r.killer) if r.killer else _("Killer")) if r.role == "killer" else \
             _("Survivor") if r.role == "survivor" else "–"
+        if r.match_only:                                     # FSC-0047: marked as in the statistics
+            who += " · " + _("nur Match-Daten")
         recent.append((_when(r.t), who, result(off.get(id(r)), r) if result else "–",
                        fmt_duration(r.seconds) if r.seconds > 0 else "–"))
     return Profile(len(mine), tiles, killers[:KILLERS_KEPT], recent)

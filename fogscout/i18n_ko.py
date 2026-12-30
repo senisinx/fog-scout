@@ -379,6 +379,8 @@ T = {
         'Fog Scout 백업이 아닙니다({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '라운드 {rounds}개, 집계되지 않은 라운드 {lost}개, 매치 {matches}개, 이미지/배너 {files}개',
+    'fehlende Angaben zu {n} Matches':
+        '매치 {n}개의 누락된 데이터',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         '백업의 모든 항목이 이미 있습니다 – 추가할 것이 없습니다.',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         '{what} 라운드를 통계에서 삭제할까요?',
     'Runde konnte nicht gelöscht werden: {error}':
         '라운드를 삭제할 수 없습니다: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        '아무것도 삭제하지 않았습니다: 그사이에 이 라운드들이 변경되었습니다. 다시 선택하세요.',
     'Runde gelöscht: {map} ({when}).':
         '라운드 삭제됨: {map}({when}).',
     'Noch keine Runden gespeichert.':
@@ -7361,6 +7365,11 @@ T = {
         '다음 페이지로',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        '이 프로젝트에는 확대와 그림이 있습니다. 이전 버전에서는 이 경우 그림 위치가 잘못 표시되었습니다. 내보내기 전에 모든 그림을 확인하세요.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        '제안은 {file}의 것입니다 – 이 녹화의 화면에서만 적용할 수 있습니다.',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         '이 프로젝트에는 확대와 가리기 상자가 있습니다. 이전 버전에서는 이 경우 상자 위치가 잘못 표시되었습니다. 내보내기 전에 모든 상자를 확인하세요.',
     'Erneut auf YouTube hochladen …':

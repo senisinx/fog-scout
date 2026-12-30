@@ -379,6 +379,8 @@ T = {
         'Questo non è un backup di Fog Scout ({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} round, {lost} round non contati, {matches} partite, {files} immagini/banner',
+    'fehlende Angaben zu {n} Matches':
+        'dati mancanti di {n} partite',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         "Tutto ciò che è nel backup c'è già – niente da aggiungere.",
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'Eliminare il round {what} dalle statistiche?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Impossibile eliminare il round: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Nulla è stato eliminato: nel frattempo questi round sono cambiati. Selezionali di nuovo.',
     'Runde gelöscht: {map} ({when}).':
         'Round eliminato: {map} ({when}).',
     'Noch keine Runden gespeichert.':
@@ -7361,6 +7365,11 @@ T = {
         'Pagina avanti',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'Questo progetto contiene uno zoom e disegni. Le versioni precedenti mostravano i disegni nel punto sbagliato. Controlla ogni disegno prima di esportare.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        "I suggerimenti appartengono a {file} – si possono accettare solo su un'immagine di questa registrazione.",
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'Questo progetto contiene uno zoom e riquadri di censura. Le versioni precedenti mostravano i riquadri nel punto sbagliato. Controlla ogni riquadro prima di esportare.',
     'Erneut auf YouTube hochladen …':

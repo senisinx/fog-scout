@@ -269,6 +269,16 @@ def run(root: str, clock=None) -> dict:
             "passed": c.passed, "failed": c.failed, "start": start}
 
 
+def _masked(value):
+    """The result as it is written: the home folder as "~" in every text of it (paths, what an error said)."""
+    from .diagnose import home_masked
+    if isinstance(value, dict):
+        return {k: _masked(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_masked(v) for v in value]
+    return home_masked(value) if isinstance(value, str) else value
+
+
 def main(root: str, out: str, clock=None) -> int:
     """Write the result to ``out`` (a windowed .exe has no console); 0 = everything there."""
     try:
@@ -278,7 +288,7 @@ def main(root: str, out: str, clock=None) -> int:
     # V-002 (code review): the program runs as administrator and ``out`` lies in the user's data folder – a link or
     # a second hard link planted there was written through by open(); now a new temp file takes the name
     from . import fsops
-    fsops.write_atomic(out, json.dumps(res, ensure_ascii=False, indent=1).encode("utf-8"))
+    fsops.write_atomic(out, json.dumps(_masked(res), ensure_ascii=False, indent=1).encode("utf-8"))
     return 0 if res["ok"] else 1
 
 
