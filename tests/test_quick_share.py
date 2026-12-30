@@ -471,6 +471,19 @@ def _again(page):
 
 
 @needs_ffmpeg
+def test_the_free_colour_is_the_one_of_last_time(page, settings):
+    """FSC-0110: picked in one editor, there in the next one."""
+    win = page.big(page.beside(page.a))
+    assert win.colour_row.free_btn.colour is None
+    win.colour_row.pick.number.setText("#123456")
+    win.colour_row.pick.number.returnPressed.emit()
+    assert settings["clip_draw_colour"] == "#123456"
+    _closed(page, win)
+    again = _again(page)
+    assert again.colour_row.free_btn.colour == "#123456" and again.preview.pen["colour"] == "#ffd23f"
+
+
+@needs_ffmpeg
 @pytest.mark.parametrize("before", [False, True], ids=["no project", "a project"])
 @pytest.mark.parametrize("autosave", [False, True], ids=["by hand", "by itself"])
 def test_the_sound_that_is_off_in_the_preview_is_a_change_of_the_project(page, settings, before, autosave):

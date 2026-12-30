@@ -168,7 +168,6 @@ class Tiles(QWidget):
 
     def _clicked(self):
         i = self.btns.index(self.sender())
-        self.btns[i].setChecked(True)                      # a second click leaves it chosen
         if i == self._now:
             self.again.emit(i)
         self.setCurrentIndex(i)
@@ -198,7 +197,7 @@ class Tiles(QWidget):
         if not 0 <= i < len(self.btns):
             return
         for k, b in enumerate(self.btns):
-            b.setChecked(k == i)
+            b.setChecked(k == i)                           # also after a second click on the chosen one
         if i != self._now:
             self._now = i
             self.currentIndexChanged.emit(i)

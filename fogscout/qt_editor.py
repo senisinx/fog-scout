@@ -579,6 +579,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         sec.body.addWidget(line)
         return box
 
+    NAME_MIN, NAME_ROOM = 140, 220           # px of the project's name: at least, before the words beside the logo
+
     def _build_topbar(self, c):
         bar = QFrame()
         bar.setObjectName("topbar")
@@ -597,16 +599,16 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.name_edit = QLineEdit()
         self.name_edit.setObjectName("projectname")
         self.name_edit.setToolTip(_("Name des Projekts – auch der Name des exportierten Clips."))
-        self.name_edit.setMinimumWidth(140)
+        self.name_edit.setMinimumWidth(self.NAME_MIN)
         self.name_edit.setMaximumWidth(460)
         self.name_edit.setClearButtonEnabled(False)
         self.name_edit.returnPressed.connect(self.setFocus)
-        lay.addWidget(self.name_edit, 1)
+        lay.addWidget(self.name_edit, 3)                         # its text before empty room
         self.undo_btn = self._tool("undo", _("Rückgängig (Strg+Z)."), self.undo)
         self.redo_btn = self._tool("redo", _("Wiederholen (Strg+Y)."), self.redo)
         lay.addWidget(self.undo_btn)
         lay.addWidget(self.redo_btn)
-        lay.addStretch(2)
+        lay.addStretch(1)
         self.busy = QProgressBar()
         self.busy.setObjectName("busy")
         self.busy.setRange(0, 0)
@@ -658,6 +660,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         lay.activate()
         need = lay.minimumSize().width() + (0 if self.busy.isVisibleTo(self.topbar) else self.busy.width() + lay.spacing())
         need += self.save_status.sizeHint().width() - self.save_status.minimumSizeHint().width()       # it is read whole first
+        need += self.NAME_ROOM - self.NAME_MIN                                                          # … and so is most of the name
         if self.brand.isHidden():
             need += self.brand.sizeHint().width() + lay.spacing()
         self.brand.setVisible(need <= self.width())
