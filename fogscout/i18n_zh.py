@@ -3185,8 +3185,8 @@ T = {
         '录像',
     'Aufnahmen einrichten …':
         '设置录像…',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        '打开用 OBS 录像的设置（文件夹、连接）。',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        '打开录像的设置（文件夹、连接）。',
     'Platte nicht angeschlossen':
         '驱动器未连接',
     'kein Ordner gewählt':
@@ -4594,16 +4594,16 @@ T = {
         '在 OBS 中开始',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         '立即停止正在进行的录制（对局没有尾段），并将其归档到录像文件夹。',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        '暂停正在进行的录制（OBS 暂停）；“继续”会在同一文件中继续录制。标记保持原位。',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        '暂停正在进行的录制；“继续”会在同一文件中继续录制。标记保持原位。',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         '在正在进行的录制中记下此刻（⚑），片段编辑器之后会跳到这里。不生成即时片段。',
     'Setzt die pausierte Aufnahme fort.':
         '继续已暂停的录制。',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        '立即手动开始 OBS 录制，在对局之外也可以。它会一直运行，直到你停止它或 DBD 关闭；地图横幅会为它命名。快捷键可配置。',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        '与 F8 相同：将 OBS 回放缓存的最后几秒保存为即时片段（时长在“设置 → 录像”中设置），如果有录制正在进行，还会设置一个标记。',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        '立即手动开始录制，在对局之外也可以。它会一直运行，直到你停止它或 DBD 关闭；地图横幅会为它命名。快捷键可配置。',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        '与 F8 相同：将最后几秒保存为即时片段（时长在“设置 → 录像”中设置），如果有录制正在进行，还会设置一个标记。',
     '1 Eintrag':
         '1 个条目',
     '{n} Einträge':
@@ -7605,4 +7605,60 @@ T = {
         '此录像无法暂停。',
     'mit dieser Aufnahme gibt es keine Sofort-Clips':
         '此录像不支持即时片段',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        '录像是黑屏（连续第 {n} 局）：{file}。请在 DBD 的“图像”设置中选择“窗口化全屏”。',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        '录像位于录像文件夹之外：{path}',
+    'Aufnahme nicht möglich':
+        '无法录制',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        '录像似乎已损坏（{why}）：{file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        '录像只有静止画面（连续第 {n} 局）：{file}。请在 DBD 的“图像”设置中选择“窗口化全屏”，或重启 DBD。',
+    'Aufnahmen mit Fog Scout':
+        '用 Fog Scout 录像',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        '录制已停止 – 本局的剩余部分或全部缺失。',
+    'Die Aufnahme war schon zu Ende':
+        '录制已经结束',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        '显卡无法录制此画面。',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        '最后几秒没有被保留：在下次启动 DBD 之前没有即时片段（F8）和预录。',
+    'Die letzten {n} s':
+        '最后 {n} 秒',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout 以管理员身份运行，这样不会录制。请正常启动。',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout 录制每一局：在地图横幅时开始，对局结束时停止。关闭：不开始新录像，也没有 F8 片段；正在进行的录像照常随对局结束。其他所有设置在“设置 → 录像”中。',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout 会自动录制每个对局，并按地图和角色命名。F8 保存片段，编辑器负责剪辑。',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        '没有 DBD 的画面。请在 DBD 的“图像”设置中选择“窗口化全屏”。',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        '现在无法重启：正在进行对局或录制，或正在保存剪辑。请稍后再试。',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        '还没有录像，从下一个地图横幅起开始录制。对局显示在这里，片段（F8 或来自编辑器的）显示在“片段”选项卡中。',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        '更新已锁定：正在录制——重启会结束录制。请先停止录制，然后再次点击“更新并重启”。',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        '录制进行中，不会补录任何内容，录像正在写入录像文件夹。',
+    'die Aufnahme endete vor dem Rundenende':
+        '录制在对局结束前就停止了',
+    'die Aufnahme ist nicht angelaufen':
+        '录制没有开始',
+    'die Aufnahme liess sich nicht vorbereiten':
+        '无法准备录制',
+    'die letzten Sekunden laufen gerade nicht mit':
+        '目前没有保留最后几秒',
+    'die letzten Sekunden liessen sich nicht speichern':
+        '无法保存最后几秒',
+    'die letzten {n} s für F8 laufen mit':
+        '为 F8 保留最后 {n} 秒',
+    'nicht benutzt':
+        '未使用',
+    'nicht bereit':
+        '未就绪',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        '没有录像：对局录像和片段会显示在这里，“导入”可导入其他视频文件。',
 }

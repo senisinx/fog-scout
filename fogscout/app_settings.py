@@ -600,8 +600,9 @@ class SettingsTab:
         self.rec_status_label = ui.level(self._reg("st.more.rec_status", ui.Label(   # 1.24.3: ok/warn/err colour
             rc, textvariable=self.rec_status_var, wraplength=420, style="Dim.TLabel")))
         self.rec_status_label.pack(anchor="w", pady=(4, 0))
+        self._obs_said_var = ui.StringVar(value="")
         self.obs_status_label = ui.level(self._reg("st.more.obs_status", ui.Label(   # 1.28: the same in "OBS-Verbindung"
-            oc, textvariable=self.rec_status_var, wraplength=420, style="Dim.TLabel")))
+            oc, textvariable=self.obs_status_var, wraplength=420, style="Dim.TLabel")))
         self.obs_status_label.pack(anchor="w", pady=(4, 0))
         self._reg("st.more.rec_text", ui.Label(rc, text=_(
             "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n"
@@ -875,8 +876,11 @@ class SettingsTab:
         recorded, a clip was being written or an editor's project was not secured yet – the restart then ended
         those. True = not now (said to the user); the same checks as before an update."""
         if self._update_blocked():
-            self._inform(title, _("Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip "
-                                  "wird gespeichert. Danach noch einmal versuchen."))
+            self._inform(title, _("Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird "
+                                  "gespeichert. Danach noch einmal versuchen.")
+                         if obsrec.by_itself(getattr(self, "recorder", None)) else
+                         _("Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip "
+                           "wird gespeichert. Danach noch einmal versuchen."))
             return True
         return False
 
@@ -1093,7 +1097,7 @@ class SettingsTab:
                 label = ui.level(ui.Label(row, textvariable=var))
                 label.pack(side="right")
             rows.append((step, var, label, action))
-        status = {"obs": "rec_status_var", "spotify": "sp_status_var",
+        status = {"obs": "obs_status_var", "spotify": "sp_status_var",
                   "youtube": "yt_status_var", "claude": "cl_status_var"}[key]
         ui.Label(body, textvariable=getattr(self, status), style="Dim.TLabel", wraplength=GUIDE_WRAP).pack(
             anchor="w", pady=(10, 0))
@@ -1523,9 +1527,20 @@ class SettingsTab:
         cfg = self._rec_cfg()
         return cfg.port, cfg.password
 
+    @property
+    def obs_status_var(self):
+        """What is said of the connection to OBS. FSC-0099: a line of its own while Fog Scout records by itself, else the recording's."""
+        return self._obs_said_var if obsrec.by_itself(self.recorder) else self.rec_status_var
+
+    def _status_labels(self, obs: bool) -> tuple:
+        """The labels a status is shown on. ``obs``: it is about the connection to OBS and nothing else."""
+        if not obsrec.by_itself(self.recorder):
+            return self.rec_status_label, self.obs_status_label
+        return (self.obs_status_label if obs else self.rec_status_label,)
+
     def _rec_test(self):
-        self.rec_status_var.set(_("Verbinde mit OBS …"))
-        for label in (self.rec_status_label, self.obs_status_label):
+        self.obs_status_var.set(_("Verbinde mit OBS …"))
+        for label in self._status_labels(True):
             ui.level(label, "")
         self._obs_tested = None
         self._obs_testing = (getattr(self, "_obs_testing", (0,))[0] + 1, self._obs_login())
@@ -1536,9 +1551,10 @@ class SettingsTab:
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""
         if kind == "status":
-            self.rec_status_var.set(d.get("text", ""))
+            obs = bool(d.get("obs"))
+            (self.obs_status_var if obs else self.rec_status_var).set(d.get("text", ""))
             level = rec_status_level(d.get("text", ""), d.get("ok", True), d.get("err", False))
-            for label in (self.rec_status_label, self.obs_status_label):
+            for label in self._status_labels(obs):
                 ui.level(label, level)
             if not d.get("ok", True):
                 self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
@@ -1651,6 +1667,10 @@ class SettingsTab:
         if not self.recorder.recording:
             self._log(_("Keine Aufnahme läuft."), "System")
             return
+        if not obsrec.able(self.recorder, obsrec.PAUSE):         # FSC-0099: the key says it, there is no button then
+            self._log(_("Diese Aufnahme lässt sich nicht pausieren."), "System")
+            self._clip_toast(_("Diese Aufnahme lässt sich nicht pausieren."), "", 3)
+            return
         on = not bool(getattr(self, "_rec_paused", False))
         self.recorder.record_pause(on)
         self._clip_toast(_("Aufnahme pausiert") if on else _("Aufnahme läuft weiter"), "", 3)
@@ -1666,7 +1686,9 @@ class SettingsTab:
             return
         if instant:
             self._clip_toast(_("Clip wird gespeichert …"),
-                             _("Die letzten {n} s aus dem Puffer von OBS", n=int(self.settings.get("rec_clip_s", 30))),
+                             (_("Die letzten {n} s", n=int(self.settings.get("rec_clip_s", 30)))
+                              if obsrec.by_itself(self.recorder) else
+                              _("Die letzten {n} s aus dem Puffer von OBS", n=int(self.settings.get("rec_clip_s", 30)))),
                              6)
             hist = self._hist or {}
             self.recorder.instant_clip(label=hist.get("map", ""), role=hist.get("role", ""),
@@ -2340,6 +2362,9 @@ class SettingsTab:
         if self._hist is not None:
             return _("Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu "
                      "starten“ klicken.")
+        if self.recorder.recording and obsrec.by_itself(self.recorder):
+            return _("Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch "
+                     "einmal auf „Aktualisieren und neu starten“ klicken.")
         if self.recorder.recording:
             return _("Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme "
                      "stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.")

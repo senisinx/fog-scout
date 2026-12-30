@@ -472,7 +472,7 @@ TIPS = {
                                                       "– ohne Neukodierung, in Sekunden. Seit 1.5.5 standardmässig "
                                                       "aus: Am PC des Nutzers lief der Rundenteil der zusammengefügten "
                                                       "Datei zu schnell. Klappt es nicht, bleiben beide Dateien liegen.",
-    "Aufnahmen einrichten …": "Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).",
+    "Aufnahmen einrichten …": "Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).",
     "Qualität verbessern …": "Was die Aufnahme unscharf macht und wie OBS am besten eingestellt wird – was eine "
                              "Anfrage setzen kann (Ausgabeauflösung, Bildrate, einfache Aufnahmequalität), stellt "
                              "„In OBS einstellen“ ein, die alten Werte werden gemerkt.",
@@ -498,14 +498,14 @@ TIPS = {
     "Aufnahme löschen": "Löscht die markierte Aufnahme (und ihren Vorlauf) von der Platte – nach Rückfrage.",
     "Aufnahmeordner öffnen": "Öffnet den Aufnahmeordner im Explorer.",
     # 1.15: the recording card
-    "Aufnahme starten": "Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du "
+    "Aufnahme starten": "Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du "
                         "sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.",
     "Aufnahme stoppen": "Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den "
                         "Aufnahmeordner.",
-    "Pause": "Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken "
+    "Pause": "Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken "
              "bleiben an ihrer Stelle.",
     "Fortsetzen": "Setzt die pausierte Aufnahme fort.",
-    "Clip speichern (F8)": "Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip "
+    "Clip speichern (F8)": "Wie F8: speichert die letzten Sekunden als Sofort-Clip "
                            "(Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.",
     "Marke setzen": "Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. "
                     "Ohne Sofort-Clip.",
@@ -724,6 +724,9 @@ TIPS = {
         "Map wählen). Dasselbe Häkchen steht unter Einstellungen → Erkennung.",
     "Aufnahmen mit OBS":
         "OBS nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine "
+        "F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.",
+    "Aufnahmen mit Fog Scout":
+        "Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine "
         "F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.",
     "Lobby-Meldung":
         "Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD "
