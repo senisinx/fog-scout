@@ -579,7 +579,7 @@ class OverviewPage(QWidget):
             w = WrapCheck(SwitchButton())
             w.key = ""
             w.clicked.connect(lambda on, w=w: self._post("switch", (w.key, bool(on))))
-            state = _label(cls="dim")                          # under the box's text, not under the box
+            state = _label(cls="dim", wrap=True)               # under the box's text, not under the box
             pol = state.sizePolicy()                           # a box with nothing to say keeps the line: the
             pol.setRetainSizeWhenHidden(True)                  # row's boxes stay on one height
             state.setSizePolicy(pol)
@@ -639,6 +639,7 @@ class OverviewPage(QWidget):
         while len(self.switch_grids) < len(names):
             head = _label("", "sub")
             grid = TileGrid(min_width=SWITCH_W, columns=6, spacing=18, stretch=bool(len(names) == 1))
+            grid.least_of = self._switch_least
             self.switch_box.addWidget(head)
             self.switch_box.addLayout(grid)
             self.switch_grids.append((head, grid))
@@ -651,6 +652,10 @@ class OverviewPage(QWidget):
         for i, it in enumerate(items):
             at = names.index(groups[i]) if i < len(groups) else len(names) - 1
             self.switch_grids[at][1].addWidget(it)
+
+    def _switch_least(self) -> int:
+        """FSC-0116: px the longest word of all the boxes needs – one width, so that every group has the same columns."""
+        return max((it.minimumSizeHint().width() for it in self.switch_items if not it.isHidden()), default=0)
 
     def _op_clicked(self, op):
         if op is None or not op.action:
