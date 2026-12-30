@@ -144,6 +144,16 @@ def _play(qapp, win):
     return len(seen)
 
 
+def _removed(path):
+    """Windows removes no file that is open somewhere."""
+    try:
+        if os.path.exists(path):
+            os.remove(path)
+    except PermissionError:
+        return False
+    return True
+
+
 def _no_sound_made(monkeypatch):
     """ffmpeg makes none: as when the temporary folder is full."""
     real = clipedit.subprocess.run
@@ -202,7 +212,7 @@ def test_nothing_is_said_where_no_sound_is_missing(heard, speaker, qapp, monkeyp
     elif why == "switched off":
         win.sound_box.setChecked(False)
     elif why == "nothing plays at all":                                                   # the recording is gone: no picture either
-        os.remove(win.path)
+        assert zoom._pump(qapp, lambda: _removed(win.path), 30)                        # the editor's strip, levels and keys still read it
     pictures = _play(qapp, win)
     assert SILENT not in win.told and (pictures > 5) == (why != "nothing plays at all")
     assert bool(speaker.played) == (why == "heard")
