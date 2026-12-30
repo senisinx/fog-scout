@@ -366,3 +366,20 @@ def test_a_hurt_and_an_alike_survivor_tell_the_size(hard_boards):
     assert on("real_menu_twins.webp", "real_hud_twins_1.jpg", 0.85) == {0: 0, 1: 1, 2: 1}      # the two Kates
     for size in (1.0, 0.95, 0.9, 0.8, 0.75, 0.7):
         assert not on("real_menu_crop.webp", "real_hud_crop_1.jpg", size)
+
+
+@pytest.mark.parametrize("size", [1.0, 0.8])
+@pytest.mark.parametrize("cut", [0, 1])
+def test_a_survivor_without_a_portrait_does_not_break_the_look(boards, cut, size):
+    """One menu row's portrait cut off, the gold not seen: that survivor never gets a place in the HUD. The own one is
+    who stands on the list's top row – never the topmost of the others, or a teammate's loadout would be hidden."""
+    board = _plain(boards["menu_3440_survivor.jpg"])
+    rows = [dataclasses.replace(r, face=None) if i == cut else r for i, r in enumerate(board.rows)]
+    if cut:
+        del rows[3]                                               # (of four, the last one is placed by elimination)
+    votes = loadouts.Votes()
+    votes.note(dataclasses.replace(board, rows=tuple(rows)))
+    _play(votes, _shrunk(_load("hud_3440.jpg"), size))
+    votes._top = -1                                               # (nobody clearly seen on the top row twice)
+    assert votes.placed and _true_rows(votes, size) == [None if i == cut else ROWS[i] for i in range(len(rows))]
+    assert [i for i, r in enumerate(votes.board().rows) if r.own] == ([0] if cut else [])

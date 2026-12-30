@@ -2137,7 +2137,8 @@ class Votes:
 
     def _own(self, gold_only: bool = False) -> int:
         """The own survivor: the gold row of the menu (most looks), else the top portrait of the HUD's list once
-        every survivor has its place there; -1 when not known."""
+        every survivor has its place there; -1 when not known. A survivor whose portrait was never read has no place:
+        then only who stands on the list's top row is the own one – the topmost of the others would be a teammate."""
         gold = [(p["own"], i) for i, p in enumerate(self._people) if p["own"] * 2 > p["seen"]]
         if gold:
             return max(gold)[1]
@@ -2146,7 +2147,13 @@ class Votes:
         if gold_only or self.killer:                  # 1.57.36: the killer is none of the survivors
             return -1
         if self.placed and len(self._people) > 1:
-            return min(range(len(self._people)), key=lambda i: self._people[i]["hud"][1])
+            there = {i: p["hud"][1] for i, p in enumerate(self._people) if p["hud"] is not None}
+            who = min(there, key=there.get)
+            if len(there) == len(self._people):
+                return who
+            if self._view is not None:
+                _x, top, step, _side = list_grid(*self._view, self.size)
+                return who if abs(there[who] - top) < 0.5 * step else -1
         return -1
 
     def board(self) -> Board:
