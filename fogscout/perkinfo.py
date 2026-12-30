@@ -60,6 +60,11 @@ def origin(name: str) -> str:
     return catalogue().get(name, {}).get("same") or name
 
 
+def twins(name: str) -> list:
+    """The other names the game has for the same perk (Gaining Steam: Batteries Included), [] for most."""
+    return [n for n, e in catalogue().items() if n != name and origin(n) == origin(name)]
+
+
 def _word(part: str, key: str, lang: str) -> str:
     return str(texts(lang)[part].get(key) or texts(FALLBACK)[part].get(key) or "")
 

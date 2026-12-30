@@ -1978,16 +1978,8 @@ T = {
         '五台发电机，全员一起',
     'Fünf Generatoren, jeder allein':
         '五台发电机，各自单独',
-    'Great Skill Checks':
-        '完美技能检定',
-    'Kicks am Generator':
-        '踢发电机次数',
     'Killer kommt bei':
         '杀手到来时的进度',
-    'Killer-Build':
-        '杀手配置',
-    'Laufweg zwischen Generatoren':
-        '发电机之间的路程',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         '应用收益递减：{on} · 不应用：{off}（一台发电机，全员，无杀手）。',
     'Rechner':
@@ -2008,10 +2000,6 @@ T = {
         '每秒技能检定概率（含所选技能）：{odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         '修理速度（每秒充能，基础值 1）：{speeds}',
-    'Verfehlte Skill Checks':
-        '失败的技能检定',
-    'Weg nach dem Kick':
-        '被踢后离开的时间',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         '数值来自 Dead by Daylight Wiki（deadbydaylight.wiki.gg，截至 {date}），每次补丁后需核对。未计算：{names}。',
     'mit Killer':
@@ -2116,8 +2104,6 @@ T = {
         '从地图横幅到回合结束的回合（1 分钟起），仅保存在本机。',
     ' für Survivor {n}':
         '（逃生者 {n}）',
-    'Als Build A merken':
-        '记为配置 A',
     'Andere heilen':
         '治疗他人',
     'Aufheben und Ablegen':
@@ -2132,8 +2118,6 @@ T = {
         '条件',
     'Befreien':
         '救下钩子',
-    'Bereich':
-        '范围',
     'Bester nächster Perk':
         '最佳的下一个技能',
     'Bewegung (Haste, Hindered)':
@@ -2172,8 +2156,6 @@ T = {
         '治疗与恢复',
     'Hex-Totem segnen':
         '祝福 Hex 图腾',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        '将当前选择（配置与假设）记为配置 A。之后结果表会把它显示在您的每次更改旁边——可用来比较两套配置。',
     'Item':
         '道具',
     'Killer mit 3,85 m/s':
@@ -2300,8 +2282,6 @@ T = {
         '{side}：没有其他技能能在此产生变化。',
     '{s} s lang':
         '持续 {s} 秒',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '“记为配置 A”会保存当前选择；之后表格会把每次更改显示在旁边。',
     'Tempo (relativ)':
         '相对速度',
     '+{n} Ladungen im Werkzeugkasten':
@@ -2322,8 +2302,6 @@ T = {
         '+ 另外 {n} 项',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         '更新已锁定：OBS 正在录制——重启会结束录制。请先停止录制，然后再次点击“更新并重启”。',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        '附加品：所选杀手的全部附加品。计算其中带有 Haste、Hindered、Mangled 或动作速度效果的；能力本身只在所选附加品强化它时才计入。',
     'Ohne berechenbare Wirkung: {names}.':
         '无可计算效果：{names}。',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -6582,34 +6560,16 @@ T = {
         '配件 {n}',
     'Beispiel laden':
         '载入示例',
-    'Der Killer kostet':
-        '杀手的代价',
-    'Ein Generator, alle {n}':
-        '一台发电机，{n} 人一起',
-    'Ein Generator, allein':
-        '一台发电机，单人',
     'Einsetzen':
         '放入',
-    'Fünf Generatoren':
-        '五台发电机',
     'Für alle übernehmen':
         '应用到全部',
-    'Ladungen pro Sekunde':
-        '每秒充能',
     'Perk {n}':
         '技能 {n}',
-    'Tempo Survivor 1':
-        '逃生者 1 的速度',
-    'auf fünf Generatoren':
-        '五台发电机合计',
-    'ohne Killer {t}':
-        '无杀手 {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
         '把这个技能放进为其推荐的配置中第一个空位。',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         '用一个常见情形填满计算器（四名逃生者修发电机，对抗一名杀手）——用于试用。当前的选择会丢失。',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        '把逃生者 1 的配置——技能、道具、配件——用于队伍中的所有逃生者。',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         '将这张地图顺时针旋转 90°（按地图记住）。',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -7761,4 +7721,171 @@ T = {
     "länger als der Gegner": "比对手更长",
     "s": "秒",
     "weiter darunter": "少得更多",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        '附加品：所选杀手的全部附加品。计算其中带有 Haste、Hindered、Mangled 或动作速度效果的；能力本身只在所选附加品强化它时才计入。',
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "修理",
+    "Heilen":
+        "治疗",
+    "Bewegung":
+        "移动",
+    "Vaults":
+        "翻越",
+    "Totems, Tore":
+        "图腾、大门",
+    "Am Haken":
+        "挂钩",
+    "Angriffe":
+        "攻击",
+    "Ein Generator, alle zusammen":
+        "一台发电机，全员一起",
+    "wirkt hier nicht":
+        "此处无效",
+    "nicht berechnet":
+        "未计算",
+    "kein Einfluss":
+        "无影响",
+    "Keine Perks":
+        "无技能",
+    "Items und Add-ons":
+        "道具和附加品",
+    "Kicks des Killers":
+        "杀手的踢击",
+    "Add-ons des Killers":
+        "杀手的附加品",
+    "Dein Ergebnis":
+        "你的结果",
+    "Was die große Zahl zeigt":
+        "大号数字的含义",
+    "Gespeicherter Build":
+        "已保存的配装",
+    "Name des Builds":
+        "配装名称",
+    "Gespeichert: {name}":
+        "已保存：{name}",
+    "Build löschen":
+        "删除配装",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "要从已保存的配装中删除“{name}”吗？",
+    "Was bringt am meisten?":
+        "哪个影响最大？",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "尚未选择任何内容。配装中的内容会按效果大小显示在这里。",
+    "Meine Builds":
+        "我的配装",
+    "Letztes Loadout übernehmen":
+        "使用上次配置",
+    "So kommt die Zeit zustande":
+        "时间的构成",
+    "So kommt das Tempo zustande":
+        "速度的构成",
+    "Für alle":
+        "全部放入",
+    "Great Checks":
+        "完美检定",
+    "Verfehlt":
+        "失败",
+    "Kicks je Generator":
+        "每台发电机踢击",
+    "Weg nach Kick":
+        "踢后离开",
+    "Laufweg":
+        "路程",
+    "Alle Ergebnisse":
+        "全部结果",
+    "In die gewählte Karte laden":
+        "载入所选卡片",
+    "In dieser Karte ist noch nichts gewählt.":
+        "此卡片中尚未选择任何内容。",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "最多只能保存 {n} 个配装，请先删除一个。",
+    "Geladen: {name}":
+        "已载入：{name}",
+    "Gelöscht: {name}":
+        "已删除：{name}",
+    "fünf, alle zusammen":
+        "五台，全员一起",
+    "ein Generator, alle":
+        "一台，全员",
+    "fünf, jeder allein":
+        "五台，各自单独",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "没有基础值，此处无可分解的内容。",
+    "Perk für {who}, Platz {n}":
+        "{who}的技能，第 {n} 格",
+    "Add-on für {who}, Platz {n}":
+        "{who}的附加品，第 {n} 格",
+    "Item für {who}":
+        "{who}的道具",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "请先在上方选择杀手，其附加品会显示在这里。",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "请先选择道具，其附加品会显示在这里。",
+    "Für dieses Item gibt es keine Add-ons.":
+        "此道具没有附加品。",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "按 {n} % 完美技能检定计算。",
+    "der Killer kostet":
+        "杀手耗时",
+    "Killer wählen":
+        "选择杀手",
+    "Spart {t} bei „{what}“.":
+        "“{what}”节省 {t}。",
+    "Kostet {t} bei „{what}“.":
+        "“{what}”增加 {t}。",
+    "Ändert „{what}“ um {t}.":
+        "“{what}”变化 {t}。",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "在此计入，但在当前配装下没有变化。",
+    "Tokens: {names}":
+        "标记：{names}",
+    "Build speichern":
+        "保存配装",
+    "Vergleich merken":
+        "留作比较",
+    "Perks":
+        "技能",
+    "Items":
+        "道具",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "点击一个方块，这里会显示它的效果。",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "不影响此结果，而是影响其他方面。",
+    "Ohne berechenbare Wirkung.":
+        "没有可计算的效果。",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "按对结果的影响排序",
+    "Wirkt hier":
+        "此处有效",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "开：仅显示会改变结果的内容。关：显示全部，包括此处无效或未计算的内容。",
+    "Auswahl":
+        "选择",
+    "leer":
+        "空",
+    "Nichts gefunden.":
+        "未找到任何内容。",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "显示或隐藏已保存的配装：载入、删除，并为下一个命名。它们只保存在这台电脑上。",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "将已导入比赛数据中最新一局的技能、道具或杀手及附加品带入计算器。",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "以“我的配装”中输入的名称保存所选卡片的配装；未命名时按其内容命名。同名会替换旧的。",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "将已保存的配装放入所选卡片。杀手配装始终放入杀手的卡片。",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "从列表中删除已保存的配装。卡片中的内容保持不变。",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "将当前选择（配装和假设）记为配装 A。之后它会在顶部和表格中与您的更改并列显示，便于比较两套配装。",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "逐步显示配装和杀手如何改变结果。展开或收起状态会被记住。",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "将所示内容放入所选格子。双击方块也可以。",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "将所示内容放入队伍中每位尚未拥有且有空格的逃生者。道具会替换现有道具。",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "清空所选格子。右键点击格子或按 Del 也可以。",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "将所选卡片的配装（技能、道具、附加品）应用到队伍中的所有逃生者。",
 }

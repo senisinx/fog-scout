@@ -1485,16 +1485,8 @@ EN = {
         'Five generators, everyone together',
     'Fünf Generatoren, jeder allein':
         'Five generators, everyone alone',
-    'Great Skill Checks':
-        'Great skill checks',
-    'Kicks am Generator':
-        'Kicks on the generator',
     'Killer kommt bei':
         'Killer arrives at',
-    'Killer-Build':
-        'Killer build',
-    'Laufweg zwischen Generatoren':
-        'Walk between generators',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         'With diminishing returns: {on} · without: {off} (one generator, everyone, no killer).',
     'Rechner':
@@ -1515,10 +1507,6 @@ EN = {
         'Skill check chance per second (with the chosen perks): {odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         'Speed on the generator (charges per second, base 1): {speeds}',
-    'Verfehlte Skill Checks':
-        'Missed skill checks',
-    'Weg nach dem Kick':
-        'Away after the kick',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         'Values from the Dead by Daylight Wiki (deadbydaylight.wiki.gg, as of {date}), to be checked after every patch. Not calculated: {names}.',
     'mit Killer':
@@ -1623,8 +1611,6 @@ EN = {
         'Rounds from the map banner to the end of the round (from 1 min), stored only locally.',
     ' für Survivor {n}':
         ' for survivor {n}',
-    'Als Build A merken':
-        'Keep as build A',
     'Andere heilen':
         'Healing others',
     'Aufheben und Ablegen':
@@ -1639,8 +1625,6 @@ EN = {
         'Condition',
     'Befreien':
         'Unhooking',
-    'Bereich':
-        'Area',
     'Bester nächster Perk':
         'Best next perk',
     'Bewegung (Haste, Hindered)':
@@ -1679,8 +1663,6 @@ EN = {
         'Healing and recovering',
     'Hex-Totem segnen':
         'Blessing a Hex totem',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        'Keeps what is chosen now (builds and assumptions) as build A. The result table then shows it beside everything you change – a way to compare two builds.',
     'Item':
         'Item',
     'Killer mit 3,85 m/s':
@@ -1807,8 +1789,6 @@ EN = {
         '{side}: no further perk changes anything here.',
     '{s} s lang':
         'for {s} s',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '“Keep as build A” holds what is chosen now; the table then shows every change beside it.',
     'Tempo (relativ)':
         'Relative speed',
     '+{n} Ladungen im Werkzeugkasten':
@@ -1829,8 +1809,6 @@ EN = {
         '+ {n} more',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         'Update locked: OBS is recording – the restart would end the recording. Stop the recording, then click “Update and restart” again.',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        'Add-ons: all of the chosen killer. Worked out are those with Haste, Hindered, Mangled or an action speed; the power itself only counts where a chosen add-on strengthens it.',
     'Ohne berechenbare Wirkung: {names}.':
         'Without an effect the calculator works out: {names}.',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -5024,34 +5002,16 @@ EN = {
         'Add-on {n}',
     'Beispiel laden':
         'Load an example',
-    'Der Killer kostet':
-        'The Killer costs',
-    'Ein Generator, alle {n}':
-        'One Generator, all {n}',
-    'Ein Generator, allein':
-        'One Generator, alone',
     'Einsetzen':
         'Put in',
-    'Fünf Generatoren':
-        'Five Generators',
     'Für alle übernehmen':
         'Use for all',
-    'Ladungen pro Sekunde':
-        'charges per second',
     'Perk {n}':
         'Perk {n}',
-    'Tempo Survivor 1':
-        'Speed of Survivor 1',
-    'auf fünf Generatoren':
-        'on five Generators',
-    'ohne Killer {t}':
-        'without the Killer {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
         'Puts this perk into the first free place of the build it is proposed for.',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         'Fills the calculator with a common case (four Survivors on the Generators against a Killer) – to try it out. The present choice is lost.',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        'Takes the build of Survivor 1 – perks, item, add-ons – for every Survivor of the team.',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         'Turns this map by 90° clockwise (remembered for the map).',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -6207,4 +6167,171 @@ EN = {
     "länger als der Gegner": "longer than the opponent",
     "s": "s",
     "weiter darunter": "further below",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        'Add-ons: all of the chosen killer. Worked out are those with Haste, Hindered, Mangled or an action speed; the power itself only counts where a chosen add-on strengthens it.',
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "Repairing",
+    "Heilen":
+        "Healing",
+    "Bewegung":
+        "Movement",
+    "Vaults":
+        "Vaults",
+    "Totems, Tore":
+        "Totems, gates",
+    "Am Haken":
+        "At the hook",
+    "Angriffe":
+        "Attacks",
+    "Ein Generator, alle zusammen":
+        "One generator, everyone together",
+    "wirkt hier nicht":
+        "no effect here",
+    "nicht berechnet":
+        "not calculated",
+    "kein Einfluss":
+        "no influence",
+    "Keine Perks":
+        "No perks",
+    "Items und Add-ons":
+        "Items and add-ons",
+    "Kicks des Killers":
+        "The killer's kicks",
+    "Add-ons des Killers":
+        "The killer's add-ons",
+    "Dein Ergebnis":
+        "Your result",
+    "Was die große Zahl zeigt":
+        "What the large number shows",
+    "Gespeicherter Build":
+        "Saved build",
+    "Name des Builds":
+        "Name of the build",
+    "Gespeichert: {name}":
+        "Saved: {name}",
+    "Build löschen":
+        "Delete build",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "Delete “{name}” from the saved builds?",
+    "Was bringt am meisten?":
+        "What helps the most?",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "Nothing chosen yet. What is in the builds appears here, sorted by its effect.",
+    "Meine Builds":
+        "My builds",
+    "Letztes Loadout übernehmen":
+        "Use last loadout",
+    "So kommt die Zeit zustande":
+        "How the time comes about",
+    "So kommt das Tempo zustande":
+        "How the speed comes about",
+    "Für alle":
+        "For all",
+    "Great Checks":
+        "Great checks",
+    "Verfehlt":
+        "Missed",
+    "Kicks je Generator":
+        "Kicks per generator",
+    "Weg nach Kick":
+        "Away after kick",
+    "Laufweg":
+        "Walk",
+    "Alle Ergebnisse":
+        "All results",
+    "In die gewählte Karte laden":
+        "Load into the chosen card",
+    "In dieser Karte ist noch nichts gewählt.":
+        "Nothing is chosen in this card yet.",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "No more than {n} builds can be saved – delete one first.",
+    "Geladen: {name}":
+        "Loaded: {name}",
+    "Gelöscht: {name}":
+        "Deleted: {name}",
+    "fünf, alle zusammen":
+        "five, everyone together",
+    "ein Generator, alle":
+        "one generator, everyone",
+    "fünf, jeder allein":
+        "five, each alone",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "Without a base value there is nothing here to add up.",
+    "Perk für {who}, Platz {n}":
+        "Perk for {who}, slot {n}",
+    "Add-on für {who}, Platz {n}":
+        "Add-on for {who}, slot {n}",
+    "Item für {who}":
+        "Item for {who}",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "Choose the killer above first – the add-ons are then listed here.",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "Choose an item first – its add-ons are then listed here.",
+    "Für dieses Item gibt es keine Add-ons.":
+        "There are no add-ons for this item.",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "Assumes {n} % great skill checks.",
+    "der Killer kostet":
+        "the killer costs",
+    "Killer wählen":
+        "Choose killer",
+    "Spart {t} bei „{what}“.":
+        "Saves {t} on “{what}”.",
+    "Kostet {t} bei „{what}“.":
+        "Costs {t} on “{what}”.",
+    "Ändert „{what}“ um {t}.":
+        "Changes “{what}” by {t}.",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "Counts here, but changes nothing with these builds.",
+    "Tokens: {names}":
+        "Tokens: {names}",
+    "Build speichern":
+        "Save build",
+    "Vergleich merken":
+        "Keep for comparison",
+    "Perks":
+        "Perks",
+    "Items":
+        "Items",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "Click a tile: what it does is shown here.",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "Does not affect this result, but another area.",
+    "Ohne berechenbare Wirkung.":
+        "Without a calculable effect.",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "sorted by effect on your result",
+    "Wirkt hier":
+        "Works here",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "On: only what changes the result. Off: everything, also what has no effect here or is not calculated.",
+    "Auswahl":
+        "Selection",
+    "leer":
+        "empty",
+    "Nichts gefunden.":
+        "Nothing found.",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "Shows or hides the saved builds: load, delete, and name the next one. They are kept on this PC only.",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "Takes the perks, item or killer and add-ons of the newest match in the imported match data into the calculator.",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "Saves the build of the chosen card under the name typed in “My builds”; without a name, after its contents. The same name replaces the older one.",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "Puts the saved build into the chosen card. A killer build always goes into the killer's card.",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "Deletes the saved build from the list. What is in the cards stays.",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "Keeps the current choice (builds and assumptions) as build A. It then stands beside everything you change, at the top and in the table – so two builds can be compared.",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "Shows step by step what the builds and the killer change about the result. Open or closed is remembered.",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "Puts what is shown into the chosen slot. A double click on the tile does the same.",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "Puts what is shown into the build of every survivor of the team who does not have it yet and has a free slot. An item replaces the present one.",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "Empties the chosen slot. A right click on the slot or Del does the same.",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "Uses the build of the chosen card – perks, item, add-ons – for every survivor of the team.",
 }
