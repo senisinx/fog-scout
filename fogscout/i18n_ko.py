@@ -1118,6 +1118,8 @@ T = {
         'Ctrl 및/또는 Alt와 함께 사용하세요',
     'schon von einem anderen Programm belegt':
         '이미 다른 프로그램에서 사용 중',
+    'keine gültige Tastenkombination':
+        '올바른 키 조합이 아님',
     'Für „{map}“ gibt es kein Bild.':
         '‘{map}’의 이미지가 없습니다.',
     'Bild konnte nicht geladen werden: {path} ({error})':

@@ -303,7 +303,7 @@ def test_a_question_that_waits_does_not_outlive_the_program(monkeypatch, way):
     asker.stop()
     asker.start()
     asker.join(20)
-    assert not asker.is_alive() and sent == [] and posted == []
+    assert not asker.is_alive() and sent == [] and posted == (["error"] if way == "end" else [])      # said so (FSC-0069)
 
 
 def test_the_end_of_the_program_ends_its_questions_first(tmp_path):

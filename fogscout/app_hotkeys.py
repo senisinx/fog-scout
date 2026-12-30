@@ -8,14 +8,15 @@ from types import SimpleNamespace
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from .i18n import _
-from .hotkeys import HotkeyThread, combo_from_keys, game_only, modifier_name, pretty
+from .hotkeys import HotkeyThread, combo_from_keys, game_only, modifier_name, parse, pretty
 from .appconst import HOTKEY_LABELS   # noqa: F401 – 1.38.36: shared choices live in appconst
 
 
 class Hotkeys:
     # ============================================================ hotkeys
     def _start_hotkeys(self):
-        bound = dict(self.settings["hotkeys"])
+        known = dict(HOTKEY_LABELS)                       # FSC-0069: a name from a file that is none is no hotkey
+        bound = {name: combo for name, combo in self.settings["hotkeys"].items() if name in known}
 
         def pressed(name):
             # 1.57.174: a single key belongs to DBD only – pressed right after Alt+Tab, before the next tick gave it
@@ -23,7 +24,7 @@ class Hotkeys:
             if game_only(bound.get(name, "")) and IS_WIN and not is_game_window(foreground_root()):
                 return
             self.events.put(("hotkey", name))
-        t = HotkeyThread(self.settings["hotkeys"], pressed)
+        t = HotkeyThread(bound, pressed)
         t.on_failed = lambda name, combo, why: self.events.put(("hotkey_failed", name, combo, why))
         t.start()
         self.root.after(300, lambda: self._report_hotkeys(t))
@@ -36,17 +37,21 @@ class Hotkeys:
         self.hotkeys.set_game_active(fg)
 
     def _hotkey_failed(self, name, combo, why):
-        self._log(_("Hotkey {keys} ({action}) nicht verfügbar: {why}.", keys=pretty(combo),
-                    action=_(dict(HOTKEY_LABELS).get(name, name)), why=why), "Fehler")
+        """FSC-0069: what is no combination (it can come from a file) is not repeated in the log."""
+        try:
+            parse(combo)
+            keys = pretty("".join(combo.split()))
+        except ValueError:
+            keys, why = "?", _("keine gültige Tastenkombination")
+        self._log(_("Hotkey {keys} ({action}) nicht verfügbar: {why}.", keys=keys,
+                    action=_(dict(HOTKEY_LABELS).get(name, "?")), why=why), "Fehler")
 
     def _report_hotkeys(self, t):
         if not t.ready.is_set():
             self.root.after(300, lambda: self._report_hotkeys(t))
             return
-        labels = dict(HOTKEY_LABELS)
-        for name, combo, why in t.failed:
-            self._log(_("Hotkey {keys} ({action}) nicht verfügbar: {why}.", keys=pretty(combo),
-                        action=_(labels.get(name, name)), why=why), "Fehler")
+        for failed in t.failed:
+            self._hotkey_failed(*failed)
         if t.failed and hasattr(self, "hk_status"):
             self.hk_status.set(_("{n} Hotkey(s) nicht verfügbar – siehe Log.", n=len(t.failed)))
 

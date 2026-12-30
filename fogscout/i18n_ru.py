@@ -1118,6 +1118,8 @@ T = {
         'Сочетайте с Ctrl и/или Alt',
     'schon von einem anderen Programm belegt':
         'уже используется другой программой',
+    'keine gültige Tastenkombination':
+        'недопустимое сочетание клавиш',
     'Für „{map}“ gibt es kein Bild.':
         'Для «{map}» нет изображения.',
     'Bild konnte nicht geladen werden: {path} ({error})':
