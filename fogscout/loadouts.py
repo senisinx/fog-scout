@@ -1624,6 +1624,7 @@ class Votes:
         self._view = None                 # (width, height) of the picture looked at last, None: list unknown there
         self._here = False                # somebody clearly stood on this size's list in this round
         self._elsewhere = False           # somebody clearly stands on another size's list, nobody on this one's
+        self._twice: set = set()          # whose portrait stood on two rows at once, one of the four not in the menu
         self._sized = False               # … this round's portraits were found on the list of that size
         self._top, self._top_seen = -1, -1     # who stands on the list's top row (two looks), who did in the last look
         self._list_looks = 0
@@ -1786,6 +1787,38 @@ class Votes:
         best = min(cost.values(), default=99)
         return best <= max(1, int(NAME_COST * len(name))) and cost.get(who, 99) - best >= NAME_AHEAD
 
+    def _named_elsewhere(self, who: int, y: float) -> bool:
+        """The name last read at another row of the list is clearly ``who``'s, that at the row at ``y`` is not: then
+        the portrait there is somebody's who looks the same – the menu never showed them, so ``twins`` can't tell."""
+        line = self._people[who].get("line")
+        if self._names_at is None or not line:
+            return False
+        gy, step, read = self._names_at
+        here = round((y - gy) / step)
+        cost = {k: name_cost(t, line) for k, t in read.items() if len(fold_name(t or "")) >= 3}
+        others = [p["line"] for i, p in enumerate(self._people) if i != who and p.get("line")]
+        return any(k != here and c <= max(1, int(NAME_COST * len(fold_name(read[k])))) and cost.get(here, 99) - c >= NAME_AHEAD
+                   and all(name_cost(read[k], o) - c >= NAME_AHEAD for o in others) for k, c in cost.items())
+
+    def _portrait_says(self, who: int, y: float) -> bool:
+        """A portrait found on the row at ``y`` in two looks may put ``who`` there: no name read speaks against it,
+        and with somebody missing from the menu it did not stand on two rows at once in this round (``_twice``)."""
+        return not (self._anothers_name(who, y) or self._named_elsewhere(who, y)
+                    or len(self._people) < MAX_PEOPLE and who in self._twice)
+
+    def _note_twice(self, frame, grid) -> None:
+        """Fewer than four read in the menu: whose portrait clearly fits two rows of the list – two look the same."""
+        if len(self._people) >= MAX_PEOPLE:
+            return
+        gx, gy, step, side = grid
+        own = self._own(gold_only=True)
+        for who, p in enumerate(self._people):
+            if who != own and p["face"] is not None and p["hud"] is None and who not in self._twice:
+                fits = sorted(score_at(frame, p["face"], (gx, gy + k * step, side))
+                              for k in range(self._first_row if own >= 0 else 0, 4))
+                if fits[-2] >= LIST_FIT and fits[-1] - fits[-2] < LIST_LEAD:
+                    self._twice.add(who)
+
     def place_on_list(self, found: dict, grid) -> bool | None:
         """1.57.12 (user's real matches: three of four portraits an icon or marked red at once – two found in one
         look were seldom; the own one hooked): with DBD's list where it always is (``grid`` = list_grid), the own
@@ -1818,7 +1851,7 @@ class Votes:
             self._own_at = (gx, gy, side)
         prev, self._hud_seen = self._hud_seen, fits
         for who, at in fits.items():
-            if prev.get(who) == at and self._people[who]["hud"] is None and not self._anothers_name(who, at[1]):
+            if prev.get(who) == at and self._people[who]["hud"] is None and self._portrait_says(who, at[1]):
                 if all(p["hud"] is None or abs(p["hud"][1] - at[1]) >= 0.5 * step for p in self._people):
                     self._people[who]["hud"] = at
         self._eliminate(grid)
@@ -2005,7 +2038,7 @@ class Votes:
         best = max(scores.items(), key=lambda kv: kv[1], default=(None, -1.0))
         last, self._last_seen = self._last_seen, (who, best[0]) if best[1] >= HUD_LAST_FIT else None
         if (best[0] is not None and best[1] >= HUD_LAST_FIT and last == (who, best[0])
-                and not self._anothers_name(who, best[0][1])):
+                and self._portrait_says(who, best[0][1])):
             self._people[who]["hud"] = best[0]
         return self.board().key() != before
 
@@ -2063,6 +2096,7 @@ class Votes:
         self._sized = self._sized and best in (None, self.size) or best == self.size
         self._note_top(rows[0][0] if 0 in rows and not self.killer else -1)
         gx, gy, step, side = grid = list_grid(w, h, self.size)
+        self._note_twice(frame, grid)
         if self.size == 1.0:                              # the usual list: found as ever (``HudFinder``)
             return grid, {}
         own, on = self._own(gold_only=True), {}
@@ -2177,6 +2211,7 @@ class Votes:
         self._name_seen = {}
         self._size_seen, self._rows_seen, self._sized, self._list_looks = None, {}, False, 0
         self._here = self._elsewhere = False
+        self._twice = set()
         self._top = self._top_seen = -1
         self.killer = False
         self._people.clear()                  # (the HUD's size, ``_ratio``, stays for the next round)
