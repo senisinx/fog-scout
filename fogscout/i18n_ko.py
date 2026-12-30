@@ -1978,16 +1978,8 @@ T = {
         '발전기 5대, 모두 함께',
     'Fünf Generatoren, jeder allein':
         '발전기 5대, 각자 따로',
-    'Great Skill Checks':
-        '대성공 기술 검사',
-    'Kicks am Generator':
-        '발전기 걷어차기 횟수',
     'Killer kommt bei':
         '살인마가 오는 진행도',
-    'Killer-Build':
-        '살인마 빌드',
-    'Laufweg zwischen Generatoren':
-        '발전기 사이 이동',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         '효과 감쇠 적용: {on} · 미적용: {off}(발전기 1대, 전원, 살인마 없음).',
     'Rechner':
@@ -2008,10 +2000,6 @@ T = {
         '초당 기술 검사 확률(선택한 기술 포함): {odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         '발전기 수리 속도(초당 충전량, 기본값 1): {speeds}',
-    'Verfehlte Skill Checks':
-        '실패한 기술 검사',
-    'Weg nach dem Kick':
-        '걷어차인 뒤 자리를 비우는 시간',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         '수치는 Dead by Daylight Wiki(deadbydaylight.wiki.gg, {date} 기준)에서 가져왔으며 패치마다 확인해야 합니다. 계산하지 않음: {names}.',
     'mit Killer':
@@ -2116,8 +2104,6 @@ T = {
         '맵 배너부터 라운드 종료까지의 라운드(1분 이상), 이 PC에만 저장됩니다.',
     ' für Survivor {n}':
         ' (생존자 {n})',
-    'Als Build A merken':
-        '빌드 A로 저장',
     'Andere heilen':
         '다른 생존자 치료',
     'Aufheben und Ablegen':
@@ -2132,8 +2118,6 @@ T = {
         '조건',
     'Befreien':
         '갈고리에서 구출',
-    'Bereich':
-        '분야',
     'Bester nächster Perk':
         '다음으로 가장 좋은 퍽',
     'Bewegung (Haste, Hindered)':
@@ -2172,8 +2156,6 @@ T = {
         '치료와 회복',
     'Hex-Totem segnen':
         'Hex 토템 축복',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        '현재 선택(빌드와 가정)을 빌드 A로 저장합니다. 이후 결과 표가 변경한 내용과 나란히 보여 주어 두 빌드를 비교할 수 있습니다.',
     'Item':
         '아이템',
     'Killer mit 3,85 m/s':
@@ -2300,8 +2282,6 @@ T = {
         '{side}: 여기서 변화를 주는 다른 퍽이 없습니다.',
     '{s} s lang':
         '{s}초 동안',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '"빌드 A로 저장"은 현재 선택을 보관하고, 이후 표가 변경 내용을 나란히 보여 줍니다.',
     'Tempo (relativ)':
         '상대 속도',
     '+{n} Ladungen im Werkzeugkasten':
@@ -2322,8 +2302,6 @@ T = {
         '+ 그 외 {n}개',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         '업데이트 잠김: OBS가 녹화 중입니다. 다시 시작하면 녹화가 끝납니다. 녹화를 중지한 뒤 ‘업데이트 후 다시 시작’을 다시 클릭하세요.',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        '애드온: 선택한 살인마의 모든 애드온. Haste, Hindered, Mangled 또는 행동 속도 효과가 있는 것만 계산합니다. 능력 자체는 선택한 애드온이 강화하는 경우에만 반영됩니다.',
     'Ohne berechenbare Wirkung: {names}.':
         '계산할 수 있는 효과 없음: {names}.',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -6582,34 +6560,16 @@ T = {
         '애드온 {n}',
     'Beispiel laden':
         '예시 불러오기',
-    'Der Killer kostet':
-        '살인마로 인한 손실',
-    'Ein Generator, alle {n}':
-        '발전기 1대, {n}명 모두',
-    'Ein Generator, allein':
-        '발전기 1대, 혼자',
     'Einsetzen':
         '넣기',
-    'Fünf Generatoren':
-        '발전기 5대',
     'Für alle übernehmen':
         '모두에게 적용',
-    'Ladungen pro Sekunde':
-        '초당 충전',
     'Perk {n}':
         '기술 {n}',
-    'Tempo Survivor 1':
-        '생존자 1의 속도',
-    'auf fünf Generatoren':
-        '발전기 5대 합계',
-    'ohne Killer {t}':
-        '살인마 없이 {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
         '이 기술을 제안된 빌드의 첫 번째 빈 자리에 넣습니다.',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         '흔한 경우(생존자 4명이 발전기를 수리, 살인마 1명)로 계산기를 채웁니다. 시험용이며 현재 선택은 사라집니다.',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        '생존자 1의 빌드(기술, 아이템, 애드온)를 팀의 모든 생존자에게 적용합니다.',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         '이 맵을 시계 방향으로 90° 돌립니다(맵별로 기억).',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -7761,4 +7721,173 @@ T = {
     "länger als der Gegner": "상대보다 김",
     "s": "초",
     "weiter darunter": "그보다 더 짧음",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        '애드온: 선택한 살인마의 모든 애드온. Haste, Hindered, Mangled 또는 행동 속도 효과가 있는 것만 계산합니다. 능력 자체는 선택한 애드온이 강화하는 경우에만 반영됩니다.',
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "수리",
+    "Heilen":
+        "치료",
+    "Bewegung":
+        "이동",
+    "Vaults":
+        "넘기",
+    "Totems, Tore":
+        "토템, 탈출구",
+    "Am Haken":
+        "갈고리",
+    "Angriffe":
+        "공격",
+    "Ein Generator, alle zusammen":
+        "발전기 1대, 모두 함께",
+    "wirkt hier nicht":
+        "여기서는 효과 없음",
+    "nicht berechnet":
+        "계산 안 함",
+    "kein Einfluss":
+        "영향 없음",
+    "Keine Perks":
+        "퍽 없음",
+    "Items und Add-ons":
+        "아이템과 애드온",
+    "Kicks des Killers":
+        "살인마의 걷어차기",
+    "Add-ons des Killers":
+        "살인마의 애드온",
+    "Dein Ergebnis":
+        "내 결과",
+    "Was die große Zahl zeigt":
+        "큰 숫자가 나타내는 값",
+    "Gespeicherter Build":
+        "저장된 빌드",
+    "Name des Builds":
+        "빌드 이름",
+    "Gespeichert: {name}":
+        "저장됨: {name}",
+    "Build löschen":
+        "빌드 삭제",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "저장된 빌드에서 '{name}'을(를) 삭제할까요?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "막대는 차례대로 더해집니다. “무엇이 가장 큰 영향을 주나요?”는 그 하나만 뺐을 때의 차이를 보여 주므로 숫자가 다를 수 있습니다.",
+    "Was bringt am meisten?":
+        "무엇이 가장 큰 영향을 주나요?",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "아직 선택한 것이 없습니다. 빌드에 넣은 항목이 효과 순으로 여기에 표시됩니다.",
+    "Meine Builds":
+        "내 빌드",
+    "Letztes Loadout übernehmen":
+        "마지막 로드아웃 사용",
+    "So kommt die Zeit zustande":
+        "시간의 구성",
+    "So kommt das Tempo zustande":
+        "속도의 구성",
+    "Für alle":
+        "모두에게 넣기",
+    "Great Checks":
+        "대성공",
+    "Verfehlt":
+        "실패",
+    "Kicks je Generator":
+        "발전기당 걷어차기",
+    "Weg nach Kick":
+        "걷어찬 뒤 이탈",
+    "Laufweg":
+        "이동 시간",
+    "Alle Ergebnisse":
+        "모든 결과",
+    "In die gewählte Karte laden":
+        "선택한 카드에 불러오기",
+    "In dieser Karte ist noch nichts gewählt.":
+        "이 카드에는 아직 선택한 것이 없습니다.",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "빌드는 최대 {n}개까지 저장할 수 있습니다. 먼저 하나를 삭제하세요.",
+    "Geladen: {name}":
+        "불러옴: {name}",
+    "Gelöscht: {name}":
+        "삭제됨: {name}",
+    "fünf, alle zusammen":
+        "5대, 모두 함께",
+    "ein Generator, alle":
+        "1대, 모두 함께",
+    "fünf, jeder allein":
+        "5대, 각자 혼자",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "기본값이 없어 여기에는 구성할 내용이 없습니다.",
+    "Perk für {who}, Platz {n}":
+        "{who}의 퍽, {n}번 칸",
+    "Add-on für {who}, Platz {n}":
+        "{who}의 애드온, {n}번 칸",
+    "Item für {who}":
+        "{who}의 아이템",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "먼저 위에서 살인마를 선택하면 애드온이 여기에 표시됩니다.",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "먼저 아이템을 선택하면 애드온이 여기에 표시됩니다.",
+    "Für dieses Item gibt es keine Add-ons.":
+        "이 아이템에는 애드온이 없습니다.",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "대성공 기술 검사 {n} %로 계산합니다.",
+    "der Killer kostet":
+        "살인마로 인한 손실",
+    "Killer wählen":
+        "살인마 선택",
+    "Spart {t} bei „{what}“.":
+        "'{what}'에서 {t} 단축됩니다.",
+    "Kostet {t} bei „{what}“.":
+        "'{what}'에서 {t} 늘어납니다.",
+    "Ändert „{what}“ um {t}.":
+        "'{what}'이(가) {t} 바뀝니다.",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "여기에 포함되지만 이 빌드에서는 아무 변화가 없습니다.",
+    "Tokens: {names}":
+        "토큰: {names}",
+    "Build speichern":
+        "빌드 저장",
+    "Vergleich merken":
+        "비교용으로 기억",
+    "Perks":
+        "퍽",
+    "Items":
+        "아이템",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "타일을 클릭하면 그 효과가 여기에 표시됩니다.",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "이 결과가 아니라 다른 영역에 영향을 줍니다.",
+    "Ohne berechenbare Wirkung.":
+        "계산할 수 있는 효과가 없습니다.",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "결과에 미치는 효과 순",
+    "Wirkt hier":
+        "여기서 유효",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "켬: 결과를 바꾸는 것만. 끔: 여기서 효과가 없거나 계산하지 않는 것까지 모두.",
+    "Auswahl":
+        "선택",
+    "leer":
+        "비어 있음",
+    "Nichts gefunden.":
+        "찾은 항목이 없습니다.",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "저장된 빌드를 표시하거나 숨깁니다: 불러오기, 삭제, 다음 빌드의 이름 지정. 이 PC에만 저장됩니다.",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "가져온 매치 데이터 중 최신 매치의 퍽, 아이템 또는 살인마, 애드온을 계산기에 넣습니다.",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "선택한 카드의 빌드를 '내 빌드'에 입력한 이름으로 저장합니다. 이름이 없으면 내용으로 정합니다. 같은 이름은 이전 것을 대체합니다.",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "저장된 빌드를 선택한 카드에 넣습니다. 살인마 빌드는 항상 살인마 카드에 들어갑니다.",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "저장된 빌드를 목록에서 삭제합니다. 카드의 내용은 그대로 유지됩니다.",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "현재 선택(빌드와 가정)을 빌드 A로 기억합니다. 이후 위쪽과 표에서 바꾸는 모든 것 옆에 표시되어 두 빌드를 비교할 수 있습니다.",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "빌드와 살인마가 결과를 어떻게 바꾸는지 단계별로 보여 줍니다. 펼침/접힘 상태는 기억됩니다.",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "표시된 것을 선택한 칸에 넣습니다. 타일을 두 번 클릭해도 됩니다.",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "아직 갖고 있지 않고 빈 칸이 있는 팀의 모든 생존자에게 표시된 것을 넣습니다. 아이템은 기존 것을 대체합니다.",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "선택한 칸을 비웁니다. 칸을 오른쪽 클릭하거나 Del 키를 눌러도 됩니다.",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "선택한 카드의 빌드(퍽, 아이템, 애드온)를 팀의 모든 생존자에게 적용합니다.",
 }

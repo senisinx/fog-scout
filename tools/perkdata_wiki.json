@@ -1883,7 +1883,7 @@
 ]
 },
 "addon:Duct Tape":{
-"h":"e673daa1f85ef25d"
+"h":"26e344d7d806f35b"
 },
 "addon:Dull Bracelet":{
 "h":"be8a2d818dd72590"
@@ -2942,7 +2942,7 @@
 "h":"3f7905b5e5ff5d80"
 },
 "addon:Never-Sleep Pills":{
-"h":"da95a9687cdf28db"
+"h":"b4ba3ba358365469"
 },
 "addon:Night Vision Monocular":{
 "h":"b5f65271b1a92028"
@@ -4025,7 +4025,7 @@
 "h":"4e9b99dafe82f322"
 },
 "addon:Vermilion Webcap":{
-"h":"7966c25f6a06997d"
+"h":"5c8e47b5d0e9b426"
 },
 "addon:Vibrant Obituary":{
 "h":"53b1339ffab36d2e"
@@ -4061,7 +4061,7 @@
 "h":"3d6b28d48f588b60"
 },
 "addon:Violet Waxcap":{
-"h":"30158518ac5dc4dc"
+"h":"e47ba6e1a3b5b9aa"
 },
 "addon:Viscous Webbing":{
 "h":"be12137c8850c226"
@@ -4085,7 +4085,7 @@
 "h":"00c4d88e784ff8e9"
 },
 "addon:Wacky Jacks":{
-"h":"ee704d0e3ce6291c"
+"h":"6a5d280309a84d80"
 },
 "addon:Waiting For You Watch":{
 "h":"4b220424ec50347e"
@@ -4503,11 +4503,11 @@
 ]
 },
 "killer:The Cannibal":{
-"h":"02795a184f37385d",
+"h":"c5ba9dac2969bd9b",
 "n":[
 2.0,
 4.6,
-5.35,
+5.45,
 17.0,
 32.0
 ]
@@ -4704,11 +4704,11 @@
 ]
 },
 "killer:The Legion":{
-"h":"6eb74eac35b1bba0",
+"h":"ef5d2ba3c3a97694",
 "n":[
 1.0,
 4.6,
-5.2,
+5.4,
 10.0,
 32.0,
 40.0,
@@ -4911,13 +4911,13 @@
 ]
 },
 "killer:The Wraith":{
-"h":"b1237e083f945da2",
+"h":"cc8f974f46d69769",
 "n":[
 1.0,
 2.0,
 4.6,
 6.0,
-32.0
+24.0
 ]
 },
 "killer:The Xenomorph":{
@@ -4928,6 +4928,48 @@
 24.0,
 32.0,
 44.0
+]
+},
+"perk:A Nurse's Calling":{
+"h":"c1155dbcefab91bf",
+"n":[
+1.0,
+3.0,
+4.0,
+10.1,
+28.0,
+30.0,
+32.0,
+40.0
+]
+},
+"perk:A Place For Us":{
+"h":"35e3697e94e544f4",
+"n":[
+1.0,
+2.0,
+9.5,
+20.0,
+25.0,
+30.0,
+35.0,
+52.0
+]
+},
+"perk:Ace in the Hole":{
+"h":"e55cb80565ad78b4",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+7.0,
+8.4,
+40.0,
+50.0,
+75.0,
+100.0
 ]
 },
 "perk:Adrenaline":{
@@ -4941,6 +4983,19 @@
 40.0,
 50.0,
 60.0
+]
+},
+"perk:Aftercare":{
+"h":"8a0e22ebf824133f",
+"n":[
+1.0,
+2.0,
+3.0,
+5.3,
+7.0,
+15.0,
+16.0,
+35.0
 ]
 },
 "perk:Agitation":{
@@ -4957,11 +5012,119 @@
 40.0
 ]
 },
+"perk:Alert":{
+"h":"6ccceac0c7707a57",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+9.0,
+40.0
+]
+},
+"perk:Alien Instinct":{
+"h":"8e84584ccd95eb5f",
+"n":[
+1.0,
+2.0,
+8.0,
+8.6,
+33.0,
+35.0,
+40.0,
+50.0,
+60.0
+]
+},
+"perk:All-Shaking Thunder":{
+"h":"a8428f53007ab23f",
+"n":[
+1.0,
+5.0,
+9.2,
+15.0,
+20.0,
+25.0,
+30.0,
+38.0,
+75.0
+]
+},
+"perk:Any Means Necessary":{
+"h":"0ffcca575b5e292b",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+9.1,
+20.0,
+35.0
+]
+},
+"perk:Apocalyptic Ingenuity":{
+"h":"ada801e72504e2f6",
+"n":[
+1.0,
+3.0,
+10.1,
+24.0,
+28.0,
+30.0,
+32.0,
+47.0
+]
+},
 "perk:Appraisal":{
-"h":"ca28cfca81d34f70"
+"h":"ca28cfca81d34f70",
+"n":[
+1.0,
+4.0,
+9.1,
+24.0,
+30.0,
+40.0,
+60.0,
+80.0
+]
+},
+"perk:Artefact Hunter":{
+"h":"f6e2dbd7c18bf652",
+"n":[]
 },
 "perk:Autodidact":{
-"h":"2724d6d0c87e9176"
+"h":"2724d6d0c87e9176",
+"n":[
+0.0,
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+8.1,
+14.0,
+15.0,
+30.0,
+40.0,
+45.0,
+60.0
+]
+},
+"perk:Awakened Awareness":{
+"h":"99d92ca8490e9128",
+"n":[
+1.0,
+2.0,
+3.0,
+6.2,
+16.0,
+18.0,
+20.0,
+29.0,
+35.0
+]
 },
 "perk:Babysitter":{
 "h":"d9b509b1fb4ac829",
@@ -5035,6 +5198,21 @@
 30.0
 ]
 },
+"perk:Barbecue & Chilli":{
+"h":"711b7f0369f27f8d",
+"n":[
+1.0,
+2.0,
+3.0,
+5.0,
+7.1,
+9.0,
+35.0,
+40.0,
+50.0,
+60.0
+]
+},
 "perk:Bardic Inspiration":{
 "h":"6180fdb128dbf2fc",
 "n":[
@@ -5056,16 +5234,47 @@
 ]
 },
 "perk:Batteries Included":{
-"h":"e53d09714dd46c1f",
+"h":"425f362616d5e001",
+"n":[
+3.0,
+34.0,
+40.0
+]
+},
+"perk:Beast of Prey":{
+"h":"105ecdc741c54ee5",
+"n":[
+1.0,
+8.0,
+30.0,
+35.0,
+40.0
+]
+},
+"perk:Best Gift Ever":{
+"h":"5993162df185657b",
 "n":[
 1.0,
 2.0,
 3.0,
+4.0,
 5.0,
-9.0,
-16.0,
-34.0,
-40.0
+6.0,
+25.0,
+40.0,
+50.0,
+55.0
+]
+},
+"perk:Better Together":{
+"h":"00b88a9cdea2b226",
+"n":[
+1.0,
+9.1,
+18.0,
+20.0,
+25.0,
+30.0
 ]
 },
 "perk:Better than New":{
@@ -5082,10 +5291,56 @@
 ]
 },
 "perk:Bite the Bullet":{
-"h":"f77304c77aaad4c0"
+"h":"f77304c77aaad4c0",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+27.0,
+30.0
+]
+},
+"perk:Bitter Murmur":{
+"h":"4d2fa17d5a37113d",
+"n":[
+1.0,
+10.0,
+10.2,
+16.0,
+18.0,
+20.0
+]
 },
 "perk:Blast Mine":{
-"h":"8aaee0c79051d884"
+"h":"8aaee0c79051d884",
+"n":[
+1.0,
+3.0,
+4.0,
+8.2,
+12.5,
+26.0,
+40.0,
+100.0,
+110.0,
+120.0
+]
+},
+"perk:Blood Echo":{
+"h":"8da6d908ce35dea8",
+"n":[
+1.0,
+2.0,
+3.0,
+6.0,
+8.3,
+18.0,
+20.0,
+25.0,
+30.0,
+35.0
+]
 },
 "perk:Blood Pact":{
 "h":"9da74802bfa4458c",
@@ -5100,6 +5355,67 @@
 16.0,
 22.0,
 35.0
+]
+},
+"perk:Blood Rush":{
+"h":"528ad68199ed45a6",
+"n":[
+1.0,
+8.3,
+30.0,
+36.0,
+40.0,
+50.0,
+60.0
+]
+},
+"perk:Blood Warden":{
+"h":"6923c51ad8ac54d0",
+"n":[
+1.0,
+1.8,
+3.0,
+10.0,
+40.0,
+50.0,
+60.0
+]
+},
+"perk:Bloodhound":{
+"h":"ba214f8fd372d5ca",
+"n":[
+1.0,
+1.8,
+2.0,
+3.0,
+4.0,
+35.0
+]
+},
+"perk:Boil Over":{
+"h":"78c3fd5b141b2d83",
+"n":[
+1.0,
+3.0,
+4.0,
+13.0,
+16.0,
+33.0,
+40.0,
+60.0,
+70.0,
+80.0
+]
+},
+"perk:Bond":{
+"h":"59484cc22bffd930",
+"n":[
+1.0,
+3.0,
+20.0,
+28.0,
+30.0,
+36.0
 ]
 },
 "perk:Boon: Circle of Healing":{
@@ -5154,6 +5470,17 @@
 150.0,
 175.0,
 200.0
+]
+},
+"perk:Boon: Shadow Step":{
+"h":"37008904f7e8f37c",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+28.0,
+40.0
 ]
 },
 "perk:Boon: Steadfast":{
@@ -5215,6 +5542,20 @@
 35.0
 ]
 },
+"perk:Breakdown":{
+"h":"8c92474d3fa884ff",
+"n":[
+1.0,
+4.0,
+5.0,
+6.0,
+9.3,
+12.0,
+15.0,
+30.0,
+180.0
+]
+},
 "perk:Breakout":{
 "h":"789adfc4b8c49fbe",
 "n":[
@@ -5244,7 +5585,7 @@
 ]
 },
 "perk:Buckle Up":{
-"h":"39f8a206cb46d4f7",
+"h":"341753bf2dc394c3",
 "n":[
 1.0,
 2.0,
@@ -5255,6 +5596,23 @@
 17.0,
 35.0,
 50.0
+]
+},
+"perk:Built to Last":{
+"h":"7dbf111d41278ac7",
+"n":[
+1.0,
+2.0,
+3.0,
+8.0,
+9.1,
+10.0,
+12.0,
+23.0,
+33.0,
+40.0,
+66.0,
+99.0
 ]
 },
 "perk:Call of Brine":{
@@ -5285,6 +5643,33 @@
 35.0
 ]
 },
+"perk:Camaraderie":{
+"h":"6ef55e0fac2d18a9",
+"n":[
+1.0,
+2.0,
+16.0,
+19.0,
+26.0,
+30.0,
+34.0,
+35.0
+]
+},
+"perk:Celestial Witness":{
+"h":"812ec6da19d5533c",
+"n":[
+1.0,
+2.0,
+2.5,
+3.0,
+30.0,
+32.0,
+35.0,
+40.0,
+44.0
+]
+},
 "perk:Champion of Light":{
 "h":"7eaea28138622d96",
 "n":[
@@ -5296,6 +5681,20 @@
 40.0,
 50.0,
 60.0
+]
+},
+"perk:Change of Plan":{
+"h":"6c61da0d3ffd3389",
+"n":[
+1.0,
+2.0,
+4.0,
+9.4,
+35.0,
+50.0,
+80.0,
+90.0,
+100.0
 ]
 },
 "perk:Chemical Trap":{
@@ -5312,8 +5711,69 @@
 60.0
 ]
 },
+"perk:Clairvoyance":{
+"h":"1579b56831bc94bf",
+"n":[
+1.0,
+9.2,
+10.0,
+11.0,
+12.0,
+28.0,
+30.0,
+64.0
+]
+},
+"perk:Clean Break":{
+"h":"811ab52aa39311cd",
+"n":[
+1.0,
+2.0,
+10.1,
+35.0,
+45.0,
+60.0,
+75.0
+]
+},
+"perk:Come and Get Me!":{
+"h":"f4baca1538be4392",
+"n":[
+1.0,
+2.0,
+5.0,
+9.1,
+10.0,
+12.5,
+15.0,
+24.0,
+35.0,
+47.0
+]
+},
+"perk:Conviction":{
+"h":"aac8facef39de342",
+"n":[
+1.0,
+9.3,
+20.0,
+25.0,
+30.0,
+48.0
+]
+},
 "perk:Corrective Action":{
-"h":"1f14d54bed76a218"
+"h":"1f14d54bed76a218",
+"n":[
+1.0,
+2.0,
+3.0,
+5.0,
+6.0,
+8.3,
+29.0,
+35.0
+]
 },
 "perk:Corrupt Intervention":{
 "h":"951189f9c2e8abb7",
@@ -5358,6 +5818,90 @@
 125.0
 ]
 },
+"perk:Coup de Grâce":{
+"h":"e1314b3cf109bf91",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+7.1,
+10.0,
+22.0,
+40.0,
+70.0,
+75.0,
+80.0
+]
+},
+"perk:Cross-Examination":{
+"h":"169765c7db79b216",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+10.0,
+40.0,
+53.0
+]
+},
+"perk:Cruel Limits":{
+"h":"b8b60a5e6a81a59b",
+"n":[
+1.0,
+3.0,
+7.3,
+17.0,
+20.0,
+25.0,
+30.0,
+40.0
+]
+},
+"perk:Cull the Weak":{
+"h":"4e0fccb1abede96c",
+"n":[
+1.0,
+2.0,
+2.5,
+3.0,
+4.0,
+5.0,
+11.0,
+22.0,
+27.5,
+33.0,
+40.0
+]
+},
+"perk:Cut Loose":{
+"h":"676578f8845e5fb0",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+6.0,
+6.6,
+35.0,
+40.0,
+45.0
+]
+},
+"perk:Dance With Me":{
+"h":"efdc1b90d9bfa3bf",
+"n":[
+1.0,
+5.0,
+8.6,
+13.0,
+15.0,
+20.0,
+30.0
+]
+},
 "perk:Dark Arrogance":{
 "h":"ad0cf0c30bcdd077",
 "n":[
@@ -5370,6 +5914,61 @@
 15.0,
 36.0,
 40.0
+]
+},
+"perk:Dark Devotion":{
+"h":"6e62a26b092779d2",
+"n":[
+1.0,
+3.0,
+9.0,
+15.0,
+35.0,
+40.0,
+45.0,
+48.9
+]
+},
+"perk:Dark Sense":{
+"h":"82c5a27bbb15a34d",
+"n":[
+1.0,
+2.0,
+5.0,
+10.3,
+13.0,
+14.0,
+15.0,
+20.0,
+32.0
+]
+},
+"perk:Darkness Revealed":{
+"h":"16fec762ec23bdc5",
+"n":[
+1.0,
+2.0,
+6.0,
+7.0,
+8.0,
+8.1,
+28.0,
+30.0,
+35.0
+]
+},
+"perk:Dead Hard":{
+"h":"4b7210fbe5ebc1c8",
+"n":[
+0.5,
+1.0,
+2.0,
+6.7,
+10.0,
+35.0,
+40.0,
+50.0,
+60.0
 ]
 },
 "perk:Dead Man's Switch":{
@@ -5398,6 +5997,14 @@
 50.0
 ]
 },
+"perk:Deadlock":{
+"h":"4908e0fdb8db446d",
+"n":[
+1.0,
+25.0,
+30.0
+]
+},
 "perk:Deadlock / No Holds Barred":{
 "h":"c85d5b9d631d14c9",
 "n":[
@@ -5407,6 +6014,65 @@
 20.0,
 25.0,
 30.0
+]
+},
+"perk:Deathbound":{
+"h":"30db15bbc57b2e8a",
+"n":[
+1.0,
+3.0,
+4.0,
+8.0,
+8.6,
+12.0,
+20.0,
+40.0
+]
+},
+"perk:Deception":{
+"h":"7350c1b7c89e4e88",
+"n":[
+1.0,
+2.0,
+5.0,
+8.6,
+15.0,
+20.0,
+24.0,
+25.0,
+35.0
+]
+},
+"perk:Decisive Strike":{
+"h":"5ff7ca8360c6dbb2",
+"n":[
+3.0,
+6.0,
+40.0
+]
+},
+"perk:Deerstalker":{
+"h":"db5c34c673c3e4cc",
+"n":[
+1.0,
+4.0,
+10.2,
+30.0,
+35.0,
+40.0
+]
+},
+"perk:Deliverance":{
+"h":"1b1888ea9335cdfd",
+"n":[
+1.0,
+2.0,
+2.2,
+14.0,
+35.0,
+120.0,
+140.0,
+160.0
 ]
 },
 "perk:Desperate Measures":{
@@ -5426,6 +6092,63 @@
 80.0
 ]
 },
+"perk:Detective's Hunch":{
+"h":"9f04f7f4d2f53fba",
+"n":[
+1.0,
+2.0,
+3.0,
+9.1,
+12.0,
+20.0,
+32.0,
+35.0,
+48.0,
+64.0
+]
+},
+"perk:Discordance":{
+"h":"fa53d4cf588175df",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+14.0,
+30.0,
+64.0,
+96.0,
+128.0
+]
+},
+"perk:Dissolution":{
+"h":"27e20309481d0780",
+"n":[
+1.0,
+3.0,
+13.0,
+14.0,
+15.0,
+28.0,
+30.0
+]
+},
+"perk:Distortion":{
+"h":"034653419f5e6852",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+8.0,
+8.3,
+10.0,
+12.0,
+15.0,
+40.0
+]
+},
 "perk:Distressing":{
 "h":"3b8a2fed2cb80689",
 "n":[
@@ -5435,6 +6158,17 @@
 7.0,
 8.0,
 8.4,
+30.0
+]
+},
+"perk:Diversion":{
+"h":"aa3ea44ac9434323",
+"n":[
+1.0,
+8.2,
+14.0,
+20.0,
+25.0,
 30.0
 ]
 },
@@ -5456,6 +6190,19 @@
 60.0,
 70.0,
 80.0
+]
+},
+"perk:Dominance":{
+"h":"6f5463ac41dc5bac",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+10.2,
+25.0,
+37.0,
+40.0
 ]
 },
 "perk:Down to the Last":{
@@ -5513,6 +6260,14 @@
 46.0
 ]
 },
+"perk:Dying Light":{
+"h":"c9f8edc182420d1f",
+"n":[
+3.0,
+5.0,
+40.0
+]
+},
 "perk:Dying Light / Cull the Weak":{
 "h":"e3be207c0dcc9d44",
 "n":[
@@ -5552,6 +6307,31 @@
 40.0
 ]
 },
+"perk:Empathy":{
+"h":"6bb674767edb4b06",
+"n":[
+1.0,
+2.6,
+3.0,
+30.0,
+64.0,
+96.0,
+128.0
+]
+},
+"perk:Enduring":{
+"h":"a38539c6388005a3",
+"n":[
+1.0,
+3.0,
+4.0,
+5.6,
+30.0,
+40.0,
+45.0,
+50.0
+]
+},
 "perk:Eruption":{
 "h":"11c9445aaebc2e95",
 "n":[
@@ -5564,6 +6344,44 @@
 24.0,
 30.0,
 40.0
+]
+},
+"perk:Extrasensory Perception":{
+"h":"dcd61e0f3644f262",
+"n":[
+1.0,
+4.0,
+9.4,
+11.0,
+30.0,
+40.0,
+44.0,
+50.0,
+51.0,
+60.0
+]
+},
+"perk:Exultation":{
+"h":"b647249b9197d8b4",
+"n":[
+1.0,
+9.0,
+20.0,
+25.0,
+30.0,
+44.0,
+75.0
+]
+},
+"perk:Eyes of Belmont":{
+"h":"914907a56554b9e7",
+"n":[
+1.0,
+2.0,
+3.0,
+8.2,
+40.0,
+44.0
 ]
 },
 "perk:Fast Track":{
@@ -5609,6 +6427,20 @@
 40.0
 ]
 },
+"perk:Five Moves Ahead":{
+"h":"f75c3ba89dabdc5f",
+"n":[
+1.0,
+3.0,
+5.0,
+10.2,
+30.0,
+35.0,
+40.0,
+50.0,
+52.0
+]
+},
 "perk:Fixated":{
 "h":"54470df8853ec267",
 "n":[
@@ -5623,8 +6455,35 @@
 35.0
 ]
 },
+"perk:Flashbang":{
+"h":"984f228630ec24cb",
+"n":[
+1.0,
+2.0,
+4.0,
+8.2,
+27.0,
+35.0,
+40.0,
+45.0,
+50.0
+]
+},
+"perk:Flip-Flop":{
+"h":"676627d36c480535",
+"n":[
+1.0,
+2.6,
+4.0,
+17.0,
+30.0,
+40.0,
+45.0,
+50.0
+]
+},
 "perk:Flow State":{
-"h":"9aea62dba315a50e",
+"h":"31c2265a7ae5f15d",
 "n":[
 1.0,
 4.0,
@@ -5638,7 +6497,29 @@
 ]
 },
 "perk:Fogwise":{
-"h":"78cb5bb160439a03"
+"h":"78cb5bb160439a03",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+6.0,
+6.4,
+34.0,
+35.0
+]
+},
+"perk:For the People":{
+"h":"d53e06d4d9b1a122",
+"n":[
+1.0,
+3.0,
+21.0,
+40.0,
+60.0,
+70.0,
+80.0
+]
 },
 "perk:Forced Hesitation":{
 "h":"03d3885a07075992",
@@ -5654,6 +6535,17 @@
 32.0,
 35.0,
 40.0
+]
+},
+"perk:Forced Penance":{
+"h":"1d3d403ccd14332b",
+"n":[
+1.0,
+20.0,
+30.0,
+60.0,
+70.0,
+80.0
 ]
 },
 "perk:Forever Entwined":{
@@ -5674,6 +6566,19 @@
 39.0
 ]
 },
+"perk:Franklin's Demise":{
+"h":"6f97091111a68645",
+"n":[
+1.0,
+3.0,
+9.0,
+9.1,
+32.0,
+40.0,
+48.0,
+64.0
+]
+},
 "perk:Friendly Competition":{
 "h":"4a29cc53880e69ee",
 "n":[
@@ -5687,8 +6592,28 @@
 90.0
 ]
 },
+"perk:Friends 'til the End":{
+"h":"8c3ac8e7a28c8dab",
+"n":[
+2.0,
+34.0,
+35.0
+]
+},
 "perk:Fruits of Your Labor":{
-"h":"c0cac3c4e263cb2b"
+"h":"c0cac3c4e263cb2b",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+9.0,
+10.0,
+15.0,
+20.0,
+30.0,
+54.0
+]
 },
 "perk:Funny Business":{
 "h":"fc0c2e33b87faea9",
@@ -5719,6 +6644,19 @@
 40.0
 ]
 },
+"perk:Gaining Steam":{
+"h":"7dfc7b7d27a6802d",
+"n":[
+1.0,
+2.0,
+3.0,
+5.0,
+9.0,
+16.0,
+34.0,
+40.0
+]
+},
 "perk:Game Afoot":{
 "h":"f42c6559b62e8cfb",
 "n":[
@@ -5733,7 +6671,44 @@
 ]
 },
 "perk:Gearhead":{
-"h":"6793170ca150c123"
+"h":"6793170ca150c123",
+"n":[
+1.0,
+6.0,
+6.7,
+7.0,
+8.0,
+19.0,
+30.0
+]
+},
+"perk:Genetic Limits":{
+"h":"6af1ae40f5246f4a",
+"n":[
+1.0,
+6.0,
+7.0,
+8.0,
+8.3,
+13.0,
+30.0,
+32.0
+]
+},
+"perk:Ghost Notes":{
+"h":"cef177d97d45d742",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+7.5,
+9.2,
+10.0,
+40.0,
+49.0,
+50.0
+]
 },
 "perk:Grim Embrace":{
 "h":"e3a3dbb1d69c3614",
@@ -5750,8 +6725,45 @@
 40.0
 ]
 },
+"perk:Hardened":{
+"h":"1c4cfa87d2dc0c9a",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+8.1,
+35.0,
+43.0
+]
+},
 "perk:Haywire":{
-"h":"858671d98109bbc7"
+"h":"858671d98109bbc7",
+"n":[
+1.0,
+3.0,
+4.0,
+9.0,
+40.0,
+80.0,
+90.0,
+100.0
+]
+},
+"perk:Head On":{
+"h":"c1012ecad0b80fe1",
+"n":[
+1.0,
+2.0,
+2.5,
+3.0,
+9.0,
+16.0,
+40.0,
+50.0,
+60.0
+]
 },
 "perk:Help Wanted":{
 "h":"99e897ec90c00fb3",
@@ -5766,6 +6778,20 @@
 80.0,
 90.0,
 150.0
+]
+},
+"perk:Hex: Blood Favour":{
+"h":"1cd5bf9159834126",
+"n":[
+1.0,
+2.0,
+10.2,
+13.0,
+14.0,
+15.0,
+21.0,
+32.0,
+35.0
 ]
 },
 "perk:Hex: Crowd Control":{
@@ -5799,8 +6825,71 @@
 40.0
 ]
 },
+"perk:Hex: Eye for an Eye":{
+"h":"e215817fe5737882",
+"n":[
+1.0,
+1.5,
+2.0,
+3.0,
+4.0,
+8.0,
+30.0,
+34.0
+]
+},
+"perk:Hex: Face the Darkness":{
+"h":"60424bc1afb8c31c",
+"n":[
+1.0,
+2.0,
+6.4,
+25.0,
+30.0,
+35.0
+]
+},
+"perk:Hex: Fortune's Fool":{
+"h":"60fa0b284d0c445c",
+"n":[
+1.0,
+2.0,
+3.0,
+9.0,
+16.0,
+20.0,
+24.0,
+25.0,
+35.0,
+90.0
+]
+},
+"perk:Hex: Haunted Ground":{
+"h":"1335461cdb7c243c",
+"n":[
+1.0,
+2.0,
+2.2,
+13.0,
+35.0,
+40.0,
+50.0,
+60.0
+]
+},
 "perk:Hex: Hive Mind":{
-"h":"8c9fb9e609666479"
+"h":"8c9fb9e609666479",
+"n":[
+1.0,
+3.0,
+4.0,
+6.0,
+8.0,
+9.4,
+10.0,
+40.0,
+42.0
+]
 },
 "perk:Hex: Huntress Lullaby":{
 "h":"b938b3af744594f6",
@@ -5846,6 +6935,21 @@
 39.0
 ]
 },
+"perk:Hex: Overture of Doom":{
+"h":"f2aee13d4401e3b6",
+"n":[
+1.0,
+3.0,
+5.0,
+9.2,
+20.0,
+25.0,
+30.0,
+32.0,
+40.0,
+41.0
+]
+},
 "perk:Hex: Pentimento":{
 "h":"e9281ccd6cf619fc",
 "n":[
@@ -5863,6 +6967,27 @@
 32.0,
 40.0,
 1961.0
+]
+},
+"perk:Hex: Plaything":{
+"h":"cdfea75675011f20",
+"n":[
+2.0,
+25.0,
+35.0
+]
+},
+"perk:Hex: Retribution":{
+"h":"004911f172b0f825",
+"n":[
+1.0,
+3.0,
+9.0,
+19.0,
+20.0,
+40.0,
+50.0,
+60.0
 ]
 },
 "perk:Hex: Ruin":{
@@ -5892,8 +7017,41 @@
 43.0
 ]
 },
+"perk:Hex: The Third Seal":{
+"h":"2cc7345b68602689",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+6.0,
+7.0,
+30.0
+]
+},
 "perk:Hex: Thrill of the Hunt":{
-"h":"a29c89dd44a2db5d"
+"h":"a29c89dd44a2db5d",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+6.0,
+10.2,
+20.0,
+25.0,
+30.0,
+40.0
+]
+},
+"perk:Hex: Two Can Play":{
+"h":"2d63653e6b68fc48",
+"n":[
+1.0,
+30.0,
+34.0
+]
 },
 "perk:Hex: Under Your Thumb":{
 "h":"43129f9560df668e",
@@ -5908,8 +7066,43 @@
 44.0
 ]
 },
+"perk:Hex: Undying":{
+"h":"039453f82c356ba6",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+21.0,
+40.0
+]
+},
 "perk:Hex: Wretched Fate":{
-"h":"57c9d016eca415dc"
+"h":"57c9d016eca415dc",
+"n":[
+1.0,
+4.0,
+8.2,
+12.0,
+27.0,
+30.0,
+33.0,
+37.0
+]
+},
+"perk:Hoarder":{
+"h":"a87c599e8de52975",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+22.0,
+30.0,
+32.0,
+48.0,
+64.0
+]
 },
 "perk:Hope":{
 "h":"1e362bc77bd6e615",
@@ -5921,8 +7114,32 @@
 9.2
 ]
 },
+"perk:Hubris":{
+"h":"bc5b1528fc381a11",
+"n":[
+1.0,
+3.0,
+9.1,
+20.0,
+25.0,
+30.0,
+40.0
+]
+},
 "perk:Human Greed":{
-"h":"cb10c3784656220d"
+"h":"cb10c3784656220d",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+8.0,
+8.4,
+10.0,
+35.0,
+37.0
+]
 },
 "perk:Hyperfocus":{
 "h":"729b170d8ff0379a",
@@ -5944,6 +7161,97 @@
 180.0
 ]
 },
+"perk:Hysteria":{
+"h":"c4d45110d5ac68a4",
+"n":[
+1.0,
+2.0,
+8.6,
+20.0,
+24.0,
+30.0,
+35.0,
+40.0
+]
+},
+"perk:I'm All Ears":{
+"h":"0e240fe36229b069",
+"n":[
+1.0,
+8.0,
+8.1,
+16.0,
+30.0,
+45.0,
+48.0,
+60.0
+]
+},
+"perk:In the Dark":{
+"h":"4bd529c4f592b453",
+"n":[]
+},
+"perk:Infectious Fright":{
+"h":"fddd3c100e4a11e6",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+6.0,
+11.4,
+15.0,
+35.0
+]
+},
+"perk:Inner Focus":{
+"h":"edfd7e62ab281df3",
+"n":[
+1.0,
+6.0,
+8.0,
+8.3,
+10.0,
+11.0,
+30.0,
+31.0
+]
+},
+"perk:Inner Strength":{
+"h":"d541b91d334b3f29",
+"n":[
+1.0,
+3.0,
+7.3,
+8.0,
+9.0,
+10.0,
+18.0,
+40.0
+]
+},
+"perk:Insidious":{
+"h":"443026d742a75a28",
+"n":[
+1.0,
+2.0,
+6.0,
+7.0,
+8.0,
+10.2
+]
+},
+"perk:Invocation: Treacherous Crows":{
+"h":"78ddc6cd6ddfdf8b",
+"n":[
+1.0,
+1.5,
+2.0,
+8.4,
+30.0,
+45.0
+]
+},
 "perk:Invocation: Weaving Spiders":{
 "h":"c76e5f0778e0bc04",
 "n":[
@@ -5953,6 +7261,18 @@
 10.0,
 30.0,
 41.0
+]
+},
+"perk:Iron Grasp":{
+"h":"1016399d3b97bc57",
+"n":[
+1.0,
+4.0,
+10.0,
+10.2,
+11.0,
+12.0,
+75.0
 ]
 },
 "perk:Iron Maiden":{
@@ -5966,6 +7286,57 @@
 30.0,
 40.0,
 50.0
+]
+},
+"perk:Iron Will":{
+"h":"7d2f56c737948e4b",
+"n":[
+1.0,
+4.0,
+8.1,
+30.0,
+80.0,
+90.0,
+100.0
+]
+},
+"perk:Keep Them Waiting":{
+"h":"560c7393a6602dbb",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+6.0,
+7.0,
+8.0,
+10.1,
+30.0,
+35.0,
+40.0
+]
+},
+"perk:Kill Spree":{
+"h":"bfb67ad290e30854",
+"n":[
+1.0,
+2.0,
+12.0,
+18.0,
+20.0,
+35.0,
+45.0
+]
+},
+"perk:Kindred":{
+"h":"943f51d8729b4d4b",
+"n":[
+1.0,
+3.0,
+10.2,
+14.0,
+15.0,
+16.0
 ]
 },
 "perk:Knock Out":{
@@ -5983,11 +7354,74 @@
 30.0
 ]
 },
+"perk:Languid Touch":{
+"h":"ffd2b2355df3a88c",
+"n":[
+1.0,
+2.0,
+5.0,
+6.0,
+8.0,
+8.4,
+10.0,
+35.0,
+36.0
+]
+},
+"perk:Last Stand":{
+"h":"91b43cedf3602535",
+"n":[
+1.0,
+2.0,
+2.5,
+3.0,
+9.1,
+35.0,
+48.0,
+90.0,
+105.0,
+120.0
+]
+},
 "perk:Last Standing":{
-"h":"7382457d6ee71a1f"
+"h":"7382457d6ee71a1f",
+"n":[
+1.0,
+2.0,
+4.0,
+7.5,
+15.0,
+22.5,
+25.0,
+45.0,
+75.0
+]
+},
+"perk:Laughingstock":{
+"h":"75511e5f8de858ca",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+12.0,
+30.0,
+45.0
+]
 },
 "perk:Lay Waste":{
-"h":"8d2993dd22a4fe17"
+"h":"8d2993dd22a4fe17",
+"n":[
+1.0,
+2.0,
+3.0,
+8.0,
+40.0,
+44.0,
+45.0,
+50.0,
+55.0
+]
 },
 "perk:Leader":{
 "h":"dd8206937bc7c5d2",
@@ -6002,6 +7436,44 @@
 25.0,
 30.0,
 40.0
+]
+},
+"perk:Left Behind":{
+"h":"69aba06dc6190904",
+"n":[
+1.0,
+3.0,
+3.2,
+8.0,
+24.0,
+28.0,
+30.0,
+32.0
+]
+},
+"perk:Lend a Hand":{
+"h":"316a79cee80b9a1e",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+7.0,
+35.0,
+53.0
+]
+},
+"perk:Lethal Pursuer":{
+"h":"243faa6af727bf3c",
+"n":[
+1.0,
+2.0,
+6.1,
+7.0,
+8.0,
+9.0,
+24.0,
+30.0
 ]
 },
 "perk:Leverage":{
@@ -6019,6 +7491,42 @@
 60.0
 ]
 },
+"perk:Light-Footed":{
+"h":"b9b6ad90d3149022",
+"n":[
+1.0,
+2.0,
+9.0,
+10.0,
+12.0,
+14.0,
+35.0,
+39.0
+]
+},
+"perk:Lightborn":{
+"h":"0ba999b94f913a64",
+"n":[
+1.0,
+2.0,
+3.0,
+6.0,
+8.0,
+10.0,
+35.0
+]
+},
+"perk:Lightweight":{
+"h":"e89b9c0ef0a4ba1e",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+6.1,
+60.0
+]
+},
 "perk:Lithe":{
 "h":"3bf501172148a67c",
 "n":[
@@ -6033,6 +7541,44 @@
 60.0
 ]
 },
+"perk:Low Profile":{
+"h":"1acc978fa031b131",
+"n":[
+1.0,
+3.0,
+6.2,
+32.0,
+40.0,
+70.0,
+80.0,
+90.0
+]
+},
+"perk:Lucky Break":{
+"h":"f7f20b531a293eee",
+"n":[
+1.0,
+6.1,
+20.0,
+30.0,
+40.0,
+50.0,
+60.0
+]
+},
+"perk:Lucky Star":{
+"h":"520aa2852957a20d",
+"n":[
+1.0,
+3.0,
+9.2,
+25.0,
+30.0,
+35.0,
+39.0,
+40.0
+]
+},
 "perk:Machine Learning":{
 "h":"1073df4fb2e93993",
 "n":[
@@ -6045,6 +7591,17 @@
 40.0,
 50.0,
 60.0
+]
+},
+"perk:Mad Grit":{
+"h":"82055a3e8db5a6c8",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+14.0,
+35.0
 ]
 },
 "perk:Made for This":{
@@ -6062,8 +7619,124 @@
 37.0
 ]
 },
+"perk:Make Your Choice":{
+"h":"4c1869f437b5b376",
+"n":[
+1.0,
+3.0,
+11.0,
+32.0,
+40.0,
+50.0,
+60.0
+]
+},
 "perk:Merciless Storm":{
-"h":"df2d088b7972fbe4"
+"h":"df2d088b7972fbe4",
+"n":[
+1.0,
+3.0,
+16.0,
+18.0,
+20.0,
+27.0,
+40.0,
+90.0
+]
+},
+"perk:Mettle of Man":{
+"h":"7442985093269d94",
+"n":[
+1.0,
+3.0,
+6.2,
+12.0,
+14.0,
+16.0,
+17.0,
+40.0
+]
+},
+"perk:Mindbreaker":{
+"h":"99afae9c720e81f5",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+7.3,
+17.0,
+35.0
+]
+},
+"perk:Mirrored Illusion":{
+"h":"d383290d37fcf5ab",
+"n":[
+1.0,
+8.2,
+20.0,
+30.0,
+40.0,
+42.0,
+50.0,
+60.0
+]
+},
+"perk:Moment of Glory":{
+"h":"5444fb0f9dde95e8",
+"n":[
+1.0,
+2.0,
+10.1,
+35.0,
+44.0,
+60.0,
+70.0,
+80.0
+]
+},
+"perk:Monitor & Abuse":{
+"h":"d943b06b56fc17f2",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+7.0,
+9.2,
+10.0,
+15.0,
+20.0,
+25.0,
+35.0
+]
+},
+"perk:Nemesis":{
+"h":"b5c5efc5a7dfd718",
+"n":[
+1.0,
+3.0,
+4.0,
+8.0,
+8.6,
+9.0,
+18.0,
+40.0,
+50.0,
+60.0
+]
+},
+"perk:No Holds Barred":{
+"h":"3e6d6b2838c7d690",
+"n":[
+1.0,
+9.0,
+15.0,
+20.0,
+25.0,
+30.0
+]
 },
 "perk:No Mither":{
 "h":"458d22bf15cdf8f3",
@@ -6095,7 +7768,73 @@
 ]
 },
 "perk:No Quarter":{
-"h":"f80268ab56586dc3"
+"h":"f80268ab56586dc3",
+"n":[
+1.0,
+3.0,
+8.4,
+20.0,
+25.0,
+30.0,
+38.0,
+40.0,
+75.0
+]
+},
+"perk:No Way Out":{
+"h":"f51d202ac42220b8",
+"n":[
+1.0,
+2.0,
+3.0,
+5.1,
+6.0,
+9.0,
+12.0,
+23.0,
+36.0,
+40.0,
+48.0,
+60.0
+]
+},
+"perk:None Are Free":{
+"h":"7e3c537e4f2f2177",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+8.6,
+12.0,
+14.0,
+16.0,
+39.0,
+40.0,
+48.0,
+56.0,
+64.0
+]
+},
+"perk:Nowhere to Hide":{
+"h":"83cc19ea49ab1b06",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+10.1,
+24.0,
+30.0
+]
+},
+"perk:Object of Obsession":{
+"h":"ae6ecc520b5c05de",
+"n":[
+2.0,
+6.0,
+35.0
+]
 },
 "perk:Off the Record":{
 "h":"92ab495be31ef7a0",
@@ -6106,6 +7845,19 @@
 30.0,
 35.0,
 40.0
+]
+},
+"perk:One-Track Mind":{
+"h":"1617a7ada60d0b2a",
+"n":[
+1.0,
+2.0,
+6.0,
+8.0,
+10.0,
+20.0,
+34.0,
+35.0
 ]
 },
 "perk:One-Two-Three-Four!":{
@@ -6125,8 +7877,30 @@
 110.0
 ]
 },
+"perk:Open-Handed":{
+"h":"9340ef0f82b51e71",
+"n":[
+1.0,
+3.0,
+7.0,
+8.0,
+12.0,
+16.0,
+30.0
+]
+},
 "perk:Oppression":{
-"h":"cd89943f8c3fc6f8"
+"h":"cd89943f8c3fc6f8",
+"n":[
+1.0,
+2.0,
+4.0,
+9.2,
+22.0,
+35.0,
+40.0,
+45.0
+]
 },
 "perk:Overcharge":{
 "h":"f6fc3928d5d82b98",
@@ -6144,7 +7918,54 @@
 ]
 },
 "perk:Overcome":{
-"h":"810f81a16fd767cb"
+"h":"810f81a16fd767cb",
+"n":[
+1.0,
+2.0,
+5.4,
+29.0,
+30.0,
+40.0,
+50.0,
+60.0
+]
+},
+"perk:Overconfidence":{
+"h":"005e40dd9191e4da",
+"n":[]
+},
+"perk:Overwhelming Presence":{
+"h":"0c0df0e5867255c0",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+7.0,
+9.1,
+15.0,
+25.0,
+30.0,
+32.0
+]
+},
+"perk:Overzealous":{
+"h":"0d410f5fbcb61654",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+6.7,
+8.0,
+9.0,
+10.0,
+16.0,
+18.0,
+20.0,
+31.0,
+40.0
+]
 },
 "perk:Overzealous (Dull Totem)":{
 "h":"0d410f5fbcb61654",
@@ -6182,6 +8003,30 @@
 40.0
 ]
 },
+"perk:Parental Guidance":{
+"h":"0433d4431bc1de1d",
+"n":[
+1.0,
+5.0,
+5.6,
+6.0,
+7.0,
+30.0
+]
+},
+"perk:Phantom Fear":{
+"h":"d19c32af3047bcdc",
+"n":[
+1.0,
+2.0,
+9.0,
+35.0,
+40.0,
+60.0,
+70.0,
+80.0
+]
+},
 "perk:Pharmacy":{
 "h":"41a7fd1227b26400",
 "n":[
@@ -6195,6 +8040,14 @@
 75.0,
 100.0,
 125.0
+]
+},
+"perk:Play with Your Food":{
+"h":"1ebc31c394289e13",
+"n":[
+2.0,
+5.0,
+35.0
 ]
 },
 "perk:Plot Twist":{
@@ -6223,6 +8076,20 @@
 200.0
 ]
 },
+"perk:Poised":{
+"h":"d8d0eaa4ee16a33b",
+"n":[
+1.0,
+2.0,
+8.0,
+9.2,
+16.0,
+20.0,
+25.0,
+30.0,
+35.0
+]
+},
 "perk:Pop Goes the Weasel":{
 "h":"db9fc58b34a1c93d",
 "n":[
@@ -6238,7 +8105,58 @@
 ]
 },
 "perk:Potential Energy":{
-"h":"320b6c1632c6855c"
+"h":"320b6c1632c6855c",
+"n":[
+1.0,
+2.0,
+3.0,
+5.0,
+9.1,
+10.0,
+15.0,
+20.0,
+30.0,
+34.0
+]
+},
+"perk:Power Struggle":{
+"h":"4ab97644d4672be3",
+"n":[
+1.0,
+3.0,
+4.0,
+5.5,
+15.0,
+20.0,
+24.0,
+25.0,
+40.0
+]
+},
+"perk:Predator":{
+"h":"53745b160a3622de",
+"n":[
+1.0,
+2.0,
+4.0,
+8.3,
+30.0,
+40.0,
+50.0,
+60.0
+]
+},
+"perk:Premonition":{
+"h":"09ea699f61be7f77",
+"n":[
+1.0,
+3.0,
+10.2,
+32.0,
+45.0,
+50.0,
+55.0
+]
 },
 "perk:Prove Thyself":{
 "h":"2866ed33c2c56c85",
@@ -6257,10 +8175,28 @@
 ]
 },
 "perk:Quick & Quiet":{
-"h":"28817cc67b4e6102"
+"h":"28817cc67b4e6102",
+"n":[
+1.0,
+2.0,
+8.6,
+15.0,
+20.0,
+25.0,
+30.0
+]
 },
 "perk:Quick Gambit":{
-"h":"98b9f5ca86d76277"
+"h":"98b9f5ca86d76277",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+9.2,
+34.0,
+40.0
+]
 },
 "perk:Rampage":{
 "h":"849ebb1827823850",
@@ -6273,6 +8209,18 @@
 30.0,
 40.0,
 43.0
+]
+},
+"perk:Rancor":{
+"h":"084323be7666423c",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+6.4,
+13.0,
+40.0
 ]
 },
 "perk:Rapid Brutality":{
@@ -6288,11 +8236,121 @@
 33.0
 ]
 },
+"perk:Rapid Response":{
+"h":"f3ad1fd254411c4a",
+"n":[
+1.0,
+2.0,
+3.0,
+8.7,
+20.0,
+25.0,
+30.0,
+40.0,
+46.0
+]
+},
+"perk:Ravenous":{
+"h":"f75035e6252fba69",
+"n":[
+1.0,
+2.0,
+4.0,
+10.3,
+30.0,
+41.0,
+60.0,
+65.0,
+70.0
+]
+},
 "perk:Reactive Healing":{
-"h":"ad38c36d3aee6241"
+"h":"ad38c36d3aee6241",
+"n":[
+1.0,
+2.0,
+4.0,
+6.2,
+32.0,
+35.0,
+40.0,
+45.0,
+50.0
+]
+},
+"perk:Reassurance":{
+"h":"e391ec83ed83966e",
+"n":[
+1.0,
+2.0,
+6.0,
+6.2,
+20.0,
+25.0,
+30.0,
+33.0,
+35.0
+]
+},
+"perk:Red Herring":{
+"h":"af1de9a78068d1de",
+"n":[
+1.0,
+2.0,
+8.6,
+15.0,
+20.0,
+21.0,
+25.0,
+35.0
+]
+},
+"perk:Remember Me":{
+"h":"283f1f8ba6002d58",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+6.0,
+8.5,
+10.0,
+18.0,
+20.0,
+24.0,
+30.0,
+35.0,
+38.0,
+44.0,
+50.0
+]
 },
 "perk:Repressed Alliance":{
-"h":"2ce57cc017a06b2a"
+"h":"2ce57cc017a06b2a",
+"n":[
+1.0,
+3.0,
+10.1,
+15.0,
+22.0,
+30.0,
+35.0,
+40.0
+]
+},
+"perk:Residual Manifest":{
+"h":"448c41a1b0aa9059",
+"n":[
+1.0,
+2.0,
+5.0,
+20.0,
+25.0,
+30.0,
+31.0,
+35.0
+]
 },
 "perk:Resilience":{
 "h":"39581ad1d3e50b36",
@@ -6306,13 +8364,46 @@
 ]
 },
 "perk:Resurgence":{
-"h":"0bc08fc62cf0dbb0"
+"h":"0bc08fc62cf0dbb0",
+"n":[
+1.0,
+2.0,
+4.0,
+8.1,
+26.0,
+35.0,
+50.0,
+60.0,
+70.0
+]
 },
 "perk:Road Life":{
-"h":"98c36f46fb883a7d"
+"h":"98c36f46fb883a7d",
+"n":[
+0.0,
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+6.0,
+10.0,
+10.2,
+30.0,
+49.0
+]
 },
 "perk:Rookie Spirit":{
-"h":"215325ceb8f5a42f"
+"h":"215325ceb8f5a42f",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+7.0,
+27.0,
+40.0
+]
 },
 "perk:Saboteur":{
 "h":"c765e75155846050",
@@ -6329,11 +8420,111 @@
 70.0
 ]
 },
+"perk:Salvation's Cry":{
+"h":"b970ea30e080fab0",
+"n":[
+1.0,
+2.0,
+3.0,
+5.0,
+35.0,
+54.0
+]
+},
+"perk:Save the Best for Last":{
+"h":"e3636377a525244b",
+"n":[
+1.0,
+5.0,
+30.0
+]
+},
 "perk:Scavenger":{
-"h":"43788b11f4260c44"
+"h":"43788b11f4260c44",
+"n":[
+1.0,
+3.0,
+5.0,
+7.0,
+30.0,
+35.0,
+37.0,
+40.0,
+50.0
+]
+},
+"perk:Scene Partner":{
+"h":"547f969710c36318",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+6.0,
+8.4,
+35.0,
+38.0,
+40.0,
+50.0
+]
+},
+"perk:Scourge Hook: Floods of Rage":{
+"h":"facccb600e93c1d1",
+"n":[
+1.0,
+5.0,
+6.0,
+7.0,
+27.0,
+30.0
+]
+},
+"perk:Scourge Hook: Gift of Pain":{
+"h":"7479957433b37fab",
+"n":[
+3.0,
+25.0,
+40.0
+]
+},
+"perk:Scourge Hook: Hangman's Trick":{
+"h":"bc90c6af779552c3",
+"n":[
+1.0,
+3.0,
+9.1,
+11.0,
+12.0,
+14.0,
+16.0,
+30.0
+]
+},
+"perk:Scourge Hook: Jagged Compass":{
+"h":"cbae1c83afa9a6fd",
+"n":[
+1.0,
+2.0,
+6.0,
+8.0,
+8.4,
+10.0,
+35.0,
+38.0
+]
 },
 "perk:Scourge Hook: Monstrous Shrine":{
-"h":"5676fe126e33f1cf"
+"h":"5676fe126e33f1cf",
+"n":[
+1.0,
+4.0,
+10.3,
+20.0,
+24.0,
+25.0,
+30.0,
+200.0
+]
 },
 "perk:Scourge Hook: Pain Resonance":{
 "h":"6def502e24ad76d2",
@@ -6364,6 +8555,32 @@
 90.0
 ]
 },
+"perk:Second Wind":{
+"h":"9dd450b3d0299a3f",
+"n":[
+1.0,
+3.0,
+7.3,
+19.0,
+20.0,
+24.0,
+28.0,
+40.0
+]
+},
+"perk:Secret Project":{
+"h":"9b5e397a0cdb0793",
+"n":[
+1.0,
+2.0,
+9.4,
+20.0,
+25.0,
+30.0,
+35.0,
+42.0
+]
+},
 "perk:See How They Run":{
 "h":"598df867711ea4af",
 "n":[
@@ -6381,7 +8598,43 @@
 ]
 },
 "perk:Self-Care":{
-"h":"24d6e6d5a77f261f"
+"h":"24d6e6d5a77f261f",
+"n":[
+1.0,
+3.0,
+4.0,
+6.1,
+25.0,
+30.0,
+35.0,
+40.0
+]
+},
+"perk:Self-Preservation":{
+"h":"dce9d62314e5be4e",
+"n":[
+1.0,
+3.0,
+10.2,
+13.0,
+14.0,
+15.0,
+25.0,
+40.0
+]
+},
+"perk:Septic Touch":{
+"h":"9675e4b9ff624e2f",
+"n":[
+1.0,
+3.0,
+9.2,
+20.0,
+25.0,
+28.0,
+30.0,
+40.0
+]
 },
 "perk:Shadowborn":{
 "h":"21d2bce4a40ce9a0",
@@ -6395,6 +8648,54 @@
 8.0,
 10.0,
 40.0
+]
+},
+"perk:Shared Trauma":{
+"h":"5054d2ad405aa622",
+"n":[
+1.0,
+2.0,
+12.0,
+30.0,
+32.0,
+35.0,
+40.0,
+55.0
+]
+},
+"perk:Shattered Hope":{
+"h":"ecac80b27af17695",
+"n":[
+1.0,
+16.0,
+18.0,
+20.0
+]
+},
+"perk:Shoulder the Burden":{
+"h":"40e0aaff000fc0be",
+"n":[
+1.0,
+3.0,
+10.2,
+40.0,
+45.0,
+120.0,
+140.0,
+160.0
+]
+},
+"perk:Silent Shadow":{
+"h":"18d65df6e9cdb211",
+"n":[
+1.0,
+2.0,
+10.0,
+11.0,
+12.0,
+13.0,
+35.0,
+43.0
 ]
 },
 "perk:Slippery Meat":{
@@ -6425,6 +8726,17 @@
 100.0
 ]
 },
+"perk:Small Game":{
+"h":"d9fe2aa930f1162a",
+"n":[
+1.0,
+3.0,
+10.0,
+10.2,
+11.0,
+12.0
+]
+},
 "perk:Smash Hit":{
 "h":"e5f3bcdd997886c2",
 "n":[
@@ -6439,8 +8751,38 @@
 50.0
 ]
 },
+"perk:Sole Survivor":{
+"h":"73d054c0868ae39b",
+"n":[
+1.0,
+6.0,
+30.0
+]
+},
 "perk:Solidarity":{
-"h":"30e8dc49e501c5aa"
+"h":"30e8dc49e501c5aa",
+"n":[
+1.0,
+4.0,
+10.2,
+16.0,
+30.0,
+65.0,
+70.0,
+75.0
+]
+},
+"perk:Soul Guard":{
+"h":"4a454a6c8404eb5f",
+"n":[
+1.0,
+4.0,
+4.7,
+6.0,
+8.0,
+22.0,
+30.0
+]
 },
 "perk:Specialist":{
 "h":"45713a7b9c7ffdbd",
@@ -6459,6 +8801,18 @@
 43.0
 ]
 },
+"perk:Spies from the Shadows":{
+"h":"96f3788e4c8bfcd7",
+"n":[
+1.0,
+3.0,
+10.2,
+35.0,
+36.0,
+38.0,
+40.0
+]
+},
 "perk:Spine Chill":{
 "h":"2ccabe3b5ddce707",
 "n":[
@@ -6469,6 +8823,19 @@
 30.0,
 35.0,
 40.0
+]
+},
+"perk:Spirit Fury":{
+"h":"d6ed9667f68da106",
+"n":[
+1.0,
+2.0,
+2.2,
+3.0,
+4.0,
+7.0,
+13.0,
+30.0
 ]
 },
 "perk:Sprint Burst":{
@@ -6484,10 +8851,88 @@
 ]
 },
 "perk:Stake Out":{
-"h":"8ab23652bde1b272"
+"h":"8ab23652bde1b272",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+5.0,
+10.2,
+12.0,
+15.0,
+24.0,
+40.0
+]
+},
+"perk:Starstruck":{
+"h":"046fc09d2c8106fd",
+"n":[
+1.0,
+4.6,
+23.0,
+26.0,
+28.0,
+30.0,
+60.0
+]
+},
+"perk:Still Sight":{
+"h":"388ac800bab0c8a2",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+9.1,
+24.0,
+40.0,
+42.0
+]
+},
+"perk:Streetwise":{
+"h":"4324c7d73e943246",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+8.0,
+9.1,
+40.0,
+60.0,
+70.0,
+80.0
+]
 },
 "perk:Strength in Shadows":{
-"h":"e2c6162130f64de1"
+"h":"e2c6162130f64de1",
+"n":[
+1.0,
+2.0,
+6.0,
+7.6,
+8.0,
+10.0,
+35.0,
+41.0,
+70.0
+]
+},
+"perk:Stridor":{
+"h":"35dd430f34b0910b",
+"n":[
+1.0,
+2.0,
+4.0,
+8.1,
+15.0,
+20.0,
+25.0,
+30.0,
+40.0,
+50.0
+]
 },
 "perk:Superior Anatomy":{
 "h":"8b67ca46cd02f19f",
@@ -6516,6 +8961,48 @@
 17.0,
 30.0,
 32.0
+]
+},
+"perk:Surveillance":{
+"h":"60c9f71488c684ff",
+"n":[
+1.0,
+2.0,
+5.0,
+8.0,
+11.0,
+12.0,
+16.0,
+35.0
+]
+},
+"perk:THWACK!":{
+"h":"b30e5a4165f3972f",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+6.0,
+9.0,
+30.0,
+31.0,
+36.0
+]
+},
+"perk:Teamwork: Collective Stealth":{
+"h":"245650f19da54065",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+8.0,
+8.3,
+12.0,
+16.0,
+35.0,
+36.0
 ]
 },
 "perk:Teamwork: Full Circuit":{
@@ -6563,6 +9050,34 @@
 51.0
 ]
 },
+"perk:Teamwork: Throw Down":{
+"h":"bf85d79542535bcd",
+"n":[
+1.0,
+3.0,
+6.0,
+8.0,
+9.1,
+10.0,
+24.0,
+40.0,
+48.0
+]
+},
+"perk:Teamwork: Toughen Up":{
+"h":"e6160e37f6d13d4c",
+"n":[
+1.0,
+3.0,
+9.1,
+20.0,
+24.0,
+25.0,
+30.0,
+40.0,
+47.0
+]
+},
 "perk:Technician":{
 "h":"46f9a9a60a0a034c",
 "n":[
@@ -6589,6 +9104,33 @@
 75.0
 ]
 },
+"perk:Terminus":{
+"h":"f1f6a4a17a0caa9c",
+"n":[
+1.0,
+3.0,
+9.5,
+29.0,
+35.0,
+40.0,
+45.0
+]
+},
+"perk:Territorial Imperative":{
+"h":"f1a77cc783cdc1d7",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+6.0,
+7.1,
+8.0,
+24.0,
+35.0,
+45.0
+]
+},
 "perk:Thanatophobia":{
 "h":"59b163f0fe27110c",
 "n":[
@@ -6608,10 +9150,73 @@
 ]
 },
 "perk:This Is Not Happening":{
-"h":"c7ea021657d5c3b6"
+"h":"c7ea021657d5c3b6",
+"n":[
+1.0,
+4.0,
+10.2,
+30.0,
+150.0,
+175.0,
+200.0
+]
 },
 "perk:Thrilling Tremors":{
-"h":"c465d4a59b611139"
+"h":"c465d4a59b611139",
+"n":[
+1.0,
+2.0,
+9.0,
+16.0,
+30.0,
+35.0,
+40.0
+]
+},
+"perk:Tinkerer":{
+"h":"9d7506730c2847db",
+"n":[
+1.0,
+3.0,
+6.1,
+12.0,
+14.0,
+16.0,
+40.0,
+70.0
+]
+},
+"perk:Tough Runner":{
+"h":"8b67354b292ddf53",
+"n":[]
+},
+"perk:Trail of Torment":{
+"h":"57556c9047302ea4",
+"n":[
+1.0,
+2.0,
+8.1,
+20.0,
+30.0,
+35.0,
+45.0,
+60.0
+]
+},
+"perk:Troubleshooter":{
+"h":"03473b007d8f54ef",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+6.0,
+7.0,
+8.0,
+10.0,
+30.0,
+37.0
+]
 },
 "perk:Turn Back the Clock":{
 "h":"7ae03bb5cd6897c4",
@@ -6625,6 +9230,20 @@
 42.0,
 50.0,
 60.0
+]
+},
+"perk:Ultimate Weapon":{
+"h":"9ca37552255dfcfd",
+"n":[
+1.0,
+3.0,
+9.2,
+30.0,
+33.0,
+40.0,
+45.0,
+50.0,
+55.0
 ]
 },
 "perk:Unbound":{
@@ -6656,6 +9275,10 @@
 40.0
 ]
 },
+"perk:Underperform":{
+"h":"6db75844790382f0",
+"n":[]
+},
 "perk:Undone":{
 "h":"4aae881ab087dfaa",
 "n":[
@@ -6672,6 +9295,22 @@
 35.0,
 40.0,
 1943.0
+]
+},
+"perk:Unforeseen":{
+"h":"4fe4c86915b983d4",
+"n":[
+1.0,
+2.0,
+7.0,
+7.6,
+12.0,
+22.0,
+26.0,
+30.0,
+32.0,
+35.0,
+1991.0
 ]
 },
 "perk:Unnerving Presence":{
@@ -6699,6 +9338,19 @@
 40.0
 ]
 },
+"perk:Up the Ante":{
+"h":"0b73d7ee4a1663c3",
+"n":[
+1.0,
+2.0,
+3.0,
+4.0,
+6.0,
+7.0,
+9.0,
+35.0
+]
+},
 "perk:Urban Evasion":{
 "h":"00ef98fc4976520b",
 "n":[
@@ -6712,11 +9364,47 @@
 100.0
 ]
 },
+"perk:Valkyrie's Rage":{
+"h":"d87cd1877f9045ff",
+"n":[
+1.0,
+30.0,
+35.0,
+40.0,
+55.0,
+75.0
+]
+},
 "perk:Vigil":{
-"h":"0e2366e4100bfc66"
+"h":"0e2366e4100bfc66",
+"n":[
+1.0,
+3.0,
+4.0,
+10.1,
+11.0,
+15.0,
+16.0,
+20.0,
+25.0,
+30.0,
+40.0
+]
+},
+"perk:Visionary":{
+"h":"e55613c09c44d7d4",
+"n":[
+1.0,
+16.0,
+18.0,
+20.0,
+23.0,
+30.0,
+32.0
+]
 },
 "perk:Wake Up!":{
-"h":"824a57cd86268da1",
+"h":"ffb030c97f983a68",
 "n":[
 1.0,
 2.0,
@@ -6726,12 +9414,41 @@
 9.0,
 10.0,
 11.0,
+20.0,
 24.0,
 30.0,
 68.0,
 69.0,
 70.0,
 128.0
+]
+},
+"perk:Wandering Eye":{
+"h":"c0b63ae85e609c2c",
+"n":[
+1.0,
+2.0,
+5.0,
+9.2,
+20.0,
+30.0,
+35.0,
+40.0,
+41.0
+]
+},
+"perk:We See You":{
+"h":"5d4d297a6d7ee83d",
+"n":[
+1.0,
+2.0,
+4.0,
+9.4,
+10.0,
+12.5,
+15.0,
+35.0,
+51.0
 ]
 },
 "perk:We'll Make It":{
@@ -6754,6 +9471,44 @@
 8.3,
 10.0,
 30.0,
+100.0
+]
+},
+"perk:Weave Attunement":{
+"h":"e6428ea1eff210d4",
+"n":[
+1.0,
+8.4,
+12.0,
+20.0,
+25.0,
+30.0,
+36.0
+]
+},
+"perk:Whispers":{
+"h":"c9b4ea4343dd0620",
+"n":[
+1.0,
+3.0,
+7.0,
+10.3,
+24.0,
+26.0,
+28.0
+]
+},
+"perk:Wicked":{
+"h":"a855a6f4bf9642a3",
+"n":[
+1.0,
+3.0,
+9.3,
+16.0,
+18.0,
+20.0,
+40.0,
+41.0,
 100.0
 ]
 },
@@ -6785,7 +9540,7 @@
 ]
 },
 "perk:Windows of Opportunity":{
-"h":"cfd7e7c5c316bed5",
+"h":"c644e66344ed32d3",
 "n":[
 1.0,
 2.0,
@@ -6795,6 +9550,34 @@
 30.0,
 35.0,
 40.0
+]
+},
+"perk:Wiretap":{
+"h":"a5eeeb70f5314def",
+"n":[
+1.0,
+8.2,
+14.0,
+30.0,
+32.0,
+40.0,
+100.0,
+110.0,
+120.0
+]
+},
+"perk:Zanshin Tactics":{
+"h":"7b26852d20757021",
+"n":[
+1.0,
+3.0,
+4.0,
+5.0,
+8.3,
+12.0,
+18.0,
+30.0,
+32.0
 ]
 }
 },
@@ -6925,6 +9708,7 @@
 "Fruits of Your Labor",
 "Funny Business",
 "Furtive Chase",
+"Gaining Steam",
 "Game Afoot",
 "Gearhead",
 "Genetic Limits",
@@ -6937,6 +9721,7 @@
 "Hex: Blood Favour",
 "Hex: Crowd Control",
 "Hex: Devour Hope",
+"Hex: Eye for an Eye",
 "Hex: Face the Darkness",
 "Hex: Fortune's Fool",
 "Hex: Haunted Ground",
@@ -7014,6 +9799,7 @@
 "Nowhere to Hide",
 "Object of Obsession",
 "Off the Record",
+"One-Track Mind",
 "One-Two-Three-Four!",
 "Open-Handed",
 "Oppression",
@@ -7142,6 +9928,353 @@
 "Wiretap",
 "Zanshin Tactics"
 ],
+"sides":{
+"A Nurse's Calling":"K",
+"A Place For Us":"S",
+"Ace in the Hole":"S",
+"Adrenaline":"S",
+"Aftercare":"S",
+"Agitation":"K",
+"Alert":"S",
+"Alien Instinct":"K",
+"All-Shaking Thunder":"K",
+"Any Means Necessary":"S",
+"Apocalyptic Ingenuity":"S",
+"Appraisal":"S",
+"Artefact Hunter":"S",
+"Autodidact":"S",
+"Awakened Awareness":"K",
+"Babysitter":"S",
+"Background Player":"S",
+"Bada Bada Boom":"S",
+"Balanced Landing":"S",
+"Bamboozle":"K",
+"Barbecue & Chilli":"K",
+"Bardic Inspiration":"S",
+"Batteries Included":"K",
+"Beast of Prey":"K",
+"Best Gift Ever":"S",
+"Better Together":"S",
+"Better than New":"S",
+"Bite the Bullet":"S",
+"Bitter Murmur":"K",
+"Blast Mine":"S",
+"Blood Echo":"K",
+"Blood Pact":"S",
+"Blood Rush":"S",
+"Blood Warden":"K",
+"Bloodhound":"K",
+"Boil Over":"S",
+"Bond":"S",
+"Boon: Circle of Healing":"S",
+"Boon: Dark Theory":"S",
+"Boon: Exponential":"S",
+"Boon: Illumination":"S",
+"Boon: Shadow Step":"S",
+"Boon: Steadfast":"S",
+"Borrowed Time":"S",
+"Botany Knowledge":"S",
+"Bound by Obsession":"S",
+"Breakdown":"S",
+"Breakout":"S",
+"Brutal Strength":"K",
+"Buckle Up":"S",
+"Built to Last":"S",
+"Call of Brine":"K",
+"Calm Spirit":"S",
+"Camaraderie":"S",
+"Celestial Witness":"K",
+"Champion of Light":"S",
+"Change of Plan":"S",
+"Chemical Trap":"S",
+"Clairvoyance":"S",
+"Clean Break":"S",
+"Come and Get Me!":"S",
+"Conviction":"S",
+"Corrective Action":"S",
+"Corrupt Intervention":"K",
+"Coulrophobia":"K",
+"Counterforce":"S",
+"Coup de Grâce":"K",
+"Cross-Examination":"S",
+"Cruel Limits":"K",
+"Cull the Weak":"K",
+"Cut Loose":"S",
+"Dance With Me":"S",
+"Dark Arrogance":"K",
+"Dark Devotion":"K",
+"Dark Sense":"S",
+"Darkness Revealed":"K",
+"Dead Hard":"S",
+"Dead Man's Switch":"K",
+"Deadline":"S",
+"Deadlock":"K",
+"Deathbound":"K",
+"Deception":"S",
+"Decisive Strike":"S",
+"Deerstalker":"K",
+"Deliverance":"S",
+"Desperate Measures":"S",
+"Detective's Hunch":"S",
+"Discordance":"K",
+"Dissolution":"K",
+"Distortion":"S",
+"Distressing":"K",
+"Diversion":"S",
+"Do No Harm":"S",
+"Dominance":"K",
+"Down to the Last":"S",
+"Dragon's Grip":"K",
+"Dramaturgy":"S",
+"Duty of Care":"S",
+"Dying Light":"K",
+"Déjà Vu":"S",
+"Empathic Connection":"S",
+"Empathy":"S",
+"Enduring":"K",
+"Eruption":"K",
+"Extrasensory Perception":"S",
+"Exultation":"S",
+"Eyes of Belmont":"S",
+"Fast Track":"S",
+"Finesse":"S",
+"Fire Up":"K",
+"Five Moves Ahead":"S",
+"Fixated":"S",
+"Flashbang":"S",
+"Flip-Flop":"S",
+"Flow State":"S",
+"Fogwise":"S",
+"For the People":"S",
+"Forced Hesitation":"K",
+"Forced Penance":"K",
+"Forever Entwined":"K",
+"Franklin's Demise":"K",
+"Friendly Competition":"S",
+"Friends 'til the End":"K",
+"Fruits of Your Labor":"S",
+"Funny Business":"K",
+"Furtive Chase":"K",
+"Gaining Steam":"K",
+"Game Afoot":"K",
+"Gearhead":"K",
+"Genetic Limits":"K",
+"Ghost Notes":"S",
+"Grim Embrace":"K",
+"Hardened":"S",
+"Haywire":"K",
+"Head On":"S",
+"Help Wanted":"K",
+"Hex: Blood Favour":"K",
+"Hex: Crowd Control":"K",
+"Hex: Devour Hope":"K",
+"Hex: Eye for an Eye":"K",
+"Hex: Face the Darkness":"K",
+"Hex: Fortune's Fool":"K",
+"Hex: Haunted Ground":"K",
+"Hex: Hive Mind":"K",
+"Hex: Huntress Lullaby":"K",
+"Hex: No One Escapes Death":"K",
+"Hex: Nothing but Misery":"K",
+"Hex: Overture of Doom":"K",
+"Hex: Pentimento":"K",
+"Hex: Plaything":"K",
+"Hex: Retribution":"K",
+"Hex: Ruin":"K",
+"Hex: Scared to Death":"K",
+"Hex: The Third Seal":"K",
+"Hex: Thrill of the Hunt":"K",
+"Hex: Two Can Play":"K",
+"Hex: Under Your Thumb":"K",
+"Hex: Undying":"K",
+"Hex: Wretched Fate":"K",
+"Hoarder":"K",
+"Hope":"S",
+"Hubris":"K",
+"Human Greed":"K",
+"Hyperfocus":"S",
+"Hysteria":"K",
+"I'm All Ears":"K",
+"In the Dark":"K",
+"Infectious Fright":"K",
+"Inner Focus":"S",
+"Inner Strength":"S",
+"Insidious":"K",
+"Invocation: Treacherous Crows":"S",
+"Invocation: Weaving Spiders":"S",
+"Iron Grasp":"K",
+"Iron Maiden":"K",
+"Iron Will":"S",
+"Keep Them Waiting":"K",
+"Kill Spree":"K",
+"Kindred":"S",
+"Knock Out":"K",
+"Languid Touch":"K",
+"Last Stand":"S",
+"Last Standing":"S",
+"Laughingstock":"K",
+"Lay Waste":"K",
+"Leader":"S",
+"Left Behind":"S",
+"Lend a Hand":"S",
+"Lethal Pursuer":"K",
+"Leverage":"K",
+"Light-Footed":"S",
+"Lightborn":"K",
+"Lightweight":"S",
+"Lithe":"S",
+"Low Profile":"S",
+"Lucky Break":"S",
+"Lucky Star":"S",
+"Machine Learning":"K",
+"Mad Grit":"K",
+"Made for This":"S",
+"Make Your Choice":"K",
+"Merciless Storm":"K",
+"Mettle of Man":"S",
+"Mindbreaker":"K",
+"Mirrored Illusion":"S",
+"Moment of Glory":"S",
+"Monitor & Abuse":"K",
+"Nemesis":"K",
+"No Holds Barred":"K",
+"No Mither":"S",
+"No One Left Behind":"S",
+"No Quarter":"K",
+"No Way Out":"K",
+"None Are Free":"K",
+"Nowhere to Hide":"K",
+"Object of Obsession":"S",
+"Off the Record":"S",
+"One-Track Mind":"K",
+"One-Two-Three-Four!":"S",
+"Open-Handed":"S",
+"Oppression":"K",
+"Overcharge":"K",
+"Overcome":"S",
+"Overconfidence":"S",
+"Overwhelming Presence":"K",
+"Overzealous":"S",
+"Parental Guidance":"S",
+"Phantom Fear":"K",
+"Pharmacy":"S",
+"Play with Your Food":"K",
+"Plot Twist":"S",
+"Plunderer's Instinct":"S",
+"Poised":"S",
+"Pop Goes the Weasel":"K",
+"Potential Energy":"S",
+"Power Struggle":"S",
+"Predator":"K",
+"Premonition":"S",
+"Prove Thyself":"S",
+"Quick & Quiet":"S",
+"Quick Gambit":"S",
+"Rampage":"K",
+"Rancor":"K",
+"Rapid Brutality":"K",
+"Rapid Response":"S",
+"Ravenous":"K",
+"Reactive Healing":"S",
+"Reassurance":"S",
+"Red Herring":"S",
+"Remember Me":"K",
+"Repressed Alliance":"S",
+"Residual Manifest":"S",
+"Resilience":"S",
+"Resurgence":"S",
+"Road Life":"S",
+"Rookie Spirit":"S",
+"Saboteur":"S",
+"Salvation's Cry":"S",
+"Save the Best for Last":"K",
+"Scavenger":"S",
+"Scene Partner":"S",
+"Scourge Hook: Floods of Rage":"K",
+"Scourge Hook: Gift of Pain":"K",
+"Scourge Hook: Hangman's Trick":"K",
+"Scourge Hook: Jagged Compass":"K",
+"Scourge Hook: Monstrous Shrine":"K",
+"Scourge Hook: Pain Resonance":"K",
+"Scourge Hook: Weeping Wounds":"K",
+"Second Wind":"S",
+"Secret Project":"K",
+"See How They Run":"K",
+"Self-Care":"S",
+"Self-Preservation":"S",
+"Septic Touch":"K",
+"Shadowborn":"K",
+"Shared Trauma":"S",
+"Shattered Hope":"K",
+"Shoulder the Burden":"S",
+"Silent Shadow":"K",
+"Slippery Meat":"S",
+"Sloppy Butcher":"K",
+"Small Game":"S",
+"Smash Hit":"S",
+"Sole Survivor":"S",
+"Solidarity":"S",
+"Soul Guard":"S",
+"Specialist":"S",
+"Spies from the Shadows":"K",
+"Spine Chill":"S",
+"Spirit Fury":"K",
+"Sprint Burst":"S",
+"Stake Out":"S",
+"Starstruck":"K",
+"Still Sight":"S",
+"Streetwise":"S",
+"Strength in Shadows":"S",
+"Stridor":"K",
+"Superior Anatomy":"K",
+"Surge":"K",
+"Surveillance":"K",
+"THWACK!":"K",
+"Teamwork: Collective Stealth":"S",
+"Teamwork: Full Circuit":"S",
+"Teamwork: Power of Two":"S",
+"Teamwork: Soft-Spoken":"S",
+"Teamwork: Throw Down":"S",
+"Teamwork: Toughen Up":"S",
+"Technician":"S",
+"Tenacity":"S",
+"Terminus":"K",
+"Territorial Imperative":"K",
+"Thanatophobia":"K",
+"This Is Not Happening":"S",
+"Thrilling Tremors":"K",
+"Tinkerer":"K",
+"Tough Runner":"S",
+"Trail of Torment":"K",
+"Troubleshooter":"S",
+"Turn Back the Clock":"K",
+"Ultimate Weapon":"K",
+"Unbound":"K",
+"Unbreakable":"S",
+"Underperform":"K",
+"Undone":"K",
+"Unforeseen":"K",
+"Unnerving Presence":"K",
+"Unrelenting":"K",
+"Up the Ante":"S",
+"Urban Evasion":"S",
+"Valkyrie's Rage":"S",
+"Vigil":"S",
+"Visionary":"S",
+"Wake Up!":"S",
+"Wandering Eye":"K",
+"We See You":"S",
+"We'll Make It":"S",
+"We're Gonna Live Forever":"S",
+"Weave Attunement":"K",
+"Whispers":"K",
+"Wicked":"S",
+"Wide Open Throttle":"S",
+"Will to Live":"S",
+"Windows of Opportunity":"S",
+"Wiretap":"S",
+"Zanshin Tactics":"K"
+},
 "tags":{
 "A Nurse's Calling":[
 "Auras",
@@ -7252,10 +10385,6 @@
 "Screams",
 "SkillChecks"
 ],
-"Batteries Included":[
-"Generators",
-"Haste"
-],
 "Beast of Prey":[
 "Bloodlust",
 "Deception",
@@ -7263,12 +10392,20 @@
 "Undetectable"
 ],
 "Best Gift Ever":[
+"Auras",
+"Chests",
 "Flashlights",
 "FogVials",
+"Generators",
 "Items",
 "Keys",
+"KillerBlind",
 "Maps",
 "Med-Kits",
+"Pallets",
+"RummageAbility",
+"ScratchMarks",
+"Tokens",
 "Toolboxes"
 ],
 "Better Together":[
@@ -7771,6 +10908,7 @@
 "Blessing",
 "Cleansing",
 "Healing",
+"Totems",
 "Unhooking"
 ],
 "Fogwise":[
@@ -7808,13 +10946,6 @@
 "Generators",
 "RepairingProficiency"
 ],
-"Friends 'til the End":[
-"Auras",
-"Exposed",
-"Hooks",
-"LoudNoiseNotifications",
-"Obsession"
-],
 "Fruits of Your Labor":[
 "Generators",
 "Haste",
@@ -7829,6 +10960,10 @@
 "Hooks",
 "Obsession",
 "Undetectable"
+],
+"Gaining Steam":[
+"Generators",
+"Haste"
 ],
 "Game Afoot":[
 "BreakableWalls",
@@ -7897,6 +11032,13 @@
 "Hooks",
 "Killing",
 "Tokens",
+"Totems"
+],
+"Hex: Eye for an Eye":[
+"Hex",
+"KillerBlind",
+"KillerStun",
+"SurvivorBlind",
 "Totems"
 ],
 "Hex: Face the Darkness":[
@@ -7989,13 +11131,6 @@
 "Cleansing",
 "Hex",
 "Tokens",
-"Totems"
-],
-"Hex: Two Can Play":[
-"Hex",
-"KillerBlind",
-"KillerStun",
-"SurvivorBlind",
 "Totems"
 ],
 "Hex: Under Your Thumb":[
@@ -8313,6 +11448,13 @@
 "GruntsOfPain",
 "Hooks",
 "ScratchMarks, Endurance"
+],
+"One-Track Mind":[
+"Auras",
+"Exposed",
+"Hooks",
+"LoudNoiseNotifications",
+"Obsession"
 ],
 "One-Two-Three-Four!":[
 "Healing",
@@ -8999,5 +12141,13 @@
 "Pallets",
 "Windows"
 ]
-}
+},
+"unused":[
+"Artefact Hunter",
+"In the Dark",
+"Last Standing",
+"Overconfidence",
+"Tough Runner",
+"Underperform"
+]
 }
