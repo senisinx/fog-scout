@@ -207,7 +207,7 @@ def begin_thread():
     _set_thread_priority(_this_thread(), THREAD_PRIORITY_HIGHEST)
 
 
-DISCORD_CLASS = "Chrome_WidgetWin_1"
+DISCORD_CLASSES = ("Zed::Window", "Chrome_WidgetWin_1")   # Discord's window since December 2026, and before
 DISCORD_TITLE = re.compile(r"(^|.* - )Discord( PTB| Canary)?")
 
 
@@ -216,17 +216,17 @@ def discord_pid() -> list:
     test versions run side by side. Windows needs it to keep Discord's sound apart. The only place in Fog Scout that asks for a
     window's process, and only for a window that is Discord's by its class and title – never the game's; the process itself is
     not opened."""
-    text, found, window = ctypes.create_unicode_buffer(512), [], None
-    while True:
-        window = _next_window(None, window, DISCORD_CLASS, None)
-        if not window:
-            return found
-        _window_text(window, text, len(text))
-        if DISCORD_TITLE.fullmatch(text.value):
-            pid = c_uint32()
-            _window_process(window, byref(pid))
-            if pid.value and pid.value not in found:
-                found.append(pid.value)
+    text, found = ctypes.create_unicode_buffer(512), []
+    for cls in DISCORD_CLASSES:
+        window = None
+        while window := _next_window(None, window, cls, None):
+            _window_text(window, text, len(text))
+            if DISCORD_TITLE.fullmatch(text.value):
+                pid = c_uint32()
+                _window_process(window, byref(pid))
+                if pid.value and pid.value not in found:
+                    found.append(pid.value)
+    return found
 
 
 def lift_driver_threads(starting: threading.Event):

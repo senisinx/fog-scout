@@ -96,8 +96,8 @@ def windows(monkeypatch):
     there, asked = {}, []
 
     def following(_parent, after, cls, _title):
-        assert cls == ownproc.DISCORD_CLASS
-        return next((w for w in sorted(there) if w > (after or 0)), None)
+        assert cls in ownproc.DISCORD_CLASSES
+        return next((w for w in sorted(there) if w > (after or 0) and (*there[w], "Chrome_WidgetWin_1")[2] == cls), None)
 
     def text(window, buffer, _size):
         buffer.value = there[window][0]
@@ -117,6 +117,18 @@ def test_only_a_window_of_discord_is_asked_for_its_process(windows):
     assert ownproc.discord_pid() == [13] and asked == [3]
     del there[3]
     assert ownproc.discord_pid() == []
+
+
+def test_discord_is_found_by_its_new_window_and_by_the_one_before(windows):
+    """December 2026: Discord's window got another class – it was not found, its track stayed silent and its voices were in the
+    PC's track."""
+    there, asked = windows
+    there.update({1: ("DeadByDaylight  ", 11, "Zed::Window"), 2: ("Friends - Discord", 12, "Zed::Window"), 3: ("Discord", 13, "Notepad")})
+    assert ownproc.discord_pid() == [12] and asked == [2]
+    there[4] = ("Friends - Discord PTB", 14)                                           # a test version with the old window
+    assert ownproc.discord_pid() == [12, 14]
+    del there[2]
+    assert ownproc.discord_pid() == [14]
 
 
 def test_two_discords_silence_the_track_that_could_leave_out_only_one(windows):
