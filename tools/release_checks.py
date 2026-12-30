@@ -129,7 +129,7 @@ def _check_jobs(api, repo, run) -> None:
 def wait_for_tests(repo, sha, api=gh_api, sleep=time.sleep, clock=time.monotonic, say=print) -> int:
     """The id of the green run of tests.yml for ``sha``; raises NotTested."""
     def tell(text):
-        say(_line(text))
+        say(_line(text), flush=True)               # seen in the job's log while it waits, not at its end
     begin, failed, seen = clock(), 0, False
     while True:
         try:

@@ -1,6 +1,7 @@
 """FSC-0024: before a release is published, tools/release_checks.py finds the run of tests.yml for exactly this commit
 (a push to main), waits a bounded time for it and wants every job of it green. GitHub's answers are made up here;
 nothing goes out."""
+import io
 import itertools
 import json
 import os
@@ -82,7 +83,7 @@ class GitHub:
         self.now += seconds
 
     def check(self):
-        return rc.wait_for_tests(REPO, SHA, api=self.api, sleep=self.sleep, clock=lambda: self.now, say=lambda _t: None)
+        return rc.wait_for_tests(REPO, SHA, api=self.api, sleep=self.sleep, clock=lambda: self.now, say=lambda _t, flush: None)
 
 
 def test_a_green_run_passes_at_once():
@@ -127,7 +128,7 @@ def test_only_the_push_of_this_commit_to_main_counts(what):
 def test_a_run_that_is_not_listed_yet_gets_a_moment():
     said = []
     hub = GitHub([], [], [_run("queued")], [_run()])
-    assert rc.wait_for_tests(REPO, SHA, api=hub.api, sleep=hub.sleep, clock=lambda: hub.now, say=said.append) == 7
+    assert rc.wait_for_tests(REPO, SHA, api=hub.api, sleep=hub.sleep, clock=lambda: hub.now, say=lambda t, flush: said.append(t)) == 7
     assert hub.now == 3 * rc.PAUSE and said[:2] == ["Tests-Lauf noch nicht da – warte"] * 2 and "läuft noch" in said[2]
     late = GitHub(*[[]] * 6, [_run("failure")])                       # at the very end of that time; then as ever
     with pytest.raises(rc.NotTested, match="nicht erfolgreich"):
@@ -323,9 +324,24 @@ def test_every_line_of_the_output_is_one_line():
     """A line break in GitHub's text could begin a workflow command (``::set-output``…) in the job's log."""
     said = []
     hub = GitHub(rc.ApiError("502\n::error::x\r\n\x1b[31m::add-mask::y\u2028z"), [_run()])
-    assert rc.wait_for_tests(REPO, SHA, api=hub.api, sleep=hub.sleep, clock=lambda: hub.now, say=said.append) == 7
+    assert rc.wait_for_tests(REPO, SHA, api=hub.api, sleep=hub.sleep, clock=lambda: hub.now, say=lambda t, flush: said.append(t)) == 7
     assert len(said) == 2 and all(len(t.splitlines()) == 1 and t.isprintable() and not t.startswith("::") for t in said)
     assert "502 ::error::x" in said[0]
+
+
+def test_what_it_waits_for_is_seen_while_it_waits(monkeypatch):
+    class Log(io.StringIO):
+        shown = ""
+
+        def flush(self):
+            self.shown = self.getvalue()
+    log, hub, seen = Log(), GitHub([], [_run("queued")], [_run()]), []
+    monkeypatch.setattr(sys, "stdout", log)
+
+    def sleep(seconds):
+        seen.append(log.shown.count("warte"))
+        hub.sleep(seconds)
+    assert rc.wait_for_tests(REPO, SHA, api=hub.api, sleep=sleep, clock=lambda: hub.now) == 7 and seen == [1, 2]
 
 
 def test_gh_is_asked_as_a_program_and_its_answer_read(monkeypatch):
