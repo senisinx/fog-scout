@@ -105,7 +105,7 @@ def test_the_clips_of_the_marks_get_their_entries_in_their_own_folder(tmp_path, 
     widget.configure = widget.pack = lambda **_k: None
     app = types.SimpleNamespace(
         recorder=r, settings={}, events=queue.Queue(), _log=lambda *_a: None, rec_marks_btn=widget, rec_job_var=widget,
-        rec_job_cancel_btn=widget, _rec_editable=lambda _r: path,
+        rec_job_cancel_btn=widget, _rec_editable=lambda _r: path, _rec_protect=lambda *_a: False,
         _rec_selected=lambda: obsrec.Recording(t=5.0, file="r.mkv", label="Ormond", marks=[60.0, 200.0]))
     for name in ("_rec_marks_progress", "_rec_marks_done"):
         setattr(app, name, types.MethodType(getattr(RecordingsTab, name), app))
@@ -223,7 +223,7 @@ def test_a_round_that_could_not_be_looked_at_never_takes_another_entry(tmp_path,
     _work(r)
     [e] = obsrec.load_index(at)
     assert e.label == ("Haddonfield" if there else "Ormond") and not r._late
-    assert obsrec.adopted(e) is not there                     # … and is only cleaned up when it is known to be the one
+    assert obsrec.adopted(e)                                  # nobody knows whose video it is: never cleaned up
 
 
 def _full(folder):

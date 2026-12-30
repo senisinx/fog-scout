@@ -505,15 +505,20 @@ class YouTubeUpload:
                 self._inform(_("YouTube"), text)
             return False
         self._yt_queued.add(rel)
+        place, self._yt_coming = key.place if key is not None else self.recorder.place, {rel.replace(os.sep, "/")}
         self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way …
-        now = "" if self.recorder.deleting(rel) else self._yt_ident(rel) if key is None else \
+        now = "" if self.recorder.deleting(("", rel)) else self._yt_ident(rel) if key is None else \
             key.ident if key.seen else ""                         # … FSC-0073: and may have been faster
+        if key is None and self.recorder.place != place:          # FSC-0087: another folder was chosen meanwhile: whose file was it?
+            now = ""
         if not now:                                               # FSC-0032: another file could go up under its name
+            self._yt_coming = set()
             self._yt_queued.discard(rel)
             self._rec_protect()
             self._yt_not_queued(rel, self._yt_unread(), show=show)
             return False
         if not ident and yt.twin(rel.replace(os.sep, "/"), now):  # FSC-0087: not once more without his yes
+            self._yt_coming = set()
             self._yt_queued.discard(rel)
             self._rec_protect()
             self._yt_not_queued(rel, _("dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner"), show=show)
@@ -525,7 +530,9 @@ class YouTubeUpload:
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
         stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
                                      ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
-                                     mix=mix is True, folder=key.place if key is not None else self.recorder.place))
+                                     mix=mix is True, folder=place))
+        self._yt_coming = set()
+        self._rec_protect()                                       # now with its folder
         self._yt_up = self._yt_up - {rel}
         self._rec_dirty = True
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
