@@ -3838,6 +3838,7 @@ class Recorder(threading.Thread):
         try:
             if not self._source.pause(c, a, on):
                 self.active, self.paused = None, False
+                self._pending = None                    # FSC-0099: its stop would end the next one
                 self._say(_("OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
                             "schon zu Ende"), False)
                 return

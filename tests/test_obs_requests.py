@@ -628,6 +628,20 @@ def test_another_recording_is_not_paused(talk, on):
     assert t.after("stop", {}) == []
 
 
+def test_the_end_of_a_recording_that_is_over_does_not_end_the_next_one(talk):
+    t = talk(tail_s=1000)
+    t.after("start", ROUND)
+    assert t.after("stop", {}) == []                                                           # the seconds after the end
+    t.recorder.active["seen_ms"] = 99000                                                       # ours was longer: this one is the user's
+    assert t.after("rec_pause", True) == ["GetRecordStatus"] and t.recorder.active is None
+    t.obs.recording = None
+    assert t.after("rec_start", {}) == START + ["StartRecord"]
+    if t.recorder._pending is not None:
+        t.recorder._pending = (t.recorder._pending[0], 0.0)                                    # they are over
+    t.recorder._due()
+    assert t.said() == [] and t.obs.recording and t.recorder.active["manual"]
+
+
 @pytest.mark.parametrize("what", ["away", "refused", "lost"])
 def test_a_pause_obs_does_not_make_is_none(talk, what):
     t = talk()
