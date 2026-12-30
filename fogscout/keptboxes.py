@@ -111,9 +111,9 @@ def moved(box, own, other) -> list:
     game. With bars above and below in one of them both heights are covered."""
     x, y, w, h = here([*box[:4], game_part(own.width, own.height)], game_part(other.width, other.height))
     (oy, oh), (ty, th) = (hudnames.game_rect(i.width, i.height)[1::2] for i in (own, other))
-    a, b = ((v * own.height - oy) / oh * th / other.height + ty / other.height for v in (y, y + h))
-    if abs(a - y) > 0.002 or abs(b - y - h) > 0.002:
-        a, b = max(0.0, min(a, y)), min(1.0, max(b, y + h))
+    if abs(oh / own.height - th / other.height) > SAME_PART:                                    # rather a little more, as in here
+        a, b = ((v * own.height - oy) / oh * th / other.height + ty / other.height for v in (y, y + h))
+        a, b = max(0.0, math.floor(min(a, y) * 1e4 + 1e-3) / 1e4), min(1.0, math.ceil(max(b, y + h) * 1e4 - 1e-3) / 1e4)
         y, h = round(a, 4), round(b - a, 4)
     return [x, y, w, h]
 
@@ -123,11 +123,15 @@ def on_picture(boxes, first, own) -> list:
     and in another format than that of the ``first`` recording also where each lies there (moved), for the same seconds. The one
     sum for the preview, every export, a still and what an AI sees; in the first one's format ``boxes`` as they are."""
     out = [list(b) for b in boxes]
-    if own is first or min(first.width, first.height, own.width, own.height) <= 0:
+    if (own.width, own.height) == (first.width, first.height) or min(first.width, first.height, own.width, own.height) <= 0:
         return out
+    seen = set(map(tuple, out))                          # the very same only: one nearly the same may begin a picture later
     for box in boxes:
+        if not all(map(math.isfinite, box[:4])):         # broken settings: the others are hidden all the same
+            continue
         there = [*moved(box, first, own), *box[4:]]
-        if not has_box(out, there):
+        if tuple(there) not in seen:
+            seen.add(tuple(there))
             out.append(there)
     return out
 

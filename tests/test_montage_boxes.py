@@ -2,6 +2,7 @@
 recording of another format, the same of the game too: in every export, a still, the preview and what an AI is shown. Compared are
 pictures. Generated recordings with one green mark in the game picture on a pink ground; nothing is sent."""
 import os
+import shutil
 import subprocess
 import sys
 
@@ -312,7 +313,8 @@ def test_the_picture_of_a_wish_and_of_the_found_texts_hide_it(montage, video, sh
 
 
 @ORDERS
-def test_the_search_for_text_knows_what_is_hidden_there(two, qapp, first, other):
+def test_the_search_for_text_goes_by_the_boxes_one_sees(two, qapp, first, other):
+    """What a box hides besides may cover a name there in part only: it is suggested still."""
     win, asked = two(first, other), []
 
     class Finder:
@@ -325,4 +327,48 @@ def test_the_search_for_text_knows_what_is_hidden_there(two, qapp, first, other)
     win._finder = Finder()
     win.find_text()
     assert zoom._pump(qapp, lambda: not win._text_busy, 30)
-    assert asked == [keptboxes.on_picture([_box(first)], win.info, win.infos[1])] and len(asked[0]) == 2
+    assert asked == [[_box(first)]]
+
+
+# ------------------------------------------------------------------ rare boxes and files
+def test_windows_that_are_nearly_the_same_are_two_boxes():
+    boxes = [[0.10, 0.30, 0.08, 0.06, 1.0018, 2], [0.20, 0.30, 0.06, 0.06, 1.0023, 2]]
+    got = keptboxes.on_picture(boxes, clipedit.Info(9, 1920, 1080), clipedit.Info(9, 2560, 1080))
+    assert [0.2, 0.3, 0.06, 0.06, 1.0018, 2] in got
+
+
+def test_no_line_is_lost_where_bars_lie_above_and_below():
+    box = [0.3, 0.495, 0.1, 0.01]
+    _own, (_x, y, _w, h) = keptboxes.on_picture([box], clipedit.Info(9, 1440, 1080), clipedit.Info(9, 3840, 2160))
+    assert y <= 0.5 - 0.005 / 0.75 and y + h >= 0.5 + 0.005 / 0.75
+
+
+def test_a_broken_box_leaves_the_others_their_places():
+    good, nan = [0.1, 0.2, 0.1, 0.1], [float("nan"), 0.2, 0.1, 0.1]
+    got = keptboxes.on_picture([nan, good], clipedit.Info(9, 1920, 1080), clipedit.Info(9, 2560, 1080))
+    assert len(got) == 3 and got[1] == good and got[2][0] == 0.2
+
+
+@pytest.mark.parametrize("style", clipedit.CENSOR_STYLES)
+@pytest.mark.parametrize("box", [[0.8698, 0.20, 0.0102, 0.10], [0.2, 0.99, 0.2, 0.01], [0.995, 0.995, 0.005, 0.005]], ids=str)
+def test_a_box_that_is_thin_at_the_edge_can_be_exported(tmp_path, style, box):
+    paths = [str(tmp_path / f"{n}.mkv") for n in "ab"]
+    for path, size in zip(paths, ("640x270", "256x144")):
+        subprocess.run([zoom.FF, "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"color=c=gray:s={size}:r=30:d=1", path],
+                       check=True, timeout=60)
+    ok, why = clipedit.export(paths[0], clipedit.Edit([Part(0, 0.5), Part(0, 0.5, src=1)], sources=paths), str(tmp_path / "out.mp4"),
+                              "exact", zoom.FF, censor=[box], censor_style=style)
+    assert ok, why
+
+
+def test_a_recording_replaced_by_one_of_another_format_gives_no_picture(video, tmp_path):
+    """Its pictures pressed into the old size showed the name beside the box – in a still and in what an AI is sent."""
+    path = str(tmp_path / "round.mkv")
+    shutil.copy(video("16:9"), path)
+    info = clipedit.probe(path, zoom.FF)
+    assert clipedit.frame_at(path, 1.0, 360, info, zoom.FF) is not None
+    os.utime(path, (1, 1))                                                                   # only touched
+    assert clipedit.frame_at(path, 1.0, 360, info, zoom.FF) is not None
+    shutil.copy(video("21:9"), path)
+    assert clipedit.frame_at(path, 1.0, 360, info, zoom.FF) is None
+    assert clipedit.frame_at(path, 1.0, 360, clipedit.probe(path, zoom.FF), zoom.FF) is not None

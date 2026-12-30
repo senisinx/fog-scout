@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QFrame
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
                                QToolButton, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, hudnames, imageedit, keptboxes, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
+from . import annotate, clipedit, hudnames, imageedit, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
 from . import qt_media, textfind
 from .i18n import N_, _
 from .editorclaude import ClaudeMixin
@@ -2980,8 +2980,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         if part is None:
             return
         path, info, ffmpeg, finder = self._src_path(part), self._src_info(part), self.ffmpeg, self._finder
-        existing = [b for b in keptboxes.on_picture(self.preview.boxes, self.info, info)
-                    if clipedit.box_active(b, src_t)]                                        # 1.57.174: at this moment
+        # 1.57.174: at this moment. FSC-0107: without what they hide besides in another format – a name that is covered there in part or for
+        # some seconds would not be suggested any more
+        existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
         self._text_src = path                            # FSC-0039: the playhead may be on another recording by then
