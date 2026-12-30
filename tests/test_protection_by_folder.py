@@ -71,13 +71,13 @@ def test_an_upload_whose_folder_is_not_known_for_certain_counts_in_any(tmp_path,
 
 
 @pytest.mark.parametrize("how", HOW)
-def test_folders_without_a_volume_are_told_apart_by_their_paths(tmp_path, sticks, how):
-    """As in the network."""
+def test_folders_without_a_volume_are_not_told_apart(tmp_path, sticks, how):
+    """As in the network, where one folder may have two paths."""
     a, b = (_folder(str(tmp_path / n), "x.mkv", "y.mkv") for n in "AB")
     r = _recorder(farming_days=1)
     r.cfg = obsrec.Config(on=True, folder=b, farming_days=1)
     _app(r, (filekey.place_at(a), "x.mkv"))
-    assert _tidy(r, how) == []
+    assert _tidy(r, how) == ["x.mkv"]
     r.cfg = obsrec.Config(on=True, folder=a, farming_days=1)
     assert _tidy(r, how) == ["x.mkv"]
 
@@ -129,6 +129,53 @@ def test_what_is_open_in_an_editor_stays_when_its_drive_gets_another_letter(tmp_
     windows = app._clip_windows = []
     RecordingsTab._rec_protect(app)
     assert _tidy(r, how) == []
+
+
+@pytest.mark.parametrize("how", HOW)
+def test_a_path_that_leads_to_another_drive_by_now_is_kept_there_too(tmp_path, sticks, how):
+    """The same path is open twice, of two drives; the older window is closed first."""
+    at, now = _folder(str(tmp_path / "E"), "x.mkv"), str(tmp_path / "G")
+    sticks["V"], r = at, _recorder(farming_days=1)
+    assert r.folder() == at
+    first = N(path=os.path.join(at, "x.mkv"))
+    app = _app(r, windows=[first])
+    os.rename(at, str(tmp_path / "away"))
+    sticks.update(V=None, W=_folder(at, "x.mkv", "y.mkv"))
+    _choose(r, "W")
+    assert r.folder() == at
+    RecordingsTab._rec_protect(app, first.path)               # opened: the path is told already
+    app._clip_windows[:] = [N(path=first.path)]
+    RecordingsTab._rec_protect(app)
+    os.rename(at, now)
+    sticks["W"], r._folder_hit = now, None
+    assert _tidy(r, how) == ["x.mkv"]
+
+
+@pytest.mark.parametrize("what", ["recording", "clip"])
+def test_what_is_deleted_by_hand_is_not_deleted_on_another_drive(tmp_path, monkeypatch, sticks, what):
+    """That one gets the letter between the last question and the deletion; its file of that name waits for its upload."""
+    rel = "x.mkv" if what == "recording" else "Clips/x.mp4"
+    at = _folder(str(tmp_path / "E"), *(["x.mkv"] if what == "recording" else ["z.mkv"]))
+    _file(os.path.join(at, *rel.split("/")))
+    sticks["V"], r, claim = at, _recorder(), obsrec.Recorder._claim
+    if what == "clip":
+        obsrec.save_clips(obsrec.clips_dir(at), [obsrec.Clip(file="x.mp4", t=1.0)])
+    r.protect({("W|dbd", rel)})
+
+    def swapped(*args):
+        ok = claim(*args)
+        os.rename(at, str(tmp_path / "G"))
+        _folder(at, "x.mkv", "theirs.mkv")
+        _file(os.path.join(at, *rel.split("/")))
+        sticks.update(V=None, W=at)
+        return ok
+    monkeypatch.setattr(obsrec.Recorder, "_claim", swapped)
+    if what == "recording":
+        r._delete_one(1000.0, rel)
+    else:
+        r._delete_clip("x.mp4")
+    assert os.path.exists(os.path.join(at, *rel.split("/"))) and [e.file for e in obsrec.load_index(at)] == ["x.mkv", "theirs.mkv"]
+    assert os.path.exists(os.path.join(str(tmp_path / "G"), *rel.split("/")))
 
 
 # ------------------------------------------------------------------ opening what is being deleted
@@ -250,9 +297,22 @@ def test_the_recordings_a_montage_is_still_reading_are_in_use(tmp_path, monkeypa
     monkeypatch.setattr("fogscout.editormontage.clipedit.probe", lambda *_a: N(ok=False))
     monkeypatch.setattr("fogscout.editormontage._identity", lambda *_a: {})
     win.sources, win.wanted = [win.path], []
+    win._wanted_done = lambda paths: MontageMixin._wanted_done(win, paths)
     MontageMixin._montage_add_many(win, [(os.path.join(a, "y.mkv"), ())])
     _app(r, windows=[win])
     assert _tidy(r, "farming days") == ["x.mkv", "y.mkv"]
+    MontageMixin._montage_added(win, os.path.join(a, "y.mkv"), N(ok=False), {}, (), None)               # it cannot be read
+    _app(r, windows=[win])
+    assert win.wanted == [] and _tidy(r, "farming days") == ["x.mkv"]
+
+
+def test_what_a_montage_does_not_take_is_not_in_use(tmp_path, sticks):
+    a = _folder(str(tmp_path / "A"), *(f"{i}.mkv" for i in range(60)))
+    paths = [os.path.join(a, f"{i}.mkv") for i in range(60)]
+    win = N(path=paths[0], sources=paths[:1], wanted=paths[1:], _pstate="new", info=N(ok=True), status=N(setText=lambda _t: None))
+    win._wanted_done = lambda ps: MontageMixin._wanted_done(win, ps)
+    MontageMixin._montage_add_many(win, [(p, ()) for p in paths[1:]])
+    assert win.wanted == []
 
 
 # ------------------------------------------------------------------ room that was not made while nothing was known
@@ -281,6 +341,24 @@ def test_room_not_made_is_made_once_whatever_letter_the_drive_has(tmp_path, monk
         r._make_room()
         assert [e.file for e in obsrec.load_index(now)] == ["new.mkv"]
     assert not r._no_room
+
+
+def test_room_that_was_made_is_not_made_again_on_another_drive(tmp_path, monkeypatch, sticks):
+    """It was noted by the folder's path: its volume could not be told just then."""
+    at, r = _folder(str(tmp_path / "E"), "old.mkv", "new.mkv"), _recorder(farming_days=0)
+    r.cfg = obsrec.Config(on=True, folder=at)
+    monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda _p: N(total=9 ** 12, used=9 ** 12, free=1))
+    r.protect(None)
+    r._prune(at, obsrec.load_index(at), 0, "new.mkv")
+    noted = dict(r._no_room)
+    sticks["V"] = at
+    r.protect(())
+    r._prune(at, obsrec.load_index(at), 0, "new.mkv")
+    assert noted and not r._no_room
+    r._no_room = {p: 7.0 for p in noted}                       # not made up for, and the round of then is not in this folder
+    _folder(at, "old.mkv", "new.mkv")
+    r._make_room()
+    assert len(obsrec.load_index(at)) == 2 and not r._no_room
 
 
 # ------------------------------------------------------------------ an entry that waited, and another file under its name
@@ -324,45 +402,58 @@ def test_inputs_are_only_written_where_the_round_is(tmp_path, sticks, where):
     assert [e.inputs] == (there or [""]) and obsrec.adopted(e)
 
 
-# ------------------------------------------------------------------ cleaning up that had to stop between a video and what is beside it
-@pytest.mark.parametrize("why", ["for a moment", "drive away"])
-@pytest.mark.parametrize("how", ["farming days", "room"])
-def test_what_was_left_beside_a_deleted_video_goes_the_next_time(tmp_path, monkeypatch, sticks, how, why):
-    beside = ["x.mkv" + inputs.INPUTS_SUFFIX, "x.mkv" + obsrec.EVENTS_SUFFIX]
-    at, now = _folder(str(tmp_path / "E"), "x.mkv", inputs=beside[0], events=beside[1]), str(tmp_path / "G")
-    for n in beside:
-        _file(os.path.join(at, n))
-    sticks["V"], r, delete, broken = at, _recorder(farming_days=1), fsops.delete_inside, []
-
-    def deleting(folder, path):
-        delete(folder, path)
-        if path.endswith(".mkv") and not broken:
-            broken.append(1)
-            sticks["V"] = None
-    monkeypatch.setattr(fsops, "delete_inside", deleting)
-
-    def tidy(folder):
-        if how == "farming days":
-            r._expire_farming(force=True)
-        else:
-            recs = obsrec.load_index(folder)
-            left, _deleted = r._prune(folder, recs, 1, "new.mkv", "v|dbd")
-            obsrec.save_index(folder, left)
-    tidy(at)
-    assert sorted(os.listdir(at)) == sorted([obsrec.INDEX, *beside]) and [e.file for e in obsrec.load_index(at)] == ["x.mkv"]
-    if why == "drive away":
-        os.rename(at, now)
-        at = now
-    sticks["V"], r._folder_hit = at, None
-    tidy(at)
-    assert os.listdir(at) == [obsrec.INDEX] and obsrec.load_index(at) == [] and not r._half
+def test_the_entries_of_another_drive_are_left_alone(tmp_path, sticks):
+    """The round's folder was known by its path only, and another drive has that path by now."""
+    at, r = str(tmp_path / "E"), _recorder()
+    r.cfg = obsrec.Config(on=True, folder=at)
+    path = _file(os.path.join(at, "a.mkv"))
+    key = filekey.of(at, "a.mkv", filekey.place_at(at))
+    _file(path, 7)
+    sticks["W"] = at
+    obsrec.save_index(at, [obsrec.Recording(t=1.0, file="a.mkv", extra={"tracks": 31})])
+    r._entry_later(key, obsrec.Recording(t=5.0, file="a.mkv"))
+    _work(r)
+    [e] = obsrec.load_index(at)
+    assert (e.t, e.extra) == (1.0, {"tracks": 31}) and not r._late
 
 
-def test_a_video_that_is_there_again_keeps_what_is_beside_it(tmp_path, sticks):
+def test_an_entry_that_waits_keeps_the_place_it_was_made_for(tmp_path, monkeypatch, sticks):
+    """A second try must not take the drive for its own that has the path just then."""
+    at, r, waits = str(tmp_path / "E"), _recorder(), []
+    r.cfg = obsrec.Config(on=True, folder=at)
+    _file(os.path.join(at, "a.mkv"))
+    key = filekey.FileKey(filekey.place_at(at), "a.mkv", filekey.NOT_SEEN)
+    monkeypatch.setattr(obsrec.Recorder, "_index_later", lambda _s, k, *_a: waits.append(k.place))
+    sticks["W"] = at
+    _choose(r, "W")
+    assert r.folder() == at
+    r._entry_later(key, obsrec.Recording(t=5.0, file="a.mkv"))
+    _work(r)
+    assert waits == [key.place]
+
+
+@pytest.mark.parametrize("how", HOW)
+def test_a_new_video_under_the_name_of_a_deleted_one_is_not_cleaned_up_for_it(tmp_path, monkeypatch, sticks, how):
+    """Cleaning up had to stop right after the video, so its entry is still listed."""
     name = "x.mkv" + inputs.INPUTS_SUFFIX
     at = _folder(str(tmp_path / "E"), "x.mkv", inputs=name)
     _file(os.path.join(at, name))
-    sticks["V"], r = at, _recorder(farming_days=9 ** 9)
-    r._half = {(filekey.place_at(at), "x.mkv")}
-    r._expire_farming(force=True)
-    assert os.path.exists(os.path.join(at, name)) and len(obsrec.load_index(at)) == 1 and not r._half
+    sticks["V"], r, delete = at, _recorder(farming_days=1), fsops.delete_inside
+
+    def deleting(folder, path):
+        delete(folder, path)
+        sticks["V"] = None
+        monkeypatch.setattr(fsops, "delete_inside", delete)
+    monkeypatch.setattr(fsops, "delete_inside", deleting)
+    if how == "farming days":
+        r._expire_farming(force=True)
+    elif how == "room":
+        r._prune(at, obsrec.load_index(at), 1, "new.mkv", "v|dbd")
+    else:
+        r._delete_one(1000.0, "x.mkv")
+    assert sorted(os.listdir(at)) == sorted([obsrec.INDEX, name]) and len(obsrec.load_index(at)) == 1
+    sticks["V"], r._folder_hit = at, None
+    path = _file(os.path.join(at, "x.mkv"), 9)
+    for again in ("farming days", "room"):
+        assert _tidy(r, again) == ["x.mkv"]
+    assert os.path.exists(path) and os.path.exists(os.path.join(at, name)) and obsrec.adopted(obsrec.load_index(at)[0])

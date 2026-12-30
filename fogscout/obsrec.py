@@ -45,8 +45,7 @@ from .recindex import (  # 1.38.35: index, clips and pruning live there; every n
     CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX,
     NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording,
     SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value,
-    _delete_entry, _failed, _free, _gone, _listed, _open_index, _settle_cuts, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, delete_rest,
-    expired_farming,
+    _delete_entry, _failed, _free, _gone, _listed, _open_index, _settle_cuts, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
     own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index,
     select_clips, select_recordings, settle_parts, shared_files, space, used_bytes, whole,
     FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items,
@@ -1310,10 +1309,10 @@ class Recorder(threading.Thread):
         self._opened = {}              # FSC-0087: … path of one that is open -> where that was when it was opened (_placed)
         self._use_lock = threading.Lock()    # FSC-0073: _protected and _going change together – never held at the disk
         self._going = None           # … (folder, the recording that is being deleted in it now, _inside) (_claim)
-        self._half = set()           # FSC-0087: (place, index name) of videos that went while what is beside them stayed (_clean)
         self._volumes = {}           # … path of a folder -> the place (place_of) it was found for last (_place)
         self._links = {}             # … (place, kind, rel) -> the video id told last: an older one that waits is not written any more
         self._no_room = {}           # FSC-0032: place (filekey) -> start of the round filed last while they were not known (_make_room)
+        self._went = set()           # FSC-0087: (place, index name, t) of the entries whose video was deleted (_not_again)
         self.start_obs = self._start_obs_process       # tests replace it
 
     @property
@@ -1489,8 +1488,9 @@ class Recorder(threading.Thread):
         shown = frozenset(str(n) for n in shown if n)
         with self._use_lock:
             self._protected, self._shown = names, shown
-            # where a path leads is noted when it is opened: later another drive may have its letter
-            self._opened = {n: self._opened.get(n) or self._placed(n) for n in (names or frozenset()) | shown
+            # where a path leads is noted when it is opened: later another drive may have its letter – and one that is opened from
+            # there meanwhile is meant too, whichever of the two is closed first
+            self._opened = {n: self._opened.get(n, set()) | self._placed(n) for n in (names or frozenset()) | shown
                             if isinstance(n, str) and os.path.isabs(n)}
 
     def _placed(self, path) -> set:
@@ -1501,14 +1501,14 @@ class Recorder(threading.Thread):
 
     def _inside(self, folder, at):
         """``inside(names)``: which of ``names`` (protect) are in ``folder``, whose place (filekey) is ``at`` now, as its indexes
-        name them. In doubt they are: a place that is not known, or only one of the two names its volume. A path counts as it is
-        too: that is what whoever has it open reads."""
+        name them. In doubt they are: a place that is not known, or that names no volume (a network folder may have two
+        paths). A path counts as it is too: that is what whoever has it open reads."""
         mine = {at, self._place(folder)} - {""}
         if "|" in at:                                       # known for certain: a path that was chosen says less
             mine = {p for p in mine if "|" in p}
 
         def here(place):
-            return not (place and mine) or any(filekey.maybe_same(place, p) for p in mine)
+            return "|" not in place or not mine or any(filekey.maybe_same(place, p) for p in mine)
 
         def inside(names) -> frozenset:
             out = set()
@@ -1540,27 +1540,28 @@ class Recorder(threading.Thread):
 
     def _clean(self, how, folder, recs, amount, at, protect):
         """``prune``/``prune_farming`` with _claim – FSC-0087: and only while ``folder`` is the place ``at``; once it was not, or could
-        not be told, nothing more goes: the next one is not deleted for the one that stayed. What such an end left beside a video
-        that was gone already (_half) goes first the next time ``at`` is there."""
-        still, claim = [True], functools.partial(self._claim, folder, self._inside(folder, at))
-        rest, half = [], {n for p, n in self._half if p == at}
+        not be told, nothing more goes: the next one is not deleted for the one that stayed."""
+        self._not_again(folder, at, recs)
+        still = [True]
 
         def here():
             still[0] = still[0] and filekey.place_at(folder) == at
             return still[0]
         try:
-            if half:
-                recs, rest = delete_rest(folder, recs, half, protect, claim, here)
-                if not still[0]:
-                    return recs, rest
-                gone = {r.file for r in recs if not os.path.exists(rel_path(folder, r.file) or folder)}
-                self._half -= {(at, n) for n in half - gone}       # (one in use stays for the next time)
-            left, deleted = how(folder, recs, amount, protect=protect, claim=claim, here=here)
-            self._half |= {(at, r.file) for r in left if r.file in deleted}
-            return left, rest + deleted
+            left, deleted = how(folder, recs, amount, protect=protect, claim=functools.partial(self._claim, folder, self._inside(folder, at)),
+                                here=here)
+            self._went |= {(at, r.file, r.t) for r in recs if r.file in deleted}
+            return left, deleted
         finally:
             with self._use_lock:
                 self._going = None
+
+    def _not_again(self, folder, at, recs):
+        """An entry whose video was deleted already is still listed when its drive went before the index was written. A video that
+        has the name by now is not the recorded one: that entry is no reason to delete it (_unproven)."""
+        for r in recs:
+            if (at, r.file, r.t) in self._went and not adopted(r) and os.path.exists(rel_path(folder, r.file) or folder):
+                self._unproven(r)
 
     @property
     def place(self) -> str:
@@ -2034,10 +2035,10 @@ class Recorder(threading.Thread):
         self._warn(_("Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.", file=os.path.basename(rel)))
         return False
 
-    def _by_hand(self, folder, r, refused) -> bool:
+    def _by_hand(self, folder, at, r, refused) -> bool:
         """FSC-0073: may ``r`` go, which the user deletes by hand? Not while it waits for its upload or is open in an editor
-        (protect, _claim) – then he is told so: ``refused`` with the reason. After True: _by_hand_done."""
-        at = filekey.place_at(folder)
+        (protect, _claim) – then he is told so: ``refused`` with the reason. After True: _by_hand_done. ``at``: the place (filekey)
+        ``folder`` was when the yes was looked at – what is asked here holds for that one only (_still_there)."""
         if self._claim(folder, self._inside(folder, at), r, _used_now(folder, self._used(folder, at=at, shown=False))):
             return True
         self._warn(_(refused, file=os.path.basename(r.file), error=_("die Warteschlange ist gerade nicht lesbar")
@@ -2053,11 +2054,12 @@ class Recorder(threading.Thread):
         if folder is None:
             self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
             return
+        at = filekey.place_at(folder)
         if not self._still_meant(file, meant):
             return
         recs = load_index(folder, strict=True)
         hit = self._entry_of(recs, t, file)
-        if hit is None or not self._by_hand(folder, hit, N_("Aufnahme nicht gelöscht ({error}): {file}")):
+        if hit is None or not self._by_hand(folder, at, hit, N_("Aufnahme nicht gelöscht ({error}): {file}")):
             return
         gone, shared = [], shared_files(folder, recs, [hit])
         try:
@@ -2065,6 +2067,7 @@ class Recorder(threading.Thread):
                 p = rel_path(folder, n) if own else None                  # only inside the folder, only our kinds of files
                 if p and os.path.normcase(os.path.abspath(p)) not in shared:                # 1.57.174: another entry has it too
                     try:
+                        self._still_there(folder, at)
                         fsops.delete_inside(folder, p)                    # 1.33.5 (S2): and no link out of it
                         gone.append(n)
                     except FileNotFoundError:
@@ -2074,8 +2077,11 @@ class Recorder(threading.Thread):
                         return
         finally:
             self._by_hand_done()
+            if hit.file in gone:
+                self._went.add((at, hit.file, hit.t))
         recs.remove(hit)
-        save_index(folder, recs)
+        if filekey.place_at(folder) == at:                  # (else the next look there finds the entry without its file)
+            save_index(folder, recs)
         self._post("changed", what="delete", t=t, file=hit.file)
         if gone:
             self._post("deleted", files=gone, manual=True)
@@ -2130,14 +2136,16 @@ class Recorder(threading.Thread):
         cdir = clips_dir(folder)
         if os.path.basename(name) != name or name in (CLIPS_INDEX, OLD_CLIPS_INDEX, ""):
             return                                          # only a plain name inside Clips/
+        at = filekey.place_at(folder)
         if not self._still_meant(f"{CLIPS_DIR}/{name}", meant):
             return
         hit = next((c for c in list_clips(cdir, load_index(folder)) if c.file == name), None)
         if hit is None or not name.lower().endswith(CLIP_EXTS):
             return                                          # someone else's file: never
-        if not self._by_hand(folder, Recording(t=hit.t, file=f"{CLIPS_DIR}/{name}"), N_("Clip nicht gelöscht ({error}): {file}")):
+        if not self._by_hand(folder, at, Recording(t=hit.t, file=f"{CLIPS_DIR}/{name}"), N_("Clip nicht gelöscht ({error}): {file}")):
             return
         try:
+            self._still_there(folder, at)
             fsops.delete_inside(folder, os.path.join(cdir, name))        # 1.33.5 (S2): Clips/ no link either
         except FileNotFoundError:
             pass
@@ -2147,7 +2155,7 @@ class Recorder(threading.Thread):
         finally:
             self._by_hand_done()
         clips = load_clips(cdir, strict=True)
-        if any(c.file == name for c in clips):
+        if any(c.file == name for c in clips) and filekey.place_at(folder) == at:
             save_clips(cdir, [c for c in clips if c.file != name])
         self._post("changed", what="clip_delete", file=name)
         self._look_at_space(force=True)
@@ -2215,7 +2223,8 @@ class Recorder(threading.Thread):
         if self._protected is None:
             self._no_room[at] = next((r.t for r in recs if r.file == new), None)
             return prune(folder, recs, 0, reserve=0)
-        self._no_room.pop(at, None)
+        for known in (at, place_of("", "", folder)):        # … or by its path, when its volume could not be told then
+            self._no_room.pop(known, None)
         return self._clean(prune, folder, recs, limit, at, self._used(folder, {new} | self._filed_last(folder), at))
 
     def _make_room(self):
@@ -2232,7 +2241,10 @@ class Recorder(threading.Thread):
         start, deleted = self._no_room.pop(known), []
         try:
             recs = load_index(folder, strict=True)
-            new = {r.file for r in recs if r.t == start} | self._filed_last(folder)      # it may have another name by now
+            new = {r.file for r in recs if r.t == start}
+            if known != at and not new:                     # another drive has that path now
+                return
+            new |= self._filed_last(folder)                 # it may have another name by now
             left, deleted = self._clean(prune, folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, at, self._used(folder, new, at))
             if len(left) != len(recs):
                 self._still_there(folder, at)
@@ -2256,8 +2268,10 @@ class Recorder(threading.Thread):
             return
         at = filekey.place_at(folder)
         recs = load_index(folder, strict=True)
+        before = [r for r in recs if adopted(r)]
         left, deleted = self._clean(prune_farming, folder, recs, int(self.cfg.farming_days), at, self._used(folder, at=at))
-        if len(left) != len(recs) and filekey.place_at(folder) == at:      # (else the next look finds the entries without files)
+        if (len(left) != len(recs) or before != [r for r in recs if adopted(r)]) and filekey.place_at(folder) == at:
+            # (else the next look finds the entries without files)
             save_index(folder, left)
         if deleted:
             self._post("deleted", files=deleted, farming=True, days=int(self.cfg.farming_days))
@@ -3013,8 +3027,6 @@ class Recorder(threading.Thread):
         entry.extra["adopted"] = True
 
     def _entry_later(self, key, entry, first="", beside=None):
-        if "|" not in key.place:                            # its volume, if it is known now: later another drive may have the path
-            key = replace(key, place=self._named(key.place))
         self._later(lambda: self._index_later(key, entry, first, beside), (self._named(key.place), entry.file))
 
     def _index_later(self, key, entry, first="", beside=None):
@@ -3038,7 +3050,8 @@ class Recorder(threading.Thread):
             hit = next((r for r in same if r.t == entry.t), None)
             another = key.seen and not key.is_file(st)
             if another or same and hit is None and not key.proves(st):      # not ours, or it is listed already
-                theirs = [r for r in same if r.file == entry.file and not adopted(r)]
+                # only where the round was made for certain: under that path may be another drive, whose entries are none of ours
+                theirs = [r for r in same if r.file == entry.file and not adopted(r)] if at == key.place else []
                 for r in theirs:
                     self._unproven(r)
                 if theirs:

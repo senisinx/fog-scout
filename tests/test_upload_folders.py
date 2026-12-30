@@ -70,6 +70,17 @@ def test_uploads_wait_until_their_folder_is_chosen_again(small, tmp_path, two):
     assert (_yt_in(a), _yt_in(b), small.inserts) == ("vids2", "vids1", 2) and not d.up.jobs and _links(d) == []
 
 
+def test_nothing_is_queued_when_the_folder_changes_at_that_moment(tmp_path, two):
+    """The file looked at would be of one folder, the upload of the other."""
+    a, b = two
+    d, app = _app_on(tmp_path, a)
+    look = app._yt_ident
+    app._yt_ident = lambda *args: (look(*args), app.choose(_cfg(False, b, "")))[0]
+    assert not _queue(app) and not d.up.jobs and d.up.cmds.empty() and REL not in app._yt_queued
+    del app._yt_ident
+    assert _queue(app) and [j.folder for j in d.up.jobs] == [filekey.place_of("", "", b)]
+
+
 def test_an_upload_begun_in_one_folder_goes_on_when_that_is_chosen_again(small, tmp_path, two):
     a, b = two
     d, app = _app_on(tmp_path, a)

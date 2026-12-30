@@ -209,6 +209,7 @@ class MontageMixin:
 
     def _montage_add_many(self, files):
         """Several recordings, appended in this order (one thread reads them one after the other)."""
+        self._wanted_done(p for p, _m in files)              # in use only while they are read, and as one of ``sources``
         if self._pstate in ("loading", "verify") or not self.info.ok:
             self.status.setText(_("Erst wenn das Projekt geladen ist."))
             return
@@ -234,6 +235,14 @@ class MontageMixin:
                 b.montage.emit("added", path, info, _identity(path, info), marks, first_ident)
         threading.Thread(target=run, name="montage-add", daemon=True).start()
 
+    def _wanted_done(self, paths):
+        """FSC-0087: ``paths`` are not waited for any more."""
+        left = list(self.wanted)
+        for p in paths:
+            if p in left:
+                left.remove(p)
+        self.wanted = left
+
     def _montage_event(self, kind, *args):
         if self._closed:
             return
@@ -251,6 +260,7 @@ class MontageMixin:
             self._montage_hash(*args)
 
     def _montage_added(self, path, info, ident, marks, first_ident):
+        self._wanted_done([path])
         name = os.path.basename(path)
         if not info.ok:
             self.status.setText(_("Video nicht lesbar: {file}", file=name))
@@ -528,6 +538,7 @@ class MontageMixin:
 
     def _montage_opened(self, path, data, entry, srcs, probed):
         self._montage, self._looking = True, False
+        self.wanted = []                                     # those it is made of are in ``sources`` when this is done
         self._lock_editing(False)
         if data is None or not isinstance(data, dict) or data.get("format") != project.FORMAT:
             self._start_new(quiet=True)
