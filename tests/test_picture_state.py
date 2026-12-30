@@ -9,6 +9,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 from PySide6.QtCore import QPoint, Qt  # noqa: E402
+from PySide6.QtGui import QMouseEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -692,10 +693,10 @@ def test_the_edge_of_a_still_is_shown_as_the_still(editor, qapp, how):
         tl._drag = ("trim_end", 0, list(tl.parts))
         tl._trim_to(0, "trim_end", tl.clip_rect(0).right() - 20)
     else:
-        at = QPoint(tl.clip_rect(0).center().toPoint())
-        tl._drag = ("range", 0.2, 0.2, at)
-        QTest.mouseMove(tl, at)
-        assert _pump(qapp, lambda: tl._drag[2] > 0.2, 5)
+        at = tl.clip_rect(0).center()
+        tl._drag = ("range", 0.2, 0.2, at.toPoint())
+        tl.mouseMoveEvent(QMouseEvent(QMouseEvent.MouseMove, at, tl.mapToGlobal(at), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier))
+        assert tl._drag[2] > 0.2
     _still(qapp, win)
     assert win.preview.shown.t == 1.033 and zoomed._where(zoomed._drawn(win), GREEN) is None
     tl._drag = None
