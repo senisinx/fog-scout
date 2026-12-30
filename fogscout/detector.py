@@ -699,19 +699,24 @@ class BannerReader:
         return sep, self.score_lines(lines)
 
     def _dim_banner(self, img, frame_w: int, frame_h: int, pic=None):
-        """1.63.13: (Separator, FrameResult) of a banner in a dark picture, or None. Only a name of the main model
-        that fits a known map cleanly counts, a short one only with its realm – anything else is no banner (no
-        message, no evidence)."""
+        """1.63.13: (Separator, FrameResult) of a banner in a dark picture, or None. Only a name that fits a known
+        map cleanly counts, a short one only with its realm – anything else is no banner (no message, no evidence).
+        The main model reads first and alone; the models of the other ticked scripts are asked where it finds no
+        name, and theirs must be as probable as one of the main model (``MIN_NAME_LOGP``, which ``reads_name`` does
+        not ask of them). Scripts that are not ticked are not asked at a faint line (gamelang): it is found in many
+        pictures without a banner, and each would cost a look of every model."""
         sep = dim_separator(img, frame_w, frame_h, pic)
         if sep is None:
             return None
-        for gamma in (1.0, DIM_LIFT):
-            picture = img if gamma == 1.0 else lifted(img, gamma)
-            self._seen, self._wide = (picture, sep), None
-            res = self.score_lines(locate_text(picture, sep), main_only=True)
-            if res is not None and res.name_fit >= ANCHOR_FIT and reads_name(res) and faint_name(res):
-                res.faint = True
-                return sep, res
+        for main_only in ((True, False) if len(self.views) > 1 else (True,)):
+            for gamma in (1.0, DIM_LIFT):
+                picture = img if gamma == 1.0 else lifted(img, gamma)
+                self._seen, self._wide = (picture, sep), None
+                res = self.score_lines(locate_text(picture, sep), main_only=main_only)
+                if (res is not None and res.name_fit >= ANCHOR_FIT and res.name_logp >= MIN_NAME_LOGP
+                        and faint_name(res)):
+                    res.faint = True
+                    return sep, res
         self._seen = None                        # no banner: nothing for the other scripts' probe either
         return None
 
