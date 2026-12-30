@@ -1099,6 +1099,10 @@ class BuildCard(QWidget):
         self._place()
         self.update()
 
+    def heading(self, fm, room: int) -> str:
+        """The build's name – where it does not fit "S2": cut off, all four would read the same."""
+        return self.title if fm.horizontalAdvance(self.title) <= room else f"S{self.who + 1}"
+
     def resizeEvent(self, e):                    # noqa: N802
         super().resizeEvent(e)
         self._place()
@@ -1138,7 +1142,7 @@ class BuildCard(QWidget):
             p.setFont(_font(self, qt_theme.TYPE["title"], True))
             p.setPen(QColor(c["head"]))
             room = head.width() - (px(74) if self.right else 0)
-            p.drawText(head, Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(self.title, Qt.ElideRight, int(room)))
+            p.drawText(head, Qt.AlignLeft | Qt.AlignVCenter, self.heading(p.fontMetrics(), int(room)))
 
 
 class BuildsView(QWidget):
@@ -1388,7 +1392,6 @@ class ShelfView(QFrame):
         self.title.setProperty("class", "h2")
         self.note.setProperty("class", "dim")
         self.note.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        self.note.set_full_text(_("sortiert nach Wirkung auf dein Ergebnis"))
         head.addWidget(self.title, 3)
         head.addWidget(self.note, 2)
         head.setContentsMargins(0, 0, 8, 0)
@@ -1473,6 +1476,7 @@ class ShelfView(QFrame):
             return
         old, self._data = self._data, data
         self.title.set_full_text(data["title"])
+        self.note.set_full_text(_("sortiert nach Wirkung auf dein Ergebnis") if any(t[3] for t in data["tiles"]) else "")
         for name, text, like in data["tabs"]:
             b = self.tabs[name]
             _set(b, text)

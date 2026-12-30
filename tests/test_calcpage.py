@@ -129,7 +129,8 @@ def test_the_card_beside_the_shelf_explains_what_is_picked(tmp_path):
     desk._calc_place_act(("place", 3, "perk", 0))
     best = desk._calc_view()["shelf"]["tiles"][0]
     detail = desk._calc_view()["detail"]
-    assert detail["name"] == best[0] and detail["says"][0].startswith("Spart ")         # an empty place: the best one
+    assert detail["name"] == best[0] and detail["says"][0].startswith("Spart ")         # an empty place: the best one, and
+    assert detail["says"][1] == best[5].lstrip("−") != best[5]                          # the number of its tile
     desk._calc_shelf_act(("pick", "Kindred"))
     detail = desk._calc_view()["detail"]
     assert detail["name"] == "Kindred" and detail["local"] and detail["says"][0] == perkinfo.reason("Kindred", "de") != ""
@@ -302,6 +303,47 @@ def test_a_place_is_picked_with_the_mouse_and_the_keyboard_and_emptied(tmp_path,
     lst.setCurrentIndex(lst.model().index(3, 0))
     _key(lst, Qt.Key_Return)
     assert desk.calc_killer_var.get() == page.view("shelf").shown()[3]
+
+
+def test_what_opens_later_is_on_the_page_in_its_place(tmp_path, show):
+    """Folded, closed or not offered when the page was built: the saved builds, the steps, the last loadout."""
+    desk = Desk(tmp_path, TEAM)
+    page = show(desk)
+
+    def at(w):
+        page.refresh()
+        page.settle()
+        q = page.controls[str(w)][1] if str(w) in page.controls else None
+        return q.mapTo(page, q.rect().topLeft()).y() if q is not None and q.isVisibleTo(page) else None
+    result = page.view("result")
+    before = result.mapTo(page, result.rect().topLeft()).y()
+    assert at(desk.calc_store_load) is None and at(desk.calc_steps) is None and at(desk.calc_loadout_btn) is None
+    desk._calc_store_flip()
+    assert at(desk.calc_area_btns["repair"]) < at(desk.calc_store_load) < at(desk.calc_metric_box)
+    desk._calc_store_flip()
+    desk._calc_steps_flip()
+    assert at(desk.calc_store_load) is None and at(desk.calc_steps) > before == result.mapTo(page, result.rect().topLeft()).y()
+    official.merge(desk._official_path(), [official.Match(t=time.time(), map="Coal Tower", role="killer", character="The Nurse",
+                                                          seconds=600, perks=[["1", "Undone"]])])
+    page.refresh()
+    assert at(desk.calc_loadout_btn) == at(desk.calc_store_btn)
+    desk._calc_loadout_use()
+    assert [v.get() for v, _n, _m in desk.calc_kill][0] == "Undone" and desk.calc_killer_var.get() == "The Nurse"
+
+
+def test_a_builds_name_is_never_cut_to_the_same_word_and_the_killers_are_not_sorted_by_effect(tmp_path, show):
+    i18n.set_language("ru")
+    desk = Desk(tmp_path, TEAM)
+    page = show(desk, 1.5, 1423)
+    builds = page.view("builds").cards
+    fm = builds[0].fontMetrics()
+    full = [c.heading(fm, 1000) for c in builds[:4]]
+    assert len(set(full)) == 4 and [c.heading(fm, fm.horizontalAdvance(full[0]) - 1) for c in builds[:4]] == ["S1", "S2", "S3", "S4"]
+    shelf = page.view("shelf")
+    assert shelf.note.full_text()
+    desk._calc_place_act(("place", KILLER, "item", 0))
+    page.refresh()
+    assert not shelf.note.full_text()                                                   # in the order of their names
 
 
 def _screen(page) -> dict:

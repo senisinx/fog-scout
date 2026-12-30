@@ -1679,8 +1679,7 @@ class CalcTab:
                 what = _("Survivor {n}", n=e.subject + 1) + " · " + what
             if row_kind in ("gen", "time"):
                 text = N_("Spart {t} bei „{what}“.") if e.delta < 0 else N_("Kostet {t} bei „{what}“.")
-                value = gencalc.fmt(abs(e.delta)) if row_kind == "gen" and abs(e.delta) >= 9.95 else \
-                    effect_value(row_kind, e.delta)[1:]
+                value = effect_value(row_kind, e.delta)[1:]                                 # as on its tile, without the sign
             else:
                 text, value = N_("Ändert „{what}“ um {t}."), effect_value(row_kind, e.delta)
             before, _mark, after = _(text, t="\0", what=what).partition("\0")
