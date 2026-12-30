@@ -783,9 +783,10 @@ class RecordingsTab:
         told = {rel for _p, rel in names}
         names |= {("", rel) for rel in getattr(self, "_yt_queued", ()) or () if rel.replace(os.sep, "/") not in told}
         names |= {("", rel) for rel in getattr(self, "_yt_coming", ())}
-        for w in self._clip_windows:                     # wanted: what a montage is still reading
-            names.update(p for p in [getattr(w, "path", None), *(getattr(w, "sources", None) or ()), *(getattr(w, "wanted", None) or ())]
-                         if isinstance(p, str) and p)
+        opened = {(id(w), p) for w in self._clip_windows                              # wanted: what a montage is still reading
+                  for p in [getattr(w, "path", None), *(getattr(w, "sources", None) or ()), *(getattr(w, "wanted", None) or ())]
+                  if isinstance(p, str) and p}
+        names |= {p for _w, p in opened}
         editor = sys.modules.get(__package__ + ".qt_clip")                # loaded with the first editor only
         if editor is not None:
             names |= editor.saving_sources()
@@ -793,9 +794,10 @@ class RecordingsTab:
             names.add(self._mark_path)
         shown = frozenset([w.path for w in RecordingsTab._previews(self)] + list(opening)
                           + list(getattr(self, "_rec_opening", {}).values()))
-        if opening or (names, shown) != getattr(self, "_rec_protected", None):      # (its path may lead elsewhere than the last time)
-            self._rec_protected = frozenset(names), shown
-            self.recorder.protect(*self._rec_protected)
+        # told anew also when a window opens a path that another one has: it may lead to another drive by now
+        if opening or (names, shown, opened) != getattr(self, "_rec_protected", None):
+            self._rec_protected = frozenset(names), shown, opened
+            self.recorder.protect(frozenset(names), shown)
         return any(self.recorder.deleting(p) for p in opening)
 
     def _previews(self) -> list:
@@ -2489,8 +2491,8 @@ class RecordingsTab:
                          analysis_dir=os.path.join(self.data_dir, ANALYSIS_DIR),            # 1.55.8
                          encoding=encoders.from_settings(self.settings),                      # 1.15
                          sound_known=self._sound_known, **hide, **extra)                    # FSC-0021
-        if others:
-            win.wanted = [*(getattr(win, "wanted", None) or ()), *files[1:]]     # until its sources name them
+        if getattr(win, "_looking", False):                                  # a montage file: until its sources name them
+            win.wanted = files[1:]
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
         win.kept_now = self._boxes_kept                                       # FSC-0080: as it is at that moment
         win.purpose_now = lambda: self.settings.get("clip_purpose")

@@ -459,6 +459,20 @@ def test_a_montage_that_cannot_be_read_again_leaves_no_half_of_it(qapp, tmp_path
         _close(qapp, again)
 
 
+def test_the_recordings_of_a_montage_are_in_use_while_they_are_looked_at_again(qapp, tmp_path, reg, waiting, monkeypatch):
+    """FSC-0087: the file is older than the state in the save that runs."""
+    from fogscout import qt_editor
+    paths, saved, gate = waiting
+    real, wanted = qt_editor.EditorWindow._montage_look, []
+    monkeypatch.setattr(qt_editor.EditorWindow, "_montage_look", lambda self, *a: (real(self, *a), wanted.append(self.wanted)))
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert len(wanted) == 2 and wanted[1] == paths == win.sources and win.wanted == []
+    finally:
+        gate.set()
+        _close(qapp, win)
+
+
 def test_a_montage_that_cannot_be_loaded_leaves_only_the_first_recording(qapp, tmp_path, reg, three, monkeypatch):
     from fogscout import qt_editor
     paths, saved = three

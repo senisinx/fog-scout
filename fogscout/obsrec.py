@@ -1559,8 +1559,9 @@ class Recorder(threading.Thread):
     def _not_again(self, folder, at, recs):
         """An entry whose video was deleted already is still listed when its drive went before the index was written. A video that
         has the name by now is not the recorded one: that entry is no reason to delete it (_unproven)."""
+        went = {(n, t) for place, n, t in self._went if filekey.maybe_same(place, at)}       # (its volume may have been unknown then)
         for r in recs:
-            if (at, r.file, r.t) in self._went and not adopted(r) and os.path.exists(rel_path(folder, r.file) or folder):
+            if (r.file, r.t) in went and not adopted(r) and os.path.exists(rel_path(folder, r.file) or folder):
                 self._unproven(r)
 
     @property
@@ -2224,7 +2225,8 @@ class Recorder(threading.Thread):
             self._no_room[at] = next((r.t for r in recs if r.file == new), None)
             return prune(folder, recs, 0, reserve=0)
         for known in (at, place_of("", "", folder)):        # … or by its path, when its volume could not be told then
-            self._no_room.pop(known, None)
+            if known == at or self._no_room.get(known) in {r.t for r in recs}:       # (a path may have been another drive's)
+                self._no_room.pop(known, None)
         return self._clean(prune, folder, recs, limit, at, self._used(folder, {new} | self._filed_last(folder), at))
 
     def _make_room(self):
@@ -3026,7 +3028,9 @@ class Recorder(threading.Thread):
         entry.extra.pop("tracks", None)
         entry.extra["adopted"] = True
 
-    def _entry_later(self, key, entry, first="", beside=None):
+    def _entry_later(self, key, entry, first="", beside=None, again=False):
+        if not again and "|" not in key.place:              # its volume, if it is known: only now, later another drive may have the path
+            key = replace(key, place=self._named(key.place))
         self._later(lambda: self._index_later(key, entry, first, beside), (self._named(key.place), entry.file))
 
     def _index_later(self, key, entry, first="", beside=None):
@@ -3050,8 +3054,8 @@ class Recorder(threading.Thread):
             hit = next((r for r in same if r.t == entry.t), None)
             another = key.seen and not key.is_file(st)
             if another or same and hit is None and not key.proves(st):      # not ours, or it is listed already
-                # only where the round was made for certain: under that path may be another drive, whose entries are none of ours
-                theirs = [r for r in same if r.file == entry.file and not adopted(r)] if at == key.place else []
+                # another round's only where this one was made for certain: under that path may be another drive, with entries of its own
+                theirs = [r for r in same if r.file == entry.file and not adopted(r) and (at == key.place or r.t == entry.t)]
                 for r in theirs:
                     self._unproven(r)
                 if theirs:
@@ -3077,7 +3081,7 @@ class Recorder(threading.Thread):
             self._still_there(folder, at)
             save_index(folder, recs)
         except OSError:
-            self._entry_later(key, entry, first, beside)
+            self._entry_later(key, entry, first, beside, again=True)
             return
         finally:
             if deleted:

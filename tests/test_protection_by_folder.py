@@ -151,6 +151,36 @@ def test_a_path_that_leads_to_another_drive_by_now_is_kept_there_too(tmp_path, s
     assert _tidy(r, how) == ["x.mkv"]
 
 
+def test_the_same_path_of_another_drive_dragged_into_an_open_editor_is_kept(tmp_path, sticks):
+    """The paths in use are the same as before, and the drive they lead to is not."""
+    at, now = _folder(str(tmp_path / "E"), "x.mkv"), str(tmp_path / "G")
+    sticks["V"], r = at, _recorder(farming_days=1)
+    assert r.folder() == at
+    x, other = os.path.join(at, "x.mkv"), N(path=str(tmp_path / "other.mkv"), sources=[])
+    app = _app(r, windows=[N(path=x), other])
+    os.rename(at, str(tmp_path / "away"))
+    sticks.update(V=None, W=_folder(at, "x.mkv", "y.mkv"))
+    _choose(r, "W")
+    assert r.folder() == at
+    other.sources = [x]
+    RecordingsTab._rec_protect(app)
+    app._clip_windows[:] = [other]
+    RecordingsTab._rec_protect(app)
+    os.rename(at, now)
+    sticks["W"], r._folder_hit = now, None
+    assert _tidy(r, "farming days") == ["x.mkv"]
+
+
+@pytest.mark.parametrize("looking", [True, False])
+def test_what_a_new_window_is_given_is_waited_for_once(tmp_path, monkeypatch, looking):
+    """A montage file is read after the window is there; the recordings of a new montage are its own matter (_montage_add_many)."""
+    app = _editor_app(tmp_path, monkeypatch, "x.mkv", "y.mkv")
+    from fogscout import qt_editor
+    monkeypatch.setattr(qt_editor, "EditorWindow", lambda path, *_a, **_k: N(path=path, info=N(ok=False), wanted=[], _looking=looking))
+    x, y = (os.path.join(app.folder, n) for n in ("x.mkv", "y.mkv"))
+    assert app._clip_window(app.round(), x, others=[y]).wanted == ([y] if looking else [])
+
+
 @pytest.mark.parametrize("what", ["recording", "clip"])
 def test_what_is_deleted_by_hand_is_not_deleted_on_another_drive(tmp_path, monkeypatch, sticks, what):
     """That one gets the letter between the last question and the deletion; its file of that name waits for its upload."""
@@ -187,7 +217,7 @@ def _editor_app(tmp_path, monkeypatch, *names):
     app = _App(tmp_path)
     app.opened, app.logs = [], []
     for mod, name in ((qt_clip, "ClipWindow"), (qt_editor, "EditorWindow")):
-        monkeypatch.setattr(mod, name, lambda path, *_a, **_k: app.opened.append(path) or N(path=path, info=N(ok=False)))
+        monkeypatch.setattr(mod, name, lambda path, *_a, **_k: app.opened.append(path) or N(path=path, info=N(ok=False), _looking=True))
     app._log = lambda text, *_a: app.logs.append(text)
     _folder(app.folder, *names)
     app.recorder = _recorder(None, farming_days=1)
@@ -355,6 +385,9 @@ def test_room_that_was_made_is_not_made_again_on_another_drive(tmp_path, monkeyp
     r.protect(())
     r._prune(at, obsrec.load_index(at), 0, "new.mkv")
     assert noted and not r._no_room
+    r._no_room = {p: 7.0 for p in noted}                       # another drive's, which had the path then
+    r._prune(at, obsrec.load_index(at), 0, "new.mkv")
+    assert r._no_room == {p: 7.0 for p in noted}
     r._no_room = {p: 7.0 for p in noted}                       # not made up for, and the round of then is not in this folder
     _folder(at, "old.mkv", "new.mkv")
     r._make_room()
@@ -419,30 +452,75 @@ def test_the_entries_of_another_drive_are_left_alone(tmp_path, sticks):
 
 def test_an_entry_that_waits_keeps_the_place_it_was_made_for(tmp_path, monkeypatch, sticks):
     """A second try must not take the drive for its own that has the path just then."""
-    at, r, waits = str(tmp_path / "E"), _recorder(), []
+    at, r, waits, later = str(tmp_path / "E"), _recorder(), [], obsrec.Recorder._index_later
     r.cfg = obsrec.Config(on=True, folder=at)
-    _file(os.path.join(at, "a.mkv"))
+    _folder(at, "a.mkv")
     key = filekey.FileKey(filekey.place_at(at), "a.mkv", filekey.NOT_SEEN)
-    monkeypatch.setattr(obsrec.Recorder, "_index_later", lambda _s, k, *_a: waits.append(k.place))
-    sticks["W"] = at
+    monkeypatch.setattr(obsrec.Recorder, "_index_later", lambda s, k, *a, **kw: (waits.append(k.place), later(s, k, *a, **kw)))
+
+    def locked(*_a, **_k):
+        raise PermissionError(13, "in use")
+    r._entry_later(key, obsrec.Recording(t=5.0, file="a.mkv"))
+    with monkeypatch.context() as m:
+        m.setattr(obsrec, "load_index", locked)
+        sticks["W"] = at
+        _choose(r, "W")
+        assert r.folder() == at
+        _work(r)
+    _work(r)
+    assert waits == [key.place] * 2
+
+
+def test_an_entry_waits_for_its_drive_whose_volume_was_known_before(tmp_path, sticks):
+    """Its volume could not be told when the file was finished; then another drive gets the path."""
+    at, now = str(tmp_path / "E"), str(tmp_path / "G")
+    _file(os.path.join(at, "a.mkv"))
+    sticks["V"], r = at, _recorder()
+    assert r.folder() == at
+    r._entry_later(filekey.FileKey(filekey.place_of("", "", at), "a.mkv", filekey.NOT_SEEN), obsrec.Recording(t=5.0, file="a.mkv"))
+    os.rename(at, now)
+    sticks.update(V=None, W=_folder(at, "z.mkv"))
     _choose(r, "W")
     assert r.folder() == at
-    r._entry_later(key, obsrec.Recording(t=5.0, file="a.mkv"))
     _work(r)
-    assert waits == [key.place]
+    assert [e.file for e in obsrec.load_index(at)] == ["z.mkv"] and r._late
+    sticks["V"] = now
+    _work(r)
+    assert [e.file for e in obsrec.load_index(now)] == ["a.mkv"] and not r._late
 
 
+def test_the_rounds_own_entry_is_no_reason_to_delete_the_video_that_took_its_place(tmp_path, sticks):
+    """It was listed already; its folder was known by the path only then."""
+    at, r = str(tmp_path / "E"), _recorder()
+    r.cfg = obsrec.Config(on=True, folder=at, farming_days=1)
+    path = _file(os.path.join(at, "a.mkv"))
+    key = filekey.of(at, "a.mkv", filekey.place_at(at))
+    entry = obsrec.Recording(t=1000.0, end=1700.0, file="a.mkv", farming=True)
+    obsrec.save_index(at, [entry])
+    r._entry_later(key, entry)
+    _file(path, 7)
+    sticks["V"] = at
+    _choose(r, "V")
+    _work(r)
+    r.protect(())
+    r._expire_farming(force=True)
+    assert os.path.exists(path) and obsrec.adopted(obsrec.load_index(at)[0])
+
+
+@pytest.mark.parametrize("known", [True, False])
 @pytest.mark.parametrize("how", HOW)
-def test_a_new_video_under_the_name_of_a_deleted_one_is_not_cleaned_up_for_it(tmp_path, monkeypatch, sticks, how):
+def test_a_new_video_under_the_name_of_a_deleted_one_is_not_cleaned_up_for_it(tmp_path, monkeypatch, sticks, how, known):
     """Cleaning up had to stop right after the video, so its entry is still listed."""
     name = "x.mkv" + inputs.INPUTS_SUFFIX
     at = _folder(str(tmp_path / "E"), "x.mkv", inputs=name)
     _file(os.path.join(at, name))
     sticks["V"], r, delete = at, _recorder(farming_days=1), fsops.delete_inside
+    if not known:                                             # its volume can be told only afterwards
+        sticks["V"], r.cfg = None, obsrec.Config(on=True, folder=at, farming_days=1)
 
     def deleting(folder, path):
         delete(folder, path)
-        sticks["V"] = None
+        sticks["V"] = None if known else at
         monkeypatch.setattr(fsops, "delete_inside", delete)
     monkeypatch.setattr(fsops, "delete_inside", deleting)
     if how == "farming days":

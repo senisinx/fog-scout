@@ -435,6 +435,7 @@ class MontageMixin:
         newer state than the file's has them). Nothing is edited until the answer (_montage_opened): it would be replaced."""
         path, ffmpeg, b, first = self._montage_file, self.ffmpeg, self.bridge, self.path
         self._looking = True
+        self.wanted = list(sources or self.wanted)
         self._lock_editing(True)
 
         def load():
@@ -538,7 +539,7 @@ class MontageMixin:
 
     def _montage_opened(self, path, data, entry, srcs, probed):
         self._montage, self._looking = True, False
-        self.wanted = []                                     # those it is made of are in ``sources`` when this is done
+        self.wanted = []                                     # those it is made of are in ``sources`` when this is done, or looked at again
         self._lock_editing(False)
         if data is None or not isinstance(data, dict) or data.get("format") != project.FORMAT:
             self._start_new(quiet=True)
