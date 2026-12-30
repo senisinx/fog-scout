@@ -14,7 +14,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 import test_ai_exact  # noqa: E402
 import test_ai_exact_ui  # noqa: E402
 import test_ai_review_ui  # noqa: E402
-from fogscout import annotate, askai, clipedit  # noqa: E402
+from fogscout import annotate, askai, clipedit, sequence  # noqa: E402
 from test_ai_review_ui import BUTTONS, CLAUDE, _pump  # noqa: E402
 
 ASK, REQUEST = askai.ask, askai.request
@@ -566,9 +566,28 @@ def test_the_search_says_when_its_question_ended_with_the_program(window):
     askai.end_questions()
     window.drain()
     assert window.p.answer.text() == "Abgebrochen."
+    askai.questions_again()
     window.click()
     window.drain()
     assert window.c.asker._jobs.qsize() == 1
+
+
+def test_the_names_are_looked_for_in_the_picture_a_still_holds(qapp, editor, held, monkeypatch):
+    """As the search for text and the export read it."""
+    read, real = [], clipedit.frame_at
+    monkeypatch.setattr(clipedit, "frame_at", lambda *a, **k: read.append((threading.current_thread().name, k.get("held", False)))
+                        or real(*a, **k))
+    held.said = {"names": [1]}
+    for hold in (0.0, 2.0):
+        editor.parts = [sequence.Part(1.0, 1.0 if hold else 8.0, hold=hold)]
+        editor.timeline.set_parts(editor.parts)
+        editor._commit()
+        editor.goto(0.5)
+        editor.preview.set_suggest([[0.1, 0.1, 0.2, 0.05]])
+        n = len(held.bodies)
+        editor.claude_text_names()
+        assert _pump(qapp, lambda: len(held.bodies) == n + 1 and not editor._claude_busy)
+    assert [h for name, h in read if name == "claude-names"] == [False, True]
 
 
 @pytest.mark.parametrize("what", ["box", "crop"])

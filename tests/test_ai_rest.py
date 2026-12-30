@@ -31,6 +31,49 @@ def test_from_the_click_that_ends_the_program_on_no_question_goes_out(way, actio
     assert permit.withdrawn == why
 
 
+@pytest.mark.parametrize("begun", [False, True])
+@pytest.mark.parametrize("way", ["window", "tray"])
+def test_a_question_asked_before_the_click_was_handled_is_over_too(way, begun):
+    """An older click is handled after the one that ends the program; ``begun``: its permit was being made just then."""
+    from fogscout.app import App
+    app, posted = types.SimpleNamespace(events=queue.Queue()), []
+    click = lambda: App._qt_post(app, "quit") if way == "window" else App._tray_post(app, "quit")          # noqa: E731
+
+    def key():
+        if begun and app.events.empty():
+            click()
+        return KEYS["claude"]
+    if not begun:
+        click()
+    permit = askai.Permit(key)
+    assert permit.withdrawn == "closed"
+    with pytest.raises(askai.AskError) as e:
+        permit.need()
+    assert e.value.kind == "closed"
+    asker = askai.Asker(lambda kind, **kw: posted.append((kind, kw["error"])))
+    asker.ask(permit, "q", [("a", "A")])
+    asker._do(*asker._jobs.get_nowait())
+    assert posted == [("error", "closed")]
+
+
+def test_questions_go_on_when_the_end_is_broken_off():
+    from fogscout.app import App
+    app = mock.MagicMock(_quitting=False)
+    app._quit_phase1.return_value = False
+    old = askai.Permit(lambda: KEYS["claude"])
+    App._qt_post(app, "quit")
+    App.quit(app)
+    new = askai.Permit(lambda: KEYS["claude"])
+    assert (old.withdrawn, new.withdrawn) == ("closed", "") and new.need() == KEYS["claude"]
+
+
+def test_the_word_to_stop_stays_when_the_questions_end():
+    asker = askai.Asker(lambda *_a, **_k: None)
+    asker.stop()
+    asker.end()
+    assert list(asker._jobs.queue) == [None]
+
+
 def test_a_question_that_waits_is_said_to_be_over():
     """The program may stay open after all."""
     posted, permit = [], askai.Permit(lambda: KEYS["claude"])
@@ -54,6 +97,33 @@ def test_an_answer_that_comes_while_the_program_ends_is_counted(tmp_path, no_cos
     App.quit(app)
     kept = _on_disk(settings)
     assert len(cost) == 2 and kept[name + "_spent"] == {MONTH: pytest.approx(sum(cost))} and kept[name + "_unpriced"] == {MONTH: 2}
+
+
+def test_an_answer_that_comes_after_the_settings_were_replaced_is_not_booked_into_the_old_ones(tmp_path, no_costs):
+    from fogscout.app import App
+    settings, cost = config.Settings(str(tmp_path / "settings.json")), []
+    settings.save()
+    settings.frozen, before = True, _on_disk(settings)
+    app = mock.MagicMock(settings=settings, _quitting=False, exit_watchdog=False, hud=None, _guides=(), _limit_guides=(),
+                         _snap_guides=())
+    app.recorder.join = lambda timeout=None: cost.append(_answered("claude"))
+    App.quit(app)
+    assert cost and not settings.data["claude_spent"] and _on_disk(settings) == before
+    assert askai.service("claude").meter.take() == pytest.approx(cost[0])
+
+
+def test_a_failed_save_says_what_kind_of_error_it_was_and_no_path(tmp_path, monkeypatch, caplog):
+    settings = config.Settings(str(tmp_path / "Ordner" / "settings.json"))
+
+    def full(path, _data):
+        raise OSError(28, "No space left on device", path)
+    monkeypatch.setattr(config.fsops, "write_atomic", full)
+    assert not settings.save()
+    said = [r.getMessage() for r in caplog.records]
+    assert said == ["Einstellungen nicht gespeichert: OSError 28"]
+    settings._save_failed = False
+    monkeypatch.setattr(config.fsops, "write_atomic", mock.Mock(side_effect=ValueError(str(tmp_path))))
+    assert not settings.save() and caplog.records[-1].getMessage() == "Einstellungen nicht gespeichert: ValueError"
 
 
 # ------------------------------------------------------------------ a question that waits
@@ -83,6 +153,14 @@ def test_the_costs_stay_when_the_settings_start_over(tmp_path):
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["claude_spent"] == {"2026-11": 1.5, MONTH: 2} and data["openai_unpriced"] == {MONTH: 4}
     assert data["gemini_spent"] == {} and data["map_notes"] == config.DEFAULTS["map_notes"]
+
+
+def test_only_real_months_up_to_this_one_stay(monkeypatch):
+    """Later ones would push this month out of the twelve that are kept."""
+    monkeypatch.setattr(config.time, "strftime", lambda f, *_a: {"%Y-%m": "2026-12"}[f])
+    was = {f"2026-{m:02d}": 1.0 for m in range(0, 25)} | {"2027-01": 1.0, "2025-12": 5_000_000, "2025-11": 1e9}
+    kept = config.reset_data({"claude_spent": was}, keep_content=False)["claude_spent"]
+    assert kept == {"2025-12": 5_000_000} | {f"2026-{m:02d}": 1.0 for m in range(1, 13)}
 
 
 # ------------------------------------------------------------------ the smallest box of an answer

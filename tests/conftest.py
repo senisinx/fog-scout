@@ -298,6 +298,7 @@ def _claude_without_a_list_of_models(monkeypatch):
     def none(key):
         raise askai.AskError("net", "test")
     monkeypatch.setattr(askai, "_blocked", False)
+    monkeypatch.setattr(askai, "_ending", False, raising=False)
     for name in askai.SERVICES:
         s = askai.service(name)
         monkeypatch.setattr(s.api, "available", none)

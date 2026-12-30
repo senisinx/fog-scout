@@ -2256,6 +2256,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             return
         from . import askai
         askai.end_questions()                    # FSC-0040: also while the editors are still being secured
+        askai.questions_again()                  # … which may be broken off
         if not self._quit_phase1(self.quit):     # 1.18.1: the editors' states are safe first (the watchdog after)
             return
         self._quitting = True
@@ -2286,7 +2287,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                      # 1.8.38: OBS stops a round still running – else it records on and blocks the next start
                      lambda: self.recorder.join(timeout=QUIT_RECORDER_S),
                      # FSC-0069: the answer to a question that was out already may have come meanwhile – it was paid for
-                     lambda: askai.book(self.settings.data) and self.settings.save()]
+                     # (not into settings that were replaced: they are not saved any more)
+                     lambda: not self.settings.frozen and askai.book(self.settings.data) and self.settings.save()]
             if hasattr(self.overlay, "destroy"):
                 steps.append(self.overlay.destroy)
             if self.hud is not None:

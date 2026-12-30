@@ -280,6 +280,7 @@ def mark(key) -> tuple:
 
 
 _permits = weakref.WeakSet()         # every Permit still in use
+_ending = False                      # FSC-0069: the program was told to end, and that is not handled yet (end_questions)
 
 
 def recheck() -> None:
@@ -293,13 +294,22 @@ def recheck() -> None:
 
 def end_questions() -> None:
     """The program ends (FSC-0040): no question goes out any more, and none waits. Said so, should it stay open after all.
-    Any thread."""
+    Any thread. FSC-0069: nor one that is asked from now on, by a click that was made before – until ``questions_again``."""
+    global _ending
     with _services_lock:
+        _ending = True
         known = list(_permits)
     for p in known:
         p.withdraw("closed")
     for a in list(_askers):
         a.end()
+
+
+def questions_again() -> None:
+    """The end is being handled, and every older click was: what is asked from now on is asked because the program stayed open."""
+    global _ending
+    with _services_lock:
+        _ending = False
 
 
 class Permit:
@@ -317,6 +327,8 @@ class Permit:
         self.mark = mark(key_of())
         with _services_lock:
             _permits.add(self)
+            if _ending:
+                self.withdrawn = "closed"
 
     def key(self):
         """The key to ask with, bound to this permit ("" = not allowed). Not kept here."""
@@ -916,7 +928,10 @@ class Asker(threading.Thread):
 
     def end(self):
         """The program ends: the question that waits is over, and said so."""
-        self._over([j for j in self.clear() if j is not None], "closed")
+        old = self.clear()
+        if None in old:                                        # the word to stop stays
+            self._jobs.put(None)
+        self._over([j for j in old if j is not None], "closed")
 
     def _put(self, job):
         self.clear()                                           # only the newest question counts

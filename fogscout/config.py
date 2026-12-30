@@ -488,7 +488,7 @@ def no_bar_defaults(data: dict) -> dict:
 
 
 KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites")   # 1.57.70 (DATA-03): the user's own texts, not settings
-_MONTH = re.compile(r"\d{4}-\d{2}", re.ASCII)
+_MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])", re.ASCII)
 KEPT_COSTS = ("claude_spent", "openai_spent", "gemini_spent", "claude_unpriced", "openai_unpriced", "gemini_unpriced")
 
 
@@ -510,10 +510,12 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
             if k in current and _fits(k, current[k], DEFAULTS.get(k)) and isinstance(current[k], type(DEFAULTS[k])):
                 data[k] = copy.deepcopy(current[k])
     else:
+        from .askai import amount
+        now = time.strftime("%Y-%m")                      # later ones would push this month out (askai.book)
         for k in KEPT_COSTS:
             if isinstance(current.get(k), dict):
-                data[k] = {m: v for m, v in current[k].items() if isinstance(m, str) and _MONTH.fullmatch(m)
-                           and _number(v) and 0 < v < 1e9}
+                data[k] = {m: v for m, v in current[k].items() if isinstance(m, str) and _MONTH.fullmatch(m) and m <= now
+                           and amount(v)}
     return data
 
 
@@ -714,7 +716,8 @@ class Settings:
         # raised in the middle of „Key löschen“, and nobody was told that the key is still in the file
         except (OSError, ValueError, TypeError, RecursionError) as e:
             if not self._save_failed:   # disk full, locked: said once in the log, the next save tries again
-                log.warning("Einstellungen nicht gespeichert: %s", e)
+                code = getattr(e, "winerror", None) or getattr(e, "errno", None)        # FSC-0069: never the path
+                log.warning("Einstellungen nicht gespeichert: %s", f"{type(e).__name__} {code}" if code else type(e).__name__)
             self._save_failed = True
             return False
         self._save_failed = False

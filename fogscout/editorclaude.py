@@ -1067,7 +1067,8 @@ class ClaudeMixin:
 
         def work():
             try:
-                img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg)
+                img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg,
+                                        held=part.hold > 0)
                 if img is None:
                     raise _NoStill()
                 for b in boxes:                  # always hidden in what is sent – also while „anwenden“ is off
