@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-from fogscout import clipedit, encoders, qt_clip  # noqa: E402
+from fogscout import clipedit, encoders, project, qt_clip  # noqa: E402
 from fogscout.clipedit import Part  # noqa: E402
 
 import test_censor_zoom as zoom  # noqa: E402
@@ -94,7 +94,9 @@ def win(editor, qapp, tmp_path):
 
 
 def _left(win):
-    return sorted(os.listdir(win.clips_dir)) if os.path.isdir(win.clips_dir) else []
+    """What lies in the folder of the clips – but for the one the editor saves its project in when a test takes longer."""
+    names = os.listdir(win.clips_dir) if os.path.isdir(win.clips_dir) else []
+    return sorted(n for n in names if n != project.PROJECT_DIR)
 
 
 def _export(qapp, win, purpose="exact"):
