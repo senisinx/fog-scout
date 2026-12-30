@@ -92,7 +92,9 @@ def home_short(path) -> str:
 _SEPARATORS = re.compile(r"(?:[\\/]|%5[Cc]|%2[Ff])+")
 _GOES_ON = tuple("-.+~$#@&=")                             # "Saru.old", "Saru-PC": another folder
 _PERCENT = re.compile(r"(?:%[0-9A-Fa-f]{2}){1,4}")
-_ESCAPE = re.compile(r"\\+(?:[Xx]([0-9A-Fa-f]{2})|(['\"])|[Uu]([0-9A-Fa-f]{4})(?:([0-9A-Fa-f]{4})|\\+[Uu]([0-9A-Fa-f]{4}))?)")
+_BACKSLASHES = re.compile(r"\\*")                         # read on their own: an escape is only looked for behind the last one
+_ESCAPE = re.compile(r"[Xx]([0-9A-Fa-f]{2})|(['\"])|[Uu]([0-9A-Fa-f]{4})([0-9A-Fa-f]{4})?")
+_SECOND_HALF = re.compile(r"[Uu]([0-9A-Fa-f]{4})")          # of a pair: "\\ud83d\\ude00"
 
 
 @lru_cache(maxsize=256)
@@ -114,8 +116,10 @@ def _signs(text: str, i: int) -> list:
             out.append((raw.decode("utf-8"), i + 3 * n))
         except UnicodeDecodeError:
             pass
-    elif c == "\\" and (m := _ESCAPE.match(text, i)):
-        two, quote, four, more, low = m.groups()
+    elif c == "\\" and (m := _ESCAPE.match(text, _BACKSLASHES.match(text, i).end())):
+        two, quote, four, more = m.groups()
+        behind = _BACKSLASHES.match(text, m.end()).end() if four and not more else m.end()
+        low = _SECOND_HALF.match(text, behind) if behind > m.end() else None
         if quote:
             out.append((quote, m.end()))
         else:
@@ -124,7 +128,7 @@ def _signs(text: str, i: int) -> list:
             if more:
                 out.append((chr(int(four + more, 16)), m.end()))
             elif low:
-                out.append((bytes.fromhex(four + low).decode("utf-16-be"), m.end()))
+                out.append((bytes.fromhex(four + low[1]).decode("utf-16-be"), low.end()))
         except (ValueError, OverflowError):             # no such character, no pair
             pass
     return out
@@ -439,11 +443,18 @@ def collect(app) -> str:
         lines.extend("  " + h for h in hist[-40:])
     rec = getattr(app, "recorder", None)                 # 1.8.31: the REC dot shows only while this records
     if rec is not None:
+        from .obsrec import by_itself
+    if rec is not None and by_itself(rec):
+        lines.append(f"Eigene Aufnahme: an={bool(app.settings.get('rec_on', False))} {rec.state()} "
+                     f"wartende_Einträge={getattr(rec, 'waiting', 0)}")
+    elif rec is not None:
         lines.append(f"OBS-Aufnahme: an={bool(app.settings.get('rec_on', False))} nimmt_auf={rec.recording} "
                      f"REC-Punkt={getattr(getattr(app, 'overlay', None), '_rec', None)} "
                      f"Status={getattr(rec, 'status', '') or '–'} wartende_Einträge={getattr(rec, 'waiting', 0)} "
                      f"Overlay-Bild={bool(app.settings.get('rec_overlay', False))}/"
                      f"{getattr(getattr(app, '_overlay_writer', None), 'writes', 0)}")
+        if getattr(rec, "picture", ""):                    # FSC-0112
+            lines.append(f"Bildquelle in OBS: {rec.picture}")
     sp = getattr(app, "spotify", None)
     if sp is not None:
         lines.append(sp.diag_line() + f" (Position={app.settings['overlay'].get('media_next_pos')}, "

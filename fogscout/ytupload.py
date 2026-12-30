@@ -391,7 +391,7 @@ class Job:
     attempts: int = 0
     video: str = ""                  # 1.11: the uploaded video's id while the playlist step is still due
     ident: str = ""                  # 1.57.174: which file it was when queued (``identity``); "" = queued before that
-    tracks: int = 0                  # FSC-0021: a round's OBS tracks (obsrec.rec_track_mask), 0 = not known
+    tracks: int = 0                  # FSC-0021: a round's OBS tracks (obsrec.rec_track_mask), 0 = not known. FSC-0099: or obsrec.Named
     copy: str = ""                   # … what the session sends: a name in Uploader.cache, PLAIN, or "" = the whole file
     copy_ident: str = ""             # … which file that copy is
     copy_mix: str = ""               # … a round: the sources it was made for (another choice: made again)
@@ -599,11 +599,19 @@ def sound_unknown_text(why: str) -> str:
     """Why a video stays here with the box ticked (obsrec.SoundUnknown)."""
     if why == "none":
         return _("für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)")
+    if why == "own":
+        return _("keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund "
+                 "zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch")
     if why == "clip":
         return _("bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das "
                  "Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch")
     return _("die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen "
              "„Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch")
+
+
+def says_tracks(tracks) -> bool:
+    """What an index says of the audio tracks of a round (obsrec.round_tracks) is a word at all."""
+    return isinstance(tracks, obsrec.Named) or type(tracks) is int and tracks > 0
 
 
 def valid_session(uri) -> bool:
@@ -1811,8 +1819,8 @@ class Uploader(threading.Thread):
             job.mix = bool(of) and all(c.mix for c in of)
         else:
             self._entry_there(job)
-            of = [(r.extra or {}).get("tracks") for r in self._index(False) if r.file == job.rel]
-            sure = bool(of) and type(of[0]) is int and of[0] > 0 and all(n == of[0] for n in of)
+            of = [obsrec.round_tracks(r.extra) for r in self._index(False) if r.file == job.rel]
+            sure = bool(of) and says_tracks(of[0]) and all(n == of[0] for n in of)
             job.tracks = of[0] if sure else 0
         job.known = True
 

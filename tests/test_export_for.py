@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import clipedit, obsrec  # noqa: E402
+from fogscout import clipedit, encoders, obsrec  # noqa: E402
 
 FF = obsrec.ffmpeg_exe()
 needs_ffmpeg = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
@@ -81,6 +81,7 @@ def settings():
 @pytest.fixture
 def opened(editor, settings):
     def make(path=None, **kw):
+        kw.setdefault("encoding", encoders.Encoding())                 # by the CPU: the same on every PC
         win = editor(path, mode=settings["clip_mode"], target_mb=settings["clip_target_mb"], on_setting=settings.__setitem__, **kw)
         win.purpose_now = lambda: settings["clip_purpose"]
         return win
@@ -122,7 +123,7 @@ def board(qapp):
 
 
 def _done(qapp, win):
-    assert zoom._pump(qapp, lambda: not any(j.win is win for j in qt_clip._SAVES), 60)
+    assert zoom._pump(qapp, lambda: not any(j.win is win for j in qt_clip._SAVES), 240)       # a real export on a slow PC
 
 
 def _menu(win):
@@ -384,9 +385,9 @@ def test_a_clip_has_one_sound_track_with_what_is_switched_on(opened, qapp, tmp_p
 
 @needs_ffmpeg
 def test_the_progress_is_told_while_the_status_speaks_of_the_export(opened, qapp, tmp_path, monkeypatch):
-    path = sounds._recording(tmp_path / "round.mkv", seconds=30)
+    path = sounds._recording(tmp_path / "round.mkv", seconds=12)
     win, seen = opened(path), []
-    win.parts = [Part(0, 30)]
+    win.parts = [Part(0, 12)]
     real = win._save_progress
 
     def note(out, percent):

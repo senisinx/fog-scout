@@ -3185,8 +3185,8 @@ T = {
         'Записи',
     'Aufnahmen einrichten …':
         'Настроить записи…',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'Открывает настройки записи с OBS (папка, подключение).',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        'Открывает настройки записи (папка, подключение).',
     'Platte nicht angeschlossen':
         'диск не подключён',
     'kein Ordner gewählt':
@@ -4594,16 +4594,16 @@ T = {
         'начата в самом OBS',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         'Сразу останавливает идущую запись (раунд без хвоста) и кладёт её в папку записей.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        'Ставит идущую запись на паузу (OBS приостанавливает); «Продолжить» продолжает её в том же файле. Метки сохраняют своё место.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        'Ставит идущую запись на паузу; «Продолжить» продолжает её в том же файле. Метки сохраняют своё место.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         'Отмечает этот момент в идущей записи (⚑) — редактор клипов потом переходит туда. Без мгновенного клипа.',
     'Setzt die pausierte Aufnahme fort.':
         'Продолжает приостановленную запись.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        'Сразу начинает запись OBS вручную — и вне раунда. Она идёт, пока вы её не остановите или не закроется DBD; баннер карты даёт ей имя. Горячая клавиша настраивается.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'Как F8: сохраняет последние секунды буфера повтора OBS как мгновенный клип (длительность — в «Настройки → Записи») и ставит метку, если идёт запись.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        'Сразу начинает запись вручную — и вне раунда. Она идёт, пока вы её не остановите или не закроется DBD; баннер карты даёт ей имя. Горячая клавиша настраивается.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'Как F8: сохраняет последние секунды как мгновенный клип (длительность — в «Настройки → Записи») и ставит метку, если идёт запись.',
     '1 Eintrag':
         '1 запись',
     '{n} Einträge':
@@ -7563,6 +7563,100 @@ T = {
         'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
+    'PC-Ton':
+        'Звук ПК',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Всё, что воспроизводит ваш ПК, кроме приложения Discord. В том числе музыка, браузер и другие голосовые программы.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Голосовой чат Discord. Выкл. = в клипе нет звука Discord.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Ваш микрофон. Выкл. = в клипе нет звука микрофона.',
+    'Still in dieser Aufnahme: {names}.':
+        'Тишина в этой записи: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'Здесь неизвестно, что на какой звуковой дорожке. Слышна первая.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'ни одного из выбранных источников звука нет в этой записи отдельно: Fog Scout записывает игру и фон вместе как звук ПК. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'Мгновенный клип без звука: ни одного из выбранных для него источников нет в этой записи отдельно.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Эту запись нельзя приостановить.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'с этой записью мгновенных клипов нет',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'У Discord здесь нет своей звуковой дорожки: его можно только включить или выключить.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'У игры здесь нет своей звуковой дорожки: пока она включена, её громкость действует на весь звук.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'Звук здесь не воспроизводится. Изображение идёт дальше, на экспорт это не влияет.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'Видеокарта прервала работу — {file} кодируется процессором…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Кодирование {file} процессором … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Экспорт на видеокарте прерван: {why}',
+    'Der Prozessor hat übernommen.':
+        'Экспорт выполнил процессор.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'Запись чёрная ({n}-й раунд подряд): {file}. Выберите в DBD в разделе «Графика» режим «Оконный полноэкранный».',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        'Запись лежит вне папки записей: {path}',
+    'Aufnahme nicht möglich':
+        'Запись невозможна',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        'Запись выглядит повреждённой ({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        'На записи только неподвижная картинка ({n}-й раунд подряд): {file}. Выберите в DBD в разделе «Графика» режим «Оконный полноэкранный» или перезапустите DBD.',
+    'Aufnahmen mit Fog Scout':
+        'Запись с Fog Scout',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        'Запись остановилась – остаток этого матча или весь матч отсутствует.',
+    'Die Aufnahme war schon zu Ende':
+        'Запись уже закончилась',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'Видеокарта не может записать это изображение.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        'Последние секунды не сохраняются: до следующего запуска DBD нет мгновенных клипов (F8) и предзаписи.',
+    'Die letzten {n} s':
+        'Последние {n} с',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout работает от имени администратора и так не записывает. Запустите его обычным образом.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout записывает каждый раунд: старт при баннере карты, стоп в конце раунда. Выкл.: никаких новых записей и клипов F8 — идущая запись заканчивается с раундом как обычно. Всё остальное в «Настройки → Записи».',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout сам записывает каждый раунд и называет его по карте и роли. F8 сохраняет клип, редактор его обрезает.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'Нет изображения DBD. Выберите в DBD в разделе «Графика» режим «Оконный полноэкранный».',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        'Перезапуск сейчас невозможен: идёт раунд или запись либо сохраняется клип. Попробуйте позже.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'Записей пока нет — запись начнётся со следующего баннера карты. Раунды появляются здесь, клипы (F8 или из редактора) — на вкладке «Клипы».',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'Обновление заблокировано: идёт запись – перезапуск прервал бы её. Остановите запись и снова нажмите «Обновить и перезапустить».',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        'Во время записи ничего не добавляется — она как раз пишется в папку записей.',
+    'die Aufnahme endete vor dem Rundenende':
+        'запись закончилась раньше матча',
+    'die Aufnahme ist nicht angelaufen':
+        'запись не началась',
+    'die Aufnahme liess sich nicht vorbereiten':
+        'не удалось подготовить запись',
+    'die letzten Sekunden laufen gerade nicht mit':
+        'последние секунды сейчас не сохраняются',
+    'die letzten Sekunden liessen sich nicht speichern':
+        'не удалось сохранить последние секунды',
+    'die letzten {n} s für F8 laufen mit':
+        'последние {n} с хранятся для F8',
+    'nicht benutzt':
+        'не используется',
+    'nicht bereit':
+        'не готово',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        'Записей нет — раунды и клипы появляются здесь, «Импорт» добавляет другой видеофайл.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Источник изображения подогнан заново: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        'Картинка не заполняет всю запись. В OBS выберите источник «{name}», затем «Правка → Преобразовать → Подогнать по размеру экрана» (Ctrl+F).',
     # ---- FSC-0110: the pages of the big editor
     'Ab hier':
         'Отсюда',

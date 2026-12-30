@@ -3185,8 +3185,8 @@ T = {
         '녹화',
     'Aufnahmen einrichten …':
         '녹화 설정 …',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'OBS 녹화 설정(폴더, 연결)을 엽니다.',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        '녹화 설정(폴더, 연결)을 엽니다.',
     'Platte nicht angeschlossen':
         '드라이브가 연결되지 않음',
     'kein Ordner gewählt':
@@ -4594,16 +4594,16 @@ T = {
         'OBS에서 직접 시작함',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         '진행 중인 녹화를 지금 중지하고(라운드 종료 후 추가 녹화 없이) 녹화 폴더에 정리합니다.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        '진행 중인 녹화를 일시 정지합니다(OBS가 일시 정지). ‘재개’를 누르면 같은 파일에 이어서 녹화합니다. 표시는 위치를 유지합니다.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        '진행 중인 녹화를 일시 정지합니다. ‘재개’를 누르면 같은 파일에 이어서 녹화합니다. 표시는 위치를 유지합니다.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         '진행 중인 녹화에 이 순간을 기록합니다(⚑) – 나중에 클립 편집기가 여기로 이동합니다. 즉석 클립은 만들지 않습니다.',
     'Setzt die pausierte Aufnahme fort.':
         '일시 정지된 녹화를 이어서 합니다.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        '지금 OBS 녹화를 직접 시작합니다 – 라운드 밖에서도. 중지하거나 DBD를 닫을 때까지 계속되며, 맵 배너가 이름을 정합니다. 단축키 설정 가능.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'F8처럼: OBS 리플레이 버퍼의 마지막 몇 초를 즉석 클립으로 저장하고(길이는 설정 → 녹화), 녹화가 진행 중이면 표시를 설정합니다.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        '지금 녹화를 직접 시작합니다 – 라운드 밖에서도. 중지하거나 DBD를 닫을 때까지 계속되며, 맵 배너가 이름을 정합니다. 단축키 설정 가능.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'F8처럼: 마지막 몇 초를 즉석 클립으로 저장하고(길이는 설정 → 녹화), 녹화가 진행 중이면 표시를 설정합니다.',
     '1 Eintrag':
         '항목 1개',
     '{n} Einträge':
@@ -7561,6 +7561,100 @@ T = {
         '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
+    'PC-Ton':
+        'PC 소리',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'PC에서 재생되는 모든 소리(Discord 앱 제외). 음악, 브라우저, 다른 음성 프로그램도 포함됩니다.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord 음성 채팅. 끔 = 클립에 Discord 소리가 없습니다.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        '마이크. 끔 = 클립에 마이크 소리가 없습니다.',
+    'Still in dieser Aufnahme: {names}.':
+        '이 녹화에서 무음: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        '어느 오디오 트랙에 무엇이 들어 있는지 알 수 없습니다. 첫 번째 트랙이 들립니다.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다: Fog Scout는 게임과 배경을 함께 PC 소리로 녹음합니다. '들리는 소리만 업로드'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다",
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '인스턴트 클립에 소리가 없습니다: 선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        '이 녹화는 일시 정지할 수 없습니다.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        '이 녹화에서는 인스턴트 클립을 쓸 수 없습니다',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord는 여기서 별도의 오디오 트랙이 없습니다: 켜거나 끌 수만 있습니다.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        '게임은 여기서 별도의 오디오 트랙이 없습니다: 켜져 있는 동안 게임 음량이 전체 소리에 적용됩니다.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        '여기서는 소리를 재생할 수 없습니다. 화면은 계속 재생되며 내보내기에는 영향이 없습니다.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        '그래픽 카드가 중단되어 프로세서로 {file} 인코딩 중 …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '프로세서로 {file} 인코딩 중 … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        '그래픽 카드로 내보내기가 중단되었습니다: {why}',
+    'Der Prozessor hat übernommen.':
+        '프로세서가 이어받았습니다.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        '녹화가 검은 화면입니다({n}번째 연속 라운드): {file}. DBD의 그래픽 설정에서 ‘창 모드 전체 화면’을 선택하세요.',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        '녹화가 녹화 폴더 밖에 있습니다: {path}',
+    'Aufnahme nicht möglich':
+        '녹화할 수 없음',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        '녹화가 손상된 것 같습니다({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        '녹화에 정지된 화면만 있습니다({n}번째 연속 라운드): {file}. DBD의 그래픽 설정에서 ‘창 모드 전체 화면’을 선택하거나 DBD를 다시 시작하세요.',
+    'Aufnahmen mit Fog Scout':
+        'Fog Scout로 녹화',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        '녹화가 멈췄습니다 – 이 게임의 나머지 또는 전체가 없습니다.',
+    'Die Aufnahme war schon zu Ende':
+        '녹화는 이미 끝났습니다',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        '그래픽 카드가 이 화면을 녹화할 수 없습니다.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        '마지막 몇 초가 보관되지 않습니다: 다음 DBD 시작까지 즉석 클립(F8)과 사전 녹화가 없습니다.',
+    'Die letzten {n} s':
+        '마지막 {n}초',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout가 관리자 권한으로 실행 중이라 녹화하지 않습니다. 일반 권한으로 시작하세요.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout가 모든 라운드를 녹화합니다: 맵 배너에서 시작, 라운드 종료 시 중지. 끄기: 새 녹화와 F8 클립 없음 – 진행 중인 녹화는 평소처럼 라운드와 함께 끝납니다. 나머지는 모두 설정 → 녹화에 있습니다.',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout가 라운드마다 자동으로 녹화하고 맵과 역할로 이름을 붙입니다. F8로 클립을 저장하고 편집기에서 자릅니다.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'DBD 화면이 없습니다. DBD의 그래픽 설정에서 ‘창 모드 전체 화면’을 선택하세요.',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        '지금은 다시 시작할 수 없습니다: 라운드나 녹화가 진행 중이거나 클립을 저장하는 중입니다. 나중에 다시 시도하세요.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        '아직 녹화 없음 – 다음 맵 배너부터 녹화합니다. 라운드는 여기에, 클립(F8 또는 편집기에서)은 ‘클립’ 탭에 표시됩니다.',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        '업데이트 잠김: 녹화 중입니다. 다시 시작하면 녹화가 끝납니다. 녹화를 중지한 뒤 ‘업데이트 후 다시 시작’을 다시 클릭하세요.',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        '녹화 중에는 아무것도 추가하지 않습니다 – 녹화가 녹화 폴더에 기록되고 있습니다.',
+    'die Aufnahme endete vor dem Rundenende':
+        '라운드가 끝나기 전에 녹화가 끝났습니다',
+    'die Aufnahme ist nicht angelaufen':
+        '녹화가 시작되지 않았습니다',
+    'die Aufnahme liess sich nicht vorbereiten':
+        '녹화를 준비할 수 없었습니다',
+    'die letzten Sekunden laufen gerade nicht mit':
+        '지금은 마지막 몇 초가 보관되지 않습니다',
+    'die letzten Sekunden liessen sich nicht speichern':
+        '마지막 몇 초를 저장할 수 없었습니다',
+    'die letzten {n} s für F8 laufen mit':
+        'F8용으로 마지막 {n}초 보관 중',
+    'nicht benutzt':
+        '사용 안 함',
+    'nicht bereit':
+        '준비되지 않음',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        '녹화 없음 – 라운드 녹화와 클립이 여기에 나타나며, ‘가져오기’로 다른 동영상 파일을 불러올 수 있습니다.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '화면 소스를 다시 맞춤: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '화면이 녹화 전체를 채우지 않습니다. OBS에서 소스 ‘{name}’을(를) 클릭한 뒤 ‘편집 → 변환 → 화면에 맞추기’(Ctrl+F)를 선택하세요.',
     # ---- FSC-0110: the pages of the big editor
     'Ab hier':
         '여기부터',

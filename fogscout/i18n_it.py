@@ -3185,8 +3185,8 @@ T = {
         'Registrazioni',
     'Aufnahmen einrichten …':
         'Configura registrazioni …',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'Apre le impostazioni delle registrazioni con OBS (cartella, connessione).',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        'Apre le impostazioni delle registrazioni (cartella, connessione).',
     'Platte nicht angeschlossen':
         'unità non collegata',
     'kein Ordner gewählt':
@@ -4594,16 +4594,16 @@ T = {
         'avviata in OBS stesso',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         'Ferma ora la registrazione in corso (un round senza la coda) e la archivia nella cartella registrazioni.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        'Mette in pausa la registrazione in corso (OBS si mette in pausa); «Riprendi» la continua nello stesso file. I segni mantengono la loro posizione.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        'Mette in pausa la registrazione in corso; «Riprendi» la continua nello stesso file. I segni mantengono la loro posizione.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         "Annota questo momento nella registrazione in corso (⚑) – l'editor di clip ci salta più tardi. Senza clip istantanea.",
     'Setzt die pausierte Aufnahme fort.':
         'Continua la registrazione in pausa.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        'Avvia ora a mano una registrazione OBS – anche fuori da un round. Dura finché non la fermi o DBD si chiude; un banner della mappa le dà il nome. Hotkey configurabile.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'Come F8: salva gli ultimi secondi del buffer di replay di OBS come clip istantanea (durata in Impostazioni → Registrazioni) e imposta un segno se è in corso una registrazione.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        'Avvia ora a mano una registrazione – anche fuori da un round. Dura finché non la fermi o DBD si chiude; un banner della mappa le dà il nome. Hotkey configurabile.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'Come F8: salva gli ultimi secondi come clip istantanea (durata in Impostazioni → Registrazioni) e imposta un segno se è in corso una registrazione.',
     '1 Eintrag':
         '1 voce',
     '{n} Einträge':
@@ -7564,6 +7564,100 @@ T = {
         "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    'PC-Ton':
+        'Audio del PC',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Tutto ciò che il PC riproduce, senza l’app di Discord. Anche musica, browser e altri programmi vocali.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Chat vocale di Discord. Disattivato = la clip non ha l’audio di Discord.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Il tuo microfono. Disattivato = la clip non ha l’audio del microfono.',
+    'Still in dieser Aufnahme: {names}.':
+        'Muto in questa registrazione: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'Qui non si sa che cosa contiene ogni traccia audio. Si sente la prima.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "nessuna delle fonti audio scelte è separata in questa registrazione: Fog Scout registra gioco e sottofondo insieme come audio del PC. Senza la spunta su «Carica solo l'audio udibile» viene caricata con tutte le tracce audio",
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'La clip istantanea è muta: nessuna delle fonti audio scelte è separata in questa registrazione.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Questa registrazione non può essere messa in pausa.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'con questa registrazione non ci sono clip istantanee',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord qui non ha una traccia audio propria: si può solo attivare o disattivare.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        "Il gioco qui non ha una traccia audio propria: finché è attivo, il suo volume vale per tutto l'audio.",
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        "L'audio non può essere riprodotto qui. L'immagine continua, l'esportazione non ne risente.",
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'La scheda grafica ha interrotto – codifica di {file} con il processore …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Codifica di {file} con il processore … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Esportazione con la scheda grafica interrotta: {why}',
+    'Der Prozessor hat übernommen.':
+        'È subentrato il processore.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'La registrazione è nera ({n}ª partita di fila): {file}. In DBD scegli «Schermo intero in finestra» in Grafica.',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        'La registrazione è fuori dalla cartella delle registrazioni: {path}',
+    'Aufnahme nicht möglich':
+        'Registrazione non possibile',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        'La registrazione sembra danneggiata ({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        'La registrazione mostra solo un\'immagine ferma ({n}ª partita di fila): {file}. In DBD scegli «Schermo intero in finestra» in Grafica o riavvia DBD.',
+    'Aufnahmen mit Fog Scout':
+        'Registrazioni con Fog Scout',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        'La registrazione si è fermata – manca il resto di questa partita o tutta.',
+    'Die Aufnahme war schon zu Ende':
+        'La registrazione era già finita',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'La scheda grafica non può registrare questa immagine.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        'Gli ultimi secondi non vengono conservati: niente clip istantanee (F8) né pre-roll fino al prossimo avvio di DBD.',
+    'Die letzten {n} s':
+        'Gli ultimi {n} s',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout è in esecuzione come amministratore e così non registra. Avvialo normalmente.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout registra ogni round: avvio al banner della mappa, stop alla fine del round. Off: nessuna nuova registrazione e nessuna clip F8 – una registrazione in corso termina col round come al solito. Tutto il resto in Impostazioni → Registrazioni.',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout registra da solo ogni round e lo nomina con mappa e ruolo. F8 salva una clip, l\'editor la taglia.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'Nessuna immagine di DBD. In DBD scegli «Schermo intero in finestra» in Grafica.',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        'Riavvio non possibile ora: è in corso una partita o una registrazione oppure si sta salvando una clip. Riprova dopo.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'Ancora nessuna registrazione – si registra dal prossimo banner della mappa. I round compaiono qui, le clip (F8 o dall\'editor) nella scheda «Clip».',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'Aggiornamento bloccato: è in corso una registrazione – il riavvio la interromperebbe. Ferma la registrazione, poi fai di nuovo clic su «Aggiorna e riavvia».',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        'Durante una registrazione non si aggiunge nulla – viene scritta in questo momento nella cartella delle registrazioni.',
+    'die Aufnahme endete vor dem Rundenende':
+        'la registrazione è finita prima della partita',
+    'die Aufnahme ist nicht angelaufen':
+        'la registrazione non è partita',
+    'die Aufnahme liess sich nicht vorbereiten':
+        'non è stato possibile preparare la registrazione',
+    'die letzten Sekunden laufen gerade nicht mit':
+        'gli ultimi secondi al momento non vengono conservati',
+    'die letzten Sekunden liessen sich nicht speichern':
+        'non è stato possibile salvare gli ultimi secondi',
+    'die letzten {n} s für F8 laufen mit':
+        'gli ultimi {n} s restano pronti per F8',
+    'nicht benutzt':
+        'non usato',
+    'nicht bereit':
+        'non pronto',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        'Nessuna registrazione – qui compaiono round e clip, «Importa» aggiunge un altro file video.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Sorgente video riadattata: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        "L'immagine non riempie tutta la registrazione. In OBS clicca la sorgente «{name}», poi «Modifica → Trasforma → Adatta allo schermo» (Ctrl+F).",
     # ---- FSC-0110: the pages of the big editor
     'Ab hier':
         'Da qui',

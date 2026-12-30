@@ -2435,7 +2435,7 @@ EN = {
     'Keine Aufnahme läuft – keine Clip-Marke gesetzt.': 'No recording is running – no clip mark set.',
     'Aufnahmen': 'Recordings',
     'Aufnahmen einrichten …': 'Set up recordings …',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).': 'Opens the settings for the recordings with OBS (folder, connection).',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).': 'Opens the settings for the recordings (folder, connection).',
     'Platte nicht angeschlossen': 'drive not connected',
     'kein Ordner gewählt': 'no folder chosen',
     'Platz wird gemessen …': 'measuring room …',
@@ -3410,15 +3410,15 @@ EN = {
     'von OBS selbst gestartet': 'started in OBS itself',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         'Stops the running recording now (a round without its tail) and files it in the recording folder.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        'Pauses the running recording (OBS pauses); “Resume” continues it in the same file. Marks keep their place.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        'Pauses the running recording; “Resume” continues it in the same file. Marks keep their place.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         'Notes this moment in the running recording (⚑) – the clip editor jumps there later. Without an instant clip.',
     'Setzt die pausierte Aufnahme fort.': 'Continues the paused recording.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        'Starts an OBS recording by hand now – outside a round too. It runs until you stop it or DBD closes; a map banner names it. Hotkey configurable.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'Like F8: saves the last seconds of OBS\'s replay buffer as an instant clip (length under Settings → Recordings) and sets a mark if a recording is running.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        'Starts a recording by hand now – outside a round too. It runs until you stop it or DBD closes; a map banner names it. Hotkey configurable.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'Like F8: saves the last seconds as an instant clip (length under Settings → Recordings) and sets a mark if a recording is running.',
 
     # 1.16: the editor window (qt_editor, qt_timeline, qt_library, medialib)
     "1 Eintrag": "1 entry",
@@ -6006,6 +6006,100 @@ EN = {
         'Opens the Discord profile in the browser. You must be signed in to Discord there.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'PC-Ton':
+        'PC sound',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Everything your PC plays, without the Discord app. Music, browser and other voice programs too.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord voice chat. Off = the clip has no Discord sound.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Your microphone. Off = the clip has no sound from the microphone.',
+    'Still in dieser Aufnahme: {names}.':
+        'Silent in this recording: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'It is not known here which audio track holds what. You hear the first one.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'none of the chosen sound sources is on its own in this recording: Fog Scout records game and background together as PC sound. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'The instant clip is silent: none of the sound sources chosen for it is on its own in this recording.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'This recording cannot be paused.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'there are no instant clips with this recording',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord has no audio track of its own here: it can only be on or off.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'The game has no audio track of its own here: while it is on, its volume applies to all of the sound.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'The sound cannot be played here. The picture goes on, the export is not affected by this.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'The graphics card gave up – encoding {file} with the processor …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Encoding {file} with the processor … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Export with the graphics card aborted: {why}',
+    'Der Prozessor hat übernommen.':
+        'The processor took over.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'Recording is black ({n}. round in a row): {file}. In DBD, choose “Windowed Fullscreen” under Graphics.',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        'Recording is outside the recordings folder: {path}',
+    'Aufnahme nicht möglich':
+        'Cannot record',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        'Recording looks broken ({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        'Recording shows only a still picture ({n}. round in a row): {file}. In DBD, choose “Windowed Fullscreen” under Graphics or restart DBD.',
+    'Aufnahmen mit Fog Scout':
+        'Recordings with Fog Scout',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        'The recording has stopped – the rest of this round, or all of it, is missing.',
+    'Die Aufnahme war schon zu Ende':
+        'The recording had already ended',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'The graphics card cannot record this picture.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        'The last seconds are not being kept: no instant clips (F8) and no pre-roll until the next DBD start.',
+    'Die letzten {n} s':
+        'The last {n} s',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout runs as administrator and does not record that way. Please start it normally.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout records every round: start at the map banner, stop at the end of the round. Off: no new recording and no F8 clips – a running recording ends with the round as usual. Everything else under Settings → Recordings.',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout records every round by itself and names it after the map and your role. F8 saves a clip, the editor cuts it.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'No picture of DBD. In DBD, choose “Windowed Fullscreen” under Graphics.',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        'Cannot restart right now: a round or a recording is running or a clip is being saved. Try again afterwards.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'No recordings yet – recording starts with the next map banner. Rounds show up here, clips (F8 or from the editor) on the "Clips" tab.',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'Update locked: a recording is running – the restart would end it. Stop the recording, then click “Update and restart” again.',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        'Nothing is added while a recording runs – it is being written into the recordings folder.',
+    'die Aufnahme endete vor dem Rundenende':
+        'the recording ended before the round did',
+    'die Aufnahme ist nicht angelaufen':
+        'the recording did not start',
+    'die Aufnahme liess sich nicht vorbereiten':
+        'the recording could not be prepared',
+    'die letzten Sekunden laufen gerade nicht mit':
+        'the last seconds are not being kept right now',
+    'die letzten Sekunden liessen sich nicht speichern':
+        'the last seconds could not be saved',
+    'die letzten {n} s für F8 laufen mit':
+        'the last {n} s are kept for F8',
+    'nicht benutzt':
+        'not used',
+    'nicht bereit':
+        'not ready',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        'No recordings – rounds and clips appear here, “Import” brings in another video file.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Picture source fitted again: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        'The picture does not fill the recording. In OBS click the source “{name}”, then “Edit → Transform → Fit to screen” (Ctrl+F).',
     # ---- FSC-0110: the pages of the big editor
     'Ab hier':
         'From here',

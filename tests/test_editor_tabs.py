@@ -2,6 +2,7 @@
 Invented recordings; nothing is sent."""
 import os
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -385,6 +386,23 @@ def test_a_source_says_below_its_name_what_is_the_matter(win):
     assert "Spur 4" in win.mix_boxes["mic"].toolTip()
     QTest.mouseClick(win.mix_boxes["mic"], Qt.LeftButton, pos=QPoint(win.mix_boxes["mic"].width() - 3, 5))
     assert win.mix_boxes["mic"].said() == "aus" and win.kept["clip_mix_on"]["mic"] is False
+
+
+def test_the_sources_of_a_recording_made_without_obs_stand_in_the_same_grid(win):
+    win.set_page("sound")
+    names = obsrec.Named(("pc", "discord", "mic"))
+    win._masks[win.path] = names
+    win._used = lambda: [(win.path, SimpleNamespace(audio_tracks=3))]
+    win._tracks_now = lambda: ({s: i for i, s in enumerate(names)}, True, True)
+    win._tracks_follow()
+    win._silent = {"mic"}
+    win._mix_fill()
+    _pump(win.app, seconds=0.1)
+    boxes, sliders = win.mix_boxes, win.mix_sliders
+    assert [s for s in sorted(boxes, key=lambda s: boxes[s].y()) if boxes[s].isVisible()] == list(names)      # the PC's is the first
+    assert len({(sliders[s].x(), sliders[s].width()) for s in names}) == 1 and all(sliders[s].isEnabled() for s in names)
+    assert boxes["pc"].name == "PC-Ton" and boxes["mic"].said() == "nichts aufgenommen" and boxes["pc"].said() == ""
+    assert "OBS" not in "".join(boxes[s].toolTip() for s in names) + win.mix_hint.text()                      # it had no part in it
 
 
 # ---- „Speichern“

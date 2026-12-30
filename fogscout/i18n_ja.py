@@ -3185,8 +3185,8 @@ T = {
         '録画',
     'Aufnahmen einrichten …':
         '録画を設定…',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'OBS での録画の設定（フォルダー、接続）を開きます。',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        '録画の設定（フォルダー、接続）を開きます。',
     'Platte nicht angeschlossen':
         'ドライブが接続されていません',
     'kein Ordner gewählt':
@@ -4594,16 +4594,16 @@ T = {
         'OBS 自体で開始',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         '実行中の録画を今すぐ停止し（余白なしのラウンド）、録画フォルダーに保存します。',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        '実行中の録画を一時停止します（OBS が一時停止）。「再開」で同じファイルに続けて録画します。マークの位置は保たれます。',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        '実行中の録画を一時停止します。「再開」で同じファイルに続けて録画します。マークの位置は保たれます。',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         '実行中の録画にこの瞬間を記録します（⚑）– 後でクリップエディターがそこへジャンプします。インスタントクリップは作成しません。',
     'Setzt die pausierte Aufnahme fort.':
         '一時停止中の録画を再開します。',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        '今すぐ手動で OBS の録画を開始します – ラウンド外でも可能です。停止するか DBD を閉じるまで続き、マップバナーで名前が付きます。ホットキーは設定可能です。',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'F8 と同様：OBS のリプレイバッファの直近の数秒をインスタントクリップとして保存し（長さは「設定」→「録画」で）、録画が実行中ならマークを設定します。',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        '今すぐ手動で録画を開始します – ラウンド外でも可能です。停止するか DBD を閉じるまで続き、マップバナーで名前が付きます。ホットキーは設定可能です。',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'F8 と同様：直近の数秒をインスタントクリップとして保存し（長さは「設定」→「録画」で）、録画が実行中ならマークを設定します。',
     '1 Eintrag':
         '1 件',
     '{n} Einträge':
@@ -7561,6 +7561,100 @@ T = {
         'Discord のプロフィールをブラウザーで開きます。ブラウザーで Discord にログインしている必要があります。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
+    'PC-Ton':
+        'PC の音声',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'PC で再生されるすべての音声（Discord アプリを除く）。音楽、ブラウザー、その他の通話プログラムも含まれます。',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord のボイスチャット。オフ = クリップに Discord の音声が入りません。',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'マイク。オフ = クリップにマイクの音声が入りません。',
+    'Still in dieser Aufnahme: {names}.':
+        'この録画では無音：{names}。',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'どの音声トラックに何が入っているか分かりません。聞こえるのは 1 つ目のトラックです。',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '選んだ音声ソースはどれもこの録画に単独では入っていません：Fog Scout はゲームとバックグラウンドをまとめて PC の音声として録音します。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'インスタントクリップは無音です：選んだ音声ソースはどれもこの録画に単独では入っていません。',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'この録画は一時停止できません。',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'この録画ではインスタントクリップを使えません',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord はここでは専用の音声トラックがありません：オンかオフのみ選べます。',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'ゲームはここでは専用の音声トラックがありません：オンの間は、その音量がすべての音に適用されます。',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'ここでは音声を再生できません。映像はそのまま再生され、エクスポートには影響しません。',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'グラフィックカードが中断したため、{file} をプロセッサーでエンコード中…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '{file} をプロセッサーでエンコード中 … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'グラフィックカードでのエクスポートが中断されました：{why}',
+    'Der Prozessor hat übernommen.':
+        'CPU が引き継ぎました。',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        '録画が真っ黒です（{n} 試合連続）: {file}。DBD の「グラフィック」で「ウィンドウフルスクリーン」を選択してください。',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        '録画は録画フォルダーの外にあります：{path}',
+    'Aufnahme nicht möglich':
+        '録画できません',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        '録画が壊れているようです（{why}）：{file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        '録画が静止画のままです（{n} 試合連続）: {file}。DBD の「グラフィック」で「ウィンドウフルスクリーン」を選択するか、DBD を再起動してください。',
+    'Aufnahmen mit Fog Scout':
+        'Fog Scout で録画',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        '録画が停止しました – この試合の残り、または全体が欠けています。',
+    'Die Aufnahme war schon zu Ende':
+        '録画はすでに終了していました',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'グラフィックカードはこの画面を録画できません。',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        '直近の数秒が保持されていません：次回の DBD 起動まで、インスタントクリップ（F8）もプリロールもありません。',
+    'Die letzten {n} s':
+        '直近 {n} 秒',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout は管理者として実行中のため録画しません。通常どおり起動してください。',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout がすべてのラウンドを録画します：マップバナーで開始、ラウンド終了で停止。オフ：新しい録画も F8 クリップもなし – 実行中の録画は通常どおりラウンドとともに終了します。その他はすべて「設定」→「録画」で。',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout は各ラウンドを自動で録画し、マップとロールで名前を付けます。F8 でクリップを保存し、エディターで編集します。',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'DBD の画面がありません。DBD の「グラフィック」で「ウィンドウフルスクリーン」を選択してください。',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        '今は再起動できません：ラウンド中、録画中、またはクリップを保存中です。後でもう一度お試しください。',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'まだ録画はありません – 次のマップバナーから録画します。ラウンドはここに、クリップ（F8 またはエディターから）は「クリップ」タブに表示されます。',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'アップデートはロック中です：録画中です。再起動すると録画が終了します。録画を停止してから、もう一度「アップデートして再起動」をクリックしてください。',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        '録画中は何も追加しません – 録画が録画フォルダーに書き込まれています。',
+    'die Aufnahme endete vor dem Rundenende':
+        'ラウンド終了前に録画が終了しました',
+    'die Aufnahme ist nicht angelaufen':
+        '録画が始まりませんでした',
+    'die Aufnahme liess sich nicht vorbereiten':
+        '録画を準備できませんでした',
+    'die letzten Sekunden laufen gerade nicht mit':
+        '現在、直近の数秒は保持されていません',
+    'die letzten Sekunden liessen sich nicht speichern':
+        '直近の数秒を保存できませんでした',
+    'die letzten {n} s für F8 laufen mit':
+        'F8 用に直近 {n} 秒を保持中',
+    'nicht benutzt':
+        '未使用',
+    'nicht bereit':
+        '準備できていません',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        '録画がありません – ラウンドの録画とクリップがここに表示されます。「インポート」で別の動画ファイルを取り込めます。',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '映像ソースを合わせ直しました: {name}（{old} → {new}）',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '映像が録画全体に広がっていません。OBS でソース「{name}」をクリックし、「編集 → 変換 → 画面に合わせる」（Ctrl+F）を選んでください。',
     # ---- FSC-0110: the pages of the big editor
     'Ab hier':
         'ここから',
