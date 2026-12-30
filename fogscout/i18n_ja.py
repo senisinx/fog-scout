@@ -7591,4 +7591,12 @@ T = {
         'ゲームはここでは専用の音声トラックがありません：オンの間は、その音量がすべての音に適用されます。',
     'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
         'ここでは音声を再生できません。映像はそのまま再生され、エクスポートには影響しません。',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'グラフィックカードが中断したため、{file} をプロセッサーでエンコード中…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '{file} をプロセッサーでエンコード中 … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'グラフィックカードでのエクスポートが中断されました：{why}',
+    'Der Prozessor hat übernommen.':
+        'CPU が引き継ぎました。',
 }

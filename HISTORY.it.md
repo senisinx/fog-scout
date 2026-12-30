@@ -4,6 +4,8 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Il grande editor di clip, più chiaro e sicuro 1.64** – La versione con il grande editor di clip rinnovato: quattro pulsanti chiari, un intervallo da segnare sulla timeline e riquadri di censura che nell'anteprima stanno come nel video finito. Se vuoi, le registrazioni iniziano già dalla schermata di caricamento e restano nell'elenco; i loadout si trovano anche con un HUD più piccolo.
+- **La pagina delle registrazioni resta ferma 1.63.37** – Mentre una registrazione o una clip viene riprodotta accanto ai riquadri, i riquadri e il lettore non si allargano e restringono più di continuo.
 - **Percorsi più brevi nei messaggi 1.63.36** – Messaggi, righe di stato e notifiche mostrano la tua cartella utente come `~`, come già fanno il log e la diagnosi. La copia della diagnosi funziona anche se un testo contiene caratteri danneggiati.
 - **I dati delle partite conservano ciò che è noto 1.63.35** – Un'esportazione dalla pagina delle statistiche che contiene meno dati non toglie più nulla, e i round eliminati non tornano come dati delle partite. Se usi Fog Scout da poco, contano anche le partite precedenti al tuo primo round. Le serie escludono le partite personalizzate e i round senza mappa si possono filtrare come «Mappa sconosciuta».
 - **L'anteprima mostra ciò che c'è nell'esportazione 1.63.34** – Nei montaggi con formati d'immagine diversi l'editor mostra le bande nere e mette riquadri di censura e disegni esattamente dove li ha il video finito. La vista Short mostra i riquadri di censura e uno zoom che si muove su un fermo immagine si vede durante la riproduzione.

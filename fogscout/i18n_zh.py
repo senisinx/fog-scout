@@ -7591,4 +7591,12 @@ T = {
         '游戏在此没有单独的音轨：游戏开启时，其音量适用于全部声音。',
     'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
         '此处无法播放声音。画面会继续播放，导出不受影响。',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        '显卡中断了编码，正在用处理器编码 {file}…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '正在用处理器编码 {file} … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        '使用显卡的导出已中断：{why}',
+    'Der Prozessor hat übernommen.':
+        '已改由处理器完成。',
 }

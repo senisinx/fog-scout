@@ -1,6 +1,7 @@
 """1.28 (audit F8): the CI workflow – read as text (no YAML package in the project): every action pinned to a full
 commit SHA, older runs of a pull request cancelled (never on main), the Pythons start.bat accepts are the ones the
 tests run on, and the jobs on 3.12 keep their old check names."""
+import itertools
 import os
 import re
 import subprocess
@@ -27,6 +28,76 @@ def test_every_action_is_pinned_to_a_full_commit_sha():
         for ref, comment in uses:
             assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), (name, ref)
             assert re.search(r"#\s*v\d", comment), (name, ref, "the tag belongs in the comment")
+
+
+WRITES = {("build.yml", "release"): {"contents", "id-token", "attestations"}}      # who may write, and what
+
+
+def _rights(text):
+    """{job, None for the whole file: {right: value}}. ``permissions: {}`` and a block of ``name: read|write|none`` are
+    the only two ways to write it here; every other one is an error, so that none has to be guessed."""
+    lines = [x for x in (re.sub(r"(^|\s)#.*$", "", x).rstrip() for x in text.splitlines()) if x]
+    assert lines.count("jobs:") == 1
+    out, jobs, job = {}, False, None
+    for at, line in enumerate(lines):
+        if not line.startswith(" "):
+            jobs, job = line == "jobs:", None
+        elif jobs and re.match(r"  \S", line):
+            name = re.fullmatch(r"  ([\w-]+):", line)
+            assert name, line                                        # no job in one line, none that stands for another
+            job = name[1]
+        if not re.search(r"\bpermissions\b", line, re.I):
+            continue
+        pad = "    " if job else ""
+        assert line in (pad + "permissions: {}", pad + "permissions:") and job not in out, line
+        rights = {}
+        if line.endswith(":"):
+            for row in itertools.takewhile(lambda x: x.startswith(pad + " "), lines[at + 1:]):
+                right = re.fullmatch(pad + r"  ([a-z-]+): (read|write|none)", row)
+                assert right and right[1] not in rights, row
+                rights[right[1]] = right[2]
+            assert rights, line
+        out[job] = rights
+    return out
+
+
+def _check_rights(name, text):
+    rights = _rights(text)
+    assert None in rights, name                                      # else what the repository's settings say
+    for job, has in rights.items():
+        assert {r for r, v in has.items() if v == "write"} == WRITES.get((name, job), set()), (name, job)
+    assert {job for file, job in WRITES if file == name} <= set(rights), name
+
+
+def test_only_the_release_may_write_and_every_workflow_says_its_rights():
+    names = [n for n in sorted(os.listdir(WORKFLOWS)) if n.endswith((".yml", ".yaml"))]
+    assert {"build.yml", "tests.yml", "release-source.yml"} <= set(names)
+    for name in names:
+        _check_rights(name, _read(name))
+
+
+@pytest.mark.parametrize("rights", [
+    "    permissions:\n      contents: write\n", "    permissions: {contents: write}\n", "    permissions: write-all\n",
+    "    permissions:\n      write-all\n", "    permissions:\n      packages: write\n",
+    '    permissions:\n      "contents": "write"\n', '    "permissions": write-all\n', "    permissions: *all\n", "    permissions:\n"])
+def test_another_job_that_may_write_is_noticed(rights):
+    for name in ("build.yml", "tests.yml"):
+        head, jobs = _read(name).split("\njobs:\n")
+        other = "  other:\n    runs-on: ubuntu-latest\n%s    steps:\n      - run: echo\n"
+        _check_rights(name, f"{head}\njobs:\n{other % ''}{jobs}")       # the job itself is no matter
+        with pytest.raises(AssertionError):
+            _check_rights(name, f"{head}\njobs:\n{other % rights}{jobs}")
+
+
+def test_a_workflow_without_rights_of_its_own_or_with_more_of_them_is_noticed():
+    text = _read("build.yml")
+    head = "\npermissions:\n  contents: read\n"
+    for was, new in ((head, "\n"), (head, "\npermissions: write-all\n"), (head, head.replace("read", "write")),
+                     ("      actions: read ", "      actions: write "), ("      attestations: write\n", ""),
+                     ("\n  release:\n", "\n  other: *release\n  release:\n")):
+        assert text.count(was) == 1, was
+        with pytest.raises(AssertionError):
+            _check_rights("build.yml", text.replace(was, new))
 
 
 def test_a_newer_push_cancels_only_runs_of_the_same_pull_request():

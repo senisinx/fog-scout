@@ -7594,4 +7594,12 @@ T = {
         "Il gioco qui non ha una traccia audio propria: finché è attivo, il suo volume vale per tutto l'audio.",
     'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
         "L'audio non può essere riprodotto qui. L'immagine continua, l'esportazione non ne risente.",
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'La scheda grafica ha interrotto – codifica di {file} con il processore …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Codifica di {file} con il processore … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Esportazione con la scheda grafica interrotta: {why}',
+    'Der Prozessor hat übernommen.':
+        'È subentrato il processore.',
 }

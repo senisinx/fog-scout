@@ -6036,4 +6036,12 @@ EN = {
         'The game has no audio track of its own here: while it is on, its volume applies to all of the sound.',
     'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
         'The sound cannot be played here. The picture goes on, the export is not affected by this.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'The graphics card gave up – encoding {file} with the processor …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Encoding {file} with the processor … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Export with the graphics card aborted: {why}',
+    'Der Prozessor hat übernommen.':
+        'The processor took over.',
 }
