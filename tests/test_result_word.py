@@ -18,7 +18,8 @@ DATA = os.path.join(ROOT, "tests", "data", "end")
 SIZES = [(1280, 720), (1600, 900), (1920, 1080), (1920, 1200), (2560, 1440), (3840, 2160),
          (2560, 1080), (3440, 1440), (5120, 1440), (1718, 1360), (1024, 768)]        # as in test_endscreen
 ESCAPED, KILLER = "result_heading_escaped.webp", "result_heading_killer.webp"
-E, D = ("ESCAPED", "escaped"), ("DEAD", "dead")
+DEAD, SACRIFICED = "result_heading_dead.webp", "result_heading_sacrificed.webp"
+E, D, S = ("ESCAPED", "escaped"), ("DEAD", "dead"), ("SACRIFICED", "dead")
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +57,7 @@ def _read(rec, frame, words=None):
 
 
 # ------------------------------------------------------------------ the word
-@pytest.mark.parametrize("name, said", [(ESCAPED, E), (KILLER, None)])
+@pytest.mark.parametrize("name, said", [(ESCAPED, E), (DEAD, D), (SACRIFICED, S), (KILLER, None)])
 @pytest.mark.parametrize("size", SIZES)
 def test_the_word_is_read_in_every_window_shape(rec, name, said, size):
     w, h = size
@@ -69,7 +70,7 @@ def test_the_word_is_read_in_every_window_shape(rec, name, said, size):
 
 @pytest.mark.parametrize("text, said", [
     ("ESCAPED", E), ("ESCAPE", None), ("ESCAPES", None), ("ESCAPED ALONE", None), ("UNESCAPED", None), ("ENTKOMMEN", None),
-    ("SACRIFICED", ("SACRIFICED", "dead")), ("DEAD", D), ("SACRIFICE", None), ("SACR", None), ("DEA", None), ("KILLED", None), ("DISCONNECTED", None), ("MERCILESS KILLER", None), ("THE ENTITY HUNGERS", None)])
+    ("SACRIFICED", S), ("DEAD", D), ("SACRIFICE", None), ("SACR", None), ("DEA", None), ("KILLED", None), ("DISCONNECTED", None), ("MERCILESS KILLER", None), ("THE ENTITY HUNGERS", None)])
 def test_only_a_word_of_the_list_counts(rec, text, said):
     assert _read(rec, _screen(_says(text))) == said
 
