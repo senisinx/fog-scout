@@ -415,6 +415,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self._layout_timer = None
         self._applying = False
         self._zoom_edit = None              # 1.19: (clip index, 0 start / 1 end) while the zoom frame is edited
+        self._when_due = None               # FSC-0068: the drawing whose time was chosen on a picture of a second not known
         self._short = None                  # 1.20: shorts.ShortSpec of this cut (layout, title, subtitles)
         self._music_init()                  # 1.21: the own audio track A2 (editormusic)
         self._claude_init()                 # 1.27: „Mit Claude bearbeiten“ (editorclaude)
@@ -1289,6 +1290,10 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             return False                                      # a drawing for a while: from a second not known yet
         if not self.preview.crop_edit:
             return True                                       # _to_frac knows the picture's part
+        if self._zoom_edit is not None:                       # FSC-0068: that clip's frame, on a picture of its recording
+            i = self._zoom_edit[0]
+            if sequence.index_at(self.parts, self.pos) != i or shown.src != self.parts[i].src:
+                return False
         part = self._part_now()
         zoomed = self._zoom_edit is None and part is not None and bool(part.zoom)
         return (shown.seen is not None) == zoomed
@@ -1299,6 +1304,10 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             img = shorts.paste_texts(img, self._short, self.pos)
         img = self._input_paint(img)                              # 1.39.1: the input card at the playhead
         super()._paint(img, path, shown)
+        if self._when_due is not None and shown is not None and shown.t is not None:
+            due, self._when_due = self._when_due, None
+            if due is self.preview.shape_marked():
+                self._draw_when(0)
 
     def _section_marks(self, sec, mode):
         self.mark_list = QListWidget()
@@ -2044,7 +2053,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         if mode in TOOL_PAGE and self.page != TOOL_PAGE[mode]:      # FSC-0080: a key, a box in the picture
             self.set_page(TOOL_PAGE[mode])
         self._inspector_refresh()
-        if self._whole_follow():                              # FSC-0039
+        # FSC-0039; FSC-0068: or a moment outside every clip is shown, no picture for the crop frame of a zoomed one
+        if self._whole_follow() or mode == "crop" and self.preview.crop_edit and not self._picture_fits():
             self.goto(self.pos)
 
     # ---- the playhead (output time)
@@ -2063,6 +2073,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self._whole_follow()
         total = self.timeline.total()
         self.pos = min(max(0.0, float(t)), total)
+        if self._zoom_edit is not None and sequence.index_at(self.parts, self.pos) != self._zoom_edit[0]:
+            self._zoom_leave()                                # FSC-0068: into another clip: the frame is not that one's (it
+            return                                            # comes back here)
         self.timeline.set_playhead(self.pos)
         self.timeline.ensure_visible(self.pos)
         i, src = sequence.source_at(self.parts, self.pos)
@@ -2128,11 +2141,11 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.goto(min(where, key=lambda t: abs(t - self.pos)))
         else:
             self.status.setText(_("{at} liegt in keinem Clip der Zeitleiste.", at=clipedit.fmt_pos(src)))
-            self._scrub(src, part=clipedit.Part(src, src, src=source or 0))
+            self._scrub(src, vf=self._short_vf(), part=clipedit.Part(src, src, src=source or 0))
 
-    def _scrub_edge(self, src, source: int = 0):
-        """A trimmed edge: show that picture (the playhead stays)."""
-        self._scrub(src, quick=True, part=clipedit.Part(src, src, src=source))
+    def _scrub_edge(self, src, source: int = 0, hold: float = 0.0):
+        """A trimmed edge: show that picture (the playhead stays) – FSC-0068: of a still (``hold``) as one."""
+        self._scrub(src, quick=True, vf=self._short_vf(), part=clipedit.Part(src, src, src=source, hold=hold))
 
     def _apply_take_over(self, start: float, end: float, pos: float):
         """1.8.8: the compact editor hands over its range and position (source seconds). 1.18.1: called by
@@ -2744,8 +2757,10 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         return (None, None) if dur is None else (t, min(sdur or t + dur, t + float(dur)))
 
     def _draw_when(self, _i):
-        sel = self.preview.shape_marked()
-        if sel is not None and (self._picture_at()[0] is not None or self.draw_when_box.currentData() is None):
+        sel, (t, src) = self.preview.shape_marked(), self._picture_at()
+        always = self.draw_when_box.currentData() is None
+        self._when_due = sel if t is None and not always else None               # FSC-0068: once the second is known (_paint)
+        if sel is not None and (always or t is not None and src == sel.src):      # … and never one of another recording
             sel.t0, sel.t1 = self._times_from_here()
             self.preview.replace_selected_shape(sel)
 

@@ -55,7 +55,8 @@ def _window(app, clip, tmp_path, **kw):
     win.resize(1400, 860)
     win.show()
     assert _pump(app, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
-                 and win._pstate != "loading")                     # 1.18.1: the project lookup is through
+                 and win._pstate != "loading"                      # 1.18.1: the project lookup is through
+                 and win.preview.shown.t is not None)              # FSC-0068: and it is the exact picture, not a first look
     return win
 
 
