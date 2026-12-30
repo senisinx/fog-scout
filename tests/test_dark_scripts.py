@@ -2,12 +2,14 @@
 The banners are the rendered ones of tests/data/banner_synth with a gamma laid over them, no game pictures."""
 import json
 import os
+import queue
 import sys
+import time
 
 import numpy as np
 import pytest
 
-from fogscout import detector
+from fogscout import config, detector, worker
 from fogscout.catalog import Catalog
 from fogscout.textnorm import MAIN, name_chars
 
@@ -193,6 +195,7 @@ def test_the_other_scripts_rest_after_a_look_without_a_name(readers, monkeypatch
     got = [acc.add(reader.read(roi, *meta["frame"], dim=True, now=t + dt)[1]) for dt in (1.0, 1.2)]
     assert got[0] is None and got[1].map_id == "coal-tower"
     assert reader.read(empty, *meta["frame"], dim=True, now=t + 2) == (None, None)
+    assert reader._seen is reader._wide is None and reader.probe() == []                       # nothing of it is kept
     n = len(asked)
     reader.read(empty, *meta["frame"], dim=True, now=t - 500)                                  # the clock was set back
     assert len(asked) == n + 4
@@ -244,3 +247,39 @@ def test_a_faint_line_over_texture_is_no_banner(lang, readers):
             assert reader.read(roi, 3440, 1440, dim=True) == (None, None)
             looks += 1
     assert looks >= 4
+
+
+def test_the_worker_passes_its_clock_and_one_faint_look_is_no_proof_of_a_trial(readers, tmp_path, monkeypatch):
+    """The real loop with a reader that finds a faint banner in every look: the round's tracker hears of a name from the
+    second one on."""
+    class Source:
+        def __init__(self, *_a, **_k):
+            pass
+
+        def current(self):
+            return np.zeros((720, 1280, 3), np.uint8)
+
+    clocks, heard = [], []
+    look = _res("coal-tower", MAIN, name_text="COAL TOWER", name_key="COALTOWER")
+
+    def read(self, img, fw, fh, now=None, **_k):
+        clocks.append(now)
+        return detector.Separator(y=100, x0=100, x1=500, frac=0.3, thickness=1.0), look
+
+    banner = worker.tracker_banner
+    monkeypatch.setattr(worker, "ImageSource", Source)
+    monkeypatch.setattr(detector.BannerReader, "read", read)
+    monkeypatch.setattr(worker, "tracker_banner", lambda *a: heard.append((len(clocks), a[2])) or banner(*a))
+    wk = worker.DetectionWorker(ROOT, config.Settings(str(tmp_path / "settings.json")), Catalog(ROOT, ["en", "de"]),
+                                queue.Queue(), simulate=str(tmp_path), data_dir=str(tmp_path))
+    wk.start()
+    try:
+        end = time.time() + 90                                                                 # generous: shared CI runners
+        while time.time() < end and not any(n >= 3 for n, _named in heard):
+            time.sleep(0.02)
+    finally:
+        wk.stop()
+        wk.join(timeout=30)
+    named = dict(heard)
+    assert (named[1], named[2]) == (False, True), heard
+    assert all(isinstance(c, float) for c in clocks) and clocks == sorted(clocks)
