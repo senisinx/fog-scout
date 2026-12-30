@@ -3273,8 +3273,7 @@ T = {
         '選択した録画のクリップエディターを開きます：プレビュー、マーク付きタイムライン、開始/終了の設定、カットを MP4 として「Clips」フォルダーに保存。',
     'Clip bearbeiten – {name}':
         'クリップを編集 – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        '高速（キーフレーム単位、開始が数秒早くなることがあります）',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "高速（録画全体は再エンコードなし、短くしたものは正確に切り出し）",
     'Genau (Bild neu kodiert, dauert etwas)':
         '正確（映像を再エンコード、少し時間がかかります）',
     '5 Sekunden vor (Shift+→)':
@@ -4951,8 +4950,7 @@ T = {
         '再生ヘッドの位置でクリップを分割',
     'Entf':
         'Del',
-    'Markierten Clip löschen':
-        '選択したクリップを削除',
+    "Markierten Clip oder Bereich löschen": "選択したクリップまたは範囲を削除",
     'Hinein- / herauszoomen':
         '拡大 / 縮小',
     'Strg+0':
@@ -7507,6 +7505,20 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "先に確認：AIとテンプレート …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "プレビューから引き継いだ検閲枠：{n}。",
     "Bild als Foto speichern": "画面を写真として保存",
+    "Bereich herausgeschnitten.": "範囲を切り取りました。",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "それでは全体がなくなります。少なくとも1つは残す必要があります。",
+    "Der Bereich ist zu kurz.": "範囲が短すぎます。",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "範囲はすでにこの速度か、変更するには短すぎます。",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "範囲を選択：タイムライン上をドラッグします（このボタンなしでも Shift を押しながらで可能）。その後、切り取る、ここだけ残す、速度を変えるを選べます。",
+    "Nur das behalten": "ここだけ残す",
+    "Nur der Bereich ist geblieben.": "範囲だけを残しました。",
+    "Rausschneiden": "切り取る",
+    "Tempo des Bereichs geändert.": "範囲の速度を変更しました。",
+    "Tempo ändern": "速度を変更",
+    "Untertitel darin, die mit weg sind: {n}.": "中にあった字幕も削除しました：{n}。",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "短くしたため正確に切り出します：保存に時間がかかります",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "タイムライン上をドラッグして範囲を選択します。",
+    "Bereich|Zeitleiste": "範囲",
     "Hier einfügen": "ここに挿入",
     "Zensurkasten": "検閲枠",
     "1 Bild zurück": "1フレーム戻る",

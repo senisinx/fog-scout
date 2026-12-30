@@ -781,19 +781,19 @@ def test_the_graph_cuts_parts_crops_draws_and_fades_in_that_order():
     # the parts are 2 s apart: one input from 2 s, split and cut per part; the drawing at 3–5 s of the recording
     # shows from 1 s of that input, in part 1 (2–4 s) and not at all in part 2 (6–10 s)
     assert "[0:v]split=2[sv0][sv1]" in g and "[0:a:0]asplit=2[sa0][sa1]" in g
-    assert "[sv0]trim=start=0.000:end=2.000[vt0]" in g and "[sv1]trim=start=4.000:end=8.000[vt1]" in g
+    assert "[sv0]trim=start=0.000:end=2.000000[vt0]" in g and "[sv1]trim=start=4.000:end=8.000000[vt1]" in g
     assert "[vt0][1:v]overlay=0:0:format=auto:enable='between(t,1.000,3.000)'" in g and "[vt1][1:v]" not in g
     placed, _v, _a, _e = clipedit.edit_graph(e, info, shape_inputs=[(1, None, None, 40, 12)])
     assert "[vt0][1:v]overlay=40:12:format=auto[vs0_0]" in placed             # a drawing cut to its size, at its spot
     assert "[vt1][1:v]overlay=40:12:format=auto[vs1_0]" in placed             # … in every part when always shown
     assert g.index("[vt0][1:v]overlay") < g.index("crop=160:180:80:0[vcr0]") < g.index("[vcr0]setpts")   # drawn on
     assert "[vcr0]setpts=(PTS-STARTPTS)/1[v0]" in g and "[vcr1]setpts=(PTS-STARTPTS)/2[v1]" in g   # the whole picture
-    assert "[sa1]atrim=start=4.000:end=8.000,asetpts=PTS-STARTPTS,atempo=2[a1]" in g and "concat=n=2:v=1:a=1" in g
+    assert "[sa1]atrim=start=4.000:end=8.000000,asetpts=PTS-STARTPTS,atempo=2[a1]" in g and "concat=n=2:v=1:a=1" in g
     far, _v, _a, _e = clipedit.edit_graph(clipedit.Edit([clipedit.Part(0, 2), clipedit.Part(9, 11)]), info,
                                           shape_inputs=[(2, 1.0, 9.5)])
-    assert "split" not in far and "trim=start" not in far                     # 7 s apart: an input each, as it is
-    assert "[0:v][2:v]overlay=0:0:format=auto:enable='between(t,1.000,9.500)'" in far
-    assert "[1:v][2:v]overlay=0:0:format=auto:enable='between(t,0.000,0.500)'" in far   # that input starts at 9 s
+    assert "split" not in far and "trim=start" not in far                     # 7 s apart: an input each, to its end
+    assert "[0:v]trim=end=2.000000[vt0];[vt0][2:v]overlay=0:0:format=auto:enable='between(t,1.000,9.500)'" in far
+    assert "[vt1][2:v]overlay=0:0:format=auto:enable='between(t,0.000,0.500)'" in far   # that input starts at 9 s
     assert "fade=t=in:st=0:d=0.500" in g and "fade=t=out:st=3.000:d=1.000" in g and "afade=t=out" in g
     gif, _v, a2, enc2 = clipedit.edit_graph(e, info, mode="gif")
     assert a2 is None and "palettegen" in gif and enc2 == [] and "asetpts" not in gif
@@ -869,10 +869,12 @@ def test_a_gif_and_a_simple_edit(clip, tmp_path):
     real = clipedit.cut
     try:
         clipedit.cut = lambda *a, **k: calls.append(a[4]) or real(*a, **k)
+        ok, why = clipedit.export(clip, clipedit.Edit([clipedit.Part(0, clipedit.probe(clip, FF).duration)]), simple, "copy", FF)
+        assert ok and calls == ["copy"]                                      # the whole recording: stream copy as before
         ok, why = clipedit.export(clip, clipedit.Edit([clipedit.Part(2, 5)]), simple, "copy", FF)
     finally:
         clipedit.cut = real
-    assert ok and calls == ["copy"]                                          # one part: stream copy as before
+    assert ok and calls == ["copy", "exact"]                                 # FSC-0080: shortened, so exactly
 
 
 def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip, tmp_path):
@@ -951,7 +953,7 @@ def test_the_sound_line_beside_the_recordings_table_keeps_its_hint_below_the_sou
         assert win.mix_hint.width() > 300 and win.mix_hint.height() < 4 * win.fontMetrics().height()
         box = win.mode_box
         assert box.currentText() == qt_clip._(qt_clip.MODE_LABELS["copy"]) == "Schnell (ohne Neukodieren)"
-        assert box.itemData(0, Qt.ToolTipRole).startswith("Schnell (an Schlüsselbildern")
+        assert box.itemData(0, Qt.ToolTipRole).startswith("Schnell (die ganze Aufnahme ohne Neukodieren")
         assert box.fontMetrics().horizontalAdvance(box.currentText()) < box.width()   # not cut off
     finally:
         win.close()
@@ -1457,7 +1459,7 @@ def test_parts_keep_their_play_order_and_still_share_inputs(clip, tmp_path):
     assert clipedit.part_inputs(later_first) == [(1, 10, [1, 0])]           # one input, both parts from it
     info = clipedit.Info(12, 320, 180, 30, 1)
     g, _v, _a, _e = clipedit.edit_graph(clipedit.Edit(later_first), info)
-    assert "[sv0]trim=start=7.000:end=9.000[vt0]" in g and "[sv1]trim=start=0.000:end=2.000[vt1]" in g
+    assert "[sv0]trim=start=7.000:end=9.000000[vt0]" in g and "[sv1]trim=start=0.000:end=2.000000[vt1]" in g
     assert "[vf0][af0][vf1][af1]concat=n=2" in g                            # part 0 (8–10 s) plays first
     out = str(tmp_path / "reordered.mp4")
     ok, why = clipedit.export(clip, clipedit.Edit(later_first), out, "exact", FF)

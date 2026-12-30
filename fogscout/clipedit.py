@@ -926,6 +926,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
         info = probe(path, ffmpeg)
+    if info is not None and info.ok:
+        enc = enc.fit(info.width, info.height)                  # FSC-0080: a small picture – the CPU encodes, as in edit_graph
     flt, amap = audio_graph(info.audio_tracks if info else 0, mix, mask=info.mask if info else 0)
     try:
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
@@ -947,6 +949,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         args += ["-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-avoid_negative_ts", "make_zero"]
     else:
         args += ["-c", "copy", "-avoid_negative_ts", "make_zero"]
+    if mode != "copy":                                          # FSC-0080: ``-to`` alone lets a picture past the end in
+        vf = trim_end(start, end) + ("," + vf if vf else "")
     graphs, vmap = [], "0:v:0"
     if censor:
         graphs.append(censor_graph(censor, censor_style, info.width, info.height, vf, base=start, fps=info.fps))
@@ -1058,6 +1062,7 @@ def box_active(box, t: float) -> bool:
     return win is None or win[0] - 1e-6 <= float(t) <= win[1] + 1e-6
 
 
+WHOLE_EPS = 0.001                    # s: a clip that leaves off no more than this at its end is the whole recording
 COPY_LEAD_S = 25.0                   # a stream copy may begin this much early: OBS takes a key frame distance of up to 20 s
 KEY_FRAMES = 250                     # … and without one the encoders put a key frame every 250 frames
 
@@ -1637,6 +1642,11 @@ class Edit:
                 and not self.shapes and self.fade_in <= 0 and self.fade_out <= 0 and not has_effects(self.parts[0])
                 and self.music is None and not self.parts[0].src and not self.card_on())
 
+    def copies(self, duration: float) -> bool:
+        """FSC-0080: "copy" may stay one. Only the whole recording (``duration`` seconds) can: a copy begins at the key frame before
+        its start and runs some pictures past its end – what was cut off would be seen."""
+        return self.simple() and round(self.parts[0].start, 3) <= 0 and self.parts[0].end >= duration - WHOLE_EPS > 0
+
     def montage(self) -> bool:
         """1.22: parts from another recording than the first – each is fitted to the first one's picture."""
         return any(getattr(p, "src", 0) for p in self.parts)
@@ -1858,6 +1868,13 @@ def _card_pictures(edit: Edit, info: Info, mode: str, tmpdir: str, args: list) -
     return x, y
 
 
+def trim_end(start: float, end: float) -> str:
+    """FSC-0080: the filter that ends the pictures of an input read with ``-ss start`` at ``end`` (seconds of the recording).
+    ffmpeg's ``-to`` / ``-t`` count from the first picture, not from ``start``: with a start between two pictures one came
+    along that begins past the end."""
+    return f"trim=end={end - round(start, 3):.6f}"
+
+
 def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = DEFAULT_TARGET_MB, censor=None,
                censor_style: str = "pixel", mix=None, shape_inputs=(), gif_h: int = DEFAULT_GIF_H,
                palette: int | None = None, encoding: Encoding | None = None, text_inputs=(),
@@ -1916,10 +1933,13 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         cur = vsrc[i]
         r0, r1 = read_range(p)
         if shared:                                       # this part of the input (its times stay those of the input)
-            span = f"start={r0 - base:.3f}:end={r1 - base:.3f}"
-            if most is not None and most < MAX_INPUTS:   # 1.62: for want of room – to the picture what ``-ss`` and ``-t``
-                span = f"start={round(r0, 3) - round(base, 3):.3f}:duration={r1 - r0:.3f}"    # of an input of its own give
+            # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
+            # its times count from (rounded together, a still showed the picture after its own, an end let one more in)
+            span = f"start={round(r0, 3) - round(base, 3):.3f}:end={r1 - round(base, 3):.6f}"
             chains.append(f"{cur}trim={span}[vt{i}]")
+            cur = f"[vt{i}]"
+        elif p.hold <= 0:
+            chains.append(f"{cur}{trim_end(base, r1)}[vt{i}]")
             cur = f"[vt{i}]"
         if p.hold > 0:                                   # 1.19: a still – its first picture, held
             frames = max(1, int(round(p.hold * fps)))
@@ -1942,7 +1962,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
                 if (t1 is not None and t1 < p.start) or (t0 is not None and t0 > p.start):
                     continue
                 when = ""
-            elif (t1 is not None and t1 <= p.start) or (t0 is not None and t0 >= p.end):
+            elif (t1 is not None and t1 < p.start - 1e-6) or (t0 is not None and t0 >= p.end):
                 continue                                         # not shown in this part
             else:
                 when = ""
@@ -2155,6 +2175,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
                 (card[0].copy(), dict(card[1])) if card else None)
     if edit.simple() and mode not in ("gif", "shorts"):
         extra = {"censor": censor, "censor_style": censor_style} if censor else {}
+        if mode == "copy" and not edit.copies(info.duration if info.ok else 0.0):
+            mode = "exact"
         return cut(path, parts[0].start, parts[0].end, out, mode, ffmpeg, run=run, target_mb=target_mb, info=info,
                    retry=retry, mix=mix, encoding=encoding, limit_mb=limit_mb, **extra)
     if not info.ok:

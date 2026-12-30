@@ -92,7 +92,7 @@ def _sources_field(state) -> dict:
 
 def _part_row(p) -> list:
     """[start, end, speed] – 1.19: plus a dict of the clip's effects when it has any."""
-    row = [round(float(p.start), 3), round(float(p.end), 3), float(p.speed)]
+    row = [round(float(p.start), 6), round(float(p.end), 6), float(p.speed)]      # FSC-0080: in ms an end let one more picture in
     fx = {}
     if getattr(p, "color", None):
         fx["color"] = [float(v) for v in p.color]
