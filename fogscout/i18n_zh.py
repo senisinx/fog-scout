@@ -3774,6 +3774,24 @@ T = {
         '缺少客户端密钥',
     'Mit YouTube verbinden':
         '连接 YouTube',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n} 个在等待重新选择其录像文件夹',
+    'Uploads anderer Ordner herausnehmen …':
+        '移除其他文件夹的上传 …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        '这些上传属于另一个录像文件夹，会等到重新选择该文件夹。确认后将它们全部移出队列；文件本身会保留。',
+    'Uploads anderer Ordner':
+        '其他文件夹的上传',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '{n} 个上传在等待重新选择其录像文件夹。\n\n全部移出队列吗？文件本身会留在原处。',
+    'Herausnehmen':
+        '移除',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube：已将其他文件夹的 {n} 个上传移出队列。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube：尚未保存。如果 Fog Scout 在此之前退出，下次启动时它们会重新出现在队列中。',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        '同一文件已在等待，来自另一个录像文件夹',
     'YouTube-Verbindung trennen':
         '断开 YouTube',
     'Auf YouTube hochladen':
@@ -7377,6 +7395,8 @@ T = {
         '队列目前无法读取',
     'Tageskontingent aufgebraucht':
         '每日配额已用完',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube：未从队列中移除 – {file}：{why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：未加入队列 – {file}：{why}',
     'Wartende YouTube-Uploads':

@@ -77,7 +77,8 @@ class Page(RecordingsTab, ScenesTab, YouTubeUpload, LobbyInfo):
         self.settings = {"killer_aliases": aliases or {}}
         self.recorder = N(folder=lambda: folder, place="", deleting=lambda _rel: False)
         self.rounds, self.jobs = rounds, []
-        self.youtube = N(add=self.jobs.append, linked=True, ready=True, linking=lambda _rel, _place: False)
+        self.youtube = N(add=self.jobs.append, linked=True, ready=True, linking=lambda _rel, _place: False,
+                         twin=lambda _rel, _ident: False, here=lambda _folder, _place: True)
         self._yt_queued = set()
 
     def _joined(self):
@@ -169,7 +170,7 @@ def test_a_new_youtube_title_names_the_killer_of_the_round():
     page._yt_queued.add("Clips/old.mp4")
     assert page._yt_enqueue("round", "a.mkv", "Coal Tower", "killer", "Aeaiily", T, 600.0)
     assert page._yt_enqueue("clip", "Clips/b.mp4", "Coal Tower", "killer", "Aeaiily", T + 60, 20.0, source=T)
-    page._yt_auto_clip("c.mp4", "Coal Tower", "killer", "Aeaiily", T + 70, 20.0, source=T, key=N(ident="1-1"))
+    page._yt_auto_clip("c.mp4", "Coal Tower", "killer", "Aeaiily", T + 70, 20.0, source=T, key=N(ident="1-1", place="", seen=True))
     assert page._yt_enqueue("clip", "Clips/d.mp4", "Coal Tower", "killer", "Aeaiily", T + 60, 20.0)
     assert page._yt_enqueue("round", "e.mkv", "Coal Tower", "killer", "The Nurse", T + 900, 600.0)
     assert not page._yt_enqueue("clip", "Clips/old.mp4", "Coal Tower", "killer", "Aeaiily", T, 20.0, source=T)

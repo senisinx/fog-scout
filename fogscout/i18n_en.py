@@ -2764,6 +2764,24 @@ EN = {
         'client ID missing or not ending in .apps.googleusercontent.com',
     'Client-Secret fehlt': 'client secret missing',
     'Mit YouTube verbinden': 'Connect to YouTube',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n} waiting until their recordings folder is chosen again',
+    'Uploads anderer Ordner herausnehmen …':
+        'Take out uploads of other folders …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        'These uploads belong to another recordings folder and wait until it is chosen again. Takes them all out of the queue after a question; the files themselves stay.',
+    'Uploads anderer Ordner':
+        'Uploads of other folders',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '{n} uploads are waiting until their recordings folder is chosen again.\n\nTake all of them out of the queue? The files themselves stay where they are.',
+    'Herausnehmen':
+        'Take out',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: {n} uploads of other folders taken out of the queue.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: this is not saved yet. If Fog Scout ends before that, they will be in the queue again at the next start.',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        'the same file is already waiting, from another recordings folder',
     'YouTube-Verbindung trennen': 'Disconnect YouTube',
     'Auf YouTube hochladen': 'Upload to YouTube',
     'YouTube-Link kopieren': 'Copy YouTube link',
@@ -5820,6 +5838,8 @@ EN = {
         'the queue cannot be read right now',
     'Tageskontingent aufgebraucht':
         'daily quota used up',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: not taken out – {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: not queued – {file}: {why}',
     'Wartende YouTube-Uploads':

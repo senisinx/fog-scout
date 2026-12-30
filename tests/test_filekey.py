@@ -19,6 +19,8 @@ from test_upload_drives import _clips, _file, _recorder, _work
 from test_upload_queue import Desk, _linking
 from test_upload_rest import _lock_index, _put_in_its_place
 
+fake, small = test_upload_drives.fake, test_upload_drives.small
+
 sticks, clip, qapp, _no_save_left = (test_upload_drives.sticks, test_clip_window.clip, test_clip_window.qapp,
                                      test_clip_window._no_save_left)
 
@@ -103,7 +105,7 @@ def test_the_clips_of_the_marks_get_their_entries_in_their_own_folder(tmp_path, 
     widget.configure = widget.pack = lambda **_k: None
     app = types.SimpleNamespace(
         recorder=r, settings={}, events=queue.Queue(), _log=lambda *_a: None, rec_marks_btn=widget, rec_job_var=widget,
-        rec_job_cancel_btn=widget, _rec_editable=lambda _r: path,
+        rec_job_cancel_btn=widget, _rec_editable=lambda _r: path, _rec_protect=lambda *_a: False,
         _rec_selected=lambda: obsrec.Recording(t=5.0, file="r.mkv", label="Ormond", marks=[60.0, 200.0]))
     for name in ("_rec_marks_progress", "_rec_marks_done"):
         setattr(app, name, types.MethodType(getattr(RecordingsTab, name), app))
@@ -221,7 +223,7 @@ def test_a_round_that_could_not_be_looked_at_never_takes_another_entry(tmp_path,
     _work(r)
     [e] = obsrec.load_index(at)
     assert e.label == ("Haddonfield" if there else "Ormond") and not r._late
-    assert obsrec.adopted(e) is not there                     # … and is only cleaned up when it is known to be the one
+    assert obsrec.adopted(e)                                  # nobody knows whose video it is: never cleaned up
 
 
 def _full(folder):
@@ -580,10 +582,11 @@ def test_an_instant_clip_that_is_not_touched_is_entered(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("what", ["instant", "editor"])
 @pytest.mark.parametrize("then", ["as it was made", "another file", "not looked at"])
-def test_only_the_clip_that_was_made_goes_up_by_itself(tmp_path, monkeypatch, what, then):
+def test_only_the_clip_that_was_made_goes_up_by_itself(small, tmp_path, monkeypatch, what, then):
     from fogscout.app_settings import SettingsTab
     d = Desk(tmp_path)
     d.folder = str(tmp_path)
+    d.up.set_state(False, obsrec.SOURCES, d.folder)
     app = _linking(d)
     app.settings["youtube_on"], app._yt_asked = True, set()
     app._killer_of = str
@@ -604,8 +607,11 @@ def test_only_the_clip_that_was_made_goes_up_by_itself(tmp_path, monkeypatch, wh
         if then == "another file":
             _file(out, 77)
         RecordingsTab._clip_saved(app, obsrec.Recording(t=5.0, file="r.mkv"), out, win)
-    assert [j.rel for j in d.up.jobs] == ([f"Clips/{name}"] if then == "as it was made" else [])
-    assert any("nicht eingereiht" in t and name in t for t in app.logs) is (then != "as it was made")
+    assert [j.rel for j in d.up.jobs] == ([f"Clips/{name}"] if then != "not looked at" else [])
+    assert any("nicht eingereiht" in t and name in t for t in app.logs) is (then == "not looked at")
+    if then == "another file":                                # seen by the upload's thread: the window asks no disk
+        d.run()
+        assert small.inserts == 0 and [x["rel"] for x in d.told("failed")] == [f"Clips/{name}"] and not d.up.jobs
 
 
 def test_a_clip_finished_after_the_program_had_ended_gets_an_entry(tmp_path, monkeypatch):

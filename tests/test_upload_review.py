@@ -468,10 +468,12 @@ def test_15_the_last_state_is_stored_when_the_program_ends(tmp_path):
     up.start()
     app = _App(up, [row])
     up.remove("Clips/a.mp4")
-    up.told["Clips/c.mp4"] = yt._done_event(yt.Job(rel="Clips/c.mp4", kind="clip", video="v"))
+    for job in (yt.Job(rel="Clips/c.mp4", kind="clip", video="v", ident="1-1-1", folder="volume|r"),
+                yt.Job(rel="Clips/d.mp4", kind="clip", video="w")):              # nobody knows which file, and where
+        up.told[job.video] = yt._done_event(job)
     app._yt_quit()
     assert not up.is_alive() and [r["rel"] for r in _stored(store)] == ["Clips/b.mp4"]
-    assert app.links == [("clip", "Clips/c.mp4", "v", "", "")]
+    assert app.links == [("clip", "Clips/c.mp4", "v", "1-1-1", "volume|r")]
 
 
 def test_15_a_thread_that_never_took_the_queue_over_empties_nothing(tmp_path):

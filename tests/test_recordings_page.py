@@ -1221,7 +1221,7 @@ def test_the_recorder_learns_the_files_in_use_only_when_they_change():
                                          SimpleNamespace()])
     RecordingsTab._rec_protect(app)
     RecordingsTab._rec_protect(app)
-    assert sent == [frozenset({"Farming/up.mkv", "/rec/a.mkv", "/rec/b.mkv", "/rec/c.mkv"})]
+    assert sent == [frozenset({("", "Farming/up.mkv"), "/rec/a.mkv", "/rec/b.mkv", "/rec/c.mkv"})]
     app._yt_queued, app._clip_windows = set(), []
     RecordingsTab._rec_protect(app)
     assert sent[-1] == frozenset() and len(sent) == 2

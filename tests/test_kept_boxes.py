@@ -875,7 +875,7 @@ class _App:
         self.folder = str(tmp_path / "rec")
         os.makedirs(obsrec.clips_dir(self.folder))
         self.data_dir, self.root_dir, self.wins = str(tmp_path / "data"), str(tmp_path), []
-        self.recorder, self._clip_windows = N(folder=lambda: self.folder, protect=lambda *_a: None), []
+        self.recorder, self._clip_windows = N(folder=lambda: self.folder, protect=lambda *_a: None, deleting=lambda _p: False), []
         self.host = QWidget()
         QVBoxLayout(self.host)
         self.host.content, self.host.set_content = None, self._show_beside

@@ -381,6 +381,9 @@ TIPS = {
     "YouTube-Verbindung trennen": "Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich "
                                   "neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt "
                                   "sich der Zugriff ebenfalls entfernen.",
+    "Uploads anderer Ordner herausnehmen …": "Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder "
+                                             "gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die "
+                                             "Dateien selbst bleiben.",
     "Uploads in Playlists einsortieren": "Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und "
                                          "Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die "
                                          "Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem "

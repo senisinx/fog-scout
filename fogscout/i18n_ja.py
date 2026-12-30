@@ -3774,6 +3774,24 @@ T = {
         'クライアントシークレットがありません',
     'Mit YouTube verbinden':
         'YouTube に接続',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n} 件は元の録画フォルダーが再び選ばれるまで待機',
+    'Uploads anderer Ordner herausnehmen …':
+        '他のフォルダーのアップロードを外す …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        'これらのアップロードは別の録画フォルダーのもので、そのフォルダーが再び選ばれるまで待機します。確認のあと、すべてキューから外します。ファイル自体は残ります。',
+    'Uploads anderer Ordner':
+        '他のフォルダーのアップロード',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '{n} 件のアップロードが、元の録画フォルダーが再び選ばれるまで待機しています。\n\nすべてキューから外しますか？ファイル自体はそのまま残ります。',
+    'Herausnehmen':
+        '外す',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: 他のフォルダーのアップロード {n} 件をキューから外しました。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: まだ保存されていません。その前に Fog Scout が終了すると、次回の起動時に再びキューに入ります。',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        '同じファイルが別の録画フォルダーからすでに待機しています',
     'YouTube-Verbindung trennen':
         'YouTube との接続を解除',
     'Auf YouTube hochladen':
@@ -7377,6 +7395,8 @@ T = {
         '今は待機リストを読み取れません',
     'Tageskontingent aufgebraucht':
         '1 日の割り当てを使い切りました',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube：待機リストから削除されませんでした – {file}：{why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：待機リストに追加されませんでした – {file}：{why}',
     'Wartende YouTube-Uploads':
