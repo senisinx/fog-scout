@@ -126,7 +126,7 @@ def test_cut_and_the_graph_take_the_encoding(tmp_path):
     ok, _why = clipedit.cut(src, 1.0, 5.0, str(tmp_path / "c.mp4"), "exact", "/x/ffmpeg", run=run, info=info,
                             encoding=enc)
     a = calls[-1]
-    assert ok and a[a.index("-c:v") + 1] == "hevc_nvenc" and a[a.index("-vf") + 1] == "scale=-2:1080"
+    assert ok and a[a.index("-c:v") + 1] == "hevc_nvenc" and a[a.index("-vf") + 1] == "trim=end=4.000000,scale=-2:1080"
     assert "-cq" in a and a[a.index("-preset") + 1] == "p6"
     ok, _why = clipedit.cut(src, 1.0, 5.0, str(tmp_path / "d.mp4"), "discord", "/x/ffmpeg", run=run, info=info,
                             encoding=enc)

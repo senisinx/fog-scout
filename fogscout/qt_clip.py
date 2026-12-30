@@ -53,7 +53,7 @@ ABSENT_TIPS = {"other": N_("In OBS gab es bei dieser Aufnahme keine Hintergrund-
 MODE_LABELS = {"copy": N_("Schnell (ohne Neukodieren)"), "exact": N_("Genau (neu kodiert)"),
                "discord": N_("Für Discord (Zielgrösse)"), "gif": N_("GIF (ohne Ton)"),
                "shorts": N_("Short / TikTok (9:16)")}                                     # 1.20
-MODE_TIPS = {"copy": N_("Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)"),
+MODE_TIPS = {"copy": N_("Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)"),
              "exact": N_("Genau (Bild neu kodiert, dauert etwas)"),
              "discord": N_("Für Discord (passt unter die Zielgrösse)"),
              "gif": N_("GIF (ohne Ton, für Chats)"),                                    # 1.12
@@ -3014,6 +3014,10 @@ class ClipBase(QWidget):
         """The subclass puts the playhead where it belongs once playback ended (``back`` = return to here)."""
 
     # ---- saving
+    def _copies(self, edit) -> bool:
+        """„Schnell“ copies this one; what the recording is like is not known at first – then it is not said yet."""
+        return edit.copies(self.info.duration) if self.info.ok else edit.simple()
+
     def _show_size(self):
         """1.6.1: what the chosen format makes of the clip – for Discord the picture size and frame rate."""
         mode = self.mode_box.currentData() if hasattr(self, "mode_box") else "copy"
@@ -3052,6 +3056,8 @@ class ClipBase(QWidget):
             parts.append(_("mit Zensur neu kodiert (wie „Genau“)"))
         elif mode == "copy" and not edit.simple():                # 1.12: parts/tempo/crop/drawings/fades too
             parts.append(_("neu kodiert (wie „Genau“)"))
+        elif mode == "copy" and not self._copies(edit):           # FSC-0080: nothing of what was cut off may show
+            parts.append(_("gekürzt, wird darum genau geschnitten: Speichern dauert länger"))
         if edit.crop and self.info.ok:
             w, h, _x, _y = clipedit.crop_px(edit.crop, self.info.width, self.info.height)
             parts.append(_("Ausschnitt {w}×{h}", w=w, h=h))
@@ -3062,7 +3068,7 @@ class ClipBase(QWidget):
                 parts.append(_("ohne Ton"))
             elif any(flt for flt, _amap in took):
                 parts.append(_("Ton neu gemischt"))
-        reencoded = mode in ("exact", "discord", "shorts") or (mode == "copy" and (self._censor_args() or not edit.simple()))
+        reencoded = mode in ("exact", "discord", "shorts") or (mode == "copy" and (self._censor_args() or not self._copies(edit)))
         if reencoded and hasattr(self, "hw_box"):                  # 1.15: what will encode it
             parts.append(self.encoding().summary(_))
         self.size_label.setText(" · ".join(parts))
@@ -3229,7 +3235,7 @@ class ClipBase(QWidget):
                 self.status.setText(_("Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer "
                                       "schneiden.", limit=f"{shorts.MAX_S / 60:g}", seconds=f"{edit.seconds():.0f}"))
                 return
-        if mode != "copy" or censor or not edit.simple():
+        if mode != "copy" or censor or not self._copies(edit):
             self.status.setText(_("Kodiere {file} … ({how}, dauert etwas)", file=os.path.basename(out),
                                   how=encoding.summary(_)))
         still = self._save_check()
