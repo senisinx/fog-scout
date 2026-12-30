@@ -1,5 +1,7 @@
-"""1.6: the end of the loading screen into a match – the moment OBS should start recording (the spawn), long
-before the map banner. Pure logic, fed by the worker with one look per second while it is armed.
+"""1.6: the loading screen into a match and its end (the spawn), long before the map banner. FSC-0102: OBS starts recording
+once the loading screen is seen (``loaded``) – while its replay buffer runs, the file begins only at the next key frame,
+seconds after the start, and those were missing after the spawn. Pure logic, fed by the worker with one look per second while
+it is armed.
 
 Armed only by a lobby the queue tracker found (search -> lobby, or a custom game): the loading screen back to the
 menus after a match must never start a recording, so one lobby arms one start. A loading screen is the filled
@@ -25,6 +27,11 @@ class MatchStart:
     @property
     def armed(self) -> bool:
         return self.armed_t is not None
+
+    @property
+    def loaded(self) -> bool:
+        """The loading screen after the lobby was seen, the match has not begun."""
+        return self.armed_t is not None and self.loading >= LOADING_LOOKS
 
     def arm(self, t: float):
         self.armed_t, self.loading, self.bright, self.started_t = t, 0, 0, None

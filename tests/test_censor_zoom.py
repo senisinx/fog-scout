@@ -84,12 +84,17 @@ def _picture(win):
 
 def _wishes(win):
     """``win`` remembers the picture it asked for last: what _still waits for."""
-    ask = win._key_show
+    ask, paint = win._key_show, win.preview.set_frame
 
     def wish(*a):
         win.wished = a[-1]
         ask(*a)
-    win._key_show = wish
+        win.first_look = win.preview.shown == win.wished          # the key picture of a still: said to be the one, not yet exact
+
+    def painted(*a):
+        win.first_look = False
+        paint(*a)
+    win._key_show, win.preview.set_frame = wish, painted
     return win
 
 
@@ -98,7 +103,8 @@ def _still(qapp, win, seconds=0.7):
     takes to read it (a fixed time alone was too short there)."""
     assert _pump(qapp, lambda: win._want is None, 20)
     _pump(qapp, lambda: False, seconds)
-    _pump(qapp, lambda: win.playing or win._want is None and win.preview.shown == getattr(win, "wished", win.preview.shown), 30)
+    _pump(qapp, lambda: win.playing or win._want is None and not getattr(win, "first_look", False)
+          and win.preview.shown == getattr(win, "wished", win.preview.shown), 30)
 
 
 def _look(qapp, win, parts, at, style="black"):
@@ -112,7 +118,7 @@ def _look(qapp, win, parts, at, style="black"):
 
 
 def _mode(qapp, win, name):
-    win.mode_btns[name].setChecked(True)
+    win._set_mode(name)
     _still(qapp, win)
 
 
@@ -204,7 +210,7 @@ def test_a_rectangle_drawn_around_a_name_is_around_it_in_the_clip(editor, qapp, 
     _look(qapp, win, parts, at)
     win._censor_on = False
     win.preview.set_look(False, "black")
-    win.mode_btns["draw"].setChecked(True)
+    win._set_mode("draw")
     win.draw_btns["rect"].setChecked(True)
     _still(qapp, win)
     _drag_over_the_mark(win, 14)
@@ -222,7 +228,7 @@ def test_a_rectangle_drawn_around_a_name_is_around_it_in_the_clip(editor, qapp, 
 def test_a_ride_backwards_is_shown_from_its_last_picture_on():
     """While playing, the player counts forwards: its first picture is the last one of the stretch."""
     class Window:
-        _seg_source = qt_clip.ClipBase._seg_source
+        _seg_source, _held_since = qt_clip.ClipBase._seg_source, staticmethod(qt_clip.ClipBase._held_since)
 
         def _shown_part(self, part):
             return part
@@ -251,7 +257,7 @@ def test_what_is_drawn_before_the_new_picture_is_there_is_right_too(editor, qapp
     monkeypatch.setattr(clipedit, "frames_from", later(frames_from))
     monkeypatch.setattr(clipedit, "frame_at", later(frame_at))
     try:
-        win.mode_btns["censor"].setChecked(True)
+        win._set_mode("censor")
         qapp.processEvents()
         _drag_over_the_mark(win)
         boxes = [list(b) for b in win.preview.boxes]
@@ -323,7 +329,8 @@ def test_the_boxes_of_the_buttons_lie_in_the_preview_where_the_clip_has_them(edi
     win = editor()
     _look(qapp, win, [Part(0, 4, zoom=(zoom, zoom))], 2.0)
     getattr(win, button).click()
-    assert win.preview.boxes
+    assert win.preview.boxes and win.preview.editing                          # FSC-0080: marked, with its tool
+    win._set_mode("select")
     _still(qapp, win)
     assert _hidden(win) == pytest.approx(_share(_export(win, tmp_path, [2.0])[0], BLACK, 40), abs=0.012)
 

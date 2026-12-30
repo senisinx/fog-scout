@@ -16,7 +16,8 @@ from . import builds, dashboard, history, launch, mapnotes, official, pace, over
 from . import scoreview
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
-from .catalog import shown
+from .catalog import round_map as shown
+from .diagnose import last_line
 from .i18n import N_, _
 from .lobby import KILLERS, killer_label, resolve_killer
 from .textnorm import fold, fold_any
@@ -948,7 +949,9 @@ class StatsTab:
                                aliases=dict(self.settings.get("killer_aliases") or {}),
                                farm_region=self.settings.get("farming_region") or "",
                                farm_opp=set(self.settings.get("farming_opponents") or []),
-                               deleted=official.deleted_rounds(self.settings.get("rounds_deleted")))
+                               deleted=official.deleted_rounds(self.settings.get("rounds_deleted")),
+                               since=official.since_of(self.settings.get("matches_since")),
+                               archived=os.path.exists(history.archive_path(self._hist_path(), history.ARCHIVE)))
 
     def _official_join(self, snap=None, strict=True):
         """The rounds (rounds.jsonl) with their official matches – the base of the statistics and the check.
@@ -986,16 +989,18 @@ class StatsTab:
         matches = official.load(snap.official, strict=strict)
         candidates = all_rounds + lost_rounds
         tied, other = official.link(candidates, matches, map_id)
+        official.whole_first(candidates, len(all_rounds), tied, map_id)
         fixed = official.correct_maps([(candidates[i], m) for i, m in tied.items()], map_id,
                                       lambda mid: catalog.maps[mid].label(1) if mid in catalog.maps else None)
         off = {}                                     # id(round) -> its official match
         rescued = []                                 # end never detected: counts with the page's length
         public_custom = []                           # 1.6.1: saved as custom game, a public match on the page
+        deleted = official.deleted_starts(snap.deleted)
         for i, m in tied.items():
             r = candidates[i]
             if i >= len(all_rounds):
                 seconds = official.rescued_seconds(r, m)
-                if seconds is None:
+                if seconds is None or round(m.t) in deleted:     # FSC-0047: deleted by hand while it was too short
                     continue
                 r.seconds = seconds
                 rescued.append(r)
@@ -1025,9 +1030,11 @@ class StatsTab:
         full_score = [r for r in kept if history.normal(r) and id(r) in off and official.full_score(off[id(r)])]
         # FSC-0026: a match without a round counts as one, made anew with every join and never written to rounds.jsonl.
         # What only Fog Scout knows (waiting time, region, system values …) stays None = unknown, never 0
-        first = min((r.t for r in candidates), default=None)
-        solo, overlapped = official.alone(matches, {id(m) for m in off.values()}, kept + rescued, map_id,
-                                    None if first is None else first - official.LINK_AFTER, snap.deleted)
+        since = snap.since
+        if since is None or snap.archived:           # FSC-0047: archived rounds must not come back as their matches
+            since = min((max(r.t - official.LINK_AFTER, since or 0) for r in candidates), default=None)
+        solo, overlapped = official.alone(matches, {id(m) for m in off.values()}, kept + rescued, map_id, since,
+                                          snap.deleted, off)
         match_only = []
         for m in solo:
             mid = map_id(m.map) or ""
@@ -1258,7 +1265,7 @@ class StatsTab:
             ks = res.get(name, {}).get("kills") or []
             s = runs.get(name)
             rows.append((name, killer_label(name), n, sum(ks) / len(ks) if ks else None, ks.count(4) if ks else None,
-                         s.best if s and s.rounds else None, s.current if s and s.rounds else None, avg, shown(top)))
+                         s.best if s and s.rounds else None, s.current if s and s.rounds else None, avg, shown(top) if top else ""))
         rows = self._kill_rows_sorted(rows)
         for name, label, n, kills, four, best, cur, avg, top in rows:
             t.insert("", "end", iid=name, values=(label, n, f"{kills:.2f}" if kills is not None else "–",
@@ -2488,33 +2495,111 @@ class StatsTab:
         self._save_soon()
         self._stats_render()
 
-    def _stats_delete_round(self):
-        """Remove the rounds marked in "Letzte Runden" (e.g. a map read wrongly in the middle of a match)."""
-        sel = self.stats_last.selection()
-        if not sel:
-            return
-        if len(sel) == 1:
-            values = self.stats_last.item(sel[0], "values")
-            what = f"{values[1]} ({values[0]})" if len(values) > 1 else sel[0]
-            question = _("Runde {what} aus der Statistik löschen?", what=what)
-        else:
-            question = _("{n} Runden aus der Statistik löschen?", n=len(sel))
-        if not self._ask(_("Runde löschen"), question, self._stats_delete_round,
-                         ok_text=_("Löschen"), danger=True):
+    _restoring = False                       # FSC-0047: a backup is being merged in (SettingsTab._restore_ask)
+
+    def _stats_held(self) -> bool:
+        """FSC-0047: nothing can be deleted now – the files cannot be read (what is shown is then only what could be), or a
+        backup is just being merged into them."""
+        try:
+            if self._restoring:
+                return True
+            history.load(self._hist_path(), strict=True)
+            history.load_lost_rounds(self._hist_path(), strict=True)
+            official.load(self._official_path(), strict=True)
+        except OSError:
+            return True
+        return False
+
+    def _delete_begin(self, ts, **new) -> bool:
+        """FSC-0047: what is remembered of a deletion (``new``: settings) goes to the disk before the rounds that started at
+        ``ts`` (None = all) do, together with what was there before: _delete_end or the next start takes it back when the
+        rounds stay. False = not saved, nothing changed."""
+        before = {k: self.settings.get(k) for k in ("rounds_deleted", "matches_since")}
+        for k, v in {**new, "delete_open": {"t": ts, **before}}.items():
+            self.settings.set(k, v)
+        if self.settings.save():
+            return True
+        for k, v in {**before, "delete_open": None}.items():
+            self.settings.set(k, v)
+        return False
+
+    def _delete_end(self, gone: bool):
+        """The rounds of _delete_begin are gone, or they stay."""
+        was = self.settings.get("delete_open")
+        if not gone and isinstance(was, dict):
+            self.settings.set("rounds_deleted", official.deleted_kept(was.get("rounds_deleted")))
+            self.settings.set("matches_since", official.since_of(was.get("matches_since")))
+        self.settings.set("delete_open", None)
+        if not self.settings.save():
+            self._save_soon()
+
+    def _delete_resume(self):
+        """At the start: a deletion the program did not get to the end of (closed in the middle of it)."""
+        was = self.settings.get("delete_open")
+        if not isinstance(was, dict):
             return
         try:
-            ts = set(self._stats_selected_ts())
-            only = [r for r in self._joined().match_only if r.t in ts]         # FSC-0026: they have no line to remove
-            stored = sorted(ts - {r.t for r in only})
-            gone = (history.delete_many(self._hist_path(), stored) if stored else []) + only     # 1.55.5 (F2): one rewrite
-        except OSError as e:
-            self._log(_("Runde konnte nicht gelöscht werden: {error}", error=e), "Fehler")
+            there = {r.t for r in history.load(self._hist_path(), strict=True)}
+        except OSError:
+            return                                       # the next start asks again
+        ts = was.get("t")
+        self._delete_end(not (there & {t for t in ts if type(t) in (int, float)} if isinstance(ts, list) else there))
+
+    def _stats_picked(self, ts, j=None) -> list:
+        """The rounds that started at ``ts`` as a deletion means them: (start, map, from match data alone?, start of
+        the official match or None)."""
+        j, ts = j or self._joined(), set(ts)
+        return [(r.t, r.map, r.match_only, j.off[id(r)].t if id(r) in j.off else None) for r in j.rounds if r.t in ts]
+
+    def _stats_delete_round(self, picked=None):
+        """Remove the rounds marked in "Letzte Runden" (e.g. a map read wrongly in the middle of a match). ``picked``
+        (FSC-0047): what was marked when the question came (_stats_picked) – the answer deletes that or nothing."""
+        if picked is None:
+            if not self.stats_last.selection():
+                return
+            picked = self._stats_picked(self._stats_selected_ts())
+            if not picked:                           # the list is older than the files
+                self._stats_render()
+                return
+        if len(picked) == 1:
+            t, name = picked[0][:2]
+            when = time.strftime("%d.%m.%y %H:%M", time.localtime(t))
+            question = _("Runde {what} aus der Statistik löschen?", what=f"{shown(name)} ({when})")
+        else:
+            question = _("{n} Runden aus der Statistik löschen?", n=len(picked))
+        if not self._ask(_("Runde löschen"), question, lambda: self._stats_delete_round(picked),
+                         ok_text=_("Löschen"), danger=True):
             return
-        if gone:
-            # FSC-0026: remembered, or their matches would come back as rounds of their own
-            known = [[r.t, r.map_id] for r in official.deleted_rounds(self.settings.get("rounds_deleted")) + gone]
-            self.settings.set("rounds_deleted", known[-official.DELETED_MAX:])
-            self._save_soon()
+        if self._stats_held():
+            self._inform(_("Runde löschen"), _("Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. "
+                                               "Später noch einmal versuchen."))
+            return
+        ts, j = {p[0] for p in picked}, self._joined()
+        if self._stats_picked(ts, j) != picked:
+            self._stats_render()
+            self._inform(_("Runde löschen"), _("Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte "
+                                               "noch einmal auswählen."))
+            return
+        rounds = [r for r in j.rounds if r.t in ts]
+        only = [r for r in rounds if r.match_only]               # FSC-0026: they have no line to remove
+        stored = sorted(ts - {r.t for r in only})
+        # FSC-0026: remembered, or their matches would come back as rounds of their own – by the start of the match when
+        # it is known. FSC-0047: on the disk before the round goes, and taken back when it stays
+        marks = [[j.off[id(r)].t, r.map_id, official.EXACT] if id(r) in j.off else [r.t, r.map_id] for r in rounds]
+        error, gone = None, None
+        if not self._delete_begin(stored, rounds_deleted=(official.deleted_kept(self.settings.get("rounds_deleted"))
+                                                          + marks)[-official.DELETED_MAX:]):
+            error = _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert.")
+        else:
+            try:
+                gone = (history.delete_many(self._hist_path(), stored) if stored else []) + only  # 1.55.5 (F2): one rewrite
+            except OSError as e:
+                error = e
+            finally:
+                self._delete_end(gone is not None)
+        if error is not None:
+            self._log(_("Runde konnte nicht gelöscht werden: {error}", error=error), "Fehler")
+            return
         if len(gone) == 1:
             self._log(_("Runde gelöscht: {map} ({when}).", map=shown(gone[0].map),
                         when=time.strftime("%d.%m.%y %H:%M", time.localtime(gone[0].t))), "System")
@@ -2586,19 +2671,33 @@ class StatsTab:
     def _stats_clear(self):
         from . import backups
         both = (history.FILE, history.ARCHIVE)           # 1.57.174: a clearing that stopped at the archive goes on
-        if not any(os.path.exists(os.path.join(self.data_dir, name)) for name in both):
+        if not any(os.path.exists(os.path.join(self.data_dir, name)) for name in both) \
+                and not self._joined().match_only:       # FSC-0047: rounds from match data alone are rounds too
             self._inform(_("Alle Runden löschen"), _("Es sind keine Runden gespeichert."))    # 1.23: said nothing
             return
         if not self._ask(_("Alle Runden löschen"), _("Alle gespeicherten Runden löschen? Vorher wird eine Kopie in "
                                                      "{folder}/ angelegt.", folder="backup"), self._stats_clear,
                          ok_text=_("Alle löschen"), danger=True):
             return
+        if self._stats_held():
+            self._inform(_("Alle Runden löschen"), _("Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. "
+                                                     "Später noch einmal versuchen."))
+            return
         self._backup_done(backups.snapshot(self.data_dir, tag="vorher", files=both))    # 1.8.80: one more copy first
         if not all(backups.saved(self.data_dir, name) for name in both):          # 1.46.4: no copy, no clearing
             self._inform(_("Alle Runden löschen"), _("Die Kopie in {folder}/ konnte nicht angelegt werden – die "
                                                      "Runden bleiben gespeichert.", folder="backup"))
             return
-        if not history.clear(self._hist_path()):
+        # FSC-0047: the matches of the rounds must not come back as rounds of their own – on the disk before they go
+        if not self._delete_begin(None, matches_since=time.time()):
+            self._inform(_("Alle Runden löschen"), _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."))
+            return
+        cleared = False
+        try:
+            cleared = history.clear(self._hist_path())
+        finally:                                         # nothing is gone: their matches count as before
+            self._delete_end(cleared or not os.path.exists(self._hist_path()))
+        if not cleared:
             self._stats_render()
             self._inform(_("Alle Runden löschen"), _("Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. "
                                                      "Später noch einmal versuchen."))
@@ -2624,11 +2723,10 @@ class StatsTab:
                                                                             "banner", **known)):
                 self._log(_("Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.", map=old["map"]),
                           "Erkennung")
-        else:
-            self._hist_retry()
         self._game_log = []                          # 1.57.135: the game's events of this round (TimersCard._game_note)
         self._hist = {"t": now, "map_id": map_id, "map": m.label(variant) if m else map_id,
                       "region": "", "source": source}
+        self._hist_retry()                           # FSC-0087: the round is known first – that can take its time
         self._sysrec = sysinfo.SysRecorder()          # system values during this round
         self.bloodpoints.round_started(now)           # 1.13: the balance read in the lobby is the one before
         f = self._queue.get("found")                  # the lobby this match came from (once, max. 15 min old)
@@ -2989,11 +3087,12 @@ class StatsTab:
         date = time.strftime("%d.%m.%y", time.localtime(r.t))
         result = self._official_result(j.off.get(id(r)))
 
-        def line(res):
-            return (_("Zuletzt hier: {date} · {result}", date=date, result=res) if res not in ("–", "?")
+        def line(res, only=bool(j.match_only)):              # FSC-0047: marked as everywhere, room for it once it can be
+            text = (_("Zuletzt hier: {date} · {result}", date=date, result=res) if res not in ("–", "?")
                     else _("Zuletzt hier: {date}", date=date))
+            return text + " · " + _("nur Match-Daten") if only else text
         others = ["–", "4K"] + [_(t) for t in RESULTS.values()]
-        return (line(result),) + tuple(line(o) for o in others)
+        return (line(result, r.match_only),) + tuple(line(o) for o in others)
 
     def _round_killer(self) -> str:
         """1.38.30: the killer of the round on display – own as killer, the lobby's as survivor; "" when unknown."""
@@ -3038,11 +3137,39 @@ class StatsTab:
         t.start()
         return t
 
+    def _matches_since_decide(self):
+        """FSC-0047: once, at the start: from when on official matches count without a round of their own. Who has
+        rounds keeps what the statistics show (from the oldest one on); a new user has no limit. When that is not
+        certain – something could not be read or saved, or there were rounds once – it stays open: the old rule."""
+        from . import backups
+        self._delete_resume()
+        path, copies = self._hist_path(), os.path.join(self.data_dir, backups.DIR)
+        if self.settings.load_error or official.since_of(self.settings.get("matches_since")) is not None:
+            return
+        try:
+            if os.path.isdir(copies):
+                os.listdir(copies)                       # backups.copies says "none" when it cannot look
+            rounds = history.load(path, strict=True) + history.load_lost_rounds(path, strict=True)
+            if rounds:
+                since = max(0.0, min(r.t for r in rounds) - official.LINK_AFTER)
+            elif any(os.path.exists(p) for p in (path, path + history.REJECTED, self.settings.path + ".broken",
+                                                 history.archive_path(path, history.ARCHIVE))) \
+                    or backups.copies(copies, history.FILE.split(".")[0]):
+                return
+            else:
+                since = 0
+        except OSError:
+            return
+        self.settings.set("matches_since", since)
+        if not self.settings.save():
+            self.settings.set("matches_since", None)
+
     JOIN_AHEAD_S = 1.0               # 1.57.22: how often the overlay tick looks whether the files changed
 
     def _joined_key(self) -> list:
         key = [repr(sorted((self.settings.get("killer_aliases") or {}).items())), self.settings.get("farming_region"),
-               sorted(self.settings.get("farming_opponents") or []), repr(self.settings.get("rounds_deleted"))]
+               sorted(self.settings.get("farming_opponents") or []), repr(self.settings.get("rounds_deleted")),
+               repr(self.settings.get("matches_since"))]
         for p in (self._hist_path(), self._official_path()):
             try:
                 st = os.stat(p)
@@ -3106,7 +3233,7 @@ class StatsTab:
                     if cached is None:
                         # at the start there is nothing from before: what can be read, not kept – raised, the
                         # window was never built and the program ended
-                        self._report_once("history", traceback.format_exc().strip().splitlines()[-1])
+                        self._report_once("history", last_line(traceback.format_exc()))
                         return self._official_join(strict=False)
                     return cached[2]
                 self.root.note("Statistik: Runden und Matches laden", (time.perf_counter() - t0) * 1000)   # 1.8.67

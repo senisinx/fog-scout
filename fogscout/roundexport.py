@@ -104,7 +104,7 @@ def select(rounds, f: Filter) -> list:
             continue
         if f.killer and (r.killer != f.killer or r.role != "killer"):
             continue
-        if f.map_label and r.map != f.map_label:
+        if f.map_label is not None and r.map != f.map_label:
             continue
         if f.region == history.NO_REGION:
             if r.region:

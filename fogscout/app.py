@@ -17,7 +17,7 @@ from . import uimodel as ui
 from .capture import IS_WIN, find_game_window
 from .catalog import Catalog
 from .config import DEFAULTS as CONFIG_DEFAULTS, Settings
-from .diagnose import home_masked, tail
+from .diagnose import home_masked, last_line, tail
 from .toast import Toast
 from .bloodpoints import BloodpointWatch
 from .mainloop import SLOW_MS
@@ -124,6 +124,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._ai_names()
         self._secrets_plain = self._secrets_upgrade()     # 1.28: "plain:" → encrypted, before anything reads them
         self._joined_preload()           # 1.16.2: the statistics files are parsed while the window is built
+        self._matches_since_decide()
         self._start_step("Einstellungen (App)")
         self._progress(0.3, _("Lade Maps …"))
         self.catalog = Catalog(root_dir, self.settings["languages"], self.settings.get("user_aliases"),
@@ -190,7 +191,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self.srv_state = {}              # result of regions.current_state()
         self._srv_busy = False
         self._srv_last_ping = 0.0
-        self.recorder = obsrec.Recorder(lambda kind, **d: self.events.put(("obs", kind, d)))   # 1.4: OBS on this PC
+        self.recorder = obsrec.Recorder(lambda kind, **d: self.events.put(("obs", kind, d)),   # 1.4: OBS on this PC
+                                        os.path.join(self.data_dir, obsrec.WAITING))
         self.recorder.protect(None)      # FSC-0032: nothing is cleaned up before the waiting uploads are known (_rec_protect)
         self.recorder.start()
         self._start_step("OBS")
@@ -272,7 +274,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._progress(0.72, _("Öffne Fenster …"))
         # notification area icon; "minimise" hides the window there
         from .tray import Tray
-        self.tray = Tray(lambda action: self.events.put(("tray", action)))
+        self.tray = Tray(self._tray_post)
         if IS_WIN and self.settings.get("tray", True):
             self._tray_start()
         self._start_step("Infobereich")
@@ -941,6 +943,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             text = collect(self)
         except Exception as e:  # pragma: no cover
             text = home_masked(f"Diagnose fehlgeschlagen: {e}")
+        text = text.encode("utf-8", "replace").decode("utf-8")     # half a character (from OBS' JSON): no file, no clipboard took it
         try:
             with fsops.open_own_for_write(os.path.join(self.data_dir, "diagnose.txt")) as fh:   # never through a link
                 fh.write(text)
@@ -1413,7 +1416,11 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._score_event(d)
         elif k == "score_icon":                   # 1.57.67: the game's own icon of a category, taken from the screen
             self._score_icons_load()
-        elif k == "match_start":                  # 1.6: end of the loading screen (recording from the spawn)
+        elif k == "match_loading":                # FSC-0102: the loading screen after the lobby (recording from here on)
+            self._match_loading(d)
+        elif k == "match_back":                   # … led back to a lobby: no match
+            self._match_back()
+        elif k == "match_start":                  # 1.6: end of the loading screen
             self._match_started(d)
         elif k == "match_end":
             self._clear_unsure()                  # a whole round on that map: it was real
@@ -1459,7 +1466,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         elif k == "banner_missed":                # no banner decided a while after the match began (once a round)
             self._banner_missed()
         elif k == "warn":
-            self._log(_("{text} – Details in fogscout.log", text=d.get("text", "")), "Fehler")
+            text = f"{d['key']}: {last_line(d['error']) or d['key']}" if d.get("error") else d.get("text", "")
+            self._log(_("{text} – Details in fogscout.log", text=text), "Fehler")
         elif k == "scan_result":
             self._scan_result(d)
         elif k == "error":
@@ -1595,7 +1603,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         REPORT_LOG_S per (kind, last line), the next entry with how often it came meanwhile; the window the first
         time and then at most every REPORT_UI_S with the count."""
         now = time.monotonic() if now is None else now
-        last = text.strip().splitlines()[-1] if text.strip() else text
+        last = last_line(text)
         counts = self.__dict__.setdefault("_error_counts", {})
         counts[key] = counts.get(key, 0) + 1
         st = self.__dict__.setdefault("_error_state", {}).setdefault(
@@ -2240,11 +2248,19 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._log(_("Kann {path} nicht öffnen: {error}", path=path, error=e), "Fehler")
 
     # ================================================================ quit
+    def _tray_post(self, action):
+        """A line of the tray's menu, on the tray's thread."""
+        if action == "quit":                     # FSC-0069: no question goes out from the click on
+            from . import askai
+            askai.end_questions()
+        self.events.put(("tray", action))
+
     def quit(self):
         if self._quitting:                       # e.g. tray "Beenden" and the window's X in the same poll
             return
         from . import askai
         askai.end_questions()                    # FSC-0040: also while the editors are still being secured
+        askai.questions_again()                  # … which may be broken off
         if not self._quit_phase1(self.quit):     # 1.18.1: the editors' states are safe first (the watchdog after)
             return
         self._quitting = True
@@ -2273,7 +2289,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                      self.hotkeys.stop,
                      lambda: self.worker.join(timeout=4),        # let a running OCR call finish cleanly
                      # 1.8.38: OBS stops a round still running – else it records on and blocks the next start
-                     lambda: self.recorder.join(timeout=QUIT_RECORDER_S)]
+                     lambda: self.recorder.join(timeout=QUIT_RECORDER_S),
+                     # FSC-0069: the answer to a question that was out already may have come meanwhile – it was paid for
+                     # (not into settings that were replaced: they are not saved any more)
+                     lambda: not self.settings.frozen and askai.book(self.settings.data) and self.settings.save()]
             if hasattr(self.overlay, "destroy"):
                 steps.append(self.overlay.destroy)
             if self.hud is not None:

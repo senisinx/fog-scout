@@ -345,6 +345,7 @@ REPLACE_PLACES = {               # (module, function): why it may rename/replace
     ("obsrec", "_join"): "the joined recording (ffmpeg output) takes the round's name",
     ("recindex", "settle_parts"): "a whole clip left as .tmp by a quit gets its name",
     ("recindex", "adopt_old_file"): "an index of the old program name taken over once",
+    ("obsrec", "_restore"): "a file of waiting entries too big to be read whole is put aside by its own fixed name",
     ("diagnose", "keep_crash"): "the crash file of the last run kept",
     ("__main__", "_keep_old_logs"): "the last sessions' logs move on by fixed names (1.57.60; never through a link)",
     ("rename", "migrate"): "files of the old program name taken over once",

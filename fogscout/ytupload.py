@@ -53,7 +53,8 @@ import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
 
-from . import fsops, launch, obsrec, spotify
+from . import filekey, fsops, launch, obsrec, spotify
+from .diagnose import home_masked
 from .i18n import N_, _
 from .textnorm import fmt_duration
 
@@ -87,6 +88,8 @@ MAX_ATTEMPTS = 6                  # network errors per job before it is given up
 PRIVACY = (("private", N_("Privat")), ("unlisted", N_("Nicht gelistet")), ("public", N_("Öffentlich")))
 CATEGORY_GAMING = "20"
 QUEUE_FILE = "youtube_queue.json"   # FSC-0032: in the data folder: {"jobs": [Job], "quota": Quota}
+QUEUE_FORMAT = 2                  # FSC-0087: its "format": the jobs say their folder (Job.folder); older versions read it all the same …
+QUEUE_BEFORE = ".before"          # … and what lay there before is kept once under this ending
 NO_ID = "noVideoId"               # YouTubeError.reason: done, and the answer names no video
 VIDEO_URL = "https://youtu.be/{id}"
 VIDEO_EXTS = (".mkv", ".mp4", ".mov", ".webm", ".avi", ".ts", ".m4v")
@@ -396,6 +399,7 @@ class Job:
     ended: bool = False              # FSC-0032: the last bytes went out – without Google's answer it may be up
     held: bool = False               # … waits for the user's yes (queued by an older version, Uploader.held)
     look: bool = False               # FSC-0066: queued by a version that did not notice a clip it could not cut (_length_fits)
+    folder: str = ""                 # FSC-0087: the recordings folder ``rel`` is in (filekey.place_of); "" = not known: an older version's
     known = True                     # FSC-0073 (no field, never stored): queued in this session, from the index; else _proof
 
     @classmethod
@@ -414,7 +418,7 @@ class Job:
             return None
         if os.path.splitext(d["rel"])[1].lower() not in VIDEO_EXTS:      # 1.57.174: only what the page would queue
             return None
-        for key in ("kind", "title", "description", "session", "video", "ident", "copy", "copy_ident", "copy_mix"):
+        for key in ("kind", "title", "description", "session", "video", "ident", "copy", "copy_ident", "copy_mix", "folder"):
             if key in fields and not isinstance(fields[key], str):
                 del fields[key]
         if fields.get("copy") and not COPY_RE.fullmatch(fields["copy"]):
@@ -428,6 +432,8 @@ class Job:
             v = fields.get(key)
             if key in fields and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
                 del fields[key]
+        if fields.get("folder") and "|" not in fields["folder"]:
+            fields["folder"] = filekey.place_of("", "", fields["folder"])
         fields["look"] = d.get("look") is not False
         added = fields.get("added")
         if "added" in fields and (isinstance(added, bool) or not isinstance(added, (int, float))
@@ -440,10 +446,9 @@ class Job:
         return job
 
 
-def _done_event(job: Job, folder="") -> dict:
-    """``folder``: the recordings folder it was uploaded from (obsrec.place_of, "" = not known) – its index gets the link."""
-    return {"rel": job.rel, "kind": job.kind, "id": job.video, "url": video_url(job.video), "ident": job.ident,
-            "folder": folder if isinstance(folder, str) else ""}
+def _done_event(job: Job) -> dict:
+    """The index of ``folder``, where it was uploaded from, gets the link."""
+    return {"rel": job.rel, "kind": job.kind, "id": job.video, "url": video_url(job.video), "ident": job.ident, "folder": job.folder}
 
 
 def _unborn(ident: str) -> str:
@@ -451,28 +456,39 @@ def _unborn(ident: str) -> str:
     return "-".join(ident.split("-")[:2])
 
 
+def alike(a: str, b: str) -> bool:
+    """Two identities may be of one file, or of a copy of it: only for not uploading it twice."""
+    return bool(a and b) and _unborn(a) == _unborn(b)
+
+
 def _one_entry(a: dict, b: dict) -> bool:
-    """FSC-0073: two "done" events mean one entry of one index – the same name in the same folder – or one file, as far as
-    both say it: only the newer link counts."""
+    """FSC-0073: two "done" events mean one entry of one index – the same name in the same folder: only the newer link counts.
+    Where one does not say its folder, the same file, as far as both say that."""
     if a["rel"] != b["rel"]:
         return False
-    if a.get("folder") and a.get("folder") == b.get("folder"):
-        return True
-    if a.get("ident") and b.get("ident"):
-        return _unborn(a["ident"]) == _unborn(b["ident"])
-    return not (a.get("folder") and b.get("folder"))
+    if a.get("folder") and b.get("folder"):
+        return a["folder"] == b["folder"]
+    return alike(a["ident"], b["ident"]) if a.get("ident") and b.get("ident") else True
+
+
+def _one_job(a: Job, b: Job) -> bool:
+    """Both would send the same file: one name in one folder, or in what may be one."""
+    if os.path.normcase(os.path.normpath(a.rel)) != os.path.normcase(os.path.normpath(b.rel)):
+        return False
+    return a.folder == b.folder or filekey.may_be(a.folder, b.folder) and (not (a.ident and b.ident) or alike(a.ident, b.ident))
 
 
 def _once(jobs) -> list:
     """FSC-0032: each file once. Of several the one that may be up already: its video, then its end sent (FSC-0073: before
     a session, which would open a new one when it is gone), then its session, else the first."""
-    out = {}
+    out = []
     for j in jobs:
-        key = os.path.normcase(os.path.normpath(j.rel))
-        rank = (bool(j.video), j.ended, bool(j.session))
-        if key not in out or rank > out[key][0]:
-            out[key] = (rank, j)
-    return [j for _rank, j in out.values()]
+        i = next((i for i, k in enumerate(out) if _one_job(j, k)), None)
+        if i is None:
+            out.append(j)
+        elif (bool(j.video), j.ended, bool(j.session)) > (bool(out[i].video), out[i].ended, bool(out[i].session)):
+            out[i] = j
+    return out
 
 
 def identity(st) -> str:
@@ -769,6 +785,7 @@ class Uploader(threading.Thread):
         self.paused = False
         self.hold_back = lambda: False    # FSC-0073: the app's word whether a lobby or a round has begun, asked on this thread …
         #                                   … right before anything goes out: ``paused`` is told only with the window's next tick
+        self.awaited = lambda rel, ident, place: False    # FSC-0087: … and whether the file's entry still waits for its index
         self.jobs: list = []
         self.quota = Quota()
         self.store = store                # FSC-0032: the file of both ("" = only in memory, for the tests) …
@@ -783,6 +800,7 @@ class Uploader(threading.Thread):
         self._asked_at = 0.0              # when the last request went out: its answer counts for that day
         self.state = "off"                # off | no_id | login_needed | linking | linked | error
         self.status = _("YouTube: aus")
+        self._said = (self.status, True)  # … without what _say adds
         self._token = spotify.Token()
         self._refresh = ""
         self._login = None
@@ -791,13 +809,18 @@ class Uploader(threading.Thread):
         self._redirect = ""
         self._retry_at = 0.0
         self._expired_once = False        # 1.46.4: a 401 refreshes the token once; a second one counts as an error
-        self._sent = {}                   # rel -> bytes Google confirmed (this session of the program)
-        self._stuck = {}                  # rel -> (highest byte confirmed, chunks since that brought nothing new)
+        self._sent = {}                   # _id(job) -> bytes Google confirmed (this session of the program)
+        self._stuck = {}                  # … -> (highest byte confirmed, chunks since that brought nothing new)
         self.place = ""                   # FSC-0073: which folder that is, whatever letter its drive has (obsrec.place_of)
+        self._names = frozenset()         # FSC-0087: … and what else a file's key calls it (filekey.place_at) …
+        self._path = ""                   # … its path as a place: another drive may have had that
+        self._gone = False                # … it cannot be read, so which one it is is not known: its own jobs may say another place
+        self._copies = set()              # ids of videos whose own folder is not there: a copy of the file may take the link
+        self._keep = False                # the queue's file is an older version's: kept before it is written over (_save)
         self._told_in = ("", "")          # (folder, place) the waiting links were told for last
         self._busy = None                 # the job the thread works on now
         self._untold = set()              # ids of videos that were up when the program ended: told again once the folder is known
-        self._waits = {}                  # rel -> (until, why, ok): this one waits (room, drive, its file), not the others
+        self._waits = {}                  # _id(job) -> (until, why, ok): this one waits (room, drive, its file), not the others
         self._checked = set()             # copies looked at in this session, each with what it was found right for
         self._swept = False               # copies nobody waits for were taken away (once, when the folder is known)
         self._trash, self._trash_at = set(), 0.0     # copies that could not be deleted yet, the next try
@@ -871,30 +894,71 @@ class Uploader(threading.Thread):
         """``job`` into the queue (nothing twice), in its file at once – False: not there yet, it is sent only then."""
         with self._lock:
             ok = self.ready
-            if ok and all(j.rel != job.rel for j in self.jobs):
+            if ok and not any(_one_job(j, job) for j in self.jobs):
                 job.added = job.added or time.time()
                 self.jobs = self.jobs + [job]
                 ok = self._queue_changed()
         self.cmds.put(("add", None))                      # only wakes the thread
         return ok
 
-    def remove(self, *rels) -> bool:
+    def remove(self, *rels, only=lambda _job: True) -> bool:
         """Out of the queue and its file, at once; the thread stops sending and deletes their copies. False: the file
-        still names them – tried again until it does not."""
+        still names them – tried again until it does not. ``only``: which of these names are meant."""
         with self._lock:
-            gone = [j for j in self.jobs if j.rel in rels]
+            return self._take([j for j in self.jobs if j.rel in rels and only(j)])
+
+    def _take(self, gone: list) -> bool:
+        with self._lock:
             if not gone:
                 return not self.unsaved
-            self.jobs = [j for j in self.jobs if j.rel not in rels]
+            self.jobs = [j for j in self.jobs if not any(j is g for g in gone)]
             ok = self._queue_changed()
             self.cmds.put(("remove", gone))
         return ok
+
+    # ---- FSC-0087: uploads of another recordings folder than the one of now wait until that is chosen again
+    def _away(self, job: Job) -> bool:
+        return self.other(job.folder)
+
+    def here(self, folder: str, place: str) -> bool:
+        """``folder`` (Job.folder, FileKey.place) is for certain the chosen one, which the app knows as ``place``. Not as long as
+        this thread has not heard of that choice and the two texts differ."""
+        return folder in ("", place) or self.place == place and (folder in self._names or folder == self._path)
+
+    def other(self, folder: str) -> bool:
+        """``folder`` is not the one chosen. One that is not there now says too little of itself to rule out those it may be."""
+        if not (folder and self.place) or folder in self._names or folder in (self._path, self.place):
+            return False
+        return not (self._gone and filekey.maybe_same(folder, self.place))
+
+    def _id(self, job: Job):
+        """What is known of ``job`` in this session goes by its name – of a file in another folder by both."""
+        return (job.folder, job.rel) if self._away(job) else job.rel
+
+    def elsewhere(self) -> list:
+        """The jobs that wait for their folder. Not one that is up, or whose last bytes went out: for that nothing of the
+        folder is needed, only Google's answer. Asked by the window too, so without the lock."""
+        return [j for j in self.jobs if self._away(j) and not (j.video or j.ended)]
+
+    def _mine(self) -> list:
+        """The others: what there is to do now."""
+        return [j for j in self.jobs if j.video or j.ended or not self._away(j)]      # one look: the window adds some meanwhile
+
+    def take_elsewhere(self, asked: list) -> tuple:
+        """Those of ``asked`` (elsewhere) that wait for their folder still, out of the queue: (how many, stored)."""
+        with self._lock:
+            gone = [j for j in self.elsewhere() if any(j is a for a in asked)]
+            return len(gone), self._take(gone)
 
     def clear(self) -> bool:
         """"Alle Einstellungen zurücksetzen": nothing waits any more. The day's count stays – it is Google's.
         False: not stored – what the file still names waits for the user's yes, now and at the next start."""
         with self._lock:
-            if self.ready and self.remove(*[j.rel for j in self.jobs]):
+            if self.ready and self._take(self.jobs):
+                try:                                      # FSC-0087: it names the uploads of then, with their sessions
+                    fsops.delete_inside(os.path.dirname(self.store), self.store + QUEUE_BEFORE)
+                except OSError:
+                    pass
                 return True
             self.hold()
             return False
@@ -916,17 +980,19 @@ class Uploader(threading.Thread):
         with self._lock:
             return [j.rel for j in self.jobs if j.held]
 
-    def release(self, idents: dict) -> list:
+    def release(self, idents: dict, place: str = "") -> list:
         """The user's yes to all that is held. ``idents``: rel -> which file it is now (``identity``), for those stored
-        without one; what has none even so goes out – returned."""
+        without one; what has none even so goes out – returned. ``place``: the folder they were looked at in."""
         with self._lock:
             for j in self.jobs:
                 if j.held:
+                    if not (j.ident or j.folder) and idents.get(j.rel):
+                        j.folder = place
                     j.ident = j.ident or str(idents.get(j.rel) or "")
                     j.held = not j.ident
             lost = self.held()
             if lost:
-                self.remove(*lost)
+                self._take([j for j in self.jobs if j.held])
             else:
                 self._queue_changed()
         self.cmds.put(("add", None))
@@ -938,41 +1004,60 @@ class Uploader(threading.Thread):
             return [asdict(j) for j in self.jobs]
 
     def links(self, ids=None) -> list:
-        """FSC-0073: the "done" events of links the index does not have yet. One uploaded from another folder than the one of
-        now (``_told_in``) says which file it was: only that one's entry gets it, else it is for the entry of that name in
-        ``place`` (Recorder.set_link). Without the lock."""
+        """FSC-0073: the "done" events of links the index does not have yet, as far as it is known where they belong: with ``place``
+        for the entry of this very file in that folder, whatever is chosen (Recorder.set_link). FSC-0087: one whose own folder is
+        not there (``_copies``) goes to a copy of its file in the folder of now, ``place`` is "" then. One of an older version
+        without both is for the entry of that name in the folder of now. The others wait. Without the lock."""
         out = []
         for d in list(self.told.values()):
-            here = self._here(d, self._told_in[1])
-            if (ids is None or d["id"] in ids) and (here or d.get("ident")):      # (else it waits for its own folder)
-                out.append({**{k: d[k] for k in ("rel", "kind", "id", "url")}, "ident": "" if here else _unborn(d["ident"]),
-                            "place": d.get("folder", "") if here else ""})
+            folder, ident = d.get("folder", ""), d.get("ident", "")
+            if ids is not None and d["id"] not in ids:
+                continue
+            if folder and self._names and folder not in self._names:
+                if not ident or d["id"] not in self._copies:
+                    continue
+                folder, ident = "", _unborn(ident)
+            elif ident and not folder:
+                continue
+            out.append({**{k: d[k] for k in ("rel", "kind", "id", "url")}, "ident": ident, "place": folder})
         return out
-
-    @staticmethod
-    def _here(d: dict, place: str) -> bool:
-        """The link ``d`` belongs to the folder ``place``, as far as is known."""
-        return not (d.get("folder") and place) or d["folder"] == place
 
     def linking(self, rel: str, place: str = "") -> bool:
         """The file is up, or its last bytes are out and Google's answer is due, and the index has no link yet: no first
-        upload of it now. ``place``: the folder it is in, "" = the one told last. Asked by the window, so without the lock (it
-        is held while the queue is written)."""
+        upload of it now. ``place``: the folder it is in, "" = the one told last. Rather once too often: a link that does not say
+        for certain that it is of another folder counts for every one. Asked by the window, so without the lock (it is held while
+        the queue is written)."""
         job, place = self._busy, place or self._told_in[1]
-        return any(d["rel"] == rel and self._here(d, place) for d in list(self.told.values())) or \
-            (job is not None and job.rel == rel and job.ended and not self._has(job))
+        return any(d["rel"] == rel and filekey.may_be(d.get("folder", ""), place) for d in list(self.told.values())) or \
+            (job is not None and job.rel == rel and job.ended and filekey.may_be(job.folder, place) and not self._has(job))
+
+    def twin(self, rel: str, ident: str) -> bool:
+        """FSC-0087: the same file as ``ident`` waits for its upload, or its video for its link, in whatever folder it was queued."""
+        busy = self._busy                                 # taken out while Google's last answer is due: it may be up
+        return any(j.rel == rel and alike(j.ident, ident) for j in self.jobs + ([busy] if busy is not None and busy.ended else [])) or \
+            any(d["rel"] == rel and alike(d.get("ident", ""), ident) for d in list(self.told.values()))
 
     def _note(self, new: dict):
         """A link more to be told; an older one for the same entry is not any more."""
         with self._lock:
             self.told = {**{k: d for k, d in self.told.items() if not _one_entry(new, d)}, new["id"]: new}
 
-    def link_kept(self, rel: str, video_id: str):
+    def link_kept(self, _rel: str, video_id: str):
         """FSC-0071: the index has this link, or has no such entry: it is not told again."""
         with self._lock:
-            left = {k: d for k, d in self.told.items() if (d["rel"], d["id"]) != (rel, video_id)}
+            left = {k: d for k, d in self.told.items() if d["id"] != video_id}
             if len(left) < len(self.told):
                 self.told = left
+                self._save()
+
+    def moved(self, rel: str, now: str, place: str):
+        """FSC-0087: the recording ``rel`` in the folder ``place`` is called ``now``: so is the one its waiting link is for."""
+        with self._lock:
+            hit = [d for d in self.told.values() if d["rel"] == rel and d.get("folder") and
+                   (d["folder"] == place or {d["folder"], place} <= self._names)]
+            for d in hit:
+                d["rel"] = now
+            if hit:
                 self._save()
 
     def flush(self) -> bool:
@@ -1006,6 +1091,7 @@ class Uploader(threading.Thread):
                     if not isinstance(d, dict) or not isinstance(d.get("jobs"), list):
                         raise ValueError("no queue")
                     rows, quota, old, sound, links = d["jobs"], d.get("quota"), False, d.get("sound"), d.get("links")
+                    self._keep = bool(rows or links) and d.get("format") != QUEUE_FORMAT
             except FileNotFoundError:
                 pass
             except OSError as e:
@@ -1020,12 +1106,11 @@ class Uploader(threading.Thread):
                 rows, quota, old, broken = [], None, False, True
             self.jobs = _once(j for j in (Job.from_dict(d) for d in rows) if j is not None)
             self.quota = Quota.from_dict(quota)
-            links = [(Job.from_dict({**d, "video": d.get("id")}), d.get("folder")) for d in (links if isinstance(links, list) else [])
-                     if isinstance(d, dict)]
+            links = [Job.from_dict({**d, "video": d.get("id")}) for d in (links if isinstance(links, list) else []) if isinstance(d, dict)]
             self.told = {}
-            for j, f in links + [(j, "") for j in self.jobs]:       # the newer ones last
+            for j in links + self.jobs:                   # the newer ones last
                 if j is not None and j.video and j.video not in self.told:
-                    self._note(_done_event(j, f))
+                    self._note(_done_event(j))
             self._jobs_loaded, self.unsaved = True, ""    # after both: the app protects the jobs' files (_rec_protect)
             self._untold = set(self.told)                 # FSC-0021: the index may not have the link
             if old:
@@ -1063,7 +1148,10 @@ class Uploader(threading.Thread):
             if not self._jobs_loaded:                     # what lies there is not known: never written over
                 return False
             try:
-                fsops.write_atomic(self.store, json.dumps({"jobs": self.rows(), "quota": asdict(self.quota),
+                if self._keep and not os.path.lexists(self.store + QUEUE_BEFORE):
+                    fsops.keep_copy(self.store, self.store + QUEUE_BEFORE)
+                self._keep = False
+                fsops.write_atomic(self.store, json.dumps({"format": QUEUE_FORMAT, "jobs": self.rows(), "quota": asdict(self.quota),
                                                            "sound": self._sound_row(self._sound),
                                                            "links": [{k: d[k] for k in ("rel", "kind", "id", "ident", "folder")}
                                                                      for d in self.told.values()]}, indent=2).encode("utf-8"))
@@ -1090,6 +1178,14 @@ class Uploader(threading.Thread):
                     raise NotStored()
                 if quota_day(time.time()) == quota_day(self._asked_at):
                     return
+
+    def _not_sent(self, before: dict):
+        """FSC-0087: the request that was counted (_count) did not go out, for certain: the count is what it was ``before``. That
+        cannot be stored now: it has counted."""
+        with self._lock:
+            counted, self.quota = self.quota, Quota(**before)
+            if not self._save():
+                self.quota = counted
 
     def _refused(self, what: str):
         with self._lock:
@@ -1124,6 +1220,7 @@ class Uploader(threading.Thread):
 
     def diag_line(self) -> str:
         return (f"YouTube: an={self.on}, Zustand={self.state}, Pause={self.paused}, Warteschlange={len(self.jobs)} "
+                f"(anderer Ordner={len(self.elsewhere())}) "
                 f"({'unbekannt' if not self.ready else 'nicht gespeichert' if self.unsaved else 'gespeichert'}, "
                 f"wartet auf Antwort={len(self.held())}), "
                 f"Playlists={self.manage}, Rechte={len(self._scopes)}, "
@@ -1188,42 +1285,94 @@ class Uploader(threading.Thread):
         elif cmd == "remove":                            # taken out already (remove): what belonged to them goes
             for job in arg:
                 self._drop_copy(job)
-                self._sent.pop(job.rel, None)
-                self._waits.pop(job.rel, None)
-                self._stuck.pop(job.rel, None)
+                for known in (self._sent, self._waits, self._stuck):
+                    known.pop(self._id(job), None)
             self._retry_at = 0.0                         # a wait was the removed job's
 
     def _folder_is(self, folder: str, place: str = ""):
         path = obsrec.place_of("", "", folder)
+        place = place or path
         if folder != self.folder:
             self._waits.clear()                          # FSC-0021: it was not known yet, or is there again – at once
-        self.folder, self.place = folder, place or path
+        real = filekey.place_at(folder) if folder and "|" not in place else ""      # what the key of a file in there says
+        names = frozenset({place, real} - {""}) if folder else frozenset()
+        gone = not folder or not any("|" in n for n in names) and not obsrec.readable(folder)
+        with self._lock:
+            other = names != self._names
+            self.folder, self.place, self._path, self._names, self._gone = folder, place, path, names, gone
+        if other:                                        # what is known of a name was known of a file in the folder before
+            for known in (self._sent, self._waits, self._stuck):
+                known.clear()
         self._sweep_copies()
-        if folder and (folder, self.place) != self._told_in:       # another one, or the drive has another letter
-            self._told_in = (folder, self.place)
-            for d in list(self.told.values()):           # FSC-0073: noted by its path (before the volume was)
-                if d.get("folder") and obsrec.place_of("", "", d["folder"]) == path:
-                    d["folder"] = self.place
+        if folder and (folder, place) != self._told_in:  # another one, or the drive has another letter
+            self._told_in = (folder, place)
             self._untold = set(self.told)
+            there = {f: bool(obsrec.folder_at(f)) for f in {d.get("folder", "") for d in self.told.values()} - self._names - {""}}
+            self._copies = {k for k, d in self.told.items() if there.get(d.get("folder", "")) is False}
+        self._untold |= self._settle()
         if folder and self._untold:                      # not before: without the folder the link would go nowhere
             links = self.links(self._untold)
             self._untold.clear()
             for d in links:
                 self._tell("done", d)
+        if other and self.jobs:                          # the tables and the button: others belong to the folder of now
+            self._tell("queue", self.rows())
+
+    def _settle(self) -> set:
+        """FSC-0087: a link or a job that does not say its folder, or only by a path (which another drive may have had), is of the
+        folder of now as soon as its very file is found there; from then on it says so, in the queue's file too. The ids of
+        these links."""
+        def look(folder, rel, ident):
+            """The identity of the file in there, None = not there, or another one."""
+            try:
+                now = identity(os.stat(fsops.rel_path(folder, rel) or ""))
+            except OSError:
+                return None
+            return now if fsops.same_file(ident, now) else None
+
+        def of_now(folder, rel, ident):
+            """The identity of the file here, None = nothing to settle, or not known."""
+            if not self.folder or folder in self._names or not filekey.may_be(folder, self.place):
+                return None
+            if "|" in folder and any("|" in n for n in self._names):          # both name their volume: another one
+                return None
+            if not ident:                                 # nothing to compare: its path has to do
+                return "" if folder and folder == self._path else None
+            own = obsrec.folder_at(folder) if folder and folder != self._path else None
+            if own and ("|" in folder and filekey.place_at(own) != filekey.place_at(self.folder) or look(own, rel, ident) is not None):
+                return None                               # it is there, and another one
+            return look(self.folder, rel, ident)
+        found = {d["id"]: now for d in list(self.told.values())
+                 if (now := of_now(d.get("folder", ""), d["rel"], d.get("ident", ""))) is not None}
+        jobs = [(j, now) for j in self.jobs if (now := of_now(j.folder, j.rel, j.ident)) is not None]
+        if found or jobs:
+            with self._lock:
+                for d in self.told.values():
+                    if d["id"] in found:
+                        d.update(folder=self.place, ident=found[d["id"]])
+                for j, now in jobs:
+                    j.folder, j.ident = self.place, now
+                self.jobs = _once(self.jobs)              # two that could not be told apart before
+                self._queue_changed()
+        return set(found)
 
     def _forget(self, job: Job):
         with self._lock:
             self.jobs = [j for j in self.jobs if j is not job]
         for known in (self._sent, self._waits, self._stuck):
-            known.pop(job.rel, None)
+            known.pop(self._id(job), None)
 
     def _drop_session(self, job: Job):
         """A new one is opened next time. Only one that Google was asked about goes: the video may be up."""
         job.session, job.ended = "", False
-        self._sent.pop(job.rel, None)
-        self._stuck.pop(job.rel, None)
+        self._sent.pop(self._id(job), None)
+        self._stuck.pop(self._id(job), None)
 
     def _say(self, text: str, ok: bool):
+        text = home_masked(text)
+        self._said, away = (text, ok), len(self.elsewhere())
+        if away:                                          # FSC-0087: whatever is done with the others
+            text += " · " + _("{n} warten, bis ihr Aufnahmeordner wieder gewählt ist", n=away)
         if text != self.status:
             self.status = text
             self._tell("status", (text, ok))
@@ -1444,6 +1593,7 @@ class Uploader(threading.Thread):
     def _tick(self):
         now = time.time()
         self._active = False
+        self._say(*self._said)                            # FSC-0087: another number of those that wait for their folder
         if (self._trash or self.sweeping) and now >= self._trash_at:
             self._empty_trash()
         if self._login is not None:
@@ -1474,7 +1624,8 @@ class Uploader(threading.Thread):
                 self.state = "login_needed"
                 self._say(_("YouTube: nicht verbunden – „Mit YouTube verbinden“ klicken."), True)
             return
-        if not self.jobs:
+        jobs = self._mine()                               # the app's thread may take one out meanwhile
+        if not jobs:
             if self.manage and not self._scopes and not self._probed and now >= self._retry_at:
                 try:
                     self._access()                        # one token answer tells what the login grants
@@ -1482,23 +1633,20 @@ class Uploader(threading.Thread):
                 except YouTubeError as e:
                     self._access_failed(e)
                     return
-            text = self._linked_status()
-            if self.state != "linked" or text != self.status:
-                self.state = "linked"
-                self._say(text, True)
+            self.state = "linked"
+            self._say(self._linked_status(), True)
             return
         if self.paused or self.hold_back():
-            self._say(_("YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind", n=len(self.jobs)), True)
+            self._say(_("YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind", n=len(jobs)), True)
             return
         if now < self._retry_at:
             return
         # FSC-0021 (user): one that waits – for room, its drive, its file – does not hold up the others
-        jobs = self.jobs                                  # the app's thread may take one out meanwhile
         asked = [j for j in jobs if not j.held]
-        ready = [j for j in asked if self._waits.get(j.rel, (0.0,))[0] <= now]
+        ready = [j for j in asked if self._waits.get(self._id(j), (0.0,))[0] <= now]
         if not ready:
-            _until, why, ok = self._waits[asked[0].rel] if asked else (0.0, _("wartet auf deine Antwort"), True)
-            self._say(_("YouTube: {n} in der Warteschlange – {why}", n=len(self.jobs), why=why), ok)
+            _until, why, ok = self._waits[self._id(asked[0])] if asked else (0.0, _("wartet auf deine Antwort"), True)
+            self._say(_("YouTube: {n} in der Warteschlange – {why}", n=len(jobs), why=why), ok)
             return
         job = next((j for j in ready if self._allowed(j, now)), None)
         if job is None:
@@ -1506,10 +1654,10 @@ class Uploader(threading.Thread):
             when = time.strftime("%H:%M", time.localtime(next_reset(now)))
             if self.quota.refused == "channel" and not job.video:
                 self._say(_("YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, "
-                            "neuer Versuch ab {when}", n=len(self.jobs), when=when), True)
+                            "neuer Versuch ab {when}", n=len(jobs), when=when), True)
             else:
                 self._say(_("YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}",
-                            n=len(self.jobs), when=when), True)
+                            n=len(jobs), when=when), True)
             return
         try:
             self._busy = job
@@ -1539,6 +1687,10 @@ class Uploader(threading.Thread):
         path = (fsops.rel_path(self.folder, job.rel) or "") if self.folder else ""   # 1.38.20: never outside the folder
         if path and os.path.isfile(path):
             return path
+        if self._gone and self._folder_answers():         # FSC-0087: it is back – and maybe not the one of this job
+            self._folder_is(self.folder, self.place)
+            if self._away(job):
+                return ""
         there = self._folder_answers()                    # after the file: the drive may go – or come – in between
         if there and path and os.path.isfile(path):
             return path
@@ -1557,7 +1709,7 @@ class Uploader(threading.Thread):
         if job.video in self._untold:                     # its end is told first: the job is all that knows the link
             self._give_up(job, _("Aufnahmeordner nicht da"), final=False)
             return
-        ask = bool(job.session) and job.rel not in self._sent
+        ask = bool(job.session) and self._id(job) not in self._sent
         path = "" if job.video or ask else self._find(job)
         if not (path or job.video or ask):
             return
@@ -1582,6 +1734,9 @@ class Uploader(threading.Thread):
                 job.ended = True
                 raise YouTubeError(_("YouTube bestätigt den Upload nicht"), "net")
             job.ended = False                             # for certain not up
+            if self._away(job):                           # FSC-0087: it goes on when its folder is chosen again
+                self._queue_changed()
+                return
             self._sent[job.rel] = at
             path = self._find(job)
             if not path:
@@ -1609,10 +1764,12 @@ class Uploader(threading.Thread):
         """FSC-0073: the open file was found to be the one of ``job`` – from now on, and in the queue's file, everything that
         is known of it counts: an older version stored less (fsops.same_file)."""
         now = identity(os.fstat(fh.fileno()))
-        if getattr(job, which) != now:
-            setattr(job, which, now)
-            if not self._queue_changed():
-                raise NotStored()
+        before = job.folder, getattr(job, which)
+        if which == "ident" and job.folder not in self._names:        # FSC-0087: and it is in this folder
+            job.folder = self.place
+        setattr(job, which, now)
+        if (job.folder, now) != before and not self._queue_changed():
+            raise NotStored()
 
     def _index(self, clip: bool) -> list:
         """FSC-0073: the entries of the index of the clips or the recordings. One that is locked, or not there now, is no
@@ -1631,6 +1788,11 @@ class Uploader(threading.Thread):
         raise YouTubeError(_("der Aufnahme-Index ist gerade nicht lesbar") if self._folder_answers() else
                            _("Aufnahmeordner nicht da"), "wait")
 
+    def _entry_there(self, job: Job):
+        """FSC-0087: before the index is asked about ``job``: its entry may still wait for it, and then so does the job."""
+        if self.awaited(job.rel, job.ident, job.folder):
+            raise YouTubeError(_("der Aufnahme-Index ist gerade nicht lesbar"), "wait")
+
     def _proof(self, job: Job):
         """FSC-0073: what the queue's file says of the sound of an earlier start's upload is not believed: the index
         tells it, as when it was queued. The caller holds the file."""
@@ -1641,10 +1803,14 @@ class Uploader(threading.Thread):
         if not self.one_sound:                            # the whole file goes up
             return
         if clip:
+            if not job.mix:                               # FSC-0087: no entry can prove it any more: nothing to wait for
+                raise obsrec.SoundUnknown("clip")
+            self._entry_there(job)
             name = os.path.basename(job.rel)
             of = [c for c in self._index(True) if c.file == name]
-            job.mix = job.mix and bool(of) and all(c.mix for c in of)
+            job.mix = bool(of) and all(c.mix for c in of)
         else:
+            self._entry_there(job)
             of = [(r.extra or {}).get("tracks") for r in self._index(False) if r.file == job.rel]
             sure = bool(of) and type(of[0]) is int and of[0] > 0 and all(n == of[0] for n in of)
             job.tracks = of[0] if sure else 0
@@ -1656,6 +1822,7 @@ class Uploader(threading.Thread):
         times). The caller holds the file."""
         if job.kind != "clip":
             return True
+        self._entry_there(job)
         name = os.path.basename(job.rel)
         clips = [c for c in self._index(True) if c.file == name]
         if clips and all(c.kind == "clip" for c in clips):      # its length was chosen in the editor
@@ -1691,8 +1858,10 @@ class Uploader(threading.Thread):
             if self._must_stop():
                 raise Interrupted()
             job.size = size
+            before = asdict(self.quota)
             self._count(1)
             if not self._has(job) or self._must_stop():      # taken out, or a round began, while that was written
+                self._not_sent(before)
                 raise Interrupted()
             job.session = start_upload(access, size, metadata(job, self.privacy))
             self._sent[job.rel] = 0
@@ -1796,7 +1965,8 @@ class Uploader(threading.Thread):
         if job.copy:
             copy = os.path.join(self.cache, job.copy)
             try:
-                with open_source(self.cache, copy, job.copy_ident or "?", hold=True):
+                with open_source(self.cache, copy, job.copy_ident or "?", hold=True) as fh:
+                    self._bind(job, "copy_ident", fh)     # FSC-0087: what is looked at here is what goes out
                     if looked:                            # its name and identity came from the file
                         sound = looked[2]
                         if sound_tracks(copy, self._must_stop)[0] == (0 if sound and sound[1] is None else 1):
@@ -1893,10 +2063,11 @@ class Uploader(threading.Thread):
         """The video is up: the app learns the id at once; the playlist step follows (and finishes the job)."""
         job.video = video_id
         with self._lock:
-            self._note(_done_event(job, self.folder and self.place))      # stored with it: the link outlives this start (FSC-0071)
+            self._note(_done_event(job))                  # stored with it: the link outlives this start (FSC-0071)
             self._queue_changed()                         # before the copy goes
+        self._settle()                                    # FSC-0087: Google was asked before its folder was known
         self._drop_copy(job)
-        self._sent.pop(job.rel, None)
+        self._sent.pop(self._id(job), None)
         self.uploaded += 1
         self.reason = ""
         for done in self.links((video_id,)):
@@ -1950,10 +2121,10 @@ class Uploader(threading.Thread):
 
     def _hold(self, job: Job, why: str, ok: bool):
         """FSC-0021: ``job`` is tried again in RETRY_S – the others go on. The same reason is said once."""
-        before = self._waits.get(job.rel, (0.0, "", ok))[1]
-        self._waits[job.rel] = (time.time() + RETRY_S, why, ok)
+        before = self._waits.get(self._id(job), (0.0, "", ok))[1]
+        self._waits[self._id(job)] = (time.time() + RETRY_S, why, ok)
         if why != before:
-            self._say(_("YouTube: {n} in der Warteschlange – {why}", n=len(self.jobs), why=why), ok)
+            self._say(_("YouTube: {n} in der Warteschlange – {why}", n=len(self._mine()), why=why), ok)
 
     def _give_up(self, job: Job, why: str, final: bool):
         if not final:

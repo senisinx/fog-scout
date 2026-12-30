@@ -170,9 +170,9 @@ def _open_index(path: str, strict: bool):
     """The index for reading; ``strict``: a file locked for a moment (sync client, virus scanner) is tried again."""
     for left in range(LOCKED_TRIES - 1, -1, -1):
         try:
-            # 1.12.3: errors="replace" and only objects – a line cut inside a character or one that is no object
-            # made the whole index unreadable (pruning, marks and the recordings page failed on every call)
-            return open(path, encoding="utf-8", errors="replace")
+            # 1.12.3: no error for a line cut inside a character – it made the whole index unreadable (pruning, marks and
+            # the recordings page failed on every call). FSC-0108: nor is anything of a line changed (_raw_lines)
+            return open(path, encoding="utf-8", errors="surrogateescape", newline="")
         except PermissionError:
             if not strict or not left:
                 raise
@@ -182,29 +182,71 @@ def _open_index(path: str, strict: bool):
 LOCKED_TRIES, LOCKED_WAIT_S = 5, 0.2
 
 
+def _absent(path: str) -> bool:
+    """FSC-0087: ``path`` is for certain not there: its folder can be listed and does not name it, or is itself not there in
+    this way. A drive that dropped out for a moment also says "not found". OSError: it cannot be told."""
+    folder, name = os.path.split(os.path.abspath(path))
+    try:
+        return bool(name) and os.path.normcase(name) not in map(os.path.normcase, os.listdir(folder))
+    except FileNotFoundError:
+        return folder != os.path.abspath(path) and _absent(folder)
+
+
+def _sure_empty(path: str):
+    if not _absent(path):
+        raise OSError("the index could not be read")
+
+
+def _raw_lines(f):
+    """The lines of an index (_open_index) as they are in the file, with what ends them."""
+    return (line.encode("utf-8", "surrogateescape") for line in f)
+
+
+def _parsed(cls, raw: bytes):
+    """The entry (Recording/Clip) one line of an index is, None = none this version can read. One with a damaged word is one
+    still, also in a file's name: the other files it names stay protected by it."""
+    try:
+        d = json.loads(raw.decode("utf-8", "replace"))
+        r = _entry(cls, d)
+        if cls is Clip and r is not None and not isinstance(d.get("kind"), str):
+            r.kind = ""                              # FSC-0073: not said – no clip of the editor for that
+        return r
+    except (ValueError, TypeError, ArithmeticError, RecursionError):
+        return None
+
+
+def _write_index(path: str, cls, text: str):
+    """``text`` (the entries) as the index ``path``. FSC-0108: a line in it that is no entry (_parsed: damaged, or of another
+    version) stays, byte for byte, behind them. OSError, and nothing is written, when they cannot be looked at."""
+    stay = []
+    try:
+        with _open_index(path, True) as f:
+            stay.extend(raw for raw in _raw_lines(f) if raw.strip() and _parsed(cls, raw) is None)
+    except FileNotFoundError:
+        _sure_empty(path)
+    fsops.write_atomic(path, text.encode("utf-8") + b"".join(stay))     # 1.38.5 (see history._rewrite)
+
+
 def load_index(folder: str, strict: bool = False) -> list[Recording]:
     """The recordings of the index. ``strict`` (1.57.174, audit: for whoever writes the index again from what was
-    read): only a missing file is empty – one locked for a moment raises OSError instead of being written empty."""
+    read): only a missing file (_absent) is empty – one locked for a moment raises OSError instead of being written empty."""
     out = []
     adopt_old_file(folder, OLD_INDEX, INDEX)
     try:
         with _open_index(os.path.join(folder, INDEX), strict) as f:
-            for line in f:
-                try:
-                    r = _entry(Recording, json.loads(line))
-                    if r is not None:
-                        out.append(r)
-                except (ValueError, TypeError, ArithmeticError, RecursionError):
-                    continue
-    except OSError as e:
-        if strict and not isinstance(e, FileNotFoundError):
+            out.extend(r for r in (_parsed(Recording, raw) for raw in _raw_lines(f)) if r is not None)
+    except FileNotFoundError:
+        if strict:
+            _sure_empty(os.path.join(folder, INDEX))
+    except OSError:
+        if strict:
             raise
     return out
 
 
 def save_index(folder: str, recs: list[Recording]):
     text = "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in sorted(recs, key=lambda r: r.t))
-    fsops.write_atomic(os.path.join(folder, INDEX), text.encode("utf-8"))     # 1.38.5 (see history._rewrite)
+    _write_index(os.path.join(folder, INDEX), Recording, text)
 
 
 FARMING_DAYS = (0, 3, 7, 14, 30)      # 1.8.23 (user's pick): farming recordings go after this many days (0 = never)
@@ -214,8 +256,8 @@ FARMING_CHECK_S = 3600.0              # how often the recorder thread looks for 
 
 def adopted(r: Recording) -> bool:
     """A recording taken in with "Aufnahmen nachtragen …": a video Fog Scout did not make itself (it may be one the
-    user recorded by hand), so no automatic cleanup ever deletes it – only the user, from the page
-    (docs/regeln/obs.md)."""
+    user recorded by hand), or one that cannot be told to be the recorded one (Recorder._unproven), so no automatic
+    cleanup ever deletes it – only the user, from the page (docs/regeln/obs.md)."""
     return bool((r.extra or {}).get("adopted"))
 
 
@@ -303,16 +345,19 @@ def _gone(folder: str, path: str) -> bool:
         return False
 
 
-def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: list) -> bool:
+def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: list, here=None) -> bool:
     """The files of one entry (``own_files``: the video first), none of ``keep``. 1.57.174 (audit): a video that is
     open somewhere stays – and its pre-roll, inputs and events with it (they went, the video without them stayed).
     True when the video is gone or belongs to another entry too: the entry can go. FSC-0073: a deletion that succeeded
-    counts itself – the name may be seen a moment longer (another program has the file open), or its folder not be listed."""
+    counts itself – the name may be seen a moment longer (another program has the file open), or its folder not be listed.
+    ``here()``, asked before each file: ``folder`` is still the one that is meant."""
     went = False
     for i, (n, ok) in enumerate(own_files(r)):
         p = rel_path(folder, n) if ok else None                       # only inside the folder, only recording files
         if not p or os.path.normcase(os.path.abspath(p)) in keep:
             continue
+        if here is not None and not here():
+            return went
         try:
             fsops.delete_inside(folder, p)                            # 1.33.5 (S2): and no link out of it
             deleted.append(n)
@@ -333,15 +378,16 @@ def _free(r: Recording, used) -> bool:
     return not used(r)
 
 
-def prune_farming(folder: str, recs: list[Recording], days: int, now: float | None = None, protect=(), claim=_free):
+def prune_farming(folder: str, recs: list[Recording], days: int, now: float | None = None, protect=(), claim=_free,
+                  here=None):
     """Delete the expired farming recordings (``expired_farming``) – only files named in the index, only inside
     ``folder``; 1.55.1: never one in ``protect`` (queued for upload, open in an editor – ``protected_paths``; it
-    goes on a later look). Returns (entries left, files deleted)."""
+    goes on a later look). ``here`` as in _delete_entry. Returns (entries left, files deleted)."""
     used = _used_now(folder, protect)
     gone = [r for r in expired_farming(recs, days, time.time() if now is None else now) if not used(r)]
     deleted, failed = [], []
     keep = shared_files(folder, recs, gone)
-    gone_ids = {id(r) for r in gone if claim(r, used) and _delete_entry(folder, r, keep, deleted, failed)}
+    gone_ids = {id(r) for r in gone if claim(r, used) and _delete_entry(folder, r, keep, deleted, failed, here)}
     _failed("Farming-Aufnahmen aufräumen", failed)
     left = [r for r in recs if id(r) not in gone_ids]
     return left, deleted
@@ -358,13 +404,13 @@ def prune_rank(r: Recording) -> int:
 
 
 def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE,
-          free=None, protect=(), claim=_free) -> tuple[list[Recording], list[str]]:
+          free=None, protect=(), claim=_free, here=None) -> tuple[list[Recording], list[str]]:
     """Keep the folder's recordings under ``limit`` bytes (0 = the whole drive) and ``reserve`` bytes free on
     the drive: delete not-kept ones of the index in ``prune_rank`` order (farming/short first, marked last,
     oldest first) – only files named in it, only inside ``folder``; 1.55.1: never one in ``protect`` (like kept);
     never a taken-in one (``adopted``).
     Entries whose files are gone drop out (_gone), never one in ``protect``. ``free`` = bytes free now (measured when None).
-    Returns (entries left, files deleted)."""
+    ``here`` as in _delete_entry. Returns (entries left, files deleted)."""
     left, deleted, sizes = [], [], {}          # sizes: normalised path -> bytes (a video two entries name counts once)
     seen, used = [], _used_now(folder, protect)
     for r in recs:
@@ -394,7 +440,7 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
         keep = shared_files(folder, left, [r])
         if os.path.normcase(os.path.abspath(rel_path(folder, r.file) or "")) in keep:
             continue                        # 1.57.174: another entry has the same video – no room to gain here
-        if not claim(r, used) or not _delete_entry(folder, r, keep, deleted, failed):
+        if not claim(r, used) or not _delete_entry(folder, r, keep, deleted, failed, here):
             continue                        # 1.8.38: not deleted (open in a player): the entry stays and counts –
             #                                 dropped, the file was an orphan no later pass would ever remove
         # FSC-0073: what was deleted counts as free, even if it is seen a moment longer
@@ -498,24 +544,27 @@ def clips_dir(folder: str) -> str:
 
 def load_clips(cdir: str, strict: bool = False) -> list[Clip]:
     """The clips of the index; ``strict`` as in load_index."""
+    clips, trouble = _read_clips(cdir, strict)
+    if strict and trouble is not None:
+        raise trouble
+    return clips
+
+
+def _read_clips(cdir: str, patient: bool = False) -> tuple:
+    """(the clips of the index, None when that is all of it – else the OSError). ``patient``: a locked one is tried again."""
     out = []
     adopt_old_file(cdir, OLD_CLIPS_INDEX, CLIPS_INDEX)
     try:
-        with _open_index(os.path.join(cdir, CLIPS_INDEX), strict) as f:
-            for line in f:
-                try:
-                    d = json.loads(line)
-                    c = _entry(Clip, d)
-                    if c is not None:
-                        if not isinstance(d.get("kind"), str):
-                            c.kind = ""              # FSC-0073: not said – no clip of the editor for that
-                        out.append(c)
-                except (ValueError, TypeError, ArithmeticError, RecursionError):
-                    continue
+        with _open_index(os.path.join(cdir, CLIPS_INDEX), patient) as f:
+            out.extend(c for c in (_parsed(Clip, raw) for raw in _raw_lines(f)) if c is not None)
+    except FileNotFoundError:
+        try:
+            _sure_empty(os.path.join(cdir, CLIPS_INDEX))
+        except OSError as e:
+            return out, e
     except OSError as e:
-        if strict and not isinstance(e, FileNotFoundError):
-            raise
-    return out
+        return out, e
+    return out, None
 
 
 def save_clips(cdir: str, clips: list[Clip]):
@@ -525,7 +574,60 @@ def save_clips(cdir: str, clips: list[Clip]):
         d.pop("adopted", None)
         d.pop("unread", None)
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
-    fsops.write_atomic(os.path.join(cdir, CLIPS_INDEX), "".join(lines).encode("utf-8"))   # 1.38.5
+    _write_index(os.path.join(cdir, CLIPS_INDEX), Clip, "".join(lines))
+
+
+WAITING, WAITING_FORMAT, WAITING_MAX = "index_waiting.json", 1, 4 * 1024 ** 2
+
+
+def waiting_bytes(notes: list, had: bytes = b"") -> bytes:
+    """FSC-0087: the file ``WAITING`` in the data folder: the entries (Recorder._note) that wait for their index – nothing of what
+    was pressed. Not more than WAITING_MAX: those the file has already (``had``) stay in it."""
+    rows, room = [], WAITING_MAX - 100
+    every = sorted(json.dumps(n, sort_keys=True) for n in notes)
+    if sum(len(row) + 2 for row in every) > room:
+        every.sort(key=lambda row: row.encode("utf-8") not in had)
+    for row in every:
+        room -= len(row) + 2
+        if room >= 0:
+            rows.append(row)
+    if len(rows) < len(notes):
+        log.warning("Wartende Index-Einträge: %d passen nicht in die Datei", len(notes) - len(rows))
+    return (f'{{"format": {WAITING_FORMAT}, "entries": [' + ",\n".join(rows) + "]}\n").encode("utf-8")
+
+
+_WAITING_TROUBLE = (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, RecursionError)
+
+
+def load_waiting(path: str) -> tuple:
+    """([(what, place, rel, ident, first, entry)] of ``WAITING``, whether that is all it says); ``entry``: a Recording for a
+    "round", else a Clip's fields. Broken entries are left out; of a file that is cut off or too big, whole lines count."""
+    with open(path, "rb") as fh:
+        raw = fh.read(WAITING_MAX + 1)
+    whole_file, head = len(raw) <= WAITING_MAX, f'{{"format": {WAITING_FORMAT}, "entries": ['
+    try:
+        d = json.loads(raw.decode("utf-8")) if whole_file else None
+        rows = d["entries"] if d["format"] == WAITING_FORMAT and isinstance(d["entries"], list) else None
+    except _WAITING_TROUBLE:
+        text = raw.decode("utf-8", "replace")
+        rows, whole_file = text[len(head):].rstrip().removesuffix("]}").split("\n") if text.startswith(head) else None, False
+    out = []
+    for n in rows or ():
+        try:
+            out.append(_waiting_entry(json.loads(n.rstrip(",")) if isinstance(n, str) else n))
+        except _WAITING_TROUBLE:
+            whole_file = False
+    return out, whole_file and rows is not None
+
+
+def _waiting_entry(n: dict) -> tuple:
+    key = [n[k] for k in ("what", "place", "rel", "ident", "first")]
+    if not all(isinstance(x, str) for x in key) or not key[2] or key[0] not in ("round", "clip", "rest"):
+        raise ValueError("no entry")
+    entry = _entry(Recording if key[0] == "round" else Clip, n["entry"] if key[0] == "round" else {**n["entry"], "file": key[2]})
+    if entry is None:
+        raise ValueError("no entry")
+    return (*key, entry if key[0] == "round" else {k: getattr(entry, k) for k in n["entry"] if k in Clip.__dataclass_fields__})
 
 
 def _who(who: str) -> tuple[str, str]:
@@ -582,11 +684,12 @@ def list_clips(cdir: str, recs: list[Recording]) -> list[Clip]:
         names = os.listdir(cdir)
     except OSError:
         return []
-    index = {c.file: c for c in load_clips(cdir)}
-    try:
-        unread = not index and os.path.getsize(os.path.join(cdir, CLIPS_INDEX)) > 0
-    except OSError:
-        unread = False
+    clips, trouble = _read_clips(cdir)
+    index = {c.file: c for c in clips}
+    try:                                                    # FSC-0087: also when only a part of it was read
+        unread = trouble is not None or not index and os.path.getsize(os.path.join(cdir, CLIPS_INDEX)) > 0
+    except OSError as e:
+        unread = not isinstance(e, FileNotFoundError)
     out = []
     for name in names:
         p = os.path.join(cdir, name)
@@ -644,6 +747,12 @@ def whole(path: str) -> bool | None:
         return None
 
 
+def _listed(cdir: str) -> set:
+    """The names in the clips' index, as the drive compares them. A clip that gets its name later gets none of these, also when that
+    file is gone: it would be taken for that clip, with its sound and its link. OSError = locked just now."""
+    return {os.path.normcase(c.file) for c in load_clips(cdir, strict=True)}
+
+
 def settle_parts(folder: str, now: float | None = None) -> list[str]:
     """1.12 review: a clip the editor was writing when the program ended (quit, update restart, crash) – ffmpeg may
     finish it on its own, but the rename after it never comes, so "<clip>.mp4.tmp" stayed unlisted for good. A ".tmp"
@@ -658,7 +767,7 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
                  and os.path.splitext(n[:-len(PART_EXT)])[1].lower() in (".mp4", ".mov", ".gif")]
     except OSError:
         return []
-    recs, given = None, []
+    recs, listed, given = None, None, []
     for name in names:
         final, p = name[:-len(PART_EXT)], os.path.join(cdir, name)
         try:
@@ -677,9 +786,13 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
                 pass
         if not done:
             continue
+        try:
+            listed = _listed(cdir) if listed is None else listed
+        except OSError:
+            break                                            # the next look
         stem, ext = os.path.splitext(final)
         target, n = os.path.join(cdir, final), 2
-        while os.path.exists(target) or (n > 2 and os.path.exists(target + PART_EXT)):
+        while os.path.exists(target) or os.path.normcase(os.path.basename(target)) in listed or (n > 2 and os.path.exists(target + PART_EXT)):
             target = os.path.join(cdir, f"{stem} ({n}){ext}")          # as unique_path: never a name being written
             n += 1
         try:
@@ -708,8 +821,8 @@ def _settle_cuts(folder: str, cdir: str, now: float) -> list[str]:
                 if (part_key(p) in PARTS_WRITING or fsops.is_link(p) or now - os.path.getmtime(p) < PART_STALE_S
                         or adopt_clip(name, []) is None or not whole(p)):
                     continue
-                (stem, ext), target, n = os.path.splitext(name), name, 2
-                while os.path.lexists(os.path.join(cdir, target)):
+                (stem, ext), target, n, listed = os.path.splitext(name), name, 2, _listed(cdir)
+                while os.path.lexists(os.path.join(cdir, target)) or os.path.normcase(target) in listed:
                     target, n = f"{stem} ({n}){ext}", n + 1
                 fsops.create_exclusive(p, os.path.join(cdir, target))
                 given.append(target)

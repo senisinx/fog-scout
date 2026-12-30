@@ -314,6 +314,25 @@ def _flag(p, c):
     p.drawPath(path)
 
 
+def _pin(p, c):
+    """A drawing pin, upright: head, collar, needle."""
+    p.setBrush(Qt.NoBrush)
+    _pinned(p, c)
+
+
+def _pinned(p, c):
+    path = QPainterPath()
+    path.moveTo(8, 3.5)
+    path.lineTo(16, 3.5)
+    path.lineTo(15, 10)
+    path.lineTo(18.5, 14)
+    path.lineTo(5.5, 14)
+    path.lineTo(9, 10)
+    path.closeSubpath()
+    p.drawPath(path)
+    p.drawLine(QPointF(12, 14), QPointF(12, 20.5))
+
+
 def _crop(p, c):
     p.setBrush(Qt.NoBrush)
     _lines(p, [(7, 3.5), (7, 17), (20.5, 17)])
@@ -577,7 +596,7 @@ GLYPHS = {
     "panel_left": _panel_left, "panel_right": _panel_right, "panel_bottom": _panel_bottom,
     "search": _search, "sort": _sort, "film": _film, "scissors": _scissors, "file": _file, "folder": _folder,
     "pointer": _pointer, "split": _split, "trash": _trash, "zoom_in": _zoom_in, "zoom_out": _zoom_out,
-    "zoom_fit": _zoom_fit, "magnet": _magnet, "flag": _flag, "crop": _crop, "pen": _pen_tool, "text": _text,
+    "zoom_fit": _zoom_fit, "magnet": _magnet, "flag": _flag, "pin": _pin, "pinned": _pinned, "crop": _crop, "pen": _pen_tool, "text": _text,
     "rect": _rect, "ellipse": _ellipse, "line": _line, "arrow": _arrow, "free": _free, "censor": _censor,
     "names": _names, "camera": _camera, "close": _close, "check": _check, "plus": _plus, "more": _more,
     "info": _info, "compass": _compass, "clip": _clip_tool, "speed": _speed,

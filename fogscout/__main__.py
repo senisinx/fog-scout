@@ -207,6 +207,8 @@ def _claim_mutex(name: str, elevated=None) -> bool:
 
 def _message(text: str, error: bool = False):
     """A message box without a window of our own (Windows), else stderr."""
+    from .diagnose import home_masked
+    text = home_masked(text)
     if sys.platform == "win32":
         try:
             import ctypes
@@ -219,6 +221,8 @@ def _message(text: str, error: bool = False):
 
 def _ask_yes(text: str) -> bool:
     """A yes/no message box without a window of our own (Windows); False elsewhere (nothing to click)."""
+    from .diagnose import home_masked
+    text = home_masked(text)
     if sys.platform == "win32":
         try:
             import ctypes
@@ -289,7 +293,7 @@ def run_test(paths, languages):
             continue
         h, w = img.shape[:2]
         roi = img[int(ROI[1] * h):int(ROI[3] * h), int(ROI[0] * w):int(ROI[2] * w)]
-        sep, res = reader.read(roi, w, h)
+        sep, res = reader.read(roi, w, h, dim=True)
         if sep is None:
             print(f"{os.path.basename(f)}: kein Map-Banner gefunden")
         elif res is None:

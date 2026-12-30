@@ -92,7 +92,7 @@ def _sources_field(state) -> dict:
 
 def _part_row(p) -> list:
     """[start, end, speed] – 1.19: plus a dict of the clip's effects when it has any."""
-    row = [round(float(p.start), 3), round(float(p.end), 3), float(p.speed)]
+    row = [round(float(p.start), 6), round(float(p.end), 6), float(p.speed)]      # FSC-0080: in ms an end let one more picture in
     fx = {}
     if getattr(p, "color", None):
         fx["color"] = [float(v) for v in p.color]
@@ -271,10 +271,13 @@ def to_dict2(content: dict, pid: str, source: dict, rev: dict, view: dict | None
     return d
 
 
-def boxes_unchecked(data: dict, state) -> bool:
-    """FSC-0039: before it, the editor showed the censor boxes of a zoomed clip in another place than the export has them.
-    True for a project (``data``, ``state`` = what validate made of it) with both that nobody confirmed since."""
-    return bool(state.boxes) and any(p.zoom for p in state.parts) and data.get("boxes_checked") is not True
+def boxes_unchecked(data: dict, state) -> str:
+    """FSC-0039: before it, the editor showed the censor boxes and the drawings of a zoomed clip in another place than the
+    export has them. "boxes" for a project (``data``, ``state`` = what validate made of it) with both that nobody confirmed
+    since, "shapes" (FSC-0045) for one with only drawings, else ""."""
+    if data.get("boxes_checked") is True or not any(p.zoom for p in state.parts):
+        return ""
+    return "boxes" if state.boxes else "shapes" if state.shapes else ""
 
 
 def view_differs(a, b) -> bool:
@@ -522,8 +525,8 @@ def resolve(rec: dict, entries: list) -> Resolution:
         hit = [e for e in v2 if e.source.get("sha256") == sha and _same_size(e, rec) and _same_duration(e, rec)]
         if hit:
             twins = with_twins(hit)
-            if twins:
-                return Resolution("ambiguous_id", sorted(twins, key=lambda e: e.name))
+            if twins:                                  # … and what else is of this recording: it can be chosen too
+                return Resolution("ambiguous_id", sorted({*twins, *hit}, key=lambda e: e.name))
             if len(hit) > 1:
                 return Resolution("ambiguous_recording", sorted(hit, key=lambda e: e.name))
             return Resolution("auto", hit)
@@ -531,7 +534,7 @@ def resolve(rec: dict, entries: list) -> Resolution:
     if near:
         twins = with_twins(near)
         if twins:
-            return Resolution("ambiguous_id", sorted(twins, key=lambda e: e.name))
+            return Resolution("ambiguous_id", sorted({*twins, *near}, key=lambda e: e.name))
         if not sha:
             return Resolution("verify", near)
         unverified = [e for e in near if not valid_sha(e.source.get("sha256"))]

@@ -1221,7 +1221,7 @@ def test_the_recorder_learns_the_files_in_use_only_when_they_change():
                                          SimpleNamespace()])
     RecordingsTab._rec_protect(app)
     RecordingsTab._rec_protect(app)
-    assert sent == [frozenset({"Farming/up.mkv", "/rec/a.mkv", "/rec/b.mkv", "/rec/c.mkv"})]
+    assert sent == [frozenset({("", "Farming/up.mkv"), "/rec/a.mkv", "/rec/b.mkv", "/rec/c.mkv"})]
     app._yt_queued, app._clip_windows = set(), []
     RecordingsTab._rec_protect(app)
     assert sent[-1] == frozenset() and len(sent) == 2
@@ -1319,7 +1319,8 @@ def test_the_marks_of_a_round_become_single_clips_in_a_thread(app_root, tmp_path
         wait()
         assert not app.rec_job_cancel_btn.winfo_manager() and app.rec_marks_btn.instate(["!disabled"])
         assert app.rec_job_var.get() == "Marken-Clips: 2 gespeichert, 0 schon vorhanden, 0 fehlgeschlagen."
-        names = sorted(m["file"] for m in added)
+        names = sorted(m["key"].rel[len("Clips/"):] for m in added)
+        assert all(m["key"].is_file(os.stat(os.path.join(folder, m["key"].rel))) for m in added)
         assert names == ["2026-10-17 21-40 Coal Tower – Nurse – Clip 0m01s-0m03s.mp4",
                          "2026-10-17 21-40 Coal Tower – Nurse – Clip 0m05s-0m07s.mp4"]
         assert all(os.path.isfile(os.path.join(folder, obsrec.CLIPS_DIR, n)) for n in names)

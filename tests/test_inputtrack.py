@@ -184,6 +184,7 @@ def _editor(tmp_path, with_inputs):
 def test_the_editor_shows_the_section_only_with_inputs_and_burns_the_card(tmp_path):
     w = _editor(tmp_path, with_inputs=True)
     try:
+        w.set_page("inputs")
         assert w.sections["inputs"].isVisibleTo(w) and w.timeline.input_bins[0]
         assert w.edit_plan().inputs is None                          # off until switched on
         w.input_on_box.setChecked(True)
@@ -212,6 +213,7 @@ def test_the_editor_shows_the_section_only_with_inputs_and_burns_the_card(tmp_pa
 def test_the_editor_without_inputs_hides_the_section(tmp_path):
     w = _editor(tmp_path, with_inputs=False)
     try:
+        w.set_page("inputs")
         assert not w.sections["inputs"].isVisibleTo(w) and not w.timeline.input_bins
         assert w._state().inputs is None and w.edit_plan().inputs is None
     finally:

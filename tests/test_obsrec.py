@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import obsrec, recquality  # noqa: E402
+from fogscout import filekey, obsrec, recquality  # noqa: E402
 
 ROOMY = SimpleNamespace(total=4 * 2 ** 40, used=2 ** 40, free=3 * 2 ** 40)
 
@@ -624,7 +624,7 @@ def test_the_folder_is_found_by_its_volume_or_the_last_path(tmp_path):
     assert obsrec.find_folder("", "", str(tmp_path)) == str(tmp_path)
     assert obsrec.find_folder("", "", str(tmp_path / "nope")) is None
     if sys.platform != "win32":
-        assert obsrec.volume_of(str(tmp_path)) == ("", str(tmp_path))
+        assert filekey.volume_of(str(tmp_path)) == ("", str(tmp_path))
 
 
 def test_the_recorder_asks_the_drive_letters_once_in_a_while_not_on_every_call(tmp_path, monkeypatch):
@@ -1406,6 +1406,37 @@ def test_the_banner_names_the_recording_started_at_the_loading_screen(obs, tmp_p
     assert r.active is None
 
 
+def test_the_recording_starts_with_the_loading_screen_and_waits_for_the_banner_from_the_spawn_on(obs, tmp_path):
+    """FSC-0102: with the replay buffer running OBS begins the file seconds after the start – they are in the loading screen."""
+    r, _posted = _recorder(obs, str(tmp_path), pre=False)
+    starts = lambda: [k for k, _d in obs.requests].count("StartRecord")      # noqa: E731
+    r._command("early", {"t": 100.0})
+    assert starts() == 1 and r.active["early"]
+    r.active["since"] -= obsrec.EARLY_WAIT_S - 5                              # a long loading screen
+    r._command("early", {"t": 130.0, "spawn": True})
+    r.active["since"] -= 60
+    r._watchdog()
+    r._command("early_off", None)                                             # the match has begun: a lobby look means nothing
+    r._command("start", {"t": 160.0, "label": "Coal Tower"})
+    assert starts() == 1 and not r.active["early"] and r.active["t"] == 160.0
+    r._finish({})
+    assert [x.label for x in obsrec.load_index(str(tmp_path))] == ["Coal Tower"]
+    r._command("early", {"t": 300.0, "spawn": True})                          # OBS was not there at the loading screen
+    assert starts() == 2 and r.active["spawn"]
+
+
+def test_a_loading_screen_that_leads_back_to_the_lobby_ends_its_recording(obs, tmp_path):
+    r, _posted = _recorder(obs, str(tmp_path), pre=False)
+    r._command("early_off", None)                                             # nothing on air
+    r._command("early", {"t": 100.0, "role": "killer"})
+    r._command("early_off", None)
+    [rec] = obsrec.load_index(str(tmp_path))
+    assert r.active is None and rec.label == "Match nicht gestartet" and os.path.exists(os.path.join(str(tmp_path), rec.file))
+    r._command("start", {"t": 200.0, "label": "A"})                           # a round on air is not touched
+    r._command("early_off", None)
+    assert r.active["label"] == "A"
+
+
 def test_a_recording_from_the_loading_screen_without_a_banner_is_filed_as_it_is(obs, tmp_path, monkeypatch):
     folder = str(tmp_path)
     r, posted = _recorder(obs, folder, pre=False)
@@ -1899,9 +1930,10 @@ def test_only_the_programs_clips_are_deleted_and_saved_ones_join_the_list(tmp_pa
     r = obsrec.Recorder(lambda kind, **d: posted.append((kind, d)))
     posted = []
     r.folder = lambda: folder
-    r._add_clip({"file": "mine.mp4", "kind": "clip", "role": "survivor", "label": "Badham", "seconds": 8.0,
-                 "size": 999, "evil": 1})
-    r._add_clip({"file": "not-there.mp4"})                                       # not in Clips/: not listed
+    at = filekey.place_at(folder)
+    r._add_clip({"file": "other.mp4", "kind": "clip", "role": "survivor", "label": "Badham", "seconds": 8.0,
+                 "size": 999, "evil": 1}, filekey.of(folder, "Clips/mine.mp4", at))
+    r._add_clip({}, filekey.of(folder, "Clips/not-there.mp4", at))               # not in Clips/: not listed
     [c] = obsrec.load_clips(cdir)
     assert (c.file, c.role, c.label, c.seconds, c.size) == ("mine.mp4", "survivor", "Badham", 8.0, 1)
     assert ("changed", {"what": "clip", "file": "mine.mp4"}) in posted

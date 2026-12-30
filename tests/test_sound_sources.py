@@ -122,6 +122,8 @@ def _open(qapp, app, path, compact=False):
     win.resize(1400, 860)
     win.show()
     assert _pump(qapp, lambda: win.preview._img is not None and getattr(win, "_pstate", "") != "loading")
+    if not compact:
+        win.set_page("sound")                                         # FSC-0080: the column shows one page at a time
     return win
 
 
@@ -157,7 +159,7 @@ def _export(qapp, app, win, asked=None, about="Discord"):
         assert all(name in text for name in asked) and about in text and not app.saved[n:] and not win.saved_mix
         _yes(win)
     assert _pump(qapp, lambda: len(app.saved) > n), win.status.text()
-    out = os.path.join(obsrec.clips_dir(app.folder), app.saved[-1]["file"])
+    out = os.path.join(app.folder, app.saved[-1]["key"].rel)
     assert clipedit.probe(out, FF).audio_tracks == 1
     return {**{s: _heard(out, tone) for s, tone in TONES.items()}, "all": _heard(out, ALL_TRACKS)}
 
@@ -207,11 +209,13 @@ def test_a_clip_without_sound_stays_one_when_a_recording_joins(qapp, app, tmp_pa
 
 
 @needs_ffmpeg
-def test_what_is_silent_in_one_recording_is_not_called_silent_beside_another(qapp, app, tmp_path):
+def test_what_is_silent_in_one_recording_is_not_called_silent_beside_another(qapp, app, tmp_path, monkeypatch):
+    levels = {**dict.fromkeys(range(5), -20.0), 3: -91.0}              # what the window's own measurement finds
+    monkeypatch.setattr(clipedit, "track_levels", lambda *a, **k: levels)
     a, b = _rec(app, tmp_path, "a.mkv", 31), _rec(app, tmp_path, "b.mkv", 31)
     win = _open(qapp, app, a)
-    win._show_levels({**dict.fromkeys(range(5), -20.0), 3: -91.0})
-    assert "still" in win.mix_boxes["mic"].text() and win.mix_hint.isVisibleTo(win) and "(Spur 4)" in win.mix_hint.text()
+    assert _pump(qapp, lambda: "still" in win.mix_boxes["mic"].text())
+    assert win.mix_hint.isVisibleTo(win) and "(Spur 4)" in win.mix_hint.text()
     _add(qapp, win, b)
     assert "still" not in win.mix_boxes["mic"].text() and not win.mix_hint.isVisibleTo(win)
     win.undo()
@@ -390,7 +394,7 @@ def test_a_wanted_source_without_a_track_is_said_and_asked_about(qapp, app, tmp_
     win.save()
     _yes(win)
     assert _pump(qapp, lambda: app.saved), win.status.text()
-    assert clipedit.probe(os.path.join(obsrec.clips_dir(app.folder), app.saved[-1]["file"]), FF).audio_tracks == 0
+    assert clipedit.probe(os.path.join(app.folder, app.saved[-1]["key"].rel), FF).audio_tracks == 0
 
 
 @needs_ffmpeg
@@ -751,5 +755,5 @@ def test_the_yes_to_a_missing_source_does_not_say_it_is_nowhere(qapp, app, tmp_p
     assert "Trotzdem exportieren" in [b.text() for b in win.notice.buttons.values()]
     _yes(win)
     assert _pump(qapp, lambda: app.saved)
-    out = os.path.join(obsrec.clips_dir(app.folder), app.saved[-1]["file"])
+    out = os.path.join(app.folder, app.saved[-1]["key"].rel)
     assert _heard(out, TONES["discord"]) > -40

@@ -405,7 +405,7 @@ class DetectionWorker(threading.Thread):
         if key not in self._reported:
             self._reported.add(key)
             last = text.strip().splitlines()[-1] if text.strip() else key
-            self.post("warn", text=f"{key}: {last}")
+            self.post("warn", text=f"{key}: {last}", key=key, error=text)      # the App takes the line (diagnose.last_line)
 
     def _tick_failed(self, text: str, fails: int) -> bool:
         """1.8.38: a tick raised (OCR, capture, a tracker …). The full text goes to the log (a repeated one at most
@@ -747,7 +747,7 @@ class DetectionWorker(threading.Thread):
                         mid = self.map_on_screen and tracker.in_trial and tick - trial_since >= MID_MATCH_AFTER
                         bars = self._vbar_looks[-1][:2] if boxed and not mid else None
                         with self.times.measure("banner"):
-                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars)
+                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars, dim=not mid)
                     if sep is not None:
                         if not session:
                             session, session_frames, session_t, session_saved = True, [], tick, None
@@ -762,7 +762,9 @@ class DetectionWorker(threading.Thread):
                             session_said = False
                         last_seen = tick
                         if res is not None:
-                            session_named = session_named or name_chars(res.name_text) >= MIN_NAME_CHARS
+                            # 1.63.13: one look at a faint line is no proof of a trial (it arms a hand-picked map)
+                            session_named = session_named or (name_chars(res.name_text) >= MIN_NAME_CHARS
+                                                              and (not res.faint or acc.good_frames > 0))
                             # 1.57.149 (the user's logs: 31 "banner" lines for 10 maps): a line with no text under
                             # it – the Rift's paths, a frame in a menu – is no banner; "reading …" is said with
                             # the first look that reads a name
@@ -901,12 +903,15 @@ class DetectionWorker(threading.Thread):
                             dark = bool((bar or (ms.armed and ms.loading >= LOADING_LOOKS)) and is_dark(look))
                             if bar and dark:
                                 last_loading = tick
+                            loaded = ms.loaded
                             if ms.armed and ms.update(tick, bar, dark, tick - lobby_button_t < START_LOOK_INTERVAL * 1.5):
                                 log.info("Ladebildschirm vorbei – das Match beginnt")
                                 self.post("match_start", t=tick)
                                 found = self.queue.found          # the lobby that armed it (custom known here)
                                 self._banner_due = (None if found is not None and found.custom
                                                     else tick + BANNER_MISS_S)
+                            elif ms.loaded != loaded:            # FSC-0102: the recording starts here already, or ends
+                                self.post("match_loading" if ms.loaded else "match_back", t=tick)
                     except Exception:
                         self._report("Matchbeginn", traceback.format_exc())
                 self._banner_check(tick, session, auto and (source is not None or window is not None))
@@ -988,6 +993,16 @@ class DetectionWorker(threading.Thread):
                     # survivors' offerings); 1.57.1: once the menu is shut, their portraits are looked for in the HUD's survivor list (where to draw them)
                     if obs is not None and foreground and "QUIT" in fold(obs.continue_text or ""):
                         quit_t = tick                     # 1.57.21: the pause menu without a pointer (controller)
+                    elif (obs is not None and foreground and not pointer and not obs.full_width and source is None
+                          and self.loadouts_wanted and loadout_votes.looks < LOADOUT_LOOKS
+                          and fw * 9 > fh * 16 * 1.02):
+                        try:                              # 1.63.13: … in a dark picture, only for the loadouts
+                            with self.times.measure("loadouts"):
+                                gamma = loadouts.dim_gamma(look)
+                                if gamma > 1.0 and out_of_match.dark_menu_quit(look, gamma):
+                                    quit_t = tick
+                        except Exception:                 # the round's end below goes on with what it saw
+                            self._report("Loadouts", traceback.format_exc())
                     paused = bool(pointer) or (foreground and tick - quit_t <= MENU_QUIT_HOLD_S)
                     menu_open = paused or (source is not None)
                     self.menu_open = bool(paused)         # 1.57.2: the App hides the loadouts meanwhile
@@ -1029,14 +1044,15 @@ class DetectionWorker(threading.Thread):
                                   and (hud_looks < LOADOUT_HUD_LOOKS or tick - last_loadout >= LOADOUT_HUD_SLOW)):
                                 last_loadout, hud_looks = tick, hud_looks + 1
                                 finder = loadouts.HudFinder()
+                                shown = loadout_votes.board().key()     # before the look: ``find_list`` takes places back, too
                                 with self.times.measure("loadouts"):
-                                    grid = loadouts.list_grid(look.shape[1], look.shape[0])
+                                    grid, on_list = loadout_votes.find_list(look)     # 1.63.18: the HUD's size
                                     # 1.57.32: once DBD's list was seen, only its column is searched
                                     box = (loadouts.list_box(grid, look.shape[1], look.shape[0])
                                            if loadout_votes.list_seen else None)
                                     found = finder.find(look, loadout_votes.faces(), loadout_votes.side,
                                                         loadout_votes.scales(look.shape[0]), box=box)
-                                    changed = loadout_votes.place(found, grid)
+                                    loadout_votes.place(loadout_votes.agreed(found, on_list, grid), grid)
                                     rows = loadout_votes.name_rows(grid)
                                     if rows:                  # 1.57.29: alike portraits – their names below them
                                         gx, gy, step, side = grid
@@ -1046,17 +1062,17 @@ class DetectionWorker(threading.Thread):
                                                 (gx, gy + k * step, side), look.shape[1], look.shape[0]))
                                             if cut is not None:
                                                 read[k] = rec.text(rec.probs(cut))
-                                        changed |= loadout_votes.place_by_names(read, grid)
+                                        loadout_votes.place_by_names(read, grid)
                                     miss = loadout_votes.missing() if hud_looks >= LOADOUT_LAST_AFTER else None
                                     if miss:              # 1.57.4: the last one, only at the free row(s)
                                         face = loadout_votes.faces().get(miss[0])
-                                        changed |= loadout_votes.place_last(
+                                        loadout_votes.place_last(
                                             miss[0], {c: loadouts.score_at(look, face, c) for c in miss[1]})
                                 self.loadout_info = (f"{time.strftime('%H:%M:%S')} HUD-Blick {hud_looks}: "
                                                      f"{loadout_votes.describe(getattr(finder, 'scores', {}))}")
                                 if self.settings.get("save_debug_images"):
                                     self._save_loadout_look(look, "hud")
-                                if changed:
+                                if loadout_votes.board().key() != shown:
                                     self.post("loadouts", gen=gen, board=loadout_votes.board())
                         except Exception:
                             self._report("Loadouts", traceback.format_exc())
@@ -1194,6 +1210,8 @@ class DetectionWorker(threading.Thread):
         """QueueTracker events -> UI: what=search | cancel | role | found."""
         if ev[0] in ("search", "cancel", "left", "found"):
             self._banner_due = None              # back in the lobby screens: that match is over (or never began)
+        if ev[0] in ("cancel", "left", "found") and self.match_start.loaded:
+            self.post("match_back", t=tick)      # FSC-0102: the loading screen led to no match
         if ev[0] == "search":
             self.post("queue", what="search", since=self.queue.search_start, role=self.queue.role,
                       killer=self.queue.killer, crossplay_off=self.queue.crossplay_off)

@@ -751,7 +751,7 @@ def test_the_clips_sub_tab_lists_filters_and_deletes_the_programs_clips(app_root
     the program's clips with their round, filters for role / killer / kind, a right-click menu, deleting through
     the recorder; a clip the editor saves joins the list with the recording's round."""
     import json
-    from fogscout import obsrec
+    from fogscout import filekey, obsrec
     from fogscout.app import App
     folder = app_root / "rec"
     cdir = folder / obsrec.CLIPS_DIR
@@ -816,7 +816,9 @@ def test_the_clips_sub_tab_lists_filters_and_deletes_the_programs_clips(app_root
             saved_seconds = {str(cdir / "cut.mp4"): 14.2}
             saved_mix = {}
             saved_shared = {}
+            saved_key = {}
         (cdir / "cut.mp4").write_bytes(b"x" * 10)
+        Win.saved_key[str(cdir / "cut.mp4")] = filekey.of_clip(str(cdir / "cut.mp4"), filekey.clip_place(str(cdir / "cut.mp4")))
         app._clip_saved(obsrec.load_index(str(folder))[0], str(cdir / "cut.mp4"), Win())
         deadline = time.time() + 5
         while time.time() < deadline and not obsrec.load_clips(str(cdir)):
@@ -1023,8 +1025,14 @@ def test_the_match_start_and_f8_reach_the_recorder(app_root):
     app.recorder.apply_audio = lambda: calls.append(("audio", {}))
     try:
         app._queue = {"state": "lobby", "found": Found(time.time(), 12.0, "survivor", crossplay_off=True)}
+        lobby = {"role": "survivor", "killer": "", "farming": True}
+        app._dispatch(Event("match_loading", {"t": 100.0}))                       # FSC-0102: from the loading screen on
+        assert calls.pop() == ("early", {"t": 100.0, **lobby}) and app._scene_state(time.time()) == "match"
+        app.recorder.stop_early = lambda: calls.append(("off", {}))
+        app._dispatch(Event("match_back", {"t": 110.0}))
+        assert calls.pop() == ("off", {}) and app._scene_state(time.time()) == "lobby"
         app._dispatch(Event("match_start", {"t": 123.0}))
-        assert calls[0] == ("early", {"t": 123.0, "role": "survivor", "killer": "", "farming": True})
+        assert calls[0] == ("early", {"t": 123.0, **lobby, "spawn": True})
         toasts = []
         app.toast.show = lambda title, text, seconds=8.0: toasts.append((title, text, seconds))
         app._hist = {"t": 99.0, "map": "Coal Tower", "map_id": "coal", "role": "killer", "killer": "Nurse",
@@ -1050,6 +1058,7 @@ def test_the_match_start_and_f8_reach_the_recorder(app_root):
         assert app._rec_cfg().audio_mic and app._rec_cfg().early and app._rec_cfg().clip_s == 30
         app.rec_early_var.set(False)
         app._rec_setting()
+        app._dispatch(Event("match_loading", {"t": 190.0}))
         app._dispatch(Event("match_start", {"t": 200.0}))
         assert len([c for c in calls if c[0] == "early"]) == 1
     finally:
@@ -2389,13 +2398,14 @@ def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(ap
     from fogscout.lobby import Found
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
-    starts = []
+    starts, played = [], []
     app.recorder.start_round = lambda **k: starts.append(k)
     try:
         def play(found, seconds=600):
             app._queue = {"state": "lobby", "found": found}
             app._hist_open("coal-tower", 1, "auto")
-            t = app._hist["t"]
+            played.append(found)                                  # matches are told apart by the second they start
+            t = app._hist["t"] = app._hist["t"] - 20 + 5 * len(played)
             app._hist_close(t + seconds)
             return t
 

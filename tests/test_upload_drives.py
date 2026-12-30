@@ -5,16 +5,17 @@ import json
 import os
 import queue
 import sys
+import time
 import types
 
 import pytest
 
-from fogscout import obsrec, recindex, ytupload as yt
+from fogscout import filekey, obsrec, recindex, ytupload as yt
 from fogscout.app_recordings import RecordingsTab
 from fogscout.worker import Event
 import test_upload_queue
 from test_upload_queue import REL, Desk, _clip_entry, _linking, _links, _measures, _videos, _yt_of
-from test_upload_rest import _lock_index, _put_in_its_place, _sounds, _stored, born
+from test_upload_rest import _key, _lock_index, _put_in_its_place, _sounds, _stored, born
 
 fake, small = test_upload_queue.fake, test_upload_queue.small
 MB = 1024 ** 2
@@ -26,7 +27,13 @@ def sticks(monkeypatch):
     where, real = {}, obsrec.find_folder
     monkeypatch.setattr(obsrec, "find_folder", lambda volume, rel, last:
                         next((where[v] for v in where if v.lower() == volume.lower()), None) if volume else real("", rel, last))
+    monkeypatch.setattr(filekey, "volume_of", lambda path: next(
+        ((v, "DBD") for v, f in where.items() if f and os.path.normcase(f) == os.path.normcase(path)), ("", path)))
     return where
+
+
+def _round_key(folder, name):
+    return filekey.of(folder, name, filekey.place_at(folder))
 
 
 def _recorder(volume="V", **cfg):
@@ -184,7 +191,7 @@ def test_the_recording_filed_last_stays_when_an_older_entry_follows_the_drive(tm
     for n in ("a.mkv", "b.mkv"):
         _file(os.path.join(old, n))
     sticks["V"], r, on = old, _recorder(limit_gb=1), _lock_index(monkeypatch, "save_index")
-    r._entry_later(r.folder(), obsrec.Recording(t=1.0, file="a.mkv"))
+    r._entry_later(_round_key(old, "a.mkv"), obsrec.Recording(t=1.0, file="a.mkv"))
     on[0] = False
     r._filed[r._place(r.folder())] = "b.mkv"                  # as _file_away notes it
     obsrec.save_index(old, [obsrec.Recording(t=2.0, file="b.mkv")])
@@ -202,7 +209,7 @@ def test_the_recording_filed_last_stays_when_another_folder_is_chosen_meanwhile(
         _file(os.path.join(old, n))
     sticks.update(V=old, W=str(tmp_path / "G"))
     r, on = _recorder(limit_gb=1), _lock_index(monkeypatch, "save_index")
-    r._entry_later(r.folder(), obsrec.Recording(t=1.0, file="a.mkv"))
+    r._entry_later(_round_key(old, "a.mkv"), obsrec.Recording(t=1.0, file="a.mkv"))
     on[0] = False
     r._filed[r._place(r.folder())] = "b.mkv"
     obsrec.save_index(old, [obsrec.Recording(t=2.0, file="b.mkv")])
@@ -224,9 +231,9 @@ def test_what_waits_for_a_drive_is_not_written_to_the_one_that_got_its_letter(tm
     sticks["V"], r, on = letter, _recorder(), _lock_index(monkeypatch, "save_index" if what == "round" else "save_clips")
     assert r.folder() == letter
     if what == "clip":
-        r.add_clip(file="a.mp4", path=os.path.join(letter, "Clips", "a.mp4"), kind="clip", label="Ormond")
+        r.add_clip(_key(os.path.join(letter, "Clips", "a.mp4")), kind="clip", label="Ormond")
     elif what == "round":
-        r._entry_later(r.folder(), obsrec.Recording(t=5.0, file="a.mkv"))
+        r._entry_later(_round_key(letter, "a.mkv"), obsrec.Recording(t=5.0, file="a.mkv"))
     else:
         r.set_link("clip", "Clips/a.mp4", "vid")
     _work(r)
@@ -263,15 +270,15 @@ def test_a_clip_saved_in_one_folder_never_replaces_the_one_of_another(tmp_path, 
     sticks.update(V=a, W=b)
     first, second = ((obsrec.Config(on=True, volume=v, rel="DBD") for v in "VW") if volumes else
                      (obsrec.Config(on=True, folder=f) for f in (a, b)))
-    r = _recorder()
+    r, key = _recorder(), _key(out)
     r.cfg = first
     assert r.folder() == a
     if seen:
-        r.add_clip(file="a.mp4", path=out, kind="clip", label="Ormond", mix=True)
+        r.add_clip(key, kind="clip", label="Ormond", mix=True)
     os.rename(a, off)
     sticks["V"] = None
     if not seen:
-        r.add_clip(file="a.mp4", path=out, kind="clip", label="Ormond", mix=True)
+        r.add_clip(key, kind="clip", label="Ormond", mix=True)
     _work(r)
     r.configure(second)
     _work(r)
@@ -290,13 +297,14 @@ def test_another_file_under_the_name_of_a_waiting_clip_keeps_its_own_entry(tmp_p
     out = _file(os.path.join(a, "Clips", "a.mp4"))
     sticks["V"], r = a, _recorder()
     r.folder()
+    key = _key(out)
     if seen:
-        r.add_clip(file="a.mp4", path=out, label="Ormond", mix=True)
+        r.add_clip(key, label="Ormond", mix=True)
     sticks["V"] = None
     r._folder_hit = None
     os.rename(a, a + " off")
     if not seen:
-        r.add_clip(file="a.mp4", path=out, label="Ormond", mix=True)
+        r.add_clip(key, label="Ormond", mix=True)
     _work(r)
     assert len(r._late) == 1
     os.rename(a + " off", a)
@@ -312,8 +320,9 @@ def test_a_clip_that_waits_keeps_the_time_it_was_saved_at(tmp_path, sticks, monk
     a, clock = str(tmp_path / "A"), [1000.0]
     out = _file(os.path.join(a, "Clips", "a.mp4"))
     monkeypatch.setattr(obsrec.time, "time", lambda: clock[0])
-    sticks["V"], r = None, _recorder()
-    r.add_clip(file="a.mp4", path=out)
+    sticks["V"] = a
+    key, sticks["V"], r = _key(out), None, _recorder()
+    r.add_clip(key)
     for clock[0] in (1020.0, 1060.0):
         _work(r)
     sticks["V"] = a
@@ -631,11 +640,12 @@ def test_the_pause_is_told_before_the_drive_is_asked(small, tmp_path):
 def test_a_round_that_begins_while_the_upload_is_counted_stops_it(small, tmp_path, monkeypatch, how):
     d = _desk(tmp_path, tmp_path / "rec")
     d.up.add(d.job())
-    app, count = _playing(d), d.up._count
+    app, count, began = _playing(d), d.up._count, []
 
     def counting(*a):
         count(*a)
-        if not small.inserts and d.up.quota.uploads == 1:
+        if not began:
+            began.append(1)
             d.up.set_paused(True) if how == "told" else app.events.put(Event("detected", {}))
     monkeypatch.setattr(d.up, "_count", counting)
     d.run(5)
@@ -646,7 +656,7 @@ def test_a_round_that_begins_while_the_upload_is_counted_stops_it(small, tmp_pat
     assert _videos(small) == 1
 
 
-@pytest.mark.parametrize("found", [Event("detected", {}), Event("match_start", {}), Event("queue", {"what": "search"}),
+@pytest.mark.parametrize("found", [Event("detected", {}), Event("match_loading", {}), Event("match_start", {}), Event("queue", {"what": "search"}),
                                    Event("queue", {"what": "found"})])
 def test_what_the_detection_found_counts_before_the_window_comes_to_it(small, tmp_path, monkeypatch, found):
     d = _desk(tmp_path, tmp_path / "rec")
@@ -731,3 +741,124 @@ def test_the_recorder_knows_what_is_in_use_before_it_deletes(kind):
         _clip_delete=None, _rec_delete=None)
     (RecordingsTab._clip_delete if kind == "clip" else RecordingsTab._rec_delete)(app)
     assert order == ["in use", "delete"]
+
+
+# ------------------------------------------------------------------ FSC-0087: what is decided at once, and what is asked first
+@pytest.mark.parametrize("look", [False, True])
+@pytest.mark.parametrize("how", ["no index", "locked", "read"])
+def test_a_stored_clip_whose_sound_is_not_certain_ends_without_the_index(small, tmp_path, monkeypatch, how, look):
+    made = _sounds(monkeypatch)
+    d = _stored(tmp_path, REL, kind="clip", mix=False, look=look)
+    if how != "no index":
+        d.index("clip", os.path.basename(REL), mix=True)
+    d = Desk(tmp_path, one_sound=True, sources=("dbd",))
+    if how == "locked":
+        monkeypatch.setattr(recindex, "_open_index", lambda *a: (_ for _ in ()).throw(PermissionError(13, "locked")))
+    d.tick(2)
+    [told] = d.told("failed")
+    assert told["rel"] == REL and told["why"] == yt.sound_unknown_text("clip") and not told["maybe"]
+    assert not d.up.jobs and d.stored() == [] and small.inserts == 0 and not made
+
+
+def test_without_the_box_a_stored_clip_goes_up_with_all_its_sound(small, tmp_path):
+    _stored(tmp_path, REL, kind="clip", mix=False)
+    d = Desk(tmp_path)
+    if d.up.held():                                           # stored under another choice of the sound
+        test_upload_queue._app(d)._yt_held_answer(True)
+    d.run()
+    assert _videos(small) == 1 and not d.told("failed")
+
+
+@born
+@pytest.mark.parametrize("less", [True, False], ids=["stored with less", "stored in full"])
+def test_a_copy_replaced_after_it_was_looked_at_is_not_sent(small, tmp_path, monkeypatch, less):
+    _sounds(monkeypatch)
+    d = Desk(tmp_path, one_sound=True, sources=("dbd",))
+    d.index("round", "r.mkv", extra={"tracks": 0b11111})
+    monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
+    d.up.add(d.job("r.mkv", kind="round", tracks=0b11111))
+    copied, swapped, looked = d.up._sound_copy, [], []
+
+    def copy(job, *a):
+        if not looked:                                        # made, and the program ends before anything is sent
+            looked.append(copied(job, *a))
+            if less:
+                job.copy_ident = "-".join(job.copy_ident.split("-")[:2])
+            d.up._checked.clear()
+        ready = copied(job, *a)
+        if not swapped:
+            swapped.append(job.copy)
+            _put_in_its_place(os.path.join(d.up.cache, job.copy))
+        return ready
+    monkeypatch.setattr(d.up, "_sound_copy", copy)
+    sent = []
+    real = yt.send_chunk
+    monkeypatch.setattr(yt, "send_chunk", lambda *a, **k: sent.append(d.up.jobs[0].copy) or real(*a, **k))
+    d.tick()
+    assert swapped and not sent and small.inserts == 0
+
+
+def test_a_round_that_began_before_the_upload_went_out_costs_none_of_the_day(small, tmp_path, monkeypatch):
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app, count = _playing(d), d.up._count
+
+    def counting(*a):
+        count(*a)
+        assert json.load(open(d.store, encoding="utf-8"))["quota"]["uploads"] == 1                # stored before it would go out
+        app.events.put(Event("detected", {}))
+    monkeypatch.setattr(d.up, "_count", counting)
+    d.tick()
+    assert small.inserts == 0 and d.up.quota.uploads == 0 and len(d.up.jobs) == 1
+    assert json.load(open(d.store, encoding="utf-8"))["quota"]["uploads"] == 0
+    monkeypatch.setattr(d.up, "_count", count)
+    app.events = queue.Queue()
+    d.run()
+    assert _videos(small) == 1 == d.up.quota.uploads
+
+
+def test_an_upload_taken_back_from_the_count_that_cannot_be_stored_has_counted(small, tmp_path, monkeypatch):
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app, count, write = _playing(d), d.up._count, yt.fsops.write_atomic
+
+    def full(path, data):
+        raise OSError(28, "no room")
+
+    def counting(*a):
+        count(*a)
+        app.events.put(Event("detected", {}))
+        monkeypatch.setattr(yt.fsops, "write_atomic", full)
+    monkeypatch.setattr(d.up, "_count", counting)
+    d.tick()
+    assert small.inserts == 0 and d.up.quota.uploads == 1 and d.up.unsaved
+    monkeypatch.setattr(yt.fsops, "write_atomic", write)
+    d.tick()
+    assert json.load(open(d.store, encoding="utf-8"))["quota"]["uploads"] == 1
+
+
+@pytest.mark.parametrize("old", [None, "just begun", "lost"])
+def test_a_round_is_known_before_the_history_is_written(small, tmp_path, monkeypatch, old):
+    """The window is at the detected round and waits for the history's file: the upload waits as well."""
+    from fogscout.app_stats import StatsTab
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app, seen = _playing(d), []
+
+    def write():
+        seen.append(app._yt_round_runs())
+        d.run(5)
+    now = time.time()
+    app._hist = None if old is None else {"t": now - (5 if old == "just begun" else 900), "map": "Ormond", "map_id": "ormond", "source": "auto"}
+    app._round_running = lambda: app._hist is not None
+    app._hist_unsaved = [(now - 3600, False, write)]
+    path = str(tmp_path / "rounds.jsonl")
+    app.__dict__.update(
+        catalog=types.SimpleNamespace(maps={}), _update_score=lambda: None, _sysrec=None, _hist_path=lambda: path, _log=lambda *a: None,
+        bloodpoints=types.SimpleNamespace(round_started=lambda t: (_ for _ in ()).throw(StopIteration)))
+    for name in ("_hist_write", "_hist_retry"):
+        setattr(app, name, getattr(StatsTab, name).__get__(app))
+    with pytest.raises(StopIteration):                        # what follows is about the lobby
+        StatsTab._hist_open(app, "coal-tower", 1, "auto")
+    assert seen == [True] and app._hist["map_id"] == "coal-tower" and app._hist_unsaved == []
+    assert small.inserts == 0 and len(d.up.jobs) == 1

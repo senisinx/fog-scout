@@ -21,11 +21,12 @@ import typing
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout
 
-from . import askai, clipedit, editcommands, highlights, i18n, imageedit, moments, sequence, textfind
+from . import askai, clipedit, editcommands, highlights, i18n, imageedit, keptboxes, moments, sequence, textfind
+from .diagnose import home_masked
 from .i18n import N_, _
 from .qt_common import PlainLabel, plain_tip
 from .qt_views import ElideButton
-from .qt_layouts import forget_items
+from .qt_layouts import FlowRow, forget_items
 
 log = logging.getLogger(__name__)
 
@@ -101,7 +102,6 @@ class _Still(typing.NamedTuple):
 class ClaudeMixin:
     def _claude_init(self):
         self.claude_key = lambda: ""         # set by the App: the key while the user allows Claude in the editor
-        self._claude_off = None              # 1.57.108: off and no templates – its section was folded for that
         self._claude_seq = 0                 # number of the last wish sent (older answers are dropped)
         self._claude_prop = self._claude_rows = None     # FSC-0028 (8): askai.Shown – the proposal; the results above it
         self._claude_busy = False            # 1.28 (audit F3): a wish is on its way – no second (paid) request
@@ -125,8 +125,7 @@ class ClaudeMixin:
         self.cl_field.returnPressed.connect(self.claude_ask)
         self.cl_field.textEdited.connect(self._claude_typed)
         sec.body.addWidget(self.cl_field)
-        row = QHBoxLayout()
-        row.setSpacing(6)
+        row = FlowRow(spacing=6)
         self.cl_ask_btn = QPushButton(_("Vorschlagen"))
         self.cl_ask_btn.setToolTip(_("Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein "
                                      "Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst."))
@@ -137,7 +136,6 @@ class ClaudeMixin:
                                        "zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen "
                                        "zensieren. Das Bild kann Spielernamen zeigen."))
         row.addWidget(self.cl_frame_box)
-        row.addStretch()
         sec.body.addLayout(row)
         self.cl_hl_btn = QPushButton(_("Highlights finden"))      # 1.37: only with stills allowed
         self.cl_hl_btn.setToolTip(_("Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den "
@@ -156,19 +154,17 @@ class ClaudeMixin:
                                        "Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf "
                                        "einen Fund springt hin und schlägt einen Zensurkasten vor."))
         self.cl_check_btn.clicked.connect(self.claude_check)
-        self.cl_thumb_btn = QPushButton(_("Titel & Vorschaubild"))   # 1.43: proposed, saved only on a click
+        self.cl_thumb_btn = QPushButton(_("Titel & Vorschaubild").replace("&", "&&"))   # 1.43: proposed, saved only on a click
         self.cl_thumb_btn.setToolTip(_("Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt "
                                        "das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du "
                                        "selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts "
                                        "wird hochgeladen."))
         self.cl_thumb_btn.clicked.connect(self.claude_thumb)
-        hl_row = QHBoxLayout()
-        hl_row.setSpacing(6)
+        hl_row = FlowRow(spacing=6)
         hl_row.addWidget(self.cl_hl_btn)
         hl_row.addWidget(self.cl_short_btn)
         hl_row.addWidget(self.cl_check_btn)
         hl_row.addWidget(self.cl_thumb_btn)
-        hl_row.addStretch()
         sec.body.addLayout(hl_row)
         self.cl_hl_rows = QVBoxLayout()                           # one button per highlight Claude named
         self.cl_hl_rows.setSpacing(4)
@@ -214,9 +210,9 @@ class ClaudeMixin:
         save.addWidget(self.tpl_name, 1)
         save.addWidget(self.tpl_save_btn)
         sec.body.addLayout(save)
-        use = QHBoxLayout()
-        use.setSpacing(6)
         self.tpl_box = self._choice()                 # no focus, no wheel – like every box of the editor
+        sec.body.addWidget(self.tpl_box)
+        use = FlowRow(spacing=6)
         self.tpl_apply_btn = QPushButton(_("Vorlage anwenden"))
         self.tpl_apply_btn.setToolTip(_("Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, "
                                         "kostenlos; erst „Übernehmen“ ändert den Schnitt."))
@@ -224,7 +220,6 @@ class ClaudeMixin:
         self.tpl_del_btn = QPushButton(_("Vorlage löschen"))
         self.tpl_del_btn.setToolTip(_("Entfernt die gewählte Vorlage."))
         self.tpl_del_btn.clicked.connect(self.template_delete)
-        use.addWidget(self.tpl_box, 1)
         use.addWidget(self.tpl_apply_btn)
         use.addWidget(self.tpl_del_btn)
         sec.body.addLayout(use)
@@ -485,13 +480,6 @@ class ClaudeMixin:
         self._claude_cover()
         self._claude_outdated()
         on = bool(self.claude_key())
-        sec = getattr(self, "sections", {}).get("claude")
-        if sec is not None:                  # 1.57.108: off and without templates (they work without Claude) the
-            idle = not on and not self.tpl_box.count()           # section folds by itself – only on a change, so a
-            if idle != self._claude_off:                         # click on its heading still opens it
-                self._claude_off = idle
-                sec.set_folded(idle or "claude" in self._user_folded)
-            sec.set_note("" if on else _("aus"))
         frame_ok = on and bool(self.claude_frame())
         self.cl_frame_box.setVisible(frame_ok)
         if not frame_ok:
@@ -586,7 +574,7 @@ class ClaudeMixin:
         i, src_t = sequence.source_at(state.parts, self.pos)
         part = state.parts[i] if i is not None else None
         path, info, ffmpeg = self._src_path(part), self._src_info(part), self.ffmpeg
-        boxes, style = [list(b) for b in state.boxes], state.censor_style
+        boxes, style = keptboxes.on_picture(state.boxes, self.info, info), state.censor_style
 
         def make():
             img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg)
@@ -604,6 +592,9 @@ class ClaudeMixin:
         if self._claude_lapsed():
             self._claude_refresh()
             return
+        if item[0] != "tx" and self.page != "ai":        # FSC-0080: an answer never changes the page, it is only said
+            told, said = self.status.text(), _("Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.")
+            self.status.setText(f"{told} · {said}" if told and told == self._save_failed else said)      # an export that failed stays
         if item and item[0] == "hl":                     # 1.37: the highlight search's answer
             self._highlights_answer(*item[1:])
             return
@@ -687,7 +678,7 @@ class ClaudeMixin:
             jobs.append((t, self._src_path(part), self._src_info(part), src_t))
         if not jobs:
             return
-        boxes = [list(b) for b in base.boxes]
+        boxes, first = [list(b) for b in base.boxes], self.info
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         language = i18n.language_name()
         ffmpeg = self.ffmpeg
@@ -709,7 +700,7 @@ class ClaudeMixin:
                     img = clipedit.frame_at(path, src_t, highlights.STILL_H, info, ffmpeg)
                     if img is None:
                         continue
-                    for b in boxes:              # always hidden in what is sent – also while „anwenden“ is off
+                    for b in keptboxes.on_picture(boxes, first, info):    # always hidden in what is sent – also while „anwenden“ is off
                         img = imageedit.censor_area(img, b, style)
                     stills.append((t, askai.image_block(img, highlights.STILL_SIDE)))
                 if not stills:
@@ -745,14 +736,14 @@ class ClaudeMixin:
         boxes = [list(b) for b in base.boxes]
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         crop = tuple(base.crop) if base.crop else None
-        ffmpeg = self.ffmpeg
-        first = self.info if any(p.src for p in base.parts) else None              # a montage (clipedit.Edit.montage)
+        ffmpeg, own = self.ffmpeg, self.info
+        first = own if any(p.src for p in base.parts) else None              # a montage (clipedit.Edit.montage)
 
         def picture(path, info, src_t, height):
             img = clipedit.frame_at(path, src_t, height, info, ffmpeg)
             if img is None:
                 return None
-            for b in boxes:                      # always hidden in what is sent – also while „anwenden“ is off
+            for b in keptboxes.on_picture(boxes, own, info):     # always hidden in what is sent – also while „anwenden“ is off
                 img = imageedit.censor_area(img, b, style)
             if first is not None:
                 from PIL import Image
@@ -944,7 +935,7 @@ class ClaudeMixin:
         try:
             os.makedirs(self.clips_dir, exist_ok=True)
         except OSError as e:
-            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=e))
+            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=home_masked(e)))
             return
         name = clipedit.NAME_CHARS.sub("", "{} – {}".format(os.path.splitext(os.path.basename(path))[0],
                                                          _("Vorschaubild")))
@@ -964,7 +955,9 @@ class ClaudeMixin:
                     img = highlights_thumbnail(img, title)
                     buf = io.BytesIO()
                     img.save(buf, "PNG")
+                    save.begins()
                     fsops.write_new(out, buf.getvalue())     # CR-017: whole or not at all, never over a file
+                    save.done()
                     ok = True
             except Exception:                    # OSError, PIL: a result in any case
                 log.exception("Vorschaubild speichern")
@@ -1036,9 +1029,10 @@ class ClaudeMixin:
         self.preview.set_suggest([box + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]], self._check_suggest,
                                  self._src_path(base.parts[i]))
         if self.mode != "censor":
-            self.mode_btns["censor"].setChecked(True)
-        self.status.setText(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
-                              at=clipedit.fmt_pos(at)), self.preview.suggest_of)
+            self._set_mode("censor")
+        self.set_page("censor", back="ai")               # where it is taken, and back to the other findings
+        self._suggest_say(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
+                            at=clipedit.fmt_pos(at)), self.preview.suggest_of)
         self._censor_hint()
 
     # ---- 1.41.1: „Claude: nur Namen“ – the still with the numbered text boxes, the answer only numbers
@@ -1059,7 +1053,7 @@ class ClaudeMixin:
         if self.preview.suggest_src not in (None, path):            # FSC-0039: found in another recording's picture
             return
         base = self._state()
-        boxes = [list(b) for b in self.preview.boxes]
+        boxes = keptboxes.on_picture(self.preview.boxes, self.info, info)
         style = self._censor_style if self._censor_style in imageedit.CENSOR_STYLES else "pixel"
         self.preview.set_suggest(hits, src=self.preview.suggest_src)
         asked, spot = self.preview.suggest, self._text_spot()     # this list itself: a later search finds a new one
@@ -1074,7 +1068,8 @@ class ClaudeMixin:
 
         def work():
             try:
-                img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg)
+                img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg,
+                                        held=part.hold > 0)
                 if img is None:
                     raise _NoStill()
                 for b in boxes:                  # always hidden in what is sent – also while „anwenden“ is off
@@ -1090,6 +1085,11 @@ class ClaudeMixin:
                 log.warning("Claude-Namen: unerwarteter Fehler %s", e.__class__.__name__)
                 emit(("tx", seq, asked, base, spot, None, "bad"))
         threading.Thread(target=work, name="claude-names", daemon=True).start()
+
+    def _names_over(self):
+        """FSC-0069: the finds go or are taken – a question about them that did not go out yet does not go any more."""
+        if self._claude_busy and self._claude_line == "status" and self._claude_permit is not None:
+            self._claude_permit.withdraw("closed")
 
     def _text_names_answer(self, seq, hits, base, spot, data, error):
         self._claude_busy = False
@@ -1145,7 +1145,7 @@ class ClaudeMixin:
             jobs.append((t, self._src_path(part), self._src_info(part), src_t))
         if not jobs:
             return
-        boxes = [list(b) for b in base.boxes]
+        boxes, first = [list(b) for b in base.boxes], self.info
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         language = i18n.language_name()
         from . import shorts
@@ -1171,7 +1171,7 @@ class ClaudeMixin:
                     img = clipedit.frame_at(path, src_t, highlights.STILL_H, info, ffmpeg)
                     if img is None:
                         continue
-                    for b in boxes:              # always hidden in what is sent
+                    for b in keptboxes.on_picture(boxes, first, info):    # always hidden in what is sent
                         img = imageedit.censor_area(img, b, style)
                     content += [{"type": "text", "text": f"Still at {round(t, 1):g} s:"},
                                 askai.image_block(img, highlights.STILL_SIDE)]
@@ -1251,12 +1251,13 @@ class ClaudeMixin:
             self.claude_drop()
             self.cl_status.setText(_("Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen."))
             return
-        new, new_mode = shown.result
+        (new, new_mode), old_mode = shown.result, self.mode_box.currentData()
         self._claude_prop_drop()
         if new_mode is not None and new_mode != self.mode_box.currentData():   # 1.28: only an explicit mode step
             self.mode_box.setCurrentIndex(max(0, self.mode_box.findData(new_mode)))
         self._apply(new)
-        self._commit()                                   # one step back with Ctrl+Z
+        now = self.mode_box.currentData()
+        self._commit(modes=(old_mode, now) if now != old_mode else ())       # one step back with Ctrl+Z, the format too
         self._tpl_source = (shown.base, shown.ops, shown.mode)
         self._templates_refresh()
         self.cl_status.setText(_("Übernommen – Strg+Z macht es rückgängig."))

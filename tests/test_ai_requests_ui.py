@@ -2,6 +2,7 @@
 key while the pictures are made, and a second look at the same finds. No network, made-up keys only."""
 import sys
 import threading
+import types
 
 import pytest
 from PIL import Image
@@ -13,7 +14,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 import test_ai_exact  # noqa: E402
 import test_ai_exact_ui  # noqa: E402
 import test_ai_review_ui  # noqa: E402
-from fogscout import annotate, askai, clipedit  # noqa: E402
+from fogscout import annotate, askai, clipedit, sequence  # noqa: E402
 from test_ai_review_ui import BUTTONS, CLAUDE, _pump  # noqa: E402
 
 ASK, REQUEST = askai.ask, askai.request
@@ -212,7 +213,7 @@ def test_esc_still_does_what_it_did(qapp, editor, held, monkeypatch):
     held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
     editor.claude_check()
     assert _pump(qapp, reading.asked.is_set)
-    editor.mode_btns["draw"].setChecked(True)
+    editor._set_mode("draw")
     editor._escape()
     assert editor.mode == "select" and not editor._claude_busy
     _end(qapp, editor, reading)
@@ -496,7 +497,7 @@ def test_a_question_of_the_search_ends_with_what_was_typed(window, held, monkeyp
     monkeypatch.setattr(askai, "request", REQUEST)
     held.said = {"answer": "x", "ids": []}
     window.click(kind)
-    what, key, *rest = window.job()                                              # the asking thread has it
+    what, permit, *rest = window.job()                                           # the asking thread has it
     if way == "Esc":
         QTest.keyClick(window.p.field, Qt.Key_Escape)
         assert not window.p.isVisible()
@@ -506,8 +507,8 @@ def test_a_question_of_the_search_ends_with_what_was_typed(window, held, monkeyp
         window.click(kind)
     elif way == "opened again":
         window.p.open([], [], claude=True)
-    window.c.asker._do(what, key, *rest)
-    assert len(held.bodies) == (way == "stays") and key.permit.withdrawn == ("" if way == "stays" else "closed")
+    window.c.asker._do(what, permit, *rest)
+    assert len(held.bodies) == (way == "stays") and permit.withdrawn == ("" if way == "stays" else "closed")
     if way == "asked again":
         window.c.asker._do(*window.job())
         assert len(held.bodies) == 1
@@ -525,6 +526,84 @@ def test_nothing_holds_the_key_while_the_pictures_are_made(qapp, editor, held, m
     editor.now["key"] = ""                                                       # deleted: no other picture is made
     _end(qapp, editor, reading)
     assert keys == [] and held.bodies == [] and reading.read == 1
+
+
+# ------------------------------------------------------------------ FSC-0069: the finds of the question go meanwhile
+@pytest.mark.parametrize("way", ["dropped", "searched again", "taken", "stays"])
+def test_a_question_about_finds_that_are_gone_does_not_go_out(qapp, editor, held, monkeypatch, way):
+    held.said, reading = ASKS["claude_text_names"], _Reading(monkeypatch)
+    editor._finder = types.SimpleNamespace(available=lambda: True, find=lambda img, there: [])
+    _click(qapp, editor, "claude_text_names")
+    assert _pump(qapp, reading.asked.is_set)
+    permit = editor._claude_permit
+    if way == "dropped":
+        editor.drop_text()
+    elif way == "searched again":
+        editor.find_text()
+    elif way == "taken":
+        editor.take_text()
+        assert len(editor.preview.boxes) == len(FINDS)
+    assert bool(permit.withdrawn) == (way != "stays")
+    _end(qapp, editor, reading)
+    assert _pump(qapp, lambda: not editor._text_busy)
+    assert len(held.bodies) == (way == "stays") and "sieht sich" not in editor.status.text()
+
+
+def test_another_question_goes_out_though_the_finds_are_dropped(qapp, editor, held, monkeypatch):
+    held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
+    editor.claude_check()
+    assert _pump(qapp, reading.asked.is_set)
+    editor.drop_text()
+    _end(qapp, editor, reading)
+    assert len(held.bodies) == 1
+
+
+def test_the_search_says_when_its_question_ended_with_the_program(window):
+    """The end was broken off: it does not wait for an answer for ever, and can be asked again."""
+    window.click()
+    window.drain()
+    assert window.c.asker._jobs.qsize() == 1
+    askai.end_questions()
+    window.drain()
+    assert window.p.answer.text() == "Abgebrochen."
+    askai.questions_again()
+    window.click()
+    window.drain()
+    assert window.c.asker._jobs.qsize() == 1
+
+
+def test_the_names_are_looked_for_in_the_picture_a_still_holds(qapp, editor, held, monkeypatch):
+    """As the search for text and the export read it."""
+    read, real = [], clipedit.frame_at
+    monkeypatch.setattr(clipedit, "frame_at", lambda *a, **k: read.append((threading.current_thread().name, k.get("held", False)))
+                        or real(*a, **k))
+    held.said = {"names": [1]}
+    for hold in (0.0, 2.0):
+        editor.parts = [sequence.Part(1.0, 1.0 if hold else 8.0, hold=hold)]
+        editor.timeline.set_parts(editor.parts)
+        editor._commit()
+        editor.goto(0.5)
+        editor.preview.set_suggest([[0.1, 0.1, 0.2, 0.05]])
+        n = len(held.bodies)
+        editor.claude_text_names()
+        assert _pump(qapp, lambda: len(held.bodies) == n + 1 and not editor._claude_busy)
+    assert [h for name, h in read if name == "claude-names"] == [False, True]
+
+
+@pytest.mark.parametrize("what", ["box", "crop"])
+def test_the_smallest_box_that_can_be_drawn_is_one(qapp, editor, what):
+    view = editor.preview
+    assert 0.03 - 0.02 < view.MIN_BOX
+    view._drag = ("new" if what == "box" else "crop_new", (0.02, 0.02), [0.02, 0.02, 0.03 - 0.02, 0.03 - 0.02])
+    if what == "box":
+        QTest.mouseRelease(view, Qt.LeftButton, pos=view.rect().center())
+        assert len(view.boxes) == 1
+    else:
+        assert view._crop_box_for(0.02, 0.02, 0.03, 0.03)[2:] == pytest.approx((0.01, 0.01))
+        assert view._release_extra() and view.crop is not None
+    view._drag = ("new", (0.02, 0.02), [0.02, 0.02, 0.0099, 0.5])
+    QTest.mouseRelease(view, Qt.LeftButton, pos=view.rect().center())
+    assert len(view.boxes) == (what == "box")
 
 
 # ------------------------------------------------------------------ „Nur Namen“ a second time

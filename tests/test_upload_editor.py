@@ -40,7 +40,7 @@ class _App(RecordingsTab, YouTubeUpload):
         self.data_dir, self.root_dir, self.qt = str(tmp_path / "data"), str(tmp_path), None
         self.recs, self.clips, self.saved, self.queued, self.wins = [], [], [], [], []
         self.recorder = types.SimpleNamespace(folder=lambda: self.folder, add_clip=lambda **m: self.saved.append(m),
-                                              protect=lambda *_a: None)
+                                              protect=lambda *_a: None, deleting=lambda _p: False)
         self._clip_windows = []
 
     def _log(self, *_a):
@@ -109,7 +109,7 @@ def _save(qapp, app, win, asked=False):
     assert _pump(qapp, lambda: app.saved), win.status.text()
     [d] = app.saved
     assert app.queued == [d["mix"]]
-    return d["mix"], os.path.join(obsrec.clips_dir(app.folder), d["file"])
+    return d["mix"], os.path.join(app.folder, d["key"].rel)
 
 
 @pytest.mark.parametrize("kind, kw, certain", [

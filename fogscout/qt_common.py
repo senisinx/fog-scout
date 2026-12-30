@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 
 from PIL import Image
@@ -63,13 +64,17 @@ class Bridge:
         with self._lock:
             return bool(self._queue)
 
+    def of_kind(self, name, args):
+        """What takes the place of what in a batch (``LATEST``)."""
+        return name
+
     def drain(self):
-        """Run the handlers of everything queued so far (GUI thread); of the pictures only the newest per kind."""
+        """Run the handlers of everything queued so far (GUI thread); of the pictures only the newest per kind (of_kind)."""
         with self._lock:
             batch, self._queue = self._queue, []
-        last = {name: i for i, (name, _a) in enumerate(batch) if name in self.LATEST}
+        last = {self.of_kind(name, args): i for i, (name, args) in enumerate(batch) if name in self.LATEST}
         for i, (name, args) in enumerate(batch):
-            if name in last and last[name] != i:
+            if name in self.LATEST and last[self.of_kind(name, args)] != i:
                 continue
             for fn in self.handlers.get(name, ()):
                 try:
@@ -339,6 +344,25 @@ def _card():
 def _set(widget, text):
     if widget.text() != text:
         widget.setText(text)
+
+
+def steady_text(label, text: str, like: str | None = None):
+    """1.63.37 (user: "hier vibriert das fenster irgendwie", the recordings while one played): ``text`` with running digits –
+    in Segoe UI Variable a 1 is narrower than the others, so a time was up to 6 px wider or narrower ten times a second, and
+    what stood beside it moved. The label is as wide as the widest digits need. ``like``: a longer text it has to hold as well."""
+    label.ensurePolished()
+    fm = label.fontMetrics()
+    widest = max("0123456789", key=fm.horizontalAdvance)
+    key = tuple(re.sub("[0-9]", widest, t) for t in (text, like or text)), label.font().key()
+    if label.__dict__.get("_dbdms_steady") != key:
+        label.__dict__["_dbdms_steady"] = key
+        label.setMinimumWidth(0)                        # (QLabel.sizeHint is never below it)
+        need = 0
+        for t in key[0]:
+            label.setText(t)
+            need = max(need, label.sizeHint().width())
+        label.setMinimumWidth(need)
+    label.setText(text)
 
 
 def on_zoom(widget, fn):

@@ -379,6 +379,8 @@ T = {
         'Это не резервная копия Fog Scout ({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         'Раунды: {rounds}, не засчитанные раунды: {lost}, матчи: {matches}, изображения/баннеры: {files}',
+    'fehlende Angaben zu {n} Matches':
+        'недостающие данные матчей: {n}',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         'Всё из копии уже есть — добавлять нечего.',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':
@@ -887,6 +889,8 @@ T = {
         'Удалить раунд {what} из статистики?',
     'Runde konnte nicht gelöscht werden: {error}':
         'Не удалось удалить раунд: {error}',
+    'Nichts gelöscht: Diese Runden haben sich seit der Frage geändert. Bitte noch einmal auswählen.':
+        'Ничего не удалено: эти раунды тем временем изменились. Выберите их ещё раз.',
     'Runde gelöscht: {map} ({when}).':
         'Раунд удалён: {map} ({when}).',
     'Noch keine Runden gespeichert.':
@@ -1118,6 +1122,8 @@ T = {
         'Сочетайте с Ctrl и/или Alt',
     'schon von einem anderen Programm belegt':
         'уже используется другой программой',
+    'keine gültige Tastenkombination':
+        'недопустимое сочетание клавиш',
     'Für „{map}“ gibt es kein Bild.':
         'Для «{map}» нет изображения.',
     'Bild konnte nicht geladen werden: {path} ({error})':
@@ -2336,14 +2342,12 @@ T = {
         '{ki}: слишком много запросов — повторите чуть позже.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'Нет ключа API — введите его в «Настройки → Подключения → {ki}».',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Показывает раздел «Правка с {ki}» в большом редакторе клипов: вы пишете, что сделать с монтажом, {ki} предлагает шаги, вы применяете или отбрасываете их. Отправляются только ваше пожелание и монтаж в виде чисел — без изображения, без имени файла. Нужен свой ключ API.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'В большом редакторе клипов, «Ещё» › «ИИ и шаблоны»: вы пишете, что сделать с монтажом, {ki} предлагает шаги, вы применяете или отбрасываете их. Отправляются только ваше пожелание и монтаж в виде чисел — без изображения, без имени файла. Нужен свой ключ API.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '{ki} в редакторе клипов',
-    'Mit {ki} bearbeiten':
-        'Правка с {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'например, убрать первые 10 с, двойная скорость с 0:40, как Short',
     'Vorschlagen':
@@ -3275,8 +3279,7 @@ T = {
         'Открывает редактор клипов для выбранной записи: предпросмотр, шкала времени с метками, задать начало/конец, сохранить отрезок как MP4 в папку «Clips».',
     'Clip bearbeiten – {name}':
         'Изменить клип — {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        'Быстро (по ключевым кадрам, начало может быть на несколько секунд раньше)',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "Быстро (вся запись без перекодирования, укороченное режется точно)",
     'Genau (Bild neu kodiert, dauert etwas)':
         'Точно (изображение перекодируется, занимает время)',
     '5 Sekunden vor (Shift+→)':
@@ -3397,8 +3400,8 @@ T = {
         'Микрофон',
     'Spiel':
         'Игра',
-    'Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner':
-        'Запись — с конца экрана загрузки, ожидание баннера карты',
+    'Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner':
+        'Запись — с экрана загрузки, ожидание баннера карты',
     'Nimmt die Runde auf (seit dem Ladebildschirm)':
         'Запись раунда (с экрана загрузки)',
     'OBS hat den Puffer nicht gespeichert':
@@ -3511,14 +3514,16 @@ T = {
         '{name} — тишина',
     'Nur der Ton von Dead by Daylight – OBS-Spur 2.':
         'Только звук Dead by Daylight — дорожка OBS 2.',
+    'Match nicht gestartet':
+        'Матч не начался',
     'Unbekannte Map':
         'Неизвестная карта',
     'Wiederholungspuffer in OBS läuft nicht':
         'Буфер повтора OBS не работает',
     'Übriger Desktop-Ton':
         'Прочий звук рабочего стола',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn der Ladebildschirm nach der Lobby endet – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“.':
-        'Баннер карты появляется через несколько секунд после появления в игре. С этим флажком OBS начинает запись, как только заканчивается экран загрузки после лобби — без лобби, с появлением. Баннер потом даёт записи имя. Если баннера нет 3 минуты, запись заканчивается и называется «Неизвестная карта».',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        'Баннер карты появляется через несколько секунд после появления в игре. С этим флажком OBS начинает запись, как только после лобби появляется экран загрузки — без лобби, с появлением. Баннер потом даёт записи имя. Если после загрузки баннера нет 3 минуты, запись заканчивается и называется «Неизвестная карта». Если загрузка возвращает в лобби, запись получает имя «Матч не начался».',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8 сохраняет буфер повтора OBS и кладёт его последние секунды как MP4 в папку «Clips» — изображение без перекодирования, секунды работы. Дорожка 1 — выбранное ниже сведение звука (играет везде), за ней идут собственные дорожки буфера для редактора клипов. Буфер повтора нужно настроить в OBS. F8 по-прежнему ставит метку в записи раунда.',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
@@ -3775,6 +3780,24 @@ T = {
         'нет client secret',
     'Mit YouTube verbinden':
         'Подключить YouTube',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        'ждут, пока снова не будет выбрана их папка записей: {n}',
+    'Uploads anderer Ordner herausnehmen …':
+        'Убрать загрузки других папок …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        'Эти загрузки относятся к другой папке записей и ждут, пока её снова не выберут. Убирает их все из очереди после вопроса; сами файлы остаются.',
+    'Uploads anderer Ordner':
+        'Загрузки других папок',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        'Загрузок, которые ждут, пока снова не будет выбрана их папка записей: {n}.\n\nУбрать их все из очереди? Сами файлы останутся на месте.',
+    'Herausnehmen':
+        'Убрать',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: загрузок других папок убрано из очереди: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: это ещё не сохранено. Если Fog Scout закроется раньше, при следующем запуске они снова будут в очереди.',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        'этот же файл уже ждёт, из другой папки записей',
     'YouTube-Verbindung trennen':
         'Отключить YouTube',
     'Auf YouTube hochladen':
@@ -4219,15 +4242,15 @@ T = {
     '{when}: {n} Runden ({k} Killer, {s} Survivor)':
         '{when}: раунды: {n} (убийца {k}, выживший {s})',
     '1 s ab Abspielkopf':
-        '1 с от позиции воспроизведения',
+        '1 с отсюда',
     '10 s ab Abspielkopf':
-        '10 с от позиции воспроизведения',
+        '10 с отсюда',
     '100 % = unverändert.':
         '100 % = без изменений.',
     '3 s ab Abspielkopf':
-        '3 с от позиции воспроизведения',
+        '3 с отсюда',
     '5 s ab Abspielkopf':
-        '5 с от позиции воспроизведения',
+        '5 с отсюда',
     '9:16 (Hochformat)':
         '9:16 (вертикально)',
     'Alle Bilder':
@@ -4276,8 +4299,10 @@ T = {
         'Своя папка',
     'Eigener Ordner nicht gefunden: {path}':
         'Своя папка не найдена: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Появление',
+    'Am Ende ausblenden':
+        'Затухание',
     'Entfernt den markierten Kasten (Entf).':
         'Удаляет выбранную область (Del).',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4591,24 +4616,16 @@ T = {
         'Открыть на шкале времени',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         'Запись {start} – {end} · на шкале времени с {at} · {length} с',
-    'Auswahl':
-        'Выбор',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        'Размыть области — имена, чат, список друзей (X).',
     'Bibliothek':
         'Библиотека',
     'Bibliothek ein-/ausblenden.':
         'Показать/скрыть библиотеку.',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        'Обрезка — тяните рамку в окне просмотра (C).',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         'Клип удалён — запись остаётся как есть.',
     'Clip geteilt – jetzt {n} Clips.':
         'Клип разрезан — теперь клипов: {n}.',
     'Clip {n} von {total}':
         'Клип {n} из {total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        'Выбирать, перемещать и обрезать клипы на шкале времени (V).',
     'Den ganzen Schnitt einpassen (Strg+0).':
         'Вместить весь монтаж (Ctrl+0).',
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4623,8 +4640,6 @@ T = {
         'На кадр назад (Ctrl+←); ← на секунду.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         'Удаляет выбранный клип со шкалы времени (Del) — запись остаётся.',
-    'Export':
-        'Экспорт',
     'Exportieren':
         'Экспорт',
     'Fog Scout · Editor':
@@ -4633,8 +4648,6 @@ T = {
         'Здесь нечего разрезать — позиция воспроизведения на краю клипа.',
     'Hier teilen':
         'Разрезать здесь',
-    'Inspector':
-        'Инспектор',
     'Inspector ein-/ausblenden.':
         'Показать/скрыть инспектор.',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4659,8 +4672,6 @@ T = {
         'Сначала новые',
     'Pause (Leertaste)':
         'Пауза (пробел)',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        'Рисовать на изображении стрелки, прямоугольники, от руки и текст (D).',
     'Projekt':
         'Проект',
     'Projekt geladen: {name}':
@@ -4875,8 +4886,8 @@ T = {
         'Действует всегда',
     'Datei …':
         'Файл …',
-    'Wie unter „Export“ eingestellt: {format}':
-        'Как задано в разделе «Экспорт»: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        'Как задано в разделе «Формат и качество»: {format}',
     'zu lang (höchstens {limit} min)':
         'слишком длинный (не более {limit} мин)',
     'Schnell teilen':
@@ -4963,8 +4974,7 @@ T = {
         'Разрезать клип на позиции воспроизведения',
     'Entf':
         'Del',
-    'Markierten Clip löschen':
-        'Удалить выбранный клип',
+    "Markierten Clip oder Bereich löschen": "Удалить отмеченный клип или диапазон",
     'Hinein- / herauszoomen':
         'Приблизить / отдалить',
     'Strg+0':
@@ -5047,6 +5057,9 @@ T = {
         'Проверить снова',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         'Есть проект для записи с тем же именем, которая изменилась.',
+    "In diesem Bild ist kein Kasten zu sehen.": "На этом кадре не видно ни одной области.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "Этот монтаж изменён (клипов: {n}). Если взять диапазон из предпросмотра ({a}–{b}), он будет заменён.",
+    "Schnitt behalten": "Оставить монтаж",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         'У этой записи есть сохранённый проект (клипов: {n}). Если взять диапазон из предпросмотра ({a}–{b}), он заменит его клипы.',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5151,8 +5164,6 @@ T = {
         'Тяните рамку в конце клипа в предпросмотре.',
     'Der Clip zeigt wieder das ganze Bild.':
         'Клип снова показывает всё изображение.',
-    'Effekte':
-        'Эффекты',
     'Effekte entfernen':
         'Удалить эффекты',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5231,8 +5242,6 @@ T = {
         'Вертикальное 1080×1920 для YouTube Shorts и TikTok, не более 3 мин',
     'Schriftgrösse des Titels.':
         'Размер шрифта заголовка.',
-    'Short (9:16)':
-        'Short (9:16)',
     'Short / TikTok (9:16)':
         'Short / TikTok (9:16)',
     'Short 1080×1920, {fps} fps':
@@ -5331,8 +5340,8 @@ T = {
         'Аудиоклипов на A2: {n}.',
     'Als Montage öffnen …':
         'Открыть как монтаж…',
-    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
-        "Рамки цензуры находятся в одном и том же месте кадра в каждой записи – проверьте их здесь.",
+    "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
+        "Другой формат кадра: каждая рамка цензуры закрывает здесь два места – как в первой записи и пересчитанное. Проверьте, пожалуйста.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'Другой размер ({w}×{h}) — при экспорте вписывается с чёрными полосами.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -6986,8 +6995,6 @@ T = {
         "Все игровые события",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "Какие игровые события показывает шкала времени и к каким переходят N / Shift+N.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "Шкала: ■ крюк · ○ снят с крюка · ● лежит · ◆ удар · ✕ мёртв/сбежал · │ конец погони – наведите мышь для деталей",
     "Beste Serie":
         "Лучшая серия",
     "Aktuelle Serie":
@@ -7358,6 +7365,11 @@ T = {
         'Страница вперёд',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
+    # FSC-0045
+    'Dieses Projekt hat Zoom und Zeichnungen. Frühere Versionen haben die Zeichnungen dabei falsch angezeigt. Bitte prüfe jede Zeichnung vor dem Export.':
+        'В этом проекте есть зум и рисунки. Прежние версии показывали рисунки не на том месте. Проверьте каждый рисунок перед экспортом.',
+    'Die Vorschläge gehören zu {file} – übernehmen geht nur auf einem Bild dieser Aufnahme.':
+        'Предложения относятся к {file} — принять их можно только на кадре этой записи.',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'В этом проекте есть зум и области цензуры. Прежние версии показывали эти области не на том месте. Проверьте каждую область перед экспортом.',
     'Erneut auf YouTube hochladen …':
@@ -7394,6 +7406,8 @@ T = {
         'очередь сейчас не читается',
     'Tageskontingent aufgebraucht':
         'дневная квота исчерпана',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: не убрано из очереди — {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: не поставлено в очередь — {file}: {why}',
     'Wartende YouTube-Uploads':
@@ -7483,4 +7497,94 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Ничего не удалено: файла {file} больше нет или теперь это другой файл.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Текст и зум",
+    "Mehr": "Ещё",
+    "Namen und anderes im Bild verdecken": "Скрыть имена и другое на картинке",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Текст, стрелки и фигуры, а также движение камеры",
+    "Tonquellen und Musik": "Источники звука и музыка",
+    "Alle übrigen Funktionen": "Все остальные функции",
+    "Tempo und rückwärts": "Скорость и обратный ход",
+    "Helligkeit und Farbe": "Яркость и цвет",
+    "Ausschnitt und Blenden": "Кадрирование и переходы",
+    "Mehr Material": "Ещё материал",
+    "Eingaben einblenden": "Показать нажатия",
+    "Finden": "Поиск",
+    "Marken und Momente": "Метки и моменты",
+    "KI und Vorlagen": "ИИ и шаблоны",
+    "Ausgabe": "Вывод",
+    "Short mit Untertiteln": "Short с субтитрами",
+    "Format und Qualität": "Формат и качество",
+    "Einen Clip auf der Zeitleiste anklicken.": "Щёлкните клип на шкале времени.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "Для этой записи нет записанных нажатий.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "Эти настройки относятся к формату «Short / TikTok (9:16)».",
+    "Format „Short / TikTok (9:16)“ einstellen": "Выбрать «Short / TikTok (9:16)»",
+    "Funktion suchen": "Найти функцию",
+    "Funktion suchen …": "Найти функцию …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "Находит любую функцию справа, в том числе по другим словам (Ctrl+F).",
+    "Oben anheften: eigener Knopf unter den vier": "Закрепить сверху: своя кнопка под четырьмя",
+    "Oben nicht mehr anheften": "Открепить",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "Не больше двух — сначала открепите другую.",
+    "Marken": "Метки",
+    "KI": "ИИ",
+    "Short": "Short",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Удаляет все области этого клипа (Ctrl+Z вернёт их).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "Формат остаётся «Short / TikTok (9:16)» – изменить можно в «Формат и качество».",
+    "Gilt für Clip {n}.": "Относится к клипу {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Относится к клипу под указателем воспроизведения.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "Результат запроса к {ki}: «Ещё» → «ИИ и шаблоны».",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Сначала проверить: ИИ и шаблоны …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Области цензуры взяты из предпросмотра: {n}.",
+    "Bild als Foto speichern": "Сохранить кадр как фото",
+    "Bereich herausgeschnitten.": "Диапазон вырезан.",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "Это был бы весь монтаж – хотя бы один фрагмент должен остаться.",
+    "Der Bereich ist zu kurz.": "Диапазон слишком короткий.",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "У диапазона уже эта скорость, или он для неё слишком короткий.",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "Отметить диапазон: протяните по шкале времени (можно и с Shift, без этой кнопки). Затем вырежьте его, оставьте только его или измените его скорость.",
+    "Nur das behalten": "Оставить только это",
+    "Nur der Bereich ist geblieben.": "Остался только диапазон.",
+    "Rausschneiden": "Вырезать",
+    "Tempo des Bereichs geändert.": "Скорость диапазона изменена.",
+    "Tempo ändern": "Изменить скорость",
+    "Untertitel darin, die mit weg sind: {n}.": "Субтитры внутри него тоже удалены: {n}.",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "укорочено, поэтому режется точно: сохранение займёт больше времени",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Протяните по шкале времени, чтобы отметить диапазон.",
+    "Bereich|Zeitleiste": "Диапазон",
+    "Nur hier zensieren": "Скрыть только здесь",
+    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "Нарисуйте новую область или нажмите «Имена внизу слева»: она действует только с {a} до {b} в клипе.",
+    "Zensiert nur von {a} bis {b} im Clip.": "Скрыто только с {a} до {b} в клипе.",
+    "{n} Kästen, einer je Stelle – einzeln verschieben.": "Областей: {n}, по одной на каждое место – двигайте их по отдельности.",
+    "Dieser Kasten ist schon da und gilt überall.": "Эта область уже есть и действует везде.",
+    "Hier einfügen": "Вставить сюда",
+    "Zensurkasten": "Область цензуры",
+    "1 Bild zurück": "1 кадр назад",
+    "1 Bild vor": "1 кадр вперёд",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "Перетащите запись из библиотеки слева на шкалу времени: она добавится в конец.",
+    "Montage": "Монтаж",
+    "Weitere Aufnahmen (Montage)": "Другие записи (монтаж)",
+    "Zeichen auf der Zeitleiste": "Знаки на шкале времени",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "Пояснения к знакам на шкале времени, вкл./выкл.",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.":
+        "Найдено мест с текстом: {n} — принять или отклонить можно в «Цензура».",
+    # FSC-0096
+    'Kontakt':
+        'Контакты',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        'Вопросы, ошибки и идеи: в Discord пользователю {name} или на GitHub.',
+    'Namen kopieren':
+        'Копировать имя',
+    'Discord-Profil öffnen':
+        'Открыть профиль Discord',
+    'GitHub öffnen':
+        'Открыть GitHub',
+    'Kopiert: {name}':
+        'Скопировано: {name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Копирует имя в Discord. В Discord вставьте его в «Добавить друга».',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
 }

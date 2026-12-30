@@ -468,10 +468,12 @@ def test_15_the_last_state_is_stored_when_the_program_ends(tmp_path):
     up.start()
     app = _App(up, [row])
     up.remove("Clips/a.mp4")
-    up.told["Clips/c.mp4"] = yt._done_event(yt.Job(rel="Clips/c.mp4", kind="clip", video="v"))
+    for job in (yt.Job(rel="Clips/c.mp4", kind="clip", video="v", ident="1-1-1", folder="volume|r"),
+                yt.Job(rel="Clips/d.mp4", kind="clip", video="w")):              # nobody knows which file, and where
+        up.told[job.video] = yt._done_event(job)
     app._yt_quit()
     assert not up.is_alive() and [r["rel"] for r in _stored(store)] == ["Clips/b.mp4"]
-    assert app.links == [("clip", "Clips/c.mp4", "v", "", "")]
+    assert app.links == [("clip", "Clips/c.mp4", "v", "1-1-1", "volume|r")]
 
 
 def test_15_a_thread_that_never_took_the_queue_over_empties_nothing(tmp_path):
@@ -576,7 +578,8 @@ def test_3_the_clips_list_and_the_queue_take_over_what_is_certain(tmp_path):
     app = types.SimpleNamespace(recorder=types.SimpleNamespace(folder=lambda: None, add_clip=lambda **m: added.append(m["mix"])),
                                 _yt_auto_clip=lambda *a, **k: queued.append(k["mix"]))
     rec = obsrec.Recording(t=1.0, file="a.mkv")
-    win = types.SimpleNamespace(saved_seconds={}, saved_mix={"a.mp4": True, "b.mp4": False}, saved_shared={})
+    win = types.SimpleNamespace(saved_seconds={}, saved_mix={"a.mp4": True, "b.mp4": False}, saved_shared={},
+                                saved_key=dict.fromkeys(("a.mp4", "b.mp4", "c.mp4")))
     for out in ("a.mp4", "b.mp4", "c.mp4"):
         RecordingsTab._clip_saved(app, rec, out, win)
     assert added == queued == [True, False, False]

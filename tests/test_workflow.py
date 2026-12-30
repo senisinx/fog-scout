@@ -3,6 +3,10 @@ commit SHA, older runs of a pull request cancelled (never on main), the Pythons 
 tests run on, and the jobs on 3.12 keep their old check names."""
 import os
 import re
+import subprocess
+import sys
+
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOWS = os.path.join(ROOT, ".github", "workflows")
@@ -51,7 +55,7 @@ def test_a_hanging_windows_test_prints_its_stack_before_the_job_is_cut_off():
     """1.57.206: a test hung for good about 6 minutes in; the job's limit came before --timeout=900 and the log named
     neither the test nor its stack. A suite takes up to 16 minutes there, so the stack has to come within 4."""
     text = _read("tests.yml")
-    job = text[text.index("\n  windows:"):]
+    job = text[text.index("\n  windows-part:"):text.index("\n  windows:")]
     limit = int(re.search(r"timeout-minutes: (\d+)", job).group(1))
     calls = [line for line in job.splitlines() if "-m pytest" in line]
     assert calls
@@ -74,13 +78,50 @@ def test_the_windows_steps_leave_no_test_file_out():
     """Two steps there: the files of the list one after the other, all others in parallel. Both take the list from the same
     file, so what one step leaves out is just what the other runs."""
     text = _read("tests.yml")
-    job = text[text.index("\n  windows:"):]
+    job = text[text.index("\n  windows-part:"):text.index("\n  windows:")]
     steps = [s for s in job.split("\n      - ") if "-m pytest" in s and "tests/test_windows.py" not in s]
     lines = [[x.strip() for x in s[s.index("run: |") + 6:].splitlines() if x.strip()] for s in steps]
-    call = "python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 "
+    call = "python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/5 "
     assert lines == [[f"$alone = Get-Content {ALONE}", call + "$alone"],
-                     [f'$others = Get-Content {ALONE} | ForEach-Object {{ "--ignore=$_" }}', call + "-n auto tests $others"]]
+                     [f'$others = Get-Content {ALONE} | ForEach-Object {{ "--ignore=$_" }}', call + "--durations=15 -n auto tests $others"]]
     assert not re.search(r"\n        (?:if|continue-on-error|shell|working-directory):", "".join(steps))
+
+
+@pytest.mark.parametrize("job, after, parts", [("pytest", "windows-part", 2), ("windows", "", 5)])
+def test_every_part_of_the_tests_runs_and_all_must_pass(job, after, parts):
+    """The parts are 1 … n of n, and the required checks look at all of them – also when one was cancelled or left out: a
+    job that is skipped would count as passed."""
+    text = _read("tests.yml")
+    part = text[text.index(f"\n  {job}-part:"):text.index(f"\n  {job}:")]
+    gate = text[text.index(f"\n  {job}:"):text.index(f"\n  {after}:") if after else None]
+    assert re.findall(r"^        part: (.*)$", part, re.M) == [str(list(range(1, parts + 1)))]
+    calls = [x for x in part.splitlines() if "-m pytest" in x and "-k media_foundation" not in x]
+    assert calls and all(f" --part=${{{{ matrix.part }}}}/{parts} " in x for x in calls)
+    head = part[:part.index("    steps:")]
+    assert not re.search(r"^ +(?:if|continue-on-error|exclude|include|max-parallel):", head, re.M)
+    lines = [x.strip() for x in gate.splitlines() if x.strip() and not x.strip().startswith("#")]
+    assert lines[2:4] == [f"needs: {job}-part", "if: always()"]
+    assert lines[-4:] == ["- name: Alle Teile grün", "env:", f"RESULT: ${{{{ needs.{job}-part.result }}}}",
+                          'run: test "$RESULT" = "success"']
+    assert "continue-on-error" not in part + gate
+    pythons = re.findall(r"python: \[([^\]]*)\]", part + gate)
+    assert len(pythons) == 2 and pythons[0] == pythons[1]
+
+
+def test_every_test_is_in_exactly_one_part():
+    """By its name alone, so it does not matter what else a runner collects – asked of pytest itself."""
+    def names(*more):
+        out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", *more,
+                              "tests/test_ticktime.py", "tests/test_net.py", "tests/test_workflow.py"], cwd=ROOT,
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+        return [x for x in out.stdout.splitlines() if "::" in x], out
+    whole, _out = names()
+    parts = [names(f"--part={n}/5")[0] for n in range(1, 6)]
+    assert len(whole) > 30 and all(parts)
+    assert sorted(sum(parts, [])) == sorted(whole)
+    for wrong in ("0/5", "6/5", "2", "a/b", "1/0"):
+        got, out = names(f"--part={wrong}")
+        assert not got and out.returncode == 4, wrong                    # a wrong part ends the step, it does not pass
 
 
 def test_the_list_names_test_files_that_are_there_each_once():

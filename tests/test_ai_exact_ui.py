@@ -220,6 +220,8 @@ def test_08_the_findings_stay_while_they_are_worked_off(qapp, editor, held):
     for n in (0, 1):
         editor.finding_pick(n)
         editor.take_text()
+        assert editor.page == "censor"                               # FSC-0080: where it is taken …
+        editor.back_btn.click()                                      # … and back to the other findings
     assert len(editor.preview.boxes) == 2 and len(_rows(editor)) == 2 and editor.cl_status.text() == "S"
 
 
@@ -804,7 +806,8 @@ def test_r2_11_what_is_over_goes_also_while_the_window_is_hidden(asking, was):
         c.asker._do(*job)
         w.drain()
     w.p.parentWidget().show()
-    assert "geändert" in w.p.answer.text() and w.rows() == []
+    # FSC-0069: the thread asks the permit itself and says what a real request says with a key that was replaced
+    assert ("geändert" if was == "shown" else "Kein API-Key") in w.p.answer.text() and w.rows() == []
 
 
 @pytest.mark.parametrize("closed", ["Esc", "a pick"])

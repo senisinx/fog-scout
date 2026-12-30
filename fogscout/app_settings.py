@@ -9,11 +9,12 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
-from . import autostart
+from . import autostart, launch
 from .launch import elevated as is_admin
+from .diagnose import home_masked
 from .paths import frozen, installed
 from .i18n import N_, _
 from .appconst import HOTKEY_LABELS
@@ -22,6 +23,10 @@ from .textnorm import fmt_duration
 log = logging.getLogger("fogscout")
 
 STORED_FORMS = ("dpapi:", "plain:")      # spotify.protect's encrypted form and the Base64 of before 1.28
+# FSC-0096: whom to write to (Settings › Über › Kontakt); a page opens on a click only
+DISCORD_NAME = "senisin"
+DISCORD_PROFILE = "https://discord.com/users/1179512486270095392"
+ISSUES = "https://github.com/senisinx/fog-scout/issues"
 MAX_LOAD_S = 900.0               # lobby found → end of the loading screen: longer is no loading time (a lobby is kept 15 min)
 
 
@@ -309,6 +314,18 @@ class SettingsTab:
         self._reg("st.link.claude.go", ui.Button(ls, text=_("Einrichten"), command=go("claude"))).pack()
         self._reg("st.tab.about", ui.Frame(f)).pack()               # 1.57.85: version, credits, "Installation prüfen"
         self._reg("st.about", ui.LabelFrame(f, text=_("Über Fog Scout"), padding=8)).pack()
+        ct = self._reg("st.contact", ui.LabelFrame(f, text=_("Kontakt"), padding=8))      # FSC-0096
+        ct.pack()
+        self.contact_var = ui.StringVar(value=_("Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.",
+                                                name=DISCORD_NAME))
+        self._reg("st.contact.text", ui.Label(ct, textvariable=self.contact_var, wraplength=420)).pack(anchor="w")
+        self._reg("st.contact.copy", ui.Button(ct, text=_("Namen kopieren"), command=self._contact_copy)).pack()
+        self._reg("st.contact.discord", ui.Button(ct, text=_("Discord-Profil öffnen"),
+                                                  command=lambda: launch.open_url(DISCORD_PROFILE))).pack()
+        self._reg("st.contact.github", ui.Button(ct, text=_("GitHub öffnen"),
+                                                 command=lambda: launch.open_url(ISSUES))).pack()
+        self.contact_said = ui.StringVar(value="")
+        self._reg("st.contact.said", ui.Label(ct, textvariable=self.contact_said, style="Dim.TLabel")).pack(anchor="w")
         own = self._reg("st.more.own", ui.LabelFrame(more, text=_("Eigene Map-Zuordnungen"), padding=8))
         own.pack(fill="x")
         self.alias_var = ui.StringVar(value="")
@@ -751,8 +768,9 @@ class SettingsTab:
 
     def _restore_archive(self, path=None):
         """1.38.42 (user: "zusammenführen"): a ZIP of "Alles sichern" merged back – rounds, lost rounds, matches,
-        own map pictures and banners the data folder does not have yet are added, nothing that is there changes
-        (backups.restore). Looked at in a thread first, then one question with what would come; the settings of
+        own map pictures and banners the data folder does not have yet are added, nothing that is there changes – a
+        match only gets what it lacks (backups.restore). Looked at in a thread first, then one question with what would
+        come; the settings of
         the backup only on a second, separate question ("Einstellungen importieren"). Never while a round runs."""
         if path is None:
             self._qt_file("open", _("Aus Sicherung wiederherstellen"), "", self._restore_archive, pattern="ZIP (*.zip)")
@@ -775,12 +793,13 @@ class SettingsTab:
 
     @staticmethod
     def _restore_counts(c) -> str:
-        return _("{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner",
+        text = _("{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner",
                  rounds=c["rounds"], lost=c["lost"], matches=c["matches"], files=c["files"])
+        return text + (", " + _("fehlende Angaben zu {n} Matches", n=c["filled"]) if c.get("filled") else "")
 
     def _restore_ask(self, path, plan):
         title = _("Aus Sicherung wiederherstellen")
-        if not (plan["rounds"] or plan["lost"] or plan["matches"] or plan["files"]):
+        if not (plan["rounds"] or plan["lost"] or plan["matches"] or plan.get("filled") or plan["files"]):
             if plan["settings"]:
                 self._restore_settings_offer(path)
             else:
@@ -796,12 +815,16 @@ class SettingsTab:
             self._inform(title, _("Während einer Runde nicht möglich – nach dem Rundenende noch einmal."))
             return
 
+        self._restoring = True                           # FSC-0047: nothing is deleted meanwhile (StatsTab._stats_held)
+
         def run():
             try:
                 got = backups.restore(self.data_dir, path)
             except (backups.NotOurs, OSError) as e:
                 self.events.put(("call", self._log, (_("Wiederherstellen fehlgeschlagen: {error}", error=e), "Fehler")))
                 return
+            finally:
+                self._restoring = False
             self.events.put(("call", self._restore_done, (path, got)))
         threading.Thread(target=run, daemon=True, name="restore").start()
 
@@ -1106,6 +1129,10 @@ class SettingsTab:
         progress.set(_("Alle Schritte erledigt.") if nxt < 0 else
                      _("{done} von {total} Schritten erledigt", done=sum(done), total=len(done)))
         ui.level(head, "ok" if nxt < 0 else "")
+
+    def _contact_copy(self):
+        self.root.clipboard_set(DISCORD_NAME)
+        self.contact_said.set(_("Kopiert: {name}", name=DISCORD_NAME))
 
     def _guide_copy_uri(self):
         self.root.clipboard_set(spotify.REDIRECT_URI)
@@ -1444,12 +1471,30 @@ class SettingsTab:
         self._save_soon()
         self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE())
 
-    def _match_started(self, d):
-        """1.6: worker – the loading screen after a found lobby is over: OBS records from the spawn on."""
+    def _record_early(self, d, **more):
+        """1.6: OBS records before the banner names the round."""
+        if not (self.settings.get("rec_on") and self.settings.get("rec_early", True)):
+            return
         q = self._queue
         f = q.get("found")
         farming = bool(f is not None and f.crossplay_off and not f.custom
                        and self.settings.get("farming_crossplay", True))
+        self.recorder.start_early(t=d.get("t") or time.time(), role=(f.role if f else "") or q.get("role") or "",
+                                  killer=(f.killer if f else "") or "", farming=farming, **more)
+
+    def _match_loading(self, d):
+        """FSC-0102: worker – the loading screen after a found lobby is there: recording from here on, the spawn is in it."""
+        self._scene_hold = time.time() + self.SCENE_HOLD_S           # OBS's match scene from the first picture on
+        self._record_early(d)
+
+    def _match_back(self):
+        """FSC-0102: worker – that loading screen led back to a lobby (somebody left)."""
+        self._scene_hold = 0.0
+        self.recorder.stop_early()
+
+    def _match_started(self, d):
+        """1.6: worker – the loading screen after a found lobby is over."""
+        f = self._queue.get("found")
         self._log(_("Ladebildschirm vorbei – das Match beginnt."), "Erkennung")
         self._scene_hold = time.time() + self.SCENE_HOLD_S           # 1.57.119: OBS's match scene from the spawn on
         # the loading time (lobby found → end of the loading screen) for the round the banner opens next; a custom
@@ -1457,9 +1502,7 @@ class SettingsTab:
         t = d.get("t") or time.time()
         load = t - f.t if f is not None and not f.custom else None
         self._match_load = (t, round(load, 1)) if load is not None and 0 < load <= MAX_LOAD_S else None
-        if self.settings.get("rec_on") and self.settings.get("rec_early", True):
-            self.recorder.start_early(t=d.get("t") or time.time(), role=(f.role if f else "") or q.get("role") or "",
-                                      killer=(f.killer if f else "") or "", farming=farming)
+        self._record_early(d, spawn=True)
 
     def _rec_pick_folder(self):
         self._qt_file("dir", _("Ordner für die Aufnahmen (z. B. auf der externen Platte)"),
@@ -1468,7 +1511,7 @@ class SettingsTab:
     def _rec_folder_chosen(self, path):
         if not path or not os.path.isdir(path):
             return
-        volume, rel = obsrec.volume_of(path)
+        volume, rel = filekey.volume_of(path)
         self.settings.set("rec_volume", volume)
         self.settings.set("rec_rel", rel)
         self.settings.set("rec_folder", os.path.abspath(path))
@@ -1553,7 +1596,7 @@ class SettingsTab:
                 elif not quiet:
                     self._yt_auto_clip(d.get("path") or d.get("file", ""), d.get("label", ""), d.get("role", ""), d.get("killer", ""),
                                        float(d.get("source") or 0.0) or time.time(), float(d.get("seconds") or 0),   # 1.10
-                                       source=float(d.get("source") or 0.0), mix=d.get("mix") is True)
+                                       source=float(d.get("source") or 0.0), mix=d.get("mix") is True, key=d.get("key"))
             else:
                 self._log(_("Kein Sofort-Clip: {why}", why=d.get("why", "")), "Fehler")
                 self._clip_toast(_("Kein Clip"), d.get("why", ""), 5)
@@ -1799,6 +1842,7 @@ class SettingsTab:
         self.events.put(("autostart", autostart.autostart_on(), True, ""))
 
     def _autostart_state(self, exists, can_change, info):
+        info = home_masked(info)
         self.autostart_var.set(bool(exists))
         self.autostart_cb.state(["!disabled"] if can_change else ["disabled"])
         self.autostart_info.set(info)
@@ -1853,6 +1897,7 @@ class SettingsTab:
         threading.Thread(target=work, daemon=True, name="update-check").start()
 
     def _update_checked(self, state, msg, can_apply, release=None, quiet=False):
+        msg = home_masked(msg)
         self._upd_checking = False
         self.upd_btn.state(["!disabled"])
         self.upd_status.set(msg)
@@ -2147,6 +2192,7 @@ class SettingsTab:
         threading.Thread(target=work, daemon=True, name="update-download").start()
 
     def _release_failed(self, msg):
+        msg = home_masked(msg)
         self._release_busy = False
         if self._upd_agreed is not None:
             self._update_stopped(msg)
@@ -2348,7 +2394,7 @@ class SettingsTab:
         try:
             ok = restart.spawn_helper(self.root_dir)
         except OSError as e:
-            self.upd_status.set(_("Neustart nicht möglich: {error}", error=e))
+            self.upd_status.set(_("Neustart nicht möglich: {error}", error=home_masked(e)))
             return
         if not ok:
             self.upd_status.set(_("Nur unter Windows: bitte das Programm über start.bat neu starten."))

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QHBoxLayo
                                QVBoxLayout, QWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip)
 
 from . import qt_icons, qt_theme
-from .catalog import shown
+from .catalog import round_map as shown
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import _
 from .qt_common import TitleRow, _label, _card, _set, _tip

@@ -536,6 +536,7 @@ def test_an_open_clip_editor_too_and_a_box_there_is_in_the_preview_before_an_exp
         assert _shown(win) == []
         win.claude_key, win.claude_frame = (lambda: OPENAI), (lambda: True)
         win._claude_refresh()
+        win.set_page("ai")
         win.cl_frame_box.setChecked(True)
         win.cl_field.setText("Name oben links zensieren")
         win.claude_ask()

@@ -60,7 +60,8 @@ def _window(app, clip, tmp_path, **kw):
     from fogscout import qt_editor
     win = qt_editor.EditorWindow(clip, kw.pop("marks", []), str(tmp_path / "Clips"), sound=False, **kw)
     win.show()
-    assert _pump(app, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished))
+    assert _pump(app, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
+                 and win.preview.shown.t is not None)              # FSC-0068: the exact picture, not a first look
     return win
 
 
@@ -232,6 +233,7 @@ def test_the_tempo_box_shows_the_tempo_of_the_marked_clip(qapp, clip, tmp_path):
     clip section is not shown at all."""
     win = _window(qapp, clip, tmp_path)
     try:
+        win.set_page("speed")
         win.goto(4.0)
         win.split_at_playhead()
         assert win.timeline.selection == 1 and win.sections["clip"].isVisibleTo(win)
@@ -278,8 +280,10 @@ def test_the_save_thread_gets_copies_of_the_drawings(qapp, clip, tmp_path, monke
         assert started.wait(20)
         win._draw_colour(annotate.COLOURS[1])                                 # the marked drawing, in place
         win._draw_text_edited("anders")
-        win.goto(6.0)
+        win.goto(4.0)                                                         # it is still seen there, so it is marked
+        assert _pump(qapp, lambda: win.preview.shown.t == 4.0)
         win._draw_when(0)
+        assert win.preview.shapes[0].t0 == 4.0
         go.set()
         assert _pump(qapp, lambda: logs)
         assert seen == [[("Killer hier", annotate.COLOURS[0], 2.0)]]
@@ -439,6 +443,7 @@ def test_the_editor_has_library_viewer_inspector_and_timeline(qapp, clip, tmp_pa
                    + ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", four],
                    check=True, timeout=120)
     win = _window(qapp, four, tmp_path)
+    win.lib_btn.setChecked(True)
 
     def inside(root):
         for w in root.findChildren(QWidget):
@@ -459,6 +464,8 @@ def test_the_editor_has_library_viewer_inspector_and_timeline(qapp, clip, tmp_pa
             assert win.timeline.mapTo(win, win.timeline.rect().topLeft()).y() > win.preview.mapTo(win, win.preview.rect().bottomLeft()).y()
             assert win.preview.width() >= 400 and win.timeline._track_width() >= 500
             inside(win)
+        win.set_page("sound")
+        _pump(qapp, lambda: False, 0.3)
         shown = [k for k in win.mix_boxes if win.mix_boxes[k].isVisibleTo(win)]
         box_y = [win.mix_boxes[k].mapTo(win, win.mix_boxes[k].rect().topLeft()).y() for k in shown]
         assert len(shown) >= 3 and len(set(box_y)) == len(box_y)                          # one source per line
