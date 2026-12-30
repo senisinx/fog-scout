@@ -1446,7 +1446,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             # stats page) must not keep the map up: the worker sends no second match_end
             self._closed_round = (d.get("gen"), (self._hist or {}).get("t"))      # 1.11.8: for a later role
             try:
-                self._hist_close(d.get("t") or time.time(), d.get("role"))
+                self._hist_close(d.get("t") or time.time(), d.get("role"), d.get("end"))
             except Exception:
                 self._report_once("Rundenverlauf", traceback.format_exc())
         elif k == "result_role":                  # 1.11.8: the result screen's role on a second look

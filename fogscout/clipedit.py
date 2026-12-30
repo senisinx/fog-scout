@@ -25,7 +25,7 @@ from . import filekey, fsops
 from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
-from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, PART_EXT, PARTS_WRITING, audio_graph,
+from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, Named, PART_EXT, PARTS_WRITING, TRACK_TITLE, audio_graph,
                      ffmpeg_exe, media_input, part_key)
 from .pictures import open_picture
 
@@ -84,6 +84,7 @@ class Info:
     audio_tracks: int = 0           # 1.8.5: OBS writes track 2 (without Discord) when set up for it
     kind: str = ""                  # 1.62: what ffmpeg read it as ("matroska", "mov") – obsrec.media_input
     mask: int = 0                   # FSC-0076: the OBS tracks its audio tracks are (obsrec.track_sources); export sets it
+    titles: tuple = ()              # FSC-0099: what the file itself calls its audio tracks, when Fog Scout named them all
     stamp: tuple = field(default=(), compare=False, repr=False)     # FSC-0107: (size, mtime_ns) of the file it is of
 
     @property
@@ -95,6 +96,8 @@ def _flags() -> int:
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
+STREAM_RE = re.compile(rb"Stream #")
+TITLE_RE = re.compile(rb"\n\s+(?:title|handler_name)\s*: " + re.escape(TRACK_TITLE.encode("ascii")) + rb"([a-z]+)\r?\n")
 PROBE_KEPT = 16                     # 1.12.3: probe results kept (preview, then the big editor of the same file)
 _PROBED = OrderedDict()             # (path, size, mtime_ns) -> Info
 _PROBED_LOCK = threading.Lock()
@@ -156,10 +159,18 @@ def _probe(path: str, ffmpeg: str) -> Info:
     if m:
         info.width, info.height = int(m.group(1)), int(m.group(2))
     info.audio_tracks = len(AUDIO_STREAM_RE.findall(err))
+    info.titles = _track_titles(err)
     m = FPS_RE.search(err)
     if m:
         info.fps = float(m.group(1)) or 30.0
     return info
+
+
+def _track_titles(err: bytes) -> tuple:
+    """The names after TRACK_TITLE of the audio tracks in ffmpeg's summary ``err`` (a title in MKV, the handler in MP4); () when
+    none has one, a Named that says nothing when only some have: a recording without OBS, but not known which track is whose."""
+    found = [TITLE_RE.search(s) for s in STREAM_RE.split(err)[1:] if AUDIO_STREAM_RE.match(b"Stream #" + s)]
+    return tuple(m.group(1).decode("ascii") for m in found) if all(found) else Named() if any(found) else ()
 
 
 def scaled(info: Info, height: int) -> tuple[int, int]:
@@ -1285,15 +1296,16 @@ def discord_plan(seconds: float, target_mb: float, info: Info | None = None) -> 
 
 def sound_wav(path: str, start: float, end: float, ffmpeg: str | None = None, mix=None,
               n_tracks: int = 0, speed: float = 1.0, volume: float = 1.0, reverse: bool = False,
-              music=None, mask: int = 0) -> str | None:
+              music=None, mask: int = 0, failed=None) -> str | None:
     """The sound of ``start``..``end`` as a temporary WAV (for winsound while the preview plays); None on failure
     or when the ``mix`` (1.8.6, as in cut(); ``n_tracks`` = the file's audio tracks, ``mask`` = which) leaves no sound. 1.16:
-    ``speed`` = the part's tempo (atempo, as the saved clip has it), ``volume`` = the preview's own level (0–1)."""
+    ``speed`` = the part's tempo (atempo, as the saved clip has it), ``volume`` = the preview's own level (0–1). FSC-0092:
+    ``failed()`` is called when there is sound to be made and it could not be."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg or end <= start:
         return None
     if music is not None:                                    # 1.21: the stretch with the user's own track under it
-        return _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask)
+        return _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask, failed)
     flt, amap = audio_graph(n_tracks, mix, mask=mask)
     if amap is None or volume <= 0:
         return None
@@ -1325,6 +1337,8 @@ def sound_wav(path: str, start: float, end: float, ffmpeg: str | None = None, mi
         os.remove(tmp)
     except OSError:
         pass
+    if failed is not None and n_tracks > 0:
+        failed()
     return None
 
 
@@ -1358,7 +1372,8 @@ def sound_chunks(start: float, end: float, speed: float = 1.0, reverse: bool = F
     return out
 
 
-def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask=0):
+def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask=0,
+                      failed=None):
     """sound_wav for a stretch whose output window ``music`` = (MusicSpec, window start, window length, total)
     has the user's track: the game sound of start..end (mix, backwards, tempo) and musictrack.chain over it."""
     from . import musictrack
@@ -1375,7 +1390,7 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
         game = "[gpre]"
     mflt, mlabel = musictrack.chain(spec, w0, wl, total, 1, game, tag="p")
     if not mflt:
-        return sound_wav(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, mask=mask)
+        return sound_wav(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, mask=mask, failed=failed)
     parts.append(mflt)
     parts.append(f"{mlabel}volume={volume:.3f}[aout]")
     fd, tmp = tempfile.mkstemp(prefix="dbdms-clip-", suffix=".wav")
@@ -1395,6 +1410,8 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
         os.remove(tmp)
     except OSError:
         pass
+    if failed is not None:
+        failed()
     return None
 
 

@@ -149,7 +149,7 @@ def test_what_the_editor_saved_gets_its_entry_in_its_own_folder(qapp, clip, tmp_
         else:
             monkeypatch.setattr(clipedit, "frame_at", lambda *_a, **_k: Image.new("RGB", (64, 36)))
             win.save_still(1.0)
-        [job] = qt_clip._SAVES
+        [job] = [j for j in qt_clip._SAVES if j.win is win]
         job.thread.join(30)                                   # it is there, and the window has not heard of it yet
         name = os.path.basename(job.out)
         mine, other = _meanwhile(how, tmp_path, app.recorder, sticks, app.folder, name)

@@ -3323,7 +3323,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         for key, store in (("mix_on", self._mix_on), ("mix_vol", self._mix_vol)):
             val = extra.get(key)
             if isinstance(val, dict):
-                for k in obsrec.SOURCES:
+                for k in obsrec.EVERY_SOURCE:
                     if k in val:
                         if key == "mix_on":
                             store[k] = bool(val[k])
@@ -3332,7 +3332,10 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
                             store[k] = max(0, min(MIX_MAX, int(val[k] or 0)))
                         except (TypeError, ValueError, OverflowError):
                             pass
+        if isinstance(extra.get("mix_on"), dict) and obsrec.PC not in extra["mix_on"]:
+            self._mix_on.pop(obsrec.PC, None)            # FSC-0099: never chosen in this project
         self._muted = extra.get("muted") is True
+        self._lost = False                               # FSC-0099: other switches – _tracks_follow looks again
         self._mix_fill()
 
     # ---- keys and closing

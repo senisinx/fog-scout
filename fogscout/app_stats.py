@@ -110,8 +110,14 @@ class StatsTab:
     # -------------------------------------------------------------- tab: statistics
     def _tab_stats(self):
         outer, f = self._scroll_tab()
+        page = f
+        f = self._stats_head = ui.Frame(page)    # FSC-0116: everything above the parts – the two links stand beside the
+        f._dbdms_head = True                     # filters, in a narrow window beside "‹ Übersicht" (qt_layouts.HeadRows)
+        f.pack(fill="x", pady=(0, 6))
         fr = ui.Frame(f)
-        fr.pack(fill="x", pady=(0, 6))
+        fr.pack(fill="x")
+        links = self._stats_links = ui.Frame(f)
+        links.pack(fill="x")
         # 1.11.14 (user picked "Filterzeile entschlacken"): period and role always, region/killer/map/mode/farming
         # behind "Filter ▾" (a second row, opened by itself while one of them is set) – eight controls in one row
         # broke into two rows on a 1400-px window
@@ -136,11 +142,11 @@ class StatsTab:
                                                    command=self._stats_more_toggle), "chevron_down")
         self.stats_filter_btn.pack(side="left", padx=(8, 0))
         self.stats_reset_btn = ui.Button(fr, text=_("Filter zurücksetzen"), command=self._stats_filters_reset)
-        ui.glyph(ui.Button(fr, text=_("Stats-Seite öffnen"),            # 1.24: opens the browser – says so
-                           command=lambda: self._official_open(False)), "external").pack(side="right")
         # 1.57.81 (user picked "sechs Seiten"): the calculator is no row of the navigation any more – from here
-        ui.Button(fr, text=_("Rechner"), command=lambda: self.qt is not None and self.qt.show_page("calc")).pack(
-            side="right", padx=(0, 6))
+        ui.Button(links, text=_("Rechner"), command=lambda: self.qt is not None and self.qt.show_page("calc")).pack(
+            side="left", padx=(0, 6))
+        ui.glyph(ui.Button(links, text=_("Stats-Seite öffnen"),            # 1.24: opens the browser – says so
+                           command=lambda: self._official_open(False)), "external").pack(side="left")
         self._stats_regions = [(None, _("Alle Regionen"))]
         self.stats_region_var = ui.StringVar(value=self._stats_regions[0][1])
         self.stats_region_cb = ui.Combobox(more, textvariable=self.stats_region_var, state="readonly", width=20,
@@ -188,7 +194,7 @@ class StatsTab:
         # review: thirteen tabs in one row): four groups, each a notebook of its own with three or four parts
         # 1.11.14 (user picked "leere Zustände mit Handlung"): without any round a short note with the next step
         # instead of filters and thirteen empty tabs
-        self.stats_empty = ui.Frame(f)
+        self.stats_empty = ui.Frame(page)
         ui.Label(self.stats_empty, text=_("Noch keine Runden gespeichert"), style="Big.TLabel").pack(anchor="w")
         ui.Label(self.stats_empty, text=_("Eine Runde zählt vom Map-Banner bis zum Rundenende (ab 1 Minute) und "
                                           "erscheint hier von selbst. Kills, Escapes und Bloodpoints kommen von der "
@@ -206,7 +212,7 @@ class StatsTab:
         self.stats_crumb_var = ui.StringVar(value="")
         ui.Label(self.stats_crumb, textvariable=self.stats_crumb_var, style="Big.TLabel").pack(side="left",
                                                                                             padx=(10, 0))
-        self.stats_nb = ui.Notebook(f)
+        self.stats_nb = ui.Notebook(page)
         self.stats_nb._dbdms_segments = True     # 1.11.14: the four groups as a segment switch, the parts as tabs
         self.stats_nb._dbdms_no_bar = True
         self.stats_nb.pack(fill="both", expand=True)
@@ -762,7 +768,7 @@ class StatsTab:
                 b.pack_forget()
         on = bool(chips) and self.stats_nb.winfo_manager()
         if on and not self.stats_chips.winfo_manager():
-            self.stats_chips.pack(fill="x", pady=(0, 6), before=self.stats_nb)
+            self.stats_chips.pack(fill="x")
         elif not on and self.stats_chips.winfo_manager():
             self.stats_chips.pack_forget()
 
@@ -788,7 +794,7 @@ class StatsTab:
         on = bool(title) and title != _("Übersicht") and self.stats_nb.winfo_manager()
         self.stats_crumb_var.set(title if on else "")
         if on and not self.stats_crumb.winfo_manager():
-            self.stats_crumb.pack(fill="x", pady=(0, 6), before=self.stats_nb)
+            self.stats_crumb.pack(fill="x")
         elif not on and self.stats_crumb.winfo_manager():
             self.stats_crumb.pack_forget()
 
@@ -797,12 +803,13 @@ class StatsTab:
         match data were never set up)."""
         bar = self.stats_filter_btn.master
         if empty and self.stats_nb.winfo_manager():
-            for w in (bar, self.stats_more_row, self.stats_chips, self.stats_crumb, self.stats_nb):
+            for w in (bar, self.stats_more_row, self.stats_chips, self.stats_crumb, self._stats_head, self.stats_nb):
                 w.pack_forget()
             self.stats_empty.pack(fill="x", pady=(4, 0))
         elif not empty and not self.stats_nb.winfo_manager():
             self.stats_empty.pack_forget()
-            bar.pack(fill="x", pady=(0, 6), before=self.stats_empty)
+            bar.pack(fill="x")
+            self._stats_head.pack(fill="x", pady=(0, 6))
             self.stats_nb.pack(fill="both", expand=True)
         if set_up and self.stats_empty_btn.winfo_manager():
             self.stats_empty_btn.pack_forget()
@@ -2892,7 +2899,7 @@ class StatsTab:
                 return
             self._log(_("Runde gespeichert, die vorher nicht geschrieben werden konnte."), "Statistik")
 
-    def _hist_close(self, t, role=None):
+    def _hist_close(self, t, role=None, end=None):
         rec, self._hist = self._hist, None
         self._inputs_round_end()                    # 1.39.1: the round's inputs go to its recording (before the stop)
         self._game_round_end(rec)                    # 1.57.135: … and what the game showed
@@ -2912,6 +2919,8 @@ class StatsTab:
             rec["sys"] = sysrec.summary()
         if role in history.ROLES:
             rec["role"] = role                        # the result screen is the surest source
+        if end in history.ENDS and rec.get("role") != "killer":       # FSC-0097: a killer's word says nothing about the round
+            rec["end"] = end
         seconds = max(0.0, t - rec["t"])
         if not history.should_record(seconds):
             self.bloodpoints.round_ended(t, counts=False)

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QComboBox, QFrame,
 
 from . import i18n, palette, qt_icons
 from .i18n import N_, _
+from .qt_layouts import forget_items
 
 BUTTONS = (("censor", N_("Zensieren"), "censor", N_("Namen und anderes im Bild verdecken")),
            ("textzoom", N_("Text & Zoom"), "text", N_("Text, Pfeile und Formen, dazu die Kamerafahrt")),
@@ -279,6 +280,7 @@ class ColumnMixin:
         for key, word, _sign, _tip in BUTTONS[:-1]:                # found by the search, not listed: they have their button
             self._more_row(key, _(word), self.found_btns)
         self._more_order = [rows.itemAt(i).widget() for i in range(1, rows.count())]
+        forget_items(rows)
         self.more_none = QLabel(_("Nichts gefunden"))
         self.more_none.setTextFormat(Qt.PlainText)
         self.more_none.setProperty("class", "dim")

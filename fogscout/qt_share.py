@@ -42,9 +42,9 @@ class ShareStrip(QFrame):
         self.censor.setChecked(win._censor_on)
         self.censor.toggled.connect(win.share_censor)
         self.sources = {}
-        for key in obsrec.SOURCES:
+        for key in obsrec.EVERY_SOURCE:
             box = self.sources[key] = self._check(row, "", "")
-            box.toggled.connect(win.mix_boxes[key].setChecked)
+            box.toggled.connect(lambda on, k=key: win.mix_boxes[k].setChecked(on))
         self.sound = self._check(row, win.clip_sound.text(), win.clip_sound.toolTip())
         self.sound.toggled.connect(win.clip_sound.setChecked)
         lay.addLayout(row)
@@ -94,7 +94,7 @@ class ShareStrip(QFrame):
         """There is a switch for the source: „Hintergrund“ only when the recording has a sound there (or the card's choice, which
         has one for it all the same, is to be kept: as_card)."""
         win = self.win
-        return bool(win._sources) and (key != "other" or key in win._sources
+        return win.offered(key) and (key != "other" or key in win._sources
                                        and (self.as_card or key not in win._silent and key not in win._absent))
 
     def _uploads(self):
@@ -111,7 +111,10 @@ class ShareStrip(QFrame):
         """The switches as the window has them."""
         win = self.win
         for key, box in self.sources.items():
-            theirs = win.mix_boxes[key]
+            theirs = win.mix_boxes.get(key)
+            if theirs is None:                               # FSC-0099: the PC's sound: no recording here has one
+                box.setVisible(False)
+                continue
             quiet = QSignalBlocker(box)
             box.setChecked(theirs.isChecked())
             quiet.unblock()
@@ -124,7 +127,7 @@ class ShareStrip(QFrame):
         quiet.unblock()
         self.sound.setVisible(win._one_track() or win._muted)
         notes = win.sound_notes()
-        self.hint.setText("\n".join(notes) or _(ONE_TRACK))
+        self.hint.setText("\n".join(notes) or win.one_track_text())
         self.hint.setVisible(win._one_track() or bool(notes))
         self._uploads()
 

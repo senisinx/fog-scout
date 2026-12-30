@@ -225,7 +225,8 @@ def regions_words(app) -> tuple:
 
 def status_rows(app, now: float, is_win: bool) -> list:
     """1.57.80 (user picked draft D "Einklappbar"): the rows under the state at the navigation's foot –
-    [(title, words, level)] for OBS and the server regions; level "ok"/"warn"/"err"/"off". Only values held anyway."""
+    [(title, words, level)] for OBS and the server regions; level "ok"/"warn"/"err"/"off". Only values held anyway.
+    FSC-0099: the first is "Aufnahme" while Fog Scout records by itself; a click goes by the place (qt_window.NavFoot)."""
     if not app.settings.get("rec_on", False):
         obs = (_("aus"), "off")
     elif getattr(app.recorder, "recording", False):
@@ -233,7 +234,7 @@ def status_rows(app, now: float, is_win: bool) -> list:
     else:
         level, words = switch_state(app, "rec", True, is_win)
         obs = (words or _("bereit"), level or "ok")
-    return [("OBS", obs[0], obs[1]), (_("Server"), *regions_words(app))]
+    return [(_("Aufnahme") if obsrec.by_itself(app.recorder) else "OBS", obs[0], obs[1]), (_("Server"), *regions_words(app))]
 
 
 def _num(v: float, digits: int = 1) -> str:
@@ -346,14 +347,16 @@ def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str
         if getattr(rec, "failed", None):                         # 1.57.175: until a round is saved again
             n = rec.failed[1]
             return "err", _("{n} Runden fehlen", n=n) if n > 1 else _("letzte Runde fehlt")
-        obs = _obs_asked(app)
+        obs, own = _obs_asked(app), obsrec.by_itself(rec)
+        if own and obs is not None and not obs.get("connected") and not obs.get("error"):
+            return "off", _("wartet auf DBD")
         if obs is not None:
-            return ("ok", _("bereit")) if obs.get("connected") else ("warn", _("OBS nicht erreichbar"))
+            return ("ok", _("bereit")) if obs.get("connected") else ("warn", _("nicht bereit") if own else _("OBS nicht erreichbar"))
         ready = getattr(rec, "obs_ready", None)        # 1.24.5 (review): the recorder's own answer while DBD runs –
         if ready is True:                               # never "bereit" without knowing
             return "ok", _("bereit")
         if ready is False:
-            return "warn", _("OBS nicht verbunden")
+            return "warn", _("nicht bereit") if own else _("OBS nicht verbunden")
         return "off", _("wartet auf DBD")
     if key == "sysinfo":
         if not is_win:
@@ -403,6 +406,9 @@ def connections(app, is_win: bool = True) -> list:
     for key, _name in LINKS:
         name = link_name(app, key)
         if key == "obs":
+            if obsrec.by_itself(getattr(app, "recorder", None)):       # FSC-0099
+                out.append((key, name, _("nicht benutzt"), "off"))
+                continue
             on, ready, state = bool(st.get("rec_on", False)), True, "rec"
         elif key == "claude":
             on = any(st.get(k, False) for k in ("claude_on", "claude_editor", "claude_image", "claude_frame",
@@ -433,7 +439,8 @@ def switches(app, is_win: bool = True) -> list:
     o = st.get("overlay") or {}
     out = [Switch("detect", _("Automatische Erkennung"), bool(st.get("auto_detect", True)))]
     if st.get("rec_on", False) or st.get("rec_folder"):
-        out.append(Switch("rec", _("Aufnahmen mit OBS"), bool(st.get("rec_on", False))))
+        out.append(Switch("rec", _("Aufnahmen mit Fog Scout") if obsrec.by_itself(getattr(app, "recorder", None))
+                          else _("Aufnahmen mit OBS"), bool(st.get("rec_on", False))))
     out.append(Switch("notify", _("Lobby-Meldung"), bool(st.get("lobby_notify", True))))
     out.append(Switch("sysinfo", _("Systemwerte im Spiel"), st.get("sysinfo", "off") != "off"))
     out.append(Switch("today", _("„Heute“ im Spiel"), bool(o.get("show_today", True))))

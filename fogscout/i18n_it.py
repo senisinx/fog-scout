@@ -1746,8 +1746,6 @@ T = {
         'Copia giornaliera di rounds.jsonl e official.jsonl in {folder}/ (solo se ci sono modifiche, le ultime {n} copie per file; una in più prima di «Elimina tutti i round»): {state}',
     'Verstanden':
         'Ho capito',
-    'Aus HISTORY.de.md, die neuesten zuerst.':
-        'Da HISTORY.it.md, i più recenti per primi.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         'Nasconde la scheda «Novità dalla …» fino alla prossima nuova versione.',
     'Offizielle Match-Daten':
@@ -3185,8 +3183,8 @@ T = {
         'Registrazioni',
     'Aufnahmen einrichten …':
         'Configura registrazioni …',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'Apre le impostazioni delle registrazioni con OBS (cartella, connessione).',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        'Apre le impostazioni delle registrazioni (cartella, connessione).',
     'Platte nicht angeschlossen':
         'unità non collegata',
     'kein Ordner gewählt':
@@ -4594,16 +4592,16 @@ T = {
         'avviata in OBS stesso',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         'Ferma ora la registrazione in corso (un round senza la coda) e la archivia nella cartella registrazioni.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        'Mette in pausa la registrazione in corso (OBS si mette in pausa); «Riprendi» la continua nello stesso file. I segni mantengono la loro posizione.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        'Mette in pausa la registrazione in corso; «Riprendi» la continua nello stesso file. I segni mantengono la loro posizione.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         "Annota questo momento nella registrazione in corso (⚑) – l'editor di clip ci salta più tardi. Senza clip istantanea.",
     'Setzt die pausierte Aufnahme fort.':
         'Continua la registrazione in pausa.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        'Avvia ora a mano una registrazione OBS – anche fuori da un round. Dura finché non la fermi o DBD si chiude; un banner della mappa le dà il nome. Hotkey configurabile.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'Come F8: salva gli ultimi secondi del buffer di replay di OBS come clip istantanea (durata in Impostazioni → Registrazioni) e imposta un segno se è in corso una registrazione.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        'Avvia ora a mano una registrazione – anche fuori da un round. Dura finché non la fermi o DBD si chiude; un banner della mappa le dà il nome. Hotkey configurabile.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'Come F8: salva gli ultimi secondi come clip istantanea (durata in Impostazioni → Registrazioni) e imposta un segno se è in corso una registrazione.',
     '1 Eintrag':
         '1 voce',
     '{n} Einträge':
@@ -6781,14 +6779,8 @@ T = {
         "PUNTI",
     "Namen":
         "Nomi",
-    "gegen":
-        "contro",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        "A sinistra il tuo tempo di chase, a destra quello dell'avversario, al centro il punteggio. La chase più lunga prende il punto. Verde = più lunga dell'avversario, arancione = al massimo 10 s in meno, rosso = ancora meno.",
     "1v1-Anzeigetafel im Spiel zeigen":
         "Mostra il tabellone 1v1 nel gioco",
-    "Als Nächstes: {name}":
-        "Prossimo: {name}",
     "Anzeigetafel":
         "Tabellone",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6797,8 +6789,6 @@ T = {
         "Cronometro chase per 1v1 – tempi, punteggio e tabellone nel gioco",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Vuoto = «IO» e «AVVERSARIO». Al massimo 12 caratteri per nome.",
-    "Läuft: {name}":
-        "In corso: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "Nomi, punteggio, tasti rapidi e l'arresto automatico sono nella pagina «1v1» a sinistra nella navigazione.",
     "Platz und Grösse im Overlay …":
@@ -6813,8 +6803,6 @@ T = {
         "Passa il cronometro all'altro lato; una chase in corso viene prima fermata.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Azzera entrambi i tempi e il punteggio.",
-    "Wer spielt":
-        "Chi gioca",
     "Timer im Spiel":
         "Timer nel gioco",
     "1v1-Anzeigetafel":
@@ -6833,18 +6821,12 @@ T = {
         "Avvia (di nuovo) questo timer – come il suo tasto rapido.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Azzera tutti i timer – come il tasto rapido.",
-    "Tasten":
-        "Tasti",
     "Automatik":
         "Automatismi",
     "Erkennung und Aufnahme":
         "Rilevamento e registrazione",
     "Im Spiel sichtbar":
         "Visibile nel gioco",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "Ogni timer parte con il suo pulsante o il suo tasto; una seconda pressione lo riavvia. I tempi sono quelli del livello più alto secondo la Dead by Daylight Wiki.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "Posizione, dimensione, opacità, aspetto e area scura della scheda sono nella pagina Overlay, elemento «Timer».",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "Cosa conta ogni timer, i tasti, il suono e l'avvio automatico sono nella pagina «Timer» a sinistra nella navigazione.",
     "Platz und Aussehen im Overlay …":
@@ -6859,10 +6841,6 @@ T = {
         "V",
     "L":
         "P",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "Punto per {name} · Prossimo: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "Pareggio · Prossimo: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "round non ancora sincronizzati – la pagina mostra solo gli ultimi 30",
     "Abgleichen …":
@@ -7584,6 +7562,128 @@ T = {
         "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    'PC-Ton':
+        'Audio del PC',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Tutto ciò che il PC riproduce, senza l’app di Discord. Anche musica, browser e altri programmi vocali.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Chat vocale di Discord. Disattivato = la clip non ha l’audio di Discord.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Il tuo microfono. Disattivato = la clip non ha l’audio del microfono.',
+    'Still in dieser Aufnahme: {names}.':
+        'Muto in questa registrazione: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'Qui non si sa che cosa contiene ogni traccia audio. Si sente la prima.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "nessuna delle fonti audio scelte è separata in questa registrazione: Fog Scout registra gioco e sottofondo insieme come audio del PC. Senza la spunta su «Carica solo l'audio udibile» viene caricata con tutte le tracce audio",
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'La clip istantanea è muta: nessuna delle fonti audio scelte è separata in questa registrazione.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Questa registrazione non può essere messa in pausa.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'con questa registrazione non ci sono clip istantanee',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord qui non ha una traccia audio propria: si può solo attivare o disattivare.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        "Il gioco qui non ha una traccia audio propria: finché è attivo, il suo volume vale per tutto l'audio.",
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        "L'audio non può essere riprodotto qui. L'immagine continua, l'esportazione non ne risente.",
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'La scheda grafica ha interrotto – codifica di {file} con il processore …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Codifica di {file} con il processore … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Esportazione con la scheda grafica interrotta: {why}',
+    'Der Prozessor hat übernommen.':
+        'È subentrato il processore.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'La registrazione è nera ({n}ª partita di fila): {file}. In DBD scegli «Schermo intero in finestra» in Grafica.',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        'La registrazione è fuori dalla cartella delle registrazioni: {path}',
+    'Aufnahme nicht möglich':
+        'Registrazione non possibile',
+    'Aufnahme nicht möglich: {why}':
+        'Registrazione non possibile: {why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        "L'unità di registrazione è quasi piena.",
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'La finestra di DBD è più larga di 4096 pixel: la scheda grafica non registra immagini così larghe. Imposta in DBD una risoluzione più bassa.',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        "Il microfono manca nella registrazione: Windows non ne trova nessuno o non ne consente l'uso.",
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        'La cartella delle registrazioni non è raggiungibile.',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        "L'audio del PC manca nella registrazione: Windows non lo fornisce.",
+    'Die Aufnahme hat nicht reagiert.':
+        'La registrazione non ha risposto.',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        'La registrazione si è interrotta. Maggiori dettagli nel log.',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        'Non è stato possibile unire la registrazione in un unico file. Le sue parti restano nella cartella delle registrazioni.',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        'Non è stato possibile salvare gli ultimi secondi.',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        'Discord manca nella registrazione: non è aperto. Verrà registrato appena sarà in esecuzione.',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout riproverà più tardi.',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        'A Windows manca un componente necessario per registrare (Media Foundation).',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        "Sono aperti due programmi Discord. Finché non ne chiudi uno, nella registrazione manca l'audio del PC.",
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        'La registrazione sembra danneggiata ({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        'La registrazione mostra solo un\'immagine ferma ({n}ª partita di fila): {file}. In DBD scegli «Schermo intero in finestra» in Grafica o riavvia DBD.',
+    'Aufnahmen mit Fog Scout':
+        'Registrazioni con Fog Scout',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        'La registrazione si è fermata – manca il resto di questa partita o tutta.',
+    'Die Aufnahme war schon zu Ende':
+        'La registrazione era già finita',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'La scheda grafica non può registrare questa immagine.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        'Gli ultimi secondi non vengono conservati: niente clip istantanee (F8) né pre-roll fino al prossimo avvio di DBD.',
+    'Die letzten {n} s':
+        'Gli ultimi {n} s',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout è in esecuzione come amministratore e così non registra. Avvialo normalmente.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout registra ogni round: avvio al banner della mappa, stop alla fine del round. Off: nessuna nuova registrazione e nessuna clip F8 – una registrazione in corso termina col round come al solito. Tutto il resto in Impostazioni → Registrazioni.',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout registra da solo ogni round e lo nomina con mappa e ruolo. F8 salva una clip, l\'editor la taglia.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'Nessuna immagine di DBD. In DBD scegli «Schermo intero in finestra» in Grafica.',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        'Riavvio non possibile ora: è in corso una partita o una registrazione oppure si sta salvando una clip. Riprova dopo.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'Ancora nessuna registrazione – si registra dal prossimo banner della mappa. I round compaiono qui, le clip (F8 o dall\'editor) nella scheda «Clip».',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'Aggiornamento bloccato: è in corso una registrazione – il riavvio la interromperebbe. Ferma la registrazione, poi fai di nuovo clic su «Aggiorna e riavvia».',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        'Durante una registrazione non si aggiunge nulla – viene scritta in questo momento nella cartella delle registrazioni.',
+    'die Aufnahme endete vor dem Rundenende':
+        'la registrazione è finita prima della partita',
+    'die Aufnahme ist nicht angelaufen':
+        'la registrazione non è partita',
+    'die Aufnahme liess sich nicht vorbereiten':
+        'non è stato possibile preparare la registrazione',
+    'die letzten Sekunden laufen gerade nicht mit':
+        'gli ultimi secondi al momento non vengono conservati',
+    'die letzten Sekunden liessen sich nicht speichern':
+        'non è stato possibile salvare gli ultimi secondi',
+    'die letzten {n} s für F8 laufen mit':
+        'gli ultimi {n} s restano pronti per F8',
+    'nicht benutzt':
+        'non usato',
+    'nicht bereit':
+        'non pronto',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        'Nessuna registrazione – qui compaiono round e clip, «Importa» aggiunge un altro file video.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Sorgente video riadattata: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        "L'immagine non riempie tutta la registrazione. In OBS clicca la sorgente «{name}», poi «Modifica → Trasforma → Adatta allo schermo» (Ctrl+F).",
     # ---- FSC-0110: the pages of the big editor
     'Ab hier':
         'Da qui',
@@ -7650,4 +7750,31 @@ T = {
     "Ton aus / an": "Audio off / on",
     "Wartet schon auf das Hochladen zu YouTube.": "È già in attesa di essere caricato su YouTube.",
     "{n} Aufnahmen markiert": "{n} registrazioni selezionate",
+    "Alle zurücksetzen": "Azzera tutti",
+    "Anzeige im Spiel": "Visualizzazione nel gioco",
+    "Automatik und Farben": "Automatismi e colori",
+    "Bei einem Down stoppen": "Ferma a un atterramento",
+    "Chase starten": "Avvia chase",
+    "Chase stoppen": "Ferma chase",
+    "Die längere Chase bekommt den Punkt.": "La chase più lunga prende il punto.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "Lì si può anche spostare con il mouse.",
+    "Dunkle Fläche": "Area scura",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "Una seconda pressione riavvia. Tempi del livello più alto secondo la Dead by Daylight Wiki.",
+    "Hook-Stufen zeigen": "Mostra le fasi di gancio",
+    "Im Overlay …": "Nell'overlay …",
+    "Im Spiel": "Nel gioco",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "Ancora nessun round – appare qui quando entrambi hanno giocato.",
+    "Punkt geholt": "Punto preso",
+    "Punkt: {name}": "Punto: {name}",
+    "Runde {n}": "Round {n}",
+    "Seite wechseln": "Cambia lato",
+    "Taste für „{action}“": "Tasto per «{action}»",
+    "Ton am Ende": "Suono alla fine",
+    "Unentschieden": "Pareggio",
+    "Unhook automatisch starten": "Avvia lo sgancio in automatico",
+    "höchstens 10 s darunter": "al massimo 10 s sotto",
+    "ist als Nächstes dran": "tocca dopo",
+    "länger als der Gegner": "più lungo dell'avversario",
+    "s": "s",
+    "weiter darunter": "ancora più sotto",
 }

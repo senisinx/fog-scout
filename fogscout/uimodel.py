@@ -307,6 +307,26 @@ def bare(w, name: str):
     return w
 
 
+def board(w, what: str, **how):
+    """FSC-0113: a frame drawn by qt_boards – "plan" (a page's cards), "rows" (a card of rows across its whole width), "row",
+    "part", "stack", "field", "slider", "keyed" (a button and its hotkey), "shares"; ``how`` goes to that part."""
+    w._dbdms_board = (what, how)
+    return w
+
+
+def look(w, *what):
+    """FSC-0113: how a control of such a row looks: ("figure", the longest text), ("score", side), ("dot", state), ("short", the
+    longest text), ("name",), ("sign",), ("quiet",), ("head",) = beside the card's title, ("wide", px)."""
+    w._dbdms_look = what
+    return w
+
+
+def fill(w, fn):
+    """FSC-0113: a row coloured like a bar: ``fn()`` = (share 0–1, "accent" | "side0" | "side1")."""
+    w._dbdms_fill = fn
+    return w
+
+
 def level(w, value: str = ""):
     """1.24.3 (phase 2): a label's state – "ok" | "warn" | "err" | "off" | "" (none) – drawn in the theme's state
     colour (Qt property "state"). Only beside words that say the state too: colour is never the only sign."""
@@ -682,6 +702,14 @@ class Tiles(Widget):
     def __init__(self, master=None, **kw):
         super().__init__(master, **kw)
         self.data = []
+
+
+class Rounds(Widget):
+    """FSC-0113: the last rounds of the 1v1. ``data`` = {"rows": [(number, seconds, seconds, winner 0 | 1 | -1)], "names"}."""
+
+    def __init__(self, master=None, **kw):
+        super().__init__(master, **kw)
+        self.data = {"rows": [], "names": ("", "")}
 
 
 class Regions(Widget):

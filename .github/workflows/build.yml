@@ -322,13 +322,12 @@ jobs:
       id-token: write      # only for the build-provenance attestation
       attestations: write
     steps:
-      # 1.33.4: the version history for the notes (English and German) – only these files, no token left in the checkout
+      # the release's note (news/<version>.md) and what makes the page of it – only these files, no token left in the checkout
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
           sparse-checkout: |
-            HISTORY.md
-            HISTORY.de.md
+            news
             fogscout/__init__.py
             fogscout/whatsnew.py
             tools/release_notes.py
@@ -355,7 +354,7 @@ jobs:
       #   to main, waits for it while it is going and wants all five jobs green. The question for the newest build comes
       #   after it: another release may have come out during the wait.
       # - A tag of this name left without a release: gh would hang the release on it as it is (--target counts for a new
-      #   tag only), so it has to be at this very commit.
+      #   tag only), so it has to be at this very commit. The same for a release that is there already (a re-run).
       - name: Vor dem Veröffentlichen – nur ein neuerer Build, nur ein geprüfter Commit
         id: look
         env:
@@ -368,6 +367,9 @@ jobs:
           [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
           # FSC-0024: one JSON document, a list, every entry with the fields read here – anything else stops the job
           checked() { gh api "repos/$GH_REPO/$1" | jq -s --arg what "$2" -f "$GITHUB_WORKSPACE/tools/release_answers.jq"; }
+          # what the tag of this build is at: "commit <sha>", nothing without such a tag
+          tag_at() { checked "git/matching-refs/tags/$TAG" refs | jq -r --arg ref "refs/tags/$TAG" \
+            '[.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ")'; }
           releases=$(checked "releases?per_page=100" releases)
           there=$(jq -r --arg tag "$TAG" '[.[] | select(.tag_name == $tag)]
             | if length == 0 then "no" elif length > 1 or .[0].draft or .[0].prerelease then "half" else
@@ -379,11 +381,18 @@ jobs:
             exit 1
           fi
           if [ "$there" = whole ]; then
+            at=$(tag_at)
+            if [ "$at" != "commit $GITHUB_SHA" ]; then
+              echo "::error::$TAG gibt es schon, aber der Tag ist nicht auf diesem Commit (${at:-kein Tag}) – nichts geändert, nichts gelöscht; von Hand: den Tag $TAG auf $GITHUB_SHA setzen, ihn und das Release nicht löschen (ohne Tag wird das Release zum Entwurf)"
+              exit 1
+            fi
             echo "$TAG gibt es schon (erneuter Lauf)"
             echo "publish=no" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           [ "$there" = no ]
+          # FSC-0114: without the note of this version in all seven languages nothing comes out – said before the long wait
+          python3 tools/release_notes.py --check
           python3 tools/release_checks.py
           releases=$(checked "releases?per_page=100" releases)
           newest=$(jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0' <<< "$releases")
@@ -392,9 +401,7 @@ jobs:
             echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
             exit 1
           fi
-          refs=$(checked "git/matching-refs/tags/$TAG" refs)
-          at=$(jq -r --arg ref "refs/tags/$TAG" \
-            '[.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ")' <<< "$refs")
+          at=$(tag_at)
           if [ -n "$at" ] && [ "$at" != "commit $GITHUB_SHA" ]; then
             echo "::error::Den Tag $TAG gibt es schon ohne Release, aber nicht auf diesem Commit ($at) – nichts veröffentlicht"
             exit 1
@@ -419,10 +426,17 @@ jobs:
           [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
           # FSC-0024: one JSON document, a list, every entry with the fields read here – anything else stops the job
           checked() { gh api "repos/$GH_REPO/$1" | jq -s --arg what "$2" -f "$GITHUB_WORKSPACE/tools/release_answers.jq"; }
+          # what the tag of this build is at: "commit <sha>", nothing without such a tag
+          tag_at() { checked "git/matching-refs/tags/$TAG" refs | jq -r --arg ref "refs/tags/$TAG" \
+            '[.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ")'; }
+          # what the list "$releases" says about the release of this build – the same words as in the step before
+          listed() { jq -r --arg tag "$TAG" '[.[] | select(.tag_name == $tag)]
+            | if length == 0 then "no" elif length > 1 or .[0].draft or .[0].prerelease then "half" else
+                [.[0].assets[] | select(.state == "uploaded") | .name] as $files
+                | if any($files[]; (. + ".sha256") as $sum
+                      | test("^FogScout-Setup-[0-9][0-9.]*[.]exe$") and any($files[]; . == $sum)) then "whole" else "half" end end' <<< "$releases"; }
           # only a build with a smaller number is an older one: what is carried on and deleted below
           older() { [[ "$1" =~ ^build-([0-9]{1,9})$ ]] && [ "${BASH_REMATCH[1]}" -lt "$RUN" ]; }
-          # the version the newest release had ("Fog Scout 1.33.3 (Build 13)") – the notes list what came since
-          prev=$(gh release view --json name -q .name 2>/dev/null | sed -n 's/^Fog Scout \([0-9][0-9.]*\) (Build [0-9]*)$/\1/p' || true)
           # 1.57.114 (Saru: "merke dir die Downloads von den releases damit wir die immer haben"): deleting a release
           # loses GitHub's download counts – the new release carries them on in the last line of its text, a comment
           # nobody sees (up to 1.61.13: a file downloads.json, which people downloaded). An older release that has neither, or
@@ -444,19 +458,18 @@ jobs:
           version=${setup#FogScout-Setup-}; version=${version%.exe}
           sha256sum "$setup" | awk '{print $1 "  " $2}' > "$setup.sha256"
           sum=$(cut -d' ' -f1 "$setup.sha256")
-          news=$(python3 ../tools/release_notes.py ../HISTORY.md "$version" "$prev")
-          neu=$(python3 ../tools/release_notes.py ../HISTORY.de.md "$version" "$prev")
+          news=$(python3 ../tools/release_notes.py "$version")
+          [ -n "$news" ]
           {
             printf 'Fog Scout %s (Build %s), Commit %s\n\n' "$version" "$SHOWN" "$GITHUB_SHA"
-            if [ -n "$news" ]; then printf '## What is new\n\n%s\n\n' "$news"; fi
+            printf '## What is new\n\n%s\n\n' "$news"
             printf 'SHA-256 of %s: %s\n\n' "$setup" "$sum"
             printf 'Downloads of earlier builds (setup): %s\n\n' "$total"
             printf 'Not signed: Windows SmartScreen asks at the first start (More info → Run anyway). All versions: [HISTORY.md](https://github.com/%s/blob/%s/HISTORY.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             # 1.46.7 (Saru: "Anleitung auf english und deutsch"): install/update guide in both languages;
-            # 1.57.115: everything in English first, then everything in German
+            # 1.57.115: everything in English first, then everything in German; FSC-0114: what is new in seven languages above
             cat ../tools/release_guide.md
             printf '\n---\n\n# Deutsch\n\n'
-            if [ -n "$neu" ]; then printf '## Neu\n\n%s\n\n' "$neu"; fi
             printf 'Nicht signiert: Windows SmartScreen fragt beim ersten Start (Weitere Informationen → Trotzdem ausführen). Alle Versionen: [HISTORY.de.md](https://github.com/%s/blob/%s/HISTORY.de.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             cat ../tools/release_guide.de.md
             printf '\n'
@@ -472,25 +485,49 @@ jobs:
           fi
           gh release create "$TAG" "$setup" "$setup.sha256" --target "$GITHUB_SHA" \
             --title "Fog Scout $version (Build $SHOWN)" --notes-file notes.md --latest
+          # before anything older goes: the tag gh made is at this commit (GitHub's source files are those of the tag), the
+          # list has the new release whole, and both lists of what goes are here. It may take a moment until GitHub lists a
+          # new one. Nothing is asked any more once the first one is gone.
+          for try in 1 2 3 4 5; do
+            at=$(tag_at) || at="keine Antwort"
+            there="keine Antwort"
+            if releases=$(checked "releases?per_page=100" releases); then there=$(listed); fi
+            refs=$(checked "git/matching-refs/tags/build-" refs) || refs=""
+            if [ "$at" = "commit $GITHUB_SHA" ] && [ "$there" = whole ] && [ -n "$refs" ]; then break; fi
+            if [ "$try" -lt 5 ]; then sleep 2; fi
+          done
+          if [ "$at" != "commit $GITHUB_SHA" ]; then
+            echo "::error::$TAG ist veröffentlicht, aber der Tag ist nicht auf diesem Commit (${at:-kein Tag}) – nichts gelöscht; von Hand: den Tag $TAG auf $GITHUB_SHA setzen, ihn und das Release nicht löschen (ohne Tag wird das Release zum Entwurf). Ältere Builds räumt das nächste Release weg."
+            exit 1
+          fi
+          if [ "$there" != whole ] || [ -z "$refs" ]; then
+            case "$there" in
+              whole) seen="die Liste der Tags kam nicht" ;;
+              no) seen="es steht nicht in der Liste der Releases" ;;
+              half) seen="es steht nicht als fertiges Release mit Setup und Prüfsumme in der Liste" ;;
+              *) seen="die Liste der Releases kam nicht" ;;
+            esac
+            echo "::error::$TAG ist angelegt, aber $seen – nichts gelöscht; von Hand: auf der Release-Seite nachsehen, ob es dort mit Setup und Prüfsumme steht, das Release und seinen Tag nicht löschen. Ältere Builds räumt das nächste Release weg."
+            exit 1
+          fi
           # 1.33.4 (Saru: "alte Builds entfernen"): only the newest release stays – Fog Scout only asks for it; its
           # text (1.57.114) keeps the counts of the ones removed here.
           # Only our own build-<N> releases with a smaller number and their tags; a failure here leaves the new release.
           # FSC-0024: every list first into a variable – "for t in $(…)" goes on with nothing when the command fails.
-          releases=$(checked "releases?per_page=100" releases)
           tags=$(jq -r '.[].tag_name' <<< "$releases")
-          stays=" "
+          refs=$(jq -r '.[].ref' <<< "$refs")
+          had=" "
           for t in $tags; do
             if older "$t"; then
-              gh release delete "$t" --cleanup-tag --yes || { echo "Konnte $t nicht entfernen"; stays="$stays$t "; }
+              had="$had$t "
+              gh release delete "$t" --cleanup-tag --yes || echo "Konnte $t nicht entfernen"
             fi
           done
           # 1.33.5: tags of releases deleted by hand on the website (the website leaves the tag) go as well – not that of a
-          # release that is still there: without its tag it would turn into a draft
-          refs=$(checked "git/matching-refs/tags/build-" refs)
-          refs=$(jq -r '.[].ref' <<< "$refs")
+          # release of the list: it went with it, or that one is still there and would turn into a draft without its tag
           for ref in $refs; do
             t=${ref#refs/tags/}
-            if older "$t" && [[ "$stays" != *" $t "* ]]; then
+            if older "$t" && [[ "$had" != *" $t "* ]]; then
               gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$t" || echo "Konnte Tag $t nicht entfernen"
             fi
           done

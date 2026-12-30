@@ -462,6 +462,10 @@ def main():
     dropped = harden_start_environment()          # 1.38.21: first of all – as administrator, no SSL_CERT_*/PYTHON*/GIT_*
     if len(sys.argv) > 1 and sys.argv[1] == "--helper":      # before anything else: runs with administrator rights
         sys.exit(run_helper(sys.argv[2:]))
+    if sys.argv[1:] == ["--own-recording"]:       # FSC-0099: the recording's own process (ownrec.command), nothing else of the program
+        _enable_dpi_awareness()
+        from . import ownproc
+        sys.exit(ownproc.main())
     if len(sys.argv) == 2 and sys.argv[1] in ("--install-tasks", "--remove-tasks"):   # 1.32: the installer
         sys.exit(install_tasks() if sys.argv[1] == "--install-tasks" else remove_tasks())
     from .starttime import StartClock

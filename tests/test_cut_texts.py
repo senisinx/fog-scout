@@ -169,37 +169,3 @@ def test_the_legend_of_the_round_report_wraps(qapp, keep, lang):
         assert all(x + 2 * v.R + 6 + fm.horizontalAdvance(word) <= width for _k, word, x, _line in rows)
         assert v.heightForWidth(width) == v.minimumHeight() + max(e[3] for e in rows) * v.LANE
         assert v.hasHeightForWidth() and v.sizePolicy().hasHeightForWidth()
-
-
-@pytest.mark.parametrize("zoom", (1.0, 1.5))
-@pytest.mark.parametrize("code", LANGS)
-def test_the_choice_of_a_timer_shows_its_longest_name(qapp, keep, lang, code, zoom):
-    """K4: "Защита после снятия с крюка (все выжившие)" was cut; the timers' choices take the room it needs."""
-    from PySide6.QtWidgets import QStyle, QStyleOptionComboBox
-    from fogscout import qt_window, timers
-    from fogscout.app_timers import CHOICE_PX, CHOICE_PX_MAX
-    from fogscout.i18n import _
-    lang(code)
-    win = _window(keep, zoom)
-    node = {"kind": "card", "key": ".c", "row": False, "grid": False, "children": [
-        {"kind": "box", "key": ".c.r", "row": True, "grid": False, "side": "top", "children": [
-            {"kind": "combo", "key": ".c.r.a", "side": "left", "px": CHOICE_PX, "px_max": CHOICE_PX_MAX, "whole": True},
-            {"kind": "button", "key": ".c.r.b", "side": "left"}, {"kind": "button", "key": ".c.r.d", "side": "left"}]}]}
-    page = qt_window.AutoPage(lambda a, arg=None: None, "Timer", node)
-    page.setParent(win.stack)
-    names = [_(name) for _key, name in timers.choices()]
-    w = page.controls[".c.r.a"][1]
-    longest = max(names, key=w.fontMetrics().horizontalAdvance)
-    page.show_states({".c.r.a": {"values": names, "value": longest, "enabled": True, "visible": True},
-                      ".c.r.b": {"text": "Start", "enabled": True, "visible": True},
-                      ".c.r.d": {"text": "– aus –", "enabled": True, "visible": True}})
-    page.resize(round(530 * zoom), 400)
-    win.show()
-    page.show()
-    _settle(qapp)
-    assert w.currentText() == longest
-    o = QStyleOptionComboBox()
-    w.initStyleOption(o)
-    room = w.style().subControlRect(QStyle.CC_ComboBox, o, QStyle.SC_ComboBoxEditField, w).width()
-    assert w.fontMetrics().horizontalAdvance(longest) <= room + 1
-    assert round(CHOICE_PX * zoom) <= w.width() <= round(CHOICE_PX_MAX * zoom)

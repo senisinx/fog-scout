@@ -380,7 +380,7 @@ QListWidget#nav::item {{ padding: 8px 12px; border-radius: {RADIUS['m']}px; marg
 QListWidget#nav::item:selected {{ background: {c['nav_sel']}; color: {c['accent']}; border-left: 3px solid {c['accent']};
     border-top-left-radius: 0; border-bottom-left-radius: 0; }}  /* 1.25: a straight mark, not a "(" */
 QListWidget#nav::item:hover:!selected {{ background: {c['hover']}; color: {c['fg']}; }}
-QListWidget#tablist {{ background: transparent; border: none; outline: 0; padding: 8px 0 0 0; }}  /* 1.57.78 */
+QListWidget#tablist {{ background: transparent; border: none; outline: 0; }}  /* 1.57.78 */
 QListWidget#tablist::item {{ padding: 7px 12px; border-radius: {RADIUS['m']}px; margin: 1px 0; color: {c['dim']}; }}
 QListWidget#tablist::item:selected {{ background: {c['nav_sel']}; color: {c['head']}; font-weight: 600; }}
 QPushButton#tablistlink {{ background: transparent; border: 1px solid transparent; color: {c['dim']};
@@ -526,6 +526,24 @@ QPushButton#primary:disabled {{ background: transparent; color: {c['fg_dis']}; b
 QPushButton#danger {{ color: {c['danger']}; }}  /* 1.12.3: deletes or resets data (uimodel.danger) */
 QPushButton#danger:hover {{ border-color: {c['danger']}; }}
 QPushButton#danger:disabled {{ color: {c['fg_dis']}; border-color: {c['border']}; }}
+QPushButton#keychip {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['m']}px; padding: 2px 6px;
+    color: {c['fg']}; font-size: {px(TYPE['small'])}; font-weight: 600; }}  /* FSC-0113: a hotkey as a key's cap */
+QPushButton#keychip:hover {{ background: {c['btn_hover']}; }}
+QPushButton#keychip:focus, QPushButton#keychip[recording="true"] {{ border-color: {c['accent']}; color: {c['accent']}; }}
+QPushButton[class="keybutton"] QLabel {{ background: transparent; font-size: {px(TYPE['title'])}; }}
+QPushButton#primary[class="keybutton"] QLabel {{ color: {c['on_accent']}; font-size: {px(TYPE['big'])}; font-weight: 700; }}
+QPushButton#primary QPushButton#keychip {{ background: {c['on_accent']}; color: {c['accent']}; border-color: {c['on_accent']}; }}
+QPushButton#primary QPushButton#keychip:focus, QPushButton#primary QPushButton#keychip[recording="true"] {{ border-color: {c['head']}; }}
+QPushButton#boardsign, QPushButton#boardquiet {{ background: transparent; border: 1px solid transparent; }}
+QPushButton#boardsign {{ padding: 0; }}
+QPushButton#boardquiet {{ padding: 5px 10px; color: {c['dim']}; }}
+QPushButton#boardsign:hover, QPushButton#boardquiet:hover {{ background: {c['hover']}; color: {c['fg']}; }}
+QPushButton#boardsign:focus, QPushButton#boardquiet:focus {{ border-color: {c['accent']}; }}
+QComboBox#boardname {{ font-size: {px(TYPE['big'])}; }}
+QLineEdit#boardedit {{ background: transparent; border: 1px solid transparent; font-size: {px(TYPE['big'])}; font-weight: 600; color: {c['head']};
+    placeholder-text-color: {c['head']}; padding: 2px 0; }}
+QLineEdit#boardedit:hover {{ border-color: {c['border']}; }}
+QLineEdit#boardedit:focus {{ border-color: {c['accent']}; background: {c['field']}; placeholder-text-color: {c['dim']}; }}
 QPushButton[class="seg"] {{ background: transparent; color: {c['dim']}; border-color: transparent; }}  /* 1.17 */
 QPushButton[class="seg"]:hover {{ background: {c['hover']}; color: {c['fg']}; }}
 QPushButton[class="seg"]:checked {{ background: {c['btn_hover']}; color: {c['head']}; border-color: {c['border']}; }}
