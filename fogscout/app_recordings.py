@@ -1834,7 +1834,7 @@ class RecordingsTab:
         self.recorder.add_clip(key=win.saved_key[out], kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
-                               shared=shared, within=list(win.saved_within.get(out) or ()) or None)
+                               shared=shared, within=list(getattr(win, "saved_within", {}).get(out) or ()) or None)
         if not still and not shared:                               # 1.10: by itself, when wanted – none made for a chat
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
                                source=r.t, mix=mix, key=win.saved_key[out])
