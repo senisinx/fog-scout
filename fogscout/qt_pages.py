@@ -125,6 +125,36 @@ SETUP = (
 )
 
 
+class NewsBody(QWidget):
+    """What a version brought, on the card "Neu seit …": a sentence, or the points of a release (whatsnew: a line each,
+    "• …") with the lines of one point under each other and a little air between two."""
+
+    def __init__(self):
+        super().__init__()
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(8)
+        self.grid.setVerticalSpacing(5)
+        self.grid.setColumnStretch(1, 1)
+        self.rows = []                                       # (dot, text) per line
+
+    def setText(self, text: str) -> None:
+        lines = text.splitlines()
+        while len(self.rows) < len(lines):
+            dot, words = _label("•", "dim"), _label(cls="dim", wrap=True)
+            self.grid.addWidget(dot, len(self.rows), 0, Qt.AlignTop)
+            self.grid.addWidget(words, len(self.rows), 1)
+            self.rows.append((dot, words))
+        for i, (dot, words) in enumerate(self.rows):
+            line = lines[i] if i < len(lines) else ""
+            dot.setVisible(line.startswith("• "))
+            words.setVisible(bool(line))
+            _set(words, line.removeprefix("• "))
+
+    def text(self) -> str:
+        return "\n".join(("" if dot.isHidden() else "• ") + words.text() for dot, words in self.rows if not words.isHidden())
+
+
 class OverviewPage(QWidget):
     PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
 
@@ -270,7 +300,6 @@ class OverviewPage(QWidget):
         self.news_title.row.addWidget(self.news_button)
         self.news_lay.addWidget(self.news_title)
         self.news_rows = []
-        self.news_lay.addWidget(_label(_("Aus HISTORY.de.md, die neuesten zuerst."), "dim"))
         self.news_card.setVisible(False)
         self.news_lay.addStretch()
         cards.addWidget(self.news_card)
@@ -688,7 +717,7 @@ class OverviewPage(QWidget):
 
     def _show_news(self, o):
         while len(self.news_rows) < len(o.news):
-            head, body = _label(wrap=True), _label(cls="dim", wrap=True)
+            head, body = _label(wrap=True), NewsBody()
             pos = 1 + 2 * len(self.news_rows)
             self.news_lay.insertWidget(pos, head)
             self.news_lay.insertWidget(pos + 1, body)

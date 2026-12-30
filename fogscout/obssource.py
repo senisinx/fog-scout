@@ -31,6 +31,16 @@ class AnswerLost(ObsError):
     """It was asked and there was no answer: it may have happened all the same – only another look tells."""
 
 
+class Later(str):
+    """What a stop answers when the recording is over and safe but no file yet: its parts are made one later (Recorder._finish_left).
+    ``why``: a kind of obsrec.OWN_CAUSES, or "" when nothing went wrong."""
+
+    def __new__(cls, why=""):
+        self = super().__new__(cls, "")
+        self.why = why
+        return self
+
+
 BUFFER_OFF_CODE = 604                            # InvalidResourceState: "Replay buffer is not available."
 
 

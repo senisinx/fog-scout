@@ -250,7 +250,8 @@ class SysInfo:
             self._hud_shown = snap, fields                  # 1.57.75: what a picture view (sysview) draws
         if on and self._hud_view() == "curves":
             self._charts_sys.add(self.sysmon.snapshot)      # the last ten minutes of readings (charts.SystemHistory)
-        editing = on and self.overlay.editing          # 1.64.1: always draggable while moving, like the music
+        # 1.64.1: always draggable while moving, like the music – not while the preview is used (_arranging_here)
+        editing = on and self.overlay.editing and not getattr(self, "_arrange_here", False)
         if self.hud is not None:
             self.hud.set_editing(editing and not self._el_locked("hud"))      # 1.46: locked = click-through
         if editing and not rows:
@@ -1195,7 +1196,7 @@ class SysInfo:
     def _guides_place(self):
         """Centre cross over the DBD window while moving (1.64.5): two thin click-through windows, hidden
         otherwise. The worker blacks them out (a long light line would look like a banner's separator)."""
-        on = self.overlay.editing and self.game is not None
+        on = self.overlay.editing and self.game is not None and not getattr(self, "_arrange_here", False)
         if not on:
             for g in (*getattr(self, "_guides", ()), *getattr(self, "_limit_guides", ()),
                       *(getattr(self, "_snap_guides", None) or ())):

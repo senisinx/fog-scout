@@ -369,6 +369,7 @@ def test_only_a_start_starts(monkeypatch, lines, recorded, why):
 
     class Recording:
         width = height = 2
+        encoder = ""
 
         def __init__(self, _order, _starting):
             pass
@@ -388,6 +389,57 @@ def test_only_a_start_starts(monkeypatch, lines, recorded, why):
     ownproc.main()
     assert did == ["exit"]                                     # at once: Windows may still call back
     assert bool(runs) == recorded and said == [("ready", None), ("finished", why)]
+
+
+def test_a_pause_is_no_end(monkeypatch):
+    orders, _did = orders_of(monkeypatch, b'{"do": "pause"}\n{"do": "resume"}\n{"do": "what"}\n')
+    assert [orders.now() for _ in range(4)] == ["pause", "resume", "stop", "parent"]
+
+
+def test_the_file_goes_on_where_it_was_paused(monkeypatch):
+    said = []
+    monkeypatch.setattr(ownproc, "say", lambda state, **more: said.append((state, more["seconds"], more["paused"])))
+    r = ownproc.Recording.__new__(ownproc.Recording)
+    r._clock, r._slots, r._base, r._names = ownproc.Clock(), None, "none", []
+    r._pause(True, 5.0)
+    assert said == [] and not r._clock.paused                  # nothing has begun
+    r._clock.begin, r._slots = 10.0, ownproc.Slots(10.0)
+    r._slots.take(r._slots.place(11.0))
+    r._pause(True, 12.0)
+    r._pause(True, 13.0)                                       # once is enough
+    r._pause(False, 20.0)
+    r._pause(False, 21.0)
+    assert said == [("running", 2.0, True), ("running", 2.0, False)]
+    assert r._slots.place(20.5) == 150 and r._clock.begin == r._slots.begin == 18.0      # 2.5 s, not 10.5
+
+
+def test_what_is_heard_in_a_pause_is_left_out_and_no_silence_put_in(sound):
+    clock = begun()
+
+    class Heard:
+        def __init__(self, _what):
+            self.at = 0.0
+
+        def packets(self):
+            while self.at + 0.01 <= sound.now:
+                yield self.at, 480, None
+                self.at += 0.01
+
+        def close(self):
+            pass
+    sound.source = Heard
+
+    def at_time():
+        if 1.0 <= sound.now < 4.0 and not clock.paused:
+            clock.paused = sound.now
+        elif sound.now >= 4.0 and clock.paused:
+            clock.begin += sound.now - clock.paused
+            clock.paused = 0.0
+        elif sound.now >= 5.0 and not clock.ended.is_set():
+            end(clock, sound.now)
+    sound.at_time = at_time
+    track = sound.run("mic", clock)
+    assert track.seconds == pytest.approx(clock.end - clock.begin, abs=1 / 48) and clock.begin > 2.9 and track.silence < 0.2 * ownproc.SOUND_RATE
 
 
 def test_a_game_that_is_always_ahead_does_not_hold_the_loop(monkeypatch):

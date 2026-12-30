@@ -1746,8 +1746,6 @@ T = {
         'rounds.jsonl과 official.jsonl을 매일 {folder}/에 복사합니다(변경이 있을 때만, 파일마다 최근 사본 {n}개, ‘모든 라운드 삭제’ 전에 하나 더): {state}',
     'Verstanden':
         '확인',
-    'Aus HISTORY.de.md, die neuesten zuerst.':
-        'HISTORY.ko.md에서, 최신순.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         '다음 새 버전이 나올 때까지 ‘… 이후 새로운 기능’ 카드를 숨깁니다.',
     'Offizielle Match-Daten':
@@ -7601,6 +7599,34 @@ T = {
         '녹화가 녹화 폴더 밖에 있습니다: {path}',
     'Aufnahme nicht möglich':
         '녹화할 수 없음',
+    'Aufnahme nicht möglich: {why}':
+        '녹화할 수 없음: {why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        '녹화 드라이브가 거의 찼습니다.',
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'DBD 창의 너비가 4096픽셀을 넘어 그래픽 카드가 녹화할 수 없습니다. DBD에서 해상도를 낮추세요.',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        '녹화에 마이크 소리가 없습니다. Windows가 마이크를 찾지 못하거나 사용을 허용하지 않습니다.',
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        '녹화 폴더에 접근할 수 없습니다.',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        '녹화에 PC 소리가 없습니다. Windows가 소리를 제공하지 않습니다.',
+    'Die Aufnahme hat nicht reagiert.':
+        '녹화가 응답하지 않았습니다.',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        '녹화가 중단되었습니다. 자세한 내용은 로그에 있습니다.',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        '녹화를 하나의 파일로 합칠 수 없었습니다. 각 부분은 녹화 폴더에 남아 있습니다.',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        '마지막 몇 초를 저장할 수 없었습니다.',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        '녹화에 Discord가 없습니다. Discord가 열려 있지 않습니다. 실행되면 바로 녹음됩니다.',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout가 나중에 다시 시도합니다.',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        '녹화에 필요한 Windows 구성 요소가 없습니다(Media Foundation).',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        'Discord 프로그램이 두 개 열려 있습니다. 하나를 닫을 때까지 녹화에 PC 소리가 없습니다.',
     'Aufnahme sieht beschädigt aus ({why}): {file}':
         '녹화가 손상된 것 같습니다({why}): {file}',
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':

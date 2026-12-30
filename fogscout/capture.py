@@ -399,6 +399,13 @@ def windows_above(hwnd, limit: int = 500) -> list:
     return out
 
 
+def shown_rect(hwnd):
+    """(x, y, w, h) of one of the program's own windows on the screen; None when it is not to be seen."""
+    if not IS_WIN or not hwnd or not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+        return None
+    return _outer_rect(hwnd) or _window_rect(hwnd)
+
+
 def overlaps(box, rects) -> bool:
     """True if the rectangle ``box`` (x, y, w, h) shares pixels with one of ``rects``."""
     x, y, w, h = box

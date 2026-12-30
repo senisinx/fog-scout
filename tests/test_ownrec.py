@@ -71,7 +71,7 @@ def source(tmp_path, monkeypatch):
         find = lambda: types.SimpleNamespace(hwnd=window) if window else None      # noqa: E731
         s = ownrec.OwnSource(find, args=[sys.executable, str(script), mode], **options)
         made.append(s)
-        return s, s.open(), str(folder)
+        return s, s.open() if window else None, str(folder)
     make.joined, make.folder = joined, folder
     yield make
     for s in made:
@@ -115,18 +115,23 @@ def test_there_is_never_a_second_one(source):
 
 
 def test_without_the_game_nothing_is_started(source):
-    s, c, folder = source("good", window=None)
+    s, _c, folder = source("good", window=None)
+    with pytest.raises(NotThere) as e:
+        s.open()                                               # already when it is looked whether it could
+    assert str(e.value) == "window"
     with pytest.raises(NotThere):
-        s.ready(c, folder)
+        s.ready(ownrec.Connection(s, None), folder)
     assert s.status() == {"state": ""} and os.listdir(folder) == []
 
 
 def test_never_as_administrator(source, monkeypatch):
     s, c, folder = source("good")
     monkeypatch.setattr(ownrec, "elevated", lambda: True)
-    with pytest.raises(NotThere) as e:
-        s.ready(c, folder)
-    assert str(e.value) == "admin" and s.status() == {"state": ""} and os.listdir(folder) == []
+    for ask in (s.open, lambda: s.ready(c, folder)):
+        with pytest.raises(NotThere) as e:
+            ask()
+        assert str(e.value) == "admin"
+    assert s.status() == {"state": ""} and os.listdir(folder) == []
 
 
 @pytest.mark.parametrize("mode, why", [("no encoder", "encoder"), ("dies at once", "crashed")])
@@ -284,7 +289,7 @@ def test_the_parts_go_only_when_all_of_them_is_in_the_file(base, tmp_path, monke
     calls = fake_ffmpeg(monkeypatch, said("read", 61, 48, 48) + said("written", 61, 48, 48), said("written", 61, 48, 48))
     assert ownrec.join(base, 61) == base + ".mkv"
     assert os.listdir(tmp_path) == ["r.mkv"]
-    assert [a for a in calls[0] if a.startswith("title=")] == ["title=PC", "title=Mic"] and "copy" in calls[0]
+    assert [a for a in calls[0] if a.startswith("title=")] == ["title=Fog Scout: pc", "title=Fog Scout: mic"] and "copy" in calls[0]
 
 
 def test_a_part_that_came_meanwhile_stays(base, tmp_path, monkeypatch):

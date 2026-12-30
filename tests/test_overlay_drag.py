@@ -335,3 +335,95 @@ def test_picking_infos_opens_the_tab_infos():
     s._select("text")
     s._select("map")
     assert opened == [("overlay", "ov.info_f"), ("overlay", "ov.look")] and s._sel == "map"
+
+
+def test_the_real_elements_leave_the_preview_free_while_moving_in_the_program(app_root, monkeypatch):
+    """User: „Beim verschieben kann es vorkommen dass das overlay eingeblendet wird und verhindert das man das Overlay
+    verschieben kann weil das overlay darüber ist“ – while moving, the elements lie on top and take the mouse. At Fog Scout's own
+    window they are away, with the game in front (or on another screen than the program) they are there to be grabbed."""
+    from fogscout import app_place
+    from fogscout.app import App
+    from test_info_apart import _DrawWin
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        front, mine = [7], [(0, 0, 1708, 1389)]
+        app._game_rect = lambda: (0, 0, 3440, 1440)
+        monkeypatch.setattr(app, "_qt_hwnd", lambda: 7)
+        monkeypatch.setattr(app_place, "foreground_root", lambda: front[0])
+        monkeypatch.setattr(app_place, "shown_rect", lambda hwnd: mine[0] if hwnd == 7 else None)
+        app.hud, app.today_win, app.info_win = _DrawWin("SYSTEM"), _DrawWin("HEUTE"), _DrawWin("INFOS")
+        app.settings.set("sysinfo", "right")
+        wins = {"map": app.overlay, "hud": app.hud, "today": app.today_win}
+
+        def shown():
+            app._tick_overlay(reschedule=False)
+            return {n for n, w in wins.items() if w.shown}
+        app.toggle_edit()                                        # „Anordnen“ in the program: nothing jumps over the preview
+        assert app.overlay.editing and shown() == set() and not app.info_win.shown
+        assert app.worker.overlay_rect is app.worker.hud_rect is app.worker.today_rect is None
+        assert app._preview_data()["editing"]                    # moving goes on in the preview
+        front[0] = 9                                             # the game (or an element taken in the game) in front
+        assert shown() == set(wins) and app.hud.editing
+        front[0] = 7
+        assert shown() == set()
+        mine[0] = (3440, 0, 1920, 1080)                          # the program on another screen: nothing is in the way
+        assert shown() == set(wins)
+        mine[0] = None                                           # in the info area
+        assert shown() == set(wins)
+        mine[0] = (0, 0, 1708, 1389)
+        app._force_until = app_place.time.time() + 60            # „Overlay testen“ shows them all the same
+        assert "map" in shown()
+        app._force_until = 0
+        assert shown() == set()
+        app.toggle_edit()                                        # „Fertig“
+        assert not app.overlay.editing and not app._arranging_here()
+    finally:
+        app.quit()
+
+
+def test_the_elements_are_hidden_only_where_they_would_cover_the_program(monkeypatch):
+    """The same rule without the whole program, so that it is looked at on Windows too."""
+    import types
+    from fogscout import app_place
+    did = []
+
+    class Place(app_place.OverlayPlacement):
+        _stage_live = lambda self: stage[0]                                          # noqa: E731
+        _overlay_off = lambda self: False                                            # noqa: E731
+        _qt_hwnd = lambda self: 7                                                    # noqa: E731
+        _game_rect = lambda self: (0, 0, 3440, 1440)                                 # noqa: E731
+
+        def __getattr__(self, name):
+            if name in ("_force_until", "_stage"):
+                raise AttributeError(name)
+            return lambda *a, **k: did.append((name, *a))
+    p, stage, front, mine = object.__new__(Place), [False], [7], [(1732, 0, 1708, 1389)]
+    p.settings = {"overlay": {}}
+    p.worker = types.SimpleNamespace(overlay_rect=(1, 2, 3, 4), hud_rect=(1, 2, 3, 4))
+    p.overlay = types.SimpleNamespace(editing=True)
+    p._place_overlay_map = lambda: did.append(("placed",))
+    monkeypatch.setattr(app_place, "foreground_root", lambda: front[0])
+    monkeypatch.setattr(app_place, "shown_rect", lambda hwnd: mine[0])
+
+    def placed():
+        did.clear()
+        p._place_overlay_steps()
+        return ("placed",) in did
+    assert not placed() and p.worker.overlay_rect is None and p.worker.hud_rect is None
+    assert {("_fade_hide", n, False) for n in ("map", "hud", "today", "music", "charts", "timers", "duel")} <= set(did)
+    assert {"_info_hide", "_inputs_hide", "_loadouts_hide", "_guides_place"} <= {d[0] for d in did}
+    front[0] = 9                                               # the game is the active window
+    assert placed() and not p._arrange_here
+    front[0], mine[0] = 7, (3440, 0, 1920, 1080)               # the program is on another screen
+    assert placed()
+    p.settings["overlay"]["map_screen"], p._screens, p._screens_at = "2", [], app_place.time.time()
+    monkeypatch.setattr(app_place.layout, "screen_pick", lambda *_a: (3440, 0, 1920, 1080))
+    assert not placed()                                        # … where the map shows
+    mine[0] = None                                             # not to be seen
+    assert placed()
+    mine[0], stage[0] = (0, 0, 1708, 1389), True               # the elements have a window of their own
+    assert placed()
+    stage[0], p.overlay.editing = False, False                 # not moving: as before
+    assert placed()
+    p.overlay.editing, p._force_until = True, app_place.time.time() + 60       # „Overlay testen“
+    assert placed()

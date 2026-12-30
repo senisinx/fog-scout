@@ -3,6 +3,8 @@ import os
 
 from fogscout import __version__, whatsnew
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 SAMPLE = """# History
 
 | Datei | Aufgabe |
@@ -48,15 +50,13 @@ def test_the_file_is_read_and_a_missing_one_is_no_news(tmp_path):
 
 
 def test_the_english_list_is_read_oldest_first():
-    """1.57.115: HISTORY.md is an English list, the newest first; news and notes work as with the table."""
+    """1.57.115: HISTORY.md is an English list, the newest first; news works as with the table."""
     text = "# History\n\n- **Third (new) 1.10** – A – sentence with **stars**.\n- **Second 1.9.2** – " + "y" * 400
     text += "\n- **First 1.9**\n- a plain item\n"
     rows = whatsnew.entries(text)
     assert rows[0] == ("1.9", "First", "") and rows[2] == ("1.10", "Third (new)", "A – sentence with **stars**.")
     assert len(rows[1][2]) == whatsnew.DETAIL_CHARS and rows[1][2].endswith("…")
     assert [r[0] for r in whatsnew.news(text, "1.9")] == ["1.10", "1.9.2"]
-    notes = whatsnew.release_notes(text, "1.10", "1.9")
-    assert notes.splitlines() == text.splitlines()[2:4]                  # whole, the newest first
     assert whatsnew.file_name("de") == "HISTORY.de.md"
     assert {whatsnew.file_name(c) for c in ("en", "fr", "")} == {"HISTORY.md"}
     assert [whatsnew.file_name(c) for c in ("it", "ja")] == ["HISTORY.it.md", "HISTORY.ja.md"]       # 1.57.124
@@ -121,58 +121,89 @@ def test_the_real_history_ends_with_the_current_version():
     assert whatsnew.news(open(path, encoding="utf-8").read(), rows[-2][0]) == [rows[-1]]
 
 
-def test_release_notes_are_the_versions_since_the_last_release():
-    """1.33.4: the GitHub release lists what is new since the release it replaces – the sentence, never the
-    background in parentheses, never cut."""
-    notes = whatsnew.release_notes(SAMPLE, "1.8.78", "1.8.73")
-    lines = notes.splitlines()
-    assert [ln.split("**")[1] for ln in lines] == ["Navigation 1.8.78", "Rechtsklick Gegner 1.8.74"]
-    assert lines[0].endswith("x" * 400) and "…" not in notes and "UI-Durchsicht" not in notes
-    assert lines[1] == "- **Rechtsklick Gegner 1.8.74**"                 # no sentence: the title alone
-    assert whatsnew.release_notes(SAMPLE, "1.8.72") == ("- **Maps-Seite und Start 1.8.72** – Die Maps-Seite lädt "
-                                                         "die Kacheln im Hintergrund.")
-    assert whatsnew.release_notes(SAMPLE, "1.8.72", "9.9") == whatsnew.release_notes(SAMPLE, "1.8.72")
-    assert whatsnew.release_notes(SAMPLE, "2.0", "1.8.72") == ""        # no row: no notes
-    assert len(whatsnew.release_notes(SAMPLE, "1.8.78", "1.8.72", limit=2).splitlines()) == 2
+GOOD = "".join(f"## {code}\n- {code} eins → „zwei“.\n- {code} drei.\n\n" for code in whatsnew.NAMES)
 
 
-def test_release_notes_leave_no_version_out_and_fit_on_github():
-    """With 30 versions since the last release, ten were missing without a word. GitHub takes 125 000 characters for
-    both languages and the guide together."""
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    size = 0
-    for name in ("HISTORY.md", "HISTORY.de.md"):
-        with open(os.path.join(root, name), encoding="utf-8") as fh:
-            text = fh.read()
-        rows = whatsnew.entries(text, cut=0)
-        notes = whatsnew.release_notes(text, rows[-1][0], rows[-61][0]).splitlines()
-        assert [ln.split("**")[1].rsplit(" ", 1)[1] for ln in notes] == [r[0] for r in reversed(rows[-60:])]
-        size += len(whatsnew.release_notes(text, rows[-1][0], rows[-whatsnew.RELEASE_ROWS - 1][0]))
-    assert size < 110_000
+def _news(root, version, text=GOOD):
+    (root / "news").mkdir(exist_ok=True)
+    (root / "news" / f"{version}.md").write_text(text, encoding="utf-8")
 
 
-def test_the_release_script_prints_the_notes_of_the_current_version():
+def _script(root, *args, **env):
+    """tools/release_notes.py as the release job starts it, in a checkout that has only what it needs."""
+    import shutil
     import subprocess
     import sys
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for name in ("HISTORY.md", "HISTORY.de.md"):
-        out = subprocess.run([sys.executable, os.path.join(root, "tools", "release_notes.py"),
-                              os.path.join(root, name), __version__, ""], capture_output=True,
-                             check=True).stdout.decode("utf-8")
-        assert out.startswith("- **") and f" {__version__}**" in out.splitlines()[0]
-    assert subprocess.run([sys.executable, os.path.join(root, "tools", "release_notes.py")],
-                          capture_output=True).returncode == 2
+    for name in ("tools/release_notes.py", "fogscout/__init__.py", "fogscout/whatsnew.py"):
+        (root / name).parent.mkdir(exist_ok=True)
+        shutil.copy(os.path.join(ROOT, *name.split("/")), root / name)
+    r = subprocess.run([sys.executable, str(root / "tools" / "release_notes.py"), *args], capture_output=True,
+                       env={**os.environ, **env})
+    return r.returncode, r.stdout.decode("utf-8").replace("\r\n", "\n"), r.stderr.decode("utf-8", "replace")
 
 
-def test_the_release_script_writes_utf8_whatever_the_console(tmp_path):
-    """1.38.2 (CI Windows): with a cp1252 console the script died on "→" in the newest row's sentence."""
-    import subprocess
-    import sys
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    hist = tmp_path / "HISTORY.md"
-    hist.write_text("| Version | Was |\n|---|---|\n| Pfeil 9.9 (Test) – Einstellungen → Verbindungen „Claude“. | x |\n",
-                    encoding="utf-8")
-    env = dict(os.environ, PYTHONIOENCODING="cp1252")
-    out = subprocess.run([sys.executable, os.path.join(root, "tools", "release_notes.py"), str(hist), "9.9", ""],
-                         capture_output=True, check=True, env=env).stdout.decode("utf-8")
-    assert out.strip() == "- **Pfeil 9.9** – Einstellungen → Verbindungen „Claude“."
+def test_a_release_has_a_note_in_every_language_of_the_program():
+    """FSC-0114: from 1.65 on a version cannot be without its note, and no note is half done."""
+    from fogscout import i18n
+    assert set(whatsnew.NAMES) == set(i18n.CODES)
+    if whatsnew.parse_version(__version__) >= whatsnew.parse_version(whatsnew.NEWS_FROM):
+        assert whatsnew.note(ROOT, __version__), f"news/{__version__}.md"
+    files = [f for f in os.listdir(os.path.join(ROOT, whatsnew.NEWS)) if f != "README.md"]
+    for name in files:
+        assert whatsnew.parse_version(name.removesuffix(".md")), name
+        assert whatsnew.problems(whatsnew.note(ROOT, name.removesuffix(".md"))) == [], name
+
+
+def test_what_is_wrong_with_a_note_is_said():
+    assert whatsnew.problems(GOOD) == []
+    lines = GOOD.splitlines(keepends=True)
+    bad = {"languages": GOOD[:GOOD.index("## ko")], "not the same number": GOOD.replace("- ja drei.\n", ""),
+           "points – wanted": "".join(ln * 1 if not ln.startswith("- ") else "".join(
+               f"- {n} {ln[2:]}" for n in range(6)) for ln in lines),
+           "longer than": GOOD.replace("it drei", "x" * 300), "empty or doubled": GOOD.replace("de drei.", "de eins → „zwei“.")}
+    for inner in ("siehe #123", "PR 7", "FSC-0114", "app.py", "HISTORY.md"):
+        bad[f"names a file, a task or a pull request: {inner}"] = GOOD.replace("de drei.", inner)
+    for words, text in bad.items():
+        assert any(words in p for p in whatsnew.problems(text)), words
+    assert whatsnew.problems(GOOD.replace("de drei.", "Aufnahmen ab 1.65 mit 60 FPS und .mp4")) == []
+
+
+def test_the_card_shows_the_points_of_a_release(tmp_path, monkeypatch):
+    """The points in the program's language, one a line, uncut; a version before 1.65 keeps its sentence."""
+    (tmp_path / "HISTORY.md").write_text("- **Big 1.66** – six\n- **Own 1.65** – five\n- **Old 1.64** – four\n", encoding="utf-8")
+    (tmp_path / "HISTORY.de.md").write_text("| Alt 1.64 (x) – vier | x |\n| Eigen 1.65 (x) – fünf | x |\n| Gross 1.66 (x) – sechs | x |\n",
+                                            encoding="utf-8")
+    (tmp_path / "HISTORY.ja.md").write_text("- **J66 1.66** – j6\n- **J65 1.65** – j5\n- **J64 1.64** – j4\n", encoding="utf-8")
+    for v in ("1.65", "1.66"):
+        _news(tmp_path, v)
+    for name, code, old in (("HISTORY.md", "en", "four"), ("HISTORY.de.md", "de", "vier"), ("HISTORY.ja.md", "ja", "j4")):
+        rows = whatsnew.load(str(tmp_path / name), "1.63")
+        assert [r[0] for r in rows] == ["1.66", "1.65", "1.64"] and rows[2][2] == old
+        assert rows[0][2] == rows[1][2] == f"• {code} eins → „zwei“.\n• {code} drei."
+    long = "".join(f"## {c}\n" + "".join(f"- {c} {n}\n" for n in range(whatsnew.POINTS)) for c in whatsnew.NAMES)
+    for v in ("1.65", "1.66"):
+        _news(tmp_path, v, long)
+    rows = whatsnew.load(str(tmp_path / "HISTORY.md"), "1.63")            # 10 + 10 are what the card holds
+    assert [(r[0], len(r[2].splitlines())) for r in rows] == [("1.66", 10), ("1.65", 10), ("1.64", 1)]
+    monkeypatch.setattr(whatsnew, "CARD_POINTS", 9)                       # the newest is whole all the same
+    assert [(r[0], len(r[2].splitlines())) for r in whatsnew.load(str(tmp_path / "HISTORY.md"), "1.63")] == [("1.66", 10)]
+
+
+def test_the_release_page_is_the_note_with_english_open(tmp_path):
+    """Whatever the console can write (1.38.2: with cp1252 the script died on an arrow)."""
+    _news(tmp_path, "1.65")
+    code, out, err = _script(tmp_path, "1.65", PYTHONIOENCODING="cp1252")
+    assert (code, err) == (0, "") and out.startswith("- en eins → „zwei“.\n- en drei.\n\n<details><summary>Deutsch</summary>\n\n- de")
+    assert out.count("<details>") == out.count("</details>") == 6 and "<summary>한국어</summary>" in out
+    assert out.index("de drei") < out.index("it eins") < out.index("ko drei")
+
+
+def test_a_release_without_a_whole_note_is_stopped(tmp_path):
+    assert _script(tmp_path, "1.65")[:2] == (1, "") and "there is no such file" in _script(tmp_path, "1.65")[2]
+    _news(tmp_path, "1.65", GOOD[:GOOD.index("## ko")])
+    code, out, err = _script(tmp_path, "1.65")
+    assert (code, out) == (1, "") and err.startswith("::error::news/1.65.md – languages")
+    assert _script(tmp_path, "--check", "1.65")[0] == 1 and _script(tmp_path, "--check")[0] == 1    # the current version's
+    _news(tmp_path, __version__)
+    assert _script(tmp_path, "--check")[:2] == (0, f"news/{__version__}.md: 2 points\n")
+    assert _script(tmp_path)[0] == 2 and _script(tmp_path, "a", "b")[0] == 2 and _script(tmp_path, "../1.65")[0] == 1

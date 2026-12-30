@@ -1,12 +1,13 @@
 """Fog Scout's own recording: a process of its own that records one window and up to three sound tracks (FSC-0099).
 
 ``ownrec`` starts Fog Scout itself in this role (``--own-recording``, __main__) and tells it by its standard input what to do,
-one JSON object per line: first what to record, then ``{"do": "start"}`` and ``{"do": "stop"}`` – a "stop" without a "start"
-before it ends it with nothing recorded. The answers go to the standard output the same way (``say``):
+one JSON object per line: first what to record, then ``{"do": "start"}``, ``"pause"``, ``"resume"`` and ``"stop"`` – a "stop"
+without a "start" before it ends it with nothing recorded. The answers go to the standard output the same way (``say``):
 
     step        a step of the preparation begins ("name") – the last one named is where it hangs when it hangs
-    ready       the encoder is there, "start" begins at once
-    running     at the first picture and then once a second: "seconds", "pictures", "missing" (sixtieths of a second without a picture), "bytes"
+    ready       the encoder is there, "start" begins at once: "width", "height", "fps", "encoder" (its name)
+    running     at the first picture, then once a second and at every pause: "seconds", "pictures", "missing" (sixtieths of a second
+                without a picture), "bytes", "paused"
     sound       a track hears something or not: "track", "on", "code" (what Windows said, or TWO_DISCORDS)
     error       "kind" (Trouble) and what Windows said
     finished    the files are closed: "why" it ended, "whole" (nothing went wrong) and the numbers
@@ -127,11 +128,12 @@ class Orders(threading.Thread):
         return self._lines.get()
 
     def now(self) -> str:
-        """"" as long as there is nothing new, else why the recording ends."""
+        """"" as long as there is nothing new, "pause", "resume", else why the recording ends."""
         try:
-            return "stop" if self._lines.get_nowait() else "parent"
+            line = self._lines.get_nowait()
         except queue.Empty:
             return ""
+        return "parent" if not line else line["do"] if line.get("do") in ("pause", "resume") else "stop"
 
 
 # ------------------------------------------------------------------ when what belongs (pure)
@@ -286,7 +288,7 @@ _write_sample = com.method("IMFSinkWriter", "WriteSample", c_uint32, c_void_p)
 _finalize = com.method("IMFSinkWriter", "Finalize")
 _transform_of = com.method("IMFSinkWriterEx", "GetTransformForStream", c_uint32, c_uint32, c_void_p, c_void_p)
 _transform_attributes = com.method("IMFTransform", "GetAttributes", c_void_p)
-_text_length = com.method("IMFAttributes", "GetStringLength", c_void_p, c_void_p)
+_text_of = com.method("IMFAttributes", "GetString", c_void_p, c_wchar_p, c_uint32, c_void_p)
 _create_allocator = com.function("mfplat", "MFCreateVideoSampleAllocatorEx", c_void_p, c_void_p)
 _allocator_manager = com.method("IMFVideoSampleAllocatorEx", "SetDirectXManager", c_void_p)
 _allocator_begin = com.method("IMFVideoSampleAllocatorEx", "InitializeSampleAllocatorEx", c_uint32, c_uint32, c_void_p, c_void_p)
@@ -362,13 +364,17 @@ class Encoder:
         self._held, self._place = None, 0          # the newest picture: written when the next one says how long it lasted
 
     def _on_the_card(self) -> bool:
+        """Whether the encoder is the graphics driver's; ``name``: what that calls it."""
         writer = com.query(self._writer, "IMFSinkWriterEx")
         for i in range(10):
-            kind, transform, found, length = com.GUID(), c_void_p(), c_void_p(), c_uint32()
+            kind, transform, found = com.GUID(), c_void_p(), c_void_p()
             if _transform_of.ask(writer, self._stream, i, byref(kind), byref(transform)) < 0:
                 break
             if kind == com.mf("MFT_CATEGORY_VIDEO_ENCODER") and _transform_attributes.ask(transform, byref(found)) >= 0:
-                return _text_length.ask(found, byref(com.mf("MFT_ENUM_HARDWARE_URL")), byref(length)) >= 0
+                text = ctypes.create_unicode_buffer(4096)
+                there = _text_of.ask(found, byref(com.mf("MFT_ENUM_HARDWARE_URL")), text, len(text), None) >= 0
+                self.name = text.value if _text_of.ask(found, byref(com.mf("MFT_FRIENDLY_NAME")), text, len(text), None) >= 0 else ""
+                return there
         return False
 
     def write(self, texture: c_void_p, place: int) -> bool:
@@ -684,6 +690,7 @@ class Clock:
     def __init__(self):
         self.begin = self.end = 0.0
         self.begun, self.ended = threading.Event(), threading.Event()
+        self.paused = 0.0                                              # since when it is paused; 0: it is not
         self.discord, self.two_discords = 0, False
 
     def note_discord(self, found: list):
@@ -766,6 +773,8 @@ class Track(threading.Thread):
                 if now - opened > RETRY_MOST_S:
                     pause = RETRY_S
                 again, pause = now + pause, min(2 * pause, RETRY_MOST_S)
+            if self._clock.paused:                                     # asked before ``begin``, as in _listen
+                continue
             late = round((time.perf_counter() - SOUND_LATE_S - self._clock.begin) * SOUND_RATE) - out.written
             if late > 0:
                 self._silence(out, late)
@@ -783,8 +792,8 @@ class Track(threading.Thread):
             self.silence += count
 
     def _listen(self, source: Source, out: SoundFile | None) -> bool:
-        """What was heard goes into the file (``out`` None: before the first picture, it goes nowhere). False: the source is
-        gone (unplugged, another default device)."""
+        """What was heard goes into the file (``out`` None: before the first picture, it goes nowhere; nor does what is heard in a
+        pause). False: the source is gone (unplugged, another default device)."""
         packets = source.packets()
         while True:
             try:
@@ -793,7 +802,7 @@ class Track(threading.Thread):
                 return True
             except com.ComError:
                 return False
-            if out is None:
+            if out is None or self._clock.paused:
                 continue
             gap, skip = fit_sound(out.written, round((began - self._clock.begin) * SOUND_RATE), count)
             self._silence(out, gap)
@@ -829,6 +838,7 @@ class Recording:
         self._size = self._picture.size.width, self._picture.size.height
         self.width, self.height = self._size[0] & ~1, self._size[1] & ~1
         self._encoder = Encoder(self._card, part_path(self._base, PICTURE), self.width, self.height)
+        self.encoder = self._encoder.name
 
     def run(self, orders: Orders) -> str:
         """Records until something ends it; returns what."""
@@ -845,11 +855,16 @@ class Recording:
             for texture, at, size in self._picture.frames():
                 if size == self._size:
                     changed = 0.0
-                    self._take(texture, max(at, started))
+                    if not self._clock.paused:
+                        self._take(texture, max(at, started))
                 elif not changed:
                     changed = time.perf_counter()
             now = time.perf_counter()
-            why = (orders.now() or ("" if _is_window(self._window) else "window")
+            said = orders.now()
+            if said in ("pause", "resume"):
+                self._pause(said == "pause", now)
+                said = ""
+            why = (said or ("" if _is_window(self._window) else "window")
                    or ("size" if changed and now - changed > SIZE_S else ""))      # the file has one size, it cannot go on
             if why:
                 return why
@@ -870,6 +885,19 @@ class Recording:
         place = self._slots.place(at)
         if place is not None and self._encoder.write(texture, place):
             self._slots.take(place)
+
+    def _pause(self, on: bool, now: float):
+        """Nothing is written until it goes on; then the file goes on where it stopped: its beginning moves by the pause."""
+        clock = self._clock
+        if self._slots is None or on == bool(clock.paused):
+            return
+        if on:
+            clock.paused = now
+        else:
+            self._slots.begin += now - clock.paused
+            clock.begin = self._slots.begin                            # before ``paused``: a track asks for that first
+            clock.paused = 0.0
+        say("running", **self.numbers(now))
 
     def _look_after(self, now: float, started: float):
         """Once a second: is all well, and how far is it?"""
@@ -898,13 +926,13 @@ class Recording:
                 size += os.stat(part_path(self._base, name)).st_size
             except OSError:
                 pass
-        return {"seconds": round(now - s.begin, 3) if s else 0.0, "pictures": s.used if s else 0,
-                "missing": s.missing if s else 0, "bytes": size}
+        return {"seconds": round((self._clock.paused or now) - s.begin, 3) if s else 0.0, "pictures": s.used if s else 0,
+                "missing": s.missing if s else 0, "bytes": size, "paused": bool(self._clock.paused)}
 
     def finish(self) -> tuple:
         """Closes every file; (everything as it should be, the numbers)."""
         clock, whole = self._clock, True
-        clock.end = max(time.perf_counter(), clock.begin)
+        clock.end = max(clock.paused or time.perf_counter(), clock.begin)
         clock.ended.set()
         places = round((clock.end - clock.begin) * FPS)
         for close_it in (self._picture.close, lambda: self._encoder.close(places)):
@@ -958,7 +986,7 @@ def main():
     why, whole, numbers = "", False, {}
     if recording:
         starting.clear()
-        say("ready", width=recording.width, height=recording.height)
+        say("ready", width=recording.width, height=recording.height, fps=FPS, encoder=recording.encoder)
         said = orders.wait()
         if said and said.get("do") == "start":
             starting.set()

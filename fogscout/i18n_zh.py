@@ -1746,8 +1746,6 @@ T = {
         '每天将 rounds.jsonl 和 official.jsonl 复制到 {folder}/（仅在有更改时，每个文件保留最近 {n} 份副本；“删除所有对局”前会再复制一份）：{state}',
     'Verstanden':
         '知道了',
-    'Aus HISTORY.de.md, die neuesten zuerst.':
-        '来自 HISTORY.zh.md，最新的在前。',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         '隐藏“…以来的新内容”卡片，直到下一个新版本发布。',
     'Offizielle Match-Daten':
@@ -7601,6 +7599,34 @@ T = {
         '录像位于录像文件夹之外：{path}',
     'Aufnahme nicht möglich':
         '无法录制',
+    'Aufnahme nicht möglich: {why}':
+        '无法录制：{why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        '录制磁盘快满了。',
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'DBD 窗口宽度超过 4096 像素，显卡无法录制这么宽的画面。请在 DBD 中设置较低的分辨率。',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        '录制中没有麦克风声音：Windows 找不到麦克风或不允许使用。',
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        '无法访问录制文件夹。',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        '录制中没有电脑声音：Windows 未提供该声音。',
+    'Die Aufnahme hat nicht reagiert.':
+        '录制没有响应。',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        '录制中断了。详情请查看日志。',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        '无法将录制合并为一个文件。各部分仍保留在录制文件夹中。',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        '无法保存最后几秒。',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        '录制中没有 Discord：它没有打开。启动后会立即开始录制它。',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout 稍后会再试一次。',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        'Windows 缺少录制所需的组件（Media Foundation）。',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        '打开了两个 Discord 程序。在关闭其中一个之前，录制中没有电脑声音。',
     'Aufnahme sieht beschädigt aus ({why}): {file}':
         '录像似乎已损坏（{why}）：{file}',
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':

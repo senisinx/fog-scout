@@ -1746,8 +1746,6 @@ T = {
         'Copia giornaliera di rounds.jsonl e official.jsonl in {folder}/ (solo se ci sono modifiche, le ultime {n} copie per file; una in più prima di «Elimina tutti i round»): {state}',
     'Verstanden':
         'Ho capito',
-    'Aus HISTORY.de.md, die neuesten zuerst.':
-        'Da HISTORY.it.md, i più recenti per primi.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         'Nasconde la scheda «Novità dalla …» fino alla prossima nuova versione.',
     'Offizielle Match-Daten':
@@ -7604,6 +7602,34 @@ T = {
         'La registrazione è fuori dalla cartella delle registrazioni: {path}',
     'Aufnahme nicht möglich':
         'Registrazione non possibile',
+    'Aufnahme nicht möglich: {why}':
+        'Registrazione non possibile: {why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        "L'unità di registrazione è quasi piena.",
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'La finestra di DBD è più larga di 4096 pixel: la scheda grafica non registra immagini così larghe. Imposta in DBD una risoluzione più bassa.',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        "Il microfono manca nella registrazione: Windows non ne trova nessuno o non ne consente l'uso.",
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        'La cartella delle registrazioni non è raggiungibile.',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        "L'audio del PC manca nella registrazione: Windows non lo fornisce.",
+    'Die Aufnahme hat nicht reagiert.':
+        'La registrazione non ha risposto.',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        'La registrazione si è interrotta. Maggiori dettagli nel log.',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        'Non è stato possibile unire la registrazione in un unico file. Le sue parti restano nella cartella delle registrazioni.',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        'Non è stato possibile salvare gli ultimi secondi.',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        'Discord manca nella registrazione: non è aperto. Verrà registrato appena sarà in esecuzione.',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout riproverà più tardi.',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        'A Windows manca un componente necessario per registrare (Media Foundation).',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        "Sono aperti due programmi Discord. Finché non ne chiudi uno, nella registrazione manca l'audio del PC.",
     'Aufnahme sieht beschädigt aus ({why}): {file}':
         'La registrazione sembra danneggiata ({why}): {file}',
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
