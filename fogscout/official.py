@@ -837,13 +837,18 @@ def deleted_starts(deleted) -> set:
     return {round(d.t) for d in deleted if d.exact}
 
 
+def since_of(raw):
+    """The setting matches_since: a time, 0 for no limit, None when it is not decided (or no such number)."""
+    return float(raw) if type(raw) in (int, float) and 0 <= raw < 1e12 else None
+
+
 def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
     """FSC-0026: the matches that count as a round of their own because Fog Scout was not running (or missed them) ->
     (those, the ones left out because they overlap a round of ``counted``).
 
     A match counts exactly once: not when its id() is in ``taken`` (a counted round has it), not when an own counted
     round lies over it although link() did not tie the two, not when it is shorter than a round or of unknown length,
-    not before ``since`` (None: there are no own rounds) and not when it belongs to a round of ``deleted``: by its start
+    not before ``since`` (None: none counts) and not when it belongs to a round of ``deleted``: by its start
     when that was known, else by the rules of link(), so it also stays away when it is only read after the round was
     deleted."""
     if since is None:

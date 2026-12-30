@@ -948,7 +948,9 @@ class StatsTab:
                                aliases=dict(self.settings.get("killer_aliases") or {}),
                                farm_region=self.settings.get("farming_region") or "",
                                farm_opp=set(self.settings.get("farming_opponents") or []),
-                               deleted=official.deleted_rounds(self.settings.get("rounds_deleted")))
+                               deleted=official.deleted_rounds(self.settings.get("rounds_deleted")),
+                               since=official.since_of(self.settings.get("matches_since")),
+                               archived=os.path.exists(history.archive_path(self._hist_path(), history.ARCHIVE)))
 
     def _official_join(self, snap=None, strict=True):
         """The rounds (rounds.jsonl) with their official matches – the base of the statistics and the check.
@@ -1026,9 +1028,11 @@ class StatsTab:
         full_score = [r for r in kept if history.normal(r) and id(r) in off and official.full_score(off[id(r)])]
         # FSC-0026: a match without a round counts as one, made anew with every join and never written to rounds.jsonl.
         # What only Fog Scout knows (waiting time, region, system values …) stays None = unknown, never 0
-        first = min((r.t for r in candidates), default=None)
-        solo, overlapped = official.alone(matches, {id(m) for m in off.values()}, kept + rescued, map_id,
-                                    None if first is None else first - official.LINK_AFTER, snap.deleted)
+        since = snap.since
+        if since is None or snap.archived:           # FSC-0047: archived rounds must not come back as their matches
+            since = min((max(r.t - official.LINK_AFTER, since or 0) for r in candidates), default=None)
+        solo, overlapped = official.alone(matches, {id(m) for m in off.values()}, kept + rescued, map_id, since,
+                                          snap.deleted)
         match_only = []
         for m in solo:
             mid = map_id(m.map) or ""
@@ -2614,7 +2618,8 @@ class StatsTab:
     def _stats_clear(self):
         from . import backups
         both = (history.FILE, history.ARCHIVE)           # 1.57.174: a clearing that stopped at the archive goes on
-        if not any(os.path.exists(os.path.join(self.data_dir, name)) for name in both):
+        if not any(os.path.exists(os.path.join(self.data_dir, name)) for name in both) \
+                and not self._joined().match_only:       # FSC-0047: rounds from match data alone are rounds too
             self._inform(_("Alle Runden löschen"), _("Es sind keine Runden gespeichert."))    # 1.23: said nothing
             return
         if not self._ask(_("Alle Runden löschen"), _("Alle gespeicherten Runden löschen? Vorher wird eine Kopie in "
@@ -2626,7 +2631,17 @@ class StatsTab:
             self._inform(_("Alle Runden löschen"), _("Die Kopie in {folder}/ konnte nicht angelegt werden – die "
                                                      "Runden bleiben gespeichert.", folder="backup"))
             return
+        # FSC-0047: the matches of the rounds must not come back as rounds of their own – on the disk before they go
+        before = self.settings.get("matches_since")
+        self.settings.set("matches_since", time.time())
+        if not self.settings.save():
+            self.settings.set("matches_since", before)
+            self._inform(_("Alle Runden löschen"), _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."))
+            return
         if not history.clear(self._hist_path()):
+            if os.path.exists(self._hist_path()):        # nothing is gone: their matches count as before
+                self.settings.set("matches_since", before)
+                self._save_soon()
             self._stats_render()
             self._inform(_("Alle Runden löschen"), _("Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. "
                                                      "Später noch einmal versuchen."))
@@ -3065,11 +3080,36 @@ class StatsTab:
         t.start()
         return t
 
+    def _matches_since_decide(self):
+        """FSC-0047: once, at the start: from when on official matches count without a round of their own. Who has
+        rounds keeps what the statistics show (from the oldest one on); a new user has no limit. When that is not
+        certain – something could not be read or saved, or there were rounds once – it stays open: the old rule."""
+        from . import backups
+        path = self._hist_path()
+        if self.settings.load_error or official.since_of(self.settings.get("matches_since")) is not None:
+            return
+        try:
+            rounds = history.load(path, strict=True) + history.load_lost_rounds(path, strict=True)
+            if rounds:
+                since = max(0.0, min(r.t for r in rounds) - official.LINK_AFTER)
+            elif any(os.path.exists(p) for p in (path, path + history.REJECTED, self.settings.path + ".broken",
+                                                 history.archive_path(path, history.ARCHIVE))) \
+                    or backups.copies(os.path.join(self.data_dir, backups.DIR), history.FILE.split(".")[0]):
+                return
+            else:
+                since = 0
+        except OSError:
+            return
+        self.settings.set("matches_since", since)
+        if not self.settings.save():
+            self.settings.set("matches_since", None)
+
     JOIN_AHEAD_S = 1.0               # 1.57.22: how often the overlay tick looks whether the files changed
 
     def _joined_key(self) -> list:
         key = [repr(sorted((self.settings.get("killer_aliases") or {}).items())), self.settings.get("farming_region"),
-               sorted(self.settings.get("farming_opponents") or []), repr(self.settings.get("rounds_deleted"))]
+               sorted(self.settings.get("farming_opponents") or []), repr(self.settings.get("rounds_deleted")),
+               repr(self.settings.get("matches_since"))]
         for p in (self._hist_path(), self._official_path()):
             try:
                 st = os.stat(p)

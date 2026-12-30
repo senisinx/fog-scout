@@ -337,3 +337,137 @@ def test_a_line_nested_too_deep_is_skipped_and_kept_aside(desk, lost):
         with open(path + history.REJECTED, encoding="utf-8") as fh:
             assert fh.read().rstrip("\n") == deep
     assert starts(d._joined().rounds) == [-86400, 0, 2000]
+
+
+# ------------------------------------------------------------------ from when on a match counts without a round
+def _start(d, **stored):
+    """The start of the program with the settings file of ``d``: the desk with what it holds afterwards."""
+    path = os.path.join(d.folder, "settings.json")
+    if stored or not os.path.exists(path):
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(stored, fh)
+    d.settings = config.Settings(path)
+    d.data_dir = d.folder
+    d._matches_since_decide()
+    return d
+
+
+def _saved(d):
+    with open(os.path.join(d.folder, "settings.json"), encoding="utf-8") as fh:
+        return json.load(fh).get("matches_since")
+
+
+def test_who_has_rounds_keeps_the_statistics_they_had(desk):
+    d = desk([rnd(T0)], [match(T0 - 5000), match(T0 - 1000), match(T0 + 2000)])
+    history.append_lost(d._hist_path(), T0 - 2000, "Coal Tower", "x", map_id=COAL)
+    before = starts(d._joined().rounds)
+    assert before == [-1000, 0, 2000] == starts(_start(d)._joined().rounds)
+    assert _saved(d) == T0 - 2000 - official.LINK_AFTER
+    history.delete_many(d._hist_path(), [T0])                            # an own round less: the limit stays
+    assert starts(_start(d)._joined().rounds) == [-1000, 2000]
+
+
+def test_a_new_user_sees_the_matches_before_and_after_the_first_round(desk):
+    d = _start(desk((), [match(T0), match(T0 + 2000)]))
+    assert _saved(d) == 0 and starts(d._joined().rounds) == [0, 2000]
+    history.append(d._hist_path(), rnd(T0 + 9000))
+    assert starts(_start(d)._joined().rounds) == [0, 2000, 9000]
+
+
+@pytest.mark.parametrize("name", [history.FILE, history.FILE + history.REJECTED, history.ARCHIVE, "settings.json.broken",
+                                  os.path.join(backups.DIR, "rounds-2026-11-01-vorher.jsonl")])
+def test_who_had_rounds_once_is_no_new_user(desk, name):
+    d = desk((), [match(T0)])
+    path = os.path.join(d.folder, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("not readable\n")
+    assert _start(d)._joined().rounds == [] and _saved(d) is None
+    history.append(d._hist_path(), rnd(T0 + 9000))
+    assert starts(_start(d)._joined().rounds) == [9000]
+
+
+def test_a_start_that_cannot_read_or_save_decides_nothing(desk, monkeypatch):
+    d = desk((), [match(T0)])
+    with monkeypatch.context() as m:
+        m.setattr(config.Settings, "save", lambda _s: False)
+        assert _start(d).settings["matches_since"] is None and d._joined().rounds == []
+    with monkeypatch.context() as m:
+        def locked(*_a, **_k):
+            raise PermissionError(13, "locked")
+        m.setattr(history, "load_lost_rounds", locked)
+        assert _start(d).settings["matches_since"] is None
+    with open(os.path.join(d.folder, "settings.json"), "w", encoding="utf-8") as fh:
+        fh.write("{broken")
+    assert _start(d).settings["matches_since"] is None and d.settings.load_error
+    d.settings.save()
+    assert _start(d).settings["matches_since"] is None                  # the next start: a broken one lies beside it
+
+
+@pytest.mark.parametrize("odd", [True, -1, "5", [1], 1e300, float("nan"), float("inf"), 10 ** 400])
+def test_an_odd_limit_is_no_limit_decided(desk, odd):
+    d = desk([rnd(T0)], [match(T0 - 9000), match(T0 + 2000)], matches_since=odd)
+    assert starts(d._joined().rounds) == [0, 2000]
+
+
+def test_rounds_that_went_to_the_archive_do_not_come_back_as_matches(desk, monkeypatch):
+    monkeypatch.setattr(history, "KEEP", 3)
+    monkeypatch.setattr(history, "_slack", lambda: 0)
+    d = _start(desk([rnd(T0 + i * 1000) for i in range(3)], [match(T0 + i * 1000 - 38) for i in range(5)]))
+    assert starts(d._joined().rounds) == [0, 1000, 2000, 2962, 3962]
+    for i in range(3, 5):
+        with open(d._hist_path(), "a", encoding="utf-8") as fh:         # long enough to be tidied
+            fh.write(" " * 1000 + "\n")
+        history.append(d._hist_path(), rnd(T0 + i * 1000))
+    assert starts(history.load(d._hist_path())) == [2000, 3000, 4000]
+    assert starts(d._joined().rounds) == [2000, 3000, 4000]
+
+
+def test_all_rounds_deleted_brings_no_match_back(desk, monkeypatch):
+    d = _start(desk([FIRST, rnd(T0 + 38)], [match(T0), match(T0 + 2000)]))
+    monkeypatch.setattr("fogscout.app_stats.time.time", lambda: T0 + 5000)
+    d._stats_clear()
+    assert d._joined().rounds == [] and _saved(d) == T0 + 5000
+    d.export(match(T0 + 3000), match(T0 + 8000))                         # read later: only what was played since
+    assert starts(d._joined().rounds) == [8000]
+    history.append(d._hist_path(), FIRST)                                # an old backup brings the own rounds back
+    assert starts(d._joined().rounds) == [-86400, 8000]
+
+
+def test_matches_alone_can_be_cleared_too(desk):
+    d = _start(desk((), [match(T0)]))
+    d._stats_clear()
+    assert d._joined().rounds == [] and "Es sind keine Runden gespeichert." not in d.logs
+    d._stats_clear()
+    assert d.logs[-1] == "Es sind keine Runden gespeichert."
+
+
+def test_without_the_limit_on_the_disk_nothing_is_cleared(desk, monkeypatch):
+    d = _start(desk([FIRST], [match(T0)]))
+    limit = _saved(d)
+    monkeypatch.setattr(d.settings, "save", lambda: False)
+    d._stats_clear()
+    assert starts(d._joined().rounds) == [-86400, 0] and d.settings["matches_since"] == limit
+    assert d.logs == ["Die Einstellungen konnten nicht gespeichert werden – nichts geändert."]
+
+
+def test_a_history_that_stays_keeps_its_limit(desk, monkeypatch):
+    d = _start(desk([FIRST], [match(T0)]))
+    limit = _saved(d)
+    monkeypatch.setattr(history, "clear", lambda _p: False)
+    d._stats_clear()
+    assert starts(d._joined().rounds) == [-86400, 0] and d.settings["matches_since"] == limit
+    assert d._save_soon.called
+
+
+def test_the_limit_stays_on_this_pc(tmp_path):
+    data = {**config.DEFAULTS, "matches_since": T0}
+    config.export_settings(data, str(tmp_path / "out.json"))
+    assert "matches_since" not in json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
+    backups.archive(str(tmp_path), str(tmp_path / "all.zip"), data)
+    with zipfile.ZipFile(tmp_path / "all.zip") as z:
+        assert "matches_since" not in json.loads(z.read(backups.SETTINGS_NAME))
+    (tmp_path / "in.json").write_text(json.dumps({**data, "matches_since": 0}), encoding="utf-8")
+    assert config.read_backup(str(tmp_path / "in.json"), data)["matches_since"] == T0
+    assert config.reset_data(data)["matches_since"] == T0
+    assert config.reset_data(data, keep_content=False)["matches_since"] == T0
