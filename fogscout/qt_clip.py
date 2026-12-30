@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBox
 from . import annotate, clipedit, encoders, filekey, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
 from .diagnose import home_masked
 from .i18n import N_, _
-from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel
+from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel, steady_text
 from .qt_layouts import FlowRow
 from .qt_share import ONE_TRACK
 
@@ -4037,7 +4037,8 @@ class ClipWindow(ClipBase):
             self.goto(later[0] if later else self.marks[0])
 
     def _show_pos(self):
-        self.pos_label.setText(f"{clipedit.fmt_pos(self.timeline.pos)} / {clipedit.fmt_pos(self.info.duration)}")
+        total = clipedit.fmt_pos(self.info.duration)
+        steady_text(self.pos_label, f"{clipedit.fmt_pos(self.timeline.pos)} / {total}", like=f"{total} / {total}")
 
     def _show_range(self):
         tl = self.timeline
