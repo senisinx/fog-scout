@@ -160,7 +160,7 @@ def test_what_is_deleted_by_hand_is_not_deleted_on_another_drive(tmp_path, monke
     sticks["V"], r, claim = at, _recorder(), obsrec.Recorder._claim
     if what == "clip":
         obsrec.save_clips(obsrec.clips_dir(at), [obsrec.Clip(file="x.mp4", t=1.0)])
-    r.protect({("W|dbd", rel)})
+    r.protect({(filekey.place_of("W", "DBD", ""), rel)})
 
     def swapped(*args):
         ok = claim(*args)
@@ -448,7 +448,7 @@ def test_a_new_video_under_the_name_of_a_deleted_one_is_not_cleaned_up_for_it(tm
     if how == "farming days":
         r._expire_farming(force=True)
     elif how == "room":
-        r._prune(at, obsrec.load_index(at), 1, "new.mkv", "v|dbd")
+        r._prune(at, obsrec.load_index(at), 1, "new.mkv", filekey.place_at(at))
     else:
         r._delete_one(1000.0, "x.mkv")
     assert sorted(os.listdir(at)) == sorted([obsrec.INDEX, name]) and len(obsrec.load_index(at)) == 1
