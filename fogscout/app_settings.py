@@ -1734,8 +1734,8 @@ class SettingsTab:
 
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""
-        self._rec_source_seen()
         if kind == "status":
+            self._rec_source_seen()                 # first: what this says is of the one that records now
             obs = bool(d.get("obs"))
             (self.obs_status_var if obs else self.rec_status_var).set(d.get("text", ""))
             level = rec_status_level(d.get("text", ""), d.get("ok", True), d.get("err", False))
