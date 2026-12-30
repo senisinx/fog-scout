@@ -595,7 +595,7 @@ def load_waiting(path: str) -> tuple:
         rows = d["entries"] if d["format"] == WAITING_FORMAT and isinstance(d["entries"], list) else None
     except _WAITING_TROUBLE:
         text = raw.decode("utf-8", "replace")
-        rows, whole_file = text[len(head):].split("\n") if text.startswith(head) else None, False
+        rows, whole_file = text[len(head):].rstrip().removesuffix("]}").split("\n") if text.startswith(head) else None, False
     out = []
     for n in rows or ():
         try:

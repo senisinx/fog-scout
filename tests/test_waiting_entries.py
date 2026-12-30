@@ -235,6 +235,33 @@ def test_an_entry_keeps_the_volume_of_its_folder_when_only_its_path_was_chosen(t
     assert [e.label for e in _entries(off, "clip" if what == "rest" else what)] == ["Ormond"] and not r._late
 
 
+@pytest.mark.parametrize("what", ["clip", "rest", "round"])
+def test_an_entry_noted_by_its_path_never_takes_the_volume_that_has_the_path_later(tmp_path, both, sticks, what):
+    at, off, listed = str(tmp_path / "E"), str(tmp_path / "off"), "clip" if what == "rest" else what
+    r = _start(tmp_path, folder=at)
+    if what == "rest":
+        path = _file(os.path.join(at, "Clips", "2026-12-01 20-15 Ormond – Survivor (Sofort-Clip).mp4"))
+        r._rest_clip(os.path.basename(path), filekey.of_clip(path, filekey.clip_place(path)))
+        _work(r)
+    else:
+        path = os.path.join(at, *_waits(r, at, what).split("/"))
+    noted = [n["place"] for n in _stored(tmp_path)]
+    r._command("quit", None)
+    _moved(at, off)
+    sticks["W"], both[0] = at, False
+    _file(path, 70)
+    for _start_again in range(2):                             # the other drive's folder is the chosen one now
+        r = _start(tmp_path, volume="W")
+        _work(r)
+        assert [n["place"] for n in _stored(tmp_path)] == noted == [filekey.place_of("", "", at)] and not _entries(at, listed)
+    sticks["W"] = None
+    _moved(at, str(tmp_path / "other"))
+    _moved(off, at)
+    r = _start(tmp_path, folder=at)
+    _work(r)
+    assert [e.label for e in _entries(at, listed)] == ["Ormond"] and not r._late
+
+
 # ------------------------------------------------------------------ cleaning up after a start
 @pytest.fixture
 def full(monkeypatch):
@@ -260,10 +287,47 @@ def test_making_up_for_an_older_round_never_takes_the_one_filed_last(tmp_path, b
     recindex.save_index(at, [obsrec.Recording(t=1.0, file="old.mkv"), obsrec.Recording(t=9.0, file="last.mkv")])
     r = _start(tmp_path, folder=at)
     r.protect([])
+    _work(r)                                                  # its own entry does not put the room off
+    assert sorted(e.file for e in obsrec.load_index(at)) == ["a.mkv", "last.mkv"] == sorted(n for n in os.listdir(at) if n.endswith(".mkv"))
+
+
+def test_room_is_put_off_while_another_round_waits_there(tmp_path, both, full, monkeypatch):
+    at = str(tmp_path / "rec")
+    r = _start(tmp_path, folder=at)
+    _waits(r, at, "round")
+    for name in ("old.mkv", "b.mkv", "last.mkv"):
+        _file(os.path.join(at, name))
+    r._entry_later(filekey.of(at, "b.mkv", filekey.place_at(at)), obsrec.Recording(t=6.0, file="b.mkv"))
+    both[0], real, off = False, os.stat, [True]
+    recindex.save_index(at, [obsrec.Recording(t=1.0, file="old.mkv"), obsrec.Recording(t=9.0, file="last.mkv")])
+
+    def look(p, *a, **k):
+        if off[0] and str(p).endswith("b.mkv"):
+            raise PermissionError(13, "locked", p)
+        return real(p, *a, **k)
+    monkeypatch.setattr(os, "stat", look)
+    r = _start(tmp_path, folder=at)
+    r.protect([])
     _work(r)
-    assert sorted(e.file for e in obsrec.load_index(at)) == ["a.mkv", "last.mkv", "old.mkv"]
-    _tidy(r, "room")                                          # the next idle look: room is made after all
-    assert sorted(e.file for e in obsrec.load_index(at)) == ["a.mkv", "last.mkv"] and os.path.exists(os.path.join(at, "last.mkv"))
+    assert sorted(e.file for e in obsrec.load_index(at)) == ["a.mkv", "last.mkv", "old.mkv"] and r.waiting == 1
+    off[0] = False
+    _work(r)
+    assert "old.mkv" not in os.listdir(at) and r.waiting == 0
+
+
+def test_a_round_filed_in_another_folder_does_not_give_up_the_last_one_here(tmp_path, both, sticks, full):
+    at = sticks["V"] = str(tmp_path / "rec")
+    _waits(_start(tmp_path), at, "round")
+    for name in ("old.mkv", "last.mkv"):
+        _file(os.path.join(at, name))
+    both[0] = False
+    recindex.save_index(at, [obsrec.Recording(t=1.0, file="old.mkv"), obsrec.Recording(t=9.0, file="last.mkv")])
+    r = _start(tmp_path)
+    r._filed[filekey.place_at(str(tmp_path / "other"))] = "z.mkv"             # known by its path only
+    r.protect([])
+    _work(r)
+    _tidy(r, "room")
+    assert sorted(n for n in os.listdir(at) if n.endswith(".mkv")) == ["a.mkv", "last.mkv"]
 
 
 @pytest.mark.parametrize("how", ["room", "farming"])
@@ -324,6 +388,32 @@ def test_a_link_waits_for_an_entry_whose_place_is_known_by_another_name(tmp_path
         r._late.reverse()
         r._late_steps(force=True)
     assert _links(r) == []
+    _work(r)
+    _work(r)
+    assert (_clips(at)["a.mp4"].label, _clips(at)["a.mp4"].yt) == ("Ormond", "vid") and _links(r) == ["vid"]
+
+
+@pytest.mark.parametrize("link", ["of that file", "of a file not told", "of another file"])
+def test_a_link_waits_for_an_entry_of_an_uncertain_folder_that_may_be_of_its_file(tmp_path, both, sticks, link):
+    at, off = str(tmp_path / "E"), str(tmp_path / "off")
+    _file(os.path.join(at, "Clips", "a.mp4"))
+    recindex.save_clips(obsrec.clips_dir(at), [obsrec.Clip(file="a.mp4", t=1.0, label="Haddonfield")])
+    rel = _waits(_start(tmp_path, folder=at), at, "clip")
+    ident, both[0] = fsops.identity(os.stat(os.path.join(at, *rel.split("/")))), False
+    _moved(at, off)
+    other = _file(os.path.join(at, "Clips", "a.mp4"), 70)     # another drive has the path
+    recindex.save_clips(obsrec.clips_dir(at), [obsrec.Clip(file="a.mp4", t=2.0, label="Coal Tower")])
+    r = _start(tmp_path, folder=at)
+    _work(r)
+    assert r.waiting == 1
+    if link == "of another file":
+        r._set_link("clip", rel, "vid", fsops.identity(os.stat(other)), filekey.place_at(at))
+        assert _links(r) == ["vid"] == [_clips(at)["a.mp4"].yt] and r.waiting == 1
+        return
+    _moved(at, str(tmp_path / "other"))
+    _moved(off, at)
+    r._set_link("clip", rel, "vid", ident if link == "of that file" else "", filekey.place_at(at))
+    assert _links(r) == [] and not _clips(at)["a.mp4"].yt
     _work(r)
     _work(r)
     assert (_clips(at)["a.mp4"].label, _clips(at)["a.mp4"].yt) == ("Ormond", "vid") and _links(r) == ["vid"]
@@ -408,6 +498,22 @@ def test_the_whole_entries_of_a_broken_file_wait_again(tmp_path, both, monkeypat
     assert r.waiting == 2 and (how != "too big" or -1 not in asked)
     monkeypatch.undo()
     assert len(_stored(tmp_path)) == 2
+
+
+@pytest.mark.parametrize("broken", [0, 1, 2])
+def test_one_broken_line_costs_no_other_entry(tmp_path, both, broken):
+    at, path = str(tmp_path / "rec"), tmp_path / obsrec.WAITING
+    r = _start(tmp_path, folder=at)
+    r._restore()
+    for i in range(3):
+        _file(os.path.join(at, f"{i}.mkv"))
+        r._entry_later(filekey.of(at, f"{i}.mkv", filekey.place_at(at)), obsrec.Recording(t=float(i + 1), file=f"{i}.mkv"))
+    lines = path.read_bytes().split(b"\n")
+    lines[broken] = lines[broken].replace(b'"what": "round"', b'"what" "round"')
+    path.write_bytes(b"\n".join(lines))
+    r = _start(tmp_path, folder=at)
+    r._restore()
+    assert r.waiting == 2 == len(_stored(tmp_path)) and os.path.exists(str(path) + ".broken")
 
 
 @pytest.mark.parametrize("how", ["read", "taken over"])

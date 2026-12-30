@@ -1627,7 +1627,7 @@ class Recorder(threading.Thread):
         """What making room in ``folder`` never takes: the index names of the round filed last there (_filed) – FSC-0087: with
         rounds of an earlier start the newest one of its index ``recs`` – and of those that wait."""
         place = filekey.place_at(folder)
-        last = {n for p, n in self._filed.items() if filekey.maybe_same(p, place)} or \
+        last = {n for p, n in self._filed.items() if filekey.maybe_same(p, place)} | \
             {r.file for r in sorted((r for r in recs if self._again and not adopted(r)), key=lambda r: r.t)[-1:]}
         return last | self._held(folder, place)
 
@@ -1640,10 +1640,12 @@ class Recorder(threading.Thread):
         """The index names of the rounds that wait there: another version of one may be listed already."""
         return {n for x in self._rounds_late(folder, at) for n in (x[2][1], x[1].note["first"]) if n}
 
-    def _unsettled(self, folder, at) -> bool:
+    def _unsettled(self, folder, at, but=()) -> bool:
         """FSC-0087: a round an earlier start left still waits there, or nobody knows yet: until it was looked at nothing is
-        cleaned up. One of an unsure place (_later) does not stop it for good: only its names are left alone (_held)."""
-        return self._waiting_open or any(self._is_again(x) and not x[1].unsure for x in self._rounds_late(folder, at))
+        cleaned up. One of an unsure place (_later) does not stop it for good: only its names are left alone (_held).
+        ``but``: these do not count."""
+        return self._waiting_open or any(self._is_again(x) and not x[1].unsure and not any(x is b for b in but)
+                                         for x in self._rounds_late(folder, at))
 
     def quit(self):
         self._left_at = time.monotonic()
@@ -1985,10 +1987,13 @@ class Recorder(threading.Thread):
 
         def later():
             self._later(lambda: self._set_link(kind, rel, video_id, ident, place, copy), link=True)
+
+        def another(waits):                                 # for certain another file than the one that was uploaded
+            return bool(ident) and waits != NOT_SEEN and not (fsops.same_file(ident, waits) or fsops.same_file(waits, ident))
         if folder is None:                                  # FSC-0071: the drive is away – not forgotten in this session
             later()
             return
-        if self._waiting_open or any(f[1] == rel and filekey.maybe_same(f[0], named) and not step.unsure
+        if self._waiting_open or any(f[1] == rel and filekey.maybe_same(f[0], named) and not (step.unsure and another(step.note["ident"]))
                                      for _due, step, f in self._entries_late()):
             later()                                         # FSC-0087: after the entry of its file, which would replace the one that
             return                                          # has the name now
@@ -2266,7 +2271,7 @@ class Recorder(threading.Thread):
         older one is made up for. Files in use not known: only measured, made up for later (_make_room).
         ``at``: the place (filekey) of ``folder`` that is meant, None = the one it is now."""
         at = filekey.place_at(folder) if at is None else at
-        if self._protected is None or self._unsettled(folder, at):
+        if self._protected is None or self._unsettled(folder, at, self._doing[:1]):       # not by the one that is written just now
             self._no_room[at] = next((r.t for r in recs if r.file == new), None)
             return prune(folder, recs, 0, reserve=0)
         for known in (at, place_of("", "", folder)):        # … or by its path, when its volume could not be told then
@@ -3100,8 +3105,9 @@ class Recorder(threading.Thread):
                                          for x in self._entries_late() + self._entries_late())     # twice: one may have its turn just now
 
     def _placed_best(self, key):
-        """``key`` with what is known best of its place: its volume. (_named may say less: for comparing only.)"""
-        return key if "|" in key.place else replace(key, place=self._named(key.place))
+        """``key`` with what is known best of its place: its volume. (_named may say less: for comparing only.) Not one of an
+        earlier start: the volume that has the path now may be another."""
+        return key if "|" in key.place or self._unsure(key) else replace(key, place=self._named(key.place))
 
     @staticmethod
     def _note(what, key, entry, first="") -> dict:
