@@ -534,8 +534,8 @@ class PlayerLook(QObject):
         """px of height around the picture. The frame of 2 px inside it (PreviewView.frame_rect) counts here."""
         for side, need in zip(self._sides, self._sides_need()):
             side.setMinimumWidth(need)
-        for b in self._signs:                    # the style of a bare sign says less than the sign needs
-            b.setMinimumWidth(b.sizeHint().width())
+        for b in (*self._signs, *self.acts):     # the style of a bare sign says less than the sign needs; and in a small window
+            b.setMinimumWidth(b.sizeHint().width())      # the longest of the three words takes room from the other two
         parts = list(self._parts())
         return self.TOP + self.BOTTOM + sum(it.sizeHint().height() + self.SPACE for it in parts) + 4
 
@@ -591,6 +591,7 @@ class PlayerLook(QObject):
         self._box = self.borders[size] = tuple(box) if box else None
         self.win.timeline.set_view(self._box)
         self._part_show()
+        self._own_picture()
         if self._box != old:
             self._changed()
 
@@ -613,16 +614,24 @@ class PlayerLook(QObject):
         return bool(self._box) and self.part_wanted
 
     def _part_clicked(self):
-        w, again = self.win, False
-        if w.playing and w.media is not None and w.media.isVisible():      # QtMultimedia shows the whole picture only
-            w._stop_player()
-            again = True
         self.part_wanted = self.part.isChecked()
-        w._setting("player_part", self.part_wanted)
+        self.win._setting("player_part", self.part_wanted)
         self._part_show()
+        self._own_picture()
         self._changed()
-        if again:
-            w.toggle_play()
+
+    def _own_picture(self):
+        """QtMultimedia shows the whole picture only: with the game alone the player's own view takes over where it is."""
+        w = self.win
+        if not self.only_part() or w.media is None or w.media.isHidden():
+            return
+        if w.playing:
+            back = w._play_to
+            w._stop_player()
+            w._play_to = back
+            w.toggle_play()                      # … not through QtMultimedia any more (ClipWindow._media_ok)
+        w.media.hide()
+        w.preview.show()
 
     # ---- volume
     def volume_set(self, value, keep=True):

@@ -52,6 +52,60 @@ def test_a_higher_window_never_takes_the_tiles_from_the_players_side():
             assert all(seen[first:])
 
 
+@pytest.mark.parametrize("playing", [True, False])
+@pytest.mark.parametrize("wanted", [True, False])
+def test_the_game_alone_is_never_shown_by_the_player_that_has_the_whole_picture_only(playing, wanted):
+    """QtMultimedia had begun before the black borders were known, and stayed."""
+    from types import SimpleNamespace
+    from fogscout.qt_recpage import PlayerLook
+    done = []
+
+    class View:
+        def __init__(self, hidden):
+            self.hidden = hidden
+
+        def isHidden(self):                      # noqa: N802
+            return self.hidden
+
+        def hide(self):
+            self.hidden = True
+
+        def show(self):
+            self.hidden = False
+    win = SimpleNamespace(media=View(False), preview=View(True), playing=playing, _play_to=7.5)
+    win._stop_player = lambda: (done.append("stop"), setattr(win, "_play_to", None))
+    win.toggle_play = lambda: done.append(("play", win._play_to))
+    look = SimpleNamespace(win=win, only_part=lambda: wanted)
+    PlayerLook._own_picture(look)
+    assert (win.media.hidden, win.preview.hidden) == ((True, False) if wanted else (False, True))
+    assert done == (["stop", ("play", 7.5)] if wanted and playing else [])
+
+
+@needs_ffmpeg
+def test_the_longest_of_the_three_words_takes_room_from_the_others(tmp_path):
+    """«Поделиться» was cut in the smallest window: a third of the width was not enough for it, the whole row was."""
+    from fogscout import qt_clip, qt_window
+    qapp, path = qt_window.application(), str(tmp_path / "a.mkv")
+    subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=10:d=2", path], check=True)
+    facts = dict(title="Coal Tower", sub="", keep=False, can_youtube=True, on_keep=None, on_menu=None, on_youtube=None)
+    win = qt_clip.ClipWindow(path, [], str(tmp_path), player_only=True, on_step=lambda d: None, on_close=lambda: None, facts=facts)
+    try:
+        look = win.look
+        look.acts[0].setText("Ein sehr langes Wort")
+        look.chrome()
+        need = sum(b.sizeHint().width() for b in look.acts) + 2 * 8 + 2 * look.SIDE
+        assert need < look.least_width()
+        win.resize(need + 2, 700)
+        win.layout().activate()
+        qapp.processEvents()
+        assert all(b.width() >= b.minimumSizeHint().width() for b in look.acts)
+        win.resize(look.least_width() + 60, 700)
+        win.layout().activate()
+        assert max(b.width() for b in look.acts) - min(b.width() for b in look.acts) <= 1       # with room: as wide as each other
+    finally:
+        win.close()
+
+
 # ---- the whole page
 @pytest.fixture
 def app_root(tmp_path):
@@ -299,7 +353,8 @@ def test_opening_share_keeps_the_players_width(opened):
         app.pump(s=0.3)
         view = app.split.page().viewport()
         bottom = win.strip.mapTo(view, win.strip.rect().bottomLeft()).y()
-        assert 0 < bottom <= view.height(), (size, bottom, view.height())           # what it opened is seen
+        bar = app.split.page().verticalScrollBar()
+        assert 0 < bottom <= view.height(), (size, bottom, view.height(), bar.value(), bar.maximum(), app.split.cards[1].height(), app.split._tries)           # what it opened is seen
         assert not _faults(app, size) or not app.split.beside()
         win.share_btn.click()
         app.pump(s=0.3)
