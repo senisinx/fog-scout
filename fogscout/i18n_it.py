@@ -3698,8 +3698,8 @@ T = {
         "I riquadri vengono nascosti nella clip salvata (per questo l'immagine viene ricodificata, anche nel formato «Veloce»).",
     'Kasten zeichnen':
         'Disegna riquadro',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        "Trascina un'area sull'immagine; i riquadri si possono spostare e ridimensionare dall'angolo in basso a destra. Premi di nuovo per terminare lo strumento.",
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        "Trascina un'area sull'immagine; i riquadri si possono spostare e ridimensionare trascinando il bordo. Premi di nuovo per terminare lo strumento.",
     'Namen links unten':
         'Nomi in basso a sinistra',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3712,8 +3712,8 @@ T = {
         'Rimuovi tutti',
     'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
         'Ancora nessun riquadro. «Nomi in basso a sinistra» ne mette uno sui nomi dei Sopravvissuti, «Disegna riquadro» ti fa trascinarne uno.',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '{n} riquadri – trascina = sposta, angolo in basso a destra = dimensione, clic = seleziona.',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '{n} riquadri – trascina = sposta, trascina il bordo = dimensione, clic = seleziona.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '{n} riquadri memorizzati – valgono anche per la prossima clip.',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         'Luminosità, contrasto e saturazione di nuovo al 100 %.',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'Altezza della GIF – più piccola = file più piccolo (Discord, chat).',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        "Trascina un'area nell'immagine che viene resa illeggibile – nomi, chat, lista amici. I riquadri si possono spostare e ridimensionare dall'angolo in basso a destra.",
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        "Trascina nell'immagine (testo: clic). Fai clic su un disegno per selezionarlo, trascina per spostarlo, Canc lo rimuove.",
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        "Trascina un'area nell'immagine che viene resa illeggibile – nomi, chat, lista amici. I riquadri si possono spostare e ridimensionare trascinando il bordo.",
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        "Trascina nell'immagine (testo: clic). Fai clic su un disegno per selezionarlo, trascina per spostarlo, trascina il bordo tratteggiato per ridimensionarlo, Canc lo rimuove.",
     'Immer':
         'Sempre',
     'In Zwischenablage':
@@ -4896,8 +4896,8 @@ T = {
         'Nascondi i nomi, scegli l’audio ed esporta l’intervallo direttamente qui – senza l’editor grande.',
     'Namen zensieren':
         'Nascondi nomi',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, l’angolo in basso a destra ridimensiona, Canc rimuove.',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, trascina il bordo per ridimensionare, Canc rimuove.',
     'Aus = der Clip hat keinen Ton.':
         'Disattivato = la clip non ha audio.',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':

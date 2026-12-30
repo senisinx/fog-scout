@@ -621,6 +621,8 @@ class PreviewView(QWidget):
     box_menu = Signal(int, object)        # … and right-clicked, at this place of the screen (QPoint)
     free_click = Signal(object, object)   # … free picture was clicked: what ``new_spot`` said of it, the place (QPoint)
     HANDLE = 10
+    EDGE = 5                              # FSC-0110: px inside a border that still drag it (outside it: EDGE_OUT)
+    EDGE_OUT = 8
     MIN_BOX = 0.01                        # fractions of the picture: smaller drags are dropped
 
     def __init__(self, dark=True):
@@ -650,6 +652,7 @@ class PreviewView(QWidget):
         self.last_time = []               # FSC-0080: remembered boxes this clip got – labelled while they lie there
         self.selected = None
         self._drag = None                 # (kind, press point, original box)
+        self._edge = (1, 1)               # FSC-0110: … the side it drags (_edge_at), of an arrow or a line: ("end", which one)
         # 1.12: the crop box and the drawings (annotate.Shape), both in fractions of the picture
         self.crop = None                  # (x, y, w, h) or None
         self.crop_ratio = None            # width/height in pixels the box keeps (None: free)
@@ -924,8 +927,10 @@ class PreviewView(QWidget):
     def _end_shape_move(self):
         """The drawings were replaced or one removed (Entf, undo) while one is dragged: that drag ends – it held the
         old drawing and wrote it back at its index on every move (TypeError once the index was gone)."""
-        if self._drag and self._drag[0] == "shape_move":
+        if self._drag and self._drag[0] in self.SHAPE_DRAGS:
             self._drag = None
+
+    SHAPE_DRAGS = ("shape_move", "shape_size")
 
     def set_shape_tool(self, kind):
         self.shape_tool = kind
@@ -981,7 +986,7 @@ class PreviewView(QWidget):
 
     def _shown_shapes(self):
         shapes = self.shapes
-        if self._drag and self._drag[0] == "shape_move" and len(self._drag) > 3 \
+        if self._drag and self._drag[0] in self.SHAPE_DRAGS and len(self._drag) > 3 \
                 and self.shape_sel is not None and 0 <= self.shape_sel < len(shapes):
             shapes = list(shapes)                             # 1.18: the drawing as it is being moved
             shapes[self.shape_sel] = self._drag[3]
@@ -1002,7 +1007,7 @@ class PreviewView(QWidget):
         kind = self._drag[0] if self._drag else None
         if kind == "shape_new":
             return getattr(self, "_preview_new", None)
-        if kind == "shape_move" and self.shape_sel is not None and 0 <= self.shape_sel < len(self.shapes):
+        if kind in self.SHAPE_DRAGS and self.shape_sel is not None and 0 <= self.shape_sel < len(self.shapes):
             return self._drag[3] if len(self._drag) > 3 else self._drag[2]
         return None
 
@@ -1186,9 +1191,8 @@ class PreviewView(QWidget):
                 p.setBrush(Qt.NoBrush)
                 p.drawRect(r)
                 if self.editing:
-                    p.setBrush(accent if i == self.selected else QColor(255, 255, 255, 200))
-                    p.setPen(Qt.NoPen)
-                    p.drawRect(QRectF(r.right() - self.HANDLE / 2, r.bottom() - self.HANDLE / 2, self.HANDLE, self.HANDLE))
+                    colour = accent if i == self.selected else QColor(255, 255, 255, 200)
+                    self._paint_grips(p, r, colour, all_of_them=i == self.selected)
         self._paint_tags(p)
         if self.suggest and self.suggest_fits():         # 1.41.1: „Text finden“ – numbered, not hidden yet
             p.setBrush(Qt.NoBrush)
@@ -1231,13 +1235,42 @@ class PreviewView(QWidget):
             self._draw_layer(p, f, rec, self._layer[1])
         if active is not None and any(s is active for s in shown):
             self._draw_layer(p, f, rec, self._shape_image(size, [active]))
-        sel = active if active is not None and self._drag and self._drag[0] == "shape_move" else self.selected_shape()
+        sel = active if active is not None and self._drag and self._drag[0] in self.SHAPE_DRAGS else self.selected_shape()
         if sel is not None and (sel is active or self.shape_marked() is not None):
-            x0, y0, x1, y1 = annotate.bounds(sel, int(f.width()), int(f.height()))
-            kx, ky = rec.width() / max(1.0, f.width()), rec.height() / max(1.0, f.height())
+            r = self._shape_rect(sel)
             p.setPen(QPen(accent, 1, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
-            p.drawRect(QRectF(rec.left() + x0 * kx, rec.top() + y0 * ky, (x1 - x0) * kx, (y1 - y0) * ky))
+            p.drawRect(r)
+            self._paint_grips(p, r, accent, wide=annotate.sides(sel))
+            for x, y in self._shape_ends(sel):
+                p.drawEllipse(QPointF(x, y), self.HANDLE / 2, self.HANDLE / 2)
+
+    def _shape_rect(self, shape) -> QRectF:
+        """The dashed border of a drawing, where it is drawn."""
+        rec, f = self.recording_rect(), self.fitted_rect()
+        x0, y0, x1, y1 = annotate.bounds(shape, int(f.width()), int(f.height()))
+        kx, ky = rec.width() / max(1.0, f.width()), rec.height() / max(1.0, f.height())
+        return QRectF(rec.left() + x0 * kx, rec.top() + y0 * ky, (x1 - x0) * kx, (y1 - y0) * ky)
+
+    def _shape_ends(self, shape) -> list:
+        rec = self.recording_rect()
+        return [(rec.left() + x * rec.width(), rec.top() + y * rec.height()) for x, y in annotate.ends(shape)]
+
+    def _paint_grips(self, p, r, colour, all_of_them=True, wide=(True, True)):
+        """FSC-0110: small squares where a border is dragged – at the corners, on a side that is long enough in its middle too.
+        A small box keeps the one it had: more of them would hide it."""
+        p.setBrush(colour)
+        p.setPen(Qt.NoPen)
+        if not all_of_them or min(r.width(), r.height()) < 3 * self.HANDLE:
+            at = [(r.right(), r.bottom())]
+        else:
+            at = [(x, y) for x in (r.left(), r.right()) for y in (r.top(), r.bottom())]
+            if wide[1] and r.width() >= 8 * self.HANDLE:
+                at += [(r.center().x(), r.top()), (r.center().x(), r.bottom())]
+            if wide[0] and r.height() >= 8 * self.HANDLE:
+                at += [(r.left(), r.center().y()), (r.right(), r.center().y())]
+        for x, y in at:
+            p.drawRect(QRectF(x - self.HANDLE / 2, y - self.HANDLE / 2, self.HANDLE, self.HANDLE))
 
     def _draw_layer(self, p, f, rec, img):
         if self.seen is None:
@@ -1301,13 +1334,73 @@ class PreviewView(QWidget):
     def _hit(self, pt, only=None):
         if self.only_new and self.draws:
             return None, None
-        for i in reversed(range(len(self.boxes))) if only is None else (only,):
+        order = list(reversed(range(len(self.boxes)))) if only is None else [only]
+        if self.selected in order and self._edge_at(self._box_rect(self.boxes[self.selected]), pt):
+            return "resize", self.selected            # FSC-0110: the marked one shows its grips: they come first
+        for i in order:
             r = self._box_rect(self.boxes[i])
-            if QRectF(r.right() - self.HANDLE, r.bottom() - self.HANDLE, 2 * self.HANDLE, 2 * self.HANDLE).contains(pt):
-                return "resize", i
             if r.contains(pt):
-                return "move", i
-        return None, None
+                return "resize" if self._edge_at(r, pt) else "move", i
+        # beside all of them: just outside a border
+        return next((("resize", i) for i in order if self._edge_at(self._box_rect(self.boxes[i]), pt)), (None, None))
+
+    def _edge_at(self, r, pt, inside=None):
+        """FSC-0110: which border of ``r`` a press at ``pt`` drags: (-1/0/1 left/neither/right, the same for up and down); None
+        in its middle and away from it. At least half of a small one is left to move it by."""
+        out = self.EDGE_OUT
+        if not r.adjusted(-out, -out, out, out).contains(pt):
+            return None
+
+        def side(v, lo, hi, reach):
+            reach = min(reach, (hi - lo) / 4)
+            return -1 if v < lo + reach else 1 if v > hi - reach else 0
+        reach = self.EDGE if inside is None else inside
+        gx, gy = side(pt.x(), r.left(), r.right(), reach), side(pt.y(), r.top(), r.bottom(), reach)
+        cx, cy = side(pt.x(), r.left(), r.right(), self.HANDLE), side(pt.y(), r.top(), r.bottom(), self.HANDLE)
+        if inside is None and cx and cy:
+            return cx, cy                             # a corner reaches further along both of its sides
+        return (gx or gy and cx, gy or gx and cy) if gx or gy else None
+
+    @staticmethod
+    def _edge_cursor(edge):
+        if edge is None or edge[0] == "end":
+            return Qt.PointingHandCursor if edge else Qt.SizeAllCursor
+        gx, gy = edge
+        return Qt.SizeHorCursor if not gy else Qt.SizeVerCursor if not gx else Qt.SizeFDiagCursor if gx == gy else Qt.SizeBDiagCursor
+
+    def _shape_edge(self, pt):
+        """FSC-0110: what of the marked drawing a press at ``pt`` drags: ("end", which one) of an arrow or a line, else the side
+        of its dashed border (_edge_at); None on the drawing itself and away from it."""
+        shape = self.shape_marked()
+        if shape is None or self._img is None or not any(s is shape for s in self._shown_shapes()):
+            return None
+        ends = self._shape_ends(shape)
+        if ends:
+            reach = min(self.HANDLE, math.dist(*ends) / 4)
+            near = min((0, 1), key=lambda i: math.dist(ends[i], (pt.x(), pt.y())))
+            if math.dist(ends[near], (pt.x(), pt.y())) <= reach:
+                return "end", near
+        r = self._shape_rect(shape)
+        m = 0 if shape.kind == "text" else (r.width() - self._box_rect(self._span(shape)).width()) / 2
+        edge = self._edge_at(r, pt, min(self.EDGE, m / 2) if m else None)
+        wide = annotate.sides(shape)
+        edge = (edge[0] * wide[0], edge[1] * wide[1]) if edge else (0, 0)
+        return edge if any(edge) else None
+
+    @staticmethod
+    def _span(shape) -> tuple:
+        xs, ys = [x for x, _y in shape.pts], [y for _x, y in shape.pts]
+        return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+
+    def _press_shape_edge(self, pt) -> bool:
+        edge = self._shape_edge(pt)
+        if edge is None:
+            return False
+        self._edge = edge
+        self._drag = ("shape_size", self._to_frac(pt), self.shapes[self.shape_sel], self.shapes[self.shape_sel])
+        self.shape_picked.emit(self.shape_sel)
+        self.update()
+        return True
 
     def _box_at(self, pt):
         """FSC-0080: the topmost box the user sees at ``pt`` (an index), None without one or while the crop or a drawing
@@ -1348,7 +1441,10 @@ class PreviewView(QWidget):
 
     def _press_shape(self, pt) -> bool:
         """FSC-0080: a press on a drawing with the pointer takes it: marked, and moved by the same press."""
-        i = self._shape_hit(pt) if self.box_click and self.overlays and self.shapes and self.picture_rect().contains(pt) else None
+        mine = self.box_click and self.overlays and self.shapes and self.picture_rect().contains(pt)
+        if mine and self._press_shape_edge(pt):
+            return True
+        i = self._shape_hit(pt) if mine else None
         if i is None:
             return False
         self.shape_sel = i
@@ -1406,7 +1502,7 @@ class PreviewView(QWidget):
             self.update()
             return True
         if self.shape_tool:
-            if not self.view_rect().contains(pt):
+            if self._press_shape_edge(pt) or not self.view_rect().contains(pt):
                 return True
             fx, fy = self._to_frac(pt)
             i = self._shape_hit(pt)
@@ -1466,6 +1562,11 @@ class PreviewView(QWidget):
                 self._drag = None                             # the drawing is gone
             else:                                             # 1.18: the list keeps the original until release
                 self._drag = (kind, (px, py), orig, orig.moved(fx - px, fy - py))
+        elif kind == "shape_size":
+            if self.shape_sel is None or not 0 <= self.shape_sel < len(self.shapes):
+                self._drag = None
+            else:
+                self._drag = (kind, (px, py), orig, self._shape_sized(orig, fx - px, fy - py))
         elif kind == "shape_new":
             if orig.kind == "free":
                 if math.dist(orig.pts[-1], (fx, fy)) > 0.003:
@@ -1475,6 +1576,15 @@ class PreviewView(QWidget):
             self._preview_new = orig
         self.update()
         return True
+
+    def _shape_sized(self, shape, dx, dy):
+        gx, gy = self._edge
+        if gx == "end":
+            x, y = shape.pts[gy]
+            new = annotate.with_end(shape, gy, min(max(x + dx, min(0.0, x)), max(1.0, x)), min(max(y + dy, min(0.0, y)), max(1.0, y)))
+            return new if new is not shape else self._drag[3] if len(self._drag) > 3 else shape
+        f = self.fitted_rect()                        # as its border is drawn (_shape_rect)
+        return annotate.resized(shape, gx, gy, dx, dy, max(1, int(f.width())), max(1, int(f.height())))
 
     def _release_extra(self) -> bool:
         if not self._drag or not (self._drag[0].startswith("crop") or self._drag[0].startswith("shape")):
@@ -1492,7 +1602,7 @@ class PreviewView(QWidget):
             far = max(math.dist(a, q) for q in box.pts) if len(box.pts) > 1 else 0.0
             if far > 0.01:
                 self._new_shape(box, drag[3])
-        elif kind == "shape_move":
+        elif kind in self.SHAPE_DRAGS:
             moved = drag[3] if len(drag) > 3 else box
             if moved is not box and self.shape_sel is not None and 0 <= self.shape_sel < len(self.shapes):
                 self.shapes[self.shape_sel] = moved
@@ -1534,6 +1644,7 @@ class PreviewView(QWidget):
             self._drag = ("new", (fx, fy), [fx, fy, 0.0, 0.0])
         else:
             self.selected = i
+            self._edge = self._edge_at(self._box_rect(self.boxes[i]), pt) or (1, 1)
             self._drag = (kind, self._to_frac(pt), list(self.boxes[i]))
         self.update()
 
@@ -1543,18 +1654,20 @@ class PreviewView(QWidget):
         if not self.editing:
             if self._over_tag(e.position()):
                 return
-            if (self.box_click or self.last_time) and not self.crop_edit and not self.shape_tool:
-                pt = e.position()
-                over = self.box_click and (self._box_at(pt) is not None or bool(self.shapes) and self.overlays
-                                           and self.accepts() and self._shape_hit(pt) is not None)
-                self.setCursor(Qt.SizeAllCursor if over else Qt.ArrowCursor)
+            pt = e.position()
+            if self.shape_tool:
+                edge = self._shape_edge(pt) if self.accepts() else None
+                over = edge is not None or self.accepts() and self._shape_hit(pt) is not None
+                self.setCursor(self._edge_cursor(edge) if over else Qt.CrossCursor)
+            elif (self.box_click or self.last_time) and not self.crop_edit:
+                self.setCursor(self._pointer_cursor(pt) if self.box_click else Qt.ArrowCursor)
             return
         if self._drag is None:
             if self._over_tag(e.position()):
                 return
-            kind, _i = self._hit(e.position())
-            self.setCursor(Qt.SizeFDiagCursor if kind == "resize" else Qt.SizeAllCursor if kind == "move"
-                           else Qt.CrossCursor if self.draws else Qt.ArrowCursor)
+            kind, i = self._hit(e.position())
+            self.setCursor(self._edge_cursor(self._edge_at(self._box_rect(self.boxes[i]), e.position()) if kind == "resize" else None)
+                           if kind else Qt.CrossCursor if self.draws else Qt.ArrowCursor)
             return
         kind, (px, py), orig = self._drag[:3]
         fx, fy = self._to_frac(e.position())
@@ -1567,10 +1680,26 @@ class PreviewView(QWidget):
             y = min(max(0.0, orig[1] + fy - py), 1.0 - h)
             self._drag = (kind, (px, py), orig, [x, y, w, h] + orig[4:])   # 1.18: the original until release
         else:
-            w = min(max(self.MIN_BOX, orig[2] + fx - px), 1.0 - orig[0])
-            h = min(max(self.MIN_BOX, orig[3] + fy - py), 1.0 - orig[1])
-            self._drag = (kind, (px, py), orig, [orig[0], orig[1], w, h] + orig[4:])
+            x, w = self._side_dragged(orig[0], orig[2], self._edge[0], fx - px)
+            y, h = self._side_dragged(orig[1], orig[3], self._edge[1], fy - py)
+            self._drag = (kind, (px, py), orig, [x, y, w, h] + orig[4:])
         self.update()
+
+    def _side_dragged(self, at, size, side, d) -> tuple:
+        """(place, size) of a box along one direction with its near (-1) or far side (1) dragged by ``d``: the other side stays."""
+        if side < 0:
+            new = max(min(at + d, at + size - self.MIN_BOX), 0.0)
+            return new, at + size - new
+        return at, min(max(self.MIN_BOX, size + d), 1.0 - at) if side else size
+
+    def _pointer_cursor(self, pt):
+        """Without a tool: what a press at ``pt`` would do."""
+        if self.shapes and self.overlays and self.accepts():
+            edge = self._shape_edge(pt) if self.picture_rect().contains(pt) else None
+            if edge is not None or self._shape_hit(pt) is not None:
+                return self._edge_cursor(edge)
+        i = self._box_at(pt)
+        return Qt.ArrowCursor if i is None else self._edge_cursor(self._edge_at(self._box_rect(self.boxes[i]), pt))
 
     def mouseReleaseEvent(self, e):
         free, self._free = self._free, None

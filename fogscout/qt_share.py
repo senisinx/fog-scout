@@ -38,7 +38,7 @@ class ShareStrip(QFrame):
         row = FlowRow(spacing=14)
         self.censor = self._check(row, _("Namen zensieren"),
                                   _("Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. "
-                                    "Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt."))
+                                    "Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt."))
         self.censor.setChecked(win._censor_on)
         self.censor.toggled.connect(win.share_censor)
         self.sources = {}

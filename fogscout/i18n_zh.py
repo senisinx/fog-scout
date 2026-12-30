@@ -3698,8 +3698,8 @@ T = {
         '保存的片段中这些框会被遮盖（为此会重新编码画面，即使是“快速”格式）。',
     'Kasten zeichnen':
         '绘制框',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        '在画面上拖出一个区域；框可以移动，并可通过右下角调整大小。再按一次结束该工具。',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        '在画面上拖出一个区域；框可以移动，并可拖动边框调整大小。再按一次结束该工具。',
     'Namen links unten':
         '左下角名称',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3712,8 +3712,8 @@ T = {
         '全部移除',
     'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
         '还没有框。“左下角名称”会在幸存者名称上放一个框，“绘制框”可以让你拖出一个框。',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '{n} 个框 – 拖动 = 移动，右下角 = 大小，点击 = 标记。',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '{n} 个框 – 拖动 = 移动，拖动边框 = 大小，点击 = 标记。',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '已记住 {n} 个框，它们也会应用到下一个片段。',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         '亮度、对比度和饱和度恢复为 100 %。',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'GIF 的高度，越小文件越小（Discord、聊天）。',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        '在图片中拖出一个区域使其无法辨认：名称、聊天、好友列表。框可以移动，并可通过右下角调整大小。',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        '在图片中拖动（文字：单击）。单击绘图可标记它，拖动可移动它，Del 删除它。',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        '在图片中拖出一个区域使其无法辨认：名称、聊天、好友列表。框可以移动，并可拖动边框调整大小。',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        '在图片中拖动（文字：单击）。单击绘图可标记它，拖动可移动它，拖动虚线边框可调整大小，Del 删除它。',
     'Immer':
         '始终',
     'In Zwischenablage':
@@ -4896,8 +4896,8 @@ T = {
         '遮住名称、选择声音，并直接在这里导出所选范围，无需打开大编辑器。',
     'Namen zensieren':
         '遮住名称',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，右下角可调整大小，Del 键可删除。',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，拖动边框可调整大小，Del 键可删除。',
     'Aus = der Clip hat keinen Ton.':
         '关闭 = 片段没有声音。',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':

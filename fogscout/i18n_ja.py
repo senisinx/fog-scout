@@ -3698,8 +3698,8 @@ T = {
         '保存したクリップでは枠の部分が隠されます（そのため映像は再エンコードされます。「高速」形式でも同様です）。',
     'Kasten zeichnen':
         '枠を描く',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        '画像上で領域をドラッグしてください。枠は移動でき、右下の角でサイズを変更できます。もう一度押すとツールを終了します。',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        '画像上で領域をドラッグしてください。枠は移動でき、端をドラッグしてサイズを変更できます。もう一度押すとツールを終了します。',
     'Namen links unten':
         '左下の名前',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3712,8 +3712,8 @@ T = {
         'すべて削除',
     'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
         'まだ枠がありません。「左下の名前」でサバイバー名に枠を置くか、「枠を描く」でドラッグして作成できます。',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '枠 {n} 個 – ドラッグ = 移動、右下の角 = サイズ、クリック = 選択。',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '枠 {n} 個 – ドラッグ = 移動、端をドラッグ = サイズ、クリック = 選択。',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '枠 {n} 個を記憶 – 次のクリップにも適用されます。',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         '明るさ、コントラスト、彩度を 100 % に戻します。',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'GIF の高さ – 小さいほどファイルも小さくなります（Discord、チャット）。',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        '画像上で読めなくする領域をドラッグしてください – 名前、チャット、フレンドリスト。枠は移動でき、右下の角でサイズを変更できます。',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        '画像上でドラッグしてください（テキスト：クリック）。描画をクリックで選択、ドラッグで移動、Del で削除。',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        '画像上で読めなくする領域をドラッグしてください – 名前、チャット、フレンドリスト。枠は移動でき、端をドラッグしてサイズを変更できます。',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        '画像上でドラッグしてください（テキスト：クリック）。描画をクリックで選択、ドラッグで移動、破線の枠をドラッグでサイズ変更、Del で削除。',
     'Immer':
         '常に',
     'In Zwischenablage':
@@ -4896,8 +4896,8 @@ T = {
         '名前を隠し、音声を選んで、選択範囲をここで直接エクスポートします（大きなエディターは不要）。',
     'Namen zensieren':
         '名前を隠す',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、右下の角でサイズ変更、Del で削除します。',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、端のドラッグでサイズ変更、Del で削除します。',
     'Aus = der Clip hat keinen Ton.':
         'オフ = クリップに音声は入りません。',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':

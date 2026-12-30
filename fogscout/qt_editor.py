@@ -1415,7 +1415,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.draw_btns = {}
         for kind, label in DRAW_TOOLS:
             b = self._tool(TOOL_ICONS[kind], _(label) + " – " + _("Im Bild ziehen (Text: klicken). Eine Zeichnung "
-                                                                   "anklicken markiert sie, ziehen verschiebt sie, Entf "
+                                                                   "anklicken markiert sie, ziehen verschiebt sie, am "
+                                                                   "gestrichelten Rand ziehen ändert die Grösse, Entf "
                                                                    "löscht sie."), checkable=True)
             b.setFixedSize(32, 32)
             b.toggled.connect(lambda on, k=kind: self._draw_tool(k, on))
@@ -1473,8 +1474,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         sec.row(_("Art"), self.style_box, stretch=False)
         zb = FlowRow(spacing=6)
         self.tool_btn = self._btn(zb, _("Kasten zeichnen"), self._tool_toggled,
-                                  _("Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der "
-                                    "Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug."))
+                                  _("Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am "
+                                    "Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug."))
         self.tool_btn.setCheckable(True)
         self.tool_btn.setProperty("class", "seg")
         self.names_btn = self._btn(zb, _("Namen links unten"), self._add_names_box,
@@ -3121,7 +3122,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             text = _("Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ "
                      "lässt dich einen aufziehen.")
         elif self.preview.editing or timed == n:             # (one with a window is of this clip only)
-            text = _("{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.", n=n)
+            text = _("{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.", n=n)
         else:
             text = _("{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.", n=n - timed)
         if timed:

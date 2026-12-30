@@ -3698,8 +3698,8 @@ T = {
         '저장된 클립에서 상자 부분이 가려집니다(이를 위해 ‘빠르게’ 형식에서도 화면이 재인코딩됨).',
     'Kasten zeichnen':
         '상자 그리기',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        '화면에서 영역을 끌어 지정하세요. 상자는 옮길 수 있고 오른쪽 아래 모서리로 크기를 바꿀 수 있습니다. 다시 누르면 도구가 끝납니다.',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        '화면에서 영역을 끌어 지정하세요. 상자는 옮길 수 있고 테두리를 끌어 크기를 바꿀 수 있습니다. 다시 누르면 도구가 끝납니다.',
     'Namen links unten':
         '왼쪽 아래 이름',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3712,8 +3712,8 @@ T = {
         '모두 제거',
     'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
         '아직 상자가 없습니다. ‘왼쪽 아래 이름’은 생존자 이름 위에 상자를 놓고, ‘상자 그리기’로 직접 끌어 만들 수 있습니다.',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '상자 {n}개 – 끌기 = 이동, 오른쪽 아래 모서리 = 크기, 클릭 = 선택.',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '상자 {n}개 – 끌기 = 이동, 테두리 끌기 = 크기, 클릭 = 선택.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '상자 {n}개 기억됨 – 다음 클립에도 적용됩니다.',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         '밝기, 대비, 채도를 100%로 되돌립니다.',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'GIF의 높이 – 작을수록 파일이 작아집니다(Discord, 채팅).',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        '화면에서 읽을 수 없게 만들 영역을 끌어 지정하세요 – 이름, 채팅, 친구 목록. 상자는 옮길 수 있고 오른쪽 아래 모서리로 크기를 바꿀 수 있습니다.',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        '화면에서 끌어 그리세요(텍스트: 클릭). 그림을 클릭하면 선택, 끌면 이동, Del로 제거합니다.',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        '화면에서 읽을 수 없게 만들 영역을 끌어 지정하세요 – 이름, 채팅, 친구 목록. 상자는 옮길 수 있고 테두리를 끌어 크기를 바꿀 수 있습니다.',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        '화면에서 끌어 그리세요(텍스트: 클릭). 그림을 클릭하면 선택, 끌면 이동, 점선 테두리를 끌면 크기 변경, Del로 제거합니다.',
     'Immer':
         '항상',
     'In Zwischenablage':
@@ -4896,8 +4896,8 @@ T = {
         '이름을 가리고 소리를 고른 뒤 선택한 구간을 바로 여기서 내보냅니다. 큰 편집기가 필요 없습니다.',
     'Namen zensieren':
         '이름 가리기',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        '클립의 상자를 가립니다. 아직 상자가 없으면 왼쪽 아래 생존자 이름에 하나를 놓습니다. 화면에서 끌면 이동하고, 오른쪽 아래 모서리로 크기를 바꾸며, Del 키로 삭제합니다.',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        '클립의 상자를 가립니다. 아직 상자가 없으면 왼쪽 아래 생존자 이름에 하나를 놓습니다. 화면에서 끌면 이동하고, 테두리를 끌면 크기가 바뀌며, Del 키로 삭제합니다.',
     'Aus = der Clip hat keinen Ton.':
         '끔 = 클립에 소리가 없습니다.',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':

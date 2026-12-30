@@ -3698,8 +3698,8 @@ T = {
         'Области скрываются в сохранённом клипе (для этого изображение перекодируется, даже в формате «Быстро»).',
     'Kasten zeichnen':
         'Нарисовать область',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        'Выделите область на изображении; области можно перемещать и менять их размер за правый нижний угол. Нажмите снова, чтобы завершить инструмент.',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        'Выделите область на изображении; области можно перемещать и менять их размер, потянув за край. Нажмите снова, чтобы завершить инструмент.',
     'Namen links unten':
         'Имена внизу слева',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3712,8 +3712,8 @@ T = {
         'Удалить все',
     'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
         'Областей пока нет. «Имена внизу слева» ставит одну на имена выживших, «Нарисовать область» позволяет выделить её самим.',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        'Областей: {n} — тянуть = переместить, правый нижний угол = размер, щелчок = выбрать.',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        'Областей: {n} — тянуть = переместить, тянуть за край = размер, щелчок = выбрать.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         'Запомнено областей: {n} — они действуют и для следующего клипа.',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         'Яркость, контраст и насыщенность обратно на 100 %.',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'Высота GIF — меньше = меньше файл (Discord, чаты).',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        'Выделите на изображении область, которая станет нечитаемой — имена, чат, список друзей. Области можно перемещать и менять их размер за правый нижний угол.',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        'Рисуйте на изображении (текст: щелчок). Щелчок по рисунку выбирает его, перетаскивание перемещает, Del удаляет.',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        'Выделите на изображении область, которая станет нечитаемой — имена, чат, список друзей. Области можно перемещать и менять их размер, потянув за край.',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        'Рисуйте на изображении (текст: щелчок). Щелчок по рисунку выбирает его, перетаскивание перемещает, за пунктирный край меняется размер, Del удаляет.',
     'Immer':
         'Всегда',
     'In Zwischenablage':
@@ -4896,8 +4896,8 @@ T = {
         'Скрыть имена, выбрать звук и экспортировать отрезок прямо здесь – без большого редактора.',
     'Namen zensieren':
         'Скрыть имена',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        'Закрывает области в клипе. Если их ещё нет, одна ставится на имена выживших внизу слева. На изображении: перетаскивание двигает, правый нижний угол меняет размер, Del удаляет.',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        'Закрывает области в клипе. Если их ещё нет, одна ставится на имена выживших внизу слева. На изображении: перетаскивание двигает, если потянуть за край, меняется размер, Del удаляет.',
     'Aus = der Clip hat keinen Ton.':
         'Выкл. = клип без звука.',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':

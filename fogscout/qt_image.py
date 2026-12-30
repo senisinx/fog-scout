@@ -267,7 +267,8 @@ class ImageWindow(QWidget):
         for kind, label in DRAW_TOOLS:
             self.draw_btns[kind] = self._btn(r, _(label), self._draw_tool_clicked,
                                              _("Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert "
-                                               "sie, ziehen verschiebt sie, Entf löscht sie."), check=True)
+                                               "sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die "
+                                               "Grösse, Entf löscht sie."), check=True)
         pl.addLayout(r)
         r = QHBoxLayout()
         self.colour_btns = {}
@@ -308,8 +309,8 @@ class ImageWindow(QWidget):
         r = QHBoxLayout()
         self.censor_tool = self._btn(r, _("Kasten zeichnen"), self._censor_toggle,
                                      _("Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, "
-                                       "Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten "
-                                       "vergrössern."), check=True)
+                                       "Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder "
+                                       "kleiner ziehen."), check=True)
         self.censor_style = self._combo(r, [(k, _(v)) for k, v in CENSOR_LABELS.items()], "pixel",
                                         _("Wie der Bereich unkenntlich wird."), self._censor_style_changed)
         r.addStretch()
