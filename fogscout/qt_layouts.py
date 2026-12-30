@@ -250,12 +250,15 @@ class TileGrid(_Layout):
         self.columns = columns
         self.stretch = stretch      # 1.24.7: False = few tiles keep the width of a full row, not half the page
         self.whole_words = False    # FSC-0061: fewer columns when a tile's longest word needs more than min_width
+        self.least_of = None        # FSC-0116: a function: the width a tile needs now (a chart whose text grew)
+        self.more = None            # FSC-0116: (width, columns) – up to that many once each is this wide
         self.last_spans = False     # FSC-0116: the last tile takes what its row has left (cards of different content)
 
     def _least(self) -> int:
+        least = max(self.min_width, self.least_of() if self.least_of else 0)
         if not self.whole_words:
-            return self.min_width
-        return max([self.min_width] + [it.minimumSize().width() for it in self._shown()])
+            return least
+        return max([least] + [it.minimumSize().width() for it in self._shown()])
 
     def minimumSize(self):
         items = self._shown()           # one row high, like FlowRow: heightForWidth gives the real height
@@ -271,6 +274,8 @@ class TileGrid(_Layout):
         """Columns for this width, evened out: four tiles 2 × 2 rather than 3 + 1, six 3 + 3 rather than 4 + 2."""
         n = len(self._shown())
         fit = max(1, (width + self._gap) // (self._least() + self._gap))
+        if self.more and (width + self._gap) // (self.more[0] + self._gap) >= self.more[1]:
+            return min(n or 1, self.more[1]) if n != self.more[1] + 1 else 2          # three and one: two and two
         if not self.stretch:
             return max(1, min(self.columns, fit))
         cols = max(1, min(n or 1, self.columns, fit))
@@ -297,6 +302,79 @@ class TileGrid(_Layout):
     def _wide(self, i, row, cols, w, whole) -> int:
         last = self.last_spans and i == len(row) - 1 and len(row) < cols
         return whole - i * (w + self._gap) if last else w
+
+
+class TileGroups(_Layout):
+    """FSC-0116: groups of tiles, each under its heading, one after the other in reading order. All tiles have the same
+    width (as many columns as fit with ``min_width``, at most ``columns``); a group that fits into what a line has left
+    stands beside the one before it, a larger one has lines of its own."""
+
+    HEAD_GAP, LINE_GAP = 10, 18            # px between a heading and its tiles; below a line of groups
+
+    def __init__(self, parent=None, min_width=150, columns=6, spacing=12):
+        super().__init__(parent, spacing)
+        self.min_width = min_width
+        self.columns = columns
+        self._groups = []                  # [(heading's item, [the tiles' items])]
+
+    def add_group(self, head, tiles):
+        first = len(self._items)
+        for w in (head, *tiles):
+            self.addWidget(w)
+        self._groups.append((self._items[first], self._items[first + 1:]))
+
+    def take_group(self, head) -> list:
+        """The widgets of the group under ``head`` (it first), out of the layout."""
+        group = next((g for g in self._groups if g[0].widget() is head), None)
+        if group is None:
+            return []
+        self._groups.remove(group)
+        widgets = [it.widget() for it in (group[0], *group[1])]
+        for it in (group[0], *group[1]):
+            self.takeAt(self._items.index(it))
+        return widgets
+
+    def minimumSize(self):
+        return QSize(self.min_width, 0)    # heightForWidth gives the real height
+
+    def cols_for(self, width: int) -> int:
+        return max(1, min(self.columns, (width + self._gap) // (self.min_width + self._gap)))
+
+    def _place(self, rect, apply):
+        cols = self.cols_for(rect.width())
+        step = (rect.width() + self._gap) // cols            # a column with its gap
+        lines, line, used = [], [], 0
+        for head, tiles in self._groups:
+            tiles = [it for it in tiles if not it.widget().isHidden()]
+            if not tiles or head.widget().isHidden():
+                continue
+            title = -(-(_natural(head) + self._gap) // step)               # a short group is as wide as its heading
+            span = min(cols, max(len(tiles), title))
+            if line and used + span > cols:
+                lines.append(line)
+                line, used = [], 0
+            line.append((used, span, head, tiles))
+            used += span
+        lines += [line] if line else []
+        y = rect.y()
+        for line in lines:
+            high = max(_height(head, span * step - self._gap) for _at, span, head, _t in line)
+            under = y
+            for at, span, head, tiles in line:
+                x = rect.x() + at * step
+                if apply:
+                    head.setGeometry(QRect(x, y, span * step - self._gap, high))
+                ty = y + high + self.HEAD_GAP
+                for start in range(0, len(tiles), span):
+                    row = tiles[start:start + span]
+                    h = max(_height(it, step - self._gap) for it in row)
+                    for i, it in enumerate(row):
+                        if apply:
+                            it.setGeometry(QRect(x + i * step, ty, step - self._gap, h))
+                    ty += h + self._gap
+                under = max(under, ty - self._gap)
+            y = under + self.LINE_GAP
+        return max(0, y - self.LINE_GAP - rect.y())
 
 
 class _ClickLabel(QLabel):

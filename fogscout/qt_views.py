@@ -8,7 +8,7 @@ import sys
 
 from PySide6.QtCore import QEvent, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QContextMenuEvent, QPainter
-from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QHeaderView, QPlainTextEdit, QProgressBar,
+from PySide6.QtWidgets import (QLabel, QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QHeaderView, QPlainTextEdit, QProgressBar,
                                QPushButton, QSizePolicy, QStyle, QStyledItemDelegate, QStyleOptionHeader,
                                QStyleOptionViewItem, QToolTip, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -21,6 +21,54 @@ from .textnorm import fmt_duration
 
 
 ELIDE_SLACK = 2                          # px: ElideButton keeps its whole text this close to its width
+
+
+class ElideLabel(QLabel):
+    """A line (of the map profile, of the last rounds) that ends in "…" when its column is narrower – the whole text
+    is then its tooltip
+    ("Niederlage (von Hand)" in a narrow pane); it never asks for more room than "…"."""
+
+    def __init__(self):
+        super().__init__()
+        self.setTextFormat(Qt.PlainText)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self._full = ""
+
+    def full_text(self) -> str:
+        return self._full
+
+    def set_full_text(self, text: str):
+        if text != self._full:
+            self._full = text
+            self.updateGeometry()
+            self._elide()
+
+    def sizeHint(self):                         # noqa: N802
+        s = super().sizeHint()
+        return QSize(self.fontMetrics().horizontalAdvance(self._full) + 2, s.height())
+
+    def minimumSizeHint(self):                  # noqa: N802
+        s = super().minimumSizeHint()
+        return QSize(self.fontMetrics().horizontalAdvance("…") + 2, s.height())
+
+    def resizeEvent(self, e):                   # noqa: N802
+        super().resizeEvent(e)
+        self._elide()
+
+    def changeEvent(self, e):                   # noqa: N802
+        super().changeEvent(e)
+        if e.type() == QEvent.FontChange:
+            self._elide()
+
+    def _elide(self):
+        fm = self.fontMetrics()
+        fits = fm.horizontalAdvance(self._full) <= self.width()
+        text = self._full if fits else fm.elidedText(self._full, Qt.ElideRight, self.width())
+        if self.text() != text:
+            self.setText(text)
+        tip = "" if fits else self._full
+        if self.toolTip() != tip:
+            self.setToolTip(tip)
 
 
 class ElideButton(QPushButton):
@@ -1126,6 +1174,26 @@ class Heatmap(QWidget):
         """(heading, row, legend): their heights in the text's size."""
         return text_px(self, self.HEAD), text_px(self, self.ROW), text_px(self, self.LEGEND, 12)
 
+    def _texts(self) -> tuple:
+        """(row, column) -> its text: a dashboard.Grid (weekday × time of day …) brings its own, the dashboard's
+        killer × map keeps map names in the UI language and short killer names."""
+        from .dashboard import short_killer
+        if hasattr(self._d, "legend"):
+            return (lambda x: x), (lambda x: x)
+        return shown, short_killer
+
+    def _cells(self) -> int:
+        """px for the columns with their headings whole."""
+        fm, column = self.fontMetrics(), self._texts()[1]
+        return len(self._d.columns) * max([36] + [fm.horizontalAdvance(column(k)) + 8 for k in self._d.columns])
+
+    def wants(self) -> int:
+        """FSC-0116: the width at which nothing in it is shortened."""
+        if not self._d or not self._d.rows:
+            return 0
+        row, _column = self._texts()
+        return max(110, max(self.fontMetrics().horizontalAdvance(row(m)) for m in self._d.rows) + 12) + self._cells()
+
     def _fit_text(self):
         rows = len(self._d.rows) if self._d else 0
         head, row, legend = self.lines()
@@ -1149,15 +1217,15 @@ class Heatmap(QWidget):
         fm = p.fontMetrics()
         head, row_h, _legend = self.lines()
         cols = max(1, len(d.columns))
-        from .dashboard import MATRIX_MIN, short_killer
-        # a dashboard.Grid (weekday × time of day …) brings its own scale and texts; the dashboard's killer × map
-        # keeps 0–4 kills, map names in the UI language and short killer names
+        from .dashboard import MATRIX_MIN
+        # a dashboard.Grid brings its own scale, the dashboard's killer × map keeps 0–4 kills
         top, share, grid = float(getattr(d, "top", 4.0)), bool(getattr(d, "share", False)), hasattr(d, "legend")
-        row_text = (lambda x: x) if grid else shown
-        col_text = (lambda x: x) if grid else short_killer
+        row_text, col_text = self._texts()
         names = max(fm.horizontalAdvance(row_text(m)) for m in d.rows) + 12
         name_w = max(min(190, max(110, self.width() // 4)), min(self.width() * 2 // 5, names))
-        cell_w = max(36, min(self.CELL_MAX * qt_theme.current_zoom(), (self.width() - name_w) / cols))
+        # too narrow for the headings: the names give up their spare room first; no column ever runs out of the card
+        name_w = min(name_w, max(min(names, self.width() * 2 // 5), self.width() - self._cells()))
+        cell_w = max(1, min(self.CELL_MAX * qt_theme.current_zoom(), (self.width() - name_w) / cols))
         p.setPen(QColor(c["dim"]))
         for j, k in enumerate(d.columns):
             x = name_w + j * cell_w

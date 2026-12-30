@@ -16,7 +16,7 @@ from . import qt_theme
 from .qt_layouts import FlowRow, HeadRows, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
 from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
-from .qt_views import FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
+from .qt_views import ElideLabel, FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
 from .qt_preview import PreviewView
@@ -126,6 +126,19 @@ SETUP = (
 
 
 class OverviewPage(QWidget):
+    PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
+
+    def _pairs(self) -> TileGrid:
+        """The parts of the page above the charts: below each other, in a full-screen window in two columns."""
+        grid = TileGrid(min_width=self.PAIR_W, columns=2, spacing=12)
+        grid.last_spans = True
+
+        def fit(zoom):
+            grid.min_width = round(self.PAIR_W * zoom)
+            grid.invalidate()
+        on_zoom(self, fit)
+        return grid
+
     def __init__(self, post):
         super().__init__()
         self.setObjectName("page")
@@ -209,8 +222,9 @@ class OverviewPage(QWidget):
             self.buttons[key] = b
         info.addLayout(btns)
         cl.addLayout(info, 1)
-        card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)    # without a picture: only as tall as its text
-        page.addWidget(card)
+        cards = self._pairs()
+        page.addLayout(cards)
+        cards.addWidget(card)
 
         # 1.57.76 (user picked the drafts B and C): "Betrieb" – detection, recording, PC and connection side by side,
         # each a word on how it is, a few values and one button (overview.ops)
@@ -222,7 +236,7 @@ class OverviewPage(QWidget):
         ol.addLayout(self.ops_row)
         self.op_views = []
         self.ops_card.setVisible(False)
-        page.addWidget(self.ops_card)
+        cards.addWidget(self.ops_card)
 
         # 1.14: "Schnell ein/aus" – one tick box per feature (overview.switches), made as the model names them
         self.switch_card = _card()
@@ -233,14 +247,17 @@ class OverviewPage(QWidget):
         swl.addWidget(TitleRow(_("Funktionen")))
         # 1.28.3 (user: "nicht alles sauber in einer Reihe"): equal columns
         # 1.57.128 (draft E): a grid per group (overview.Switch.group) under its heading – the same columns in each
-        self.switch_box = swl
+        self.switch_box = QVBoxLayout()
+        self.switch_box.setSpacing(8)
+        swl.addLayout(self.switch_box)
+        swl.addStretch()                          # FSC-0116: beside a higher card the boxes stay at the top
         self.switch_grids = []                    # (heading label, TileGrid) per group on display, in order
         self._switch_groups = None                # the group of every box when the grids were last filled
         self.switches = []
         self.switch_items = []
         self.switch_states = []                   # the words under each box (QLabel, property "state")
         self.switch_card.setVisible(False)
-        page.addWidget(self.switch_card)
+        cards.addWidget(self.switch_card)
 
         # 1.8.79: what changed since the version last run (HISTORY.md rows), until "Verstanden"
         self.news_card = _card()
@@ -255,7 +272,8 @@ class OverviewPage(QWidget):
         self.news_rows = []
         self.news_lay.addWidget(_label(_("Aus HISTORY.de.md, die neuesten zuerst."), "dim"))
         self.news_card.setVisible(False)
-        page.addWidget(self.news_card)
+        self.news_lay.addStretch()
+        cards.addWidget(self.news_card)
 
         # 1.57.132: one feature not used yet (overview.discover) – "Ansehen", "Ausblenden", "Keine Tipps mehr"
         self.disc_card = _card()
@@ -267,6 +285,7 @@ class OverviewPage(QWidget):
         self.disc_text = _label(cls="dim", wrap=True)
         dl.addWidget(self.disc_title)
         dl.addWidget(self.disc_text)
+        dl.addStretch()
         db = QHBoxLayout()
         self._disc_key = None
         for label, action in ((N_("Ansehen"), "discover_open"), (N_("Ausblenden"), "discover_hide")):
@@ -282,28 +301,40 @@ class OverviewPage(QWidget):
         db.addWidget(off)
         dl.addLayout(db)
         self.disc_card.setVisible(False)
-        page.addWidget(self.disc_card)
+        cards.addWidget(self.disc_card)
 
         # today, the week, the system card, the last rounds and the charts – 1.57.76 below a fold, 1.57.92 always
         # open again (user: "gefällt mir nicht das man es aufklappen muss … die option soll weg")
         page_top = page
         # today
+        days = self._pairs()
+        page.addLayout(days)
+        today, week = QWidget(), QWidget()
+        parts = []
+        for w in (today, week):
+            v = QVBoxLayout(w)
+            v.setContentsMargins(0, 0, 0, 0)
+            v.setSpacing(12)
+            parts.append(v)
+            days.addWidget(w)
+        self._week_part = week
         head = TitleRow(_("Heute"))
         self.today_note = _label(cls="dim")
         head.row.addWidget(self.today_note)
-        page.addWidget(head)
+        parts[0].addWidget(head)
         self.today_grid = TileGrid(min_width=170, columns=5)
         self.tiles, self.tile_cards = [], []
         for _i in range(4):                       # 1.24.7: more on demand (_today_tile) – up to seven facts
             self._today_tile().setVisible(True)
-        page.addLayout(self.today_grid)
+        parts[0].addLayout(self.today_grid)
+        parts[0].addStretch()
 
         # 1.8.83: this week against the last one – shown only once a week has rounds
         self.week_title = TitleRow(_("Diese Woche"), wrap=False)
         self.week_note = _label(cls="dim", wrap=True)
         self.week_title.row.addSpacing(6)
         self.week_title.row.addWidget(self.week_note, 1)
-        page.addWidget(self.week_title)
+        parts[1].addWidget(self.week_title)
         wgrid = TileGrid(min_width=170, columns=5, stretch=False)   # 1.24.7: two tiles not half the page wide
         self.week_tiles, self.week_cards = [], []
         for _i in range(5):
@@ -319,7 +350,9 @@ class OverviewPage(QWidget):
             t.setVisible(False)
         self.week_title.setVisible(False)
         self.week_note.setVisible(False)
-        page.addLayout(wgrid)
+        parts[1].addLayout(wgrid)
+        parts[1].addStretch()
+        week.setVisible(False)
 
         # system values and the last rounds
         row = TileGrid(min_width=300, columns=2)  # side by side, below each other in a narrow window
@@ -349,9 +382,10 @@ class OverviewPage(QWidget):
         self.days_chart = Chart()
         dl.addWidget(self.days_chart)
         self.days_card.setVisible(False)
-        page.addWidget(self.days_card)
         # 1.57.92 (user: "Bau verschiedene Diagramme ein"): when, where, as what and how well – overview.Charts
         self.chart_grid = TileGrid(min_width=380, columns=2)
+        self.chart_grid.last_spans, self.chart_grid.more = True, (900, 3)
+        self.chart_grid.addWidget(self.days_card)            # FSC-0116: one of them (a line of its own before)
         self.times_card, self.times_chart = self._chart_card(_("Wann du spielst – letzte {n} Tage", n=CHART_DAYS),
                                                              Heatmap(None))
         self.maps_card, self.maps_chart = self._chart_card(_("Häufigste Maps – letzte {n} Tage", n=CHART_DAYS),
@@ -360,6 +394,8 @@ class OverviewPage(QWidget):
                                                              MapBars(None))
         self.kills_card, self.kills_chart = self._chart_card(_("Kills der letzten Killer-Runden"), CountBars())
         page.addLayout(self.chart_grid)
+        edge = 2 * qt_theme.PAD_CARD[0] + 2          # side by side only where the heatmap's hours have their room
+        self.chart_grid.least_of = lambda: self.times_chart.wants() + edge if not self.times_card.isHidden() else 0
         self._charts_shown = None
         page_top.addStretch()
 
@@ -469,6 +505,7 @@ class OverviewPage(QWidget):
                 box.show_fact(o.today[i])
             if card.isVisible() != (i < len(o.today)):
                 card.setVisible(i < len(o.today))
+        self._week_part.setVisible(bool(o.week))
         self.week_title.setVisible(bool(o.week))
         self.week_note.setVisible(bool(o.week))
         _set(self.week_note, o.week_note)
@@ -732,8 +769,7 @@ class RoundRowView(QFrame):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(4, 1, 2, 1)
         lay.setSpacing(6)
-        self.left, self.right = _label(), _label(cls="dim")
-        self.left.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # long names must not widen it
+        self.left, self.right = ElideLabel(), _label(cls="dim")
         lay.addWidget(self.left, 1)
         lay.addWidget(self.right)
         self.play = QPushButton()
@@ -747,7 +783,7 @@ class RoundRowView(QFrame):
         lay.addWidget(self.play)
 
     def show_round(self, r):
-        _set(self.left, r[0])
+        self.left.set_full_text(r[0])                # FSC-0116: a long name ends in "…", it was cut in a letter
         _set(self.right, r[1])
         self._t = r[2] if len(r) > 2 else None
         has = len(r) > 3 and bool(r[3])
