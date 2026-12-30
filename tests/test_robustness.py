@@ -389,6 +389,16 @@ def _pump_app(a, seconds):
         time.sleep(0.01)
 
 
+def _pump_until(done, limit=20.0):
+    """1.64: until ``done()``, at most ``limit`` seconds – for what a thread answers: a fixed half second was too short on a
+    busy runner. The caller checks the result itself."""
+    from PySide6.QtWidgets import QApplication
+    end = time.time() + limit
+    while not done() and time.time() < end:
+        QApplication.processEvents()
+        time.sleep(0.01)
+
+
 def test_a_start_with_old_settings_and_broken_history_files_keeps_what_is_readable(tmp_path):
     """Post-review 1.16.2: settings of an old version with the OBS password in clear text, rounds.jsonl with broken,
     cut and binary lines, official.jsonl that is no JSON at all – the start works, the readable round counts, the
@@ -817,11 +827,11 @@ def test_the_round_report_opens_a_round_and_jumps_into_its_recording(tmp_path):
         a._show_round_recording_at = lambda t, s: jumps.append((t, s)) or True
         a.stats_report_course.command(30.0)
         a.stats_report._dbdms_open("1")
-        _pump_app(a, 0.5)
+        _pump_until(lambda: len(jumps) >= 2)
         assert sorted(jumps) == [(t_old, 51.0), (t_old, 61.0)]
         os.remove(folder / ("a.mkv" + moments.EVENTS_SUFFIX))
         a._report_jump(30.0)
-        _pump_app(a, 0.5)
+        _pump_until(lambda: a.qt.current_key() == "recordings" and any("nicht bekannt" in x for _c, _cat, x in a._log_entries))
         assert len(jumps) == 2 and a.qt.current_key() == "recordings"
         assert [x for _c, _cat, x in a._log_entries if "nicht bekannt" in x]
         a._report_show(t_old)
