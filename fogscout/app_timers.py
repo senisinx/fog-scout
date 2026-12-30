@@ -53,7 +53,7 @@ def _icon(name: str, size: int):
 @lru_cache(maxsize=16)
 def _page_icon(name: str):
     """The symbol beside a slot on the page "Timer" (one object per file: the page compares by identity)."""
-    return _icon(name, 64) if name else None
+    return _icon(name, 128) if name else None
 
 
 def _text(w, text: str) -> None:
@@ -626,7 +626,7 @@ class TimersCard:
         self.duel_rows = []
         for side, (key, var) in enumerate((("duel.me", self.duel_me_var), ("duel.them", self.duel_them_var))):
             var.trace_add("write", lambda *a: self._duel_names_changed())
-            row = ui.board(ui.Frame(board), "row", least=88, tall=230)
+            row = ui.board(ui.Frame(board), "row", least=88, tall=136)
             row.pack(fill="x")
             left = ui.board(ui.Frame(row), "part")
             left.pack(side="left")

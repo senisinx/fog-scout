@@ -17,6 +17,7 @@ from .qt_views import HotkeyButton
 
 WIDE_FROM = 1900             # px (× zoom): from this page width the cards stand in two columns
 PAIR_FROM = 760              # … and from this one the small cards stand side by side
+LARGE_FROM = 1000            # … and from this row width a row's symbol and score are drawn larger
 COLUMNS = (5, 3)             # the two columns' shares of the width
 GAP = 14
 TINT = 0.2                   # how strongly a row's bar is coloured
@@ -262,12 +263,16 @@ class NameCombo(QComboBox):
 class Sign(QLabel):
     """A timer's symbol; the game's are white – on a light page on a dark tile."""
 
-    SIZE = 58
+    SIZES = (58, 84)
 
     def __init__(self):
         super().__init__()
-        self._pil = None
-        on_zoom(self, lambda _z: self.setFixedSize(px(self.SIZE), px(self.SIZE)))
+        self._pil, self._large = None, False
+        on_zoom(self, lambda _z: self.set_large(self._large))
+
+    def set_large(self, large: bool):
+        self._large = large
+        self.setFixedSize(px(self.SIZES[large]), px(self.SIZES[large]))
 
     def show_pil(self, pil):
         if pil is not self._pil:
@@ -284,7 +289,7 @@ class Sign(QLabel):
                 p.setPen(Qt.NoPen)
                 p.setBrush(QColor(SIGN_BACK))
                 p.drawRoundedRect(self.rect(), qt_theme.RADIUS["l"], qt_theme.RADIUS["l"])
-            pic = pixmap_from_pil(self._pil, px(self.SIZE - 8), ratio)
+            pic = pixmap_from_pil(self._pil, self.width() - px(8), ratio)
         size = pic.deviceIndependentSize()
         p.drawPixmap(QPointF((self.width() - size.width()) / 2, (self.height() - size.height()) / 2), pic)
 
@@ -373,7 +378,12 @@ class Score(QLabel):
         self.setObjectName("score")
         self._side = side
         self.setAlignment(Qt.AlignCenter)
-        on_zoom(self, lambda _z: self.setFixedSize(px(58), px(54)))
+        self._large = False
+        on_zoom(self, lambda _z: self.set_large(self._large))
+
+    def set_large(self, large: bool):
+        self._large = large
+        self.setFixedSize(*((px(84), px(72)) if large else (px(58), px(54))))
 
     def paintEvent(self, _e):                    # noqa: N802
         c, p = _c(), QPainter(self)
@@ -383,7 +393,7 @@ class Score(QLabel):
         r = qt_theme.RADIUS["l"]
         p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), r, r)
         f = QFont(self.font())
-        f.setPixelSize(px(28))
+        f.setPixelSize(px(38 if self._large else 28))
         f.setWeight(QFont.DemiBold)
         p.setFont(f)
         p.setPen(QColor(qt_theme.readable(side_colour(self._side), bg=c["field"])))
@@ -622,6 +632,16 @@ class Row(QFrame):
         super().resizeEvent(e)
         self._place()
 
+    def scale(self, width: int):
+        """Its symbol and score for this row width – by the width alone, and before the row is asked for its height."""
+        large = width >= px(LARGE_FROM)
+        for part in self.parts:
+            for w in getattr(part, "kids", ()):
+                if isinstance(w, (Sign, Score)) and w._large != large:
+                    w.set_large(large)
+                    part.updateGeometry()
+                    self.updateGeometry()
+
     def _place(self):
         width, edge = self.width(), self._edge(self.width())
         lines = [line for line in self.lines(width) if line]
@@ -807,6 +827,9 @@ class Plan(QWidget):
             side, x, wide = [self.more], 0, (width - gap * (len(self.more) - 1)) // len(self.more)
         else:
             side, x, wide = [[w] for w in self.more], 0, width
+        for w in self.main:
+            for row in w.findChildren(Row):
+                row.scale(left)
         hs = [_height(w, left) for w in self.main]
         ss = [max(_height(w, wide) for w in line) for line in side]
         need_main, need_side = sum(hs) + gap * (len(hs) - 1), sum(ss) + gap * (len(ss) - 1)

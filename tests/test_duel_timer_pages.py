@@ -318,6 +318,24 @@ def test_a_tall_window_shows_more_rounds(qapp, show):
     assert few == 3 and view.shown() == 6
 
 
+@pytest.mark.parametrize("which", ("duel", "timers"))
+def test_a_wide_row_draws_its_symbol_and_score_larger(qapp, show, which):
+    from fogscout.qt_boards import Row, Score, Sign
+    page = show(Desk(), which)
+
+    def seen(width):
+        page.resize(width, 1389)
+        _settle(qapp)
+        signs = [w for w in page.findChildren(QWidget) if isinstance(w, (Score, Sign)) and w.isVisibleTo(page)]
+        rows = [r for r in page.findChildren(Row) if any(r.isAncestorOf(w) for w in signs)]
+        assert all(w.height() <= r.height() for r in rows for w in signs if r.isAncestorOf(w))
+        return max(w.width() for w in signs), max(r.height() for r in rows)
+    small, large = seen(560), seen(1500)
+    assert small[0] == 58 and large[0] == 84
+    assert which == "timers" or large[1] <= 140             # as in the draft: the board leaves room for the cards below
+    assert seen(560) == small
+
+
 # ------------------------------------------------------------------ bars and figures
 def test_a_bar_is_the_share_of_the_longer_time(clock):
     desk = Desk(timer_slots=["own", "", "", ""], timer_own_s=40)
