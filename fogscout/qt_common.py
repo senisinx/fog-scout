@@ -63,13 +63,17 @@ class Bridge:
         with self._lock:
             return bool(self._queue)
 
+    def of_kind(self, name, args):
+        """What takes the place of what in a batch (``LATEST``)."""
+        return name
+
     def drain(self):
-        """Run the handlers of everything queued so far (GUI thread); of the pictures only the newest per kind."""
+        """Run the handlers of everything queued so far (GUI thread); of the pictures only the newest per kind (of_kind)."""
         with self._lock:
             batch, self._queue = self._queue, []
-        last = {name: i for i, (name, _a) in enumerate(batch) if name in self.LATEST}
+        last = {self.of_kind(name, args): i for i, (name, args) in enumerate(batch) if name in self.LATEST}
         for i, (name, args) in enumerate(batch):
-            if name in last and last[name] != i:
+            if name in self.LATEST and last[self.of_kind(name, args)] != i:
                 continue
             for fn in self.handlers.get(name, ()):
                 try:
