@@ -3304,7 +3304,8 @@ class Recorder(threading.Thread):
         # than the file it will name holds
         unsure, before = {}, rec.get("pre_tracks")
         # FSC-0099: a pre-roll that names its tracks is joined only to a round with the very same ones
-        apart = isinstance(before, Named) and (not len(before) or named(extra.get("own")) != before)
+        apart = isinstance(before, Named) and (named(extra.get("own")) != before or not len(before) and not self._silent(
+            "own" in extra, os.path.join(pre_dest, pre_name), final))
         if ((extra.get("tracks") or "own" in extra) and pre_name and not bad and self.cfg.merge and not self._quitting
                 and not isinstance(before, Named)):
             if not self._reaches(os.path.join(pre_dest, pre_name), rec.get("pre_sure_s", 0.0)):
@@ -3669,6 +3670,13 @@ class Recorder(threading.Thread):
             log.warning("Spielereignisse der Runde nicht gespeichert (%s)", type(e).__name__)
             return ""
         return name
+
+    @staticmethod
+    def _silent(own, *paths) -> bool:
+        """FSC-0099: recordings of ones own that name no track because they have none, all of ``paths`` – no name can also mean that
+        nobody knows them."""
+        ffmpeg = ffmpeg_exe()
+        return bool(own and ffmpeg) and all(audio_tracks(p, ffmpeg, unread=-1) == 0 for p in paths)
 
     @staticmethod
     def _join(folder, pre_path, round_path):

@@ -37,14 +37,18 @@ def material(name):
 head, sizes, pictures, tone = material("head"), json.loads(material("sizes")), material("pictures"), material("tone")
 starts, at = [], 0
 for n in sizes: starts.append(at); at += n
+quiet, muted = material("quiet"), set()
 orders = queue.Queue()
 def listen():
-    for line in sys.stdin: orders.put(json.loads(line))
+    for line in sys.stdin:
+        said = json.loads(line)
+        if said.get("do") != "mute": orders.put(said)
+        elif said["track"] not in muted: muted.add(said["track"]); say("sound", track=said["track"], on=False, code="switched off")
     orders.put(None)
 threading.Thread(target=listen, daemon=True).start()
 order = orders.get()
 base = order["base"]
-tracks = [t for t in ("pc", "discord", "mic") if t == "pc" or order.get(t)]
+tracks = [t for t in ("pc", "discord", "mic") if order.get(t, t == "pc")]
 if "trouble" in how:
     say("error", kind=how["trouble"], detail=""); say("finished", why=how["trouble"], whole=False, pictures=0); os._exit(0)
 files = {t: open(f"{base}.{t}.part", "wb", buffering=0) for t in ("picture", *tracks)}
@@ -52,7 +56,8 @@ say("ready", width=int(how.get("width", 64)), height=64, fps=60, encoder="NVIDIA
 first = orders.get()
 if not first or first["do"] != "start":
     say("finished", why="stop" if first else "parent", whole=False, pictures=0); os._exit(0)
-for t in tracks: say("sound", track=t, on=how.get("silent") != t, code=how.get("code", "") if how.get("silent") == t else "")
+for t in tracks: say("sound", track=t, on=how.get("silent") != t and t not in muted,
+                     code="switched off" if t in muted else how.get("code", "") if how.get("silent") == t else "")
 files["picture"].write(head)
 begin = time.perf_counter()
 paused = 0.0
@@ -69,7 +74,7 @@ def write(until):
         done += 6
         while (frames + 1) * 1024 / 48000 <= done / 60:
             size = (tone[where + 3] & 3) << 11 | tone[where + 4] << 3 | tone[where + 5] >> 5
-            for t in tracks: t == how.get("empty") or files[t].write(tone[where:where + size])
+            for t in tracks: t == how.get("empty") or files[t].write(quiet if t in muted else tone[where:where + size])
             frames, where = frames + 1, where + size
             if where >= len(tone): where = 0
 say("running", **numbers())
@@ -102,6 +107,13 @@ def material(tmp_path_factory):
                            "-bf", "0", "-pix_fmt", "yuv420p", "-video_track_timescale", "60000", "-movflags", "empty_moov+default_base_moof+frag_every_frame",
                            film]).returncode == 0
     assert subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "sine=f=440:r=48000:d=4", "-ac", "2", "-f", "adts", str(folder / "tone")]).returncode == 0
+    still = str(folder / "still")
+    assert subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=1", "-f", "adts", still]).returncode == 0
+    with open(still, "rb") as fh:                                    # one frame of it: the third, like all that follow
+        sound, at = fh.read(), 0
+    for _ in range(3):
+        begin, at = at, at + ((sound[at + 3] & 3) << 11 | sound[at + 4] << 3 | sound[at + 5] >> 5)
+    (folder / "quiet").write_bytes(sound[begin:at])
     with open(film, "rb") as fh:
         data = fh.read()
     boxes = list(owncut._boxes(data))
@@ -118,13 +130,13 @@ def material(tmp_path_factory):
 class Own:
     """A recorder that records with OwnSource. ``how``: how the next process behaves; ``window``: what the game's window is."""
 
-    def __init__(self, folder, material, obs=None, seconds=1.0, discord=False, microphone=True, **cfg):
+    def __init__(self, folder, material, obs=None, seconds=1.0, discord=False, microphone=True, pc=True, **cfg):
         self.folder = str(folder)
         cfg = {**dict(pre=False, instant=False, audio=False, tail_s=0, merge=True, early=True), **cfg}
         self.recorder, self.posted = test_obsrec._recorder(obs or types.SimpleNamespace(port=1), self.folder, **cfg)
         self.how, self.window = {}, types.SimpleNamespace(hwnd=5, width=64)
         self.args = [sys.executable, os.path.join(material, "child.py"), ROOT, material]
-        self.source = ownrec.OwnSource(lambda: self.window, discord, microphone, args=self.args, folder=self.recorder.folder, seconds=lambda: seconds)
+        self.source = ownrec.OwnSource(lambda: self.window, discord, microphone, args=self.args, folder=self.recorder.folder, seconds=lambda: seconds, pc=pc)
         self.recorder.use(self.source)
         self.recorder._command(*self.recorder.cmds.get())
 
@@ -445,6 +457,160 @@ def test_the_seconds_before_go_with_the_window(own, looked):
 def test_without_a_folder_there_are_no_seconds_before():
     assert ownrec.OwnSource(lambda: None).can == {obsrec.PAUSE}
     assert ownrec.OwnSource(lambda: None, folder=lambda: "x").can == {obsrec.PAUSE, obsrec.BUFFER}
+
+
+# ------------------------------------------------------------------ which sound
+ALL = ("pc", "discord", "mic")
+SOME = [tuple(t for i, t in enumerate(ALL) if n >> i & 1) for n in range(8)]
+
+
+def loud(path, begin, end) -> dict:
+    """How loud each track of ``path`` is between two seconds of it, by its name (dB)."""
+    out = {}
+    for i, name in enumerate(titles(path)):
+        said = obsrec._run([FFMPEG, "-hide_banner", "-ss", str(begin), "-to", str(end), "-i", path, "-map", f"0:a:{i}", "-af", "volumedetect", "-f", "null",
+                            "-"])[1].decode()
+        out[name.rsplit(": ")[-1]] = float(re.search(r"mean_volume: (\S+) dB", said)[1])
+    return out
+
+
+@real
+@pytest.mark.parametrize("wanted", SOME, ids=lambda w: "+".join(w) or "none")
+def test_only_the_chosen_tracks_are_anywhere(own, wanted):
+    """The round with the seconds before it, a clip and every part of them while they are made."""
+    t = own(pre=True, instant=True, **{"microphone" if n == "mic" else n: n in wanted for n in ALL})
+    t.recorder.cfg.clip_s = 1
+    t.after("game", True)
+    t.kept(1.3)
+
+    def parts():
+        return {f.split(".")[-2] for f in t.parts()} - {"note"}
+    assert parts() == {"picture", *wanted} and t.source._legs[0].tracks == wanted
+    t.after("start", dict(ROUND, t=time.time()))
+    assert parts() == {"picture", *wanted} and t.recorder.active["tracks"] == Named(wanted) == t.recorder.active["pre_tracks"]
+    t.lasts(1.2)
+    t.after("clip", {"label": "Coal Tower"})
+    t.after("stop", {})
+    [r] = t.index()
+    path = os.path.join(t.folder, r.file)
+    assert t.files(".mkv") == [r.file] and "merge_failed" not in r.extra and r.pre_s > 0.9            # one file of both, also without any sound
+    assert r.extra["own"] == list(wanted) and titles(path) == [f"Fog Scout: {n}" for n in wanted] and plays(path)
+    assert obsrec.audio_tracks(path, FFMPEG, unread=-1) == len(wanted)
+    [clip] = [os.path.join(t.folder, "Clips", f) for f in os.listdir(os.path.join(t.folder, "Clips")) if f.endswith(".mp4")]
+    assert obsrec.audio_tracks(clip, FFMPEG, unread=-1) == (len(wanted) + 1 if len(wanted) > 1 else len(wanted)) and plays(clip)
+
+
+@real
+def test_a_soundless_round_is_joined_only_with_what_has_no_sound_for_certain(own, monkeypatch):
+    t = own(pre=True, pc=False, microphone=False)
+    t.after("game", True)
+    t.kept(1.0)
+    t.after("start", dict(ROUND, t=time.time()))
+    assert t.recorder.active["pre_tracks"] == Named()
+    t.lasts(0.5)
+    monkeypatch.setattr(obsrec, "audio_tracks", lambda path, *a, **k: "(Vorlauf)" in path and 1 or 0)      # "no name" can also mean: not known
+    t.after("stop", {})
+    [r] = t.index()
+    assert r.pre and r.extra["merge_failed"]
+
+
+@real
+def test_what_is_switched_off_is_silent_from_then_on(own):
+    """Without waiting for the recorder's thread; what is switched on comes with the next recording."""
+    t = own(discord=True)
+    t.after("start", dict(ROUND, t=time.time()))
+    t.lasts(1.0)
+    p = t.source._running
+    t.source.wish(("mic", "pc"), True)
+    off = p.seconds()
+    t.until(lambda: "discord" in p.sounds and p.sounds["discord"][1] == ownproc.MUTED)
+    t.source.wish(("discord", "mic", "pc"), True)                                 # on again: not before the next one
+    t.lasts(off + 2.0)
+    assert t.source.hints() == [] and p.tracks == ALL
+    t.after("stop", {})
+    path = os.path.join(t.folder, t.index()[0].file)
+    begin, end = loud(path, 0.2, 0.8), loud(path, off + 1.0, off + 1.8)
+    assert all(v > -40 for v in begin.values()) and end["discord"] < -80 and end["pc"] > -40 and end["mic"] > -40
+    t.after("start", dict(ROUND, t=time.time() + 60))
+    assert t.recorder.active["tracks"] == ALL
+
+
+@real
+def test_a_clip_takes_nothing_that_was_switched_off_before_it(own):
+    """What the running recording had heard until then is in its own file, never in a new one."""
+    t = own(discord=True, instant=True)
+    t.recorder.cfg.clip_s = 1
+    t.after("game", True)
+    t.after("start", dict(ROUND, t=time.time()))
+    t.lasts(1.3)
+    t.look()
+    assert t.source._legs == []                                                   # it is taken from the round
+    t.source.wish(("mic", "pc"), True)
+    t.after("clip", {"label": "Coal Tower"})
+    with open(os.path.join(t.folder, "Clips", obsrec.CLIPS_INDEX), encoding="utf-8") as fh:
+        assert [json.loads(line)["own"] for line in fh] == [["mix", "pc", "mic"]]
+
+
+@real
+@pytest.mark.parametrize("wanted, keep", [(("pc", "mic"), False), (("pc",), True), (("pc", "discord", "mic"), True)], ids=["off", "less", "more"])
+def test_the_seconds_before_are_thrown_away_at_once(own, wanted, keep):
+    """While the recorder's thread is at something else: what was heard and is not wanted any more, or lacks what is wanted now."""
+    t = own(instant=True)
+    t.after("game", True)
+    t.kept(0.5)
+    [leg] = t.source._legs
+    t.source.wish(wanted, keep)
+    assert t.source._chain() == [] and t.source.save_buffer() == ""
+    t.until(lambda: leg.over() and t.parts() == [])
+    t.look()
+    assert [p.tracks for p in t.source._legs] == ([wanted] if keep else []) and t.source.buffer() is keep
+    if not keep:
+        t.source._new_leg()                                                       # as if one was about to begin
+        assert t.source._legs == [] and t.parts() == []
+
+
+@real
+def test_a_wish_that_changes_nothing_ends_nothing(own):
+    t = own(instant=True)
+    t.after("game", True)
+    t.kept(0.5)
+    [leg] = t.source._legs
+    t.source.wish(("mic", "pc"), True)
+    time.sleep(0.3)
+    assert t.source._legs == [leg] and not leg.over() and not leg.unwanted
+
+
+@real
+@pytest.mark.parametrize("leg", [True, False])
+def test_a_wish_in_the_moment_a_process_begins_reaches_it(own, monkeypatch, leg):
+    """The process gets what was wanted before it was there: it is told afterwards."""
+    t = own(discord=True, instant=leg)
+    make = t.source._process
+
+    def slow(order):
+        p = make(order)
+        t.source.wish(("mic", "pc"), True)                                        # the user, before anybody knows of the process
+        return p
+    monkeypatch.setattr(t.source, "_process", slow)
+    t.after("game", True)
+    if leg:
+        assert [p.unwanted for p in t.source._legs] == [True]
+        return
+    t.after("start", dict(ROUND, t=time.time()))
+    p = t.source._running
+    t.until(lambda: p.sounds.get("discord") == (False, ownproc.MUTED))
+
+
+@real
+def test_the_seconds_before_are_not_joined_when_their_sound_was_switched_off_meanwhile(own, monkeypatch):
+    """Between the promise and the first picture: the round begins without them."""
+    t = own(discord=True, pre=True)
+    t.after("game", True)
+    t.kept(1.0)
+    start = t.source.start
+    monkeypatch.setattr(t.source, "start", lambda c: t.source.wish(("mic", "pc"), True) or start(c))
+    t.after("start", dict(ROUND, t=time.time()))
+    assert t.recorder.active is not None and t.files(".mkv") == []
 
 
 # ------------------------------------------------------------------ another source

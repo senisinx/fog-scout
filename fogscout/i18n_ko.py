@@ -7559,6 +7559,8 @@ T = {
         '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
+    'Diese Aufnahme hat keinen Ton.':
+        '이 녹화에는 소리가 없습니다.',
     'PC-Ton':
         'PC 소리',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

@@ -386,6 +386,21 @@ def test_a_recording_of_ones_own_with_unknown_tracks_opens_silent(qapp, app, mad
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("compact", [False, True], ids=["editor", "compact"])
+def test_a_recording_without_any_sound_opens_and_is_saved_like_that(qapp, app, made, compact):
+    """All three switched off: a picture alone, nothing to choose and nothing to ask. Beside one with sound it has none either."""
+    win = _open(qapp, app, _own(app, made, "a.mkv", ()), compact)
+    assert not win._has_sound and _shown(win) == {} and win.mix_hint.text() == "Diese Aufnahme hat keinen Ton."
+    assert _tones(_saved(qapp, app, win)) == []
+    if not compact:
+        _add(qapp, win, _own(app, made, "b.mkv", ("pc", "mic")))
+        n = len(app.saved)
+        win.save()
+        assert not _asked(win) and _pump(qapp, lambda: len(app.saved) > n), win.status.text()
+        assert _tones(os.path.join(app.folder, app.saved[-1]["key"].rel)) == ["pc", "mic"]
+
+
+@needs_ffmpeg
 def test_a_montage_of_nothing_but_unknown_tracks_asks_too(qapp, app, made):
     """No switches at all here: the first track of each is taken, and nobody knows that Discord is not on it."""
     win = _open(qapp, app, _own(app, made, "a.mkv", NAMES, says=()))
@@ -682,6 +697,7 @@ def test_a_pre_roll_is_joined_only_to_a_round_with_the_same_tracks(tmp_path, mon
     monkeypatch.setattr(obsrec.Recorder, "_written_tracks", lambda self, c: tracks)
     monkeypatch.setattr(obsrec.Recorder, "_reaches", staticmethod(lambda *a, **k: False))
     monkeypatch.setattr(obsrec.ObsSource, "saved_tracks", lambda self, c: Named(before))
+    monkeypatch.setattr(obsrec, "audio_tracks", lambda *a, **k: 1)             # no names, but sound: nobody knows whose
     obs = FakeObs(record_dir=str(tmp_path), replay=True)
     obs.start()
     try:

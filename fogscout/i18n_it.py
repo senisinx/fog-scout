@@ -7562,6 +7562,8 @@ T = {
         "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    'Diese Aufnahme hat keinen Ton.':
+        'Questa registrazione non ha audio.',
     'PC-Ton':
         'Audio del PC',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

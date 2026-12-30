@@ -7559,6 +7559,8 @@ T = {
         'Discord のプロフィールをブラウザーで開きます。ブラウザーで Discord にログインしている必要があります。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
+    'Diese Aufnahme hat keinen Ton.':
+        'この録画には音声がありません。',
     'PC-Ton':
         'PC の音声',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

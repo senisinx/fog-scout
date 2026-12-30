@@ -7561,6 +7561,8 @@ T = {
         'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
+    'Diese Aufnahme hat keinen Ton.':
+        'В этой записи нет звука.',
     'PC-Ton':
         'Звук ПК',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

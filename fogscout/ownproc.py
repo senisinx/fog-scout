@@ -2,13 +2,14 @@
 
 ``ownrec`` starts Fog Scout itself in this role (``--own-recording``, __main__) and tells it by its standard input what to do,
 one JSON object per line: first what to record, then ``{"do": "start"}``, ``"pause"``, ``"resume"`` and ``"stop"`` – a "stop"
-without a "start" before it ends it with nothing recorded. The answers go to the standard output the same way (``say``):
+without a "start" before it ends it with nothing recorded. ``{"do": "mute", "track": …}`` counts at any time and at once: nothing is
+listened to for that track any more, it is silent to its end. The answers go to the standard output the same way (``say``):
 
     step        a step of the preparation begins ("name") – the last one named is where it hangs when it hangs
     ready       the encoder is there, "start" begins at once: "width", "height", "fps", "encoder" (its name)
     running     at the first picture, then once a second and at every pause: "seconds", "pictures", "missing" (sixtieths of a second
                 without a picture), "bytes", "paused"
-    sound       a track hears something or not: "track", "on", "code" (what Windows said, or TWO_DISCORDS)
+    sound       a track hears something or not: "track", "on", "code" (what Windows said, TWO_DISCORDS or MUTED)
     error       "kind" (Trouble) and what Windows said
     finished    the files are closed: "why" it ended, "whole" (nothing went wrong) and the numbers
 
@@ -53,6 +54,12 @@ STUCK_S = 10.0                          # a sound track that has not moved for s
 TRACKS = ("pc", "discord", "mic")       # all but Discord, Discord, the microphone
 PICTURE = "picture"
 TWO_DISCORDS = "two discords"           # Windows can leave one program out, not two: the PC's track is silent meanwhile
+MUTED = "switched off"                  # the user does not want this track any more: silent on purpose
+
+
+def chosen(order: dict) -> tuple:
+    """The sound tracks that ``order`` asks for: none at all is one that is only a picture. The PC's unless it is switched off."""
+    return tuple(t for t in TRACKS if order.get(t, t == "pc"))
 
 
 def megabits(width: int, height: int) -> int:
@@ -113,12 +120,17 @@ class Orders(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True)
         self._lines: queue.SimpleQueue = queue.SimpleQueue()
+        self.muted: set = set()                     # never waits in the line behind the others: it counts at once
 
     def run(self):
         try:
             with open(0, "rb", closefd=False) as fh:
                 for line in fh:
-                    self._lines.put(json.loads(line))
+                    said = json.loads(line)
+                    if said.get("do") == "mute":
+                        self.muted.add(said.get("track"))
+                    else:
+                        self._lines.put(said)
         finally:
             self._lines.put(None)
             time.sleep(STUCK_S)
@@ -692,6 +704,7 @@ class Clock:
         self.begun, self.ended = threading.Event(), threading.Event()
         self.paused = 0.0                                              # since when it is paused; 0: it is not
         self.discord, self.two_discords = 0, False
+        self.muted: set = set()                                        # the tracks that listen to nothing any more (Orders.muted)
 
     def note_discord(self, found: list):
         """``found``: discord_pid()'s answer. When Discord is gone its id stays: nothing is switched before there is another."""
@@ -717,7 +730,9 @@ class Track(threading.Thread):
         self.seconds = 0.0
 
     def wanted(self):
-        """What to listen to now; None: nothing (Discord is not open, or twice)."""
+        """What to listen to now; None: nothing (Discord is not open, or twice, or the track was switched off)."""
+        if self.track in self._clock.muted:
+            return None
         if self.track == "mic":
             return MIC
         if self.track == "discord":
@@ -748,7 +763,8 @@ class Track(threading.Thread):
                     source.close()
                 if wanted != current:
                     pause = RETRY_S
-                source, current, on, code = None, wanted, False, TWO_DISCORDS if self.track == "pc" and not wanted else ""
+                source, current, on = None, wanted, False
+                code = MUTED if self.track in self._clock.muted else TWO_DISCORDS if self.track == "pc" and not wanted else ""
                 if wanted:
                     try:
                         source, on, opened = Source(wanted, event), True, time.perf_counter()
@@ -826,7 +842,7 @@ class Recording:
 
     def __init__(self, order: dict, starting: threading.Event):
         self._window, self._base, self._starting = int(order["window"]), str(order["base"]), starting
-        self._names = [t for t in TRACKS if t == "pc" or order.get(t)]
+        self._names = chosen(order)
         self._clock, self._tracks = Clock(), []
         self._slots: Slots | None = None
         step("windows")
@@ -844,6 +860,7 @@ class Recording:
         """Records until something ends it; returns what."""
         step("recording")
         self._clock.note_discord(discord_pid())
+        self._clock.muted = orders.muted
         self._tracks = [Track(n, part_path(self._base, n), self._clock) for n in self._names]
         for t in self._tracks:
             t.start()
