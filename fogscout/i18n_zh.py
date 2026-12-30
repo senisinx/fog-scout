@@ -379,6 +379,8 @@ T = {
         '这不是 Fog Scout 备份（{error}）。',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} 局，{lost} 局未计入，{matches} 场比赛，{files} 个图片/横幅',
+    'fehlende Angaben zu {n} Matches':
+        '{n} 场比赛缺少的数据',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         '备份中的所有内容都已存在，无需添加。',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':

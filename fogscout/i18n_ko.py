@@ -379,6 +379,8 @@ T = {
         'Fog Scout 백업이 아닙니다({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '라운드 {rounds}개, 집계되지 않은 라운드 {lost}개, 매치 {matches}개, 이미지/배너 {files}개',
+    'fehlende Angaben zu {n} Matches':
+        '매치 {n}개의 누락된 데이터',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         '백업의 모든 항목이 이미 있습니다 – 추가할 것이 없습니다.',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':

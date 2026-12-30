@@ -379,6 +379,8 @@ T = {
         'Это не резервная копия Fog Scout ({error}).',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         'Раунды: {rounds}, не засчитанные раунды: {lost}, матчи: {matches}, изображения/баннеры: {files}',
+    'fehlende Angaben zu {n} Matches':
+        'недостающие данные матчей: {n}',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         'Всё из копии уже есть — добавлять нечего.',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':

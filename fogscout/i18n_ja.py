@@ -379,6 +379,8 @@ T = {
         'これは Fog Scout のバックアップではありません（{error}）。',
     '{rounds} Runden, {lost} nicht gezählte Runden, {matches} Matches, {files} Bilder/Banner':
         '{rounds} ラウンド、数えられなかったラウンド {lost}、{matches} マッチ、{files} 個の画像/バナー',
+    'fehlende Angaben zu {n} Matches':
+        '{n} マッチの不足データ',
     'Alles aus der Sicherung ist schon da – nichts hinzuzufügen.':
         'バックアップの内容はすべて既に存在します – 追加するものはありません。',
     'Aus der Sicherung hinzufügen: {what}. Schon vorhanden (bleibt, wie es ist): {known}. Vorher kommt eine Kopie der Runden und Match-Daten nach backup/.':

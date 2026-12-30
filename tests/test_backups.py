@@ -158,10 +158,10 @@ def test_a_backup_is_merged_and_nothing_that_is_there_changes(tmp_path):
         z.writestr("user_maps/../../evil.txt", b"x")
         z.writestr("corpus/sub/deep.json", b"x")
         z.writestr("C:/evil.txt", b"x")
-    assert backups.inspect(now, zpath) == {"rounds": 1, "lost": 1, "matches": 1, "files": 2, "known": 3,
+    assert backups.inspect(now, zpath) == {"rounds": 1, "lost": 1, "matches": 1, "filled": 0, "files": 2, "known": 3,
                                           "settings": True}
     got = backups.restore(now, zpath, now=time.mktime((2026, 11, 6, 12, 0, 0, 0, 0, -1)))
-    assert {k: v for k, v in got.items() if k != "settings"} == {"rounds": 1, "lost": 1, "matches": 1, "files": 2,
+    assert {k: v for k, v in got.items() if k != "settings"} == {"rounds": 1, "lost": 1, "matches": 1, "filled": 0, "files": 2,
                                                                  "known": 3}
     assert json.loads(got["settings"]) == {"overlay": {}, "hotkeys": {}}
     rounds = history.load(os.path.join(now, history.FILE))

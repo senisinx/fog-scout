@@ -24,7 +24,7 @@ import os
 import re
 import threading
 import traceback
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from functools import lru_cache
 
 from . import fsops, history, jsonlcache
@@ -260,8 +260,13 @@ _LINES = jsonlcache.LineCache(_match_line)   # 1.11.10: parsed again only when t
 def load(path: str, strict: bool = False) -> list:
     """All stored matches, oldest first; broken lines and gap lines are skipped. Fresh objects each call (the
     lists inside – opponents, loadout – are shared with the cache and never changed in place). ``strict``: see
-    jsonlcache.LineCache.items – for every reading whose result is written back."""
-    return sorted((jsonlcache.clone(m) for m in _LINES.items(path, strict)), key=lambda m: m.t)
+    jsonlcache.LineCache.items – for every reading whose result is written back. FSC-0047: a start that stands in the
+    file twice is one match (``filled``: the later line, completed from the earlier one)."""
+    one = {}
+    for m in _LINES.items(path, strict):
+        k = round(m.t)
+        one[k] = filled(one[k], m) if k in one else jsonlcache.clone(m)
+    return sorted(one.values(), key=lambda m: m.t)
 
 
 def _stored_extra(d) -> dict:
@@ -340,8 +345,38 @@ def _write(path: str, matches, gaps) -> None:
     fsops.write_atomic(path, text.encode("utf-8"))   # 1.38.5 (see history._rewrite)
 
 
+def _known(v) -> int:
+    """How much a stored value says: its texts and numbers that are not empty."""
+    if isinstance(v, Player):
+        return sum(map(bool, (v.role, v.character, v.status, v.img)))
+    if isinstance(v, list):
+        return sum(map(_known, v))
+    return int(bool(v))
+
+
+def filled(old: Match, new: Match) -> Match:
+    """FSC-0047: ``new`` with what only ``old`` (the same match) knows – an export that says less takes nothing away.
+    A known value of ``new`` counts as before; empty, 0 or missing leaves the one of ``old``. The status and its picture
+    belong together (the picture alone tells an abandon from an escape); a list – opponents, perks … – is taken as a
+    whole, the one that says more."""
+    keep = {}
+    for f in fields(Match):
+        a, b = getattr(old, f.name), getattr(new, f.name)
+        if isinstance(b, dict):
+            b = {**a, **{k: v for k, v in b.items() if v or k not in a}}
+        elif isinstance(b, list):
+            b = a if _known(a) > _known(b) else b
+        elif a and not b and f.name not in ("status", "img"):
+            b = a
+        keep[f.name] = b
+    if not any(b and a and a != b for a, b in ((old.status, new.status), (old.img, new.img))):
+        keep.update(status=new.status or old.status, img=new.img or old.img)
+    return Match(**keep)
+
+
 def merge(path: str, matches) -> tuple:
-    """Add matches (a match already stored is replaced by the newer copy). -> (new matches, gap or None).
+    """Add matches (a match already stored takes over what the newer copy knows: ``filled``). -> (new matches, gap or
+    None).
     1.57.173 (reproduced: 100 stored matches gone): a file that could not be read for a moment counted as empty and
     was written anew with the new matches only – now OSError, and nothing is written."""
     with LOCK:
@@ -349,15 +384,17 @@ def merge(path: str, matches) -> tuple:
         gaps = load_gaps(path, strict=True)
         newest = max(stored) if stored else None
         new = len({round(m.t) for m in matches} - stored.keys())      # 1.57.174: a start twice in the file is one
-        if not new and all(stored[round(m.t)] == m for m in matches):
+        after = dict(stored)
+        for m in matches:
+            k = round(m.t)
+            after[k] = filled(after[k], m) if k in after else m
+        if not new and after == stored:
             return 0, None                                             # nothing new: not written again
         gap = None
         if newest is not None and len(matches) >= PAGE_LIMIT and min(m.t for m in matches) > newest:
             gap = (float(newest), min(m.t for m in matches))
             gaps.append(gap)
-        for m in matches:
-            stored[round(m.t)] = m
-        write_kept(path, sorted(stored.values(), key=lambda m: m.t), gaps)
+        write_kept(path, sorted(after.values(), key=lambda m: m.t), gaps)
         return new, gap
 
 
