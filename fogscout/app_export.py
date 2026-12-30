@@ -257,4 +257,4 @@ class ExportDialog:
             self.export_msg_var.set(_("Export fehlgeschlagen: {error}", error=home_masked(e)))
             return
         self._log(_("{n} Runden exportiert: {path}", n=n, path=path), "System")
-        self.export_msg_var.set(_("{n} Runden exportiert: {path}", n=n, path=path))
+        self.export_msg_var.set(_("{n} Runden exportiert: {path}", n=n, path=home_masked(path)))

@@ -786,6 +786,19 @@ def test_the_editors_say_an_error_without_the_accounts_name(windows_home, monkey
     assert app_export.home_masked is app_server.home_masked is picturedlg.home_masked is diagnose.home_masked
 
 
+def test_a_finished_export_of_rounds_names_no_account(windows_home, monkeypatch):
+    from fogscout import app_export
+    home, said, wrote = windows_home(NAMES[1]), [], []
+    monkeypatch.setattr(app_export.roundexport, "write", lambda path, *a: wrote.append(path) or 3)
+    owner = next(c for c in vars(app_export).values() if isinstance(c, type) and "_export_save" in vars(c))
+    dialog = types.SimpleNamespace(_export_head=["a"], _export_table=lambda: [], _log=lambda *a: None,
+                                   export_format_var=types.SimpleNamespace(get=lambda: "csv"),
+                                   export_msg_var=types.SimpleNamespace(set=said.append))
+    owner._export_save(dialog, home + "\\rounds.csv")
+    assert wrote == [home + "\\rounds.csv"]                      # the file goes where it was asked for
+    assert len(said) == 1 and _leaks(said) == [] and "~\\rounds.csv" in said[0], said
+
+
 def test_the_result_of_the_self_check_names_no_account(windows_home, monkeypatch, tmp_path):
     from fogscout import selftest
     home = windows_home(NAMES[1])
