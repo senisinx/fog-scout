@@ -2,6 +2,7 @@
 top of its neighbour from 560 to 3440 px, nothing that moves while a round plays or a recording starts, every function within two
 clicks. Invented rounds in a throwaway folder."""
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -267,7 +268,7 @@ def _faults(app, at) -> list:
     from layoutfit import misfits
     from PySide6.QtCore import QPoint, QRect
     from fogscout.qt_recpage import TabArea
-    page, player = app.split.page(), app.split.player()
+    page, player = app.split.page(), app.split.player() if app.split.isVisible() else None
     body = page.widget()
     out = [f"{at}: {m}" for m in misfits(body)]
     if page.horizontalScrollBar().maximum() or any(a.horizontalScrollBar().maximum() for a in body.findChildren(TabArea) if a.isVisible()):
@@ -570,8 +571,9 @@ def test_a_recording_without_borders_has_no_switch_for_them(opened, monkeypatch)
     path = app._rec_tiles[2][0]
     app._rec_tile_picked(path)
     assert app.pump(lambda: getattr(app.split.player(), "path", None) == path and app.split.player()._strip_over.is_set(), 40)
-    app.pump(s=0.5)
     look = app.split.player().look
+    app.pump(lambda: look._box is None, 20)
+    app.pump()
     assert look._box is None and look.part.isHidden() and abs(look.aspect() - 640 / 268) < 0.01
 
 
@@ -654,19 +656,231 @@ def test_a_tiles_words_end_in_dots_and_its_tooltip_has_all_of_them(opened):
     assert size.height() - (size.width() - 28) / tiles.aspect >= CAPTION_H * 1.5
 
 
-@needs_ffmpeg
-def test_a_clip_plays_on_its_tab_too(opened, tmp_path):
-    import shutil
-    app = opened()
+# ---- the other tabs
+CLIPS, SHOTS, SCENES = 1, 2, 3
+
+
+def _clips(app):
+    """The tab „Clips“ with two videos (one shared, one of F8), a still and one without a map."""
+    from PIL import Image
     cdir = os.path.join(app.recorder.folder(), obsrec.CLIPS_DIR)
-    shutil.copy(app._rec_tiles[0][0], os.path.join(cdir, "c.mkv"))
-    obsrec.save_clips(cdir, [obsrec.Clip(file="c.mkv", t=time.time(), kind="clip", label="Coal Tower", size=100)])
-    app.rec_nb.select(1)
+    now, made = time.time(), []
+    rounds = {r.file: r for r in app._rec_rows.values()}
+    first = rounds[os.path.basename(app._rec_tiles[0][0])]
+    for i, (name, kind, label) in enumerate((("a.mkv", "clip", "Father Campbell's Chapel"), ("b.mkv", "instant", "Coal Tower"),
+                                             ("c.png", "still", "Coal Tower"), ("d.mkv", "clip", "Clip"))):
+        to = os.path.join(cdir, name)
+        Image.new("RGB", (320, 134)).save(to) if kind == "still" else shutil.copy(app._rec_tiles[i % 2][0], to)
+        made.append(obsrec.Clip(file=name, t=now - i * 60, kind=kind, label=label, size=100, seconds=0 if kind == "still" else 8.0,
+                                shared=i == 0, source=first.t if i < 2 else 0, role="killer", killer="huntress"))
+    obsrec.save_clips(cdir, made)
+    app.rec_nb.select(CLIPS)
     app._rec_render(force=True)
-    app._clip_tile_picked(app._clip_tiles[0][0])
-    host = app.qt.host(str(app.clip_top_host))
-    tiles = app.qt.host(str(app.clip_tiles_host))
-    assert app.pump(lambda: host.isVisible() and host.content is not None, 20)
+    app._qt_refresh(force=True)
     app.pump()
-    assert host.width() > 300 and host.content.play_btn.isVisible()
-    assert not host.geometry().intersects(tiles.geometry()) or host.parentWidget() is not tiles.parentWidget()
+    app.split = _split(app)
+    return [os.path.join(cdir, c.file) for c in made]
+
+
+def _pick_clip(app, path):
+    app._clip_tile_picked(path)
+    assert app.pump(lambda: getattr(app.split.player(), "path", None) == path and app.split.player().look._box is not None, 40)
+    app.pump()
+    return app.split.player()
+
+
+def _clip_cards(app):
+    return app.split.beside(), app.split.cards[1].geometry().getRect()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("zoom, lang", [(1.0, "de"), (1.5, "ru"), (1.5, "it")])
+def test_the_clips_fit_any_window_as_the_rounds_do(opened, zoom, lang):
+    app = opened(zoom, lang)
+    paths, faults = _clips(app), []
+    for marked in ([], [paths[2]], paths[:3]):                   # nothing, a still with its buttons, several
+        app._clip_tile_picked(marked)
+        for w, h in SIZES:
+            _size(app, w, h)
+            faults += _faults(app, (len(marked), w, h))
+    _pick_clip(app, paths[0])
+    there, back = {}, {}
+    heights = (480, 620, 768, 1000, 1389)
+    for seen, widths in ((there, range(560, 3441, 64)), (back, range(3440, 559, -64))):
+        for w in widths:
+            h = heights[(w // 32) % len(heights)]
+            _size(app, w, h)
+            seen[w, h] = _clip_cards(app)
+            if seen is there:
+                faults += _faults(app, (w, h))
+    for w, h in SIZES:
+        _size(app, w, h)
+        faults += _faults(app, (w, h))
+    assert not faults, "\n".join(map(str, faults[:25]))
+    assert there == back
+
+
+@needs_ffmpeg
+def test_a_clip_stands_where_a_round_stands(opened):
+    app = opened()
+    _pick(app)
+    rounds = {}
+    for size in SIZES:
+        _size(app, *size)
+        rounds[size] = _clip_cards(app)
+    paths = _clips(app)
+    _pick_clip(app, paths[0])
+    for size in SIZES:
+        _size(app, *size)
+        beside, (x, _y, w, h) = _clip_cards(app)
+        assert beside == rounds[size][0] and abs(w - rounds[size][1][2]) <= 16, size      # (a line under the rounds' tiles)
+        if beside:
+            assert app.split.cards[0].height() == app.split.height()      # down to the end of the page
+    first = [app.split.cards[0].geometry().getRect(), app.split.cards[1].geometry().getRect()]
+    app._clip_tile_picked(paths[1])
+    widths = _widths(app)
+    app.pump(s=0.6)
+    _pick_clip(app, paths[1])
+    assert widths == {first[1][2]} and first == [c.geometry().getRect() for c in app.split.cards]
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("zoom, lang", [(1.0, "de"), (1.0, "ru"), (1.5, "ru"), (1.5, "it")])
+def test_screenshots_and_scenes_fit_and_fill_any_window(opened, tmp_path, zoom, lang):
+    from PIL import Image
+    from fogscout.qt_recpage import TabArea
+    app, faults = opened(zoom, lang), []
+    own = tmp_path / "own pictures"
+    own.mkdir()
+    for i in range(9):
+        Image.new("RGB", (320, 180), (20 * i, 40, 60)).save(own / f"{i}.jpg")
+    app.settings.set("shots_folder", str(own))
+    body = app.split.page().widget()
+    for tab, last in ((SHOTS, lambda: app.qt.host(str(app.shot_host))), (SCENES, lambda: app.qt._page("recordings").controls[str(app.scene_table)][1])):
+        app.rec_nb.select(tab)
+        app._rec_render(force=True)
+        app._shots_render()
+        app._qt_refresh(force=True)
+        app.pump()
+        for picked in (False, True) if tab == SHOTS else (False,):
+            app._shot_pick(app._shot_items[0].path if picked else None)
+            app._qt_refresh(force=True)
+            for w, h in [*SIZES, *((w, 700) for w in range(560, 1700, 64))]:
+                _size(app, w, h)
+                app.pump(lambda: not _faults(app, ""), 1)        # a tile's new height goes up through the page
+                app.pump(s=0.03)
+                faults += _faults(app, (tab, picked, w, h))
+                area = next(a for a in body.findChildren(TabArea) if a.isVisible())
+                if h > 1300 and last().height() < 0.6 * area.height():
+                    faults.append(f"{tab, w, h}: {last().height()} of {area.height()} px used")
+                if h > 1000 and app.split.page().verticalScrollBar().maximum():
+                    faults.append(f"{tab, w, h}: the page scrolls in a high window")
+    assert not faults, "\n".join(map(str, faults[:25]))
+
+
+@needs_ffmpeg
+def test_the_order_and_the_view_stand_beside_the_names_of_their_own_tab_only(opened):
+    from PySide6.QtCore import QPoint, QRect
+    from PySide6.QtWidgets import QTabWidget
+    app = opened()
+    tw = next(w for w in app.qt.findChildren(QTabWidget) if hasattr(w, "_dbdms_corners"))
+    names = tw.tabBar()
+    for tab in (0, SHOTS, SCENES):                       # „Clips“ was not open yet
+        app.rec_nb.select(tab)
+        app._qt_refresh(force=True)
+        app.pump()
+        assert sum(b.isVisible() for b in tw._dbdms_corners.boxes.values()) == (tab == 0), tab
+    _clips(app)
+    for width in (1366, 560):
+        for tab in (0, CLIPS, SHOTS, SCENES, 0, SCENES, CLIPS):
+            app.rec_nb.select(tab)
+            app._qt_refresh(force=True)
+            app.qt.resize(width, 700)
+            app.pump(s=0.05)
+            shown = [b for b in tw._dbdms_corners.boxes.values() if b.isVisible()]
+            assert len(shown) == (1 if tab in (0, CLIPS) else 0), (width, tab)
+            over = QRect(names.mapTo(tw, QPoint(0, 0)), names.tabRect(3).bottomRight())
+            assert not any(over.intersects(QRect(b.mapTo(tw, QPoint(0, 0)), b.size())) for b in shown), (width, tab)
+
+
+@needs_ffmpeg
+def test_every_function_of_a_clip_is_in_the_player_or_its_menu(opened, monkeypatch):
+    app = opened()
+    paths = _clips(app)
+    win = _pick_clip(app, paths[0])
+    look, did = win.look, []
+    assert look.star.isHidden() and look.title.text() and "Killer" not in look.title.text()
+    for name in ("_clip_youtube", "_clip_explorer", "_clip_copy", "_clip_delete", "_clip_edit", "_clip_play", "_clip_round_show"):
+        monkeypatch.setattr(app, name, lambda *a, n=name: did.append(n))
+    assert not look.tube.isEnabled() and "Verbindungen" in look.tube.toolTip()
+    monkeypatch.setattr(app, "_clip_uploadable", lambda c, again=False: not again)
+    app._clip_buttons()
+    look.tube.click()
+    win.player_expand.click()
+    entries, act = _menu(app, look.menu.click)
+    assert {"play", "edit", "explorer", "copy", "round", "youtube", "delete"} <= set(entries) and entries["round"][1]
+    for i in ("play", "explorer", "copy", "round", "delete"):
+        act(i)
+    assert did == ["_clip_youtube", "_clip_edit", "_clip_play", "_clip_explorer", "_clip_copy", "_clip_round_show", "_clip_delete"]
+    look.next.click()
+    assert app.pump(lambda: getattr(app.split.player(), "path", None) == paths[1], 20)
+    app.split.player().look.close.click()
+    app.pump()
+    assert app.split.player() is None and app.split.cards[0].width() == app.split.width()
+
+
+@needs_ffmpeg
+def test_what_cannot_be_played_here_has_its_buttons_above_the_tiles(opened, monkeypatch):
+    app = opened()
+    paths = _clips(app)
+    assert not app.clip_sel_row.winfo_manager() and not app.clip_sel_hint.winfo_manager()
+    app._clip_tile_picked(paths[2])                          # a still
+    app.pump()
+    assert app.split.player() is None and app.clip_sel_row.winfo_manager()
+    assert app.clip_delete_btn.cget("state") == "normal" and app.clip_edit_btn.cget("state") == "normal"
+    _pick_clip(app, paths[0])
+    assert not app.clip_sel_row.winfo_manager()
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: None)
+    app.rec_nb.select(0)
+    app._rec_tile_picked(app._rec_tiles[1][0])
+    assert app.rec_sel_row.winfo_manager() and app.rec_delete_btn.cget("state") == "normal"
+
+
+@needs_ffmpeg
+def test_the_clips_filters_behind_more_and_the_montage(opened):
+    app = opened()
+    paths = _clips(app)
+    assert app.clip_more_btn.cget("text") == "Mehr" and not app.clip_reset_btn.winfo_manager() and len(app._clip_tiles) == 4
+    entries, act = _menu(app, app.clip_more_btn.invoke)
+    assert set(entries) == {"farming", "shared", "kind:all", "kind:clip", "kind:instant", "kind:still"}
+    act("shared")
+    act("kind:clip")
+    assert app.clip_more_btn.cget("text") == "Mehr · 2" and [t[0] for t in app._clip_tiles] == [paths[3]]
+    assert app.settings.get("clips_hide_shared") is True and app.clip_reset_btn.winfo_manager()
+    app.clip_reset_btn.invoke()
+    assert len(app._clip_tiles) == 4 and app.clip_more_btn.cget("text") == "Mehr" and not app.clip_reset_btn.winfo_manager()
+    act("farming")
+    assert app.settings.get("hide_farming") is True and app.clip_more_btn.cget("text") == app.rec_more_btn.cget("text") == "Mehr · 1"
+    act("farming")
+    app._clip_tile_picked(paths[:2])
+    assert app.clip_many_var.get() == "2 Clips markiert" and app.clip_montage_btn.winfo_manager() and app.split.player() is None
+    app.clip_view_var.set("Liste")
+    app._clip_view_changed()
+    app.clip_table.selection_set("a.mkv")
+    app._clip_buttons()
+    assert app.clip_sel_row.winfo_manager() and app.clip_table_foot.winfo_manager() and not app.clip_montage_btn.winfo_manager()
+
+
+@needs_ffmpeg
+def test_the_line_on_top_and_the_folder_belong_to_the_open_tab(opened, monkeypatch):
+    app, did = opened(), []
+    monkeypatch.setattr(app, "_open", did.append)
+    folder = app.recorder.folder()
+    _clips(app)
+    assert "4 von 4 Clips" in app.rec_top_var.get() and app.rec_folder_btn._dbdms_tip() == "Clips-Ordner öffnen\n" + obsrec.clips_dir(folder)
+    app.rec_folder_btn.invoke()
+    for tab in (0, SHOTS, SCENES):
+        app.rec_nb.select(tab)
+        assert "7 Aufnahmen" in app.rec_top_var.get() and app.rec_folder_btn._dbdms_tip().endswith(folder)
+    app.rec_folder_btn.invoke()
+    assert did == [obsrec.clips_dir(folder), folder]
