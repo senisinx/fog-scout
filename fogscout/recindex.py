@@ -565,11 +565,14 @@ def save_clips(cdir: str, clips: list[Clip]):
 WAITING, WAITING_FORMAT, WAITING_MAX = "index_waiting.json", 1, 4 * 1024 ** 2
 
 
-def waiting_bytes(notes: list) -> bytes:
+def waiting_bytes(notes: list, had: bytes = b"") -> bytes:
     """FSC-0087: the file ``WAITING`` in the data folder: the entries (Recorder._note) that wait for their index – nothing of what
-    was pressed. Not more than WAITING_MAX."""
+    was pressed. Not more than WAITING_MAX: those the file has already (``had``) stay in it."""
     rows, room = [], WAITING_MAX - 100
-    for row in sorted(json.dumps(n, sort_keys=True) for n in notes):
+    every = sorted(json.dumps(n, sort_keys=True) for n in notes)
+    if sum(len(row) + 2 for row in every) > room:
+        every.sort(key=lambda row: row.encode("utf-8") not in had)
+    for row in every:
         room -= len(row) + 2
         if room >= 0:
             rows.append(row)
@@ -578,33 +581,38 @@ def waiting_bytes(notes: list) -> bytes:
     return (f'{{"format": {WAITING_FORMAT}, "entries": [' + ",\n".join(rows) + "]}\n").encode("utf-8")
 
 
-def load_waiting(path: str) -> list:
-    """[(what, place, rel, ident, first, entry)] of ``WAITING``; ``entry``: a Recording for a "round", else a Clip's fields.
-    ValueError: broken or not ours."""
+_WAITING_TROUBLE = (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, RecursionError)
+
+
+def load_waiting(path: str) -> tuple:
+    """([(what, place, rel, ident, first, entry)] of ``WAITING``, whether that is all it says); ``entry``: a Recording for a
+    "round", else a Clip's fields. Broken entries are left out; of a file that is cut off or too big, whole lines count."""
     with open(path, "rb") as fh:
         raw = fh.read(WAITING_MAX + 1)
-    out = []
+    whole_file, head = len(raw) <= WAITING_MAX, f'{{"format": {WAITING_FORMAT}, "entries": ['
     try:
-        d = json.loads(raw.decode("utf-8")) if len(raw) <= WAITING_MAX else None
-        if not isinstance(d, dict) or d.get("format") != WAITING_FORMAT or not isinstance(d.get("entries"), list):
-            raise ValueError("not ours")
-        for n in d["entries"]:
-            key = [n[k] for k in ("what", "place", "rel", "ident", "first")]
-            if not all(isinstance(x, str) for x in key) or not key[2]:
-                raise ValueError("no entry")
-            if key[0] == "round":
-                entry = _entry(Recording, n["entry"])
-            elif key[0] in ("clip", "rest"):
-                c = _entry(Clip, {**n["entry"], "file": key[2]})
-                entry = {k: getattr(c, k) for k in n["entry"] if k in Clip.__dataclass_fields__}
-            else:
-                raise ValueError("no entry")
-            if entry is None:
-                raise ValueError("no entry")
-            out.append((*key, entry))
-    except (KeyError, TypeError, ArithmeticError, AttributeError, RecursionError) as e:
-        raise ValueError(type(e).__name__) from None
-    return out
+        d = json.loads(raw.decode("utf-8")) if whole_file else None
+        rows = d["entries"] if d["format"] == WAITING_FORMAT and isinstance(d["entries"], list) else None
+    except _WAITING_TROUBLE:
+        text = raw.decode("utf-8", "replace")
+        rows, whole_file = text[len(head):].split("\n") if text.startswith(head) else None, False
+    out = []
+    for n in rows or ():
+        try:
+            out.append(_waiting_entry(json.loads(n.rstrip(",")) if isinstance(n, str) else n))
+        except _WAITING_TROUBLE:
+            whole_file = False
+    return out, whole_file and rows is not None
+
+
+def _waiting_entry(n: dict) -> tuple:
+    key = [n[k] for k in ("what", "place", "rel", "ident", "first")]
+    if not all(isinstance(x, str) for x in key) or not key[2] or key[0] not in ("round", "clip", "rest"):
+        raise ValueError("no entry")
+    entry = _entry(Recording if key[0] == "round" else Clip, n["entry"] if key[0] == "round" else {**n["entry"], "file": key[2]})
+    if entry is None:
+        raise ValueError("no entry")
+    return (*key, entry if key[0] == "round" else {k: getattr(entry, k) for k in n["entry"] if k in Clip.__dataclass_fields__})
 
 
 def _who(who: str) -> tuple[str, str]:
