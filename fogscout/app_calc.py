@@ -2,12 +2,15 @@
 beide Seiten … Diminishing returns … für mehrere Leute die Builds angeben"; 1.52: "für alle Elemente von Diminishing
 Returns … Haste, Repair, Vault", only as many builds as Survivors, every modifier listed, the best next perk, two
 builds side by side): up to four Survivor builds and one Killer build for one area at a time – the arithmetic is
-gencalc.py, the numbers perkdata.json. Everything stays on this PC; the builds are kept in the setting ``calc``."""
+gencalc.py, the numbers perkdata.json. Everything stays on this PC; the builds are kept in the setting ``calc``.
+FSC-0115 (draft "B"): the areas as buttons, a card per build with its places, and the shelf – every perk of the game with
+what it changes for the place picked (drawn by qt_boards from ``_calc_view``); builds saved by name (``calc_builds``)."""
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 
-from . import gencalc, perkicons, perkinfo, shuffle
+from . import gencalc, official, perkicons, perkinfo, shuffle
 from . import uimodel as ui
 from .i18n import CODES, N_, _, current
 from .lobby import killer_label, killer_label_en, resolve_killer
@@ -704,8 +707,8 @@ class CalcTab:
     def _calc_last_loadout(self):
         """(side, perks, item or Killer, add-ons) of the newest official match with a loadout, None without one. A perk is
         known by its English name or the documented one of any language (the page was read in the game's)."""
-        from . import builds
-        m = max((m for m in self._joined().matches if builds.has_loadout(m) and m.perks), key=lambda m: m.t, default=None)
+        since = official.since_of(self.settings.get("matches_since")) or 0.0           # deleted ones stay deleted
+        m = max((m for m in official.load(self._official_path()) if m.perks and m.t >= since), key=lambda m: m.t, default=None)
         if m is None:
             return None
         side = "K" if m.role == "killer" else "S"
@@ -734,11 +737,15 @@ class CalcTab:
 
     def _calc_loadout_check(self):
         """"Letztes Loadout übernehmen" is there only with imported match data; looked up once per state of those."""
-        key = self._joined_key()
+        try:
+            st = os.stat(self._official_path())
+            key = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            key = ()
         if key == self._calc_loadout_key:
             return
         self._calc_loadout_key = key
-        self._calc_loadout = self._calc_last_loadout()
+        self._calc_loadout = self._calc_last_loadout() if key else None
         shown = bool(self.calc_loadout_btn.winfo_manager())
         if self._calc_loadout and not shown:
             self.calc_loadout_btn.pack(side="left", padx=(8, 0), after=self.calc_store_btn)
