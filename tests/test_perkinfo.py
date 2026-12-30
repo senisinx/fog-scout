@@ -118,9 +118,22 @@ def test_names_are_only_documented_ones_and_none_twice():
         assert set(names) <= set(CAT) and len(set(names.values())) == len(names), lang
         assert all(n and n == n.strip() for n in names.values())
         # no name was translated by us: no source for these languages, and English is the key itself
-        assert bool(names) == (lang in ("de", "it", "zh")), lang
-    assert all(re.search(SCRIPT["zh"], n) for n in perkinfo.texts("zh")["names"].values())
+        assert bool(names) == (lang in ("de", "it", "ru", "zh")), lang
+        if names and lang in SCRIPT:
+            assert all(re.search(SCRIPT[lang], n.lower()) and not re.search("[a-z]", n.lower()) for n in names.values())
     assert perkinfo.title("Prove Thyself", "de") == "Beweise dich" and perkinfo.title("Prove Thyself", "ko") == "Prove Thyself"
+
+
+def test_every_name_in_another_language_has_its_source():
+    """tools/perkname_sources.json: each name exactly once, from a source that is written down with address and date."""
+    with open(os.path.join(ROOT, "tools", "perkname_sources.json"), encoding="utf-8") as fh:
+        kept_sources = json.load(fh)
+    for lang in LANGS:
+        by_source = kept_sources["names"].get(lang, {})
+        listed = [n for names in by_source.values() for n in names]
+        assert sorted(listed) == sorted(perkinfo.texts(lang)["names"]), lang
+        assert set(by_source) <= set(kept_sources["sources"]), lang
+    assert all(set(s) == {"what", "url", "fetched"} for s in kept_sources["sources"].values())
 
 
 def test_what_is_missing_comes_in_english(tmp_path, monkeypatch):
