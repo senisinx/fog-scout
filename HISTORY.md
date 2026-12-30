@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **The recordings page stays still 1.63.37** – While a recording or a clip plays beside the tiles, the tiles and the player no longer get a little wider and narrower all the time.
 - **Shorter paths in messages 1.63.36** – Messages, status lines and notifications show your user folder as `~`, as the log and the diagnosis already do. "Copy diagnosis" also works when a text in it contains damaged characters.
 - **Match data keep what is known 1.63.35** – An export from the stats page that says less no longer takes anything away, and rounds you deleted do not come back as match data. If you are new to Fog Scout, matches from before your first round count too. Streaks leave out custom games, and rounds without a map can be filtered as "Unknown map".
 - **The preview shows what the export has 1.63.34** – In montages of different picture shapes the editor shows the black bars and puts censor boxes and drawings exactly where the finished video has them. The short view shows the censor boxes, and a zoom that moves over a still picture can be seen while it plays.
