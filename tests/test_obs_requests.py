@@ -664,6 +664,16 @@ def test_a_round_is_recorded_when_its_pre_roll_cannot_be_saved(talk, at, how):
     assert t.after("stop", {}) == ["StopRecord"] + (LOOK if how == "refused" else []) and _told(t) == [("saved", "")]
 
 
+@pytest.mark.parametrize("at", ["GetReplayBufferStatus", "SaveReplayBuffer", "GetLastReplayBufferReplay"])
+def test_a_round_is_recorded_without_a_look_at_the_tracks_when_the_connection_broke_at_its_pre_roll(talk, at):
+    t = talk(pre=True, replay=True)
+    _on(t, at, lambda answer: None)
+    asked = SAVE[:{"GetReplayBufferStatus": 1, "SaveReplayBuffer": 3}.get(at, 2)]
+    assert t.after("start", ROUND) == START + asked + ["StartRecord"]
+    assert t.obs.recording and t.recorder.active["pre"] == "" and _told(t) == [("started", "")]
+    assert t.after("stop", {}) == ["StopRecord"] and _told(t) == [("saved", "")]
+
+
 @pytest.mark.parametrize("how", ["lost", "refused"])
 def test_what_the_buffer_was_before_need_not_be_known(talk, how):
     """Refused: the replay is saved all the same. Lost: so is the connection."""

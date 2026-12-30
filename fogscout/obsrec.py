@@ -3086,6 +3086,8 @@ class Recorder(threading.Thread):
                         pre_tracks = self._source.saved_tracks(c)
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
+                    if isinstance(e, AnswerLost):
+                        c.close()                       # FSC-0099: of no use any more; stay_open opens it again
             tracks = self._written_tracks(c)
             sure_s, steady = self._sure_for(saved), self._steady
             self._source.stay_open(c)
