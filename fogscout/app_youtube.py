@@ -19,8 +19,7 @@ FOLDER_EVERY_S = 5.0      # recorder.folder() asks every drive letter on Windows
 
 def sound_sources(settings) -> tuple:
     """The sources chosen for the one sound of a round (the instant clips' own)."""
-    chosen = settings.get("rec_clip_sources") or ()
-    return tuple(k for k in obsrec.SOURCES if k in chosen)
+    return obsrec.clip_choice(settings)
 
 
 class YouTubeUpload:

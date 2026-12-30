@@ -40,6 +40,12 @@ def _meant(names, chosen):
     return [s for s in names if ok[s]]
 
 
+def _ticks(chosen):
+    """``chosen`` as the settings say it (clip_choice): the PC's sound has a switch of its own, the game and the background say nothing of it."""
+    pc = "dbd" in chosen and "other" in chosen
+    return (*(s for s in chosen if s in ("discord", "mic") or not pc), *(("pc",) if pc else ()))
+
+
 def _made(path, names, titles=True, seconds=3):
     """A recording with one tone per track, called as the recorder of one's own calls them."""
     tones = [a for s in names for a in ("-f", "lavfi", "-i", f"sine=frequency={TONE[s]}:duration={seconds}")]
@@ -161,7 +167,7 @@ def test_every_choice_for_every_recording(names, chosen):
 def _f8(obs, app, monkeypatch, src, says, wanted, ffmpeg=True):
     """An instant clip of the buffer ``src`` by the real ffmpeg: (event, the clips of the index)."""
     obs.record_dir = app.folder
-    r, posted = _set_up(obs, app.folder, clip_sources=wanted)
+    r, posted = _set_up(obs, app.folder, clip_sources=_ticks(wanted))
     monkeypatch.setattr(r, "_written_tracks", lambda c: says)
     real = r._save_replay
 
@@ -193,7 +199,7 @@ def test_an_instant_clip_has_the_mix_first_and_nothing_that_is_off(obs, app, mon
     order = ([want] if len(want) > 1 else []) + [[s] for s in want]
     n = clipedit.probe(d["path"], FF).audio_tracks
     assert d["ok"] and not d["whole"] and [_tones(d["path"], k) for k in range(n)] == order
-    silent = bool(wanted) and not want
+    silent = bool(wanted) and wanted != ("dbd",) and not want                      # (only the game: here nothing is chosen)
     assert (c.mix, c.quiet, c.own, c.tracks) == (not silent, silent, (["mix"] if len(want) > 1 else []) + want, 0)
     assert (d["mix"], d.get("quiet", False), d.get("own", False)) == (not silent, silent, silent)
     if want:                                                                      # and the file itself says so too
@@ -424,14 +430,14 @@ def test_a_montage_asks_about_a_recording_whose_tracks_are_not_known(qapp, app, 
 @needs_ffmpeg
 @pytest.mark.parametrize("names, wanted", [(n, w) for n, w in REAL if w], ids=_ids)
 def test_a_round_goes_up_with_what_is_chosen_or_stays_here(fake, tmp_path, made, names, wanted):
-    s, want = _Sound(tmp_path, made(names), rel="r.mkv", sources=wanted), _meant(names, wanted)
+    s, want = _Sound(tmp_path, made(names), rel="r.mkv", sources=_ticks(wanted)), _meant(names, wanted)
     s.add(kind="round", tracks=Named(names))
     s.tick(until=lambda: s.told("failed"))
     if want:
         got = _sent(fake, tmp_path)
         assert clipedit.probe(got, FF).audio_tracks == 1 and _tones(got) == want
     else:
-        assert fake.inserts == 0 and "PC-Ton" in str(s.told("failed"))
+        assert fake.inserts == 0 and ("keine Quelle" if wanted == ("dbd",) else "PC-Ton") in str(s.told("failed"))
     assert s.copies() == []
 
 

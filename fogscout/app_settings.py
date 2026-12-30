@@ -11,7 +11,7 @@ import threading
 import time
 from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
-from .capture import IS_WIN, foreground_root, is_game_window
+from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
 from .launch import elevated as is_admin
 from .diagnose import home_masked
@@ -1251,9 +1251,31 @@ class SettingsTab:
                              audio_desktop=bool(self.rec_audio_vars["desktop"].get()),
                              audio_mic=bool(self.rec_audio_vars["mic"].get()),
                              tracks=bool(self.rec_tracks_var.get()),                       # 1.8.6
-                             clip_sources=tuple(k for k in obsrec.SOURCES if self.rec_clip_src_vars[k].get()),
+                             clip_sources=obsrec.clip_choice({"rec_own_clip_pc": self.settings.get("rec_own_clip_pc"),
+                                                              "rec_clip_sources": [k for k, v in self.rec_clip_src_vars.items() if v.get()]}),
+                             own_told=self.settings.get("rec_own_told") is True,                       # FSC-0099
+                             **{"own_" + t: self.settings.get("rec_own_" + t, t == "pc") is True for t in obsrec.NAMED_SOURCES},
                              farming_days=next((d for d, lbl in self._rec_farming_days
                                                 if lbl == self.rec_farming_days_var.get()), 0))
+
+    # ---- FSC-0099: Fog Scout records by itself instead of OBS
+    _own_source = None                                    # made when it is chosen for the first time
+    _rec_by_own = False                                   # what the recorder was told
+
+    def _rec_use(self):
+        """The recorder records with what the settings say. Nothing is told while that stays OBS."""
+        own = obsrec.own_wanted(self.settings)
+        if own == self._rec_by_own:
+            return
+        if self._own_source is None:
+            from .ownrec import OwnSource
+            self._own_source = OwnSource(self._own_window, folder=self.recorder.folder, seconds=lambda: self.recorder.cfg.clip_s)
+        self._rec_by_own = own
+        self.recorder.use(self._own_source if own else self.recorder.obs)
+
+    def _own_window(self):
+        """Asked by the recorder's thread: the window of DBD, the only one that is ever recorded; None without it."""
+        return None if self.simulate else find_game_window(self.game)
 
     # --------------------------------------------------------- 1.14: the overview's card "Schnell ein/aus"
     def quick_switch(self, key, on):
@@ -1413,8 +1435,9 @@ class SettingsTab:
             for key in ("dbd", "discord", "desktop", "mic"):
                 self.settings.set("rec_audio_" + key, bool(getattr(cfg, "audio_" + key)))
             self.settings.set("rec_tracks", cfg.tracks)
-            self.settings.set("rec_clip_sources", list(cfg.clip_sources))
+            self.settings.set("rec_clip_sources", list(obsrec.chosen_for(cfg.clip_sources, False)))
             self._save_soon()
+        self._rec_use()
         self.recorder.configure(cfg)
         self._rec_depends()
         if save and not self._voices_waiting:
@@ -1450,7 +1473,7 @@ class SettingsTab:
         """Rounds are recorded with voices and the note was not shown yet. Without ``rec_audio`` OBS records what it is
         set to itself (usually the desktop sound and the microphone) – that counts as voices."""
         s = self.settings
-        return bool(not s.get("rec_voices_told") and s.get("rec_on")
+        return bool(not s.get("rec_voices_told") and s.get("rec_on") and not obsrec.own_wanted(s)       # (its own note says it)
                     and (not s.get("rec_audio") or any(s.get("rec_audio_" + key) for key in VOICE_SOURCES)))
 
     def _voices_check(self):
@@ -1746,7 +1769,7 @@ class SettingsTab:
     def _scene_tick(self):
         """1.57.119: tell the recorder when the game went from lobby/menus to a match or back (only a change, only
         with the tick set and DBD running) – it switches OBS's scene (obsrec.Recorder._scene)."""
-        if not self.settings.get("rec_scenes", False) or self.game is None or self.simulate:
+        if not self.settings.get("rec_scenes", False) or self.game is None or self.simulate or obsrec.by_itself(self.recorder):
             self._scene_sent = None
             return
         state = self._scene_state(time.time())
@@ -1783,6 +1806,7 @@ class SettingsTab:
         capture and the tick on and DBD there; otherwise a transparent picture once."""
         want = (bool(self.settings.get("rec_on", False)) and bool(self.settings.get("rec_window", False))
                 and bool(self.settings.get("rec_overlay", False)) and self.game is not None
+                and not obsrec.by_itself(self.recorder)
                 and not self._stage_live())        # 1.57.160: in its own window the overlay is not over the game
         writer = getattr(self, "_overlay_writer", None)
         if not want:

@@ -1104,6 +1104,20 @@ def test_14_a_choice_that_reached_only_one_of_the_files_is_asked_about(small, tm
     assert d3.up.jobs and not d3.up.held()
 
 
+@pytest.mark.parametrize("stored, now, asks", [(None, False, False), (None, True, False), (False, True, True), (True, False, True), (True, True, False), (False, False, False)])
+def test_14_the_sound_of_the_pc_belongs_to_the_choice(tmp_path, stored, now, asks):
+    """FSC-0099. A file from before there was that choice says nothing of it, and holds nothing recorded that way: no reason to ask."""
+    sources = [*obsrec.SOURCES, *([obsrec.PC] if now else [])]
+    _write(tmp_path, {"rel": REL, "ident": "1-1"}, sound={"one_sound": False, "sources": list(obsrec.SOURCES), **({} if stored is None else {"pc": stored})})
+    d = Desk(tmp_path, sources=sources)
+    assert d.up.held() == ([REL] if asks else [])
+    d.up.release({})
+    d.up.set_sources(sources[:1])                                                 # stored with it, and by its own name
+    assert _kept(d.store)["sound"] == {"one_sound": False, "sources": sources[:1], "pc": False}
+    d.up.set_sources(sources)
+    assert _kept(d.store)["sound"]["pc"] is now and not Desk(tmp_path, sources=sources).up.held()
+
+
 @pytest.mark.parametrize("sound", [None, 5, {}, {"one_sound": False}, {"one_sound": False, "sources": ["dbd"]}])
 def test_14_a_file_that_does_not_name_this_choice(tmp_path, sound):
     row, up = {"rel": REL, "ident": "1-1"}, {"rel": "Clips/b.mp4", "video": "v"}

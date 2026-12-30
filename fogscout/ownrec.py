@@ -454,8 +454,8 @@ class OwnSource:
         p = self._running
         return [q for q in (*self._kept(), *([p] if p else [])) if q.began and not q.over()]
 
-    def buffer(self, c: Connection | None = None) -> bool:
-        """The seconds before run along. Looks after them: called every half minute at least (Recorder._recheck)."""
+    def buffer(self, c: Connection | None = None) -> bool | None:
+        """The seconds before run along; None: they are not to (wish), and that is no fault. Looks after them: called every half minute at least (Recorder._recheck)."""
         self._drop([p for p in self._legs if p.unwanted])
         for p in [p for p in self._legs if p.over() or p.silent() > (STUCK_S if p.began else READY_S)]:
             if p.trouble or p.why not in ("window", "size", "stop"):      # those are no fault of the recording
@@ -475,7 +475,9 @@ class OwnSource:
             self._drop(list(self._legs))
         elif not recording and (newest is None or newest.seconds() >= LEG_S) and time.monotonic() >= self._again:
             self._new_leg()
-        return self._keep and self._allowed
+        if self._allowed:
+            return self._keep
+        return self._keep and bool(self._chain()) or None
 
     def _new_leg(self):
         self._again = time.monotonic() + LEG_AGAIN_S

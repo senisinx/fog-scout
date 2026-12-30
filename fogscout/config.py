@@ -245,6 +245,12 @@ DEFAULTS = {
     "farming_ignored": [],              # 1.6.1: rounds (repr of the start) not to offer as farming again
     "farming_opponents": [],            # 1.8.73: characters (as the stats page names them) you only meet while farming
     "rec_on": False,                    # 1.4: round recordings with OBS (obs-websocket on this PC)
+    "rec_source": "obs",                # FSC-0099: who records – "obs", or "own" = Fog Scout itself, which counts only with …
+    "rec_own_told": False,              # … this: what it records was read and confirmed (SettingsTab._rec_source_changed)
+    "rec_own_pc": True,                 # … all that the PC plays but the Discord app; the voices of others only when chosen:
+    "rec_own_discord": False,           # never taken over from the switches for OBS
+    "rec_own_mic": False,
+    "rec_own_clip_pc": None,            # … the PC's sound in clips and uploads too; None = never decided: it is not
     "rec_port": 4455,
     "rec_password": "",                 # 1.16.2: DPAPI-protected (spotify.protect), clear text before – read both
     "rec_volume": "",                   # the recording folder's drive (volume GUID) + path on it + last path
@@ -484,6 +490,8 @@ LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version",
               "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
               "rec_voices_told",
+              # FSC-0099: a file never switches the recording by Fog Scout itself on, nor a sound of it
+              "rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_clip_pc",
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
               "youtube_playlist_names", "youtube_playlist_clip", "youtube_playlist_round")
 
@@ -587,6 +595,8 @@ def keep_local(data: dict, current: dict) -> None:
     for k in LOCAL_KEYS:
         if k in current:
             data[k] = copy.deepcopy(current[k])
+    if current.get("rec_source") == "own" and not current.get("rec_on"):       # FSC-0099: switched off here, whatever the file says
+        data["rec_on"] = False
 
 
 LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked

@@ -3,6 +3,7 @@ stand-in for the recording process. That writes the same kind of files as Window
 and says what the real one says; nothing of the screen or the sound of this computer is recorded. The process lives in real time, so the
 tests wait for what it says; nothing here fails because it came late."""
 import ast
+import dataclasses
 import json
 import os
 import re
@@ -132,7 +133,7 @@ class Own:
 
     def __init__(self, folder, material, obs=None, seconds=1.0, discord=False, microphone=True, pc=True, **cfg):
         self.folder = str(folder)
-        cfg = {**dict(pre=False, instant=False, audio=False, tail_s=0, merge=True, early=True), **cfg}
+        cfg = {**dict(pre=False, instant=False, audio=False, tail_s=0, merge=True, early=True, clip_sources=(*obsrec.SOURCES, "pc")), **cfg}
         self.recorder, self.posted = test_obsrec._recorder(obs or types.SimpleNamespace(port=1), self.folder, **cfg)
         self.how, self.window = {}, types.SimpleNamespace(hwnd=5, width=64)
         self.args = [sys.executable, os.path.join(material, "child.py"), ROOT, material]
@@ -563,7 +564,7 @@ def test_the_seconds_before_are_thrown_away_at_once(own, wanted, keep):
     assert t.source._chain() == [] and t.source.save_buffer() == ""
     t.until(lambda: leg.over() and t.parts() == [])
     t.look()
-    assert [p.tracks for p in t.source._legs] == ([wanted] if keep else []) and t.source.buffer() is keep
+    assert [p.tracks for p in t.source._legs] == ([wanted] if keep else []) and bool(t.source.buffer()) is keep
     if not keep:
         t.source._new_leg()                                                       # as if one was about to begin
         assert t.source._legs == [] and t.parts() == []
@@ -611,6 +612,54 @@ def test_the_seconds_before_are_not_joined_when_their_sound_was_switched_off_mea
     monkeypatch.setattr(t.source, "start", lambda c: t.source.wish(("mic", "pc"), True) or start(c))
     t.after("start", dict(ROUND, t=time.time()))
     assert t.recorder.active is not None and t.files(".mkv") == []
+
+
+@real
+@pytest.mark.parametrize("how", ["off", "obs", "less"])
+def test_the_program_ends_the_seconds_before_without_waiting_for_the_recorders_thread(own, how):
+    """Recording switched off, OBS chosen again, a track taken out: Recorder.configure and use, told from the window's thread."""
+    t = own(instant=True, own_mic=True)
+    cfg = t.recorder.cfg
+    t.recorder.configure(cfg)
+    t.after("game", True)
+    t.kept(0.5)
+    [leg] = t.source._legs
+    assert not leg.unwanted
+    if how == "obs":
+        t.recorder.use(t.recorder.obs)
+    else:
+        t.recorder.configure(dataclasses.replace(cfg, **({"on": False} if how == "off" else {"own_mic": False})))
+    assert leg.unwanted and t.source._chain() == []
+    t.until(lambda: leg.over() and t.parts() == [])
+    if how == "obs":
+        return
+    test_obsrec._drain(t.posted)
+    while not t.recorder.cmds.empty():
+        t.after(*t.recorder.cmds.get())
+    t.look()
+    t.look()
+    assert [p.tracks for p in t.source._legs] == ([("pc",)] if how == "less" else []) and t.told("warn") == []
+
+
+@real
+def test_a_change_to_obs_within_a_round_ends_what_ran_along_but_not_the_round(own):
+    """What counts from the next recording on is no fault of this one."""
+    t = own(instant=True, own_mic=True)
+    t.recorder.configure(t.recorder.cfg)
+    t.after("game", True)
+    t.kept(0.3)
+    t.after("start", dict(ROUND, t=time.time()))
+    t.lasts(0.5)
+    t.recorder.use(t.recorder.obs)
+    while not t.recorder.cmds.empty():
+        t.after(*t.recorder.cmds.get())
+    test_obsrec._drain(t.posted)
+    t.look()
+    t.after("poll")
+    assert t.recorder.recording and obsrec.by_itself(t.recorder) and t.source._legs == [] and t.told("warn") == []
+    t.lasts(1.0)
+    t.after("stop", {})
+    assert not obsrec.by_itself(t.recorder) and len(t.index()) == 1 and t.parts() == []
 
 
 # ------------------------------------------------------------------ another source
@@ -960,6 +1009,22 @@ def test_who_never_recorded_with_it_has_nothing_looked_for_or_taken(own):
     assert t.files() == before
 
 
+@real
+def test_leftovers_are_found_after_a_restart_with_obs_chosen_again(own):
+    """Whoever switched it on once has what a crash left of a round, whoever records now."""
+    t = own()
+    t.after("start", dict(ROUND, t=time.time()))
+    t.lasts(0.5)
+    t.let_go()
+    n = own(own_told=False)
+    n.recorder._source, n.recorder._own_used = n.recorder.obs, False              # a program that was started anew
+    n.look()
+    assert n.index() == [] and n.parts()
+    n.recorder.cfg.own_told = True
+    n.look()
+    assert len(n.index()) == 1 and n.parts() == []
+
+
 def test_no_other_video_is_taken_for_the_seconds_before(tmp_path):
     note = tmp_path / "2026-12-30 14-00-00.note.part"
     for pre, known in (("holiday.mkv", False), ("..\\x.mkv", False), ("2026-12-30 13-59-00.mkv", False), ("2026-12-30 13-59-00 (Vorlauf).mkv", True)):
@@ -1049,16 +1114,20 @@ def test_every_kind_has_a_sentence_and_none_leads_to_the_game_capture():
     assert not [s for s in obsrec.OWN_CAUSES.values() if "Spielaufnahme" in s or "OBS" in s or "Behaviour" in s or "Anti-Cheat" in s]
 
 
-def test_nothing_in_the_program_chooses_it_yet():
-    """The choice comes with its page and its consent (PR C)."""
+def test_only_the_confirmed_choice_of_the_user_makes_the_program_use_it():
+    """One place makes it and one tells the recorder, both behind obsrec.own_wanted (test_own_recording_choice: what that says)."""
+    found = []
     for name in os.listdir(os.path.join(ROOT, "fogscout")):
         if not name.endswith(".py"):
             continue
         with open(os.path.join(ROOT, "fogscout", name), encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
-        asked = [n.func.attr for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
-        assert "OwnSource" not in asked and not [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "use"
-                                                 and "recorder" in ast.unparse(n.func)], name
+        for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+            for n in [n for n in ast.walk(fn) if isinstance(n, ast.Call)]:
+                call = ast.unparse(n.func)
+                if call.endswith("OwnSource") or call.endswith("recorder.use"):
+                    found.append((name, fn.name, call, "own_wanted" in ast.unparse(fn)))
+    assert sorted(found) == [("app_settings.py", "_rec_use", "OwnSource", True), ("app_settings.py", "_rec_use", "self.recorder.use", True)]
 
 
 # ------------------------------------------------------------------ the cut itself

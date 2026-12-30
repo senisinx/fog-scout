@@ -885,6 +885,24 @@ def own_sources(chosen) -> tuple:
     return tuple(s for s in NAMED_SOURCES if (s in chosen if s != PC else {"dbd", "other"} <= set(chosen)))
 
 
+def own_wanted(settings) -> bool:
+    """FSC-0099: Fog Scout records by itself: chosen, and what that means was confirmed."""
+    return settings.get("rec_source") == "own" and settings.get("rec_own_told") is True
+
+
+def clip_choice(settings) -> tuple:
+    """FSC-0099: what is chosen for clips and uploads (Config.clip_sources): of SOURCES as ever, and PC when the PC's sound is to be in
+    those of a recording made without OBS."""
+    chosen = settings.get("rec_clip_sources") or ()
+    return (*(s for s in SOURCES if s in chosen), *((PC,) if settings.get("rec_own_clip_pc") is True else ()))
+
+
+def chosen_for(chosen, own: bool) -> tuple:
+    """FSC-0099 (pure): ``chosen`` (clip_choice) in words of SOURCES for a recording made by OBS, or without it (``own``): there the PC's
+    sound – the game and the background in one – has a switch of its own, those of the game and the background do not count."""
+    return tuple(s for s in SOURCES if (PC in chosen if own and s in ("dbd", "other") else s in chosen))
+
+
 def with_pc(mix):
     """FSC-0099 (pure): ``mix`` for a recording made by OBS too: where there is a switch for the PC's sound but none for the game or
     the background, it stands for those."""
@@ -1343,7 +1361,7 @@ class Config:
     audio_desktop: bool = False      # the rest of the desktop sound (OBS "Desktop Audio")
     audio_mic: bool = False          # OBS "Mic/Aux"
     tracks: bool = True              # 1.8.6: every source on its own OBS track (SOURCE_TRACKS), 1 = everything
-    clip_sources: tuple = DEFAULT_CLIP_SOURCES   # 1.8.6: what the F8 clip keeps when the buffer file has the tracks
+    clip_sources: tuple = DEFAULT_CLIP_SOURCES   # 1.8.6: what the F8 clip keeps when the buffer file has the tracks (clip_choice)
     farming_days: int = DEFAULT_FARMING_DAYS     # 1.8.23: farming recordings go after this many days (0 = never)
     window: bool = False             # 1.8.41: our window capture of DBD in OBS (WINDOW_SOURCE) instead of the monitor
     capture: str = "window"          # 1.11.7: … through OBS's window capture or its game capture (GAME_SOURCE)
@@ -1353,6 +1371,10 @@ class Config:
     scenes: bool = False             # 1.57.119: OBS's scene follows the game (lobby/menus ↔ match) …
     scene_lobby: str = ""            # … between these two scenes of the user's, by name ("" = not switched)
     scene_match: str = ""
+    own_pc: bool = True              # FSC-0099: what Fog Scout's own recording hears
+    own_discord: bool = False
+    own_mic: bool = False
+    own_told: bool = False           # … it was switched on once: there may be parts of its recordings (Recorder._finish_left)
 
     @property
     def wants_buffer(self) -> bool:
@@ -1530,6 +1552,8 @@ class Recorder(threading.Thread):
         self._changed = False        # … another source has recorded since DBD started
         self._while_game = ""        # … the status that is true only while DBD runs
         self._own_used = False       # … Fog Scout has recorded by itself: only then there are parts of its recordings
+        self._told_own = (None, None)          # … what was told last from the UI thread (configure, use), and …
+        self._own_source = None      # … the source that is told it at once (_tell_own)
         self._left_t = 0.0           # … last look for them (_finish_left)
         self._left_alone = set()     # … those of which nothing can be made
 
@@ -1544,12 +1568,24 @@ class Recorder(threading.Thread):
 
     # ---- called from the UI thread
     def configure(self, cfg: Config):
+        self._tell_own(cfg, self._told_own[1])
         self.cmds.put(("config", cfg))
 
     def use(self, source):
         """FSC-0099: ``source`` records from now on – ``self.obs`` or one that is asked like it. A recording on air keeps its source to
         its end, the seconds after the round too; the source told last counts then."""
+        if getattr(source, "name", "") == "own":
+            self._own_source = source
+        self._tell_own(self._told_own[0], source)
         self.cmds.put(("use", source))
+
+    def _tell_own(self, cfg, source):
+        """FSC-0099: Fog Scout's own recording learns at once what is not to be heard or kept any more: this thread may be at another
+        command for minutes (ownrec.join)."""
+        self._told_own = cfg, source
+        wish = getattr(self._own_source, "wish", None)
+        if wish is not None and cfg is not None:
+            wish([t for t in NAMED_SOURCES if getattr(cfg, "own_" + t)], cfg.on and cfg.wants_buffer and source is self._own_source)
 
     def start_round(self, **meta):
         self.cmds.put(("start", meta))
@@ -2100,7 +2136,7 @@ class Recorder(threading.Thread):
             ("fehlende_Bilder", "missing"))), f"Tonspuren={len(tracks) if isinstance(tracks, Named) else '–'}"])
 
     def _wants_buffer(self) -> bool:
-        return self.cfg.wants_buffer and self.cfg.buffer_auto and BUFFER in self._source.can
+        return self.cfg.wants_buffer and (self.cfg.buffer_auto or by_itself(self)) and BUFFER in self._source.can
 
     def _client(self) -> ObsClient:
         try:
@@ -2980,7 +3016,7 @@ class Recorder(threading.Thread):
     def _finish_left(self):
         """FSC-0099: Fog Scout or its recording ended while one was made: what there is of it becomes a file and an entry, whoever records
         now. Never beside a game or a recording – it reads and writes gigabytes –, and broken off when one begins."""
-        if not self._own_used or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
+        if not (self._own_used or self.cfg.own_told) or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
             return
         self._left_t = time.time()
         folder = self.folder()
@@ -4779,7 +4815,7 @@ class Recorder(threading.Thread):
             # themselves behind it; ``mix`` (FSC-0021): that is certain – the file has the tracks OBS writes, and they
             # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
             # source is chosen and the clip has no sound. FSC-0076: what is not that certain cannot leave a source out (told_apart)
-            wanted = self.cfg.clip_sources
+            wanted = chosen_for(self.cfg.clip_sources, isinstance(mask, Named))
             n = audio_tracks(src, ffmpeg, run, unread=-1)
             known = mask if isinstance(mask, Named) or tracks_known(n, mask) and self._reaches(src, self._sure_for(saved), run) else 0
             maps, codec = clip_sound_args(n, wanted, mask if set(SOURCES) <= set(wanted) else known)
