@@ -266,11 +266,11 @@ def _clips(tmp_path):
     return sorted(len(json.loads(_read(os.path.join(_folder(tmp_path), n)))["parts"]) for n in _files(tmp_path))
 
 
-def _saved(qapp, clip, tmp_path, reg, *cuts):
+def _saved(qapp, clip, tmp_path, reg, *cuts, hashed=True):
     """A window that cut, saved and was closed."""
     win = _window(qapp, clip, tmp_path, reg)
     try:
-        assert _pump(qapp, lambda: win._rec.get("sha256"))         # a project without it is not opened by itself
+        assert not hashed or _pump(qapp, lambda: win._rec.get("sha256"))      # without it it is not opened by itself
         for at in cuts:
             _cut(win, at)
         win.save_project()
@@ -343,7 +343,7 @@ def unhashed(clip, tmp_path):
 
 def test_begin_anew_leaves_the_project_that_was_found_alone(qapp, unhashed, tmp_path, reg):
     """It was open a moment ago and is still known by the recording."""
-    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0, hashed=False)
     name = _files(tmp_path)[0]
     old = _read(os.path.join(_folder(tmp_path), name))
     win = _window(qapp, unhashed, tmp_path, reg)
@@ -361,7 +361,7 @@ def test_begin_anew_leaves_the_project_that_was_found_alone(qapp, unhashed, tmp_
 
 
 def test_nothing_is_exported_before_the_project_is_known(qapp, unhashed, tmp_path, reg, monkeypatch):
-    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0, hashed=False)
     win = _window(qapp, unhashed, tmp_path, reg)
     asked = []
     monkeypatch.setattr(win, "_unhidden", lambda *a: asked.append(a) or True)          # stands right before the work
@@ -463,7 +463,7 @@ def test_the_window_can_be_used_whatever_is_wrong_with_the_project(qapp, clip, t
 
 def test_the_project_that_was_loaded_is_the_one_written(qapp, unhashed, tmp_path, reg):
     """Two of one recording: loaded unchecked is the one that was not open a moment ago – and written anew is neither."""
-    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0, hashed=False)
     name = _files(tmp_path)[0]
     old = _read(os.path.join(_folder(tmp_path), name))
     closed = reg.slots[0]
@@ -1208,7 +1208,7 @@ def test_a_rescue_copy_never_goes_over_a_newer_state_that_waits(qapp, clip, tmp_
 
 def test_a_project_loaded_by_hand_gets_its_newer_rescue_copy(qapp, unhashed, tmp_path, reg, monkeypatch):
     """Quit while the file was busy: the last state is in the rescue copy only – the next save removes that."""
-    _saved(qapp, unhashed, tmp_path, reg, 3.0)
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, hashed=False)
     win = _window(qapp, unhashed, tmp_path, reg)
     try:
         win.notice.choose("load_unverified")
