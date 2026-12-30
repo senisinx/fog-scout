@@ -839,6 +839,23 @@ def test_a_closed_editor_window_is_let_go(app_root, tmp_path):
         app.quit()
 
 
+def test_the_picture_editor_has_the_free_colour_of_last_time(app_root, tmp_path):
+    from fogscout.app import App
+    shots = _pictures(tmp_path / "shots")
+    _settings(app_root, shots_folder=str(tmp_path / "shots"), clip_draw_colour="#123456")
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app._shot_edit(shots[0])
+        win = app._clip_windows[-1]
+        assert win.colour_row.free_btn.colour == "#123456"
+        win.colour_row.pick.number.setText("#654321")
+        win.colour_row.pick.number.returnPressed.emit()
+        assert app.settings["clip_draw_colour"] == "#654321"
+        win.close()
+    finally:
+        app.quit()
+
+
 def test_the_recording_card_text_follows_obs_state():
     """1.15 (audit of the video system): the card's three lines – state, values, warnings – from the poll."""
     from fogscout.app_recordings import rec_card_level, rec_card_text

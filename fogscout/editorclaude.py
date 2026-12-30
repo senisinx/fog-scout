@@ -1011,7 +1011,7 @@ class ClaudeMixin:
 
     def finding_pick(self, n: int):
         """A finding → the playhead there; a name/chat box → a suggested censor box (whole recording picture, for
-        CHECK_WINDOW_S around the moment of the recording), taken with „Vorschläge übernehmen“ (one undo step)."""
+        CHECK_WINDOW_S around the moment of the recording), taken with „Übernehmen“ (one undo step)."""
         found = getattr(self, "_check_found", []) if self._claude_rows_hold() else []
         if not 0 <= n < len(found):
             return
@@ -1031,7 +1031,7 @@ class ClaudeMixin:
         if self.mode != "censor":
             self._set_mode("censor")
         self.set_page("censor", back="ai")               # where it is taken, and back to the other findings
-        self._suggest_say(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
+        self._suggest_say(_("Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.",
                             at=clipedit.fmt_pos(at)), self.preview.suggest_of)
         self._censor_hint()
 

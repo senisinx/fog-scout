@@ -3698,8 +3698,8 @@ T = {
         '保存したクリップでは枠の部分が隠されます（そのため映像は再エンコードされます。「高速」形式でも同様です）。',
     'Kasten zeichnen':
         '枠を描く',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        '画像上で領域をドラッグしてください。枠は移動でき、右下の角でサイズを変更できます。もう一度押すとツールを終了します。',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        '画像上で領域をドラッグしてください。枠は移動でき、端をドラッグしてサイズを変更できます。もう一度押すとツールを終了します。',
     'Namen links unten':
         '左下の名前',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3710,10 +3710,10 @@ T = {
         '選択した枠を削除します（Del キー）。',
     'Alle entfernen':
         'すべて削除',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        'まだ枠がありません。「左下の名前」でサバイバー名に枠を置くか、「枠を描く」でドラッグして作成できます。',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '枠 {n} 個 – ドラッグ = 移動、右下の角 = サイズ、クリック = 選択。',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        'まだ枠がありません。「名前」でサバイバー名に枠を置くか、「枠を描く」でドラッグして作成できます。',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '枠 {n} 個 – ドラッグ = 移動、端をドラッグ = サイズ、クリック = 選択。',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '枠 {n} 個を記憶 – 次のクリップにも適用されます。',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         '明るさ、コントラスト、彩度を 100 % に戻します。',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'GIF の高さ – 小さいほどファイルも小さくなります（Discord、チャット）。',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        '画像上で読めなくする領域をドラッグしてください – 名前、チャット、フレンドリスト。枠は移動でき、右下の角でサイズを変更できます。',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        '画像上でドラッグしてください（テキスト：クリック）。描画をクリックで選択、ドラッグで移動、Del で削除。',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        '画像上で読めなくする領域をドラッグしてください – 名前、チャット、フレンドリスト。枠は移動でき、端をドラッグしてサイズを変更できます。',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        '画像上でドラッグしてください（テキスト：クリック）。描画をクリックで選択、ドラッグで移動、破線の枠をドラッグでサイズ変更、Del で削除。',
     'Immer':
         '常に',
     'In Zwischenablage':
@@ -4678,8 +4678,6 @@ T = {
         'プロジェクトを読み込みました：{name}',
     'Projekt gespeichert: {file}':
         'プロジェクトを保存しました：{file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        'プロジェクトを保存します（Ctrl+S）– この録画のカット、切り抜き、描画、検閲、エクスポート設定を、後で続けられるように。',
     'Rückgängig (Strg+Z).':
         '元に戻す（Ctrl+Z）。',
     'Rückgängig.':
@@ -4832,8 +4830,8 @@ T = {
         'その場所へジャンプし、この箇所に検閲枠を提案します。',
     'Springt hin.':
         'その場所へジャンプします。',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        '{at} に提案あり – 「提案を採用」でその箇所を隠します。',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        '{at} に提案あり – 「適用」でその箇所を隠します。',
     'Name lesbar':
         '名前が読める',
     'Chat lesbar':
@@ -4862,8 +4860,8 @@ T = {
         '画像内のテキストを検索できませんでした。',
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         'まだ隠されていないテキストは見つかりませんでした。',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        'テキスト箇所が {n} 個見つかりました – 「提案を採用」で隠します。',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        'テキスト箇所が {n} 個見つかりました – 「適用」で隠します。',
     '{n} Kästen gesetzt.':
         '枠を {n} 個設定しました。',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -4896,8 +4894,8 @@ T = {
         '名前を隠し、音声を選んで、選択範囲をここで直接エクスポートします（大きなエディターは不要）。',
     'Namen zensieren':
         '名前を隠す',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、右下の角でサイズ変更、Del で削除します。',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、端のドラッグでサイズ変更、Del で削除します。',
     'Aus = der Clip hat keinen Ton.':
         'オフ = クリップに音声は入りません。',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
@@ -5284,8 +5282,6 @@ T = {
         'クリップの終わりに向けて音楽がフェードアウトします。',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         'プレビューでも音楽を再生します – 静止画はプレビューでは無音ですが、エクスポートでは音楽が流れ続けます。',
-    'Eigene Tonspur (A2)':
-        '独自のオーディオトラック（A2）',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         '独自の音声または動画ファイル（音楽、解説）を再生ヘッドの位置でトラック A2 に置きます – またはファイルを A2 にドラッグしてください。',
     'Höchstens {n} Ton-Clips.':
@@ -7551,7 +7547,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "タイムライン上をドラッグして範囲を選択します。",
     "Bereich|Zeitleiste": "範囲",
     "Nur hier zensieren": "ここだけ隠す",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "新しい枠を描くか「左下の名前」を使ってください。クリップの {a}～{b} だけに有効です。",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "新しい枠を描くか「名前」を使ってください。クリップの {a}～{b} だけに有効です。",
     "Zensiert nur von {a} bis {b} im Clip.": "クリップの {a}～{b} だけを隠します。",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "枠は {n} 個、場所ごとに1つです。移動は1つずつ行ってください。",
     "Dieser Kasten ist schon da und gilt überall.": "この枠はすでにあり、全体に有効です。",
@@ -7679,4 +7675,57 @@ T = {
     'Bildquelle neu eingepasst: {name} ({old} → {new})': '映像ソースを合わせ直しました: {name}（{old} → {new}）',
     'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
         '映像が録画全体に広がっていません。OBS でソース「{name}」をクリックし、「編集 → 変換 → 画面に合わせる」（Ctrl+F）を選んでください。',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        'ここから',
+    'Bis hier':
+        'ここまで',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        '色を数値で指定します（例：#ff8800）。Enter で適用します。',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        'この枠を削除します（Ctrl+Z で元に戻せます）。',
+    'Dieser Ton-Clip':
+        'この音声クリップ',
+    'Eigene Musik (Spur A2)':
+        '自分の音楽（トラック A2）',
+    'Farbton':
+        '色相',
+    'Freie Farbe':
+        '自由な色',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        '自由な色 – クリックすると下に選択欄が開きます。最後の色は記憶されます。',
+    'Ganze Aufnahme':
+        '録画全体',
+    'Gefundener Text':
+        '見つかった文字',
+    'Gespeichert':
+        '保存しました',
+    'Hinzufügen':
+        '追加',
+    'Kasten {n}':
+        '枠 {n}',
+    'Kästen in diesem Clip':
+        'このクリップの枠',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS はそこで何も録音していません。OBS で確認してください：録画のシーンにソースがあるか、ミュートされていないか、トラックにチェックがあるか。',
+    'Retusche':
+        '修復',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        '保存 = 編集を続けるためのプロジェクト（Ctrl+S）：この録画のカット、切り抜き、描画、検閲、エクスポート設定。',
+    'Exportieren = das fertige Video.':
+        'エクスポート = 完成した動画。',
+    'Sättigung und Helligkeit':
+        '彩度と明るさ',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        '検閲はオフです。完成したクリップに枠は入りません。',
+    'Zuschauen':
+        '観戦',
+    'in OBS aus':
+        'OBS でオフ',
+    'keine Quelle':
+        'ソースなし',
+    'nichts aufgenommen':
+        '録音なし',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "まだ変更はありません – 最初の変更でプロジェクトが作成されます。",
 }

@@ -198,7 +198,7 @@ def test_adding_moving_trimming_and_undo_on_a2(win):
     assert _pump(win.app, lambda: win._music is not None)
     clip = win._music.clips[0]
     assert (clip.at, clip.start) == (2.0, 0.0) and clip.end == pytest.approx(win.timeline.total() - 2.0)  # to the end
-    assert tl.music_sel == 0 and win.music_clip_row.isVisibleTo(win) and "Lied.wav" in win.music_clip_label.text()
+    assert tl.music_sel == 0 and win.music_clip_vol.isVisibleTo(win) and "Lied.wav" in win.music_clip_label.text()
     assert win._music_lengths[win.song] == pytest.approx(20.0, abs=0.1)
     plan = win.edit_plan()
     assert plan.music.clips[0].path == win.song and not plan.simple()

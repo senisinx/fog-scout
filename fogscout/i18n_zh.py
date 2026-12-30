@@ -3698,8 +3698,8 @@ T = {
         '保存的片段中这些框会被遮盖（为此会重新编码画面，即使是“快速”格式）。',
     'Kasten zeichnen':
         '绘制框',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        '在画面上拖出一个区域；框可以移动，并可通过右下角调整大小。再按一次结束该工具。',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        '在画面上拖出一个区域；框可以移动，并可拖动边框调整大小。再按一次结束该工具。',
     'Namen links unten':
         '左下角名称',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3710,10 +3710,10 @@ T = {
         '移除标记的框（Del 键）。',
     'Alle entfernen':
         '全部移除',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        '还没有框。“左下角名称”会在幸存者名称上放一个框，“绘制框”可以让你拖出一个框。',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '{n} 个框 – 拖动 = 移动，右下角 = 大小，点击 = 标记。',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        '还没有框。“名字”会在幸存者名称上放一个框，“绘制框”可以让你拖出一个框。',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '{n} 个框 – 拖动 = 移动，拖动边框 = 大小，点击 = 标记。',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '已记住 {n} 个框，它们也会应用到下一个片段。',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -4325,10 +4325,10 @@ T = {
         '亮度、对比度和饱和度恢复为 100 %。',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'GIF 的高度，越小文件越小（Discord、聊天）。',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        '在图片中拖出一个区域使其无法辨认：名称、聊天、好友列表。框可以移动，并可通过右下角调整大小。',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        '在图片中拖动（文字：单击）。单击绘图可标记它，拖动可移动它，Del 删除它。',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        '在图片中拖出一个区域使其无法辨认：名称、聊天、好友列表。框可以移动，并可拖动边框调整大小。',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        '在图片中拖动（文字：单击）。单击绘图可标记它，拖动可移动它，拖动虚线边框可调整大小，Del 删除它。',
     'Immer':
         '始终',
     'In Zwischenablage':
@@ -4678,8 +4678,6 @@ T = {
         '项目已加载：{name}',
     'Projekt gespeichert: {file}':
         '项目已保存：{file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        '保存项目（Ctrl+S）：此录像的剪辑、裁剪、绘图、打码和导出设置，以便之后继续编辑。',
     'Rückgängig (Strg+Z).':
         '撤销（Ctrl+Z）。',
     'Rückgängig.':
@@ -4832,8 +4830,8 @@ T = {
         '跳到该处并为此位置建议一个打码框。',
     'Springt hin.':
         '跳到该处。',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        '{at} 处的建议，“采用建议”会遮盖该位置。',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        '{at} 处的建议，“应用”会遮盖该位置。',
     'Name lesbar':
         '名称可辨认',
     'Chat lesbar':
@@ -4862,8 +4860,8 @@ T = {
         '无法在画面中搜索文字。',
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         '没有找到尚未遮盖的文字。',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        '找到 {n} 处文字，“采用建议”会将其遮盖。',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        '找到 {n} 处文字，“应用”会将其遮盖。',
     '{n} Kästen gesetzt.':
         '已设置 {n} 个框。',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -4896,8 +4894,8 @@ T = {
         '遮住名称、选择声音，并直接在这里导出所选范围，无需打开大编辑器。',
     'Namen zensieren':
         '遮住名称',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，右下角可调整大小，Del 键可删除。',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，拖动边框可调整大小，Del 键可删除。',
     'Aus = der Clip hat keinen Ton.':
         '关闭 = 片段没有声音。',
     '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
@@ -5284,8 +5282,6 @@ T = {
         '音乐在片段结尾淡出。',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         '预览中也会播放音乐；静帧在预览中无声，导出时音乐会继续播放。',
-    'Eigene Tonspur (A2)':
-        '自己的音轨（A2）',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         '将你自己的音频或视频文件（音乐、解说）放到播放头处的 A2 音轨上，或将文件拖到 A2 上。',
     'Höchstens {n} Ton-Clips.':
@@ -7551,7 +7547,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "在时间轴上拖动以标记区间。",
     "Bereich|Zeitleiste": "区间",
     "Nur hier zensieren": "仅在此处打码",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "拖出一个新框或使用“左下角名称”：它只在片段的 {a} 到 {b} 有效。",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "拖出一个新框或使用“名字”：它只在片段的 {a} 到 {b} 有效。",
     "Zensiert nur von {a} bis {b} im Clip.": "仅在片段的 {a} 到 {b} 打码。",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "共 {n} 个框，每处一个，请逐个移动。",
     "Dieser Kasten ist schon da und gilt überall.": "这个框已存在，并且全程有效。",
@@ -7679,4 +7675,57 @@ T = {
     'Bildquelle neu eingepasst: {name} ({old} → {new})': '已重新适配画面来源：{name}（{old} → {new}）',
     'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
         '画面没有填满录像。在 OBS 中点击来源“{name}”，然后选择“编辑 → 变换 → 比例适配屏幕”（Ctrl+F）。',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        '从这里起',
+    'Bis hier':
+        '到这里止',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        '以数字表示的颜色，例如 #ff8800，按回车键应用。',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        '移除此框（Ctrl+Z 可恢复）。',
+    'Dieser Ton-Clip':
+        '此音频片段',
+    'Eigene Musik (Spur A2)':
+        '自己的音乐（音轨 A2）',
+    'Farbton':
+        '色相',
+    'Freie Farbe':
+        '自选颜色',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        '自选颜色：单击可在下方打开选择，最后一次的颜色会被记住。',
+    'Ganze Aufnahme':
+        '整个录像',
+    'Gefundener Text':
+        '找到的文字',
+    'Gespeichert':
+        '已保存',
+    'Hinzufügen':
+        '添加',
+    'Kasten {n}':
+        '框 {n}',
+    'Kästen in diesem Clip':
+        '此片段中的框',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS 在那里没有录到任何内容。请在 OBS 中检查：来源位于录制场景中、未静音、已勾选音轨。',
+    'Retusche':
+        '修补',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        '保存 = 供继续编辑的项目（Ctrl+S）：此录像的剪辑、裁剪、绘图、打码和导出设置。',
+    'Exportieren = das fertige Video.':
+        '导出 = 完成的视频。',
+    'Sättigung und Helligkeit':
+        '饱和度和亮度',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        '打码已关闭：完成的片段中不会有这些框。',
+    'Zuschauen':
+        '观战',
+    'in OBS aus':
+        'OBS 中已关闭',
+    'keine Quelle':
+        '没有来源',
+    'nichts aufgenommen':
+        '未录到内容',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "还没有任何更改，第一次更改后会创建项目。",
 }

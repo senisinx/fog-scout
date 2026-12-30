@@ -333,9 +333,10 @@ class ColumnMixin:
                 words = {also(key), i18n.other(title)}
                 for sec in (self.sections[s] for s in SECTIONS[key]):
                     for w in sec.findChildren(QAbstractButton) + sec.findChildren(QLabel) + sec.findChildren(QComboBox):
-                        if isinstance(w, QLabel) and w.wordWrap():
+                        if isinstance(w, QLabel) and w.wordWrap() and w.property("class") != "group":
                             continue                               # an explanation, not a name
-                        for text in ([w.itemText(i) for i in range(w.count())] if isinstance(w, QComboBox) else [w.text() or w.toolTip().split(" – ")[0]]):
+                        for text in ([w.itemText(i) for i in range(w.count())] if isinstance(w, QComboBox) else
+                                     [w.text() or w.toolTip().split(" – ")[0], w.accessibleName()]):
                             text = text.replace("&&", "&")
                             if i18n.is_program_text(text):
                                 words |= {text, i18n.other(text)}

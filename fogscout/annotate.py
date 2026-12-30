@@ -17,7 +17,8 @@ from dataclasses import dataclass, field, replace
 from PIL import Image, ImageDraw
 
 KINDS = ("arrow", "line", "rect", "ellipse", "free", "text")
-COLOURS = ("#ffd23f", "#ff4d4d", "#4dabff", "#5ee27a", "#ffffff", "#000000")   # yellow first: DBD's own accent
+COLOURS = ("#ffd23f", "#ff9a3c", "#ff4d4d", "#ff6fb5", "#b06cff", "#4dabff", "#35d0d6", "#5ee27a",      # yellow first: DBD's own accent
+           "#b7e34a", "#a9743f", "#ffffff", "#b4b8be", "#5d6168", "#000000", "#7a4dff")
 DEFAULT_SIZE = 0.006            # stroke as a fraction of the picture height (≈ 9 px on 1440p)
 TEXT_SIZE = 0.05                # text height as a fraction of the picture height
 SIZES = (0.003, 0.006, 0.010, 0.016)
@@ -117,6 +118,60 @@ def hit(shape: Shape, x: float, y: float, w: int, h: int, slack: float = 6) -> b
         return _outline_dist(shape.kind, x, y, pts[0], pts[1], max(1.0, shape.size * h) / 2) <= tol
     return any(_seg_dist(x, y, a, b) <= tol for a, b in zip(pts, pts[1:])) or (
         len(pts) == 1 and math.dist((x, y), pts[0]) <= tol)
+
+
+MIN_SIDE = 0.01                 # FSC-0110: a drawing is not dragged smaller than this (fraction of the picture)
+TEXT_LIMITS = (0.01, 2 * max(TEXT_SIZES))       # … nor a text; from_dict takes none that is larger
+
+
+def ends(shape: Shape) -> list:
+    """FSC-0110: the points of an arrow or a line that can be dragged on their own, else none."""
+    return list(shape.pts) if shape.kind in ("arrow", "line") and len(shape.pts) == 2 else []
+
+
+def with_end(shape: Shape, i: int, x: float, y: float) -> Shape:
+    """One end at (x, y); the shape as it is when that would leave next to nothing of it."""
+    pts = list(shape.pts)
+    pts[i] = (x, y)
+    return replace(shape, pts=pts) if math.dist(*pts) > MIN_SIDE else shape
+
+
+def sides(shape: Shape) -> tuple:
+    """Whether it can be made wider and higher: a level line has no height to change."""
+    if shape.kind == "text":
+        return True, True
+    xs, ys = [x for x, _y in shape.pts], [y for _x, y in shape.pts]
+    return max(xs) - min(xs) > 1e-6, max(ys) - min(ys) > 1e-6
+
+
+def _stretch(lo: float, hi: float, side: int, d: float):
+    """Where a coordinate goes when the side at ``lo`` (-1) or ``hi`` (1) is dragged by ``d``: the other side stays, neither
+    comes nearer to it than MIN_SIDE nor leaves the picture (further than it did already)."""
+    if not side or hi - lo <= 1e-6:
+        return lambda v: v
+    least = min(MIN_SIDE, hi - lo)
+    if side < 0:
+        k = (hi - min(max(lo + d, min(0.0, lo)), hi - least)) / (hi - lo)
+        return lambda v: hi - (hi - v) * k
+    k = (max(min(hi + d, max(1.0, hi)), lo + least) - lo) / (hi - lo)
+    return lambda v: lo + (v - lo) * k
+
+
+def resized(shape: Shape, gx: int, gy: int, dx: float, dy: float, w: int, h: int) -> Shape:
+    """FSC-0110: the shape with its left/right (``gx`` -1/1, 0 = neither) and upper/lower side (``gy``) dragged by (dx, dy)
+    fractions of a ``w`` × ``h`` picture. A text keeps its proportions: its height is what changes."""
+    if not shape.pts:
+        return shape
+    if shape.kind == "text":
+        x0, y0, x1, y1 = text_box(shape, w, h)
+        by = ([1 + gx * dx * w / max(1.0, x1 - x0)] if gx else []) + ([1 + gy * dy * h / max(1.0, y1 - y0)] if gy else [])
+        size = min(max(shape.size * sum(by) / len(by), min(TEXT_LIMITS[0], shape.size)), max(TEXT_LIMITS[1], shape.size)) if by else shape.size
+        new = replace(shape, size=size)
+        nx0, ny0, nx1, ny1 = text_box(new, w, h)
+        return new.moved((x1 - nx1 if gx < 0 else x0 - nx0) / w, (y1 - ny1 if gy < 0 else y0 - ny0) / h)
+    xs, ys = [x for x, _y in shape.pts], [y for _x, y in shape.pts]
+    to_x, to_y = _stretch(min(xs), max(xs), gx, dx), _stretch(min(ys), max(ys), gy, dy)
+    return replace(shape, pts=[(to_x(x), to_y(y)) for x, y in shape.pts])
 
 
 def _outline_dist(kind: str, px: float, py: float, a, b, inset: float = 0.0) -> float:
