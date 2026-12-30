@@ -118,7 +118,11 @@ def test_a_perk_acts_only_on_its_rows_and_on_the_right_survivors():
     assert line("objects", "bless", flow).mult == pytest.approx(1.75)
     assert line("objects", "bless", flow, scen=Sc(stacks=0.5)).mult == pytest.approx(1 + 0.15 * 2)
     assert line("objects", "bless", flow, scen=Sc(stacks=0.0)).mult == pytest.approx(1.15)
-    assert line("objects", "gate", [S(("Wake Up!",))]).mult == pytest.approx(1.7)        # 10 % + 4 · 15 %
+    # Wake Up! (wiki as read on 2026-12-30): 10 % and 20 % for each *other* living Survivor, 70 % at most
+    wake = [S(("Wake Up!",))]
+    assert line("objects", "gate", wake).mult == pytest.approx(1.7)
+    assert line("objects", "gate", wake, scen=Sc(stacks=0.0)).mult == pytest.approx(1.1)
+    assert line("objects", "gate", wake, scen=Sc(stacks=0.5)).mult == pytest.approx(1.3)
     # Counterforce: the wiki says it raises the default cleansing speed *to* 125 % (not by 125 %, as 1.52 had it),
     # and +25 % for every totem cleansed
     assert line("objects", "cleanse", [S(("Counterforce",))], scen=Sc(stacks=0.0)).result == pytest.approx(14 / 1.5)
@@ -155,6 +159,23 @@ def test_the_values_changed_by_patch_10_3_0():
     # with Unrelenting (+40 % after a miss): bonuses add, the penalty multiplies – 1.5 / (1.4 · 0.85)
     both = K(("Dark Arrogance", "Unrelenting"))
     assert line("k_attack", "miss", [S()], both, subject=g.KILLER).result == pytest.approx(1.5 / (1.4 * 0.85))
+
+
+def test_haste_perks_that_were_missing_count_for_the_one_they_help():
+    """Every perk read again (2026-12-30): the Haste of these was not in the data. One Survivor's 4.0 m/s and the
+    Killer's 4.6 m/s as the base; what a perk gives to others is on their line, not on its owner's."""
+    def run(perks, subject=0, scen=None):
+        return line("move", "run", [S(perks), S()], subject=subject, **({"scen": scen} if scen else {})).mult
+    assert run(("Fruits of Your Labor",)) == pytest.approx(1.25)                 # five Generators done
+    assert run(("Fruits of Your Labor",), scen=Sc(stacks=0.0)) == pytest.approx(1.05)
+    assert run(("Slippery Meat",)) == pytest.approx(1.07) and run(("Plot Twist",)) == pytest.approx(1.5)
+    assert run(("No One Left Behind",)) == 1.0 and run(("No One Left Behind",), 1) == pytest.approx(1.1)
+
+    def kill(row, *perks):
+        return line("k_move", row, [S()], K(perks), subject=g.KILLER).mult
+    assert kill("k460", "Whispers") == pytest.approx(1.07) and kill("k460", "Gaining Steam") == pytest.approx(1.05)
+    assert kill("k460", "Ravenous") == 1.0 and kill("carry", "Ravenous") == pytest.approx(1.16)      # 4 Tokens
+    assert line("k_action", "hooking", [S()], K(("Ravenous",)), subject=g.KILLER).mult == pytest.approx(1.16)
 
 
 def test_skill_check_perks_count_on_generators_and_are_named_where_they_cannot():
@@ -510,7 +531,10 @@ def test_perk_pictures_are_found_by_the_perks_name_or_the_packs_file_name(tmp_pa
 NO_PICTURE = {("addon", "Anti-Exhaustion Syringe"), ("addon", "Misty Day, Remains of Judgement"),
               ("addon", "Mysterious Elixir"), ("addon", "Spattered Handkerchief"),
               ("addon", "Vorpal Sword"),
-              ("perks", "In the Dark"), ("perks", "Overconfidence")}    # never in the game: the wiki has no picture
+              ("perks", "In the Dark"), ("perks", "Overconfidence"),    # never in the game: the wiki has no picture
+              # new in the wiki since the pictures were fetched – the same perks as Batteries Included, Hex: Two Can
+              # Play and Friends 'til the End, which have theirs
+              ("perks", "Gaining Steam"), ("perks", "Hex: Eye for an Eye"), ("perks", "One-Track Mind")}
                                                 # 1.57: the two maps came with the loadout reader; 1.57.18: the
                                                 # three Banquet items too
 
@@ -528,7 +552,7 @@ def test_every_perk_of_the_calculator_has_its_picture_in_the_program():
     want = [(n, "perks") for n in every | set(D.survivor) | set(D.killer) | set(D.perks)] + \
         [(n, "items") for n in g.item_names(D)] + \
         [(n, "addon") for v in list(D.killer_addon_lists.values()) + list(D.item_addon_lists.values()) for n in v]
-    assert len(want) == len(set(want)) == 1333
+    assert len(want) == len(set(want)) == 1336
     assert {(kind, n) for n, kind in want if index.find(n, kind) is None} == NO_PICTURE
     for n, kind in want:                                      # a picture is of the kind asked for
         path = index.find(n, kind)

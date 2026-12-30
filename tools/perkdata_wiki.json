@@ -1883,7 +1883,7 @@
 ]
 },
 "addon:Duct Tape":{
-"h":"e673daa1f85ef25d"
+"h":"26e344d7d806f35b"
 },
 "addon:Dull Bracelet":{
 "h":"be8a2d818dd72590"
@@ -2942,7 +2942,7 @@
 "h":"3f7905b5e5ff5d80"
 },
 "addon:Never-Sleep Pills":{
-"h":"da95a9687cdf28db"
+"h":"b4ba3ba358365469"
 },
 "addon:Night Vision Monocular":{
 "h":"b5f65271b1a92028"
@@ -4025,7 +4025,7 @@
 "h":"4e9b99dafe82f322"
 },
 "addon:Vermilion Webcap":{
-"h":"7966c25f6a06997d"
+"h":"5c8e47b5d0e9b426"
 },
 "addon:Vibrant Obituary":{
 "h":"53b1339ffab36d2e"
@@ -4061,7 +4061,7 @@
 "h":"3d6b28d48f588b60"
 },
 "addon:Violet Waxcap":{
-"h":"30158518ac5dc4dc"
+"h":"e47ba6e1a3b5b9aa"
 },
 "addon:Viscous Webbing":{
 "h":"be12137c8850c226"
@@ -4085,7 +4085,7 @@
 "h":"00c4d88e784ff8e9"
 },
 "addon:Wacky Jacks":{
-"h":"ee704d0e3ce6291c"
+"h":"6a5d280309a84d80"
 },
 "addon:Waiting For You Watch":{
 "h":"4b220424ec50347e"
@@ -4503,11 +4503,11 @@
 ]
 },
 "killer:The Cannibal":{
-"h":"02795a184f37385d",
+"h":"c5ba9dac2969bd9b",
 "n":[
 2.0,
 4.6,
-5.35,
+5.45,
 17.0,
 32.0
 ]
@@ -4704,11 +4704,11 @@
 ]
 },
 "killer:The Legion":{
-"h":"6eb74eac35b1bba0",
+"h":"ef5d2ba3c3a97694",
 "n":[
 1.0,
 4.6,
-5.2,
+5.4,
 10.0,
 32.0,
 40.0,
@@ -4911,13 +4911,13 @@
 ]
 },
 "killer:The Wraith":{
-"h":"b1237e083f945da2",
+"h":"cc8f974f46d69769",
 "n":[
 1.0,
 2.0,
 4.6,
 6.0,
-32.0
+24.0
 ]
 },
 "killer:The Xenomorph":{
@@ -5056,14 +5056,9 @@
 ]
 },
 "perk:Batteries Included":{
-"h":"e53d09714dd46c1f",
+"h":"425f362616d5e001",
 "n":[
-1.0,
-2.0,
 3.0,
-5.0,
-9.0,
-16.0,
 34.0,
 40.0
 ]
@@ -5244,7 +5239,7 @@
 ]
 },
 "perk:Buckle Up":{
-"h":"39f8a206cb46d4f7",
+"h":"341753bf2dc394c3",
 "n":[
 1.0,
 2.0,
@@ -5624,7 +5619,7 @@
 ]
 },
 "perk:Flow State":{
-"h":"9aea62dba315a50e",
+"h":"31c2265a7ae5f15d",
 "n":[
 1.0,
 4.0,
@@ -5688,7 +5683,19 @@
 ]
 },
 "perk:Fruits of Your Labor":{
-"h":"c0cac3c4e263cb2b"
+"h":"c0cac3c4e263cb2b",
+"n":[
+1.0,
+2.0,
+4.0,
+5.0,
+9.0,
+10.0,
+15.0,
+20.0,
+30.0,
+54.0
+]
 },
 "perk:Funny Business":{
 "h":"fc0c2e33b87faea9",
@@ -5716,6 +5723,19 @@
 14.0,
 16.0,
 18.0,
+40.0
+]
+},
+"perk:Gaining Steam":{
+"h":"7dfc7b7d27a6802d",
+"n":[
+1.0,
+2.0,
+3.0,
+5.0,
+9.0,
+16.0,
+34.0,
 40.0
 ]
 },
@@ -6288,6 +6308,20 @@
 33.0
 ]
 },
+"perk:Ravenous":{
+"h":"f75035e6252fba69",
+"n":[
+1.0,
+2.0,
+4.0,
+10.3,
+30.0,
+41.0,
+60.0,
+65.0,
+70.0
+]
+},
 "perk:Reactive Healing":{
 "h":"ad38c36d3aee6241"
 },
@@ -6716,7 +6750,7 @@
 "h":"0e2366e4100bfc66"
 },
 "perk:Wake Up!":{
-"h":"824a57cd86268da1",
+"h":"ffb030c97f983a68",
 "n":[
 1.0,
 2.0,
@@ -6726,6 +6760,7 @@
 9.0,
 10.0,
 11.0,
+20.0,
 24.0,
 30.0,
 68.0,
@@ -6757,6 +6792,18 @@
 100.0
 ]
 },
+"perk:Whispers":{
+"h":"c9b4ea4343dd0620",
+"n":[
+1.0,
+3.0,
+7.0,
+10.3,
+24.0,
+26.0,
+28.0
+]
+},
 "perk:Wide Open Throttle":{
 "h":"4cf851e0e99f3797",
 "n":[
@@ -6785,7 +6832,7 @@
 ]
 },
 "perk:Windows of Opportunity":{
-"h":"cfd7e7c5c316bed5",
+"h":"c644e66344ed32d3",
 "n":[
 1.0,
 2.0,
@@ -6925,6 +6972,7 @@
 "Fruits of Your Labor",
 "Funny Business",
 "Furtive Chase",
+"Gaining Steam",
 "Game Afoot",
 "Gearhead",
 "Genetic Limits",
@@ -6937,6 +6985,7 @@
 "Hex: Blood Favour",
 "Hex: Crowd Control",
 "Hex: Devour Hope",
+"Hex: Eye for an Eye",
 "Hex: Face the Darkness",
 "Hex: Fortune's Fool",
 "Hex: Haunted Ground",
@@ -7014,6 +7063,7 @@
 "Nowhere to Hide",
 "Object of Obsession",
 "Off the Record",
+"One-Track Mind",
 "One-Two-Three-Four!",
 "Open-Handed",
 "Oppression",
@@ -7252,10 +7302,6 @@
 "Screams",
 "SkillChecks"
 ],
-"Batteries Included":[
-"Generators",
-"Haste"
-],
 "Beast of Prey":[
 "Bloodlust",
 "Deception",
@@ -7263,12 +7309,20 @@
 "Undetectable"
 ],
 "Best Gift Ever":[
+"Auras",
+"Chests",
 "Flashlights",
 "FogVials",
+"Generators",
 "Items",
 "Keys",
+"KillerBlind",
 "Maps",
 "Med-Kits",
+"Pallets",
+"RummageAbility",
+"ScratchMarks",
+"Tokens",
 "Toolboxes"
 ],
 "Better Together":[
@@ -7771,6 +7825,7 @@
 "Blessing",
 "Cleansing",
 "Healing",
+"Totems",
 "Unhooking"
 ],
 "Fogwise":[
@@ -7808,13 +7863,6 @@
 "Generators",
 "RepairingProficiency"
 ],
-"Friends 'til the End":[
-"Auras",
-"Exposed",
-"Hooks",
-"LoudNoiseNotifications",
-"Obsession"
-],
 "Fruits of Your Labor":[
 "Generators",
 "Haste",
@@ -7829,6 +7877,10 @@
 "Hooks",
 "Obsession",
 "Undetectable"
+],
+"Gaining Steam":[
+"Generators",
+"Haste"
 ],
 "Game Afoot":[
 "BreakableWalls",
@@ -7897,6 +7949,13 @@
 "Hooks",
 "Killing",
 "Tokens",
+"Totems"
+],
+"Hex: Eye for an Eye":[
+"Hex",
+"KillerBlind",
+"KillerStun",
+"SurvivorBlind",
 "Totems"
 ],
 "Hex: Face the Darkness":[
@@ -7989,13 +8048,6 @@
 "Cleansing",
 "Hex",
 "Tokens",
-"Totems"
-],
-"Hex: Two Can Play":[
-"Hex",
-"KillerBlind",
-"KillerStun",
-"SurvivorBlind",
 "Totems"
 ],
 "Hex: Under Your Thumb":[
@@ -8313,6 +8365,13 @@
 "GruntsOfPain",
 "Hooks",
 "ScratchMarks, Endurance"
+],
+"One-Track Mind":[
+"Auras",
+"Exposed",
+"Hooks",
+"LoudNoiseNotifications",
+"Obsession"
 ],
 "One-Two-Three-Four!":[
 "Healing",

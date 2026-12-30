@@ -1,7 +1,7 @@
 {
  "about": "Numbers for the calculator (fogscout/gencalc.py): generator repair (mechanics, toolboxes, survivor, killer) and every other action or movement speed (areas, medkits, perks); the overlay's countdowns (timers, fogscout/timers.py); the names of all Killer perks for the shuffle (killer_perk_names, fogscout/shuffle.py). Facts only, taken from the Dead by Daylight Wiki (deadbydaylight.wiki.gg, text licence CC BY-NC-SA 4.0 – no text was copied) – see THIRD_PARTY.md. Check after every game patch.",
- "retrieved": "2026-12-01",
- "source_state": "Module:Datatable/Loadout as of 2026-11-05, Generators 2026-08-31, Dead by Daylight Maths 2026-04-12, Toolboxes 2025-06-16, Skill Checks 2026-06-17; areas: Health States, Med-Kits, Movement Speeds, Vaulting, Pallets, Totems, Chests, Exit Gates, Hooks, Breakable Walls, Lockers and Patch Notes 9.6.X as read on 2026-11-15, Module:Datatable/Loadout/Descriptions as of 2026-11-06; Module:Datatable (killers), Status HUD/Mangled, Toolboxes and item/add-on descriptions as read on 2026-11-15; Calm Spirit, Dark Arrogance, Slippery Meat (patch 10.3.0) and the Skill Check perks (Deadline, Technician, One-Two-Three-Four!, Bardic Inspiration, Unnerving Presence) from Module:Datatable/Loadout and /Descriptions as fetched on 2026-11-15; timers: Hooks, Borrowed Time, Will to Live, Off the Record, Dragon's Grip as read on 2026-12-01",
+ "retrieved": "2026-12-30",
+ "source_state": "Module:Datatable/Loadout as of 2026-11-05, Generators 2026-08-31, Dead by Daylight Maths 2026-04-12, Toolboxes 2025-06-16, Skill Checks 2026-06-17; areas: Health States, Med-Kits, Movement Speeds, Vaulting, Pallets, Totems, Chests, Exit Gates, Hooks, Breakable Walls, Lockers and Patch Notes 9.6.X as read on 2026-11-15, Module:Datatable/Loadout/Descriptions as of 2026-11-06; Module:Datatable (killers), Status HUD/Mangled, Toolboxes and item/add-on descriptions as read on 2026-11-15; Calm Spirit, Dark Arrogance, Slippery Meat (patch 10.3.0) and the Skill Check perks (Deadline, Technician, One-Two-Three-Four!, Bardic Inspiration, Unnerving Presence) from Module:Datatable/Loadout and /Descriptions as fetched on 2026-11-15; timers: Hooks, Borrowed Time, Will to Live, Off the Record, Dragon's Grip as read on 2026-12-01; every perk (Module:Datatable/Loadout and /Descriptions) and the Killers' speeds (Module:Datatable) read again on 2026-12-30",
  "mechanics": {
   "charges": 90,
   "repair_rate": 1.0,
@@ -447,7 +447,6 @@
   "Road Life",
   "Solidarity",
   "Appraisal",
-  "Fruits of Your Labor",
   "Vigil",
   "Haywire",
   "Borrowed Time",
@@ -1322,6 +1321,15 @@
      "value": 1.0,
      "to": "self",
      "when": "gates"
+    },
+    {
+     "tags": [
+      "move"
+     ],
+     "value": 0.1,
+     "to": "others",
+     "seconds": 15,
+     "when": "gates"
     }
    ]
   },
@@ -1460,6 +1468,15 @@
      ],
      "value": 0.25,
      "to": "self",
+     "when": "trigger"
+    },
+    {
+     "tags": [
+      "move"
+     ],
+     "value": 0.5,
+     "to": "self",
+     "seconds": 4,
      "when": "trigger"
     }
    ]
@@ -1609,9 +1626,10 @@
      "tags": [
       "gate"
      ],
-     "value": 0.1,
+     "value": 0.0,
      "to": "self",
-     "per": 0.15,
+     "first": 0.1,
+     "per": 0.2,
      "max_n": 4,
      "when": "alive"
     }
@@ -1660,6 +1678,14 @@
      ],
      "value": 0.75,
      "to": "others"
+    },
+    {
+     "tags": [
+      "move"
+     ],
+     "value": 0.07,
+     "to": "self",
+     "when": "unhook"
     }
    ]
   },
@@ -2254,6 +2280,72 @@
      "group": "mangled"
     }
    ]
+  },
+  {
+   "name": "Whispers",
+   "side": "K",
+   "patch": "10.3.0",
+   "effects": [
+    {
+     "tags": [
+      "kmove"
+     ],
+     "value": 0.07,
+     "to": "self",
+     "when": "trigger"
+    }
+   ]
+  },
+  {
+   "name": "Ravenous",
+   "side": "K",
+   "patch": "10.3.0",
+   "effects": [
+    {
+     "tags": [
+      "carry",
+      "hooking"
+     ],
+     "value": 0.0,
+     "to": "self",
+     "per": 0.04,
+     "max_n": 4,
+     "when": "tokens"
+    }
+   ]
+  },
+  {
+   "name": "Gaining Steam",
+   "side": "K",
+   "patch": "9.0.0",
+   "effects": [
+    {
+     "tags": [
+      "kmove"
+     ],
+     "value": 0.05,
+     "to": "self",
+     "when": "near"
+    }
+   ]
+  },
+  {
+   "name": "Fruits of Your Labor",
+   "side": "S",
+   "patch": "",
+   "effects": [
+    {
+     "tags": [
+      "move"
+     ],
+     "value": 0.0,
+     "to": "self",
+     "per": 0.05,
+     "max_n": 5,
+     "seconds": 2,
+     "when": "tokens"
+    }
+   ]
   }
  ],
  "killers": [
@@ -2336,7 +2428,7 @@
    "speed": 4.6,
    "alt": [
     [
-     5.35,
+     5.45,
      "Chainsaw Sweep"
     ]
    ]
@@ -2390,7 +2482,7 @@
    "speed": 4.6,
    "alt": [
     [
-     5.2,
+     5.4,
      "Feral Frenzy"
     ]
    ]
@@ -4846,6 +4938,7 @@
   "Friends 'til the End",
   "Funny Business",
   "Furtive Chase",
+  "Gaining Steam",
   "Game Afoot",
   "Gearhead",
   "Genetic Limits",
@@ -4855,6 +4948,7 @@
   "Hex: Blood Favour",
   "Hex: Crowd Control",
   "Hex: Devour Hope",
+  "Hex: Eye for an Eye",
   "Hex: Face the Darkness",
   "Hex: Fortune's Fool",
   "Hex: Haunted Ground",
@@ -4906,6 +5000,7 @@
   "No Way Out",
   "None Are Free",
   "Nowhere to Hide",
+  "One-Track Mind",
   "Oppression",
   "Overcharge",
   "Overconfidence",
