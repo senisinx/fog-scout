@@ -304,6 +304,9 @@ class MontageMixin:
         is a new project in Clips/Montagen (made with the first save)."""
         if self._slot is not None and self._pstate == "bound":
             self._submit(view_event=True)                  # a change still waiting goes to the round's project
+        if self._open_choice is not None:                  # nobody is asked any more which one that is
+            self._open_choice = self._pending_take_over = None
+            self._handed_over()
         self._montage = True
         self._rec = None
         self._unverified, self._migrated_from, self._project_loaded = False, None, False
@@ -495,10 +498,10 @@ class MontageMixin:
         self.notice.clear()
         self.status.setText("")
 
-    def _start_new(self, quiet: bool = False, instead: bool = True):
+    def _start_new(self, quiet: bool = False, instead: bool = True, choice: bool = False):
         if self._blank is not None:                        # a montage file that is not (or no more) to be shown
             self._montage_blank()
-        super()._start_new(quiet, instead)
+        super()._start_new(quiet, instead, choice)
 
     def _other_sources(self) -> bool:
         """The state shown is a newer one than the recordings were looked at for: its clips would point at others. Let go

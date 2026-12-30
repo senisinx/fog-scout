@@ -143,7 +143,9 @@ class ProjectMixin:
         self._pending_take_over = None
         self._sound_there = None          # FSC-0080: the sound of the preview it goes on from (_take_sound)
         self._boxes_there = [], False, None                    # … and the boxes made there (_take_boxes)
+        self._boxes_early = [], False     # … by an earlier hand-over: a project that is loaded later gets them too
         self._boxes_gone = []             # places of boxes that were removed in this window (_apply_data)
+        self._open_choice = None          # it is open which of several projects this is (_which): what was handed over is not saved
         self._broken_slot = None          # the closed window's slot that is shown where the look for a project failed
         self._boxes_had = None            # what waited for a project and is here already
         self._manual_seq = None
@@ -237,6 +239,9 @@ class ProjectMixin:
 
     def _not_readable(self, instead: bool = False):
         self._start_new(quiet=True, instead=instead)
+        self._say_broken()
+
+    def _say_broken(self):
         self._broken_slot = self._slot if self._slot is not None and self._slot.pid else None
         self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                 [("ignore", _("Neu beginnen"))])
@@ -271,9 +276,9 @@ class ProjectMixin:
 
     def _resolve_now(self):
         res = project.resolve(self._rec, self._entries)
-        if res.kind == "auto":
+        if res.kind in ("auto", "ambiguous_id", "ambiguous_recording"):
             unseen = self._unseen(res)
-            if unseen:                                            # not the only one of this recording
+            if unseen:                                            # not the only one of this recording, or not all of them
                 res = project.Resolution("ambiguous_recording", res.entries + unseen)
         self._resolution = res
         kind, entries = res.kind, res.entries
@@ -308,13 +313,17 @@ class ProjectMixin:
                                                  "Aufnahme."),
                                     [("ignore", _("Ignorieren")), ("load_unverified", _("Trotzdem laden"))])
         elif kind in ("ambiguous_id", "ambiguous_recording"):
-            self._start_new(quiet=True)
+            self._start_new(quiet=True, choice=True)
             self._which(entries)
         self._offer_local()
         self._offer_interrupted()
         self._status_tick()
 
     def _which(self, entries):
+        """The user is asked which of ``entries`` it is. Until then nothing is saved of what the preview handed over – it is
+        shown, and still there for the project they choose (_choice_over: none of them)."""
+        self._open_choice = self._open_choice or {"states": set(), "range": None}
+        self._open_choice["asked"] = True
         menu = [(f"pick:{i}", f"{e.name} · {_when(e.saved)}") for i, e in enumerate(entries)]
         self.notice.show_notice("ambiguous", _("{n} Projektdateien passen zu dieser Aufnahme – keine wurde "
                                                "geöffnet.", n=len(entries)),
@@ -388,8 +397,6 @@ class ProjectMixin:
             return None
         state, extra, view, notes = got
         self._ploading, before = True, (self._state(), self._project_extra())
-        lie = [keptboxes.place(b) for b in self.preview.boxes]
-        self._boxes_gone = [p for p in self._boxes_gone if p not in lie]      # brought back since: also for the next state loaded
         try:
             self._apply_project_extra(extra)
             if state.crop_key == "content" and self.crop_box.findData("content") < 0:
@@ -414,7 +421,8 @@ class ProjectMixin:
             self.status.setText(_("Die Clips des Projekts waren unlesbar – der Standardclip wird gezeigt."))
         self._project_loaded, self._shown = True, data
         there, on, taken = self._boxes_there                      # one that was removed here does not come again with it
-        self._boxes_there = [b for b in there if keptboxes.place(b) in lie or keptboxes.place(b) not in self._boxes_gone], on, taken
+        there, on, self._boxes_early = self._boxes_early[0] + there, on or self._boxes_early[1], ([], False)
+        self._boxes_there = [b for b in there if keptboxes.place(b) not in self._boxes_gone], on, taken
         self._boxes_unchecked, self._check_open = project.boxes_unchecked(data, state), None
         return view or {}
 
@@ -426,10 +434,21 @@ class ProjectMixin:
             now.source.get(k) == entry.source[k] if entry.source.get(k) and (entry.hash or now.source.get(k))
             else not now.source.get(k) or not rec.get(k) or now.source[k] == rec[k] for k in ("sha256", "qfp", "size"))
 
+    @staticmethod
+    def _other_file(slot, entry) -> bool:
+        """``slot`` saves into another file of this id, which is there – or put aside by its write just now. Else ``entry`` is
+        that file under a new name, and what the slot holds is its newest state."""
+        if os.path.normcase(os.path.abspath(slot.path)) == os.path.normcase(os.path.abspath(entry.path)):
+            return False
+        with slot.cv:
+            writes = slot.status != "missing" and slot.base_hash != entry.hash \
+                and (slot.in_flight is not None or slot.pending is not None or slot.pending_tmp is not None)
+        return writes or os.path.isfile(slot.path)
+
     def _load_entry(self, entry, manual: bool):
         raw, data = self._read_entry(entry)
         slots = [s for s in self._reg.known([entry.id]) if s.owner is None]
-        copy = any(os.path.normcase(os.path.abspath(s.path)) != os.path.normcase(os.path.abspath(entry.path)) for s in slots)
+        copy = any(self._other_file(s, entry) for s in slots)
         if data is None and not copy and any(self._reg.newer(s) for s in slots):
             self._lock_editing(False)                             # put aside by the write that is running: from memory
             self.notice.clear()
@@ -453,10 +472,10 @@ class ProjectMixin:
             entry = now
         view = self._apply_data(data)
         if view is None:
+            failed = self._apply_failed                           # (a closed window's state may be shown now)
             self._start_new(quiet=True, instead=copy or not slots)
-            if self._apply_failed:                                # 1.57.70 (STAB-06): say it, as for an unreadable file
-                self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
-                                        [("ignore", _("Neu beginnen"))])
+            if failed:                                            # 1.57.70 (STAB-06): say it, as for an unreadable file
+                self._say_broken()
             return
         newer = None
         self._lock_editing(False)
@@ -492,9 +511,10 @@ class ProjectMixin:
         if self._pdirty:
             self._changed()
 
-    def _start_new(self, quiet: bool = False, instead: bool = True):
+    def _start_new(self, quiet: bool = False, instead: bool = True, choice: bool = False):
         """No project (yet): the state at opening is the baseline – a file is made only for a real change. ``instead``: of
-        the one that was found, if any; False = that one could not be read, a closed window's state may still be there."""
+        the one that was found, if any; False = that one could not be read, a closed window's state may still be there.
+        ``choice``: the user is asked next which one it is (_which)."""
         self._lock_editing(False)
         self._boxes_unchecked, self._check_open = False, None
         if not quiet:
@@ -503,9 +523,39 @@ class ProjectMixin:
         found = getattr(getattr(self, "_resolution", None), "kind", "none") != "none"
         shown = self._shown
         self._bind(None, "", base={"baseline_hash": project.content_hash(content)}, instead=instead and found)
+        self._open_choice = {"states": {project.content_hash(content)}, "range": None} if choice else None
         self._take_sound(new=self._shown is shown)                # else a closed window's state is there
+        self._choice_shows()
         if self._pending_take_over is not None:
             self._take_range(*self._pending_take_over)
+        self._choice_shows()
+
+    def _choice_shows(self):
+        """What is shown now came from the preview, not from the user's work here."""
+        if self._open_choice is not None:
+            self._open_choice["states"].add(project.content_hash(project.content_dict(self._state(), self._project_extra())))
+
+    def _choice_over(self):
+        """None of them (or something else is asked now): what was handed over counts for a new project, from now on."""
+        choice, self._open_choice = self._open_choice, None
+        self._handed_over()
+        if self._pending_take_over is not None:
+            if self._pending_take_over == choice["range"]:        # shown already
+                self._pending_take_over = None
+            else:
+                self._take_range(*self._pending_take_over)
+        slot, content = self._slot, project.content_dict(self._state(), self._project_extra())
+        if slot is not None and (slot.pid or project.content_hash(content) != slot.baseline_hash):
+            self._changed()
+
+    def _handed_over(self):
+        """A project has the boxes and the sound of the preview now – a window that closes before leaves them to the next one."""
+        if self._pstate != "bound" or self._open_choice is not None:
+            return
+        self._reg.boxes_waiting.pop(self._src_key(), None)
+        if self._sound_there is not None and self._sound_there[3] is not None:
+            self._sound_there[3]()
+            self._sound_there = *self._sound_there[:3], None
 
     def _unbind(self):
         """Give up the current slot: released, and no longer found by this recording (a project loaded or started
@@ -751,6 +801,8 @@ class ProjectMixin:
                 self._detach(_("Kein Projekt – Strg+S legt ein neues an."))
             elif key == "missing":
                 self._detach(_("Kein Projekt – Strg+S legt ein neues an."))
+            elif key == "ambiguous" and self._open_choice is not None:
+                self._choice_over()
             return
         if ident == "new":
             self._lock_editing(False)
@@ -761,7 +813,7 @@ class ProjectMixin:
                 entries = entries + self._unseen(self._resolution)
             if len(entries) > 1:                                  # which one is not for the program to say
                 if self._pstate == "verify":
-                    self._start_new(quiet=True)
+                    self._start_new(quiet=True, choice=True)
                 self._resolution = project.Resolution("ambiguous_recording", entries)
                 self._which(entries)
             elif entries:
@@ -772,6 +824,7 @@ class ProjectMixin:
             i = int(ident.split(":")[1])
             entries = self._resolution.entries
             if 0 <= i < len(entries):
+                self._open_choice = None
                 self._load_entry(entries[i], manual=True)
         elif ident in ("hash_anyway", "rehash"):
             self._hash_progress = 0
@@ -920,6 +973,9 @@ class ProjectMixin:
         content = project.content_dict(self._state(), self._project_extra())
         chash = project.content_hash(content)
         asked = to_project is True                                # by hand: written again, whatever was handed over
+        if self._open_choice is not None and slot.pid is None and not asked and chash in self._open_choice["states"]:
+            self._pdirty = False                                  # not a change of the user's
+            return
         to_project = self._autosave if to_project is None else to_project
         if not to_project:
             # 1.57.173: one copy per state – the safety net (every 5 s) and each attempt to quit made another one of
@@ -1008,6 +1064,8 @@ class ProjectMixin:
     def _status_tick(self):
         if not hasattr(self, "save_status"):
             return
+        if self._open_choice is not None and self._open_choice.get("asked") and self.notice.key != "ambiguous":
+            self._choice_over()                                   # another question took its place
         slot = self._slot
         if self._pstate == "loading":
             text = _("Projekt wird gesucht …")
@@ -1099,36 +1157,53 @@ class ProjectMixin:
         waits = self._pstate in ("loading", "verify")
         if sound is not None:
             on, vol, chosen, taken = sound
-            if waits and self._sound_there is not None:
-                chosen = chosen | self._sound_there[2]
-            self._sound_there = on, vol, chosen, taken
             self._sound_set -= chosen
+            if self._sound_there is not None and (waits or not self._project_loaded):      # for the project that is loaded later
+                on0, vol0, chosen0, _taken = self._sound_there
+                on, vol = {**on, **{k: on0[k] for k in chosen0 - chosen}}, {**vol, **{k: vol0[k] for k in chosen0 - chosen if k in vol0}}
+                chosen = chosen | chosen0
+            self._sound_there = on, vol, chosen, taken
         if boxes is not None:
             self._boxes_come(boxes, waits)
         if waits:
             self._pending_take_over = (start, end, pos)
             return
-        self._take_sound()
-        self._take_range(start, end, pos)
+        own = self._open_choice is not None and project.content_hash(
+            project.content_dict(self._state(), self._project_extra())) not in self._open_choice["states"]
+        for take in (self._take_sound, lambda: self._take_range(start, end, pos)):
+            take()
+            if not own:
+                self._choice_shows()
 
     def _take_range(self, start, end, pos):
         """The range of the preview: at once, or asked where it would replace a saved project's clips or an edited cut."""
         saved = self._project_loaded or (self._slot is not None and self._slot.pid)
         self._pending_take_over = (start, end, pos)
         if self._differs(start, end) and (saved or self.parts != self._parts_given):
-            self._offer_take_over()
+            if self._open_choice is None:                         # one question at a time
+                self._offer_take_over()
             return
-        self._pending_take_over = None
+        if self._open_choice is None:
+            self._pending_take_over = None
+        else:
+            self._open_choice["range"] = self._pending_take_over  # … the project that is chosen is asked about it again
         self._apply_take_over(start, end, pos)
 
     def _boxes_come(self, boxes, waits: bool):
-        there, on, _taken = self._boxes_there if waits else ((), False, None)
+        there, on, _taken = self._boxes_there
+        if not waits:
+            if not self._project_loaded:
+                self._boxes_early = [*self._boxes_early[0], *there], on or self._boxes_early[1]
+            there, on = (), False
         self._boxes_there = [*there, *boxes[0]], on or boxes[1], boxes[2]
         came = [keptboxes.place(b) for b in boxes[0]]
         self._boxes_gone = [p for p in self._boxes_gone if p not in came]
-        if waits and any(boxes[:2]):                              # this window may close before: the next one has them
-            there, on = self._reg.boxes_waiting.get(self._src_key(), ((), False))
-            self._reg.boxes_waiting[self._src_key()] = [*there, *boxes[0]], on or boxes[1]
+        if (waits or self._open_choice is not None) and any(boxes[:2]):  # this window may close before: the next one has them
+            had = self._reg.boxes_waiting.get(self._src_key())
+            there, on = had or ((), False)
+            self._reg.boxes_waiting[self._src_key()] = now = [*there, *boxes[0]], on or boxes[1]
+            if not waits and had is self._boxes_had:              # those before are here already, the new ones in _boxes_there
+                self._boxes_had = now
 
     def boxes_from(self, seen):
         """FSC-0080: this window comes to the front, or the preview ``seen`` of its recording goes: what was made there
@@ -1144,9 +1219,25 @@ class ProjectMixin:
     def _boxes_changed(self):
         before = self._boxes_seen
         super()._boxes_changed()
-        there = [keptboxes.place(b) for b in self._boxes_seen]
-        if len(there) < len(before):                              # removed – one that was moved is not
-            self._boxes_gone += [p for p in map(keptboxes.place, before) if p not in there]
+        self._boxes_follow(before, True)
+
+    def _boxes_went(self, before, back: bool):
+        super()._boxes_went(before, back)
+        self._boxes_follow(before, not back)                      # (undone is what put it there, not the box)
+
+    def _boxes_follow(self, before, removed: bool):
+        """What came from the preview is where the user has it now: a box that was moved comes at its new place with a project
+        that is loaded later, one that was ``removed`` does not come – unless it is back."""
+        was, lie = [keptboxes.place(b) for b in before], [keptboxes.place(b) for b in self.preview.boxes]
+        if len(was) == len(lie):
+            def now(b):
+                p = keptboxes.place(b)
+                return next((list(new[:4]) + list(b[4:]) for old, at, new in zip(was, lie, self.preview.boxes) if old == p != at), b)
+            self._boxes_there = [now(b) for b in self._boxes_there[0]], *self._boxes_there[1:]
+            self._boxes_early = [now(b) for b in self._boxes_early[0]], self._boxes_early[1]
+        elif removed and len(lie) < len(was):
+            self._boxes_gone += [p for p in was if p not in lie]
+        self._boxes_gone = [p for p in self._boxes_gone if p not in lie]
 
     def _take_boxes(self):
         """FSC-0080: the boxes made in the preview are here too, whatever the project has; one that lies there already is not
@@ -1155,8 +1246,6 @@ class ProjectMixin:
         came = waiting.get(self._src_key())
         there, held = came if came is not None and came is not self._boxes_had else ((), False)      # each only once
         self._boxes_had = came
-        if self._pstate == "bound":                               # a project has them now
-            waiting.pop(self._src_key(), None)
         boxes, on, taken = [*there, *self._boxes_there[0]], held or self._boxes_there[1], self._boxes_there[2]
         have, new = [keptboxes.place(b) for b in self.preview.boxes if clipedit.box_window(b) is None], []
         for b in boxes:
@@ -1168,6 +1257,8 @@ class ProjectMixin:
         if taken is not None:
             taken()
         self._boxes_there = boxes, on, None
+        if self._pstate == "bound" and self._open_choice is None:  # a project has them now
+            waiting.pop(self._src_key(), None)
         if new:
             self.status.setText(_("Zensur-Kästen aus der Vorschau übernommen: {n}.", n=len(new)))
         self._inspector_refresh()
@@ -1179,10 +1270,8 @@ class ProjectMixin:
         self._take_boxes()
         if self._sound_there is None or self._montage:            # by now it has other recordings too
             return
-        on, vol, chosen, taken = self._sound_there
-        if self._pstate == "bound" and taken is not None:         # a window that closes before leaves it to the next one
-            taken()
-            self._sound_there = on, vol, chosen, None
+        self._handed_over()
+        on, vol, chosen, _taken = self._sound_there
         before = dict(self._mix_on), dict(self._mix_vol), self._muted
         keys = {"clip"} if self._one_track() else {*self._sources, *(("clip",) if self._plays_quiet() else ())}
         for key in keys - self._sound_set:

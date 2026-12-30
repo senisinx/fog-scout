@@ -104,6 +104,31 @@ def test_begin_anew_after_a_failed_look_leaves_the_closed_project(qapp, clip, tm
         _close(qapp, win)
 
 
+def test_begin_anew_beside_a_file_that_cannot_be_shown_leaves_the_closed_project(qapp, clip, tmp_path, held, monkeypatch):
+    """The same for a file that can be read, but not be made a clip of."""
+    _saved(qapp, clip, tmp_path, held.reg, 3.0)
+    path = _path(tmp_path)
+    _closing(qapp, clip, tmp_path, held, 0)
+    a, real = next(s for s in held.reg.slots if s.path == path), project.validate
+
+    def validate(data, *args, **kw):
+        if data.get("rev", {}).get("seq"):                              # the file's; what is in memory has no number
+            raise ValueError("made up")
+        return real(data, *args, **kw)
+    monkeypatch.setattr(project, "validate", validate)
+    win = _window(qapp, clip, tmp_path, held.reg)
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound") and win.notice.key == "broken"
+        assert win._slot is a and len(win.parts) == 3
+        win.notice.choose("ignore")
+        _cut(win, 10.0)
+        win.save_project()
+        held.go()
+        assert _written(qapp, win) and win._slot.path != path and _parts(path) == 3 and _parts(win._slot.path) == 4
+    finally:
+        _close(qapp, win)
+
+
 @pytest.mark.parametrize("how, says", [("nested too deep", "broken"), ("no version", "replaced")])
 def test_a_file_that_was_broken_since_it_was_looked_at_is_not_loaded(qapp, clip, tmp_path, reg, monkeypatch, how, says):
     _saved(qapp, clip, tmp_path, reg, 3.0)
@@ -538,7 +563,33 @@ def test_a_sound_chosen_in_the_preview_waits_for_a_window_that_takes_it(qapp, un
 BOX = [0.1, 0.1, 0.2, 0.2]
 
 
-@pytest.mark.parametrize("then, there", [("removed", False), ("removed and back", True), ("moved", True), ("nothing", True)])
+def _drag_box(win, by=(0.3, 0.3), corner=False):
+    """The one box moved (or its lower right corner) with the mouse. Returns it."""
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+    pv = win.preview
+    if not pv.editing:
+        pv.set_editing(True)
+    x, y, w, h = pv.boxes[0][:4]
+    at = (x + w, y + h) if corner else (x + w / 2, y + h / 2)
+
+    def mouse(kind, held, point):
+        r = pv.recording_rect()
+        pos = QPointF(r.x() + point[0] * r.width(), r.y() + point[1] * r.height())
+        ev = QMouseEvent(kind, pos, pv.mapToGlobal(pos), Qt.NoButton if kind == QEvent.MouseMove else Qt.LeftButton, held, Qt.NoModifier)
+        {QEvent.MouseButtonPress: pv.mousePressEvent, QEvent.MouseMove: pv.mouseMoveEvent,
+         QEvent.MouseButtonRelease: pv.mouseReleaseEvent}[kind](ev)
+    mouse(QEvent.MouseButtonPress, Qt.LeftButton, at)
+    for part in (0.5, 1.0):
+        mouse(QEvent.MouseMove, Qt.LeftButton, (at[0] + by[0] * part, at[1] + by[1] * part))
+    mouse(QEvent.MouseButtonRelease, Qt.NoButton, (at[0] + by[0], at[1] + by[1]))
+    assert len(pv.boxes) == 1 and pv.boxes[0] != BOX
+    return list(pv.boxes[0])
+
+
+@pytest.mark.parametrize("then, there", [("removed", False), ("removed and back", True), ("moved", True), ("made larger", True),
+                                         ("removed, back and moved", True), ("moved and back", True), ("moved, back and again", True),
+                                         ("removed, back and again", False), ("nothing", True)])
 def test_a_box_that_was_removed_does_not_come_with_the_next_project(qapp, clip, tmp_path, reg, then, there):
     _saved(qapp, clip, tmp_path, reg, 3.0)
     raw, _id = _other(_path(tmp_path), clip)
@@ -552,18 +603,234 @@ def test_a_box_that_was_removed_does_not_come_with_the_next_project(qapp, clip, 
         if then.startswith("removed"):
             win.preview.selected = 0
             assert win.preview.remove_selected() and win.preview.boxes == []
-        if then == "removed and back":
+        if then.startswith("removed") and then != "removed":
             win.undo()
             assert win.preview.boxes == [BOX]
-        elif then == "moved":
-            win.preview.boxes[0][:2] = [0.5, 0.5]
-            win.preview.boxes_changed.emit()
+        if then == "removed, back and again":
+            win.redo()
+            assert win.preview.boxes == []
+        lies = BOX
+        if then == "made larger" or "moved" in then.replace("removed", ""):
+            lies = _drag_box(win, corner=then == "made larger")
+        if then.startswith("moved, back") or then == "moved and back":
+            win.undo()
+            assert win.preview.boxes == [BOX]
+            if then == "moved and back":
+                lies = BOX
+            else:
+                win.redo()
         win.notice.choose("pick:0")
-        lies = [[0.5, 0.5, 0.2, 0.2]] if then == "moved" else [BOX]
-        assert win._project_loaded and win.preview.boxes == (lies if there else [])
+        assert win._project_loaded and win.preview.boxes == ([pytest.approx(lies, abs=1e-4)] if there else [])
         win._boxes_come(([list(BOX)], True, None), False)                     # drawn there anew
         win._take_boxes()
         assert BOX in win.preview.boxes
     finally:
         win._closing_asked = True
+        _close(qapp, win)
+
+
+OTHER = [0.6, 0.6, 0.2, 0.2]
+
+
+def _two(qapp, path, tmp_path, reg, hashed=True, change=lambda win: None):
+    """Two projects of the recording, no window: the names of their files."""
+    win = _window(qapp, path, tmp_path, reg)
+    try:
+        assert not hashed or _pump(qapp, lambda: win._rec.get("sha256"))
+        change(win)
+        _cut(win, 3.0)
+        win.save_project()
+        assert _written(qapp, win)
+    finally:
+        _close(qapp, win)
+    assert reg.wait_idle(30)
+    raw, _id = _other(_path(tmp_path), path)
+    _put(tmp_path, "0", raw)
+    return _files(tmp_path)
+
+
+@pytest.mark.parametrize("second", ["another box", "nothing new"])
+def test_what_was_handed_over_first_comes_with_the_chosen_project_too(qapp, clip, tmp_path, reg, monkeypatch, second):
+    """„Grosser Editor …“ twice while the question is open which project it is to be."""
+    _two(qapp, clip, tmp_path, reg, change=lambda win: win._clip_sound_set(False))
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win.notice.key == "ambiguous")
+        monkeypatch.setattr(win, "_one_track", lambda: True)
+        took = []
+        win.take_over(0.0, win.info.duration, 0.0, sound=({"clip": True}, {}, {"clip"}, lambda: took.append("sound")),
+                      boxes=([list(BOX)], True, lambda: took.append(1)))
+        assert win.preview.boxes == [BOX]                                       # it is hidden at once
+        early = list(took)
+        win.take_over(0.0, win.info.duration, 0.0, sound=({"clip": True}, {}, set(), lambda: took.append("sound")),
+                      boxes=([list(OTHER)] if second == "another box" else [], False, lambda: took.append(2)))
+        want = [BOX, OTHER] if second == "another box" else [BOX]
+        assert win.preview.boxes == want and win.notice.key == "ambiguous"
+        win.notice.choose("pick:0")
+        assert win._project_loaded and win.preview.boxes == want and win.censor_box.isChecked()
+        assert not win._muted
+        assert early == [1] and took == [1, 2, "sound"]                         # the sound only with a project
+    finally:
+        win._closing_asked = True
+        _close(qapp, win)
+
+
+def test_a_box_that_was_removed_stays_removed_when_more_come(qapp, clip, tmp_path, reg):
+    _two(qapp, clip, tmp_path, reg)
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win.notice.key == "ambiguous")
+        win._boxes_come(([list(BOX)], True, None), False)
+        win._take_boxes()
+        win.preview.selected = 0
+        assert win.preview.remove_selected()
+        win._boxes_come(([list(OTHER)], True, None), False)
+        win._take_boxes()
+        assert win.preview.boxes == [OTHER]
+        win.notice.choose("pick:0")
+        assert win._project_loaded and win.preview.boxes == [OTHER]
+    finally:
+        win._closing_asked = True
+        _close(qapp, win)
+
+
+@pytest.mark.parametrize("hashed", [True, False])
+@pytest.mark.parametrize("end", ["one of them", "none of them", "closed", "saved by hand", "cut"])
+def test_nothing_is_saved_while_it_is_open_which_project_it_is(qapp, tmp_path, reg, request, end, hashed):
+    path = request.getfixturevalue("clip" if hashed else "unhashed")
+    files = _two(qapp, path, tmp_path, reg, hashed)
+    from fogscout import qt_editor
+    win = qt_editor.EditorWindow(path, [], str(tmp_path / "Clips"), sound=False, registry=reg)
+    win.show()
+    try:
+        win.take_over(1.0, 5.0, 2.0, boxes=([list(BOX)], True, None))
+        assert _pump(qapp, lambda: win.notice.key == ("ambiguous" if hashed else "verify"))
+        if not hashed:
+            win.notice.choose("load_unverified")
+        assert win.notice.key == "ambiguous" and [(p.start, p.end) for p in win.parts] == [(1.0, 5.0)] and win.preview.boxes == [BOX]
+
+        def due():
+            win._status_tick()
+            win._save_due()
+            win._safety_net()
+            assert reg.wait_idle(30)
+            return len(_files(tmp_path)) - len(files)
+        assert due() == 0
+        win.take_over(1.0, 6.0, 2.0)                                              # and once more
+        assert due() == 0 and [(p.start, p.end) for p in win.parts] == [(1.0, 6.0)] and win.notice.key == "ambiguous"
+        win.undo()
+        win.undo()
+        assert due() == 0
+        win.redo()
+        win.redo()
+        if end == "one of them":
+            win.notice.choose("pick:0")
+            assert win._project_loaded and win.preview.boxes == [BOX] and win.notice.key == "take_over"
+            assert due() == 0
+            win.notice.choose("take")
+            assert [(p.start, p.end) for p in win.parts] == [(1.0, 6.0)]
+        elif end == "none of them":
+            pos = win.pos
+            win.notice.choose("ignore")
+            assert due() == 1 and win.pos == pos and win.notice.key is None and win._pending_take_over is None
+        elif end == "saved by hand":
+            win.save_project()
+            assert _written(qapp, win) and due() == 1
+        elif end == "cut":
+            _cut(win, 3.0)
+            assert due() == 1 and win.notice.key == "ambiguous"
+    finally:
+        _close(qapp, win)
+    assert reg.wait_idle(30)
+    if end == "closed":
+        assert _files(tmp_path) == files
+        win = _window(qapp, path, tmp_path, reg)                                    # the box is not lost with it
+        try:
+            assert _pump(qapp, lambda: win.notice.key == ("ambiguous" if hashed else "verify"))
+            if not hashed:
+                win.notice.choose("load_unverified")
+            assert win.preview.boxes == [BOX]
+        finally:
+            _close(qapp, win)
+
+
+def test_a_question_that_took_the_place_of_the_choice_ends_it(qapp, clip, tmp_path, reg):
+    files = _two(qapp, clip, tmp_path, reg)
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win.notice.key == "ambiguous")
+        win.take_over(1.0, 5.0, 2.0)
+        win._save_due()
+        assert reg.wait_idle(30) and _files(tmp_path) == files
+        win.notice.show_notice("local", "x", [("ignore", "x")])
+        win._status_tick()
+        win._save_due()
+        assert _written(qapp, win) and len(_files(tmp_path)) == 3
+    finally:
+        _close(qapp, win)
+
+
+def test_a_project_that_is_being_saved_is_in_a_choice_of_several_too(qapp, clip, tmp_path, held):
+    files = _two(qapp, clip, tmp_path, held.reg)
+    win = _window(qapp, clip, tmp_path, held.reg)
+    try:
+        assert _pump(qapp, lambda: win.notice.key == "ambiguous")
+        win.notice.choose("ignore")
+        held.step = 0
+        _cut(win, 3.0)
+        _cut(win, 8.0)
+        win.save_project()
+        assert held.reached.wait(60)
+        a = win._slot
+    finally:
+        _close(qapp, win)
+    win = _window(qapp, clip, tmp_path, held.reg)
+    try:
+        assert _pump(qapp, lambda: win.notice.key == "ambiguous") and _files(tmp_path) == files
+        at = [e.path for e in win._resolution.entries]
+        assert len(at) == 3 and a.path in at
+        win.notice.choose(f"pick:{at.index(a.path)}")
+        assert win._project_loaded and win._slot is a and len(win.parts) == 3
+    finally:
+        _close(qapp, win)
+
+
+# ------------------------------------------------------------------ a project file that got another name
+@pytest.mark.parametrize("when", ["change after it", "no change", "while it is saved"])
+def test_a_renamed_project_file_does_not_hide_what_is_newer(qapp, clip, tmp_path, held, when):
+    """The window was open meanwhile; its state is known still when the next one opens."""
+    reg = held.reg
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+    a, b = _path(tmp_path), os.path.join(_folder(tmp_path), "Mein Projekt" + project.EXT)
+    if when == "while it is saved":
+        _closing(qapp, clip, tmp_path, held, 0)
+        slot = next(s for s in reg.slots if s.path == a)
+        os.rename(a, b)
+    else:
+        win = _window(qapp, clip, tmp_path, reg)
+        try:
+            assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound") and _idle(qapp, win)
+            os.rename(a, b)
+            slot = win._slot
+            if when == "change after it":
+                _cut(win, 8.0)
+                win.save_project()
+                assert _pump(qapp, lambda: slot.status == "missing" and slot.reason == "renamed")
+            slot.retry_at = reg.clock() + 600                                    # it stays known
+        finally:
+            _close(qapp, win)
+    old = _read(b)
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+        assert win._slot is slot and len(win.parts) == (2 if when == "no change" else 3)
+        held.go()
+        if when == "no change":
+            _cut(win, 8.0)
+            win.save_project()
+        assert _pump(qapp, lambda: slot.status == "missing")
+        win._status_tick()
+        assert win.notice.key == "missing" and _files(tmp_path) == [os.path.basename(b)] and _read(b) == old
+        slot.retry_at = None
+    finally:
         _close(qapp, win)
