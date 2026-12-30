@@ -509,22 +509,26 @@ def test_perk_pictures_are_found_by_the_perks_name_or_the_packs_file_name(tmp_pa
 # what the wiki has no picture for that can be told apart by its name (1.54) – these entries stand without one
 NO_PICTURE = {("addon", "Anti-Exhaustion Syringe"), ("addon", "Misty Day, Remains of Judgement"),
               ("addon", "Mysterious Elixir"), ("addon", "Spattered Handkerchief"),
-              ("addon", "Vorpal Sword")}    # 1.57: the two maps came with the loadout reader; 1.57.18: the
+              ("addon", "Vorpal Sword"),
+              ("perks", "In the Dark"), ("perks", "Overconfidence")}    # never in the game: the wiki has no picture
+                                                # 1.57: the two maps came with the loadout reader; 1.57.18: the
                                                 # three Banquet items too
 
 
 def test_every_perk_of_the_calculator_has_its_picture_in_the_program():
     """Saru: "Wiki ist in Ordnung" – the pictures come with the program (64 px PNG from the Dead by Daylight Wiki,
     THIRD_PARTY.md): one for every perk of perkdata.json and (1.53/1.54, "ja") for every item and every add-on,
-    each of its own kind – but for the ten the wiki has none for; nothing else in the folder, each a small
-    picture."""
+    each of its own kind – but for those the wiki has none for (``NO_PICTURE``); nothing else in the folder, each a
+    small picture. Every perk of the game: the Killer perks the calculator does not know as well."""
     from PIL import Image
     folder = os.path.join(perkicons.HERE, perkicons.FOLDER)
     index = perkicons.Index([folder])
-    want = [(n, "perks") for n in set(D.survivor) | set(D.killer) | set(D.perks)] + \
+    from fogscout import shuffle
+    every = {n for names in shuffle.perk_names().values() for n in names}
+    want = [(n, "perks") for n in every | set(D.survivor) | set(D.killer) | set(D.perks)] + \
         [(n, "items") for n in g.item_names(D)] + \
         [(n, "addon") for v in list(D.killer_addon_lists.values()) + list(D.item_addon_lists.values()) for n in v]
-    assert len(want) == len(set(want)) == 1106        # 1.56.5: + Hex: Huntress Lullaby
+    assert len(want) == len(set(want)) == 1333
     assert {(kind, n) for n, kind in want if index.find(n, kind) is None} == NO_PICTURE
     for n, kind in want:                                      # a picture is of the kind asked for
         path = index.find(n, kind)
