@@ -133,6 +133,9 @@ class _Bridge(Bridge):
              "save_turn",    # 1.42.2: a queued export's turn came (path) – ffmpeg starts now
              "library")      # CR-011: the names of the recordings with a project file (qt_editor, read in a thread)
     LATEST = ("frame", "played", "save_progress")      # only the newest of a batch is drawn
+
+    def of_kind(self, name, args):
+        return (name, args[0]) if name == "played" else name        # FSC-0068: a late picture of the player before: not for this one's
     AFTER_CLOSE = ("saved", "still")  # a save that ends after the window closed still reaches the clips list
     LABEL = "Clip-Editor"
 
@@ -976,7 +979,9 @@ class PreviewView(QWidget):
                 and self.shape_sel is not None and 0 <= self.shape_sel < len(shapes):
             shapes = list(shapes)                             # 1.18: the drawing as it is being moved
             shapes[self.shape_sel] = self._drag[3]
-        shown = [s for s in shapes if (self.now is None or s.shown_at(self.now)) and s.src == self.now_src]
+        # FSC-0068: with a second not known (Shown.t) only those that are there all the time
+        shown = [s for s in shapes if s.src == self.now_src
+                 and (s.t0 is s.t1 is None if self.now is None else s.shown_at(self.now))]
         drawing = getattr(self, "_preview_new", None)
         return shown + [drawing] if drawing is not None else shown
 
@@ -1708,6 +1713,7 @@ class ClipBase(QWidget):
         self._asked_t = None                # the moment asked for last (a jump is far from it)
         self._asked_no = self._played_no = 0        # FSC-0064: wishes so far; those before the last playback
         self._ahead = None                  # 1.57.169: a moment to read ahead while nothing is asked for (_read_ahead)
+        self._held = None                   # FSC-0068: (what, image) of the still read last, the scrub thread's own
         self._last_key = None               # … and the frame shown last (stepping back reads the pictures before it)
         self._closed = False
         self._cancel = threading.Event()    # 1.16.2: set on close – long ffmpeg analyses (levels, waveform) stop
@@ -2525,9 +2531,12 @@ class ClipBase(QWidget):
                     self._ahead_read(*ahead)
                 continue
             t, quick, vf, size, path, info, shown = want
-            if shown is not None and shown.still:       # a still: the very picture the export holds, never a kept one
-                img = clipedit.frame_at(path, t, clipedit.PREVIEW_H, info, self.ffmpeg, vf=vf, size=size, held=True)
+            if shown is not None and shown.still:       # a still: the very picture the export holds, never one of _frames
+                held = path, vf, size, f"{t:.3f}"       # FSC-0068: the one read last is kept (0.4 s each at 3440×1440)
+                img = self._held[1] if self._held is not None and self._held[0] == held else clipedit.frame_at(
+                    path, t, clipedit.PREVIEW_H, info, self.ffmpeg, vf=vf, size=size, held=True)
                 if img is not None and not self._closed:
+                    self._held = held, img
                     self.bridge.frame.emit(t, img, path, shown)
                 continue
             key = clipedit.frame_key(t, info.fps)
