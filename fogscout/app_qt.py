@@ -539,6 +539,9 @@ class QtShell:
         1.22.4 in the next pass of the event loop (_poll_soon). 1.44.2 (user: dragging in the preview stuttered): a
         stream of the same drag ("place"/"resize"/"limit" of one element) keeps only its newest value – before,
         every mouse move was a full commit with an overlay tick, all of them one after the other."""
+        if action == "quit":          # FSC-0069: from the click on no question goes out, not only once this is handled
+            from . import askai
+            askai.end_questions()
         if action == "answer":        # 1.57.174: noted now – until it is handled another question may stand there
             arg = (bool(arg), getattr(self.__dict__.get("qt"), "_question", None))
         slot = coalesce_slot(action, arg)

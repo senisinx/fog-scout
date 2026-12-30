@@ -2983,6 +2983,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
         self._text_src = path                            # FSC-0039: the playhead may be on another recording by then
+        self._names_over()
         self.preview.set_suggest([])
         self.status.setText(_("Suche Text im Bild …"))
         self._censor_hint()
@@ -3025,6 +3026,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         new = [list(b) for b in seen]                    # not what the click was for
         if not new or self.preview.suggest is not seen or not self.preview.suggest_fits():
             return
+        self._names_over()
         self.preview.set_suggest([])
         self._boxes_add(new)
         self.status.setText(_("{n} Kästen gesetzt.", n=len(new)))
@@ -3045,6 +3047,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
     def drop_text(self):
         if self.status.owner is not None and self.status.owner in (self.preview.suggest_of, self._claude_permit):
             self.status.setText("")                      # FSC-0028 (Codex 07): what was said or awaited about them goes too
+        self._names_over()
         self.preview.set_suggest([])
         self._censor_hint()
 
