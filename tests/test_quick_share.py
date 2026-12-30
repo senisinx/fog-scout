@@ -579,9 +579,10 @@ def test_a_project_that_is_just_being_written_takes_range_and_sound_too(page, se
     _project(page, lambda win: win.name_edit.setText("Vorher") or win.name_edit.setModified(True))
     win = _again(page)
     monkeypatch.setattr(win, "_read_entry", lambda _e: (None, None))
-    monkeypatch.setattr(win._reg, "known", lambda _k: [N(owner=None)])
+    monkeypatch.setattr(win._reg, "known", lambda _k: [N(owner=None, path=win._resolution.entries[0].path)])
     monkeypatch.setattr(win._reg, "newer", lambda s, newer=win._reg.newer: isinstance(s, N) or newer(s))
     entry, win._pstate = win._resolution.entries[0], "loading"
+    win._slot.retry_at = win._reg.clock() + 600                                     # the slot of that write stays
     compact = page.beside(page.a)
     compact.clip_sound.click()
     win.take_over(1.0, 2.0, 1.0, sound=compact.sound_over())

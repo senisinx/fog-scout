@@ -109,6 +109,35 @@ def test_an_entry_and_its_link_are_there_after_the_next_start(tmp_path, both, st
 
 
 @pytest.mark.parametrize("what", ["clip", "round"])
+def test_an_entry_that_comes_after_the_start_leaves_the_other_lines(tmp_path, both, sticks, what):
+    """FSC-0108: also those that cannot be read, through every change of the index after it."""
+    at = str(tmp_path / "E")
+    sticks["V"], r = at, _start(tmp_path)
+    rel = _waits(r, at, what)
+    path = os.path.join(at, "Clips", obsrec.CLIPS_INDEX) if what == "clip" else os.path.join(at, obsrec.INDEX)
+    odd = b'{"t": 3.0, "file": "c.mkv", "yt": "ab'
+    with open(path, "wb") as fh:
+        fh.write(b'{"t": 1.0, "file": "b.mkv", "keep": true}\n' + odd + b'\n{"t": 2.0, "file": "d.mkv", "keep": true}\n')
+    for name in ("b.mkv", "c.mkv", "d.mkv"):
+        _file(os.path.join(os.path.dirname(path), name))
+    r._command("quit", None)
+    both[0] = False
+    r = _start(tmp_path)
+    _work(r)
+
+    def names():
+        with open(path, "rb") as fh:
+            assert fh.read().split(b"\n").count(odd) == 1
+        return {e.file for e in _entries(at, what)}
+    assert names() == {"b.mkv", "d.mkv", os.path.basename(rel)}
+    r.set_link(what, rel, "vid", fsops.identity(os.stat(os.path.join(at, rel))), filekey.place_at(at))
+    _work(r)
+    assert _links(r) == ["vid"] and len(names()) == 3
+    r._delete_clip(os.path.basename(rel)) if what == "clip" else r._delete_one(5.0, rel)
+    assert names() == {"b.mkv", "d.mkv"} and not os.path.exists(os.path.join(at, rel))
+
+
+@pytest.mark.parametrize("what", ["clip", "round"])
 def test_an_entry_written_right_before_the_end_is_not_written_again(tmp_path, both, what):
     """The program ends after the index was written and before the file says so."""
     at = str(tmp_path / "rec")

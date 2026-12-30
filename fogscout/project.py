@@ -525,8 +525,8 @@ def resolve(rec: dict, entries: list) -> Resolution:
         hit = [e for e in v2 if e.source.get("sha256") == sha and _same_size(e, rec) and _same_duration(e, rec)]
         if hit:
             twins = with_twins(hit)
-            if twins:
-                return Resolution("ambiguous_id", sorted(twins, key=lambda e: e.name))
+            if twins:                                  # … and what else is of this recording: it can be chosen too
+                return Resolution("ambiguous_id", sorted({*twins, *hit}, key=lambda e: e.name))
             if len(hit) > 1:
                 return Resolution("ambiguous_recording", sorted(hit, key=lambda e: e.name))
             return Resolution("auto", hit)
@@ -534,7 +534,7 @@ def resolve(rec: dict, entries: list) -> Resolution:
     if near:
         twins = with_twins(near)
         if twins:
-            return Resolution("ambiguous_id", sorted(twins, key=lambda e: e.name))
+            return Resolution("ambiguous_id", sorted({*twins, *near}, key=lambda e: e.name))
         if not sha:
             return Resolution("verify", near)
         unverified = [e for e in near if not valid_sha(e.source.get("sha256"))]
