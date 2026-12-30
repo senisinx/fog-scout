@@ -12,7 +12,7 @@ from .ocr import LexiconScorer, best_path_logp
 from .textnorm import fold
 
 # Only words seen on a real result screen. A killer's result is a rating ("THE ENTITY HUNGERS") and never belongs here.
-WORDS = {"ESCAPED": "escaped"}
+WORDS = {"ESCAPED": "escaped", "SACRIFICED": "dead", "DEAD": "dead"}
 WORD_OK = -2.0        # fit of the word (0 = perfect, as measured from 1024x768 to 4K); ESCAPE, ESCAPES, SCAPED: -10 and worse
 LOOKS = 2             # the same word in this many looks in a row …
 GAP_S = 5.0           # … none later than this after the one before

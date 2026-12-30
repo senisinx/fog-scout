@@ -18,7 +18,7 @@ DATA = os.path.join(ROOT, "tests", "data", "end")
 SIZES = [(1280, 720), (1600, 900), (1920, 1080), (1920, 1200), (2560, 1440), (3840, 2160),
          (2560, 1080), (3440, 1440), (5120, 1440), (1718, 1360), (1024, 768)]        # as in test_endscreen
 ESCAPED, KILLER = "result_heading_escaped.webp", "result_heading_killer.webp"
-E, D = ("ESCAPED", "escaped"), ("OUT", "dead")                 # OUT: made up, the game's own words are not known yet
+E, D = ("ESCAPED", "escaped"), ("DEAD", "dead")
 
 
 @pytest.fixture(scope="module")
@@ -69,13 +69,13 @@ def test_the_word_is_read_in_every_window_shape(rec, name, said, size):
 
 @pytest.mark.parametrize("text, said", [
     ("ESCAPED", E), ("ESCAPE", None), ("ESCAPES", None), ("ESCAPED ALONE", None), ("UNESCAPED", None), ("ENTKOMMEN", None),
-    ("SACRIFICED", None), ("KILLED", None), ("DISCONNECTED", None), ("MERCILESS KILLER", None), ("THE ENTITY HUNGERS", None)])
+    ("SACRIFICED", ("SACRIFICED", "dead")), ("DEAD", D), ("SACRIFICE", None), ("SACR", None), ("DEA", None), ("KILLED", None), ("DISCONNECTED", None), ("MERCILESS KILLER", None), ("THE ENTITY HUNGERS", None)])
 def test_only_a_word_of_the_list_counts(rec, text, said):
     assert _read(rec, _screen(_says(text))) == said
 
 
 def test_the_list_has_nothing_but_what_was_seen_on_a_real_screen():
-    assert resultword.WORDS == {"ESCAPED": "escaped"} and set(resultword.WORDS.values()) <= set(history.ENDS)
+    assert resultword.WORDS == {"ESCAPED": "escaped", "SACRIFICED": "dead", "DEAD": "dead"} and set(resultword.WORDS.values()) <= set(history.ENDS)
 
 
 def test_a_line_that_leaves_the_picture_is_not_read(rec):
