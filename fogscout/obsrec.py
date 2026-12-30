@@ -1529,7 +1529,8 @@ class Recorder(threading.Thread):
         self._hinted = set()         # … what was told of this game's recordings (_tell_hints)
         self._changed = False        # … another source has recorded since DBD started
         self._while_game = ""        # … the status that is true only while DBD runs
-        self._left_t = 0.0           # … last look for parts of recordings (_finish_left)
+        self._own_used = False       # … Fog Scout has recorded by itself: only then there are parts of its recordings
+        self._left_t = 0.0           # … last look for them (_finish_left)
         self._left_alone = set()     # … those of which nothing can be made
 
     @property
@@ -2132,6 +2133,7 @@ class Recorder(threading.Thread):
         if not by_itself(self):
             self._obs_tried = self._buffer_tried        # docs/regeln/obs.md: OBS's buffer is started once per DBD start
         self._source = source
+        self._own_used = self._own_used or by_itself(self)
         self._buffer_tried, self._buffer_check = self._obs_tried and not by_itself(self), False
         self._reachable, self._ready, self._fresh, self._next_check = None, False, bool(self._game), 0.0
         self._overlay_item = self._overlay_placed = self._picture_scene = None
@@ -2146,6 +2148,9 @@ class Recorder(threading.Thread):
         if not self._buffer_ours:
             return
         self._buffer_ours = False
+        if by_itself(self):                             # FSC-0099: also without the game's window – it would begin again by itself
+            self._source.stop_buffer(None)
+            return
         try:
             c = self._source.open()
             try:
@@ -2775,7 +2780,7 @@ class Recorder(threading.Thread):
         except ObsError:
             self._ready = False                         # OBS closed: set up again once it is back (a new OBS
             self._buffer_tried = self._buffer_check = False   # gets one start of its own)
-            self._buffer_ours = False                   # 1.57.174: … and a buffer in it is not the one we started
+            self._buffer_ours = self._buffer_ours and by_itself(self)      # 1.57.174: … and a buffer in it is not the one we started
             return
         try:
             if picture:                                 # FSC-0112: before the overlay, which follows it
@@ -2975,7 +2980,7 @@ class Recorder(threading.Thread):
     def _finish_left(self):
         """FSC-0099: Fog Scout or its recording ended while one was made: what there is of it becomes a file and an entry, whoever records
         now. Never beside a game or a recording – it reads and writes gigabytes –, and broken off when one begins."""
-        if self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
+        if not self._own_used or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
             return
         self._left_t = time.time()
         folder = self.folder()
@@ -3824,6 +3829,9 @@ class Recorder(threading.Thread):
                 if a.get("gone") and not a.get("gone_told"):        # 1.57.175: known within seconds, not at the end
                     a["gone_told"] = True
                     self._warn(words(self, "OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles."), err=True)
+                    if by_itself(self):                             # FSC-0099: it is over for good; the next round gets its own
+                        self._finish({})
+                        return
             if low:
                 self._finish({})
                 self._warn(_("Aufnahme-Laufwerk fast voll – Aufnahme beendet"))
@@ -3988,7 +3996,7 @@ class Recorder(threading.Thread):
                 try:
                     if a is not None:
                         self._source.look(c, a)
-                    if BUFFER in self._source.can:
+                    if BUFFER in self._source.can and self.cfg.on and self._wants_buffer():       # to ask for it keeps it going
                         d["buffer"] = self._buffer_state(c)
                 finally:
                     c.close()

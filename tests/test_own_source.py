@@ -86,8 +86,9 @@ while not why:
     if now - told > 0.1: told = now; say("running", **numbers())
     if float(how.get("dies", 1e9)) < now - begin: os._exit(3)
     if float(how.get("closes", 1e9)) < now - begin: why = "window"
+last = numbers()
 for f in files.values(): f.close()
-say("finished", why=why, whole=True, **{**numbers(), "bytes": 0})
+say("finished", why=why, whole=True, **last)
 os._exit(0)
 '''
 
@@ -642,6 +643,162 @@ def test_a_note_is_believed_only_as_far_as_it_is_one(tmp_path):
         assert ownrec._told(str(note)) == ({"tracks": Named()} if "nobody" in text else {})
     note.write_text(json.dumps({"label": "a" * 999, "t": 5, "marks": [1, "x", -1, 2.5], "tracks": ["pc"], "manual": True, "players": ["x"]}))
     assert ownrec._told(str(note)) == {"label": "a" * 200, "t": 5.0, "marks": [1.0, 2.5], "tracks": Named(("pc",)), "manual": True}
+
+
+# ------------------------------------------------------------------ what the second look at it found
+@real
+def test_nothing_is_recorded_any_more_when_it_was_switched_off_without_a_window(own):
+    """The game closed in a long round: the seconds before had no process of their own then, and the wish for them outlived it."""
+    t = own(instant=True)
+    t.after("game", True)
+    t.kept(0.1)
+    t.after("start", dict(ROUND, t=time.time()))
+    t.lasts(1.3)
+    t.look()
+    assert t.source._legs == []                                                  # the round itself reaches back far enough
+    window, t.window = t.window, None
+    t.after("game", False)
+    assert not t.source._keep and t.source._legs == []
+    t.after("config", obsrec.replace(t.recorder.cfg, on=False))
+    t.window = window
+    t.after("game", True)
+    t.after("poll")                                                              # the page with the recordings is open
+    t.look()
+    assert t.source._legs == [] and t.parts() == [] and not t.source._keep
+
+
+@real
+def test_asking_how_it_stands_starts_nothing_while_recordings_are_off(own):
+    t = own(instant=True)
+    t.recorder.cfg = obsrec.replace(t.recorder.cfg, on=False)
+    t.source._keep = True
+    t.after("game", True)
+    t.told()
+    t.after("poll")
+    [d] = [d for k, d in test_obsrec._drain(t.posted) if k == "obs_status"]
+    assert d["buffer"] is False and t.source._legs == [] and t.parts() == []
+
+
+def test_no_name_is_given_twice(tmp_path):
+    """A process has no files yet when the next name is asked for in the same second."""
+    names = [ownrec.free_base(str(tmp_path), ownrec.BEFORE) for _ in range(5)]
+    assert len(set(names)) == 5 and all(ownrec.SAVED.fullmatch(os.path.basename(n) + ".mkv") for n in names)
+
+
+@real
+def test_a_clip_at_the_moment_the_next_process_begins_does_not_touch_it(own, monkeypatch):
+    t = own(instant=True)
+    monkeypatch.setattr(ownrec.time, "strftime", lambda *_a: "2026-12-30 14-00-00")       # all within one second
+    t.after("game", True)
+    t.kept(1.3)
+    monkeypatch.setattr(ownrec, "LEG_S", 1.2)
+    t.source._seconds = lambda: 1.2
+    [first] = t.source._legs
+    assert t.source.buffer() and len(t.source._legs) == 2
+    monkeypatch.setattr(ownrec, "LEG_S", 1e9)
+    path = t.source.save_buffer()
+    assert path and plays(path) and os.path.splitext(path)[0] not in [p.base for p in t.source._legs]
+    t.kept(0.3)
+    assert len(ownrec.parts(t.source._legs[-1].base)) == 3 and first.began                # picture, PC and microphone are all there
+
+
+@real
+@pytest.mark.parametrize("quit_", [False, True])
+def test_a_later_try_asks_for_as_many_pictures_as_the_first(own, monkeypatch, quit_):
+    t = own()
+    t.after("start", dict(ROUND, t=time.time()))
+    t.lasts(0.5)
+    asked, join = [], ownrec.join
+
+    def fewer(base, pictures=None, stop=None):
+        asked.append(pictures)
+        return join(base, None if pictures is None else pictures + 1, stop)       # as if one had got lost on the way
+    monkeypatch.setattr(ownrec, "join", fewer)
+    if quit_:
+        p = t.source._running
+        assert t.source.stop_beside(t.recorder.active, LONG).why == ""
+        t.source._running = t.recorder.active = None
+    else:
+        p = t.source._running
+        t.after("stop", {})
+    t.look()
+    assert set(asked) == {p.numbers["pictures"]} and len(t.parts()) == 4 and t.index() == []      # not thrown away
+    note = json.loads((own.folder / t.files(".note.part")[0]).read_text(encoding="utf-8"))
+    assert note["pictures"] == p.numbers["pictures"] and note["label"] == "Coal Tower"
+    monkeypatch.setattr(ownrec, "join", join)
+    n = again(own, t)
+    assert len(n.index()) == 1 and n.parts() == [] and "pictures" not in n.index()[0].extra
+
+
+@real
+def test_the_seconds_before_do_not_grow_without_end_in_a_pause(own, monkeypatch):
+    t = own(instant=True, seconds=1.0)
+    t.after("game", True)
+    t.kept(0.3)
+    t.after("rec_start", {})
+    t.lasts(0.3)
+    t.after("rec_pause", True)
+    [first] = t.source._legs
+    monkeypatch.setattr(ownrec, "LEG_S", 0.5)
+    t.kept(0.6)
+    assert t.source.buffer() and len(t.source._legs) == 2
+    monkeypatch.setattr(ownrec, "LEG_S", 1e9)
+    t.kept(1.1)
+    assert t.source.buffer() and first.over() and ownrec.parts(first.base) == [] and len(t.source._legs) == 1
+    t.after("rec_pause", False)
+    t.after("rec_stop")
+    assert len(t.index()) == 1
+
+
+@real
+@pytest.mark.parametrize("by_hand", [False, True])
+def test_a_recording_that_broke_off_does_not_stand_in_the_way_of_the_next_round(own, by_hand):
+    t = own()
+    t.after("game", True)
+    t.behave(dies=0.5)
+    t.after("rec_start", {}) if by_hand else t.after("early", {"spawn": True})
+    t.until(lambda: t.source._running.over())
+    t.look()
+    assert t.recorder.active is None and len(t.index()) == 1                      # filed at once
+    t.behave()
+    t.after("start", dict(ROUND, t=time.time()))
+    assert t.source._running.state == ownrec.RUNNING and t.recorder.active["label"] == "Coal Tower"
+    t.lasts(0.5)
+    t.after("stop", {})
+    assert len(t.index()) == 2 and t.parts() == []
+
+
+@real
+def test_the_last_seconds_are_kept_from_the_end_of_a_round_on(own, monkeypatch):
+    t = own(instant=True)
+    t.after("game", True)
+    t.kept(0.1)
+    t.after("start", dict(ROUND, t=time.time()))
+    t.lasts(1.3)
+    t.look()
+    assert t.source._legs == []
+    running, join = [], ownrec.join
+    monkeypatch.setattr(ownrec, "join", lambda *a, **k: running.append(len(t.source._legs)) or join(*a, **k))
+    t.after("stop", {})
+    assert running == [1] and len(t.source._legs) == 1                            # already while the round becomes a file
+
+
+@real
+def test_who_never_recorded_with_it_has_nothing_looked_for_or_taken(own):
+    t = own()
+    t.recorder._own_used = False                                                  # OBS records, as for everybody today
+    for name in ("2026-12-30 14-00-00.pc.part", "2026-12-30 15-00-00 (Vorlauf).picture.part", "2026-12-30 16-00-00.note.part"):
+        (own.folder / name).write_bytes(b"x")
+    before = t.files()
+    t.look()
+    assert t.files() == before
+
+
+def test_no_other_video_is_taken_for_the_seconds_before(tmp_path):
+    note = tmp_path / "2026-12-30 14-00-00.note.part"
+    for pre, known in (("holiday.mkv", False), ("..\\x.mkv", False), ("2026-12-30 13-59-00.mkv", False), ("2026-12-30 13-59-00 (Vorlauf).mkv", True)):
+        note.write_text(json.dumps({"label": "a", "pre": pre}))
+        assert ("pre" in ownrec._told(str(note))) is known
 
 
 # ------------------------------------------------------------------ what is said

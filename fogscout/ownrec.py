@@ -329,6 +329,12 @@ class OwnSource:
         if not p.over():
             p.let_go(STOP_S)
         self._running, self._written = None, sounding(p.base)
+        if self._keep and not self._legs:           # the seconds before go on while this is made one file
+            try:
+                self._new_leg()
+            except NotThere:
+                pass                                # buffer() tries again
+        self._jot_pictures(p)
         try:
             return join(p.base, p.numbers.get("pictures") if p.whole else None)
         except Refused as e:
@@ -339,6 +345,8 @@ class OwnSource:
         p = self._running
         if p and not p.over():
             p.let_go(max(0.0, seconds - 1.0))
+        if p:
+            self._jot_pictures(p)
         return Later()
 
     def drop_unused(self):
@@ -374,6 +382,17 @@ class OwnSource:
             fsops.write_atomic(path, json.dumps(what, ensure_ascii=False).encode())
             self._note = path, dict(what)
 
+    def _jot_pictures(self, p: Process):
+        """How many pictures the closed file has goes into the note: ``finish_left`` asks for no fewer than ``stop`` did."""
+        path = ownproc.part_path(p.base, NOTE)
+        if p.whole and p.numbers.get("pictures") and self._note and self._note[0] == path:
+            what = {**self._note[1], "pictures": p.numbers["pictures"]}
+            try:
+                fsops.write_atomic(path, json.dumps(what, ensure_ascii=False).encode())
+                self._note = path, what
+            except OSError as e:
+                log.info("Eigene Aufnahme: Zettel nicht geschrieben (%s)", type(e).__name__)
+
     def forget(self):
         """The recording is in the index: its note goes."""
         note, self._note = self._note, None
@@ -397,6 +416,8 @@ class OwnSource:
             self._drop([p])
         p = self._running
         recording = p is not None and p.began and not p.over()
+        if recording and p.numbers.get("paused") and self._legs:
+            recording = False                       # it stands still: the legs go on, and none grows without end meanwhile
         newest = p if recording else self._legs[-1] if self._legs else None
         if newest and newest.seconds() >= self._seconds():
             self._drop([leg for leg in self._legs if leg is not newest])
@@ -490,12 +511,17 @@ READ = re.compile(rb"Input stream #(\d+):\d+ \(\w+\): (\d+) packets read")
 WRITTEN = re.compile(rb"Output stream #0:(\d+) \(\w+\): (\d+) packets muxed")
 
 
+_given: set = set()                     # every name given: its files come only when the process has begun
+
+
 def free_base(folder: str, kind: str = "") -> str:
-    """Where the next recording goes, without its ending: nothing there has that name yet – Windows would write over it."""
+    """Where the next recording goes, without its ending: nothing there has that name yet – Windows would write over it –, and it was
+    given to nobody else."""
     named = base = os.path.join(os.path.abspath(folder), time.strftime("%Y-%m-%d %H-%M-%S") + kind)
     n = 2
-    while parts(base) or any(os.path.lexists(p) for p in (base + ".mkv", ownproc.part_path(base, NOTE))):
+    while base in _given or parts(base) or any(os.path.lexists(p) for p in (base + ".mkv", ownproc.part_path(base, NOTE))):
         base, n = f"{named} ({n})", n + 1
+    _given.add(base)
     return base
 
 
@@ -578,6 +604,7 @@ def join(base: str, pictures: int | None = None, stop=None) -> str:
 
 # ------------------------------------------------------------------ what an earlier start left
 LITTLE = 200_000                        # bytes, some seconds of sound: less without a picture is no recording
+SAVED = re.compile(r"\d{4}-\d\d-\d\d \d\d-\d\d-\d\d \(Vorlauf\)(?: \(\d+\))?\.mkv")      # what save_buffer calls its files
 LEFT = re.compile(r"((\d{4}-\d\d-\d\d \d\d-\d\d-\d\d)( \(Vorlauf\))?(?: \(\d+\))?)\.(?:picture|pc|discord|mic|note)\.part")
 
 
@@ -612,6 +639,10 @@ def _told(path: str) -> dict:
     out = {k: said[k][:200] for k in ("map_id", "label", "role", "killer", "pre") if isinstance(said.get(k), str)}
     out.update((k, float(said[k])) for k in ("t", "since") if isinstance(said.get(k), (int, float)) and 0 < said[k] < 1e11)
     out.update((k, True) for k in ("farming", "manual") if said.get(k) is True)
+    if not SAVED.fullmatch(out.get("pre", "")):
+        out.pop("pre", None)                        # no other video is ever taken for the seconds before
+    if type(said.get("pictures")) is int and said["pictures"] > 0:
+        out["pictures"] = said["pictures"]
     if isinstance(said.get("marks"), list):
         out["marks"] = [float(m) for m in said["marks"] if isinstance(m, (int, float)) and 0 <= m < 1e6]
     out.update((k, obsrec.named(said[k])) for k in ("tracks", "pre_tracks") if said.get(k) is not None)
@@ -628,6 +659,7 @@ def finish_left(base: str, stop=None) -> tuple | None:
         return None
     fsops.sweep_stale_tmp(base + ".mkv")
     rec, whole = _told(note), base + ".mkv"
+    pictures = rec.pop("pictures", None)
     if there and not m[3]:
         picture, seen = ownproc.part_path(base, ownproc.PICTURE), False
         if picture in there:
@@ -638,7 +670,7 @@ def finish_left(base: str, stop=None) -> tuple | None:
                 seen = True
         if seen:
             rec["tracks"], rec["end"] = sounding(base), os.path.getmtime(picture)
-            whole = join(base, stop=stop)
+            whole = join(base, pictures, stop=stop)
         elif sum(map(os.path.getsize, there)) > LITTLE:
             raise Refused("join")                   # there is sound of it, so there was a picture: nothing is thrown away
         else:
