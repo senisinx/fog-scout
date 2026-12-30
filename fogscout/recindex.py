@@ -203,13 +203,11 @@ def _raw_lines(f):
 
 
 def _parsed(cls, raw: bytes):
-    """The entry (Recording/Clip) one line of an index is, None = none this version can read – also when the name of its file
-    is damaged: the entry would go with the file that is not there."""
+    """The entry (Recording/Clip) one line of an index is, None = none this version can read. One with a damaged word is one
+    still, also in a file's name: the other files it names stay protected by it."""
     try:
         d = json.loads(raw.decode("utf-8", "replace"))
         r = _entry(cls, d)
-        if r is not None and "\ufffd" in r.file and "\ufffd".encode() not in raw:
-            return None
         if cls is Clip and r is not None and not isinstance(d.get("kind"), str):
             r.kind = ""                              # FSC-0073: not said – no clip of the editor for that
         return r
@@ -226,8 +224,6 @@ def _write_index(path: str, cls, text: str):
             stay.extend(raw for raw in _raw_lines(f) if raw.strip() and _parsed(cls, raw) is None)
     except FileNotFoundError:
         _sure_empty(path)
-    if stay and not stay[-1].endswith((b"\n", b"\r")):
-        stay.append(b"\n")
     fsops.write_atomic(path, text.encode("utf-8") + b"".join(stay))     # 1.38.5 (see history._rewrite)
 
 

@@ -3,6 +3,7 @@ pruning deletes only recording files named in them, never an index, and one malf
 import json
 import os
 import sys
+import time
 
 import pytest
 
@@ -89,7 +90,6 @@ def test_a_delete_that_fails_is_logged_not_swallowed(tmp_path, monkeypatch, capl
 # ---- FSC-0108: a line of an index that cannot be read stays in it as it is
 LINES = {"cut short": '{"t": 7.0, "file": "2026-10-17 21-40 Töten.mkv", "yt": "abc'.encode("utf-8"),
          "cut inside a character": b'{"t": 7.0, "file": "T\xc3',
-         "its file's name damaged": '{"t": 7.0, "file": "Töten.mkv", "keep": true}'.encode("cp1252"),
          "with a mark before it": b'\xef\xbb\xbf{"t": 7.0, "file": "z.mkv", "keep": true}',
          "of another kind": b'{"version": 9, "entries": [1, 2]}', "no object": b"[1, 2]",
          "no text at all": b"\x00\xff\xfe\x00" * 4, "nested too deep": b"[" * 100000}
@@ -135,8 +135,7 @@ def test_what_stays_is_a_line_of_its_own_whatever_ends_it(tmp_path, what, end):
     folder, path, name, load, save = _index(tmp_path, what)
     _write(path, (end or b"\n").join([_row(1.0, name), b"", b"  ", b"not json", b"nor this"]) + end)
     save(folder, load(folder, strict=True))
-    data = _bytes(path)
-    assert [x for x in data.splitlines()[1:]] == [b"not json", b"nor this"]     # empty ones are nothing
+    assert _bytes(path).split(b"\n", 1)[1] == b"not json" + (end or b"\n") + b"nor this" + end     # empty ones are nothing
     save(folder, load(folder, strict=True) + load(folder, strict=True))
     assert len(load(folder)) == 2 and _bytes(path).splitlines()[2:] == [b"not json", b"nor this"]
 
@@ -170,6 +169,18 @@ def test_an_entry_with_a_damaged_word_is_still_one(tmp_path, what):
     _write(path, '{"t": 1.0, "file": "a.mkv", "label": "Töten"}\n'.encode("cp1252") + '{"t": 2.0, "file": "T\ufffdten.mkv"}\n'.encode("utf-8"))
     save(folder, load(folder, strict=True))
     assert [(r.file, r.label) for r in load(folder)] == [("a.mkv", "T\ufffdten"), ("T\ufffdten.mkv", "")] and _bytes(path).count(b"\n") == 2
+
+
+def test_a_round_whose_file_has_a_damaged_name_still_protects_its_other_files(tmp_path):
+    """The start of the round that is kept is the file of another entry as well: clearing that one leaves it."""
+    old = time.time() - 40 * 86400
+    kept = json.dumps({"t": old, "file": "Töten.mkv", "keep": True, "pre": "p.mkv"}, ensure_ascii=False).encode("cp1252")
+    _write(str(tmp_path / recindex.INDEX), kept + b"\n" + _row(old + 1, "p.mkv", farming=True) + b"\n")
+    (tmp_path / "p.mkv").write_bytes(b"video")
+    recs = recindex.load_index(str(tmp_path), strict=True)
+    assert len(recs) == 2 and recs[0].pre == "p.mkv"
+    recindex.prune_farming(str(tmp_path), recs, 7)
+    assert (tmp_path / "p.mkv").exists()
 
 
 def test_the_first_index_of_a_folder_is_written(tmp_path):
