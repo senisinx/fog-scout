@@ -1714,6 +1714,7 @@ class ClipBase(QWidget):
         self.path, self.marks, self.clips_dir = path, sorted(float(m) for m in marks or ()), clips_dir
         self.on_saved, self.on_setting, self.log = on_saved, on_setting, (log or (lambda text, kind="System": None))
         self.saved_seconds = {}           # 1.8.13: out path -> length of the clip (the clips list shows it)
+        self.saved_within = {}            # FSC-0099: out path -> Clip.within
         self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
         self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
@@ -1723,6 +1724,7 @@ class ClipBase(QWidget):
         self.sound_known = sound_known    # … (path) -> what the indexes say of its tracks (the App: _sound_known)
         self._masks = {}                  # FSC-0076: {recording: the OBS tracks it has, as this window reads them} (_mask) …
         self._masks_of = {}               # … (which file lay there then, is it a clip with a certain sound) …
+        self._within = {}                 # … (FSC-0099: Clip.within) …
         self._moved = set()               # … and the recordings the index said something else of later (_masks_follow)
         self.mix_now = None               # (key) → the setting clip_mix_on / clip_mix_vol, as another editor may have changed it
         self._heard_ok = None             # 1.62.9: what may be heard though it is off, as the user said yes to it (_heard)
@@ -1787,6 +1789,7 @@ class ClipBase(QWidget):
         # 1.8.6: sound mix; FSC-0099: the PC's sound only once it was chosen itself (_is_on)
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.EVERY_SOURCE if k in obsrec.SOURCES or k in (mix_on or {})}
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.EVERY_SOURCE if k in obsrec.SOURCES or k in (mix_vol or {})}
+        self._lost = self._own_lost()
         self._muted = self._plays_quiet()   # FSC-0080: a recording with one track: this clip has no sound (clip_sound)
         self._sound_set = set()             # … what was chosen in this window: sources, "clip" = clip_sound (sound_over)
         self._own = obsrec.track_sources(self.info.audio_tracks, self._mask(path))      # the sources of the window's recording …
@@ -2229,9 +2232,13 @@ class ClipBase(QWidget):
         """FSC-0076: an instant clip that plays silent (obsrec.Behind) is opened as it is: its sound comes back with
         „Ton der Aufnahme“. FSC-0099: so is a recording made without OBS when nobody knows what is on its tracks and a source
         is off."""
-        mask, own = self._mask(self.path), obsrec.NAMED_SOURCES
-        return (isinstance(mask, obsrec.Behind) or isinstance(mask, obsrec.Named) and not mask.fits(self.info.audio_tracks)
-                and not self._off().isdisjoint(own)) and not getattr(self, "_montage", False)
+        return self._own_lost() or isinstance(self._mask(self.path), obsrec.Behind) and not getattr(self, "_montage", False)
+
+    def _own_lost(self) -> bool:
+        """… and that is so now, in a window that is no montage (which asks: _heard)."""
+        mask = self._mask(self.path)
+        return (isinstance(mask, obsrec.Named) and not mask.fits(self.info.audio_tracks)
+                and not self._off().isdisjoint(obsrec.NAMED_SOURCES) and not getattr(self, "_montage", False))
 
     def _mix_slid(self, key):
         self.mix_values[key].setText(f"{self.mix_sliders[key].value()} %")
@@ -2281,6 +2288,8 @@ class ClipBase(QWidget):
         """(which tracks the index says now, is it a clip with a certain sound). FSC-0099: where it says nothing, what the file
         calls its tracks – good for the switches, no proof for an upload."""
         kind, proof, *more = self.sound_known(path) or ("", 0)
+        if kind == "clip":
+            self._within[path] = more[1] if len(more) > 1 else ()
         return (proof, False) if kind == "round" else ((more[0] if more else 0) or self._titled(path), kind == "clip" and proof is True)
 
     def _titled(self, path):
@@ -2309,7 +2318,12 @@ class ClipBase(QWidget):
         return self._own, self.info.audio_tracks > 0, True
 
     def _tracks_follow(self):
-        """The switches are those of the recordings the clip is made of now."""
+        """The switches are those of the recordings the clip is made of now. FSC-0099: where they went because nobody knows any more
+        what is on the tracks, the clip is silent, as if it was opened now."""
+        lost, self._lost = self._lost, self._own_lost()
+        if self._lost and not lost:
+            self._muted = True
+            self._mix_fill()
         now = self._tracks_now()
         if now != (self._sources, self._has_sound, self._alone):
             self._sources, self._has_sound, self._alone = now
@@ -2333,13 +2347,14 @@ class ClipBase(QWidget):
         if self._export_as(purpose)[0] == "gif" or mix is None and not montage or self._muted:
             return heard
         off = self._off()
-        whole = None if mix is None else {**dict.fromkeys(off, 0.0), **mix}
+        whole = None if mix is None else {**dict.fromkeys(off, 0.0), **obsrec.with_pc(mix)}
         for p in self.edit_plan().parts:
             if p.hold > 0:
                 continue
             at, n = self._src_path(p), self._src_info(p).audio_tracks
             mask = self._mask(at)
-            sources = (tuple(obsrec.heard_anyway(n, whole, mask)),
+            within = obsrec.own_within(n, mix, mask, self._within.get(at, ())) if not isinstance(mask, obsrec.Named) else ()
+            sources = (tuple(dict.fromkeys([*obsrec.heard_anyway(n, whole, mask), *obsrec.switched_off(within, mix)])),
                        tuple(obsrec.not_there(n, mix, set(obsrec.SOURCES) - off, mask)))
             if mix is None and isinstance(mask, obsrec.Named) and not mask.fits(n):       # its first track is taken, whatever it is
                 sources = tuple(s for s in obsrec.NAMED_SOURCES if s in off), ()
@@ -2520,8 +2535,8 @@ class ClipBase(QWidget):
         """FSC-0080: … and with what sound (take_over): what is on, how loud, which of it was chosen here since another window
         took it – the rest is what the last clip had –, and what the other window calls once it has it."""
         def now():
-            return ({**{k: self._is_on(k) for k in self._sources}, **self._mix_on, "clip": not self._muted},
-                    {**{k: self._level(k) for k in self._sources}, **self._mix_vol})
+            return ({**{k: self._is_on(k) for k in obsrec.EVERY_SOURCE}, "clip": not self._muted},       # (FSC-0099: the PC's too:
+                    {k: self._level(k) for k in obsrec.EVERY_SOURCE})                                # it may have a switch there)
         on, vol = now()
         chosen = set(self._sound_set)
 
@@ -3291,6 +3306,12 @@ class ClipBase(QWidget):
                 return False
         return bool(edit.parts)
 
+    def _own_within(self, edit, mix) -> tuple:
+        """FSC-0099: Clip.within of the clip made of ``edit``."""
+        got = {s for p in edit.parts if p.hold <= 0 and self._src_info(p) is not None for s in obsrec.own_within(
+            self._src_info(p).audio_tracks, mix, self._mask(self._src_path(p)), self._within.get(self._src_path(p), ()))}
+        return tuple(s for s in obsrec.NAMED_SOURCES if s in got)
+
     def _box_in_hand(self) -> bool:
         """A box, crop or drawing is being dragged: the picture shows it where the mouse has it, an export would take the place
         before. Said in the status."""
@@ -3398,6 +3419,7 @@ class ClipBase(QWidget):
 
         target, info, mix = target or self._target_mb, self.info, self.mix()
         self.saved_mix[out] = self._sound_certain(edit, mix)
+        self.saved_within[out] = self._own_within(edit, mix)
         self.saved_shared[out] = mode == "discord"
         censor = self._censor_args()
         masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}

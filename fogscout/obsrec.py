@@ -961,10 +961,17 @@ def own_sources(chosen) -> tuple:
     return tuple(s for s in NAMED_SOURCES if (s in chosen if s != PC else {"dbd", "other"} <= set(chosen)))
 
 
+def with_pc(mix):
+    """FSC-0099 (pure): ``mix`` for a recording made by OBS too: where there is a switch for the PC's sound but none for the game or
+    the background, it stands for those."""
+    return mix if mix is None or PC not in mix else {"dbd": mix[PC], "other": mix[PC], **mix}
+
+
 def round_tracks(extra):
-    """The ``mask`` of a round of the index (Recording.extra), as it stands there."""
+    """The ``mask`` of a round of the index (Recording.extra), as it stands there. A mix first is a clip's: not known."""
     extra = extra or {}
-    return named(extra["own"]) if "own" in extra else extra.get("tracks")
+    own = named(extra["own"]) if "own" in extra else None
+    return extra.get("tracks") if own is None else own if MIX not in own else Named()
 
 
 def tracks_known(n_tracks: int, mask) -> bool:
@@ -1011,6 +1018,7 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "", mask: int = 0) 
     with map "[aout]" – the sound is then re-encoded. ``inp`` = the ffmpeg input the tracks come from and ``tag``
     = a suffix for the graph's labels (the clip editor mixes each part of a clip from an input of its own, one
     graph each). ``mask``: as in track_sources. Pure."""
+    mix = with_pc(mix)
     vol = {k: max(0.0, float((mix or {}).get(k, 0) or 0)) for k in sources_of(mask)}
     if mix is not None and not any(vol.values()):          # 1.62.9: also of a file that has only the mix
         return "", None
@@ -1045,6 +1053,7 @@ def heard_anyway(n_tracks: int, mix, mask: int = 0) -> list:
     same, or may – they are in the track audio_graph takes: the one track of a file that has only the mix, track 1 of one
     where a wanted source is nowhere else. A montage has one mix for recordings of any kind. FSC-0076: without a ``mask``
     that says which tracks they are, any source may be on any of them, however many there are."""
+    mix = with_pc(mix)
     if mix is None or n_tracks < 1 or audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return []
     off = [s for s in sources_of(mask) if s in mix and not float(mix[s] or 0) > 0]
@@ -1062,6 +1071,30 @@ def _sure_tracks(n_tracks: int, mask) -> bool:
 def _takes_all(srcs: dict, mix) -> bool:
     """audio_graph takes the track with everything for ``mix``."""
     return any(srcs.get(s) in (LEGACY, WHOLE) and float(mix.get(s, 0) or 0) > 0 for s in SOURCES)
+
+
+def own_within(n_tracks: int, mix, mask, within=()) -> tuple:
+    """FSC-0099 (pure): the sources of a recording made without OBS that are in what audio_graph takes of a file for ``mix`` – all
+    there can be when nobody knows. ``within``: those in the sound of a clip already (Clip.within)."""
+    if n_tracks < 1 or audio_graph(n_tracks, mix, mask=mask)[1] is None:
+        return ()
+    if not isinstance(mask, Named):
+        return tuple(within)
+    srcs = track_sources(n_tracks, mask)
+    return tuple(s for s in NAMED_SOURCES if not srcs or s in srcs and float((mix or {}).get(s, 0) or 0) > 0)
+
+
+def switched_off(within, mix) -> list:
+    """FSC-0099 (pure): the sources of ``within`` (Clip.within) with a switch in ``mix`` that is off."""
+    return [s for s in within if s in (mix or {}) and not float(mix[s] or 0) > 0]
+
+
+def clip_within(clip) -> tuple:
+    """The sources in Clip.within; all there can be when what stands there cannot be read."""
+    got = getattr(clip, "within", None)
+    if got is None:
+        return ()
+    return tuple(s for s in NAMED_SOURCES if isinstance(got, list) and s in got) or NAMED_SOURCES
 
 
 def mixed_in(n_tracks: int, mix, mask: int = 0) -> list:
@@ -1248,14 +1281,14 @@ def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0, mix: bool = False
 
 def edited_sound(n_tracks: int, mix, known, mask: int = 0) -> bool:
     """FSC-0021 (pure): what the clip editor takes for ``mix`` (as audio_graph) from a file with ``n_tracks`` audio tracks is
-    the chosen sound, as far as the indexes say what is on them. ``known``: ("clip", Clip.mix, …), ("round",
+    the chosen sound, as far as the indexes say what is on them. ``known``: ("clip", Clip.mix, clip_mask, clip_within), ("round",
     rec_track_mask), or None – no index knows the file. ``mask``: the one the editor takes the tracks by; FSC-0076: with
     several tracks it has to fit too."""
     if audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return True                                        # every source is off: nothing of the file is heard
     kind, proof = (known or ("", 0))[:2]
     if kind == "clip":
-        if not proof:
+        if not proof or switched_off(known[3] if len(known) > 3 else (), mix):
             return False
     elif kind != "round" or not tracks_fit(n_tracks, SOURCES, proof):
         return False
@@ -4497,6 +4530,7 @@ class Recorder(threading.Thread):
         out, mix, seconds, whole, layout, known = None, False, int(self.cfg.clip_s), False, 0, 0
         key, at = None, filekey.place_at(folder)
         whole_ok = not isinstance(mask, Named)           # FSC-0099: what is off never lies among the clips, uncut either
+        told = True                                      # … and a clip without the sound that was wanted does not cost the buffer
         run = functools.partial(_run, stop=self._must_end)
         read = _idents(src)
         if ffmpeg:
@@ -4511,6 +4545,7 @@ class Recorder(threading.Thread):
             layout = clip_tracks(n, wanted, known)
             mix = clip_certain(n, wanted, known)
             whole_ok = whole_fits(n, wanted, known)
+            told = not isinstance(known, Named) or known.fits(n) or not set(SOURCES) & set(wanted)
             out, length = self._cut_clip(ffmpeg, clips, name + ".mp4",
                                          ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec], run, self._wait_on)
             if out is not None and os.path.dirname(out) == clips:
@@ -4532,14 +4567,15 @@ class Recorder(threading.Thread):
                 whole, mix, seconds = True, mix and same, int(length)           # (by hand it goes up: that asks for the mix)
             # CR-007: the buffer file goes only from our recordings folder, through the checked primitive – never a
             # raw delete of a path the local peer named
-            if (folder and _inside(src, folder) and obs_file(src, inside=folder, since=asked, strict=True)
+            if (told and folder and _inside(src, folder) and obs_file(src, inside=folder, since=asked, strict=True)
                     and same and _idents(src) == read):                         # … and only the file that was cut
                 try:
                     fsops.delete_inside(folder, src)
                 except OSError as e:                     # 1.57.58: said, not swallowed (exFAT: every one failed)
                     log.warning("Sofort-Clip: Puffer-Datei nicht gelöscht: %s – %s", os.path.basename(src), e)
         elif not same or not whole_ok:                   # not cut, and what lies there now is not the buffer, or no clip
-            self._post("clip", ok=False, why=_("Clip nicht geschnitten"))
+            self._post("clip", ok=False, why=_("Clip nicht geschnitten") if told else
+                       _("Der ganze Puffer ist behalten: {file}", file=os.path.basename(src)))
             return
         else:                                            # no ffmpeg / cut failed: the whole buffer is the clip
             whole, mix, seconds, layout = True, False, int(length), known
@@ -4553,7 +4589,8 @@ class Recorder(threading.Thread):
                  **{k: meta[k] for k in ("source", "map_id", "label", "role", "killer", "farming") if k in meta}}
         said = dict(seconds=seconds, whole=whole, label=meta.get("label") or "", role=meta.get("role") or "",
                     killer=meta.get("killer") or "", source=float(meta.get("source") or 0.0), mix=mix,   # 1.10: the YouTube title
-                    **({"quiet": True, **({"own": True} if own else {})} if quiet else {}))
+                    **({"quiet": True, **({"own": True} if own else {})} if quiet else {}),
+                    **({} if told else {"kept": os.path.basename(src)}))
         if os.path.dirname(os.path.dirname(out)) == clips:         # cut, and held by somebody just now
             log.info("Sofort-Clip: geschnitten, der Name folgt, sobald die Datei frei ist")
             PARTS_WRITING.add(part_key(out))

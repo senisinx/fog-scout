@@ -25,7 +25,7 @@ from . import filekey, fsops
 from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
-from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, PART_EXT, PARTS_WRITING, TRACK_TITLE, audio_graph,
+from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, Named, PART_EXT, PARTS_WRITING, TRACK_TITLE, audio_graph,
                      ffmpeg_exe, media_input, part_key)
 from .pictures import open_picture
 
@@ -168,9 +168,9 @@ def _probe(path: str, ffmpeg: str) -> Info:
 
 def _track_titles(err: bytes) -> tuple:
     """The names after TRACK_TITLE of the audio tracks in ffmpeg's summary ``err`` (a title in MKV, the handler in MP4); () when
-    one has none."""
+    none has one, a Named that says nothing when only some have: a recording without OBS, but not known which track is whose."""
     found = [TITLE_RE.search(s) for s in STREAM_RE.split(err)[1:] if AUDIO_STREAM_RE.match(b"Stream #" + s)]
-    return tuple(m.group(1).decode("ascii") for m in found) if all(found) else ()
+    return tuple(m.group(1).decode("ascii") for m in found) if all(found) else Named() if any(found) else ()
 
 
 def scaled(info: Info, height: int) -> tuple[int, int]:

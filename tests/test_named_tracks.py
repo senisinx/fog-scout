@@ -452,3 +452,197 @@ def test_two_entries_that_differ_prove_nothing(small, tmp_path):
         obsrec.save_index(d.folder, [obsrec.Recording(t=1.0, file="r.mkv", extra={"own": list(NAMES)}), obsrec.Recording(t=2.0, file="r.mkv", extra=second)])
         d.up._proof(job)
         assert job.tracks == proven
+
+
+# ---- what a clip made in the editor has in its sound
+def _clip_row(app, name):
+    [c] = [c for c in obsrec.load_clips(obsrec.clips_dir(app.folder)) if c.file == name]
+    return c
+
+
+def _kept(app, path):
+    """The clip exported last, in the index of the clips as the program writes it."""
+    e = app.saved[-1]
+    app.clips.append(obsrec.Clip(file=os.path.basename(path), t=500.0 + len(app.clips), mix=e["mix"], within=e["within"]))
+    obsrec.save_clips(obsrec.clips_dir(app.folder), app.clips)
+    return path
+
+
+@needs_ffmpeg
+def test_a_clip_with_the_sound_of_the_pc_is_asked_about_when_that_is_off(qapp, app, tmp_path, made):
+    app.settings["clip_mix_on"] = dict.fromkeys(obsrec.SOURCES, True)
+    win = _open(qapp, app, _own(app, made, "a.mkv", ("pc", "mic")))
+    clip = _kept(app, _saved(qapp, app, win))
+    assert app.saved[-1]["mix"] is True and _clip_row(app, os.path.basename(clip)).within == ["pc", "mic"]
+    win = _open(qapp, app, _own(app, made, "b.mkv", NAMES))
+    _add(qapp, win, clip)
+    _add(qapp, win, _rec(app, tmp_path, "obs.mkv", 31))
+    out = _saved(qapp, app, win)
+    assert app.saved[-1]["mix"] is True and app.saved[-1]["within"] == list(NAMES) and "pc" in _tones(out)
+    win.mix_boxes["pc"].setChecked(False)
+    n = len(app.saved)
+    win.save()
+    assert os.path.basename(clip) in _asked(win) and "PC-Ton" in _asked(win) and "b.mkv" not in _asked(win) and len(app.saved) == n
+    _yes(win)
+    assert _pump(qapp, lambda: len(app.saved) > n)
+    assert app.saved[-1]["mix"] is False and app.saved[-1]["within"] == list(NAMES)      # it is in there still
+
+
+@needs_ffmpeg
+def test_what_is_off_in_an_export_is_not_said_to_be_in_it(qapp, app, tmp_path, made):
+    win = _open(qapp, app, _own(app, made, "a.mkv", NAMES))
+    _saved(qapp, app, win)
+    assert app.saved[-1]["within"] == ["pc", "mic"]                                       # Discord is off from the start
+    win = _open(qapp, app, _rec(app, tmp_path, "obs.mkv", 31))
+    _saved(qapp, app, win)
+    assert app.saved[-1]["within"] is None
+
+
+@pytest.mark.parametrize("n, mix, mask, within, want", [
+    (3, {"pc": 1.0, "discord": 0.0, "mic": 0.5}, Named(NAMES), (), ("pc", "mic")), (3, {"pc": 1.0}, Named(("pc", "mic")), (), NAMES), (3, None, Named(), (), NAMES),
+    (3, dict.fromkeys(obsrec.EVERY_SOURCE, 0.0), Named(NAMES), (), ()), (0, None, Named(), (), ()), (1, None, 31, ("pc",), ("pc",)), (5, {"dbd": 1.0}, 31, (), ()),
+    (1, {"dbd": 0.0}, 31, ("pc",), ())])
+def test_what_is_in_the_sound_taken_of_a_file(n, mix, mask, within, want):
+    assert obsrec.own_within(n, mix, mask, within) == want
+
+
+def test_a_clip_says_what_is_in_it_only_when_there_is_something_to_say(tmp_path):
+    row = {"within": ["pc"]}
+    obsrec.save_clips(str(tmp_path), [obsrec.Clip(file="a.mp4", t=1.0), obsrec.Clip(file="b.mp4", t=2.0, **row)])
+    a, b = (tmp_path / obsrec.CLIPS_INDEX).read_text(encoding="utf-8").splitlines()
+    assert "within" not in json.loads(a) and json.loads(b)["within"] == ["pc"]
+    assert [obsrec.clip_within(c) for c in obsrec.load_clips(str(tmp_path))] == [(), ("pc",)]
+    assert obsrec.clip_within(SimpleNamespace(within=["x"])) == obsrec.clip_within(SimpleNamespace(within="pc")) == NAMES      # unreadable: anything
+
+
+@pytest.mark.parametrize("off, sure", [({}, True), ({"pc": 0.0}, False), ({"mic": 0.0}, False)], ids=["all on", "pc off", "mic off"])
+def test_a_clip_is_no_proof_when_something_in_it_is_off(off, sure):
+    mix = {**dict.fromkeys(obsrec.EVERY_SOURCE, 1.0), **off}
+    assert obsrec.edited_sound(1, mix, ("clip", True, 31, ("pc",)), 31) is sure
+
+
+def test_a_mix_first_is_no_round():
+    assert obsrec.round_tracks({"own": ["mix", "pc", "mic"]}) == () and isinstance(obsrec.round_tracks({"own": ["mix", "pc", "mic"]}), Named)
+
+
+# ---- what is on the tracks is not known any more
+def _forgotten(app):
+    """A second entry of the same file says something else."""
+    first = app.recs[0]
+    app.recs.append(obsrec.Recording(t=first.t + 50, file=first.file, label="Coal Tower", extra={"own": ["mic", "discord"]}))
+    obsrec.save_index(app.folder, app.recs)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("compact", [False, True], ids=["editor", "compact"])
+def test_what_was_off_stays_out_when_the_tracks_are_not_known_any_more(qapp, app, made, compact):
+    win = _open(qapp, app, _own(app, made, "a.mkv", ("discord", "mic")), compact)
+    assert win.mix() == {"discord": 0.0, "mic": 1.0} and not win._muted
+    _forgotten(app)
+    assert _tones(_saved(qapp, app, win)) == [] and not win.clip_sound.isChecked()
+    win.clip_sound.click()                                                                # by hand, as when it was opened so
+    assert _tones(_saved(qapp, app, win)) == ["discord"] and app.saved[-1]["mix"] is False
+
+
+@needs_ffmpeg
+def test_nothing_was_off_so_the_first_track_is_heard_on(qapp, app, made):
+    app.settings["clip_mix_on"] = dict.fromkeys(obsrec.SOURCES, True)
+    win = _open(qapp, app, _own(app, made, "a.mkv", ("discord", "mic")))
+    _forgotten(app)
+    assert _tones(_saved(qapp, app, win)) == ["discord"]
+
+
+@needs_ffmpeg
+def test_a_project_with_something_off_is_silent_when_the_tracks_are_not_known_any_more(qapp, app, made):
+    app.settings["clip_mix_on"] = dict.fromkeys(obsrec.SOURCES, True)                     # only the project has it off
+    win = _open(qapp, app, _own(app, made, "a.mkv", ("discord", "mic")))
+    win.mix_boxes["discord"].setChecked(False)
+    extra = win._project_extra()
+    assert "muted" not in extra
+    _forgotten(app)
+    app.settings["clip_mix_on"] = dict.fromkeys(obsrec.SOURCES, True)
+    win = _open(qapp, app, os.path.join(app.folder, "a.mkv"))
+    win._muted = False
+    win._apply_project_extra(extra)
+    assert _tones(_saved(qapp, app, win)) == [] and not win.clip_sound.isChecked()
+
+
+# ---- the instant clip keeps the buffer when the wanted sound is not in it
+def _buffers(app):
+    return [f for f in os.listdir(app.folder) if f.endswith(".mkv")]
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("says, unread, wanted, stays", [
+    (NAMES, True, ("dbd", "other", "mic"), True), ((), False, ("mic",), True), (("pc", "mic"), False, ("mic",), True), (NAMES, True, (), False), ((), False, (), False),
+    (NAMES, False, ("dbd", "other", "mic"), False), (("pc", "discord", "mic"), False, ("dbd",), False)],
+    ids=["not read", "not known", "does not fit", "not read, silent on purpose", "not known, silent on purpose", "all is well", "none of the chosen"])
+def test_a_clip_without_the_wanted_sound_does_not_cost_the_buffer(obs, app, monkeypatch, made, says, unread, wanted, stays):
+    if unread:
+        monkeypatch.setattr(obsrec, "audio_tracks", lambda *a, unread=0, **k: unread)
+    d, [c] = _f8(obs, app, monkeypatch, made(NAMES), Named(says), wanted)
+    assert d["ok"] and _buffers(app) == ([d["kept"]] if stays else []) and ("kept" in d) is stays
+    assert (_tones(d["path"]) == []) is (wanted != ("dbd", "other", "mic") or stays)
+    if stays:
+        assert _tones(os.path.join(app.folder, d["kept"])) or clipedit.probe(os.path.join(app.folder, d["kept"]), FF).audio_tracks == 3
+
+
+@needs_ffmpeg
+def test_a_buffer_of_which_nothing_is_known_and_that_is_not_cut_is_named(obs, app, monkeypatch, made):
+    monkeypatch.setattr(obsrec.Recorder, "_cut_clip", lambda *a, **k: (None, 0.0))
+    d, clips = _f8(obs, app, monkeypatch, made(NAMES), Named(), ("mic",))
+    [left] = _buffers(app)
+    assert not d["ok"] and clips == [] and d["why"] == f"Der ganze Puffer ist behalten: {left}"
+
+
+@pytest.mark.parametrize("kept", ["", "Replay_1.mkv"])
+def test_the_message_says_which_buffer_was_kept(kept):
+    from fogscout.app_settings import SettingsTab
+    logs, shown = [], []
+    app = SimpleNamespace(settings={}, _yt_takes_clips=lambda: False, _clip_toast=lambda *a: shown.append(a), _log=lambda text, *a: logs.append(text),
+                          _rec_card_clip_saved=lambda f: None, _rec_dirty=False)
+    SettingsTab._rec_event(app, "clip", {"ok": True, "whole": False, "quiet": True, "own": True, "file": "a.mp4", "path": "a.mp4", "seconds": 30,
+                                         **({"kept": kept} if kept else {})})
+    assert any("Replay_1.mkv" in t for t in logs) is ("Replay_1.mkv" in shown[0][1]) is bool(kept) and shown[0][1].startswith("Der Sofort-Clip ist stumm")
+
+
+# ---- a montage with recordings of both kinds
+@needs_ffmpeg
+def test_a_recording_with_one_track_is_heard_beside_one_with_only_the_sound_of_the_pc(qapp, app, tmp_path, made):
+    win = _open(qapp, app, _rec(app, tmp_path, "obs.mkv", 1))
+    _add(qapp, win, _own(app, made, "b.mkv", ("pc",)))
+    app.settings["clip_mix_on"] = win._mix_on = dict.fromkeys(obsrec.SOURCES, True)
+    win._mix_fill()
+    assert win.mix() == {"pc": 1.0}
+    out = _saved(qapp, app, win)
+    assert _heard(out, test_sound_sources.ALL_TRACKS) > -35 and _tones(out) == ["pc"]
+    win.mix_boxes["pc"].setChecked(False)
+    assert _tones(_saved(qapp, app, win)) == [] and clipedit.probe(os.path.join(app.folder, app.saved[-1]["key"].rel), FF).audio_tracks == 0
+
+
+def test_the_switch_for_the_pc_stands_for_the_game_and_the_background_where_those_have_none():
+    assert obsrec.with_pc(None) is None and obsrec.with_pc({"dbd": 1.0}) == {"dbd": 1.0}
+    assert obsrec.with_pc({"pc": 0.5, "dbd": 0.0}) == {"pc": 0.5, "dbd": 0.0, "other": 0.5}
+    assert obsrec.heard_anyway(1, {"pc": 0.0, "mic": 1.0}) == ["dbd", "other"] and obsrec.heard_anyway(1, {"pc": 1.0, "mic": 0.0}) == ["mic"]
+
+
+# ---- a file that names only some of its tracks
+@needs_ffmpeg
+def test_a_file_that_names_only_some_of_its_tracks_is_not_taken_for_one_of_obs(qapp, app, made, tmp_path):
+    half = os.path.join(app.folder, "half.mkv")
+    obsrec._run([FF, "-v", "error", "-y", "-i", made(NAMES), "-map", "0", "-c", "copy", "-metadata:s:a:1", "title=x", half], timeout=60)
+    assert isinstance(clipedit.probe(half, FF).titles, Named) and not isinstance(clipedit.probe(made(NAMES, False), FF).titles, Named)
+    win = _open(qapp, app, half)
+    assert _shown(win) == {} and win._muted and _tones(_saved(qapp, app, win)) == []
+
+
+# ---- from the preview to the big editor
+@needs_ffmpeg
+def test_the_preview_hands_over_a_switch_it_did_not_have(qapp, app, made):
+    path = _own(app, made, "a.mkv", ("pc", "mic"), says=("mic",))
+    small = _open(qapp, app, path, True)
+    app.recs[0].extra["own"] = ["pc", "mic"]
+    obsrec.save_index(app.folder, app.recs)
+    big = _open(qapp, app, path)
+    big.take_over(0.0, 2.0, 0.0, sound=small.sound_over())
+    assert set(big.mix()) == {"pc", "mic"}

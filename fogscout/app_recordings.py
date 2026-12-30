@@ -1794,7 +1794,7 @@ class RecordingsTab:
 
     def _sound_known(self, path):
         """FSC-0021: what the indexes say of the audio tracks of ``path``, a file open in the clip editor (now, not when it
-        was opened): ("clip", Clip.mix, obsrec.clip_mask), ("round", rec_track_mask) or None – no index knows it. A round with one track
+        was opened): ("clip", Clip.mix, obsrec.clip_mask, obsrec.clip_within), ("round", rec_track_mask) or None – no index knows it. A round with one track
         has everything in it: known only while no source is left out of the clips. FSC-0099: obsrec.Named for a mask of a
         recording made without OBS, an empty one when several entries name the file."""
         folder = self.recorder.folder()
@@ -1808,7 +1808,9 @@ class RecordingsTab:
         clips = [c for c in obsrec.load_clips(cdir) if same(c.file, cdir)]
         if clips:
             masks = [obsrec.clip_mask(c) for c in clips]
-            return "clip", all(c.mix is True for c in clips), masks[0] if len(masks) == 1 else self._own_any(masks) or 0
+            within = {s for c in clips for s in obsrec.clip_within(c)}
+            return ("clip", all(c.mix is True for c in clips), masks[0] if len(masks) == 1 else self._own_any(masks) or 0,
+                    *([tuple(within)] if within else []))
         rounds = [obsrec.round_tracks(r.extra) for r in self._rec_index(folder)[0] if same(r.file, folder)]
         tracks = rounds[0] if len(rounds) == 1 else self._own_any(rounds)
         if isinstance(tracks, obsrec.Named):
@@ -1832,7 +1834,7 @@ class RecordingsTab:
         self.recorder.add_clip(key=win.saved_key[out], kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
-                               shared=shared)
+                               shared=shared, within=list(win.saved_within.get(out) or ()) or None)
         if not still and not shared:                               # 1.10: by itself, when wanted – none made for a chat
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
                                source=r.t, mix=mix, key=win.saved_key[out])

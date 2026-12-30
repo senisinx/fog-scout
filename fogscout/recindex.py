@@ -537,6 +537,7 @@ class Clip:
     tracks: int = 0              # FSC-0076: the OBS tracks its audio tracks are, the first one its own mix (obsrec.clip_tracks), 0 = not known
     quiet: bool = False          # … it plays silent: the first track is, those of ``tracks`` are behind it (obsrec.Behind)
     own: list | None = None      # FSC-0099: made of a recording without OBS: its audio tracks by name (obsrec.Named)
+    within: list | None = None   # … made in the editor: the sources of such recordings that are in its sound (obsrec.own_within)
 
 
 def clips_dir(folder: str) -> str:
@@ -574,8 +575,9 @@ def save_clips(cdir: str, clips: list[Clip]):
         d = asdict(c)
         d.pop("adopted", None)
         d.pop("unread", None)
-        if d["own"] is None:
-            del d["own"]
+        for key in ("own", "within"):
+            if d[key] is None:
+                del d[key]
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
     _write_index(os.path.join(cdir, CLIPS_INDEX), Clip, "".join(lines))
 
