@@ -2203,9 +2203,10 @@ class ClipBase(QWidget):
 
     def sound_notes(self) -> list:
         """FSC-0076: a sentence for each source that is off otherwise, has no switch here and is in the sound all the same."""
-        there = {s for path, info in self._used() for s in self._mixed_in(path, info)}
+        there = {s for path, info in self._used() if not isinstance(self._mask(path), obsrec.Named)       # (one_track_text)
+                 for s in self._mixed_in(path, info)}
         return [_("Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.", source=_(SOURCE_LABELS[s]))
-                for s in obsrec.EVERY_SOURCE if s in there]
+                for s in obsrec.SOURCES if s in there]
 
     def one_track_text(self) -> str:
         """Why there are no switches."""
