@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from fogscout import app_calc, perkicons  # noqa: E402
+from fogscout import app_calc, perkicons, perkinfo  # noqa: E402
 from fogscout import gencalc as g  # noqa: E402
 
 D = g.load()
@@ -547,8 +547,7 @@ def test_every_perk_of_the_calculator_has_its_picture_in_the_program():
     from PIL import Image
     folder = os.path.join(perkicons.HERE, perkicons.FOLDER)
     index = perkicons.Index([folder])
-    from fogscout import shuffle
-    every = {n for names in shuffle.perk_names().values() for n in names}
+    every = set(perkinfo.catalogue())
     want = [(n, "perks") for n in every | set(D.survivor) | set(D.killer) | set(D.perks)] + \
         [(n, "items") for n in g.item_names(D)] + \
         [(n, "addon") for v in list(D.killer_addon_lists.values()) + list(D.item_addon_lists.values()) for n in v]
