@@ -380,3 +380,43 @@ def test_the_switches_for_its_sound(start):
     app.rec_instant_var.set(False)
     app._rec_setting()
     assert str(app._qt_reg["st.more.rec_own_clip_pc"].cget("state")) == "disabled"
+
+
+# ---- the words
+def test_the_words_follow_whoever_records(start):
+    """No tooltip of what is shown, and no note, speaks of OBS as the one that records while Fog Scout does."""
+    from fogscout import app_settings
+    app = start(**CHOSEN, rec_own_clip_pc=True, rec_voices_told=False)
+    seen = _seen(app, tab=_rec_tab())
+    reg = app._qt_reg
+    tips = {k: (tip() or "") if callable(tip := getattr(reg["st.more." + k], "_dbdms_tip", None)) else "" for k in seen - {"label"}}
+    for k in ("rec_on", "rec_dir", "rec_early", "rec_instant", "rec_pre", "rec_clip_mic", "rec_clip_discord", "rec_own_pc", "rec_own_mic", "rec_own_clip_pc"):
+        assert tips[k], k
+    named = {k: t for k, t in tips.items() if "OBS" in t or "Spielaufnahme" in t or "Wiederholungspuffer" in t}
+    assert set(named) <= {"rec_on"} and "OBS braucht es dafür nicht" in tips["rec_on"]
+    assert "Musik" in tips["rec_own_pc"] and "einverstanden" in tips["rec_own_mic"]
+    app._voices_tell()
+    text = app._qt_question[1]
+    assert text == app_settings.VOICES_NOTE(True) and "OBS" not in text and "PC-Ton" in text and "einverstanden" in text
+    assert app.yt_voices_var.get().endswith("An Musik können andere Rechte haben.")
+    app._qt_answer(False)
+    _pick(app, "obs")
+    assert "Musik" not in app.yt_voices_var.get() and "Wiederholungspuffer von OBS" in reg["st.more.rec_instant"]._dbdms_tip()
+
+
+def test_nothing_promises_what_nobody_granted():
+    """RECHT-001: no text of the program calls the own recording allowed, checked or safe from a ban."""
+    from fogscout import app_settings
+    note = app_settings.OWN_NOTE(True) + app_settings.VOICES_NOTE(True)
+    assert not any(w in note.lower() for w in ("erlaubt", "geprüft", "sperre", "anti-cheat", "behaviour", "spielaufnahme"))
+
+
+@pytest.mark.parametrize("lang", ["en", "it", "ru", "zh", "ja", "ko"])
+def test_the_note_is_there_in_every_language(lang, monkeypatch):
+    from fogscout import app_settings, i18n
+    german = app_settings.OWN_NOTE(True).split("\n\n")
+    monkeypatch.setattr(app_settings, "_", lambda text, **kw: i18n.table(lang)[text])
+    other = app_settings.OWN_NOTE(True).split("\n\n")
+    assert len(other) == len(german) == 6 and not set(other) & set(german)
+    assert "Discord" in other[1] and "TeamSpeak" in other[1] and "F8" in other[3] and "YouTube" in other[4]
+    assert "3,3" in other[3] or "3.3" in other[3]

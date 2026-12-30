@@ -120,11 +120,18 @@ def OWN_NOTE(only_game: bool) -> str:          # noqa: N802
         if only_game else "")))
 
 
-def VOICES_NOTE() -> str:          # noqa: N802 – a text, translated when asked for
+def VOICES_NOTE(own: bool = False) -> str:          # noqa: N802 – a text, translated when asked for
+    """``own``: Fog Scout records by itself (FSC-0099)."""
     return "\n\n".join((
+        _("In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den PC-Ton. "
+          "Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist "
+          "das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.") if own else
         _("In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. "
           "Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist "
           "das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube."),
+        _("Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – "
+          "die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube "
+          "geht, steht unter Einstellungen → Verbindungen → YouTube.") if own else
         _("Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord "
           "im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der "
           "Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → "
@@ -665,6 +672,16 @@ class SettingsTab:
         self.obs_status_label = ui.level(self._reg("st.more.obs_status", ui.Label(   # 1.28: the same in "OBS-Verbindung"
             oc, textvariable=self.obs_status_var, wraplength=420, style="Dim.TLabel")))
         self.obs_status_label.pack(anchor="w", pady=(4, 0))
+        for key, label, own_tip in (                          # as above: what OBS does there, Fog Scout does here
+                ("rec_instant", "F8 speichert die letzten Sekunden als Sofort-Clip", lambda: _(
+                    "F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten "
+                    "gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt "
+                    "Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der "
+                    "Rundenaufnahme setzt F8 weiterhin.")),
+                ("rec_clip_mic", "Mikrofon", lambda: _("Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme "
+                                                       "einverstanden sein."))):
+            self._qt_reg["st.more." + key]._dbdms_tip = lambda label=label, own_tip=own_tip: (
+                own_tip() if obsrec.own_wanted(self.settings) else tooltip.tip_for_label(label))
         self._reg("st.more.rec_text", ui.Label(rc, text="", style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._rec_setting(save=False)
         self._spotify_card(more)                      # 1.8: "Als nächstes" from Spotify
@@ -1344,6 +1361,7 @@ class SettingsTab:
         if source != ("own" if obsrec.own_wanted(self.settings) else "obs"):
             self.settings.set("rec_source", source)
             self._yt_sound_now()                          # the PC's sound may be in the uploads from now on
+            self._yt_voices_text()
             self._rec_setting()
             self._rec_source_seen()
             self._qt_refresh(force=True)
@@ -1636,7 +1654,7 @@ class SettingsTab:
             return
         self.settings.set("rec_voices_told", True)
         self._save_soon()
-        self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE())
+        self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE(obsrec.own_wanted(self.settings)))
 
     def _record_early(self, d, **more):
         """1.6: OBS records before the banner names the round."""

@@ -125,12 +125,15 @@ class YouTubeUpload:
 
     def _yt_voices_text(self):
         """1.57.216: whose voices go up – as the box above says (FSC-0021)."""
-        self.yt_voices_var.set(
+        text = (
             _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. "
               "Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.")
             if self.yt_sound_var.get() else
             _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all "
               "ihren Tonspuren, auch Discord und Mikrofon."))
+        if obsrec.own_wanted(self.settings):                 # FSC-0099: RECHT-001
+            text += " " + _("Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.")
+        self.yt_voices_var.set(text)
 
     def _youtube_setting(self, save=True):
         on, cid = bool(self.yt_on_var.get()), self.yt_id_var.get().strip()

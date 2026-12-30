@@ -2667,8 +2667,6 @@ T = {
         '滑らかにフェードイン/アウトする',
     'In kleinen DBD-Fenstern ausblenden':
         '小さな DBD ウィンドウでは隠す',
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und OBS-Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        'DBD が小さなウィンドウで実行されている場合（画面が 1920×1080 未満または 16:9 より狭い）、プログラムはゲーム内に何も表示しません – マスタースイッチと同様です。マップ検出、統計、OBS 録画は継続します。ウィンドウが再び大きくなると、オーバーレイは自動で戻ります。',
     'Kleines DBD-Fenster ({w}×{h}) – Overlay ausgeblendet, Runden werden weiter gezählt und aufgenommen.':
         '小さな DBD ウィンドウ（{w}×{h}）– オーバーレイを非表示。ラウンドは引き続き数えられ、録画されます。',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -3109,8 +3107,6 @@ T = {
         'プログラムはマップバナーで OBS の録画を開始し、検出したラウンド終了で停止します（obs-websocket、この PC 内のみ）。OBS が起動している必要があります。',
     'Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer und ob der Aufnahmeordner erreichbar ist.':
         'OBS に一度接続し、バージョン、録画中かどうか、リプレイバッファ、録画フォルダーにアクセスできるかを表示します。',
-    'Ordner, in den OBS die Runden legt – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
-        'OBS がラウンドを保存するフォルダー – 例：外付けドライブ上。記憶するのはドライブ自体で、ドライブ文字ではありません：ドライブ文字が変わっても、プログラムはフォルダーを見つけます。',
     'Läuft in OBS der Wiederholungspuffer, wird er beim Map-Banner gespeichert – der Anfang (Spawn) fehlt dann nicht, aber die Datei enthält auch Lobby und Ladebildschirm. Seit 1.5.5 standardmässig aus (Wunsch des Nutzers: nur die Runde). Die Datei liegt als „(Vorlauf)“ neben der Runde.':
         'OBS のリプレイバッファが実行中の場合、マップバナーの時点で保存されます – 開始（スポーン）が欠けることはありませんが、ファイルにはロビーとロード画面も含まれます。1.5.5 以降は既定でオフ（ユーザーの要望：ラウンドのみ）。ファイルは「(Vorlauf)」としてラウンドの隣に置かれます。',
     'Wiederholungspuffer mit DBD starten und stoppen':
@@ -3444,8 +3440,6 @@ T = {
         '聞こえる音声だけをアップロード',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
         '通話の参加者全員が録画に同意している必要があります – アップロードされる音声トラックは最大 1 本です。Discord とマイクは、そのクリップ用に選んでいた場合、ラウンドではインスタントクリップ用に選んでいる場合に入ります。',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        '録画とインスタントクリップには、聞こえる音声のほかに、外したものも含めてすべてのソースが個別のトラックとして入っています。オン：アップロードされる音声トラックは最大 1 本です。クリップでは再生時に聞こえる音声（すべてのソースをオフにした場合は音声なし）、ラウンドではインスタントクリップ用に選んだソースのミックスです。そのために選んでいれば Discord とマイクも入ります。1.61 より前のラウンドやクリップ、または OBS の音声を変更した直後など、どのソースがどこにあるか確実でない場合はアップロードされず、その旨が表示されます。Fog Scout は OBS が報告するトラックに従い、音声そのものは確認しません。元のファイルは変わらず、そのために作ったコピーはアップロード後に削除されます。オフ：ファイルをすべての音声トラックごとアップロードします。',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         '音声ソースが選ばれていません（設定 → 録画 → 「インスタントクリップ（F8）の音声ソース」）',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -3516,8 +3510,6 @@ T = {
         'OBS のリプレイバッファが実行されていません',
     'Übriger Desktop-Ton':
         'その他のデスクトップ音声',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
-        'マップバナーはスポーンの数秒後に表示されます。このチェックボックスを使うと、ロビー後にロード画面が表示されるとすぐに OBS が録画を開始します – ロビーなし、スポーン込みです。録画の名前は後からバナーで付けられます。ロード後 3 分間バナーがない場合、録画は終了し「不明なマップ」という名前になります。ロードからロビーに戻った場合は「マッチ未開始」として終了します。',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8 で OBS のリプレイバッファを保存し、その直近の数秒を MP4 として「Clips」フォルダーに入れます – 映像は再エンコードなし、数秒の処理です。トラック 1 は下で選んだ音声ミックス（どこでも再生可能）で、その後ろにクリップエディター用のバッファ自体のトラックが続きます。リプレイバッファは OBS で設定する必要があります。F8 はラウンドの録画にもマークを設定します。',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
@@ -5902,12 +5894,8 @@ T = {
         'ラウンドを待機中',
     'Eingaben mit der Aufnahme speichern (für den Clip-Editor)':
         '入力を録画とともに保存する（クリップエディター用）',
-    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer OBS-Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
-        'Fog Scout が表示するのは、次のキーのうち現在押されているものだけです：W、A、S、D、Q、E、R、スペース、Shift、Ctrl、マウスボタン、ゲームパッド（ボタン、トリガー、スティック）。読み取るのはラウンド中、かつ DBD がアクティブウィンドウの間のみ – 他のプログラムでの入力を Fog Scout が見ることはありません。ログへの記録も送信も一切せず、ゲームにも何も送りません。「入力を録画とともに保存する」を使うと、ラウンドのキー入力が OBS の録画の隣にファイルとして保存されます（クリップエディター用）。Behaviour はこのような表示を公式に承認していませんが、ゲーム上の有利にはなりません。',
     'Gelesen werden nur W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad – nur während einer Runde und nur, solange DBD vorne ist. Gesendet wird nichts; gespeichert nur mit dem Häkchen oben, als Datei neben der eigenen Aufnahme.':
         '読み取るのは W、A、S、D、Q、E、R、スペース、Shift、Ctrl、マウスボタン、ゲームパッドのみ – ラウンド中、かつ DBD が前面にある間のみです。何も送信しません。保存は上のチェックボックスを使った場合のみで、ご自身の録画の隣にファイルとして保存されます。',
-    'Mit OBS-Aufnahmen: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
-        'OBS の録画時：ラウンド中に押していたキーを録画の隣の小さなファイルに保存します – クリップエディターはそれをトラックとして表示し、カードを動画に焼き込めます。ファイルは録画とともに移動・削除されます。',
     'Aus der Datei neben der Aufnahme (Overlay › Eingaben › „Eingaben mit der Aufnahme speichern“). Clips aus F8 haben keine.':
         '録画の隣のファイルから（「オーバーレイ」›「入力」›「入力を録画とともに保存する」）。F8 クリップにはありません。',
     'Die Karte mit den gedrückten Tasten der Runde kommt ins fertige Video – an der gewählten Ecke, im Takt des Schnitts (Tempo und Rückwärts eingerechnet).':
@@ -6913,8 +6901,6 @@ T = {
         "Decisive Strike や Borrowed Time などのための 4 つのカウントダウン。必要ならフック救助タイマーが自動で始まり、キラーのときは各サバイバーのフック段階が下に表示されます。",
     "Jede Runde aufnehmen":
         "毎ラウンド録画する",
-    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
-        "OBS を使って Fog Scout が毎ラウンド録画し、ファイル名をマップとキラーで付け、F8 でマークを付け、古い録画をサイズに応じて整理します。",
     "Diagramme im Spiel":
         "ゲーム内のグラフ",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
@@ -7605,6 +7591,30 @@ T = {
         '任意：すべてのラウンドが自動で録画されます。録画するのは OBS Studio（Fog Scout はタイミングを伝えるだけ）か、Fog Scout 自身です。不要な場合は「次へ」をクリックしてください。',
     'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
         '録画用のフォルダーを選び、録画を有効にします。',
+    'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
+        '録画時：ラウンド中に押していたキーを録画の隣の小さなファイルに保存します – クリップエディターはそれをトラックとして表示し、カードを動画に焼き込めます。ファイルは録画とともに移動・削除されます。',
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
+        'DBD が小さなウィンドウで実行されている場合（画面が 1920×1080 未満または 16:9 より狭い）、プログラムはゲーム内に何も表示しません – マスタースイッチと同様です。マップ検出、統計、録画は継続します。ウィンドウが再び大きくなると、オーバーレイは自動で戻ります。',
+    'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
+        'ラウンドを保存するフォルダー – 例：外付けドライブ上。記憶するのはドライブ自体で、ドライブ文字ではありません：ドライブ文字が変わっても、プログラムはフォルダーを見つけます。',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        'マップバナーはスポーンの数秒後に表示されます。このチェックボックスを使うと、ロビー後にロード画面が表示されるとすぐに録画が始まります – ロビーなし、スポーン込みです。録画の名前は後からバナーで付けられます。ロード後 3 分間バナーがない場合、録画は終了し「不明なマップ」という名前になります。ロードからロビーに戻った場合は「マッチ未開始」として終了します。',
+    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
+        'Fog Scout が表示するのは、次のキーのうち現在押されているものだけです：W、A、S、D、Q、E、R、スペース、Shift、Ctrl、マウスボタン、ゲームパッド（ボタン、トリガー、スティック）。読み取るのはラウンド中、かつ DBD がアクティブウィンドウの間のみ – 他のプログラムでの入力を Fog Scout が見ることはありません。ログへの記録も送信も一切せず、ゲームにも何も送りません。「入力を録画とともに保存する」を使うと、ラウンドのキー入力が 録画の隣にファイルとして保存されます（クリップエディター用）。Behaviour はこのような表示を公式に承認していませんが、ゲーム上の有利にはなりません。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die bei der Aufnahme gemeldet wurden, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '録画とインスタントクリップには、聞こえる音声のほかに、外したものも含めてすべてのソースが個別のトラックとして入っています。オン：アップロードされる音声トラックは最大 1 本です。クリップでは再生時に聞こえる音声（すべてのソースをオフにした場合は音声なし）、ラウンドではインスタントクリップ用に選んだソースのミックスです。そのために選んでいれば Discord とマイクも入ります。1.61 より前のラウンドやクリップ、または OBS の音声を変更した直後など、どのソースがどこにあるか確実でない場合はアップロードされず、その旨が表示されます。Fog Scout は 録画時に報告されたトラックに従い、音声そのものは確認しません。元のファイルは変わらず、そのために作ったコピーはアップロード後に削除されます。オフ：ファイルをすべての音声トラックごとアップロードします。',
+    'Mit OBS oder ohne nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.':
+        'OBS があってもなくても、Fog Scout が毎ラウンド録画し、ファイル名をマップとキラーで付け、F8 でマークを付け、古い録画をサイズに応じて整理します。',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den PC-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        '録画には、Discord、マイク、PC の音声を通じて他の人の声が入ることがあります。事前に伝えて、通話の参加者全員が同意しているときだけ録画してください。多くの地域では同意が必須です。インスタントクリップ（F8）と YouTube へのアップロードも同じです。',
+    'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Discord を後から外すには：Discord は専用のトラックに入っています。クリップエディターで Discord をオフにして保存し直します – 新しいファイルには Discord が入りません。録画とインスタントクリップ自体には音声が残ります。YouTube に送る音声は「設定 → 接続 → YouTube」で決めます。',
+    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        'PC の音声には音楽やほかのアプリの声が含まれることがあります。音楽の権利は他の人にある場合があります。',
+    'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'インスタントクリップに入るマイクの音声。通話の参加者全員が録画に同意している必要があります。',
+    'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
+        'F8 は直前の数秒を MP4 として「Clips」フォルダーに保存します – 映像は再エンコードせず、数秒で終わります。トラック 1 は下で選んだ音声ミックス（どのプレーヤーでも再生可）、その後ろに選んだソースが個別に入り、クリップエディターで使えます。そのため DBD の実行中は Fog Scout が録画フォルダーに書き込み続け、不要な分は自動で削除します。ラウンド録画のマークもこれまでどおり F8 で付きます。',
     'PC-Ton':
         'PC の音声',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

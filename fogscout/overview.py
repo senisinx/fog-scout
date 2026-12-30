@@ -117,7 +117,7 @@ DISCOVER = (
      N_("Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst "
         "und als Killer stehen die Haken-Stufen jedes Survivors darunter."), _ov("show_timers")),
     ("rec", N_("Jede Runde aufnehmen"),
-     N_("Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und "
+     N_("Mit OBS oder ohne nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und "
         "räumt alte Aufnahmen nach Grösse auf."), lambda st: bool(st.get("rec_on"))),
     ("charts", N_("Diagramme im Spiel"),
      N_("Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …"),
