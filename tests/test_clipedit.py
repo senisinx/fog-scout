@@ -207,7 +207,7 @@ def test_the_clip_window_mixes_the_sound_only_with_the_tracks_for_it(clip, four_
         _until(app, lambda: win._silent)
         assert win._silent == {"mic"} and "still" in win.mix_boxes["mic"].text()
         assert "still" not in win.mix_boxes["discord"].text() and win.mix_boxes["mic"].isEnabled()
-        assert not win.mix_hint.isHidden() and "Mikrofon (Spur 4)" in win.mix_hint.text()
+        assert win.mix_hint.isHidden() and "Auf Spur 4 " in win.mix_boxes["mic"].toolTip()          # FSC-0110: at the source
         from PySide6.QtCore import QPoint, QPointF, Qt
         from PySide6.QtGui import QWheelEvent
         from PySide6.QtWidgets import QAbstractSlider, QComboBox, QWidget

@@ -292,6 +292,7 @@ DEFAULTS = {
     "clip_hw": "auto",                  # … encoder: "" CPU | auto (first working graphics-card encoder) | nvenc/amf/qsv
     "clip_censor_on": False,            # 1.7.2: clip editor hides the censor boxes when saving
     "clip_censor_style": "pixel",       # pixel | blur | black
+    "clip_draw_colour": "",             # FSC-0110: the free colour of the drawings chosen last (#rrggbb), "" = none yet
     "clip_censor_boxes": [],            # [[x, y, w, h] …] as fractions of the picture (the names stay put)
     "clip_censor_formats": [],          # FSC-0086: … [x, y, w, h, part]: for which picture format each is (keptboxes)
     "clip_mix_on": {"dbd": True, "discord": True, "mic": True},     # 1.8.6: clip editor sound mix – source on/off

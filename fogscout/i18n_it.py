@@ -3710,8 +3710,8 @@ T = {
         'Rimuove il riquadro selezionato (tasto Canc).',
     'Alle entfernen':
         'Rimuovi tutti',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        'Ancora nessun riquadro. «Nomi in basso a sinistra» ne mette uno sui nomi dei Sopravvissuti, «Disegna riquadro» ti fa trascinarne uno.',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        'Ancora nessun riquadro. «Nomi» ne mette uno sui nomi dei Sopravvissuti, «Disegna riquadro» ti fa trascinarne uno.',
     '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
         '{n} riquadri – trascina = sposta, trascina il bordo = dimensione, clic = seleziona.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
@@ -4678,8 +4678,6 @@ T = {
         'Progetto caricato: {name}',
     'Projekt gespeichert: {file}':
         'Progetto salvato: {file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        'Salva il progetto (Ctrl+S) – taglio, ritaglio, disegni, censura e impostazioni di esportazione di questa registrazione, per continuare più tardi.',
     'Rückgängig (Strg+Z).':
         'Annulla (Ctrl+Z).',
     'Rückgängig.':
@@ -4832,8 +4830,8 @@ T = {
         'Salta lì e suggerisce un riquadro di censura per questo punto.',
     'Springt hin.':
         'Salta lì.',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        'Suggerimento a {at} – «Accetta i suggerimenti» nasconde il punto.',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        'Suggerimento a {at} – «Applica» nasconde il punto.',
     'Name lesbar':
         'Nome leggibile',
     'Chat lesbar':
@@ -4862,8 +4860,8 @@ T = {
         "Impossibile cercare testo nell'immagine.",
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         'Nessun testo trovato che non sia già nascosto.',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        '{n} punti con testo trovati – «Accetta i suggerimenti» li nasconde.',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        '{n} punti con testo trovati – «Applica» li nasconde.',
     '{n} Kästen gesetzt.':
         '{n} riquadri impostati.',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -5284,8 +5282,6 @@ T = {
         'La musica sfuma verso la fine della clip.',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         "L'anteprima riproduce anche la musica – i fermi immagine sono muti nell'anteprima, nell'esportazione la musica continua.",
-    'Eigene Tonspur (A2)':
-        'Traccia audio propria (A2)',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         'Metti un tuo file audio o video (musica, commento) sulla traccia A2 alla testina – oppure trascina il file su A2.',
     'Höchstens {n} Ton-Clips.':
@@ -7553,7 +7549,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Trascina sulla timeline per segnare un intervallo.",
     "Bereich|Zeitleiste": "Intervallo",
     "Nur hier zensieren": "Censura solo qui",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "Disegna un nuovo riquadro o usa «Nomi in basso a sinistra»: vale solo da {a} a {b} nella clip.",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "Disegna un nuovo riquadro o usa «Nomi»: vale solo da {a} a {b} nella clip.",
     "Zensiert nur von {a} bis {b} im Clip.": "Censurato solo da {a} a {b} nella clip.",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "{n} riquadri, uno per ogni punto: spostali uno a uno.",
     "Dieser Kasten ist schon da und gilt überall.": "Questo riquadro c’è già e vale ovunque.",
@@ -7588,4 +7584,57 @@ T = {
         "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        'Da qui',
+    'Bis hier':
+        'Fino a qui',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        'Il colore come numero, ad es. #ff8800 – Invio lo applica.',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        'Rimuovi questo riquadro (Ctrl+Z lo ripristina).',
+    'Dieser Ton-Clip':
+        'Questo clip audio',
+    'Eigene Musik (Spur A2)':
+        'Musica propria (traccia A2)',
+    'Farbton':
+        'Tonalità',
+    'Freie Farbe':
+        'Colore libero',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        "Colore libero – un clic apre la scelta qui sotto, l'ultimo viene ricordato.",
+    'Ganze Aufnahme':
+        'Tutta la registrazione',
+    'Gefundener Text':
+        'Testo trovato',
+    'Gespeichert':
+        'Salvato',
+    'Hinzufügen':
+        'Aggiungi',
+    'Kasten {n}':
+        'Riquadro {n}',
+    'Kästen in diesem Clip':
+        'Riquadri in questa clip',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS non ha registrato nulla lì. Controlla in OBS: sorgente nella scena della registrazione, non silenziata, traccia spuntata.',
+    'Retusche':
+        'Ritocco',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        'Salva = il progetto per continuare a lavorarci (Ctrl+S): montaggio, ritaglio, disegni, censura e impostazioni di esportazione di questa registrazione.',
+    'Exportieren = das fertige Video.':
+        'Esporta = il video finito.',
+    'Sättigung und Helligkeit':
+        'Saturazione e luminosità',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        'La censura è disattivata: i riquadri non ci sono nella clip finita.',
+    'Zuschauen':
+        'Spettatore',
+    'in OBS aus':
+        'disattivata in OBS',
+    'keine Quelle':
+        'nessuna sorgente',
+    'nichts aufgenommen':
+        'nulla registrato',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "Ancora nessuna modifica – il progetto nasce con la prima modifica.",
 }

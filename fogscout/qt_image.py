@@ -23,6 +23,7 @@ from . import annotate, askai, hudnames, imageclaude, imageedit, launch, qt_them
 from .editcommands import plain
 from .diagnose import home_masked
 from .i18n import N_, _
+from .editorparts import ColourRow
 from .qt_clip import DRAW_TOOLS, SIZE_LABELS, PreviewView
 from .qt_common import Bridge, PlainLabel, TitleRow, guard_wheel
 from .qt_layouts import FlowRow
@@ -66,6 +67,7 @@ class ImageWindow(QWidget):
     def __init__(self, path: str, out_dir: str, on_saved=None, log=None, dark=True, qss: str = "", parent=None):
         super().__init__(parent, Qt.Window)
         self.path, self.out_dir = path, out_dir
+        self.on_setting = None                   # FSC-0110: (key, value) – what is remembered for next time
         self.on_saved, self.log = on_saved, (log or (lambda text, kind="System": None))
         self.dark = dark
         self.setObjectName("page")
@@ -270,21 +272,13 @@ class ImageWindow(QWidget):
                                                "sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die "
                                                "Grösse, Entf löscht sie."), check=True)
         pl.addLayout(r)
+        self.colour_row = ColourRow()                                     # FSC-0110: the clip editor's
+        self.colour_btns = self.colour_row.btns
+        self.colour_row.chosen.connect(self._draw_colour)
+        self.colour_row.free_changed.connect(self._free_colour)
+        self.colour_row.pick.number.returnPressed.connect(self.setFocus)
+        pl.addWidget(self.colour_row)
         r = QHBoxLayout()
-        self.colour_btns = {}
-        for colour in annotate.COLOURS:
-            b = QPushButton("")
-            b.setFixedSize(24, 24)
-            b.setFocusPolicy(Qt.NoFocus)
-            b.setCheckable(True)
-            b.setToolTip(_("Farbe"))
-            c = qt_theme.colours(qt_theme.current_dark())             # 1.22.3: the ring was white on white
-            b.setStyleSheet(f"QPushButton {{ background: {colour}; border: 2px solid {c['border']}; border-radius: 4px; }}"
-                            f"QPushButton:checked {{ border: 2px solid {c['head']}; }}")
-            b.clicked.connect(self._colour_clicked)
-            r.addWidget(b)
-            self.colour_btns[colour] = b
-        self.colour_btns[annotate.COLOURS[0]].setChecked(True)
         self.draw_size_box = self._combo(r, list(enumerate(_(x) for x in SIZE_LABELS)), 1,
                                          _("Strichstärke bzw. Textgrösse."), self._draw_size, chosen=True)
         r.addStretch()
@@ -804,14 +798,12 @@ class ImageWindow(QWidget):
             self.canvas.shape_sel = None
             self.canvas.update()
 
-    def _colour_clicked(self):
-        colour = next((c for c, b in self.colour_btns.items() if b is self.sender()), None)
-        if colour is not None:
-            self._draw_colour(colour)
+    def _free_colour(self, colour):
+        if self.on_setting is not None:
+            self.on_setting("clip_draw_colour", colour)
 
     def _draw_colour(self, colour):
-        for c, b in self.colour_btns.items():
-            b.setChecked(c == colour)
+        self.colour_row.show_colour(colour)
         self.canvas.pen["colour"] = colour
         sel = self.canvas.selected_shape()
         if sel is not None:

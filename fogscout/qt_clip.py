@@ -21,11 +21,12 @@ import time
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu,
                                QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolTip, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, encoders, filekey, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
 from .diagnose import home_masked
+from .editorparts import SourceBox
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel, steady_text
 from .qt_layouts import FlowRow
@@ -33,6 +34,8 @@ from .qt_share import ONE_TRACK
 
 log = logging.getLogger("fogscout")
 
+CENSOR_SIGNS = {"pixel": "pixels", "blur": "blur", "black": "solid", "retouch": "brush"}
+SOURCE_SIGNS = {"dbd": "gamepad", "discord": "headphones", "mic": "mic", "other": "desktop"}
 CENSOR_LABELS = {"pixel": N_("Verpixelt"), "blur": N_("Verwischt"), "black": N_("Schwarz"),
                  "retouch": N_("Retusche (aus der Umgebung übermalt)")}   # 1.7.2, retouch 1.7.3
 MARK_BEFORE_S, MARK_AFTER_S = 20.0, 10.0          # a clip around an F8 mark (on opening, „Clip um Marke“)
@@ -609,7 +612,9 @@ class PreviewView(QWidget):
     """1.7.2: the picture, letterboxed on a dark rounded area, with the censor boxes drawn over it the way the
     saved clip will look (pixel blocks / blur / black). With the tool on (``editing``) a drag on free picture
     draws a new box, a drag inside a box moves it, its bottom-right corner resizes it, a click picks it."""
+    _selected = None
     boxes_changed = Signal()
+    box_marked = Signal()                 # FSC-0110: another box is marked, or none
     drawing_ended = Signal()                  # FSC-0080: „Kasten zeichnen“ has its box (one_box) …
     beside_boxes = Signal()                   # … and then a press beside the boxes: the tool is over
     crop_changed = Signal()               # 1.12: the crop box was drawn/moved/resized
@@ -836,6 +841,17 @@ class PreviewView(QWidget):
             return False
         self.setCursor(Qt.PointingHandCursor if hit[1] else Qt.ArrowCursor)
         return True
+
+    @property
+    def selected(self):
+        """The marked box (its index) or None."""
+        return self._selected
+
+    @selected.setter
+    def selected(self, i):
+        if i != self._selected:
+            self._selected = i
+            self.box_marked.emit()
 
     def add_box(self, box, select=True):
         self.add_boxes([box], select)
@@ -2137,7 +2153,7 @@ class ClipBase(QWidget):
         """The label and the sources in a row, the hint in a line of its own below them (1.12.2: beside them it
         squeezed the row into a column of single words next to the recordings table); with no sources to pick the
         hint stands beside the label (``_mix_fill`` moves it). ``stacked`` (1.12.5, the big editor's side column):
-        the label on top, one source per line (box, level, value), the hint below."""
+        the label on top, one source per line (name, level, value), the hint below."""
         lines = QVBoxLayout()
         lines.setSpacing(4 if stacked else 2)
         self.mix_label = QLabel(_("Ton im Clip"))
@@ -2148,27 +2164,27 @@ class ClipBase(QWidget):
         self.clip_sound.toggled.connect(self._clip_sound_set)
         if stacked:
             self._mix_top = self._mix_below = None        # the hint stays below
-            lines.addWidget(self.mix_label)
-            for key in obsrec.SOURCES:
-                line = QHBoxLayout()
-                box = QCheckBox(_(SOURCE_LABELS[key]))
-                box.setToolTip(_(SOURCE_TIPS[key]))
-                box.setMinimumWidth(130)
+            g = self.mix_grid = QGridLayout()             # FSC-0110: every slider begins and ends at the same place
+            g.setHorizontalSpacing(10)
+            g.setVerticalSpacing(2)
+            g.setColumnStretch(1, 1)
+            for n, key in enumerate(obsrec.SOURCES):
+                box = SourceBox(SOURCE_SIGNS[key], qt_theme.colours(self.dark), self.devicePixelRatioF())
                 sl = guard_wheel(QSlider(Qt.Horizontal))
                 sl.setRange(0, MIX_MAX)
                 sl.setToolTip(_("Lautstärke dieser Quelle im Clip (100 % = wie aufgenommen)."))
+                sl.setAccessibleName(_(SOURCE_LABELS[key]))
                 val = QLabel("")
                 val.setProperty("class", "dim")
-                val.setMinimumWidth(44)
                 val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.mix_boxes[key], self.mix_sliders[key], self.mix_values[key] = box, sl, val
-                line.addWidget(box)
-                line.addWidget(sl, 1)
-                line.addWidget(val)
-                lines.addLayout(line)
+                for col, w in enumerate((box, sl, val)):
+                    g.addWidget(w, n, col)
             self.mix_hint = QLabel(_(ONE_TRACK))
             self.mix_hint.setProperty("class", "dim")
             self.mix_hint.setWordWrap(True)
+            lines.addWidget(self.mix_label)
+            lines.addLayout(g)
             lines.addWidget(self.clip_sound)
             lines.addWidget(self.mix_hint)
             self._mix_fill()
@@ -2255,6 +2271,13 @@ class ClipBase(QWidget):
                 box.setText(_("{name} – still", name=_(SOURCE_LABELS[key])) if silent else _(SOURCE_LABELS[key]))
                 box.setToolTip(_("Auf Spur {n} ist in der ganzen Aufnahme nichts zu hören.", n=obsrec.SOURCE_TRACKS[key][1])
                                if silent else _(SOURCE_TIPS[key]))
+            if isinstance(box, SourceBox):                         # FSC-0110: the state small below the name, why in the tip
+                absent = key in self._absent
+                box.show_state(_(SOURCE_LABELS[key]), (_("keine Quelle") if key == "other" else _("in OBS aus")) if absent else
+                               _("nichts aufgenommen") if silent else "")
+                if silent and not absent:
+                    box.setToolTip(box.toolTip() + "\n" + _("OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der "
+                                                            "Aufnahme, nicht stumm, Spur angehakt."))
             sl.setValue(self._mix_vol[key] if have else 100)
             if legacy and key == "discord":                       # 1.8.5 file: Discord only on or off
                 sl.setEnabled(False)
@@ -2264,7 +2287,7 @@ class ClipBase(QWidget):
     def _mix_note(self):
         """The line about the sound, by the switches as they are now."""
         lines = self.sound_notes()
-        if self._silent:
+        if self._silent and not isinstance(self.mix_boxes["dbd"], SourceBox):
             names = ", ".join(_("{name} (Spur {n})", name=_(SOURCE_LABELS[k]), n=obsrec.SOURCE_TRACKS[k][1])
                               for k in obsrec.SOURCES if k in self._silent)
             lines.append(_("Still in dieser Aufnahme: {names} – OBS hat dort nichts aufgenommen. In OBS "

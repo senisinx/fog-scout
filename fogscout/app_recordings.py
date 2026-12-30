@@ -682,6 +682,8 @@ class RecordingsTab:
         win = ImageWindow(path, self._shot_edit_dir(), on_saved=self._shot_saved, log=self._log,
                           dark=bool(self.settings.get("dark_mode", True)),
                           qss=getattr(self.qt, "_qss", "") if self.qt is not None else "")
+        win.on_setting = self.settings.set
+        win.colour_row.set_free(self.settings.get("clip_draw_colour"))
         win.claude_key = self._claude_image_key                                # 1.35: „Mit Claude bearbeiten“
         win._claude_refresh()
         self._clip_windows_prune()
@@ -2500,6 +2502,7 @@ class RecordingsTab:
         win.round_now = lambda: bool(self._hist)
         win.uploads_now = lambda: self._yt_takes_clips()
         if not getattr(win, "compact", True):                                 # FSC-0080: the previews of its recording
+            win.colour_row.set_free(self.settings.get("clip_draw_colour"))
             win.previews_now = lambda: [w for w in self._previews() if os.path.normcase(os.path.abspath(w.path))
                                         == os.path.normcase(os.path.abspath(path))]
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“

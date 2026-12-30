@@ -17,7 +17,8 @@ from dataclasses import dataclass, field, replace
 from PIL import Image, ImageDraw
 
 KINDS = ("arrow", "line", "rect", "ellipse", "free", "text")
-COLOURS = ("#ffd23f", "#ff4d4d", "#4dabff", "#5ee27a", "#ffffff", "#000000")   # yellow first: DBD's own accent
+COLOURS = ("#ffd23f", "#ff9a3c", "#ff4d4d", "#ff6fb5", "#b06cff", "#4dabff", "#35d0d6", "#5ee27a",      # yellow first: DBD's own accent
+           "#b7e34a", "#a9743f", "#ffffff", "#b4b8be", "#5d6168", "#000000", "#7a4dff")
 DEFAULT_SIZE = 0.006            # stroke as a fraction of the picture height (≈ 9 px on 1440p)
 TEXT_SIZE = 0.05                # text height as a fraction of the picture height
 SIZES = (0.003, 0.006, 0.010, 0.016)

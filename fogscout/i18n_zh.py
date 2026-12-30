@@ -3710,8 +3710,8 @@ T = {
         '移除标记的框（Del 键）。',
     'Alle entfernen':
         '全部移除',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        '还没有框。“左下角名称”会在幸存者名称上放一个框，“绘制框”可以让你拖出一个框。',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        '还没有框。“名字”会在幸存者名称上放一个框，“绘制框”可以让你拖出一个框。',
     '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
         '{n} 个框 – 拖动 = 移动，拖动边框 = 大小，点击 = 标记。',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
@@ -4678,8 +4678,6 @@ T = {
         '项目已加载：{name}',
     'Projekt gespeichert: {file}':
         '项目已保存：{file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        '保存项目（Ctrl+S）：此录像的剪辑、裁剪、绘图、打码和导出设置，以便之后继续编辑。',
     'Rückgängig (Strg+Z).':
         '撤销（Ctrl+Z）。',
     'Rückgängig.':
@@ -4832,8 +4830,8 @@ T = {
         '跳到该处并为此位置建议一个打码框。',
     'Springt hin.':
         '跳到该处。',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        '{at} 处的建议，“采用建议”会遮盖该位置。',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        '{at} 处的建议，“应用”会遮盖该位置。',
     'Name lesbar':
         '名称可辨认',
     'Chat lesbar':
@@ -4862,8 +4860,8 @@ T = {
         '无法在画面中搜索文字。',
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         '没有找到尚未遮盖的文字。',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        '找到 {n} 处文字，“采用建议”会将其遮盖。',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        '找到 {n} 处文字，“应用”会将其遮盖。',
     '{n} Kästen gesetzt.':
         '已设置 {n} 个框。',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -5284,8 +5282,6 @@ T = {
         '音乐在片段结尾淡出。',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         '预览中也会播放音乐；静帧在预览中无声，导出时音乐会继续播放。',
-    'Eigene Tonspur (A2)':
-        '自己的音轨（A2）',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         '将你自己的音频或视频文件（音乐、解说）放到播放头处的 A2 音轨上，或将文件拖到 A2 上。',
     'Höchstens {n} Ton-Clips.':
@@ -7551,7 +7547,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "在时间轴上拖动以标记区间。",
     "Bereich|Zeitleiste": "区间",
     "Nur hier zensieren": "仅在此处打码",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "拖出一个新框或使用“左下角名称”：它只在片段的 {a} 到 {b} 有效。",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "拖出一个新框或使用“名字”：它只在片段的 {a} 到 {b} 有效。",
     "Zensiert nur von {a} bis {b} im Clip.": "仅在片段的 {a} 到 {b} 打码。",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "共 {n} 个框，每处一个，请逐个移动。",
     "Dieser Kasten ist schon da und gilt überall.": "这个框已存在，并且全程有效。",
@@ -7585,4 +7581,57 @@ T = {
         '在浏览器中打开 Discord 个人资料。需要先在那里登录 Discord。',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        '从这里起',
+    'Bis hier':
+        '到这里止',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        '以数字表示的颜色，例如 #ff8800，按回车键应用。',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        '移除此框（Ctrl+Z 可恢复）。',
+    'Dieser Ton-Clip':
+        '此音频片段',
+    'Eigene Musik (Spur A2)':
+        '自己的音乐（音轨 A2）',
+    'Farbton':
+        '色相',
+    'Freie Farbe':
+        '自选颜色',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        '自选颜色：单击可在下方打开选择，最后一次的颜色会被记住。',
+    'Ganze Aufnahme':
+        '整个录像',
+    'Gefundener Text':
+        '找到的文字',
+    'Gespeichert':
+        '已保存',
+    'Hinzufügen':
+        '添加',
+    'Kasten {n}':
+        '框 {n}',
+    'Kästen in diesem Clip':
+        '此片段中的框',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS 在那里没有录到任何内容。请在 OBS 中检查：来源位于录制场景中、未静音、已勾选音轨。',
+    'Retusche':
+        '修补',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        '保存 = 供继续编辑的项目（Ctrl+S）：此录像的剪辑、裁剪、绘图、打码和导出设置。',
+    'Exportieren = das fertige Video.':
+        '导出 = 完成的视频。',
+    'Sättigung und Helligkeit':
+        '饱和度和亮度',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        '打码已关闭：完成的片段中不会有这些框。',
+    'Zuschauen':
+        '观战',
+    'in OBS aus':
+        'OBS 中已关闭',
+    'keine Quelle':
+        '没有来源',
+    'nichts aufgenommen':
+        '未录到内容',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "还没有任何更改，第一次更改后会创建项目。",
 }

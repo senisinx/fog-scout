@@ -2728,7 +2728,7 @@ EN = {
     'Kasten entfernen': 'Remove box',
     'Entfernt den markierten Kasten (Taste Entf).': 'Removes the marked box (Del key).',
     'Alle entfernen': 'Remove all',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.': 'No box yet. "Names bottom left" puts one on the survivor names, "Draw box" lets you drag one out.',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.': 'No box yet. "Names" puts one on the survivor names, "Draw box" lets you drag one out.',
     '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.': '{n} box(es) – drag = move, drag a border = size, click = mark.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.': '{n} box(es) remembered – they apply to the next clip too.',
     'mit Zensur neu kodiert (wie „Genau“)': 're-encoded for the censoring (like "Exact")',
@@ -3459,8 +3459,6 @@ EN = {
     "Projekt": "Project",
     "Projekt geladen: {name}": "Project loaded: {name}",
     "Projekt gespeichert: {file}": "Project saved: {file}",
-    "Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.":
-        "Save the project (Ctrl+S) – cut, crop, drawings, censoring and export settings of this recording, to carry on later.",
     "Rückgängig (Strg+Z).": "Undo (Ctrl+Z).",
     "Rückgängig.": "Undone.",
     "Sichtbar": "Visible",
@@ -3545,7 +3543,7 @@ EN = {
     "{ki} hat nichts gefunden, das so nicht geteilt werden sollte.": "{ki} found nothing that should not be shared like this.",
     "Springt hin und schlägt einen Zensurkasten für diese Stelle vor.": "Jumps there and suggests a censor box for this spot.",
     "Springt hin.": "Jumps there.",
-    "Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.": "Suggestion at {at} – \"Take the suggestions\" hides the spot.",
+    "Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.": "Suggestion at {at} – \"Apply\" hides the spot.",
     "Name lesbar": "Name readable",
     "Chat lesbar": "Chat readable",
     "Auffällig": "Stands out",
@@ -3560,7 +3558,7 @@ EN = {
     "Suche Text im Bild …": "Looking for text in the picture …",
     "Das Bild liess sich nicht nach Text durchsuchen.": "The picture could not be searched for text.",
     "Kein Text gefunden, der nicht schon verdeckt ist.": "No text found that is not hidden already.",
-    "{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.": "{n} text spots found – \"Take the suggestions\" hides them.",
+    "{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.": "{n} text spots found – \"Apply\" hides them.",
     "{n} Kästen gesetzt.": "{n} boxes set.",
     "{ki} sieht sich {n} Fundstellen an …": "{ki} is looking at {n} finds …",
     "{ki} hält keine Fundstelle für einen Namen oder Chat.": "{ki} thinks none of the finds is a name or chat.",
@@ -3912,8 +3910,6 @@ EN = {
         "The music fades out towards the end of the clip.",
     "Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.":
         "The preview plays the music too – stills are silent in the preview, in the export the music keeps playing.",
-    "Eigene Tonspur (A2)":
-        "Own audio track (A2)",
     "Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.":
         "Put an audio or video file of your own (music, commentary) on track A2 at the playhead – or drag the file onto A2.",
     "Höchstens {n} Ton-Clips.":
@@ -5995,7 +5991,7 @@ EN = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Drag across the timeline to mark a range.",
     "Bereich|Zeitleiste": "Range",
     "Nur hier zensieren": "Censor only here",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "Draw a new box or use “Names bottom left”: it counts only from {a} to {b} in the clip.",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "Draw a new box or use “Names”: it counts only from {a} to {b} in the clip.",
     "Zensiert nur von {a} bis {b} im Clip.": "Censored only from {a} to {b} in the clip.",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "{n} boxes, one for each place – move them one by one.",
     "Dieser Kasten ist schon da und gilt überall.": "This box is already there and counts everywhere.",
@@ -6030,4 +6026,57 @@ EN = {
         'Opens the Discord profile in the browser. You must be signed in to Discord there.',
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        'From here',
+    'Bis hier':
+        'Until here',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        'The colour as a number, e.g. #ff8800 – Enter takes it.',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        'Remove this box (Ctrl+Z brings it back).',
+    'Dieser Ton-Clip':
+        'This sound clip',
+    'Eigene Musik (Spur A2)':
+        'Own music (track A2)',
+    'Farbton':
+        'Hue',
+    'Freie Farbe':
+        'Free colour',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        'Free colour – a click opens the choice below, the last one is remembered.',
+    'Ganze Aufnahme':
+        'Whole recording',
+    'Gefundener Text':
+        'Text found',
+    'Gespeichert':
+        'Saved',
+    'Hinzufügen':
+        'Add',
+    'Kasten {n}':
+        'Box {n}',
+    'Kästen in diesem Clip':
+        'Boxes in this clip',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS recorded nothing there. Check in OBS: source in the scene of the recording, not muted, track ticked.',
+    'Retusche':
+        'Retouch',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        'Save = the project to go on working on (Ctrl+S): cut, crop, drawings, censoring and export settings of this recording.',
+    'Exportieren = das fertige Video.':
+        'Export = the finished video.',
+    'Sättigung und Helligkeit':
+        'Saturation and brightness',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        'Censoring is off: the boxes are not in the finished clip.',
+    'Zuschauen':
+        'Spectating',
+    'in OBS aus':
+        'off in OBS',
+    'keine Quelle':
+        'no source',
+    'nichts aufgenommen':
+        'nothing recorded',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "Nothing changed yet – the project is made with the first change.",
 }

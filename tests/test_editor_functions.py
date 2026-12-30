@@ -37,6 +37,7 @@ BEFORE = {
     "censor": "censor_box style_box tool_btn names_btn spectate_btn remove_btn clear_btn box_from_btn box_until_btn "
               "box_always_btn text_find_btn text_take_btn text_drop_btn cl_names_btn"}
 CONTROLS = [name for names in BEFORE.values() for name in names.split()]
+AT_THE_BOX = ("box_from_btn", "box_until_btn", "box_always_btn", "remove_btn")
 KEYS = ("Leertaste|← / →|Shift+← / →|Strg+← / →  ·  , / .|Pos1 / Ende|J / K / L|↑ / ↓|M|N / Shift+N|F|I / O|S oder Strg+B|Entf|P|"
         "+ / −|Strg+0|V|C|D|X|Strg+F|Esc|Strg+Z / Strg+Y|Strg+S|Strg+E|Strg+W|?").split("|")
 
@@ -110,12 +111,18 @@ def every_state(w, look, monkeypatch):
 
 
 def test_every_function_the_column_had_is_reached_with_two_clicks(win, monkeypatch):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
     missing = set(CONTROLS)
 
     def look():
         for sec in win.sections.values():                                # the worst case: all folded
             sec.set_folded(True)
         for _place, clicks in ways(win):
+            card = win.box_cards.rows[0] if win.box_cards.rows else None
+            if card is not None and card.isVisibleTo(win) and clicks == 1:                        # FSC-0110: its buttons are at the
+                QTest.mouseClick(card, Qt.LeftButton, pos=QPoint(40, 10))                         # marked box – the second click
+                missing.difference_update(n for n in AT_THE_BOX if control(win, n).isVisibleTo(win) and control(win, n).isEnabled())
             for name in sorted(missing):
                 try:
                     w = control(win, name)
@@ -132,7 +139,7 @@ def test_every_function_the_column_had_is_reached_with_two_clicks(win, monkeypat
                 if folded:
                     home.set_folded(True)
     every_state(win, look, monkeypatch)
-    assert not missing and len(CONTROLS) == len(set(CONTROLS)) == 121
+    assert not missing and len(CONTROLS) == len(set(CONTROLS)) == 130
 
 
 def test_the_list_names_every_control_of_the_column(win, monkeypatch):
@@ -151,6 +158,8 @@ def test_the_list_names_every_control_of_the_column(win, monkeypatch):
             known.add(sec.head)
         known |= {*win.page_bar.btns.values(), *win.more_btns.values(), win.back_btn, win.short_mode_btn}      # the ways there
         known |= {win.more_search, *win.found_btns.values(), *win.pin_btns.values(), *win.pin_bar.btns.values()}
+        known |= {*win.style_box.btns, *win.draw_size_box.btns, *win.box_cards.findChildren(QAbstractButton)}        # FSC-0110
+        known |= {win.colour_row.free_btn, win.colour_row.pick.number}
         known |= {w for w in win.more_search.children() if isinstance(w, QAbstractButton)}                # its ×
         for kind in (QAbstractButton, QAbstractSlider, QComboBox, QLineEdit, QListWidget):
             for w in win.inspector.findChildren(kind):
