@@ -632,7 +632,7 @@ def opponent_names(m: Match) -> set:
 
 def kills(m: Match):
     """Survivors that died or abandoned in a killer match (an abandon counts as a kill, like the killer's
-    result in the game); None: no killer match or a status is unknown."""
+    result in the game); None: no killer match or the status or (FSC-0047) the role of an opponent is unknown."""
     try:
         return m.__dict__["_kills"]      # 1.3.5: kept on the match (never changed once read): the statistics
     except KeyError:                     # asked ~17 000 times per filter click with 5000 rounds
@@ -641,7 +641,7 @@ def kills(m: Match):
         n = None
     else:
         kinds = [classify(p.status, p.img) for p in survivors(m)]
-        n = None if None in kinds else kinds.count("dead") + kinds.count("abandoned")
+        n = None if None in kinds or not all(p.role for p in m.opp) else kinds.count("dead") + kinds.count("abandoned")
     m.__dict__["_kills"] = n
     return n
 
@@ -804,6 +804,22 @@ def link(rounds, matches, map_id_of) -> tuple:
     return tied, other
 
 
+def whole_first(rounds, whole: int, tied: dict, map_id_of) -> None:
+    """FSC-0047: a round whose end was missed (index from ``whole`` on) hands its match in ``tied`` to a complete one
+    without a match that fits it as well: the same map, the banner where a banner can be. link() only knows the starts,
+    so the round counted twice – once alone, once with the length of the match."""
+    free = sorted((rounds[k].t, k) for k in range(whole) if k not in tied)
+    for i in sorted(i for i in tied if i >= whole):
+        m, r = tied[i], rounds[i]
+        a, b = bisect.bisect_left(free, (m.t - LINK_BEFORE,)), bisect.bisect_right(free, (m.t + OTHER_MAP[1], whole))
+        fits = [(abs(t - m.t - LINK_TYPICAL), t, k) for t, k in free[a:b] if rounds[k].map_id == r.map_id
+                and map_id_of(m.map) in (None, r.map_id)]
+        if fits:
+            _off, t, k = min(fits)
+            tied[k] = tied.pop(i)
+            free.remove((t, k))
+
+
 DELETED_MAX = 500                       # rounds deleted by hand that are remembered (setting rounds_deleted)
 
 
@@ -842,21 +858,22 @@ def since_of(raw):
     return float(raw) if type(raw) in (int, float) and 0 <= raw < 1e12 else None
 
 
-def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
+def alone(matches, taken, counted, map_id_of, since, deleted=(), off=None) -> tuple:
     """FSC-0026: the matches that count as a round of their own because Fog Scout was not running (or missed them) ->
     (those, the ones left out because they overlap a round of ``counted``).
 
     A match counts exactly once: not when its id() is in ``taken`` (a counted round has it), not when an own counted
     round lies over it although link() did not tie the two, not when it is shorter than a round or of unknown length,
-    not before ``since`` (None: none counts) and not when it belongs to a round of ``deleted``: by its start
-    when that was known, else by the rules of link(), so it also stays away when it is only read after the round was
-    deleted."""
+    not before ``since`` (None: none counts) and not when it belongs to a round of ``deleted``: by its start when that
+    was known, else by the rules of link(), so it also stays away when it is only read after the round was deleted.
+    ``off`` (id(round) -> its match): such a round ends no later than its match – the end is noticed late."""
     if since is None:
         return [], []
     exact = deleted_starts(deleted)
     left = [m for m in matches if id(m) not in taken and m.seconds >= MIN_ROUND and m.t >= since
             and round(m.t) not in exact]
-    spans = sorted((r.t, r.t + r.seconds) for r in counted)
+    ends_at = {i: m.t + m.seconds for i, m in (off or {}).items() if m.seconds > 0}
+    spans = sorted((r.t, min(r.t + r.seconds, ends_at.get(id(r), math.inf))) for r in counted)
     starts, ends, top = [a for a, _b in spans], [], float("-inf")
     for _a, b in spans:                              # the latest end of all rounds up to this one
         top = max(top, b)

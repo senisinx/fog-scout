@@ -12,7 +12,7 @@ from collections import namedtuple
 from dataclasses import dataclass, field
 
 from . import askai, dashboard, history, obsrec, official, records, regions, sysinfo, sysview, theme
-from .catalog import shown
+from .catalog import round_map as shown
 from .i18n import N_, _
 from .lobby import killer_label
 from .status import DOT_STYLE, user_state
@@ -727,7 +727,7 @@ class Charts:
 
 def charts(app, now: float) -> Charts:
     j = app._joined()
-    first = history.period_start("day", now) - (CHART_DAYS - 1) * 86400
+    first = history.period_start(f"{CHART_DAYS}d", now)       # FSC-0047: whole days, also when the clocks change
     rounds = [r for r in j.rounds if r.t >= first]
     c = Charts()
     if not rounds:
@@ -761,8 +761,8 @@ def days(app, now: float) -> dict:
     first = time.mktime(day0.timetuple())
     counts = [[0, 0, 0] for _i in range(DAYS)]               # all, killer, survivor
     for r in j.rounds:
-        if r.t >= first:
-            i = max(0, min(DAYS - 1, (datetime.date.fromtimestamp(r.t) - day0).days))   # 1.57.174: by date (DST)
+        i = (datetime.date.fromtimestamp(r.t) - day0).days if r.t >= first else DAYS      # 1.57.174: by date (DST)
+        if i < DAYS:                                           # FSC-0047: a day to come is not today
             counts[i][0] += 1
             counts[i][1] += r.role == "killer"
             counts[i][2] += r.role == "survivor"

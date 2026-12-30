@@ -646,7 +646,7 @@ def select(rounds, since=None, region=None, role="all", killer=None, map_label=N
     "farming"); 1.2.20–1.11.4 every role filter but "farming" left them out. ``killer``: None = all, else only
     killer rounds with this killer; ``map_label`` (1.2.16): only this map (the label as the tables group it)."""
     out = [r for r in rounds if since is None or r.t >= since]
-    if map_label:
+    if map_label is not None:                 # FSC-0047: "" = the rounds without a map
         out = [r for r in out if r.map == map_label]
     if killer:
         out = [r for r in out if r.killer == killer and r.role == "killer" and not r.custom]

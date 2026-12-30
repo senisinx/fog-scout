@@ -16,7 +16,7 @@ from . import builds, dashboard, history, launch, mapnotes, official, pace, over
 from . import scoreview
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
-from .catalog import shown
+from .catalog import round_map as shown
 from .i18n import N_, _
 from .lobby import KILLERS, killer_label, resolve_killer
 from .textnorm import fold, fold_any
@@ -988,6 +988,7 @@ class StatsTab:
         matches = official.load(snap.official, strict=strict)
         candidates = all_rounds + lost_rounds
         tied, other = official.link(candidates, matches, map_id)
+        official.whole_first(candidates, len(all_rounds), tied, map_id)
         fixed = official.correct_maps([(candidates[i], m) for i, m in tied.items()], map_id,
                                       lambda mid: catalog.maps[mid].label(1) if mid in catalog.maps else None)
         off = {}                                     # id(round) -> its official match
@@ -1032,7 +1033,7 @@ class StatsTab:
         if since is None or snap.archived:           # FSC-0047: archived rounds must not come back as their matches
             since = min((max(r.t - official.LINK_AFTER, since or 0) for r in candidates), default=None)
         solo, overlapped = official.alone(matches, {id(m) for m in off.values()}, kept + rescued, map_id, since,
-                                          snap.deleted)
+                                          snap.deleted, off)
         match_only = []
         for m in solo:
             mid = map_id(m.map) or ""
@@ -3031,11 +3032,12 @@ class StatsTab:
         date = time.strftime("%d.%m.%y", time.localtime(r.t))
         result = self._official_result(j.off.get(id(r)))
 
-        def line(res):
-            return (_("Zuletzt hier: {date} · {result}", date=date, result=res) if res not in ("–", "?")
+        def line(res, only=bool(j.match_only)):              # FSC-0047: marked as everywhere, room for it once it can be
+            text = (_("Zuletzt hier: {date} · {result}", date=date, result=res) if res not in ("–", "?")
                     else _("Zuletzt hier: {date}", date=date))
+            return text + " · " + _("nur Match-Daten") if only else text
         others = ["–", "4K"] + [_(t) for t in RESULTS.values()]
-        return (line(result),) + tuple(line(o) for o in others)
+        return (line(result, r.match_only),) + tuple(line(o) for o in others)
 
     def _round_killer(self) -> str:
         """1.38.30: the killer of the round on display – own as killer, the lobby's as survivor; "" when unknown."""
