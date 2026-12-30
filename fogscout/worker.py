@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from . import (__version__, bloodpoints, corpus, fsops, gamelang, hookstate, loadouts, scorecount, scoreevents,
+from . import (__version__, bloodpoints, corpus, fsops, gamelang, hookstate, loadouts, resultword, scorecount, scoreevents,
                scoreicons)
 from .capture import (IS_WIN, ImageSource, ScreenGrabber, cursor_state, find_game_window, foreground_root,
                       overlaps, windows_above)
@@ -500,6 +500,8 @@ class DetectionWorker(threading.Thread):
         lang_votes = None                 # 1.48: {(code, map id): looks} of the banner on screen; None = said already
         lang_probes = 0                   # 1.49: looks of this banner the other scripts' models were asked for
         tracker = MatchEndTracker()
+        self._result_words = resultword.Votes()          # FSC-0097
+        self._word_reader = resultword.Reader(rec)
         tracker_gen = None
         trial_since = 0.0                 # when the map on display appeared (tracker reset)
         menu_misses = 0                   # 1.57.14: menu looks in a row without a board (another screen with a pointer)
@@ -929,6 +931,8 @@ class DetectionWorker(threading.Thread):
                     same_round = same_round_again(gen, tracker_gen, tracker.ended, tick - round_since)
                     self._score_round(gen, same_round)
                     self._hook_round(gen, same_round)
+                    if not same_round:
+                        self._result_words = resultword.Votes()
                     tracker.reset(gen[0] if gen else None, gen[1] if gen else None, tick, same_round)
                     tracker_gen = gen
                     if same_round:
@@ -984,6 +988,7 @@ class DetectionWorker(threading.Thread):
                                 if not banner:                   # with the banner seen only the menu is read
                                     with self.times.measure("end"):
                                         obs = out_of_match.observe(look, ignore)
+                                        self._result_word_look(look, obs, from_screen(), origin, tick, tracker.armed)
                                     self._full_width_seen(bool(obs and obs.full_width), tick)     # 1.57.61
                                 self._note_vbars(look, fw, fh)
                         except Exception:
@@ -1078,6 +1083,8 @@ class DetectionWorker(threading.Thread):
                             self._report("Loadouts", traceback.format_exc())
                     events = tracker.update(Signals(t=tick, game=game, foreground=foreground, cursor=pointer,
                                                     banner=banner, obs=obs))
+                    if obs is not None and self._hooks is not None:       # FSC-0097: before a "match_end" below
+                        self._hooks[1].list_shown(not tracker.off_trial)
                     self.watch_status = tracker.describe()
                     interesting = obs is not None and (obs.reason or obs.continue_fit is not None
                                                        or obs.currency_groups or obs.loading)
@@ -1117,7 +1124,8 @@ class DetectionWorker(threading.Thread):
                                     self._report("Rolle", traceback.format_exc())
                             self._score_final(tracker.generation)          # 1.57.56: the round's points first
                             self._hook_final()
-                            self.post("match_end", reason=ev[1], gen=tracker.generation, t=tracker.end_t, role=role)
+                            self.post("match_end", reason=ev[1], gen=tracker.generation, t=tracker.end_t, role=role,
+                                      end=self._result_words.end())
                         elif ev[0] == "armed" and tracker.source != "auto":
                             self.post("watch_info", text=_("Rundenende-Erkennung für die gewählte Map ist jetzt aktiv."))
                         elif ev[0] == "cursor_unreliable":
@@ -1147,8 +1155,10 @@ class DetectionWorker(threading.Thread):
                 score_on = bool(self._score is not None and in_match and watching and not tracker.ended
                                 and self.settings.get("score_track", True)
                                 and (window is not None or source is not None))
-                # 1.57.121: … and the survivor list, when the app uses it (hook stages, unhook timers, chase stop)
+                # 1.57.121: … and the survivor list, when the app uses it (hook stages, unhook timers, chase stop);
+                # FSC-0097: no look while the picture fills the side bars – a trial never does, there is no list then
                 hook_on = bool(self.hook_wanted and self._hooks is not None and in_match and watching
+                               and not tracker.wide
                                and not tracker.ended and (window is not None or source is not None))
                 between = score_on or hook_on
                 deadline = tick + 1.0 / rate
@@ -1485,6 +1495,26 @@ class DetectionWorker(threading.Thread):
             _prune_debug(d, [f for f in os.listdir(d) if "-crossplay-" in f], GLOBE_KEPT)
         except Exception:
             pass
+
+    def _result_word_look(self, look, obs, from_screen: bool, origin, tick, armed: bool) -> None:
+        """FSC-0097: the word below the result screen's heading, from the picture the round-end look has (own windows are
+        blacked out in it: one of them over the word = nothing read). Not before the map is ``armed``: that may be the
+        screen of the round before. Neither the word nor a text goes to the log."""
+        word = None
+        try:
+            if armed and obs.heading_at is not None and self.settings.get("hud_result", True):
+                box = resultword.word_box(look, obs.heading_at)
+                if box is not None and not (from_screen and self._own_over(box, *origin)):
+                    word = self._word_reader.read(look, box)
+        except Exception:
+            self._report("Ergebniswort", traceback.format_exc())
+        self._result_words.feed(tick, word)
+
+    def _own_over(self, box, left, top) -> bool:
+        """Does one of our windows – where it is now, or was when the picture was taken – cover a part of ``box``
+        (x0, y0, x1, y1 in pixels of the picture at ``left``/``top``)?"""
+        return any(r[0] - left < box[2] and r[0] - left + r[2] > box[0] and r[1] - top < box[3] and r[1] - top + r[3] > box[1]
+                   for r in (*self._own_rects(), *self.grab_rects))
 
     def _role_again(self, retry, tick, grab, fw, fh, origin, via, source, lobby_reader):
         """1.11.8: one more look at the result screen's categories after a role-less end. A role → event

@@ -1111,7 +1111,13 @@ HEADING_BOX = (0.05, 0.06, 0.45, 0.24)     # where the result's heading stands: 
 
 
 def result_heading(frame) -> bool:
-    """1.57.204 (user: "Beachte noch verschiedene Bildschirmgrössen"): the "MATCH RESULT" heading top left, seconds
+    """Does ``frame`` show the result screen's heading? (``heading_place``)"""
+    return heading_place(frame) is not None
+
+
+def heading_place(frame):
+    """(x, y, height) of the red result right below the heading, in pixels of ``frame`` (its left end, its top); None: no
+    heading. 1.57.204 (user: "Beachte noch verschiedene Bildschirmgrössen"): the "MATCH RESULT" heading top left, seconds
     before CONTINUE and the currency – the only sign of that screen in a 16:9 window, which has no side bars to fill.
     By its shape, not its words (every game language): a light line and right below it, flush left and about 1.7
     times as high, the result in pure red (ESCAPED, SACRIFICED, MERCILESS KILLER …). It stands at the left edge of the
@@ -1144,8 +1150,8 @@ def result_heading(frame) -> bool:
         light = cv2.inRange(np.ascontiguousarray(above), (105, 105, 105), (255, 255, 255))
         for c in _chains(_components(light), 0.35 * high, 0.85 * high, img.shape[1], min_letters=4):
             if abs(x + c.x0 - start) <= 0.35 * high and 0 <= top - y - c.bottom <= 0.8 * high:
-                return True
-    return False
+                return left + int(x0) + start, up + int(y0) + top, high
+    return None
 
 
 def has_loading_bar(frame) -> bool:
@@ -1201,6 +1207,7 @@ class EndObservation:
     dark: bool = False                     # upper picture almost black (loading screen)
     full_width: bool = False               # picture fills the ultrawide bars (menus, result screen)
     heading: bool = False                  # the "MATCH RESULT" heading top left (``result_heading``)
+    heading_at: tuple | None = None        # … where the red result below it stands (``heading_place``)
     wide: bool = False                     # … or did, and it has been black since (the loading screen after it)
     reason: str | None = None
     sure: bool = False
@@ -1260,7 +1267,8 @@ class OutOfMatchWatcher:
         # 1.57.204: a trial never fills the bars – the overlay pauses at once (matchend); black after such a screen is
         # the way from the result to the lobby, not the trial again
         ob.wide = self._wide = full or (getattr(self, "_wide", False) and is_dark(frame))
-        ob.heading = result_heading(frame)
+        ob.heading_at = heading_place(frame)
+        ob.heading = ob.heading_at is not None
         ob.continue_fit, ob.continue_text = self._continue_fit(_right_region(frame, 0.78, 0.86, 0.99, full), H)
         if ob.continue_fit is not None and ob.continue_fit >= self.CONTINUE_OK:
             ob.reason, ob.sure = N_("Ergebnisbildschirm"), ob.continue_fit >= self.CONTINUE_SURE
