@@ -394,10 +394,15 @@ def test_opening_share_keeps_the_players_width(opened):
         win.share_btn.click()
         app.pump(s=0.3)
         assert win.strip.isVisible() and widths == {wide}, (size, widths, wide)     # not for a moment either
+        view, bar, split_ = app.split.page().viewport(), app.split.page().verticalScrollBar(), app.split
+
+        def bottom():
+            return win.strip.mapTo(view, win.strip.rect().bottomLeft()).y()
+        assert app.pump(lambda: 0 < bottom() <= view.height(), 15), (               # what it opened is seen
+            size, bottom(), view.height(), bar.value(), bar.maximum(), split_.cards[1].height(), split_.beside(), split_._more,
+            split_._owed, split_._show_it.isActive(), split_._again.isActive(), split_.isVisible())
         app.pump(s=0.3)
-        view = app.split.page().viewport()
-        bottom = win.strip.mapTo(view, win.strip.rect().bottomLeft()).y()
-        assert 0 < bottom <= view.height(), (size, bottom, view.height())           # what it opened is seen
+        assert 0 < bottom() <= view.height(), (size, bottom(), bar.value(), split_._owed)             # and stays there
         assert not _faults(app, size) or not app.split.beside()
         win.share_btn.click()
         app.pump(s=0.3)
