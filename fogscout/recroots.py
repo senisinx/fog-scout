@@ -13,6 +13,7 @@ import os
 import threading
 import time
 from dataclasses import dataclass, field, replace
+from typing import NamedTuple
 
 from . import filehash, filekey
 from .fsops import local_media_path, rel_path
@@ -153,10 +154,49 @@ def is_there(r, folder: str | None) -> bool:
     return bool(path) and os.path.exists(path)
 
 
+class Move(NamedTuple):
+    """What an entry says of its way into another folder (``extra["move"]``, farmmove.Moves): it waits (no ``files``), or its copies
+    lie there: ``to`` the place, ``files`` [(name here, name there, size, SHA-256, identity here)], the video first. ``was``: what the
+    entry said then. ``renamed``: on one drive, nothing is copied."""
+    to: str = ""
+    files: tuple = ()
+    was: dict = {}
+    renamed: bool = False
+
+
+def move_of(r) -> Move | None:
+    """None = it stays where it is. The index can be written by the user: what makes no sense counts as waiting."""
+    m = (r.extra or {}).get("move")
+    if not isinstance(m, dict):
+        return None
+    to, rows, was = _text(m.get("to")), m.get("files"), m.get("was")
+    if not to or not isinstance(rows, list) or not rows or not all(
+            isinstance(f, list) and [type(v) for v in f] == [str, str, int, str, str] and f[0] and f[1] for f in rows) or rows[0][0] != r.file:
+        return Move()
+    return Move(to, tuple(map(tuple, rows)), was if isinstance(was, dict) else {}, m.get("renamed") is True)
+
+
+def _once(recs) -> list:
+    """A round whose copy is made and whose original is still there is one: the copy, or the original while the copy is away."""
+    away = [(r, m) for r in recs if (m := move_of(r)) is not None and m.files]
+    if not away:
+        return recs
+    known, gone = {(place_of(r), r.file): r for r in recs}, set()
+    for r, m in away:                                         # one of the two is always the normal folder
+        copy = known.get(("" if place_of(r) else m.to, m.files[0][1]))
+        if copy is not None and copy is not r:
+            # the page does not ask the normal folder: on one drive the video is not there as long as it is here
+            there = getattr(copy, "there", True) if place_of(copy) else not (m.renamed and getattr(r, "there", True))
+            gone.add(id(r if there else copy))
+    return [r for r in recs if id(r) not in gone]
+
+
 def merged(lists) -> list:
-    """The recordings of several folders in one list, by their start as in an index."""
+    """The recordings of several folders in one list, by their start as in an index, each round once."""
     lists = [recs for recs in lists if recs]
-    return lists[0] if len(lists) == 1 else sorted((r for recs in lists for r in recs), key=lambda r: r.t)
+    if len(lists) > 1:
+        return _once(sorted((r for recs in lists for r in recs), key=lambda r: r.t))
+    return lists[0] if lists else []
 
 
 def path_of(r, folder: str | None, name: str | None = None) -> str | None:
