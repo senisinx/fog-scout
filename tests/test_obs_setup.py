@@ -898,7 +898,8 @@ def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path
         twin = next(w for w in below if w.cget("text") == "OBS einrichten")
         button = app._qt_reg["st.more.obs_setup"]
         app._guide_tick()
-        assert twin._dbdms_primary and app._guide[2][3][1].get() == "offen"
+        assert twin._dbdms_primary and [r[1] and r[1].get() for r in app._guide[2]] == ["erledigt", None, None, "offen", "offen", "offen"]
+        assert app.rec_port_var.get().isdigit()                             # a port stands there, but nothing has answered yet
         twin.invoke()
         end = time.monotonic() + 20
         while app.obs_setup_var.get() != obssetup.text(OPEN) and time.monotonic() < end:

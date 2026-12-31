@@ -140,6 +140,27 @@ def test_the_thread_ends_it_by_itself_also_while_the_page_asks_all_the_time(obs,
         r.join(20)
 
 
+def test_the_thread_ends_it_in_time_while_nobody_asks_anything(obs, tmp_path, monkeypatch):
+    monkeypatch.setattr(obstrial, "TRIAL_S", 0.3)
+    at, was = {}, obs.more
+
+    def more(kind, data):
+        at.setdefault(kind, time.monotonic())
+        return was(kind, data)
+    obs.more = more
+    r = rec(obs, tmp_path)
+    r.start()
+    try:
+        r.trial()
+        end = time.monotonic() + 20
+        while "StopRecord" not in at and time.monotonic() < end:
+            time.sleep(0.01)
+        assert 0.25 < at["StopRecord"] - at["StartRecord"] < 2.0          # (its idle look comes after five seconds)
+    finally:
+        r.quit()
+        r.join(20)
+
+
 def test_the_page_shows_no_recording_meanwhile(obs, tmp_path):
     r = rec(obs, tmp_path)
     r._command("trial", None)
@@ -178,6 +199,14 @@ def test_nothing_begins_while_obs_does_something_else(obs, tmp_path, what, word)
     r = rec(obs, tmp_path, audio=True)
     r._command("trial", None)
     assert told(r) == [word] and not asked(obs, *WRITES) and not r.held
+
+
+@pytest.mark.parametrize("what, word", [("stream", STREAMS), ("cam", STREAMS), ("replay", BUFFER)])
+def test_what_the_user_begins_in_obs_while_the_sound_is_set_ends_it(obs, tmp_path, what, word):
+    r = rec(obs, tmp_path, audio=True)
+    obs.at_request = lambda _n, kind: setattr(obs, what, True) if kind == "SetInputMute" else None
+    r._command("trial", None)
+    assert told(r) == [word] and not asked(obs, "StartRecord")
 
 
 def test_nothing_begins_beside_a_recording_or_without_obs_as_the_one_who_records(obs, tmp_path):
@@ -338,7 +367,7 @@ def test_a_file_in_another_folder_stays(obs, tmp_path, where):
     assert "new.mkv" in obstrial.text(**last(r))
 
 
-def test_a_file_an_index_names_stays_and_so_it_does_when_that_cannot_be_read(obs, tmp_path, monkeypatch):
+def test_a_file_an_index_names_stays_and_so_it_does_when_that_cannot_be_read(obs, tmp_path):
     r = rec(obs, tmp_path)
     r._command("trial", None)
     recindex.save_index(str(tmp_path), [recindex.Recording(t=1.0, file="obs 1.mkv")])
@@ -353,7 +382,8 @@ def test_a_file_an_index_names_stays_and_so_it_does_when_that_cannot_be_read(obs
     assert last(r)["left"] == "obs 2.mkv"
     recindex.save_clips(str(clips), [])
     r._command("trial", None)
-    monkeypatch.setattr(recindex, "load_index", refuse)
+    (tmp_path / recindex.INDEX).unlink()
+    (tmp_path / recindex.INDEX).mkdir()                     # it is there and cannot be read
     over(r)
     assert last(r)["left"] == "obs 3.mkv" and "obs 3.mkv" in videos(tmp_path)
 
@@ -428,6 +458,21 @@ def test_a_round_that_begins_right_after_the_trial_has_a_recording_of_its_own(ob
     assert told(r) == [RUNS, CHECKS, DONE] and videos(tmp_path) == ["obs 2.mkv"] and obs.recording
     r._command("stop", {})
     assert [x.label for x in recindex.load_index(str(tmp_path))] == ["Coal Tower"] and len(videos(tmp_path)) == 1
+
+
+def test_a_round_does_not_wait_until_the_file_was_looked_at(obs, tmp_path, monkeypatch):
+    go = threading.Event()
+    monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: go.wait(20) and 4.0)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._trial.due = 0
+    threading.Timer(5, go.set).start()
+    r._trial_due()
+    r._command("start", dict(MAP))
+    assert r.recording and obs.recording and not go.is_set()
+    go.set()
+    seen(r)
+    assert told(r)[-1] in obstrial.GOOD and videos(tmp_path) == ["obs 2.mkv"]
 
 
 def test_obs_is_given_the_time_to_end_the_file_before_the_round_begins(obs, tmp_path):
