@@ -280,6 +280,12 @@ def test_it_waits_for_the_game_and_for_what_is_open(app_root, monkeypatch):
         monkeypatch.setattr(app_tour.TourMixin, "_playing", lambda self, now=False: False)
         _tick(app)
         assert news.release is not None
+        app._qt_event("news", "")
+        news.close_news()
+        monkeypatch.setattr(app_tour.TourMixin, "_playing", lambda self, now=False: True)
+        app._help_open("news")
+        _tick(app)
+        assert news.release is not None                       # asked for beside the game: it stays
     finally:
         app.quit()
 

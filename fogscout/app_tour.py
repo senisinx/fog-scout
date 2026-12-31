@@ -240,23 +240,26 @@ class TourMixin:
             self.settings.set("seen_version", __version__)
             self._save_soon()
 
-    def _news_open(self):
+    _news_came = False                       # it opened by itself, not from "Hilfe"
+
+    def _news_open(self, came: bool = False):
         lang = i18n.current()
         r = whatsnew.newest(self.root_dir, lang, __version__)
         if r is not None:
             self.qt.tour.end(stay=True)
             self.qt.chapter_card.close_card()
+            self._news_came = came
             self.qt.news.open(r, lambda: whatsnew.earlier(self.root_dir, lang, r.version))
 
     def _news_tick(self):
         """By itself once after an update: when the window is on display and nothing else goes on. DBD starts: it goes, and comes
-        again after the game when it was not answered."""
+        again after the game when it was not answered – asked for under "Hilfe" it stays."""
         q = self.qt
         if q.news.release is not None:
-            if self._playing():
+            if self._news_came and self._playing():
                 q.news.close_news()
         elif self._news_due and q.isVisible() and not q.isMinimized() and self._chapter_free() and not self._playing(now=True):
-            self._news_open()
+            self._news_open(came=True)
 
     def _news_go(self, place: str):
         """It was closed; ``place``: by the button of a tile (whatsnew.PLACES), "" = by the others."""
