@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
 from . import qt_theme
 from .qt_layouts import FlowRow, HeadRows, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
-from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
+from .qt_common import SLIDER_MAX, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
 from .qt_views import ElideLabel, FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
@@ -1331,6 +1331,13 @@ def show_control(kind, w, extra, st):
             w.setChecked(bool(st["pressed"]))                  # setChecked does not emit clicked
     if not isinstance(w, ChipButton) and ("glyph" in st or w.__dict__.get("_glyph_key")):
         set_glyph(w, st.get("glyph"), primary=bool(st.get("primary")))
+    row = w.__dict__.get("_status_row")
+    if row is not None:                                       # FSC-0111: in the status row of the recordings
+        st = row.look(w, st)
+    if st.get("bare"):                                        # … only the sign, its words in the tooltip
+        words = st.get("text", "")
+        be_bare(w, True, words)
+        st = {**st, "tip": st.get("tip") or words, "text": ""}
     if "level" in st and w.__dict__.get("_level", "") != st["level"]:   # 1.24.3: ui.level – state colour
         w._level = st["level"]                            # 1.24.5: compared in Python, not via a Qt property read
         w.setProperty("state", st["level"])
@@ -1404,7 +1411,7 @@ def show_control(kind, w, extra, st):
             s.blockSignals(False)
         s.set_cap(st.get("cap"))
     elif kind in ("table", "chart", "log", "dashboard", "heatmap", "course", "tiles", "regions", "preview", "swatches", "host",
-                  "elements", "anchors", "rounds"):
+                  "elements", "anchors", "rounds", "view"):
         w.show_state(st)
     elif kind == "hotkey":
         w.show_text(st.get("text", ""))
@@ -2490,8 +2497,12 @@ FLOW_KINDS = ("button", "combo", "check", "radio", "label", "entry", "value", "b
 def _grows(node) -> bool:
     """A table, chart or the log below this node: it may take the free height of the page."""
     return (node.get("kind") in ("table", "chart", "log") and not node.get("fit")) or \
-        (node.get("kind") == "host" and bool(node.get("grow"))) or (node.get("board") or ("",))[0] == "plan" or \
+        (node.get("kind") == "host" and bool(node.get("grow"))) or (node.get("board") or ("",))[0] in ("plan", "desk") or \
         any(_grows(c) for c in node.get("children", ()))
+
+
+def _tall(node) -> bool:
+    return bool(node.get("grow_row")) or any(_tall(c) for c in node.get("children", ()))
 
 
 def _fills(node) -> bool:
@@ -2514,7 +2525,7 @@ class AutoPage(QWidget, _Arranged):
         self._low = False
         self.columns = []
         fill = _fills(node) if node else False
-        page, lay = _scroll_page(title, scroll=not fill, page_key=page_key)
+        page, lay = _scroll_page(title, scroll=not fill or _tall(node), page_key=page_key)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(page)
@@ -2531,9 +2542,9 @@ class AutoPage(QWidget, _Arranged):
             return
         keys.append(key)
         if kind in ("box", "card"):
-            holder = _card() if kind == "card" else QWidget()
+            holder = _card() if kind == "card" or n.get("bar") else QWidget()
             v = QVBoxLayout(holder)
-            v.setContentsMargins(*((14, 12, 14, 12) if kind == "card" else (0, 0, 0, 0)))
+            v.setContentsMargins(*((14, 12, 14, 12) if kind == "card" else (12, 8, 8, 8) if n.get("bar") else (0, 0, 0, 0)))
             v.setSpacing(6)
             if kind == "card":
                 head, hrow = _card_head(v)
@@ -2598,16 +2609,22 @@ class AutoPage(QWidget, _Arranged):
             if n.get("player"):
                 # FSC-0080: tiles and the player of the marked one: beside them from this page width on, else above them. Without
                 # a player the tiles have the whole width
-                sb = SideBySide(weights=(1, 1), over=True)
-                sb.setObjectName("player")
+                split = bool(n.get("grow_row"))     # FSC-0111: by the window and the picture's shape (qt_recpage.split)
+                if split:
+                    from .qt_recpage import PlayerSplit
+                    sb = PlayerSplit()
+                else:
+                    sb = SideBySide(weights=(1, 1), over=True)
+                    sb.setObjectName("player")
                 for c in kids:
                     hw, _x = make_control("host", c["key"], self._post)
                     self.controls[c["key"]] = ("host", hw, None)
                     keys.append(c["key"])
                     sb.add(hw)
-                on_zoom(sb, lambda z, sb=sb, at=n["player"]: sb.set_limits(round(at * z), 0))
+                if not split:
+                    on_zoom(sb, lambda z, sb=sb, at=n["player"]: sb.set_limits(round(at * z), 0))
                 v.addWidget(sb, 1)
-                lay.addWidget(holder, 1 if top and _grows(n) else 0)
+                lay.addWidget(holder, 1 if top and (_grows(n) or n.get("grow_row")) else 0)
                 self.controls[key] = (kind, holder, None)
                 return
             if n.get("row") and any(c["kind"] == "host" for c in kids):
@@ -2632,6 +2649,18 @@ class AutoPage(QWidget, _Arranged):
                 return
             first = [c for c in kids if c.get("side") != "right"]
             last = list(reversed([c for c in kids if c.get("side") == "right"]))
+            if n.get("steady"):                       # FSC-0111: one line whatever is said in it
+                from .qt_recpage import StatusRow
+                row = StatusRow()
+                words = [c for c in kids if c["kind"] != "button"]
+                order = words + [c for c in reversed(kids) if c not in words]       # packed to the right one after the other
+                for c in order:
+                    self._build(c, row.box, keys)
+                row.take([(self.controls[c["key"]][1], c) for c in order])
+                v.addWidget(row)
+                lay.addWidget(holder)
+                self.controls[key] = (kind, holder, None)
+                return
             flow = n.get("row") and (n.get("wrap") or all(c["kind"] in FLOW_KINDS for c in kids))   # controls: they wrap
             inner = (FlowRow() if flow else QHBoxLayout()) if n.get("row") else v
             if inner is not v:
@@ -2657,9 +2686,11 @@ class AutoPage(QWidget, _Arranged):
                 self._build(c, inner, keys, top=top and inner is v)
             if n.get("row"):
                 _link_names(self.controls, [c["key"] for c in first + last])
-            if inner is v and top and _grows(n):
+            if inner is v and top and _grows(n) and not _tall(n):
                 v.addStretch()     # 1.11.14: the growing child hidden (empty statistics) – the rest stays on top
-            if column is not None:
+            if n.get("corner"):                        # FSC-0111: right of the tabs' names while its tab is open
+                self._corner = holder
+            elif column is not None:
                 column[0].add(column[1], holder, hrow)
             else:
                 lay.addWidget(holder, *(() if isinstance(lay, FlowRow) else (1 if top and _grows(n) else 0,)))
@@ -2675,21 +2706,30 @@ class AutoPage(QWidget, _Arranged):
                 tw.tabBar().hide()                     # App switches the pages ("Details", "‹ Übersicht")
                 tw.setDocumentMode(True)
             fill = bool(n.get("fill"))
+            tall = fill and _tall(n)                   # FSC-0111: in a small window the page scrolls, not the tab in it
             pages = []
             ids = {}                                   # model tab index (str) -> the tab's widget
+            corners = {}
             for j, c in enumerate(n.get("children", [])):
                 pw = QWidget()
                 pl = QVBoxLayout(pw)
                 pl.setContentsMargins(*((0, 0, 0, 0) if n.get("segments") else (8, 8, 8, 8)))   # segments: no frame
                 ks = []
+                self._corner = None
                 self._build(c, pl, ks, top=fill)       # filling tabs: a table takes the height of its page
-                pl.addStretch()
+                if not _tall(c):
+                    pl.addStretch()
                 if fill:                               # each page scrolls on its own, the filters stay on top
                     pw.setObjectName("page")
-                    sa = QScrollArea()
+                    if tall:
+                        from .qt_recpage import TabArea
+                    sa = TabArea(_tall(c)) if tall else QScrollArea()
                     sa.setWidgetResizable(True)
                     sa.setFrameShape(QFrame.NoFrame)
-                    steady_scroll(sa)
+                    if tall and _tall(c):
+                        sa.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)       # it is as high as what it holds
+                    else:
+                        steady_scroll(sa)
                     sa.setWidget(pw)
                     tw.addTab(sa, "")
                     ids[str(j)] = sa
@@ -2699,8 +2739,16 @@ class AutoPage(QWidget, _Arranged):
                 # 1.8.82: every tab is a search hit by its name (like the hand-made pages' tabs) – the statistics'
                 # groups and parts; going there opens the tab, the App's model follows through currentChanged
                 self.controls[f"{key}#tab{j}"] = ("tab", tw, ids[str(j)])
+                if self._corner is not None:
+                    corners[ids[str(j)]] = self._corner
                 pages.append(ks)
                 keys.extend(ks)
+            if corners:
+                from .qt_recpage import TabCorners
+                tw._dbdms_corners = TabCorners(tw, corners)
+            if tall:
+                areas = [sa for sa in ids.values()]
+                tw.currentChanged.connect(lambda _i, areas=areas: [sa.follow() for sa in areas])
             by_widget = {w: int(i) for i, w in ids.items()}
             tw.currentChanged.connect(lambda i, k=key, t=tw, b=by_widget: self._post("act", (k, b.get(t.widget(i), i))))
             self._movable(key, tw, ids, self._page_key)
@@ -2720,6 +2768,11 @@ class AutoPage(QWidget, _Arranged):
             w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)   # entry (the list shows all of it:
             w.view().setTextElideMode(Qt.ElideNone)                                  # view at its own width)
             on_zoom(w, lambda z, w=w, px=n["px"], top=n.get("px_max", 0): _combo_px(w, z, px, top))
+        if n.get("short"):                                # FSC-0111: one line that ends in „…“
+            from .editorparts import ShortLine
+            w.deleteLater()
+            cls, w = w.property("class"), ShortLine()
+            w.setProperty("class", cls)
         if kind == "label" and n.get("px"):               # 1.52: names of one width – the choices beside them line up
             on_zoom(w, lambda z, w=w, px=n["px"]: w.setFixedWidth(round(px * z)))     # 1.55.7: and with the zoom
         if n.get("name"):                                 # 1.55.7: a choice without a label is named by the model

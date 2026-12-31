@@ -48,7 +48,7 @@ TIPS = {
     'Beispiel laden':
         'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.',                                # 1.57.95
     'Für alle übernehmen':
-        'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.',                                # 1.57.95
+        'Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.',                                # 1.57.95
     "Einrichten": "Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon "
                   "erledigt ist.",                                                            # 1.57.90, 1.57.172
     "Redirect-URI kopieren": "Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.",
@@ -332,8 +332,25 @@ TIPS = {
                                     "voll, der zweite halb, der dritte zu einem Viertel, der vierte zu einem Achtel. "
                                     "Aus: alle Boni zählen voll – zum Vergleich.",                    # 1.51
     "Rechner zurücksetzen": "Leert alle Builds und setzt die Annahmen auf die Startwerte.",          # 1.51.1
-    "Als Build A merken": "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt "
-                          "ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.",   # 1.52
+    # FSC-0115
+    "Vergleich merken": "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach "
+                        "neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.",
+    "Meine Builds": "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen "
+                    "nur auf diesem PC.",
+    "Letztes Loadout übernehmen": "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten "
+                                  "Match-Daten in den Rechner.",
+    "Build speichern": "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem "
+                       "Inhalt. Derselbe Name ersetzt den alten Stand.",
+    "In die gewählte Karte laden": "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte "
+                                   "des Killers.",
+    "Build löschen": "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.",
+    "So kommt die Zeit zustande": "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu "
+                                  "bleibt gemerkt.",
+    "So kommt das Tempo zustande": "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu "
+                                   "bleibt gemerkt.",
+    "Für alle": "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. "
+                "Ein Item ersetzt das bisherige.",
+    "Herausnehmen": "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.",
     "Vergleich beenden": "Vergisst Build A; die Tabelle zeigt wieder nur die jetzige Auswahl.",          # 1.52
     "Farming ausblenden": "An: Farming-Runden (Crossplay aus, Farming-Region, Farming-Gegner) bleiben aus Statistik, "
                           "Aufnahmen und Clips draussen – ein Schalter für alle drei. Aus: sie zählen wie jede andere "

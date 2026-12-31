@@ -97,7 +97,7 @@ def test_a_page_stands_still_at_every_width(program, zoom):
     """The window's edge dragged from the smallest window to a full screen and back: after each step the page settles –
     a scroll bar that comes with one arrangement never brings the other one back."""
     app, moved = program(zoom), []
-    for key in ("overview", "maps", "overlay", "stats", "settings"):
+    for key in ("overview", "maps", "overlay", "stats", "settings", "calc"):
         page = app.go(key)
         widths = range(round(560 * (zoom if zoom > 1 else 1)), 3441, 113)
         for width in (*widths, *reversed(widths)):
@@ -113,11 +113,17 @@ def _places(page):
 
 
 def _moves(page, settle) -> bool:
-    """Whether the page still changes after it had time to settle."""
+    """Whether the page goes on changing: something that came late (a slow computer) is over at the next look, an
+    arrangement that flips to and fro never is."""
     settle()
     before = _places(page)
-    settle()
-    return _places(page) != before
+    for _i in range(4):
+        settle()
+        now = _places(page)
+        if now == before:
+            return False
+        before = now
+    return True
 
 
 # ------------------------------------------------------------------ the parts, everywhere

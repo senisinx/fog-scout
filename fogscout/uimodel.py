@@ -301,6 +301,12 @@ def glyph(w, name: str):
     return w
 
 
+def bare(w, name: str):
+    """FSC-0111: a button that is only a drawn sign – its text is the tooltip and the name for screen readers."""
+    w._dbdms_glyph, w._dbdms_bare = name, True
+    return w
+
+
 def board(w, what: str, **how):
     """FSC-0113: a frame drawn by qt_boards – "plan" (a page's cards), "rows" (a card of rows across its whole width), "row",
     "part", "stack", "field", "slider", "keyed" (a button and its hotkey), "shares"; ``how`` goes to that part."""
@@ -748,6 +754,10 @@ class Elements(Preview):
 class Anchors(Preview):
     """1.46: the overlay editor's quick places (qt_overlay.AnchorGrid) – 3×3 cells and "the usual place" for the
     element picked; ``command(("cell", col, row))`` or ``command(("auto",))``."""
+
+
+class Painted(Preview):
+    """FSC-0115: a part of the calculator's page drawn by qt_boards (VIEWS) – which one says ``ui.look``."""
 
 
 class Host(Widget):

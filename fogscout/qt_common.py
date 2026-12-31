@@ -291,6 +291,16 @@ class TitleRow(QFrame):
         self.label.setText(text)
 
 
+def be_bare(w, on: bool, words: str = ""):
+    """FSC-0111: a button that is only its sign; ``words`` name it for screen readers."""
+    if on and w.accessibleName() != words:
+        w.setAccessibleName(words)
+    if bool(w.property("bare")) != on:
+        w.setProperty("bare", on)
+        w.style().unpolish(w)
+        w.style().polish(w)
+
+
 def set_glyph(w, name, primary=False, tone="fg"):
     """1.24 (phase 2): a drawn sign (qt_icons) on a button in the colours of the theme now – set again only when the
     sign, the mode, the accent or the screen's pixel ratio changed (show_control runs on every refresh). The name is

@@ -191,6 +191,8 @@ DEFAULTS = {
     "rec_sort": "new",                  # 1.57.91: order of recordings › Runden (recindex.SORTS)
     "clips_sort": "new",                # … and of › Clips
     "rounds_view": "tiles",             # 1.57.84: recordings › Runden as tiles too
+    "player_part": True,                # FSC-0111: the player of the recordings page: only the game, without black borders
+    "player_volume": 100,               # … and how loud it plays (percent)
     "clips_view": "tiles",              # 1.57.83: recordings › Clips as tiles with a picture, or "list" (the table)
     "nav_collapsed": False,             # 1.57.80: the navigation folded to its icons by the user (the arrow at its foot)
     "hidden_columns": {},             # 1.3.6: {"col|col|…" of a table: [column ids]} hidden by a right-click
@@ -258,6 +260,8 @@ DEFAULTS = {
     "rec_buffer_auto": True,            # 1.4.1: start/stop OBS's replay buffer with DBD
     "rec_obs_start": False,             # 1.8.47: start OBS when DBD starts (OBS stays open afterwards)
     "shuffle_used": [],                 # 1.57.120: the Killers the shuffle drew in the running round of its roulette
+    "calc_steps": False,                # FSC-0115: the calculator's "So kommt die Zeit zustande" is open
+    "calc_builds": [],                  # FSC-0115: builds saved in the calculator (gencalc.clean_builds)
     "rec_scenes": False,                # 1.57.119: OBS's scene follows the game between the two scenes named here
     "rec_scene_lobby": "",
     "rec_scene_match": "",
@@ -499,7 +503,7 @@ def no_bar_defaults(data: dict) -> dict:
     return data
 
 
-KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites")   # 1.57.70 (DATA-03): the user's own texts, not settings
+KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites", "calc_builds")   # 1.57.70 (DATA-03): the user's own texts, not settings
 _MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])", re.ASCII)
 KEPT_COSTS = ("claude_spent", "openai_spent", "gemini_spent", "claude_unpriced", "openai_unpriced", "gemini_unpriced")
 
@@ -619,6 +623,8 @@ def _load(raw, fixed: list | None = None) -> dict:
     data["killer_aliases"] = {k: v for k, v in data["killer_aliases"].items()       # FSC-0047: one odd entry stopped
                               if isinstance(k, str) and isinstance(v, str)}         # every reading of the statistics
     from .official import deleted_kept
+    from .gencalc import clean_builds
+    data["calc_builds"] = clean_builds(data["calc_builds"])           # FSC-0115: only what is a build
     data["rounds_deleted"] = deleted_kept(data["rounds_deleted"])     # FSC-0047: never more than are looked at
     ov = data["overlay"]
     if ver < 2:  # defaults changed in 1.1
