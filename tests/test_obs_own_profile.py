@@ -251,6 +251,63 @@ def test_a_profile_without_our_mark_is_never_written_to(shared, tmp_path):
     assert shared.profiles["Fog Scout"] == {("Output", "Mode"): "Advanced"}
 
 
+def test_values_obs_does_not_take_are_a_failure(shared, tmp_path):
+    before, was = shared.users(), shared.more
+
+    def more(kind, data):
+        said_ = was(kind, data)
+        if kind == "SetCurrentProfile" and data["profileName"] == "Fog Scout":
+            shared.profile[("SimpleOutput", "RecTracks")] = "1"
+        return said_
+    shared.more = more
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    assert said(r) == [FAILED] and tuple(shared.at) == HOME and shared.users() == before and not stored(tmp_path).made
+
+
+def test_an_obs_without_a_buffer_in_ours_is_a_failure(shared, tmp_path):
+    shared.at_request = lambda n, kind: 604 if kind == "GetReplayBufferStatus" else None
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    assert said(r) == [FAILED] and tuple(shared.at) == HOME and not stored(tmp_path).made
+
+
+def test_a_profile_obs_refused_is_not_called_ours(shared, tmp_path):
+    shared.at_request = lambda n, kind: 702 if kind == "CreateProfile" else None
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    assert said(r) == [FAILED] and (stored(tmp_path).profile, stored(tmp_path).mark) == ("", "")
+
+
+def test_a_click_that_failed_leaves_ours_for_the_next_game(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    r._command("game", False)
+    shared.replay = False
+    shared.at[1] = HOME[1]                                      # half way out by the user's own hand
+    shared.at_request = lambda n, kind: 702 if kind == "GetSpecialInputs" else None
+    r._command("own_make", None)
+    shared.at_request = None
+    assert said(r)[-1] == FAILED and tuple(shared.at) == HOME and stored(tmp_path).place == "out"
+    shared.replay = None
+    r._command("game", True)
+    assert said(r)[-1] == INSIDE and tuple(shared.at) == OURS
+
+
+def test_nothing_is_asked_while_fog_scout_records(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    r._command("game", False)
+    r.active, n = {"by hand": True}, len(shared.requests)
+    look(r)
+    assert len(shared.requests) == n and tuple(shared.at) == OURS
+    r.active, shared.replay = None, False
+    look(r)
+    assert tuple(shared.at) == HOME
+
+
 def test_what_cannot_be_kept_is_not_begun(shared, tmp_path, monkeypatch):
     def full(path, data):
         raise OSError("disk full")
@@ -557,15 +614,33 @@ def test_any_request_may_fail(make_obs, tmp_path, part, how, again):
         obs.stop()
 
 
+def bring_sound(obs):
+    """As an OBS that puts its desktop sound and its microphone into a new collection."""
+    was = obs.more
+
+    def more(kind, data):
+        said_ = was(kind, data)
+        if kind == "CreateSceneCollection":
+            obs.inputs.update({"Desktop-Audio": {"muted": False}, "Mic/Aux": {"muted": False}})
+        return said_
+    obs.more = more
+
+
+@pytest.mark.parametrize("twin", [False, True])
 @pytest.mark.parametrize("part", ["make", "in", "out"])
-def test_the_user_may_choose_another_place_at_any_moment(make_obs, tmp_path, part):
-    for n in range(1, steps(make_obs, tmp_path, part) + 1):
+def test_the_user_may_choose_another_place_at_any_moment(make_obs, tmp_path, part, twin):
+    """``twin``: that profile is a copy of ours, made in OBS – our mark is in it as well."""
+    for n in range(1, steps(make_obs, tmp_path, part) + 1 + 6 * (part == "make")):      # 6: two sources brought along
         obs, r = prepared(make_obs, tmp_path, part)
-        users = obs.users()
+        bring_sound(obs)
+        obs.collections["Second"]["inputs"] = {"Desktop-Audio": {"muted": False}, "Mic/Aux": {"muted": False}}
 
         def chosen(count, kind, n=n, obs=obs):
             if count == n:
+                if twin:
+                    obs.profiles["Second"] = {**obs.profiles.get("Fog Scout", {}), ("SimpleOutput", "RecRBTime"): "300"}
                 obs.come_into("Second")
+                obs.expected = obs.users()
                 obs.at[1] = "Second"
                 obs.since, obs.before = len(obs.requests), moves(obs, obs.start)
         obs.start = len(obs.requests)
@@ -581,8 +656,16 @@ def test_the_user_may_choose_another_place_at_any_moment(make_obs, tmp_path, par
         assert late or tuple(obs.at) == ("Second", "Second"), (n, obs.requests[obs.since - 1])
         # (chosen before the first move of the click: then that is where the user came from)
         assert not moves(obs, obs.since + 1) or part == "make" and not obs.before and not late, n
-        if not late and not obs.requests[obs.since - 1][0].startswith("Set"):       # … and one value that was on its way
-            assert obs.users() == users, n
+        if not late:
+            kind, data = obs.requests[obs.since - 1]             # … and one value that was on its way
+            theirs = [v for k, v in obs.expected if k == "Second"]                  # profile, collection, video
+            if kind == "SetProfileParameter":
+                theirs[0][(data["parameterCategory"], data["parameterName"])] = data["parameterValue"]
+            elif kind == "SetInputMute":
+                theirs[1]["inputs"][data["inputName"]]["muted"] = data["inputMuted"]
+            elif kind == "SetVideoSettings":
+                theirs[2].update(data)
+            assert obs.users() == obs.expected, (n, kind)
         assert not stored(tmp_path).half
         forget(tmp_path)
         obs.stop()

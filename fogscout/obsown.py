@@ -511,6 +511,8 @@ class Own:
         log.info("OBS: eigenes Profil eingerichtet, Encoder %s", self._value(c, "SimpleOutput", "RecEncoder"))
         for name in c.request("GetSpecialInputs").values():
             if name:
+                if self._where(c)[0] != ours:       # last: elsewhere these are the user's
+                    raise Stopped(CHOSEN)
                 c.request("SetInputMute", {"inputName": name, "inputMuted": True})
 
     def _longer(self, c, clip_s):
