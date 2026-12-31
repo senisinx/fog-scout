@@ -820,3 +820,35 @@ def test_a_picture_that_cannot_be_read_shows_no_suggestion(findings, qapp, monke
     assert _where(_drawn(win), PINK, 60) is None and not win.text_take_btn.isEnabled()
     win.take_text()
     assert win.preview.boxes == []
+
+
+# ------------------------------------------------------------------ FSC-0131: what an export is for YouTube (uploadcover.exported)
+def _for_youtube(win, mode="exact"):
+    return win._hidden_here(win.edit_plan(), mode, win._censor_args())
+
+
+def test_borders_cut_off_by_the_editor_itself_hide_no_name(editor, qapp, tmp_path):
+    """The editor chose „Ohne schwarze Ränder“, that counted as a cut, and the names went to YouTube readable."""
+    win = editor(_video(str(tmp_path / "b.mkv"), size=(860, 360), border=110))
+    assert _pump(qapp, lambda: win.crop_box.currentData() == "content", 30)
+    _look(qapp, win, [Part(0, 4)], 1.0)
+    win.preview.set_boxes([[0.45, 0.0, 0.1, 0.08]])
+    assert win.edit_plan().crop and _for_youtube(win) == "cover"
+    win.crop_box.setCurrentIndex(win.crop_box.findData("none"))
+    assert _for_youtube(win) == "cover"
+
+
+def test_a_zoom_or_a_frame_shows_names_until_a_box_is_on_them(editor, qapp):
+    win = editor()
+    names, moved = list(clipedit.names_box(640, 360)), (0.0, 0.3, 0.7, 0.7)
+    _look(qapp, win, [Part(0, 2), Part(2, 4, zoom=(moved, moved))], 1.0)
+    win.preview.set_boxes([[0.45, 0.0, 0.1, 0.08]])
+    assert _for_youtube(win) == "open" and _for_youtube(win, "shorts") == "open"
+    win.preview.set_boxes([names])
+    assert _for_youtube(win) == "cover" and _for_youtube(win, "shorts") == "as_seen"
+    _look(qapp, win, [Part(0, 4)], 1.0)
+    win.preview.set_boxes([[0.45, 0.0, 0.1, 0.08]])
+    win.crop_box.setCurrentIndex(win.crop_box.findData("free"))                  # the frame is still on the whole picture
+    assert win.edit_plan().crop and _for_youtube(win) == "cover"
+    win.preview.set_boxes([])
+    assert _for_youtube(win) == ""

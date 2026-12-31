@@ -1909,6 +1909,7 @@ class ClipBase(QWidget):
         self.saved_within = {}            # FSC-0099: out path -> Clip.within
         self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
         self.saved_edited = {}            # FSC-0126: out path -> Clip.edited
+        self.saved_open = {}              # FSC-0131: … whether names can be read in it where no upload would hide them
         self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
         self._save_failed = None                         # what the status said of the last export that failed
@@ -2644,12 +2645,17 @@ class ClipBase(QWidget):
         """No box lies on the survivor list: what is called "hide names" would leave them readable."""
         return clipedit.names_share(self.preview.boxes, self.info.width, self.info.height) < NAMES_TOUCHED
 
-    def _hidden_here(self, edit, mode, censor) -> bool:
-        """FSC-0126: this export hides the names itself. Test round 1.65: a single box somewhere else counted, and the clip went to
-        YouTube with the survivor list readable. A box on the list is no proof either: DBD's HUD can be smaller, and then the
-        last name lies below it. Where the picture stays as it was recorded the upload hides every place a name can be
-        (uploadcover); cut or zoomed it lies where only the user sees it: their boxes count as they are."""
-        return bool(censor) and (mode in ("shorts", "gif") or bool(edit.crop) or any(getattr(p, "zoom", None) for p in edit.parts))
+    def _hidden_here(self, edit, mode, censor) -> str:
+        """FSC-0126: what this export with hidden names is for YouTube (uploadcover.exported), "" = nothing is hidden in it. Test
+        round 1.65: a single box somewhere else counted, and the clip went up with the survivor list readable. A box on the list is
+        no proof either: DBD's HUD can be smaller, and then the last name lies below it."""
+        from . import uploadcover
+        if not censor or mode == "gif":                           # YouTube takes none
+            return uploadcover.AS_SEEN if censor else ""
+        infos = [self._src_info(clipedit.Part(0.0, 0.0, src=k)) for k in range(max(1, len(edit.sources)))]
+        return uploadcover.exported(edit, [(i.width or 16, i.height or 9) for i in infos],
+                                    lambda src: keptboxes.on_picture(censor["censor"], self.info, infos[src]), self._content,
+                                    (edit.short.layout if edit.short is not None else "blur") if mode == "shorts" else "")
 
     def _labels_boxes(self) -> bool:
         """FSC-0080: remembered boxes carry a label here."""
@@ -3696,7 +3702,9 @@ class ClipBase(QWidget):
         censor = self._censor_args()
         # FSC-0126: hidden here, or on purpose not: the switch is off in the settings too, not only in this window (a project
         # brings its own). Else nothing was hidden: the upload does it
-        self.saved_edited[out] = self._hidden_here(edit, mode, censor) or not (
+        hidden = self._hidden_here(edit, mode, censor)
+        self.saved_open[out] = hidden == "open"
+        self.saved_edited[out] = hidden == "as_seen" if hidden else not (
             self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
         masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}
         if masks:                                                 # FSC-0076: which tracks the recordings have

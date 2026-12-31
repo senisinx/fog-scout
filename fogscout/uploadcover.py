@@ -29,6 +29,7 @@ LOOKS = 24                       # pictures of the video looked at, spread over 
 LOOK_H = 270                     # … this tall
 NEAR = 0.05                      # a side that stays black no further than this from where the game ends is a dark corner of it
 TINY = 0.005                     # an edge this close is the same one
+_WHOLE = (0.0, 0.0, 1.0, 1.0)
 PAD = 0.015                      # a place in an area that was measured is this much larger on every side
 # hudnames.ZONES are measured at DBD's usual HUD size. Set smaller it shrinks towards the bottom left corner (loadouts.HUD_SIZES,
 # list_grid): down to 70 % the last name lies below the list of the usual size, and at 80, 75 and 70 % the others begin further
@@ -189,6 +190,55 @@ def _in(box, other) -> bool:
     e = 1e-6
     return (box[0] >= other[0] - e and box[1] >= other[1] - e and box[0] + box[2] <= other[0] + other[2] + e
             and box[1] + box[3] <= other[1] + other[3] + e)
+
+
+# ------------------------------------------------------------------ an export of the editor
+AS_SEEN, COVER, OPEN = "as_seen", "cover", "open"
+NAMES_LEFT = 0.05                # more of the survivor list's place than this in view and under no box: names can be read there
+RIDE_LOOKS = 21                  # moments of a zoom that are looked at
+
+
+def exported(edit, sizes, boxes, content=None, short: str = "") -> str:
+    """FSC-0131: what an export of the editor (clipedit.Edit) with hidden names is for YouTube. COVER: somewhere it shows the game as
+    it was recorded, borders cut off or not – the names lie where the upload hides them, all of them. OPEN: cut or zoomed they lie
+    elsewhere, and some of the survivor list is in view under no box – the upload would hide the wrong places. AS_SEEN: cut or
+    zoomed, with none of it in view.
+    ``sizes``: (width, height) of the recordings (Part.src), ``boxes(src)`` what is hidden on each, ``content``: the game part of
+    the first one when it has black borders, ``short``: the layout of a Short, which the upload cannot cover."""
+    size = sizes[0]
+    crop = tuple(edit.crop or _WHOLE)
+    game = tuple(content or _WHOLE)
+    gx, gy, gw, gh = hudnames.game_rect(max(1.0, game[2] * size[0]), max(1.0, game[3] * size[1]))
+    hud = _inside(game, (gx / (game[2] * size[0]), gy / (game[3] * size[1]), gw / (game[2] * size[0]), gh / (game[3] * size[1])))
+    recorded = not short and any(all(abs(a - b) <= TINY for a, b in zip(crop, known)) for known in (_WHOLE, game, hud))
+    if short == "crop":                                   # the middle of the picture fills the canvas
+        wide = min(1.0, 9 / 16 * crop[3] * size[1] / (crop[2] * size[0]))
+        crop = (crop[0] + crop[2] * (1 - wide) / 2, crop[1], crop[2] * wide, crop[3])
+    out = AS_SEEN
+    for part in edit.parts:
+        src = getattr(part, "src", 0)
+        own = sizes[src] if src < len(sizes) else size
+        area = game if src == 0 else _WHOLE
+        x, y, w, h = _inside(area, clipedit.names_box(area[2] * own[0], area[3] * own[1]))
+        hides = [b for b in boxes(src) if clipedit.box_window(b) is None]
+        names = [((i + 0.5) / 24 * w + x, (j + 0.5) / 24 * h + y) for i in range(24) for j in range(24)]
+        names = [(px, py) for px, py in names if not any(b[0] <= px <= b[0] + b[2] and b[1] <= py <= b[1] + b[3] for b in hides)]
+        fit = min(size[0] / own[0], size[1] / own[1])     # the picture of another recording inside that of the first
+        fw, fh = own[0] * fit / size[0], own[1] * fit / size[1]
+        fx, fy = (1 - fw) / 2, (1 - fh) / 2
+        for k in range(RIDE_LOOKS if part.zoom and part.zoom[0] != part.zoom[1] else 1):
+            zoom = clipedit.zoom_at(part.zoom, k / (RIDE_LOOKS - 1)) if part.zoom else _WHOLE
+            if recorded and all(abs(a - b) <= TINY for a, b in zip(zoom, _WHOLE)):
+                out = COVER
+                continue
+            seen = 0
+            for px, py in names:                          # where it lies in the picture of the first recording
+                ox, oy = fx + (px - zoom[0]) / zoom[2] * fw, fy + (py - zoom[1]) / zoom[3] * fh
+                seen += (fx <= ox <= fx + fw and fy <= oy <= fy + fh and crop[0] <= ox <= crop[0] + crop[2]
+                         and crop[1] <= oy <= crop[1] + crop[3])
+            if seen > NAMES_LEFT * 24 * 24:
+                return OPEN
+    return out
 
 
 # ------------------------------------------------------------------ what ffmpeg is told

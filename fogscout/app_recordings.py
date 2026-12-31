@@ -1917,7 +1917,11 @@ class RecordingsTab:
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
                                shared=shared, edited=edited, edited_size=of, within=list(getattr(win, "saved_within", {}).get(out) or ()) or None)
-        if not still and not shared:                               # 1.10: by itself, when wanted – none made for a chat
+        if not still and not shared and getattr(win, "saved_open", {}).get(out):      # FSC-0131: names lie where no upload hides them
+            if self._yt_takes_clips():
+                self._note(_("YouTube"), _("Nicht hochgeladen: In {file} können Namen lesbar sein. Leg im Clip-Editor einen Kasten auf "
+                                           "die Namen und exportiere neu.", file=os.path.basename(out)))
+        elif not still and not shared:                             # 1.10: by itself, when wanted – none made for a chat
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
                                source=r.t, mix=mix, key=win.saved_key[out], edited=edited)
 
