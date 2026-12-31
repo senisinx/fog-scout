@@ -850,6 +850,9 @@ class Rec:
     def __init__(self):
         self.asked = []
 
+    def own_want(self, on):
+        self.asked.append("want" if on else "want no more")
+
     def own_make(self):
         self.asked.append("make")
 
@@ -886,7 +889,7 @@ def test_the_choice_alone_does_nothing_and_the_click_does(chooser, obs):
     assert not chooser.recorder.asked
     chooser.obs_setup_click()
     chooser.drain(lambda: chooser._obs_setup is None)
-    assert chooser.recorder.asked == ["make"] and chooser._obs_own_busy
+    assert chooser.recorder.asked == ["want", "make"] and chooser._obs_own_busy
     chooser.obs_setup_click()                                   # they are being made: no second one
     assert chooser._obs_setup is None
     chooser._obs_own_said(obsown.READY, True)
@@ -900,15 +903,42 @@ def test_a_connection_that_works_needs_nothing_of_the_file(chooser, obs, monkeyp
     chooser.obs_own_var.set("Eigenes Profil anlegen")
     chooser.obs_setup_click()
     chooser.drain(lambda: chooser._obs_setup is None)
-    assert chooser.recorder.asked == ["make"] and chooser.rec_pw_var.get() == SECRET
+    assert chooser.recorder.asked == ["want", "make"] and chooser.rec_pw_var.get() == SECRET
 
 
 def test_a_set_up_that_fails_makes_nothing(chooser, monkeypatch):
     monkeypatch.setattr(obsrec, "obs_exe", lambda: None)
     chooser.obs_own_var.set("Eigenes Profil anlegen")
     chooser.obs_setup_click()
+    assert chooser.recorder.asked == ["want"]                   # at once, not only when OBS has answered
     chooser.drain(lambda: chooser._obs_setup is None)
-    assert not chooser.recorder.asked and not chooser._obs_own_busy
+    assert chooser.recorder.asked == ["want", "want no more"] and not chooser._obs_own_busy
+    chooser._obs_own_said("", False)                            # what the recorder says to that: the choice stays for the next click
+    assert chooser._obs_own_picked() and not chooser._obs_own_used and chooser.obs_own_state_var.get() == ""
+    assert "" not in [line for _c, line in chooser.logs]
+
+
+@pytest.mark.parametrize("at_click, asked", [("keep", []), ("own", ["want", "make"])])
+def test_what_was_chosen_at_the_click_counts(chooser, obs, at_click, asked):
+    chooser.pc.is_running = True                                # OBS is open, its server off: it waits
+    chooser.pc.file.write_text(json.dumps({**FULL, "server_enabled": False}), encoding="utf-8")
+    chooser.obs_own_var.set(chooser._obs_owns[at_click])
+    chooser.obs_setup_click()
+    chooser.drain(lambda: chooser.obs_setup_var.get() == obssetup.text(obssetup.CLOSE))
+    chooser.obs_own_var.set(chooser._obs_owns["own" if at_click == "keep" else "keep"])
+    server_is_on(chooser, obs)
+    chooser.drain(lambda: chooser._obs_setup is None)
+    assert chooser.tests and chooser.recorder.asked == asked
+
+
+def test_the_way_back_ends_a_set_up_that_still_waits(chooser):
+    chooser.pc.is_running = True
+    chooser.pc.file.write_text(json.dumps({**FULL, "server_enabled": False}), encoding="utf-8")
+    chooser._obs_own_said(obsown.OUTSIDE, True)
+    chooser.obs_setup_click()
+    chooser.obs_own_back()
+    chooser.drain(lambda: chooser._obs_setup is None)
+    assert chooser.recorder.asked == ["want", "back", "want no more"]
 
 
 def test_back_by_the_button_and_by_the_choice(chooser, obs):

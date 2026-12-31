@@ -8754,6 +8754,10 @@ T = {
         "OBS に接続できません。OBS を開いて、もう一度「OBS を設定」をクリックしてください。",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS は自分の構成に戻りました。プロファイル「Fog Scout」は OBS に残ります。",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "OBS でリプレイバッファがまだ実行中です。OBS で停止すると、OBS は自分の構成に戻ります。",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "ソース「{name}」はウィンドウキャプチャではありません。OBS で名前を変更すると、Fog Scout が新しく作成します。",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS は録画が終わり接続できるようになりしだい、自分の構成に戻ります。",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":

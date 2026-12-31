@@ -8793,6 +8793,10 @@ T = {
         "OBS non è raggiungibile. Apri OBS e fai di nuovo clic su «Configura OBS».",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS usa di nuovo la tua configurazione. Il profilo «Fog Scout» resta in OBS.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "In OBS è ancora attivo il buffer di replay. Fermalo in OBS, poi OBS torna alla tua configurazione.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "La sorgente «{name}» non è una cattura della finestra. Rinominala in OBS, poi Fog Scout ne crea una nuova.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS torna alla tua configurazione appena non registra più ed è raggiungibile.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":

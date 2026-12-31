@@ -8754,6 +8754,10 @@ T = {
         "OBS에 연결할 수 없습니다. OBS를 열고 ‘OBS 설정’을 다시 클릭하세요.",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS가 다시 내 구성을 사용합니다. 프로필 ‘Fog Scout’는 OBS에 남습니다.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "OBS에서 리플레이 버퍼가 아직 실행 중입니다. OBS에서 중지하면 OBS가 내 구성으로 되돌아갑니다.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "소스 ‘{name}’은(는) 창 캡처가 아닙니다. OBS에서 이름을 바꾸면 Fog Scout가 새로 만듭니다.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS가 녹화를 마치고 연결되면 바로 내 구성으로 되돌아갑니다.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":

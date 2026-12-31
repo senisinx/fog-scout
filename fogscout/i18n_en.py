@@ -7231,6 +7231,10 @@ EN = {
         "OBS cannot be reached. Open OBS and click \"Set up OBS\" again.",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS uses your setup again. The profile “Fog Scout” stays in OBS.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "The replay buffer is still running in OBS. Please stop it in OBS, then OBS switches back to your setup.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "The source “{name}” is not a window capture. Rename it in OBS, then Fog Scout creates a new one.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS switches back to your setup as soon as it no longer records and can be reached.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":

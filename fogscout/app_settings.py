@@ -1802,7 +1802,7 @@ class SettingsTab:
         self.recorder.poll()                    # 1.61.12 (user): "nicht erreichbar" stood above the good test for a minute
 
     # ---- FSC-0100: "OBS einrichten" – the server of OBS switched on, its port and password taken over (obssetup)
-    _obs_setup = None                       # the run under way: (obssetup.Setup, port and password when it began)
+    _obs_setup = None                       # the run under way: (obssetup.Setup, port and password when it began, ours was chosen then)
 
     _obs_setup_at = 0.0
 
@@ -1832,8 +1832,10 @@ class SettingsTab:
             return
         run = obssetup.Setup(self._obs_open, self._obs_answers, obsrec.obs_exe, is_admin)
         run.said = lambda what: self.events.put(("call", self._obs_setup_said, (run, what)))
-        self._obs_setup = run, self._obs_typed()
         own, typed = self._obs_own_picked(), self._obs_typed()
+        self._obs_setup = run, typed, own
+        if own:                                                  # from here on: DBD may start before OBS answers
+            self.recorder.own_want(True)
 
         def work():
             end = self._obs_linked(*typed) if own else None      # connected already: nothing of OBS's file is needed
@@ -1875,7 +1877,7 @@ class SettingsTab:
             self.obs_setup_var.set(obssetup.text(what))
 
     def _obs_setup_ended(self, run, end):
-        typed, self._obs_setup = self._obs_setup[1], None
+        (typed, own), self._obs_setup = self._obs_setup[1:], None       # the choice of the click, not one made since
         why = obssetup.CANCELLED if run.cancelled else end.why      # cancelled when it was just done: the click counts
         if why == obssetup.DONE and self._obs_typed() != typed:
             why = obssetup.TYPED
@@ -1892,11 +1894,13 @@ class SettingsTab:
         self._log(said, "Fehler" if level == "warn" else "System")
         if why == obssetup.DONE:
             self._rec_test()                                    # the line of the connection says it too
-            if self._obs_own_picked():
+            if own:
                 self._obs_own_said(obsown.WORKING)
                 self.recorder.own_make()
             elif self._obs_own_used:
                 self.obs_own_back()
+        elif own:
+            self.recorder.own_want(False)
 
     # ---- FSC-0100: Fog Scout's own profile and scene collection in OBS (obsown, Recorder.own_make)
     obs_own_var = None
@@ -1913,22 +1917,25 @@ class SettingsTab:
         return None
 
     def obs_own_back(self):
-        """"Zurück zu meiner OBS-Einrichtung": at once, or as soon as OBS is free."""
+        """"Zurück zu meiner OBS-Einrichtung": at once, or as soon as OBS is free. It counts more than a set-up still under way."""
+        self.obs_setup_cancel()
         self.recorder.own_back()
 
     def _obs_own_said(self, what, wanted=None):
-        """How it stands (obsown.TEXTS). The choice shows what counts, the way back is there as long as ours is chosen."""
+        """How it stands (obsown.TEXTS), "" = as without ours. The choice shows what counts – when OBS was not reached it stays for
+        the next click –, the way back is there as long as ours is chosen."""
         said, self._obs_own_busy = obsown.text(what), what == obsown.WORKING
         if wanted is not None:
             self._obs_own_used = wanted
         if not self._obs_own_busy:
-            self.obs_own_var.set(self._obs_owns["own" if self._obs_own_used else "keep"])
+            own = self._obs_own_used or what in ("", obsown.AWAY) and self._obs_own_picked()
+            self.obs_own_var.set(self._obs_owns["own" if own else "keep"])
         if self._obs_own_used:
             self.obs_back_btn.pack(side="left")
         else:
             self.obs_back_btn.pack_forget()
-        level = "" if self._obs_own_busy else "ok" if what in obsown.GOOD else "warn"
-        if said != self.obs_own_state_var.get():
+        level = "" if self._obs_own_busy or not what else "ok" if what in obsown.GOOD else "warn"
+        if said and said != self.obs_own_state_var.get():
             self._log(said, "Fehler" if level == "warn" else "System")
         self.obs_own_state_var.set(said)
         ui.level(self.obs_own_label, level)

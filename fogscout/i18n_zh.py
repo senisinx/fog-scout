@@ -8751,6 +8751,10 @@ T = {
         "无法连接 OBS。请打开 OBS，然后再次点击“设置 OBS”。",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS 已恢复使用你的配置。配置文件“Fog Scout”保留在 OBS 中。",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "OBS 中的回放缓存仍在运行。请在 OBS 中停止它，之后 OBS 会切回你的配置。",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "来源“{name}”不是窗口采集。请在 OBS 中将其重命名，之后 Fog Scout 会新建一个。",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS 不再录制且可连接后，会立即切回你的配置。",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
