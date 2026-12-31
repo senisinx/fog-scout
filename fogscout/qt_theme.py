@@ -484,7 +484,7 @@ QPushButton#helprow {{ background: transparent; border: 1px solid transparent; b
 QPushButton#helprow:hover {{ background: {c['hover']}; }}
 QPushButton#helprow:focus {{ border-color: {c['accent']}; }}
 QLabel#helpname {{ color: {c['head']}; font-size: {px(TYPE['body'])}; background: transparent; }}
-QPushButton#navfoldbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 5px 9px; }}
+QPushButton#navfoldbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 6px 3px; }}
 QPushButton#navfoldbtn:hover {{ background: {c['hover']}; }}
 QPushButton#navfoldbtn:focus {{ border-color: {c['accent']}; }}
 QPushButton#navfootbtn:hover {{ background: {c['hover']}; color: {c['fg']}; }}

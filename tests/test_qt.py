@@ -2558,6 +2558,7 @@ def test_the_presets_line_costs_the_page_only_what_it_is_tall(qapp, keep):
     text – the stage lost more than the line took and the editor ended above the page's lower edge. A text that grows
     by a line takes it from the preview only where that is above its share of the page; below it the picture keeps its
     column's width and the page is a line longer (FSC-0123)."""
+    from PySide6.QtCore import Qt
     from fogscout import qt_window
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"], "overlay"))
     ed = page.editor
@@ -2569,6 +2570,7 @@ def test_the_presets_line_costs_the_page_only_what_it_is_tall(qapp, keep):
             qapp.processEvents()
         assert ed.mode() == "stage"
         return ed.bar.height(), ed.canvas_box.height(), ed.height()
+    page.setAttribute(Qt.WA_DontShowOnScreen)                            # Windows makes no window larger than the screen
     longer = text + " Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein." * 2
     page.resize(1024, 720)
     page.show()
