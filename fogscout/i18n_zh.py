@@ -7501,6 +7501,8 @@ T = {
         'Fog Scout 自行录制 DBD 窗口，并随每一局开始和停止，无需 OBS。\n仅 OBS 支持：切换场景、视频中的覆盖层、设置画质、单独的声音来源以及一同启动 OBS。',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         '仅录制 DBD 窗口。DBD 必须设为“窗口化全屏”。',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        '录制期间无法更改。',
     'Gilt ab der nächsten Aufnahme.':
         '从下一次录制起生效。',
     'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':

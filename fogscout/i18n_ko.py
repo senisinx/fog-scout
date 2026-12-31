@@ -7501,6 +7501,8 @@ T = {
         'Fog Scout가 DBD 창을 직접 녹화하고 라운드마다 시작하고 멈춥니다. OBS는 필요 없습니다.\nOBS에서만 가능: 장면 전환, 영상 속 오버레이, 화질 설정, 개별 소리 소스, OBS 함께 시작.',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'DBD 창만 녹화합니다. DBD는 ‘창 모드 전체 화면’이어야 합니다.',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        '녹화 중에는 변경할 수 없습니다.',
     'Gilt ab der nächsten Aufnahme.':
         '다음 녹화부터 적용됩니다.',
     'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':

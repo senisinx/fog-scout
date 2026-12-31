@@ -1574,6 +1574,13 @@ class Recorder(threading.Thread):
     def recording(self) -> bool:
         return self.active is not None
 
+    @property
+    def held(self) -> bool:
+        """A recording runs, and who records is not changed under it. False once its end has come: a stop OBS does not answer is tried
+        for as long as it takes, and just then the user may want the other one."""
+        a = self.active
+        return a is not None and self._pending is None and not a.get("gone")
+
     def active_round_named(self) -> bool:
         """1.15: the recording on air already carries a map (a round's recording, or a manual one a banner named)."""
         a = self.active

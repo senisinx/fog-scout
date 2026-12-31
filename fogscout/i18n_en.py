@@ -5946,6 +5946,8 @@ EN = {
         'Fog Scout records the DBD window by itself and starts and stops with each round. It does not need OBS for that.\nOnly with OBS: switching scenes, the overlay in the video, setting the quality, single sound sources and starting OBS along.',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'Records only the DBD window. DBD must be set to “Windowed Fullscreen”.',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        'This cannot be changed during a recording.',
     'Gilt ab der nächsten Aufnahme.':
         'Counts from the next recording.',
     'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':

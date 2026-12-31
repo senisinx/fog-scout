@@ -7501,6 +7501,8 @@ T = {
         'Fog Scout が DBD のウィンドウを自分で録画し、ラウンドごとに開始と停止を行います。OBS は不要です。\nOBS でのみ可能：シーンの切り替え、動画へのオーバーレイ、画質の設定、個別の音声ソース、OBS の同時起動。',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'DBD のウィンドウだけを録画します。DBD は「ウィンドウフルスクリーン」にしてください。',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        '録画中は変更できません。',
     'Gilt ab der nächsten Aufnahme.':
         '次の録画から有効になります。',
     'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':

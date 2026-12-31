@@ -7503,6 +7503,8 @@ T = {
         'Fog Scout сам записывает окно DBD, начинает и останавливает запись в каждом раунде. OBS для этого не нужен.\nТолько с OBS: смена сцен, оверлей в видео, настройка качества, отдельные источники звука и запуск OBS вместе с игрой.',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'Записывает только окно DBD. В DBD должен быть выбран «Оконный полноэкранный».',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        'Во время записи это изменить нельзя.',
     'Gilt ab der nächsten Aufnahme.':
         'Действует со следующей записи.',
     'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':

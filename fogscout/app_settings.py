@@ -1465,9 +1465,16 @@ class SettingsTab:
                 self.recorder.poll()
             self._rec_card_render()
             self._rec_render(force=True)
+        held = self.recorder.held
+        for key in ("st.more.rec_source", "st.more.obs_own"):      # who records, and with whose set-up: not under a recording
+            box, state = self._qt_reg[key], "disabled" if held else "readonly"
+            if str(box.cget("state")) != state:
+                box.configure(state=state)
         hint = [_("Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.")] if chosen else []
         if own != chosen and self.recorder.active is not None:
             hint.append(_("Gilt ab der nächsten Aufnahme."))
+        elif held:
+            hint.append(_("Während einer Aufnahme lässt sich das nicht umstellen."))
         if self.rec_source_hint_var.get() != " ".join(hint):
             self.rec_source_hint_var.set(" ".join(hint))
 
