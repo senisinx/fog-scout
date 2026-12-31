@@ -1926,11 +1926,12 @@ class RecordingsTab:
         mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
         shared = win.saved_shared.get(out) is True                  # FSC-0080: made for Discord
         edited = not still and getattr(win, "saved_edited", {}).get(out) is True       # FSC-0126
+        moved = None if still else getattr(win, "saved_moved", {}).get(out)            # FSC-0131
         of = win.saved_key[out].size if edited else 0               # not the disk: it may sleep. 0 = not seen: covered like any other
         self.recorder.add_clip(key=win.saved_key[out], kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
-                               shared=shared, edited=edited, edited_size=of, within=list(getattr(win, "saved_within", {}).get(out) or ()) or None)
+                               shared=shared, edited=edited, edited_size=of, moved=moved, within=list(getattr(win, "saved_within", {}).get(out) or ()) or None)
         if not still and not shared and getattr(win, "saved_open", {}).get(out):      # FSC-0131: names lie where no upload hides them
             if self._yt_takes_clips():
                 self._note(_("YouTube"), _("Nicht hochgeladen: In {file} können Namen lesbar sein. Prüfe den Clip "
@@ -1938,6 +1939,20 @@ class RecordingsTab:
         elif not still and not shared:                             # 1.10: by itself, when wanted – none made for a chat
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
                                source=r.t, mix=mix, key=win.saved_key[out], edited=edited)
+
+    def _names_moved(self, path) -> bool:
+        """FSC-0131: ``path`` is a clip in which names may lie where no upload hides them (recindex.names_moved)."""
+        folder = self.recorder.folder()
+        cdir = obsrec.clips_dir(folder) if folder else ""
+        if not cdir or os.path.normcase(os.path.abspath(os.path.dirname(path))) != os.path.normcase(os.path.abspath(cdir)):
+            return False
+        try:
+            clips = obsrec.load_clips(cdir, strict=True)
+        except (OSError, ValueError):
+            return True
+        name = os.path.normcase(os.path.basename(path))
+        mine = [c for c in clips if os.path.normcase(c.file) == name]
+        return not mine or any(map(obsrec.names_moved, mine))
 
     def _who_played(self, r, rnd) -> tuple:
         """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a
@@ -2762,6 +2777,7 @@ class RecordingsTab:
         win.mix_now = self.settings.get
         win.round_now = lambda: bool(self._hist)
         win.uploads_now = lambda: self._yt_takes_clips()
+        win.moved_now = self._names_moved
         if obsrec.by_itself(self.recorder) and hasattr(win, "library"):         # FSC-0099
             win.library.empty.setText(_("Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere "
                                         "Videodatei."))

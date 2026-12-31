@@ -881,6 +881,36 @@ def test_a_zoomed_export_without_a_box_does_not_go_up_with_the_wrong_places_hidd
     assert _green(out) == [None] * 4 if here else all(_green(out))
 
 
+def test_a_clip_that_was_cut_already_does_not_go_up_by_itself(editor, qapp, tmp_path):
+    """Zoomed with the switch off, then opened and exported again with it on: it looked like a recording, and the upload hid the
+    places of one."""
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4, zoom=((0.0, 0.0, 0.8, 0.8),) * 2)], 1.0)
+    win._censor_on = False
+    first = _written(qapp, win)
+    assert win.saved_moved == {first: True} and win.saved_open == {first: False} and win.saved_edited == {first: True}
+    again, asked = editor(first), []
+    again.moved_now = lambda p: asked.append(p) or p == first
+    for zoom in (None, FIXED):
+        _look(qapp, again, [Part(0, 3, zoom=zoom)], 1.0)
+        again.preview.set_boxes([ELSEWHERE])
+        out = _written(qapp, again)
+        assert again.saved_moved[out] and again.saved_open[out] and again.saved_edited[out] is False and asked
+
+
+def test_a_recording_replaced_during_the_search_is_not_exported(editor, qapp, tmp_path, monkeypatch):
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4, zoom=FIXED)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    asked = []
+    monkeypatch.setattr(win, "_save_check", lambda: lambda: not asked)
+    monkeypatch.setattr(win, "_name_places", lambda *_a: asked.append(1) or {})
+    win.mode_box.setCurrentIndex(win.mode_box.findData("exact"))
+    win.save()
+    assert _pump(qapp, lambda: asked and not any(j.win is win for j in qt_clip._SAVES), 60)
+    assert not win._last_out and i18n._("eine Aufnahme wurde inzwischen ersetzt") in win.status.text()
+
+
 def test_borders_cut_off_by_the_editor_itself_are_left_to_the_upload(editor, qapp, tmp_path):
     """The editor chose „Ohne schwarze Ränder“, that counted as a cut, and the names went to YouTube readable."""
     win = editor(_with_names(str(tmp_path / "b.mkv"), game=(480, 270)))
