@@ -472,10 +472,11 @@ class Own:
         at, have = self._where(c)
         only = self._alone(c, at, have, own_inputs)
         sound = [("Audio", n, self._value(c, "Audio", n)) for n in ("SampleRate", "ChannelSetup")]
-        if not self._take_up(c, at, have, only):
+        there = self._take_up(c, at, have, only)
+        if not there:
             self._new(c, at, have, only)
         if not self.state.made:
-            self._fill(c, at, clip_s, cards, sound)
+            self._fill(c, at, clip_s, cards, sound, there)
         if self.leaving():
             raise Stopped(FAILED)
         if self.state.only:
@@ -555,20 +556,22 @@ class Own:
             raise Stopped(CHOSEN)
         c.request("SetProfileParameter", {"parameterCategory": category, "parameterName": name, "parameterValue": str(value)})
 
-    def _fill(self, c, at, clip_s, cards, sound):
-        """The values (PLAN-001, 3), then away and back: OBS builds its outputs from them only when it comes into a profile."""
+    def _fill(self, c, at, clip_s, cards, sound, there: bool):
+        """The values (PLAN-001, 3), then away and back: OBS builds its outputs from them only when it comes into a profile. ``there``: the
+        profile is an earlier one, only its collection was gone – a size the user gave it stays (FSC-0127)."""
         ours = self.state.ours
         video = c.request("GetVideoSettings")
         had = tuple(int(video.get(k) or 0) for k in ("baseWidth", "baseHeight"))
         size = self.size(True)                      # FSC-0127: what OBS gives a new profile is no more than OBS_CANVAS
-        out = output_for(*(size if min(size) > 0 else had))
+        theirs = there and had != (self.state.canvas if min(self.state.canvas) > 0 else OBS_CANVAS)
+        out = output_for(*(size if min(size) > 0 and not theirs else had))
         seconds, room = buffer_for(clip_s, *out)
         want = [("Output", "Mode", "Simple"), ("SimpleOutput", "RecQuality", "HQ"), ("SimpleOutput", "RecTracks", "31"),
                 ("SimpleOutput", "RecRB", "true"), ("SimpleOutput", "RecRBTime", str(seconds)),
                 ("SimpleOutput", "RecRBSize", str(room))]
         for row in [s for s in sound if s[2]] + want + [("SimpleOutput", "RecEncoder", encoder_for(cards))]:
             self._write(c, *row)
-        if min(out) > 0:
+        if min(out) > 0 and not theirs:
             self._set_canvas(c, had, out, {"fpsNumerator": 60, "fpsDenominator": 1})
         away = (at[PROFILE], ours[COLLECTION])
         self._go(c, ours, away)
@@ -594,6 +597,12 @@ class Own:
     def _resize(self, c, clip_s):
         """FSC-0127: our profile gets the size of DBD's window, as long as it still has the one we gave it – or, when none was noted,
         the one OBS gives a new profile. Any other is the user's and stays. Not while OBS puts anything out; then the next time."""
+        try:
+            self._free(c)                           # first: measuring may take its time (Recorder._own_size), and a round may be waiting
+        except Stopped as e:
+            if e.args[0] != BUSY:
+                raise
+            return
         size = self.size(self.state.canvas == (0, 0))
         if min(size) <= 0:
             return

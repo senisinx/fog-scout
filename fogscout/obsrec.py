@@ -3217,31 +3217,44 @@ class Recorder(threading.Thread):
                 raise
             log.info("OBS: Bildquelle nicht neu eingepasst (%s)", e)       # _refit says it when the picture does not fill
 
-    def _own_sound_off(self, names, special) -> list:
-        """FSC-0127: which of our microphone and PC sound have to be muted: switched off, or OBS has its own."""
-        return [name for key, (theirs, name, _kind) in OWN_SOUND.items()
-                if name in names and (not getattr(self.cfg, "audio_" + key) or any(special.get(k) for k in theirs))]
+    @staticmethod
+    def _sound_of_ours(c) -> dict:
+        """FSC-0127: our microphone and PC sound, {key: [names]} – known by the mark in their settings: the user may have renamed them."""
+        found = {}
+        for i in c.request("GetInputList").get("inputs", []):
+            key = next((k for k, (_theirs, _name, kind) in OWN_SOUND.items() if kind == str(i.get("inputKind") or "")), None)
+            if key and (c.request("GetInputSettings", {"inputName": i.get("inputName")}).get("inputSettings") or {}).get(obsown.KEY) == key:
+                found.setdefault(key, []).append(i.get("inputName"))
+        return found
 
-    def _own_sound_on(self, c, key: str, names: set, scene: str) -> bool:
-        """FSC-0127, in our collection only: our microphone or PC sound (``key``) is there and heard. A new one is made hidden, which
-        OBS does not record, muted, and put on its tracks; only then it is let in. False = the user has one there."""
+    def _own_sound_off(self, ours: dict, special) -> list:
+        """FSC-0127: which of ``ours`` (_sound_of_ours) have to be muted: switched off, or OBS has its own."""
+        return [name for key, names in ours.items() for name in names
+                if not getattr(self.cfg, "audio_" + key) or any(special.get(k) for k in OWN_SOUND[key][0])]
+
+    def _own_sound_on(self, c, key: str, ours: dict, scene: str) -> str:
+        """FSC-0127, in our collection only: our microphone or PC sound (``key``) is there and heard; its name. A new one is made hidden,
+        which OBS does not record, muted, and put on its tracks; only then it is let in. "" = the user has one there."""
         _theirs, name, kind = OWN_SOUND[key]
-        fresh = name not in names
-        if fresh:
+        fresh = key not in ours
+        if not fresh:
+            name = ours[key][0]
+        else:
             if any(str(i.get("inputKind") or "") == kind for i in c.request("GetInputList").get("inputs", [])):
-                return False
+                return ""
             c.request("CreateInput", {"sceneName": scene, "inputName": name, "inputKind": kind, "sceneItemEnabled": False,
-                                      "inputSettings": {"device_id": "default"}})
-            names.add(name)
+                                      "inputSettings": {"device_id": "default", obsown.KEY: key}})
             log.info("OBS: %s", _("Tonquelle angelegt: {name}", name=name))
         items = [i for i in c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", []) if i.get("sourceName") == name]
         if fresh or not any(i.get("sceneItemEnabled", True) for i in items):    # also one whose making broke off
+            fresh = True
             c.request("SetInputMute", {"inputName": name, "inputMuted": True})
-            if self.cfg.tracks:
-                c.request("SetInputAudioTracks", {"inputName": name, "inputAudioTracks": track_flags(SOURCE_TRACKS[key])})
+        if fresh or self.cfg.tracks:                        # before it is heard, whatever became of them meanwhile
+            c.request("SetInputAudioTracks", {"inputName": name, "inputAudioTracks": track_flags(SOURCE_TRACKS[key])})
+        if fresh:
             self._in_scene(c, scene, name)
         c.request("SetInputMute", {"inputName": name, "inputMuted": False})
-        return True
+        return name
 
     def _hush(self, c) -> str:
         """In our own profile: what the user switched off is muted, and OBS said so of every one – before it keeps or records anything.
@@ -3252,7 +3265,7 @@ class Recorder(threading.Thread):
             off = [AUDIO_APPS[k][0] for k in ("dbd", "discord") if not getattr(self.cfg, "audio_" + k) and AUDIO_APPS[k][0] in names]
             off += [name for key, name in special.items() if name
                     and not (self.cfg.audio_mic if key.startswith("mic") else self.cfg.audio_desktop)]
-            off += self._own_sound_off(names, special)
+            off += self._own_sound_off(self._sound_of_ours(c), special)
             for name in off:
                 c.request("SetInputMute", {"inputName": name, "inputMuted": True})
         except ObsError as e:
@@ -3467,11 +3480,16 @@ class Recorder(threading.Thread):
         if not (off_mic or off_discord):
             return []
         special, found, ours = c.request("GetSpecialInputs"), [], set(OWN_SOURCES)
-        if not inside:                                  # there we made none of these and mute none (OWN_SOUND)
-            ours -= {name for _special, name, _kind in OWN_SOUND.values()}
+        ours -= {name for _special, name, _kind in OWN_SOUND.values()}
+        if inside:                                      # these are muted with their switch; the PC sound that is switched on has Discord in it
+            marked = self._sound_of_ours(c)
+            ours |= set(marked.get("mic", ())) | set(() if self.cfg.audio_desktop else marked.get("desktop", ()))
         if inside or self.cfg.audio:                    # muted by us (_hush, _audio)
             ours |= {name for key, name in special.items() if key.startswith("mic") or not self.cfg.audio_desktop}
-        for i in c.request("GetInputList").get("inputs", []):
+        inputs = c.request("GetInputList").get("inputs", [])
+        if inside and self.cfg.audio_desktop and off_discord and not any(str(i.get("inputKind") or "") == DESKTOP_KIND for i in inputs):
+            found.append(OWN_SOUND["desktop"][1])         # not there yet: it is made right before the recording (_audio)
+        for i in inputs:
             name, kind = i.get("inputName"), str(i.get("inputKind") or "")
             if not name or name in ours:
                 continue
@@ -5020,7 +5038,8 @@ class Recorder(threading.Thread):
 
     # ---- 1.6: audio sources in OBS
     def _audio_now(self):
-        if not (self.cfg.on and self.cfg.audio and self._game) or by_itself(self):
+        whole = self.cfg.on and self.cfg.audio and self._game
+        if by_itself(self) or not (whole or self.recording):
             return
         try:
             c = self._client()
@@ -5028,7 +5047,14 @@ class Recorder(threading.Thread):
             log.info("OBS: Ton nicht eingestellt (%s)", e)
             return
         try:
-            self._audio(c)
+            if whole:
+                self._audio(c)
+            elif self.cfg.audio or self.own.inside(c):      # FSC-0127: recorded by hand – what is switched off now is not heard any more
+                why = self._hush(c)
+                if why:
+                    self._say(why, False, err=True)
+        except ObsError as e:
+            log.info("OBS: Ton nicht eingestellt (%s)", e)
         finally:
             c.close()
 
@@ -5088,25 +5114,29 @@ class Recorder(threading.Thread):
                     c.request("SetInputMute", {"inputName": name, "inputMuted": not on})
                     others.append(("mic" if key.startswith("mic") else "desktop", name))
             told = []
-            if self._own_where == obsown.IN:                  # FSC-0127
-                off = self._own_sound_off(names, special)
+            inside = self._own_where == obsown.IN and self.own.inside(c)      # asked anew: the user may have left it since
+            if inside:                                        # FSC-0127
+                ours = self._sound_of_ours(c)
+                off = self._own_sound_off(ours, special)
                 for name in off:
                     c.request("SetInputMute", {"inputName": name, "inputMuted": True})
-                for key, (theirs, name, _kind) in OWN_SOUND.items():
+                for key, (theirs, _name, _kind) in OWN_SOUND.items():
                     if getattr(self.cfg, "audio_" + key) and not any(special.get(k) for k in theirs):
                         if scene is None:
                             cur = c.request("GetCurrentProgramScene")
                             scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
-                        before = before if name in names else None      # not known to have been on its tracks all the time
-                        if self._own_sound_on(c, key, names, scene):
+                        before = before if key in ours else None        # not known to have been on its tracks all the time
+                        name = self._own_sound_on(c, key, ours, scene)
+                        if name:
+                            names.add(name)
                             others.append((key, name))
-                    elif name in off:
-                        others.append((key, name))
+                    else:
+                        others += [(key, name) for name in ours.get(key, ()) if name in off]
             elif (self.cfg.audio_mic and not any(k == "mic" for k, _n in others)
                   and not any(str(i.get("inputKind") or "").startswith(MIC_KIND) for i in c.request("GetInputList").get("inputs", []))):
                 told.append(_("In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter "
                               "„Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus."))
-            if self.cfg.audio_desktop and not self.cfg.audio_discord and (self._own_where == obsown.IN or any(k == "desktop" for k, _n in others)):
+            if self.cfg.audio_desktop and not self.cfg.audio_discord and (inside or any(k == "desktop" for k, _n in others)):
                 told.append(_("„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist."))
             hint = self._tracks(c, names, others, before) if self.cfg.tracks else ""
             hint = " ".join(filter(None, (*told, hint)))

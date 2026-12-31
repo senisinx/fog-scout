@@ -4,7 +4,7 @@ import json
 import types
 
 import pytest
-from test_obs_own_profile import CAMERA, OURS, Obs, recorder, stored
+from test_obs_own_profile import CAMERA, HOME, OURS, Obs, recorder, stored
 
 from fogscout import capture, obsoverlay, obsown, obsrec, sysinfo
 from fogscout.i18n import _
@@ -259,7 +259,7 @@ def test_what_is_switched_on_is_heard_in_ours(make_obs, tmp_path, key, name, kin
     theirs, log = obs.users(), watch(obs)
     r._command("game", True)
     source = obs.collections["Fog Scout"]["inputs"][name]
-    assert source["inputKind"] == kind and source["inputSettings"] == {"device_id": "default"} and heard(obs, name)
+    assert source["inputKind"] == kind and source["inputSettings"] == {"device_id": "default", obsown.KEY: key} and heard(obs, name)
     assert {n for n in (MIC, DESKTOP) if n in obs.inputs} == {name}
     first = next(i for i, (_k, on) in enumerate(log) if on)
     assert all(on == {name: tuple(tracks) + ("6",)} for _k, on in log[first:])   # never on the track of the game or of Discord
@@ -394,6 +394,119 @@ def test_so_does_the_pc_sound_of_the_users_own_set_up(make_obs, tmp_path, there)
 def test_the_trial_knows_ours_from_theirs(make_obs, tmp_path):
     """In ours they are muted as any other of ours; in the user's own set-up nobody mutes one with such a name."""
     obs, r = made(make_obs, tmp_path)
-    obs.inputs[MIC] = {"muted": False, "inputKind": "wasapi_input_capture"}
+    obs.inputs[MIC] = {"muted": False, "inputKind": "wasapi_input_capture", "inputSettings": {obsown.KEY: "mic"}}
     c = r._client()
     assert MIC in r._voices(c, False) and MIC not in r._voices(c, True)
+
+
+def in_ours(obs):
+    """The user walks into our profile and collection by hand."""
+    obs.at[:] = OURS
+
+
+def renamed(obs, name, new):
+    there = obs.collections["Fog Scout"]
+    there["inputs"][new] = there["inputs"].pop(name)
+    for items in there["scenes"].values():
+        for i in items:
+            i["sourceName"] = new if i["sourceName"] == name else i["sourceName"]
+
+
+@pytest.mark.parametrize("key, name", [("mic", MIC), ("desktop", DESKTOP)])
+def test_ours_under_another_name_still_follows_its_switch(make_obs, tmp_path, key, name):
+    obs, r = made(make_obs, tmp_path, **{"audio_" + key: True})
+    r._command("game", True)
+    renamed(obs, name, "Headset")
+    setattr(r.cfg, "audio_" + key, False)
+    r._audio_now()
+    assert not heard(obs, "Headset")
+    setattr(r.cfg, "audio_" + key, True)
+    r._audio_now()
+    assert heard(obs, "Headset") and name not in obs.inputs                      # and no second one
+    tracks = obs.inputs["Headset"]["tracks"]
+    assert {t for t in "12345" if tracks[t]} == {"mic": {"1", "4"}, "desktop": {"1"}}[key]
+
+
+def test_nothing_is_made_in_the_users_collection_after_they_left_ours_by_hand(make_obs, tmp_path):
+    obs, r = made(make_obs, tmp_path)
+    r._command("own_back", None)
+    in_ours(obs)
+    r._command("game", True)
+    assert r._own_where == obsown.IN
+    obs.at[:] = HOME
+    del obs.inputs["Mic/Aux"]
+    r.cfg.audio = r.cfg.audio_mic = True
+    r._audio_now()
+    assert MIC not in obs.inputs
+
+
+@pytest.mark.parametrize("own", [True, False])
+def test_switched_off_during_a_recording_by_hand_it_is_not_heard_any_more(make_obs, tmp_path, own):
+    """Without DBD, too: OBS may stay in ours, and the microphone was on."""
+    if own:
+        obs, r = made(make_obs, tmp_path, audio_mic=True)
+        r._command("game", True)
+        name = MIC
+    else:
+        obs, name = make_obs(), "Mic/Aux"
+        r = recorder(obs, tmp_path, audio=True, audio_mic=True)
+        obs.inputs[name]["muted"] = False
+    r._manual_start({"t": 1.0, "label": "A"})
+    r._game = False
+    assert obs.recording and not obs.inputs[name]["muted"]
+    (r._plain or r.cfg).audio_mic = r.cfg.audio_mic = False
+    r._command("audio", None)
+    assert obs.recording and obs.inputs[name]["muted"]
+
+
+def test_a_new_source_has_its_tracks_also_when_the_others_have_none_of_ours(make_obs, tmp_path):
+    obs, r = made(make_obs, tmp_path, audio_mic=True, tracks=False)
+    log = watch(obs)
+    r._command("game", True)
+    assert heard(obs, MIC) and all(set(on.get(MIC, "")) <= set("146") for _k, on in log)
+
+
+def test_tracks_that_were_changed_are_right_before_it_is_heard_again(make_obs, tmp_path):
+    obs, r = made(make_obs, tmp_path, audio_mic=True)
+    r._command("game", True)
+    r.cfg.audio_mic = False
+    r._audio_now()
+    obs.inputs[MIC]["tracks"] = dict.fromkeys("123456", True)
+    log = watch(obs)
+    r.cfg.audio_mic = True
+    r._audio_now()
+    assert heard(obs, MIC) and all(set(on.get(MIC, "")) <= set("146") for _k, on in log)
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_the_trial_tells_of_discord_in_our_pc_sound(make_obs, tmp_path, there):
+    """docs/regeln/obs.md: they are told and click once more – also before the source is made."""
+    obs, r = made(make_obs, tmp_path, audio_desktop=True)
+    if there:
+        r._command("game", True)
+        r._command("game", False)
+    in_ours(obs)
+    c = r._client()
+    assert (DESKTOP in obs.inputs) == there and r._voices(c, True) == [DESKTOP]
+    r.cfg.audio_discord = r.cfg.audio_mic = True
+    assert r._voices(c, True) == []
+
+
+def test_a_size_of_the_users_stays_when_only_the_collection_was_gone(make_obs, tmp_path, monkeypatch):
+    obs, r = made(make_obs, tmp_path)
+    obs.videos["Fog Scout"].update(baseWidth=1600, baseHeight=900, outputWidth=1600, outputHeight=900)
+    del obs.collections["Fog Scout"]
+    size(monkeypatch, WIDE)
+    r._command("own_make", None)
+    assert canvas(obs) == ((1600, 900), (1600, 900)) and r.own.state.made and "Fog Scout" in obs.collections
+
+
+def test_nothing_is_measured_while_obs_puts_something_out(make_obs, tmp_path, monkeypatch):
+    """Measuring may take seconds, and a round may be waiting for this thread."""
+    obs, r = made(make_obs, tmp_path)
+    r._command("game", True)                                                    # our buffer runs from here on
+    asked = []
+    monkeypatch.setattr(obsrec, "_picture_size", lambda _screen: asked.append(1) or (1280, 720))
+    r._ready = False
+    r._setup(quiet=True)
+    assert obs.replay and not asked
