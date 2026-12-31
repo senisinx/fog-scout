@@ -65,7 +65,7 @@ def _part(pic, box, shrink=2):
 
 
 def _all_boxes(size, kept=()):
-    out = [b for kind in hudnames.ZONES for b in hudnames.boxes(kind, size)] + [uc._in_game(uc.SMALL_HUD, *size)]
+    out = [b for kind in hudnames.ZONES for b in hudnames.boxes(kind, size)] + [uc._in_game(b, *size) for b in uc.SMALL_HUD]
     return out + [keptboxes.here(k, clipedit.game_part(*size)) for k in kept]
 
 
@@ -165,18 +165,17 @@ def test_the_fixed_places_and_the_users_are_hidden_in_every_format(size):
 @pytest.mark.parametrize("hud", loadouts.HUD_SIZES)
 @pytest.mark.parametrize("size", [(3440, 1440), (2560, 1440)])
 def test_a_small_hud_has_no_name_beside_the_boxes(size, hud):
-    """DBD's own setting: at 70 % the last name was below the box. Up to 85 % whole names, below that all but the first letters
-    of the upper three (the portraits of the usual size are there); no box on a portrait of the usual size."""
+    """DBD's own setting: at 70 % the last name was below the box, and a name of five letters („Kevin“) stood whole on its left.
+    Every name from its first letter on; of the portraits of the usual size at least the left half stays."""
     got = uc.places([], *size, [WHOLE])
     w, h = size
     x, y, step, side = loadouts.list_grid(w, h, hud)
     for row in range(4):
         x0, y0, x1, y1 = loadouts.hud_name_box((x, y + row * step, side), w, h)
-        cut = 0 if hud >= 0.85 or row == 3 else 0.2 * (x1 - x0)
-        assert _hidden(got, ((x0 + cut) / w, y0 / h, (x1 - x0 - cut) / w, (y1 - y0) / h)), (row, hud)
+        assert _hidden(got, (x0 / w, y0 / h, (x1 - x0) / w, (y1 - y0) / h)), (row, hud)
     x, y, step, side = loadouts.list_grid(w, h)
     for row in range(4):
-        mx, my, r = x * w, (y + row * step) * h, side * h * 0.45
+        mx, my, r = x * w - side * h * 0.25, (y + row * step) * h, side * h * 0.2
         assert not any(a * w < mx + r and (a + c) * w > mx - r and b * h < my + r and (b + d) * h > my - r for a, b, c, d in got), row
 
 

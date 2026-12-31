@@ -31,8 +31,9 @@ NEAR = 0.05                      # a side that stays black no further than this 
 TINY = 0.005                     # an edge this close is the same one
 PAD = 0.015                      # a place in an area that was measured is this much larger on every side
 # hudnames.ZONES are measured at DBD's usual HUD size. Set smaller it shrinks towards the bottom left corner (loadouts.HUD_SIZES,
-# list_grid): down to 70 % the last name lies here, below the list of the usual size and its portraits
-SMALL_HUD = (0.055, 0.70, 0.209, 0.107)
+# list_grid): down to 70 % the last name lies below the list of the usual size, and at 80, 75 and 70 % the others begin further
+# left – there a portrait of the usual size is hidden in part. The user wants names hidden; a portrait may be seen, it need not
+SMALL_HUD = ((0.055, 0.70, 0.209, 0.107), (0.0773, 0.53, 0.1867, 0.19), (0.0724, 0.558, 0.1916, 0.162), (0.0675, 0.587, 0.1965, 0.133))
 WIDE = 0.7442                    # keptboxes: what 16:9 takes of a 21:9 picture (3440x1440)
 # measured with 30 s of 3440x1440 at 60 pictures a second (FSC-0126): how long it takes and how large it gets, as shares of the
 # video's length and size – Quick Sync, x264 on the CPU
@@ -144,9 +145,9 @@ def _zones(width: float, height: float) -> list:
     """The HUD's name places in a game picture of this size. Narrower than 16:9 it is not certain whether the game leaves bars
     above and below or fills the height (clipedit.names_box says so): both."""
     out = [b for kind in hudnames.ZONES for b in hudnames.boxes(kind, (width, height))]
-    out.append(_in_game(SMALL_HUD, width, height))
+    out += [_in_game(b, width, height) for b in SMALL_HUD]
     if width * 9 < height * 16:
-        out += [z for kind in hudnames.ZONES for z in hudnames.ZONES[kind]] + [SMALL_HUD]
+        out += [z for kind in hudnames.ZONES for z in hudnames.ZONES[kind]] + list(SMALL_HUD)
     return out
 
 
