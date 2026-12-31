@@ -2528,10 +2528,11 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_four_wid
     assert "ov.sel" not in keys                                          # the list replaced the choice
 
 
-def test_the_presets_line_costs_the_preview_only_what_it_is_tall(qapp, keep):
+def test_the_presets_line_costs_the_page_only_what_it_is_tall(qapp, keep):
     """FSC-0082: the presets' status line wraps. The bar's size hint alone is the height of a narrow column of
-    text – the stage lost more than the line took and the editor ended above the page's lower edge; and a text
-    that grows by a line takes it from the preview, not from below the page."""
+    text – the stage lost more than the line took and the editor ended above the page's lower edge. A text that grows
+    by a line takes it from the preview only where that is above its share of the page; below it the picture keeps its
+    column's width and the page is a line longer (FSC-0123)."""
     from fogscout import qt_window
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"], "overlay"))
     ed = page.editor
@@ -2543,13 +2544,19 @@ def test_the_presets_line_costs_the_preview_only_what_it_is_tall(qapp, keep):
             qapp.processEvents()
         assert ed.mode() == "stage"
         return ed.bar.height(), ed.canvas_box.height(), ed.height()
+    longer = text + " Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein." * 2
     page.resize(1024, 720)
     page.show()
     bar1, stage1, all1 = heights(text)
-    bar2, stage2, all2 = heights(text + " Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die "
-                                        "jetzige Anordnung hinein." * 2)
-    assert bar2 > bar1 and bar1 + stage1 == bar2 + stage2 and all1 == all2, (bar1, stage1, all1, bar2, stage2, all2)
+    bar2, stage2, all2 = heights(longer)
+    assert bar2 > bar1 and stage1 == stage2 and all2 - all1 == bar2 - bar1, (bar1, stage1, all1, bar2, stage2, all2)
     assert heights(text) == (bar1, stage1, all1)                         # and back
+    ed.canvas._data = {**ed.canvas._data, "screen": (4, 3)}              # a tall picture in a tall window: as before
+    page.resize(1500, 1180)
+    bar1, stage1, all1 = heights(text)
+    bar2, stage2, all2 = heights(longer * 2)
+    assert bar2 > bar1 and bar1 + stage1 == bar2 + stage2 and all1 == all2, (bar1, stage1, all1, bar2, stage2, all2)
+    assert heights(text) == (bar1, stage1, all1)
 
 
 def test_the_element_list_shows_the_state_and_posts_its_acts(qapp, keep):

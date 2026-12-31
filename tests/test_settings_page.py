@@ -270,7 +270,41 @@ def test_the_words_of_the_rows_can_be_read_in_every_theme(dark, oled, theme, own
     for bg in (c["bg"], fine["row_sel"], fine["row_hover"], fine["cap"]):
         for fg in ("fg", "dim"):
             assert qt_theme.contrast(c[fg], bg) >= 4.5, (fg, bg)
-    assert qt_theme.contrast(fine["knob"], fine["switch"]) >= 3
+    assert qt_theme.contrast(fine["knob"], fine["switch"]) >= 4.5                    # the words of a chosen part stand on it too
+
+
+@pytest.mark.parametrize("dark, oled", [(True, False), (True, True), (False, False)])
+def test_what_is_on_has_the_accent_and_what_is_off_is_empty_in_every_theme(qapp, dark, oled):
+    """FSC-0123 (user: "man sieht schlecht was an und aus ist durch die graue Farbe")."""
+    from fogscout import qt_rows
+    from PySide6.QtGui import QColor
+    before = (qt_theme._theme, qt_theme._oled, qt_theme._custom, qt_theme.current_dark(), qt_theme.current_zoom())
+
+    def colours_of(w, on):
+        w.setChecked(on)
+        w.resize(w.sizeHint())
+        img = w.grab().toImage()
+        return {img.pixelColor(x, y).name() for x in range(img.width()) for y in range(img.height())}
+    try:
+        for theme in qt_theme.THEMES:
+            for own in (qt_theme.SWATCHES if theme == "custom" else (None,)):
+                qt_theme.set_theme(theme, oled, own)
+                qt_theme.set_dark(dark, 1.0)
+                t = qt_rows.tones()
+                for back in ("bg", "card", "row_hover", "row_sel"):
+                    assert qt_theme.contrast(t["switch"], t[back]) >= 3, (theme, own, back)
+                for back in ("bg", "card"):
+                    assert qt_theme.contrast(t["handle"], t[back]) >= 3, (theme, own, back)
+                assert t["switch"] == t["accent"]
+                accent = QColor(t["accent"]).name()
+                for made in (lambda: qt_rows.QuietSwitch("x"), qt_rows.TickButton):
+                    on, off = made(), made()
+                    assert accent in colours_of(on, True) and accent not in colours_of(off, False), (theme, own)
+                rule = next(r for r in qt_theme.stylesheet(dark).split("}") if '"segpart"]:checked' in r)
+                assert f"background: {t['accent']}" in rule and f"color: {t['on_accent']}" in rule
+    finally:
+        qt_theme._theme, qt_theme._oled, qt_theme._custom = before[:3]
+        qt_theme.set_dark(*before[3:])
 
 
 # ---------------------------------------------------------------- the whole program

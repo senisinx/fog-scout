@@ -161,11 +161,11 @@ HANDLE_CONTRAST = 3.0     # 1.25: grips and scroll handles are controls – >= 3
 
 def fine(c: dict) -> dict:
     """The finer steps the pages made of rows need (qt_rows), worked out from any theme's own colours: ``hair`` and ``edge``
-    (lines), ``row_hover``/``row_sel`` (a row under the mouse / the open area), ``switch``/``knob`` and the caps of keys."""
+    (lines), ``row_hover``/``row_sel`` (a row under the mouse / the open area), ``switch``/``knob`` (what is on or chosen, as
+    on the page Overlay – FSC-0123: grey on and grey off could not be told apart) and the caps of keys."""
     over = lambda a: blend(c["fg"], c["bg"], a)                                       # noqa: E731
     return {"hair": over(.075), "edge": over(.15), "row_hover": over(.03), "row_sel": over(.075), "cap": over(.065), "cap_edge": over(.2),
-            "switch": next((x for x in (c["line"], c["dim"]) if contrast(x, "#ffffff") >= HANDLE_CONTRAST), c["dim"]),
-            "knob": "#ffffff"}
+            "switch": c["accent"], "knob": c["on_accent"]}
 
 
 def _handle(c: dict) -> str:
@@ -584,9 +584,11 @@ QWidget#setseg {{ background: {c['bg']}; border: 1px solid {x['edge']}; border-r
 QPushButton[class="segpart"] {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['xs']}px; color: {c['dim']};
     padding: 1px 10px; min-width: 0; }}
 QPushButton[class="segpart"]:hover {{ color: {c['fg']}; }}
-QPushButton[class="segpart"]:checked {{ background: {x['cap_edge']}; color: {c['head']}; }}
+QPushButton[class="segpart"]:checked, QPushButton[class="segpart"]:checked:hover {{ background: {x['switch']}; color: {x['knob']}; }}
 QPushButton[class="segpart"]:focus {{ border-color: {c['accent']}; }}
+QPushButton[class="segpart"]:checked:focus {{ border-color: {c['head']}; }}
 QPushButton[class="segpart"]:disabled {{ color: {c['fg_dis']}; }}
+QPushButton[class="segpart"]:checked:disabled {{ background: {x['cap_edge']}; color: {c['fg_dis']}; }}
 QAbstractButton[class="setlook"] {{ font-size: {px(TYPE['small'])}; }}
 QComboBox[class="quiet"] {{ background: {x['row_sel']}; border: 1px solid {x['edge']}; border-radius: {RADIUS['s']}px;
     padding: 3px 0 3px 10px; }}

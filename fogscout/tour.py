@@ -280,7 +280,8 @@ def offer(page: str, settings, busy: bool, asked: bool, chapters=None) -> Chapte
 # px at 100 % text; rectangles are (x, y, width, height) in the layer
 CARD_W, DOCK_W, BESIDE_W = 380, 620, 300       # the card; docked in a narrow window at most; beside a target at least
 MARGIN, GAP, PAD = 16, 14, 6                   # to the window's edge; card to cut-out; cut-out around its target
-KEEP = 0.5                                     # the picture may cost the cut-out this share of it, not more
+KEEP = 0.5                                     # docked: the picture may cost the cut-out this share of it, not more
+HIDES = 0.3                                    # on a target as large as the page: with its picture the card hides this share
 
 
 @dataclass(frozen=True)
@@ -308,9 +309,12 @@ def _within(v, low, high):
 
 def arrange(area, target, need, zoom: float = 1.0, narrow: bool = False, picture: bool = True) -> Place:
     """Card and cut-out in a window of ``area`` = (width, height). ``need(width, picture, docked)`` -> (least, wanted)
-    height of the card. The card never lies on the cut-out: it stands beside, below or above it; where none of that fits
-    (a target as large as the page) the cut-out shows the part of the target next to the card. The picture goes before the
-    text has to scroll."""
+    height of the card. The cut-out is all of the target that is in the window. The card stands beside, below or above it;
+    where none of that fits (a target as large as the page) it lies on the cut-out, in the corner of the window where it
+    hides the least; what is on top counts twice, a page is read from there (FSC-0123 – before, the frame began next to the
+    card, in the middle of the page). A narrow window has
+    the card docked (``_docked``), there the cut-out is what is left beside it. The picture goes before the text has to
+    scroll."""
     width, height = area
     m, gap, pad = (max(1, round(v * zoom)) for v in (MARGIN, GAP, PAD))
     m = min(m, width // 20, height // 20)
@@ -339,20 +343,12 @@ def arrange(area, target, need, zoom: float = 1.0, narrow: bool = False, picture
         for x, y in ((hx + hw + gap, beside), (hx - gap - w, beside), (across, hy + hh + gap), (across, hy - gap - h)):
             if m <= x <= width - m - w and m <= y <= height - m - h:
                 return Place((x, y, w, h), hole, pic, False)
-    best = None
-    for pic, h in sizes:
-        # on the target's own ground: the part of it left or right of the card, above or below it – the largest
-        for x, y in ((width - m - w, height - m - h), (m, height - m - h), (width - m - w, m), (m, m)):
-            for part in (_cut(hole, (0, 0, x - gap, height)), _cut(hole, (x + w + gap, 0, width, height)),
-                         _cut(hole, (0, 0, width, y - gap)), _cut(hole, (0, y + h + gap, width, height))):
-                if part and (best is None or _size(part) > _size(best.hole)):
-                    best = Place((x, y, w, h), part, pic, False)
-        if best is not None and _size(best.hole) >= KEEP * _size(hole):
-            return best
-    if best is not None:
-        return best
-    pic, h = sizes[-1]
-    return Place(((width - w) // 2, (height - h) // 2, w, h), None, pic, False)
+    for pic, h in sizes:                                         # on the target's own ground
+        corners = [(x, y, w, h) for y in (height - m - h, m) for x in (width - m - w, m)]
+        card = min(corners, key=lambda c: _size(_cut(hole, c)) * (2 if c[1] == m else 1))
+        if not pic or _size(_cut(hole, card)) <= HIDES * _size(hole):
+            break
+    return Place(card, hole, pic, False)
 
 
 def _docked(width, height, hole, w, tall, ways, zoom, m, gap) -> Place:

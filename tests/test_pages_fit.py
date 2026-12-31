@@ -364,6 +364,42 @@ def test_the_overlay_page_shows_the_preview_without_empty_bands_and_the_settings
 
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
+def test_the_picture_of_the_overlay_page_fills_its_column_in_a_low_window_too(stage, zoom):
+    """FSC-0123 (user: "beim Verkleinern vom Fenster wird das Overlay kleiner, aber links und rechts hat es viel Platz"): the
+    settings below it took the height, the picture was 540 px wide in a column of 750."""
+    from fogscout import qt_overlay
+    page, ed = _editor(stage, zoom)
+    for width, height in ((800, 700), (1050, 708), (1050, 600), (1454, 1389), (1240, 1440), (1050, 640), (1050, 708)):
+        page.resize(width, height)
+        assert not _moves(page, stage.settle), (width, height)
+        c, seen = ed.canvas, page.height()
+        whole = c.width() * 9 / 21                                              # no picture yet: a 21:9 screen
+        assert c.height() >= whole - 1 or ed.canvas_box.height() >= seen * qt_overlay.STAGE_SHARE - 1, (width, height)
+        if zoom == 1.0 and height > 600:
+            assert c.height() >= whole - 1 and c.height() - whole <= 6, (width, height)
+        if ed.mode() == "stage":
+            assert ed.canvas_box.height() <= max(seen * qt_overlay.STAGE_SHARE + 1, seen - qt_overlay.STAGE_SETTINGS_H)
+            assert ed.inspector.height() >= qt_overlay.STAGE_SETTINGS_H         # the page scrolls to them
+    page.resize(round(1450 * zoom), 1000)                                       # only lower: the picture follows at once,
+    stage.settle()                                                              # the page's own height stays
+    before = ed.canvas_box.height()
+    page.resize(round(1450 * zoom), 560)
+    stage.settle()
+    assert ed.mode() == "stage" and ed.canvas_box.height() == round(560 * qt_overlay.STAGE_SHARE) < before
+
+
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+def test_the_overlay_page_stands_still_at_every_size_while_the_window_is_dragged(stage, zoom):
+    page, ed = _editor(stage, zoom)
+    for k in range(24):
+        page.resize(round((900 + 7 * k) * zoom), 760 - 9 * k)
+        stage.settle(4)
+        first = ed.canvas_box.geometry().getRect()
+        stage.settle(8)
+        assert ed.canvas_box.geometry().getRect() == first, k
+
+
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
 def test_the_overlay_page_changes_once_at_each_width_and_then_stands_still(stage, zoom):
     from PySide6.QtWidgets import QWidget
     from fogscout import qt_overlay

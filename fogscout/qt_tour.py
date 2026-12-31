@@ -99,12 +99,13 @@ class Ink:
                 self.p.drawRoundedRect(QRectF(x + i * (w + gap), base - h, w, h), min(3, w / 2), min(3, w / 2))
 
     def switch(self, x, y, on: float, w=26):
-        """A switch, ``on`` from 0 to 1."""
+        """A switch, ``on`` from 0 (hollow) to 1 (filled with the accent), as the program's own."""
         h = w * .54
+        self.p.setPen(QPen(QColor(qt_theme.blend(self.c["switch"], self.c["handle"], on)), 1))
+        self.p.setBrush(QColor(qt_theme.blend(self.c["switch"], self.c["btn"], on)))
+        self.p.drawRoundedRect(QRectF(x + .5, y + .5, w - 1, h - 1), (h - 1) / 2, (h - 1) / 2)
         self.p.setPen(Qt.NoPen)
-        self.p.setBrush(QColor(qt_theme.blend(self.c["accent"], self.c["switch"], on)))
-        self.p.drawRoundedRect(QRectF(x, y, w, h), h / 2, h / 2)
-        self.p.setBrush(QColor(qt_theme.blend(self.c["on_accent"], self.c["knob"], on)))
+        self.p.setBrush(QColor(qt_theme.blend(self.c["knob"], self.c["dim"], on)))
         self.p.drawEllipse(QPointF(x + h / 2 + (w - h) * on, y + h / 2), h / 2 - 2, h / 2 - 2)
 
     def key(self, x, y, text, down: float = 0.0, w=44, h=38):
@@ -1781,8 +1782,9 @@ class TourLayer(QWidget):
                 p.drawRoundedRect(hole, r, r)
         p.setPen(Qt.NoPen)
         card = QRectF(self.card.geometry())
+        over = hole is not None and hole.intersects(card)     # it lies on what it explains: a darker one parts the two
         for i in range(8):                                    # the card's shadow, a little lower than the card
-            p.setBrush(QColor(0, 0, 0, 9))
+            p.setBrush(QColor(0, 0, 0, 34 if over else 9))
             grow = 2 + i * 2.6
             p.drawRoundedRect(card.adjusted(-grow, 4 - grow, grow, 4 + grow), r + grow, r + grow)
         p.end()

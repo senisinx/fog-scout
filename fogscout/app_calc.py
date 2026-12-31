@@ -1510,11 +1510,11 @@ class CalcTab:
         subject = self._calc_subject
         out = {"result": self._calc_result(d, area, metric, team, killer, scen, old, subject),
                "steps": self._calc_step_rows(d, area, metric, team, killer, scen, subject)}
-        out["builds"] = self._calc_cards(d, area, metric, team, killer, scen)
         shelf, effects = self._calc_shelf(d, area, metric, team, killer, scen, subject)
         out["shelf"] = shelf
         out["detail"] = self._calc_detail(area, metric, shelf, effects, scen)
-        out["gains"] = self._calc_gains(d, area, metric, team, killer, scen, subject)
+        out["gains"], tips = self._calc_gains(d, area, metric, team, killer, scen, subject)
+        out["builds"] = {**self._calc_cards(d, area, metric, team, killer, scen), "tips": tips}
         placed = self._calc_var().get()
         name, survivor = out["detail"]["name"], self._calc_place[0] != gencalc.KILLER
         self.calc_put_btn.state(["!disabled" if name and name != placed else "disabled"])
@@ -1661,19 +1661,16 @@ class CalcTab:
         shown = self._calc_pick or self._calc_var().get()
         if shown == NONE or shown not in names:
             shown = tiles[0][0] if tiles and tiles[0][3] in ("acts", "zero", "row") else ""
-        return ({"title": title, "tiles": tiles, "tab": kind, "red": mine, "pick": shown, "only": self._calc_only, "empty": empty,
+        tips = {e.name: self._calc_tip(e, kind, who, area, metric) for e in effects}
+        return ({"title": title, "tiles": tiles, "tips": tips, "tab": kind, "red": mine, "pick": shown, "only": self._calc_only,
+                 "empty": empty,
                  "tabs": [("perk", _("Perks"), ""), ("item", *((_("Killer"), _("Items")) if mine else (_("Items"), _("Killer")))),
                           ("addon", _("Add-ons"), "")]},
                 {e.name: e for e in effects})
 
-    def _calc_detail(self, area, metric, shelf, effects, scen) -> dict:
-        """What the card beside the shelf says about the thing picked."""
-        d, (who, kind) = self._calc_data(), self._calc_place[:2]
-        name, mine = shelf["pick"], who == gencalc.KILLER
-        if not name:
-            return {"name": "", "local": "", "pic": None, "kind": kind, "red": mine, "says": (shelf["empty"] or _(
-                "Auf ein Feld klicken: hier steht, was es bringt."), "", ""), "level": "", "does": "", "basis": ""}
-        e = effects[name]
+    def _calc_words(self, e, kind: str, who: int, area: str, metric: str) -> tuple:
+        """(what a thing does to the result as (before, number, after), its level, what it does in the game)."""
+        d, name = self._calc_data(), e.name
         labels, ids = self._calc_metric_list
         what = labels[ids.index(metric)]
         level, says = "", ("", "", "")
@@ -1701,6 +1698,26 @@ class CalcTab:
             says = (perkinfo.reason(name, current()) or _(NO_NUMBER[e.state]), "", "")
         elif d.killers.get(name, {}).get("speed"):
             says = (_("Grundgeschwindigkeit") + ": ", f"{d.killers[name]['speed']:.2f} m/s", "")
+        does = perkinfo.effect(name.split(" (")[0], current()) if kind == "perk" else ""
+        if kind == "addon" and who != gencalc.KILLER and area == gencalc.REPAIR:
+            does = addon_text(d.item_addons.get(name, {}), d)
+        return says, level, does
+
+    def _calc_tip(self, e, kind: str, who: int, area: str, metric: str) -> str:
+        """The tooltip of a thing on the shelf or in a build: its names, what it does, what that does to the result – the
+        sentences of the card beside the shelf."""
+        says, _level, does = self._calc_words(e, kind, who, area, metric)
+        local = self._calc_local(e.name, kind)
+        return "\n".join(x for x in (f"{e.name} – {local}" if local else e.name, does, "".join(says)) if x)
+
+    def _calc_detail(self, area, metric, shelf, effects, scen) -> dict:
+        """What the card beside the shelf says about the thing picked."""
+        d, (who, kind) = self._calc_data(), self._calc_place[:2]
+        name, mine = shelf["pick"], who == gencalc.KILLER
+        if not name:
+            return {"name": "", "local": "", "pic": None, "kind": kind, "red": mine, "says": (shelf["empty"] or _(
+                "Auf ein Feld klicken: hier steht, was es bringt."), "", ""), "level": "", "does": "", "basis": ""}
+        says, level, does = self._calc_words(effects[name], kind, who, area, metric)
         basis = ""
         real = gencalc.calc_name(d, name)
         if area == gencalc.REPAIR and kind == "perk" and not mine:
@@ -1711,23 +1728,24 @@ class CalcTab:
             basis = _("Anzahl = {what}", what=self._calc_counts_what(name))
         elif not mine and area != gencalc.REPAIR and self.calc_tokens[who][2].get():
             basis = _("Tokens: {names}", names=self.calc_tokens[who][2].get())
-        does = perkinfo.effect(name.split(" (")[0], current()) if kind == "perk" else ""
-        if kind == "addon" and not mine and area == gencalc.REPAIR:
-            does = addon_text(d.item_addons.get(name, {}), d)
         return {"name": name, "local": self._calc_local(name, kind), "pic": self._calc_pic(name, kind, who), "kind": kind, "red": mine,
                 "says": says, "level": level, "does": does, "basis": basis}
 
-    def _calc_gains(self, d, area, metric, team, killer, scen, subject) -> dict:
-        """"Was bringt am meisten?": everything chosen with what it brings now, the largest first."""
+    def _calc_gains(self, d, area, metric, team, killer, scen, subject) -> tuple:
+        """("Was bringt am meisten?": everything chosen with what it brings now, the largest first; {its place: its tooltip})."""
         where = {}
         for who in (*range(len(team)), gencalc.KILLER):
             perks, _item, addons = self._calc_places(who)
             where[(who, "perk")] = [i for i, v in enumerate(perks) if v.get() != NONE]
             where[(who, "addon")] = [i for i, v in enumerate(addons) if v.get() != NONE]
-        rows = []
+        rows, tips = [], {}
+        power = self._calc_places(gencalc.KILLER)[1].get()
+        if power != NONE:
+            tips[(gencalc.KILLER, "item", 0)] = self._calc_tip(gencalc.Effect(power, ""), "item", gencalc.KILLER, area, metric)
         for g in gencalc.gains(d, area, metric, team, killer, scen, subject):
             place = (g.who, g.kind, 0 if g.kind == "item" else where[(g.who, g.kind)][g.slot])
             name, e = self._calc_var(place).get(), g.effect
+            tips[place] = self._calc_tip(replace(e, name=name), g.kind, g.who, area, metric)
             tag = _("Killer") if g.who == gencalc.KILLER else f"S{g.who + 1}"
             text, level = "±0", ""
             if e.state in ("acts", "row"):
@@ -1735,5 +1753,5 @@ class CalcTab:
                 if e.state == "row":
                     tag += " · " + self._calc_row(e.row)
             rows.append((place, name, tag, self._calc_pic(name, g.kind, g.who), text, level))
-        return {"title": _("Was bringt am meisten?"), "rows": rows, "place": self._calc_place,
-                "empty": _("Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.")}
+        return {"title": _("Was bringt am meisten?"), "rows": rows, "place": self._calc_place, "tips": tips,
+                "empty": _("Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.")}, tips

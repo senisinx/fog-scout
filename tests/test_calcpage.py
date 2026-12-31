@@ -305,6 +305,61 @@ def test_a_place_is_picked_with_the_mouse_and_the_keyboard_and_emptied(tmp_path,
     assert desk.calc_killer_var.get() == page.view("shelf").shown()[3]
 
 
+def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
+    """FSC-0123: on the shelf and in the builds – the names, the sentence of the card beside the shelf, the effect."""
+    from PySide6.QtCore import QEvent, QPoint
+    from PySide6.QtGui import QHelpEvent
+    from PySide6.QtWidgets import QApplication, QToolTip
+    desk = Desk(tmp_path, TEAM)
+    page = show(desk)
+
+    def said(w, at=None):
+        at = at or QPoint(w.width() // 2, w.height() // 2)
+        QToolTip.hideText()
+        QApplication.sendEvent(w, QHelpEvent(QEvent.ToolTip, at, w.mapToGlobal(at)))
+        return QToolTip.text()
+
+    def detail():
+        return desk._calc_view()["detail"]
+    shelf, cards = page.view("shelf"), page.view("builds").cards
+    for i in (0, 1):
+        text = said(shelf.list.viewport(), shelf.list.visualRect(shelf.list.model().index(i, 0)).center())
+        name = shelf.shown()[i]
+        desk._calc_shelf_act(("pick", name))
+        d = detail()
+        flat = text.replace("\n", " ")
+        assert text.split("\n")[0] == (f"{name} – {d['local']}" if d["local"] else name) and d["does"] and d["does"] in flat and "".join(d["says"]) in flat
+    assert max(map(len, text.split("\n"))) < 90                                         # lines one can read
+    for card, place, kind in ((0, 0, "perk"), (0, 4, "item"), (0, 5, "addon"), (4, 0, "perk")):
+        w = cards[card].places[place]
+        assert w.kind == kind and w.name
+        text = said(w)
+        QTest.mouseClick(w, Qt.LeftButton)
+        d, flat = detail(), text.replace("\n", " ")
+        assert d["name"] == w.name and text.startswith(w.name) and d["does"] in flat, text
+        assert "„Fünf Generatoren, alle zusammen“" in flat and w.accessibleDescription() in flat, text
+        if kind != "item":                                                              # (the shelf has it without its add-ons)
+            assert "".join(d["says"]) in flat, text
+    assert "Grundgeschwindigkeit" in said(cards[4].killer) and said(cards[3].places[0]) == "Perk 1"
+    QTest.mouseClick(cards[0].places[4], Qt.LeftButton)                                  # items on the shelf
+    text = said(shelf.list.viewport(), shelf.list.visualRect(shelf.list.model().index(0, 0)).center())
+    assert text.startswith(shelf.shown()[0]) and len(text.split("\n")) >= 2
+    gains = page.view("gains").list
+    text = said(gains.viewport(), gains.visualRect(gains.model().index(0, 0)).center())
+    assert text.startswith("Dead Man's Switch · Killer\n") and "Kostet " in text
+    QToolTip.hideText()
+
+
+def test_a_tooltip_is_plain_text_and_nothing_is_reckoned_for_it(tmp_path, show, monkeypatch):
+    desk = Desk(tmp_path, TEAM)
+    page = show(desk)
+    assert qt_boards.tip_lines("a <b>c</b>\nd", page) == "<qt>a &lt;b&gt;c&lt;/b&gt;<br>d</qt>"
+    assert qt_boards.tip_lines("wort " * 60, page).count("\n") >= 2 and "\n" in qt_boards.tip_lines("字" * 80, page)
+    monkeypatch.setattr(desk, "_calc_views", lambda: pytest.fail("reckoned again"))
+    model = page.view("shelf").list.model()
+    assert all(model.data(model.index(i, 0), Qt.ToolTipRole) for i in range(model.rowCount()))
+
+
 def test_what_opens_later_is_on_the_page_in_its_place(tmp_path, show):
     """Folded, closed or not offered when the page was built: the saved builds, the steps, the last loadout."""
     desk = Desk(tmp_path, TEAM)
