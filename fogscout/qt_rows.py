@@ -970,6 +970,7 @@ class Head(QWidget):
             self._lay.addWidget(w)
         self.tools_w = 0                          # px kept free on the right of the title
         self.words_full = False                   # the sentence may run below the tools
+        self.tools_h = 0                          # > 0: the tools stand below the title, beside the sentence, this high
         self.small = False                        # one of several below a bigger one (what a search found)
 
     def set_small(self, small):
@@ -995,6 +996,7 @@ class Head(QWidget):
         th = self.title.sizeHint().height()
         ww = right - x0 if self.words_full else room
         wh = self.words.heightForWidth(max(1, ww)) if self.words.text() else self.words.fontMetrics().height()
+        wh = max(wh, self.tools_h)
         top = px(16)
         if self.small:
             if apply:
@@ -1002,7 +1004,7 @@ class Head(QWidget):
             return top + px(4) + th
         wy = top + th + px(4)
         if apply:
-            self.title.setGeometry(x0, top, max(1, room), th)
+            self.title.setGeometry(x0, top, max(1, right - x0 if self.tools_h else room), th)
             self.words.setGeometry(x0, wy, max(1, ww), wh)
         return wy + wh + px(16)
 
