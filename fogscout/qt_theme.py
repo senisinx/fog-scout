@@ -555,17 +555,18 @@ QPushButton#setsign:focus, QPushButton#fold[arrow="true"]:focus {{ border-color:
 QPushButton#setkeys {{ background: transparent; border: none; padding: 0; min-width: 0; font-size: {px(TYPE['small'])}; }}
 QWidget#setseg {{ background: {c['bg']}; border: 1px solid {x['edge']}; border-radius: {RADIUS['s']}px; }}
 QPushButton[class="segpart"] {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['xs']}px; color: {c['dim']};
-    padding: 1px 11px; min-width: 0; }}
+    padding: 1px 10px; min-width: 0; }}
 QPushButton[class="segpart"]:hover {{ color: {c['fg']}; }}
 QPushButton[class="segpart"]:checked {{ background: {x['cap_edge']}; color: {c['head']}; }}
 QPushButton[class="segpart"]:focus {{ border-color: {c['accent']}; }}
 QPushButton[class="segpart"]:disabled {{ color: {c['fg_dis']}; }}
 QAbstractButton[class="setlook"] {{ font-size: {px(TYPE['small'])}; }}
 QComboBox[class="quiet"] {{ background: {x['row_sel']}; border: 1px solid {x['edge']}; border-radius: {RADIUS['s']}px;
-    padding: 3px 26px 3px 10px; }}
+    padding: 3px 0 3px 10px; }}
 QComboBox[class="quiet"]:hover {{ background: {x['edge']}; }}
 QComboBox[class="quiet"]:focus, QComboBox[class="quiet"]:on {{ border-color: {c['accent']}; }}
 QComboBox[class="quiet"]:disabled {{ background: transparent; color: {c['fg_dis']}; border-color: {x['hair']}; }}
+QComboBox[class="quiet"]::drop-down {{ width: 26px; }}
 QComboBox[class="quiet"]::down-arrow {{ image: url("{ui_icon('sort', c['dim'])}"); width: 14px; height: 14px; }}
 QLineEdit[class="quiet"] {{ background: {c['bg']}; border: 1px solid {x['edge']}; border-radius: {RADIUS['s']}px; padding: 3px 8px; }}
 QLineEdit[class="quiet"]:hover {{ border-color: {c['line']}; }}

@@ -208,7 +208,7 @@ class AreaTabs(FitTabs):
         for i, b in enumerate(bodies):
             col = 1 if self.col_w and i else 0
             cw = self.col_w or w
-            y = ends[col] + (px(AREA_GAP) if ends[col] else 0)
+            y = ends[col] + ((px(AREA_GAP) if self.col_w else self.gap) if ends[col] else 0)
             h = b.tall(cw)
             slots[b] = (col * (cw + self.gap), y, cw, h)
             ends[col] = y + h
@@ -639,6 +639,7 @@ class SettingsPage(QWidget):
             return _label(_(c[1]), "setnote", wrap=True)
         if kind == "chips":
             box = Box(16)
+            box.flow.line_gap = 2
             for key, name in c[1]:
                 w = box.add(TickButton())
                 w.clicked.connect(lambda on, key=key: self._post("act", (key, on)))
@@ -794,6 +795,9 @@ class SettingsPage(QWidget):
                         if w.isEnabled() != able:
                             w.setEnabled(able)
                 some = False
+                for row in g.all_rows():
+                    for part in row.parts:
+                        self._see(part, part.filled())
                 for row in g.rows:
                     kid = False
                     for k in row.kids:
@@ -803,6 +807,8 @@ class SettingsPage(QWidget):
                     shown = row.there() and (row.match or kid)
                     self._see(row, shown)
                     if row.body is not None:
+                        filled = any(not k.isHidden() for k in row.kids) or any(p.filled() for p in row.parts)
+                        self._see(row.arrow, filled)                     # nothing to say below: no arrow either
                         self._force(row, on and kid and not row.match)
                         if not shown and not row.body.isHidden():
                             row.body.hide()
@@ -840,7 +846,7 @@ class SettingsPage(QWidget):
         for row in self.rows.values():
             body = row.body if row.body is not None else row.__dict__.get("open_body_w")
             line = True
-            if body is not None and not body.isHidden():
+            if body is not None and not body.isHidden() and (row.arrow is None or not row.arrow.isHidden()):
                 first = body.layout().itemAt(0)
                 w = first.widget()
                 from .qt_layouts import forget_items
@@ -867,7 +873,7 @@ class SettingsPage(QWidget):
             if cur not in shown:                         # the open page of a tab widget cannot be hidden: another one opens
                 self._keep = self.__dict__.get("_keep") or cur
                 self.tabs.setCurrentWidget(shown[0])
-            self.tabs.show_areas(shown)
+            self.tabs.show_areas(shown, 0, px(24))
         else:
             if not self.empty.isHidden():
                 self.empty.hide()
@@ -902,7 +908,9 @@ class SettingsPage(QWidget):
             return tabs.tabText(tabs.indexOf(body)).replace("&&", "&"), facts.get(body.area, ("", "", ""))[2]
         for i, b in enumerate(shown):
             own = on or two and i > 1
-            b.head.show_words(*words(b))
+            title, sentence = words(b)
+            b.head.set_small(on)
+            b.head.show_words(title, "" if on else sentence)
             if b.head.isHidden() == own:
                 b.head.setVisible(own)
         for b in self.bodies.values():

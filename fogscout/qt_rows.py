@@ -162,6 +162,22 @@ class TickButton(QAbstractButton):
         p.end()
 
 
+class _Inset(FlowRow):
+    """A flow with a small rim around it."""
+
+    rim = 2
+
+    def _place(self, rect, apply):
+        m = self.rim
+        return super()._place(rect.adjusted(m, m, -m, -m), apply) + 2 * m
+
+    def sizeHint(self):
+        return super().sizeHint() + QSize(2 * self.rim, 2 * self.rim)
+
+    def minimumSize(self):
+        return super().minimumSize() + QSize(2 * self.rim, 2 * self.rim)
+
+
 class Segment(QWidget):
     """A choice between two or three values, all of them on display. Speaks like a QComboBox (the calls the pages use);
     ``short``: what a value is called here, by its place – the model's own words stay ``itemText`` and the tooltip."""
@@ -173,13 +189,11 @@ class Segment(QWidget):
         self.setObjectName("setseg")
         self.setAttribute(Qt.WA_StyledBackground)
         self._short, self._values, self._buttons, self._at = short, [], [], -1
-        self._row = FlowRow(self, spacing=0)
+        self._row = _Inset(self, spacing=0)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
-        on_zoom(self, lambda z: self._row.setContentsMargins(*[max(2, round(2 * z))] * 4))
 
     def natural_width(self) -> int:
-        m = self._row.contentsMargins()
-        return self._row.sizeHint().width() + m.left() + m.right()
+        return self._row.sizeHint().width()
 
     def _button(self, i):
         b = QPushButton()
@@ -320,9 +334,7 @@ class Looks(Segment):
     def __init__(self, short=()):
         super().__init__(short)
         self.setObjectName("setlooks")
-        self._row._gap = 12
-        self.__dict__["_dbdms_zoom"] = []
-        self._row.setContentsMargins(0, 4, 0, 4)
+        self._row._gap, self._row.rim = 12, 0
 
     def _button(self, i):
         b = _Look(i)
@@ -562,6 +574,7 @@ class Box(QWidget):
     def __init__(self, spacing=8):
         super().__init__()
         self.flow = FlowRow(self, spacing=spacing)
+        self.flow.line_gap = 8
 
     def add(self, w):
         self.flow.addWidget(w)
@@ -706,7 +719,7 @@ class Row(QWidget):
         main = max(text_h, 0 if below else ctl_h, sign_h if self.arrow is not None else 0)
         tall = wide and notes_h > px(64)                              # a long text: name and controls stay at its top
         low = px(self.min_h if wide else max(self.min_h, 48))        # narrow: the same with and without an explanation
-        h = max(low, main + 2 * pad)
+        h = max(0 if below else low, main + 2 * pad)
         full = h + (ctl_h + px(8) if below else 0)
         if not apply:
             return full
@@ -793,6 +806,10 @@ class Part(QWidget):
         self.items.append(w)
         self._lay.addWidget(w)
         return w
+
+    def filled(self) -> bool:
+        """Something of it can be seen (its label alone says nothing)."""
+        return any(not w.isHidden() and not (isinstance(w, Box) and not w.natural()) for w in self.items)
 
     def least(self):
         return px(2 * EDGE + INDENT) + max([px(100)] + [w.minimumSizeHint().width() for w in self.items if not isinstance(w, QLabel)])
@@ -933,6 +950,15 @@ class Head(QWidget):
             self._lay.addWidget(w)
         self.tools_w = 0                          # px kept free on the right of the title
         self.words_full = False                   # the sentence may run below the tools
+        self.small = False                        # one of several below a bigger one (what a search found)
+
+    def set_small(self, small):
+        if small != self.small:
+            self.small = small
+            self.title.setProperty("class", "setheading" if small else "settitle")
+            self.title.style().unpolish(self.title)
+            self.title.style().polish(self.title)
+            self._lay.invalidate()
 
     def show_words(self, title, words):
         if (self.title.text(), self.words.text()) != (title, words):
@@ -950,6 +976,10 @@ class Head(QWidget):
         ww = right - x0 if self.words_full else room
         wh = self.words.heightForWidth(max(1, ww)) if self.words.text() else self.words.fontMetrics().height()
         top = px(16)
+        if self.small:
+            if apply:
+                self.title.setGeometry(x0, top + px(4), right - x0, th)
+            return top + px(4) + th
         wy = top + th + px(4)
         if apply:
             self.title.setGeometry(x0, top, max(1, room), th)
@@ -957,6 +987,8 @@ class Head(QWidget):
         return wy + wh + px(16)
 
     def paintEvent(self, _e):
+        if self.small:
+            return
         p = QPainter(self)
         p.fillRect(QRectF(px(EDGE), self.height() - 1, self.width() - 2 * px(EDGE), 1), QColor(tones()["edge"]))
         p.end()
@@ -998,7 +1030,7 @@ class QuietCombo(QComboBox):
     def sizeHint(self):
         fm = self.fontMetrics()
         longest = max((fm.horizontalAdvance(self.closed_text(i)) for i in range(self.count())), default=0)
-        return QSize(longest + px(44), super().sizeHint().height())
+        return QSize(longest + px(48), super().sizeHint().height())
 
     def minimumSizeHint(self):
         return QSize(px(60), super().minimumSizeHint().height())
