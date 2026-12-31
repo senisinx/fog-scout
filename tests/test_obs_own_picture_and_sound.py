@@ -268,7 +268,7 @@ def test_what_is_switched_on_is_heard_in_ours(make_obs, tmp_path, key, name, kin
     steps = [(k, d.get("inputMuted")) for k, d in obs.requests if d.get("inputName") == name]      # the order of docs/regeln/obs.md
     at = steps.index(("CreateInput", None))
     assert [d["sceneItemEnabled"] for k, d in obs.requests if k == "CreateInput" and d["inputName"] == name] == [False]
-    assert steps[at + 1:at + 3] == [("SetInputMute", True), ("SetInputAudioTracks", None)] and steps[-1] == ("SetInputMute", False)
+    assert steps[at + 1:at + 4] == [("SetInputMute", True), ("SetInputAudioTracks", None), ("SetInputMute", False)]
 
 
 def test_what_is_switched_off_is_not_even_made(make_obs, tmp_path):
