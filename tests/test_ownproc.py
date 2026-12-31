@@ -339,6 +339,47 @@ def test_a_handler_goes_when_windows_let_it_go(activation, monkeypatch):
     assert len(wincom.Callback._kept) == 3                     # Windows may still call these
 
 
+@pytest.mark.parametrize("order, tracks", [
+    ({}, ("pc",)), ({"discord": False, "mic": True}, ("pc", "mic")), ({"pc": True, "discord": True, "mic": True}, ("pc", "discord", "mic")),
+    ({"pc": False}, ()), ({"pc": False, "mic": True}, ("mic",)), ({"pc": False, "discord": True}, ("discord",))])
+def test_which_tracks_an_order_asks_for(order, tracks):
+    assert ownproc.chosen(order) == tracks
+
+
+@pytest.mark.parametrize("track", ownproc.TRACKS)
+def test_a_track_that_is_switched_off_listens_to_nothing_any_more(sound, track):
+    """What it listened to is closed, what that had heard already is left out, and the track lasts as long as the picture."""
+    clock, opened, closed = begun(), [], []
+    clock.discord = 77
+
+    class Heard:
+        def __init__(self, what):
+            self.at = sound.now
+            opened.append(what)
+
+        def packets(self):
+            while self.at + 0.01 <= sound.now:
+                yield self.at, 480, 1000
+                self.at += 0.01
+
+        def close(self):
+            closed.append(sound.now)
+    sound.source = Heard
+
+    def at_time():
+        if sound.now >= 2.0:
+            clock.muted.add(track)
+        if sound.now >= 4.0 and not clock.ended.is_set():
+            end(clock, sound.now)
+    sound.at_time = at_time
+    done = sound.run(track, clock)
+    assert len(opened) == 1 and closed == [pytest.approx(2.0, abs=0.06)]
+    assert sound.said == [("sound", {"track": track, "on": True, "code": ""}), ("sound", {"track": track, "on": False, "code": ownproc.MUTED})]
+    heard = sum(n for n, data in sound.file.parts if data)
+    assert heard == pytest.approx(2.0 * ownproc.SOUND_RATE, abs=0.1 * ownproc.SOUND_RATE) and sound.file.written == clock.samples()
+    assert done.silence == pytest.approx(2.0 * ownproc.SOUND_RATE, abs=0.1 * ownproc.SOUND_RATE)
+
+
 # ------------------------------------------------------------------ the role
 def orders_of(monkeypatch, text):
     """The Orders after reading ``text``, and what it did once there was nothing more to read."""
@@ -360,6 +401,8 @@ def test_without_fog_scout_it_ends_even_when_it_hangs(monkeypatch):
 @pytest.mark.parametrize("lines, recorded, why", [
     (b'{"window": 1}\n{"do": "start"}\n{"do": "stop"}\n', True, "stop"),
     (b'{"window": 1}\n{"do": "stop"}\n', False, "stop"),
+    (b'{"window": 1}\n{"do": "mute", "track": "mic"}\n{"do": "start"}\n{"do": "mute", "track": "pc"}\n{"do": "stop"}\n', True, "stop"),
+    (b'{"window": 1}\n{"do": "mute", "track": "mic"}\n', False, "parent"),
     (b'{"window": 1}\n', False, "parent")])
 def test_only_a_start_starts(monkeypatch, lines, recorded, why):
     orders, did = orders_of(monkeypatch, lines)
@@ -389,6 +432,7 @@ def test_only_a_start_starts(monkeypatch, lines, recorded, why):
     ownproc.main()
     assert did == ["exit"]                                     # at once: Windows may still call back
     assert bool(runs) == recorded and said == [("ready", None), ("finished", why)]
+    assert orders.muted == {t for t in ("mic", "pc") if t.encode() in lines}      # known at once, never waiting behind another order
 
 
 def test_a_pause_is_no_end(monkeypatch):

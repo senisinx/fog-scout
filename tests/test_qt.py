@@ -1539,7 +1539,7 @@ def test_setup_assistant_goes_through_its_steps(qapp, keep):
     assert qt_window.page_keys("setup") >= {"setup.script", "setup.open_site", "setup.off_notify"}
     # 1.30 (user: "bei erstmaliger Installation … alles einrichten"): OBS, connections and the server follow
     assert [qt_window.SETUP[i][0] for i in range(len(qt_window.SETUP))] == [
-        "Sprache", "Overlay", "Hotkeys", "Start und Meldungen", "Match-Daten", "Aufnahmen mit OBS", "Verbindungen",
+        "Sprache", "Overlay", "Hotkeys", "Start und Meldungen", "Match-Daten", "Aufnahmen", "Verbindungen",
         "Server"]                                                  # 1.38.10: „Hotkeys“ as the settings tab says
     assert qt_window.page_keys("setup") >= {"st.autostart", "st.tray", "st.more.rec_port", "st.more.rec_pw",
                                             "st.more.rec_test", "st.more.rec_dir", "st.more.rec_on",

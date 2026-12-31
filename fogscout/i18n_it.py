@@ -2645,8 +2645,6 @@ T = {
         'Dissolvenza morbida in entrata e uscita',
     'In kleinen DBD-Fenstern ausblenden':
         'Nascondi nelle finestre di DBD piccole',
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und OBS-Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        "Se DBD gira in una finestra piccola (immagine più piccola di 1920×1080 o più stretta di 16:9), il programma non mostra nulla nel gioco – come l'interruttore generale. Rilevamento mappa, statistiche e registrazioni OBS continuano. Quando la finestra torna grande, l'overlay ritorna da solo.",
     'Kleines DBD-Fenster ({w}×{h}) – Overlay ausgeblendet, Runden werden weiter gezählt und aufgenommen.':
         'Finestra di DBD piccola ({w}×{h}) – overlay nascosto, i round vengono comunque contati e registrati.',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -3009,8 +3007,6 @@ T = {
         'Suono',
     'Aufräumen':
         'Pulizia',
-    'Jede Runde mit OBS aufnehmen':
-        'Registra ogni round con OBS',
     'Port':
         'Porta',
     'Passwort':
@@ -3089,8 +3085,6 @@ T = {
         'Il programma avvia la registrazione di OBS al banner della mappa e la ferma alla fine del round rilevata (obs-websocket, solo su questo PC). OBS deve essere in esecuzione.',
     'Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer und ob der Aufnahmeordner erreichbar ist.':
         'Si connette una volta a OBS e mostra la sua versione, se sta registrando, il buffer di replay e se la cartella registrazioni è raggiungibile.',
-    'Ordner, in den OBS die Runden legt – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
-        "Cartella in cui OBS mette i round – ad es. sull'unità esterna. Viene memorizzata l'unità, non la sua lettera: se l'unità ne riceve un'altra, il programma trova comunque la cartella.",
     'Läuft in OBS der Wiederholungspuffer, wird er beim Map-Banner gespeichert – der Anfang (Spawn) fehlt dann nicht, aber die Datei enthält auch Lobby und Ladebildschirm. Seit 1.5.5 standardmässig aus (Wunsch des Nutzers: nur die Runde). Die Datei liegt als „(Vorlauf)“ neben der Runde.':
         "Se il buffer di replay di OBS è attivo, viene salvato al banner della mappa – così l'inizio (spawn) non manca, ma il file contiene anche la lobby e la schermata di caricamento. Disattivato per impostazione predefinita dalla 1.5.5 (desiderio dell'utente: solo il round). Il file sta accanto al round come «(Vorlauf)».",
     'Wiederholungspuffer mit DBD starten und stoppen':
@@ -3402,8 +3396,6 @@ T = {
         "Per il mix audio nell'editor di clip, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5 (1 tutto, 2 gioco, 3 Discord, 4 microfono, 5 sottofondo)",
     'Jede Tonquelle auf eine eigene OBS-Tonspur':
         'Ogni fonte audio su una propria traccia OBS',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil.':
-        "Per farlo, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5. Il programma lo controlla all'avvio di DBD e lo segnala nella scheda «Registrazioni con OBS»; non cambia nulla nel profilo di OBS.",
     'Sofort-Clip (F8) mit Ton von:':
         'Clip istantanea (F8) con audio da:',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.':
@@ -3426,8 +3418,6 @@ T = {
         'Carica solo l\'audio udibile',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – viene caricata al massimo una traccia audio. Discord e microfono sono inclusi se erano scelti per la clip, per i round se sono scelti per le clip istantanee.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata al massimo una traccia audio. Per le clip è l\'audio che senti riproducendole (nessuno se hai disattivato ogni fonte), per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono sono quindi inclusi se li hai scelti per questo. Se non è certo quale fonte si trovi su quale traccia, ad esempio in round e clip di versioni precedenti alla 1.61 o poco dopo una modifica dell\'audio in OBS, non viene caricato nulla e Fog Scout lo dice. Fog Scout si basa sulle tracce indicate da OBS, non controlla l\'audio stesso. Il tuo file resta invariato, una copia creata per questo viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         'non è scelta nessuna fonte per l\'audio (Impostazioni → Registrazioni → «Clip istantanea (F8) con audio da»)',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -3498,8 +3488,6 @@ T = {
         'Il buffer di replay di OBS non è attivo',
     'Übriger Desktop-Ton':
         'Altro audio desktop',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
-        'Il banner della mappa arriva qualche secondo dopo lo spawn. Con questa casella OBS parte appena compare la schermata di caricamento dopo la lobby – niente lobby, con lo spawn. Il banner dà poi il nome alla registrazione. Senza banner per 3 minuti dopo il caricamento la registrazione termina e si chiama «Mappa sconosciuta». Se il caricamento riporta alla lobby, termina come «Partita non iniziata».',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         "F8 salva il buffer di replay di OBS e mette i suoi ultimi secondi come MP4 nella cartella «Clips» – immagine senza ricodifica, pochi secondi di lavoro. La traccia 1 è il mix audio scelto sotto (si riproduce ovunque), dietro ci sono le tracce del buffer per l'editor di clip. Il buffer di replay va configurato in OBS. F8 imposta comunque il segno nella registrazione del round.",
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
@@ -5604,8 +5592,6 @@ T = {
         'Avvio e notifiche',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione. La notifica della lobby ti avvisa con un suono quando è stata trovata una partita.",
-    'Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach „Weiter“.':
-        'Facoltativo: OBS Studio registra ogni round, Fog Scout dice solo a OBS quando. Senza OBS basta «Avanti».',
     '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
         '1. In OBS: Strumenti → Impostazioni server WebSocket → spunta «Abilita server WebSocket»; «Mostra informazioni di connessione» mostra porta e password.',
     '2. Port und Passwort hier eintragen und „Verbindung testen“.':
@@ -5886,12 +5872,8 @@ T = {
         'in attesa di un round',
     'Eingaben mit der Aufnahme speichern (für den Clip-Editor)':
         "Salva gli input con la registrazione (per l'editor di clip)",
-    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer OBS-Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
-        "Fog Scout mostra solo quali di questi tasti sono premuti in questo momento: W, A, S, D, Q, E, R, Spazio, Shift, Ctrl, i pulsanti del mouse e un gamepad (pulsanti, grilletti, levette). Vengono letti solo durante un round e solo mentre DBD è la finestra attiva – Fog Scout non vede mai ciò che scrivi in altri programmi. Nulla viene registrato nel log o inviato, e nulla va al gioco; con «Salva gli input con la registrazione» i tasti di un round vengono conservati come file accanto alla sua registrazione OBS (per l'editor di clip). Behaviour non ha approvato ufficialmente queste visualizzazioni; non danno alcun vantaggio nel gioco.",
     'Gelesen werden nur W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad – nur während einer Runde und nur, solange DBD vorne ist. Gesendet wird nichts; gespeichert nur mit dem Häkchen oben, als Datei neben der eigenen Aufnahme.':
         'Vengono letti solo W, A, S, D, Q, E, R, Spazio, Shift, Ctrl, i pulsanti del mouse e un gamepad – solo durante un round e solo mentre DBD è in primo piano. Nulla viene inviato; salvato solo con la casella sopra, come file accanto alla tua registrazione.',
-    'Mit OBS-Aufnahmen: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
-        "Con le registrazioni OBS: i tasti premuti durante il round finiscono in un piccolo file accanto alla registrazione – l'editor di clip li mostra come traccia e può imprimere la scheda nel video. Il file viene spostato ed eliminato con la registrazione.",
     'Aus der Datei neben der Aufnahme (Overlay › Eingaben › „Eingaben mit der Aufnahme speichern“). Clips aus F8 haben keine.':
         'Dal file accanto alla registrazione (Overlay › Input › «Salva gli input con la registrazione»). Le clip F8 non ne hanno.',
     'Die Karte mit den gedrückten Tasten der Runde kommt ins fertige Video – an der gewählten Ecke, im Takt des Schnitts (Tempo und Rückwärts eingerechnet).':
@@ -6879,8 +6861,6 @@ T = {
         "Quattro conti alla rovescia per Decisive Strike, Borrowed Time e simili; se vuoi, il timer di sgancio parte da solo e da killer sotto compaiono le fasi dell'uncino di ogni sopravvissuto.",
     "Jede Runde aufnehmen":
         "Registra ogni round",
-    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
-        "Con OBS Fog Scout registra ogni round, dà al file il nome di mappa e killer, mette segni con F8 e riordina le registrazioni vecchie in base allo spazio.",
     "Diagramme im Spiel":
         "Grafici nel gioco",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
@@ -7522,6 +7502,82 @@ T = {
         "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
     'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    'Diese Aufnahme hat keinen Ton.':
+        'Questa registrazione non ha audio.',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        "Per farlo, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5. Il programma lo controlla all'avvio di DBD e lo segnala nella scheda «Registrazioni»; non cambia nulla nel profilo di OBS.",
+    'Aufnehmen mit:':
+        'Registra con:',
+    'Fog Scout (ohne OBS)':
+        'Fog Scout (senza OBS)',
+    'neu':
+        'novità',
+    'Fog Scout nimmt selbst auf':
+        'Fog Scout registra da solo',
+    'Verstanden, einschalten':
+        'Ho capito, attiva',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
+        "Vengono registrati la finestra di Dead by Daylight e tutto ciò che il tuo PC riproduce, musica compresa. Non è possibile registrare solo l'audio del gioco.",
+    'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
+        "Voci: l'app Discord resta fuori finché non la attivi. Se si avvia solo durante la registrazione, qualcuno può sentirsi per un attimo. Discord nel browser, TeamSpeak e simili sono sempre inclusi. Registra solo se tutti nella conversazione sono d'accordo, altrimenti può essere un reato.",
+    'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
+        'Immagine: imposta DBD su «Schermo intero in finestra». A schermo intero vero e proprio non funziona.',
+    'Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. Es löscht das selbst wieder.':
+        'Per F8 e il pre-roll Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione – temporaneamente fino a circa 3,3 GB. Poi li elimina da solo.',
+    'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
+        'I video restano nella tua cartella. Viene caricato qualcosa solo se usi YouTube.',
+    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
+        "Per le clip avevi scelto solo l'audio del gioco. Qui non esiste da solo. Con l'audio del PC: spunta in «Clip».",
+    'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        "L'audio dell'app Discord, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Il microfono predefinito di Windows, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
+    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
+        "La disattivazione vale subito, l'attivazione dalla prossima registrazione.",
+    'Nur das DBD-Fenster, ohne Overlay.':
+        'Solo la finestra di DBD, senza overlay.',
+    'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
+        "L'audio del PC nella clip istantanea e quando si carica un round. Può contenere anche musica e voci di altri programmi.",
+    'Sekunden vor der Runde mitspeichern':
+        'Salva anche i secondi prima del round',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
+        "Fog Scout registra da solo la finestra di DBD e avvia e ferma la registrazione a ogni round. Non gli serve OBS.\nSolo con OBS: cambiare scena, l'overlay nel video, regolare la qualità, singole sorgenti audio e avviare anche OBS.",
+    'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
+        'Registra solo la finestra di DBD. DBD deve essere su «Schermo intero in finestra».',
+    'Gilt ab der nächsten Aufnahme.':
+        'Vale dalla prossima registrazione.',
+    'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
+        'Fog Scout avvia la registrazione alla schermata di caricamento o al banner della mappa e la ferma quando rileva la fine del round. Non gli serve OBS.',
+    'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
+        "L'inizio di un round entra nella registrazione anche se questa parte solo al banner della mappa. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve.",
+    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
+        'Facoltativo: ogni round viene registrato automaticamente – da OBS Studio, a cui Fog Scout dice solo quando, oppure da Fog Scout stesso. Se non ti serve, clicca semplicemente «Avanti».',
+    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
+        'Scegli una cartella per le registrazioni e attiva la registrazione.',
+    'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
+        "Con ogni registrazione: i tasti premuti durante il round finiscono in un piccolo file accanto alla registrazione – l'editor di clip li mostra come traccia e può imprimere la scheda nel video. Il file viene spostato ed eliminato con la registrazione.",
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
+        "Se DBD gira in una finestra piccola (immagine più piccola di 1920×1080 o più stretta di 16:9), il programma non mostra nulla nel gioco – come l'interruttore generale. Rilevamento mappa, statistiche e registrazioni continuano. Quando la finestra torna grande, l'overlay ritorna da solo.",
+    'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
+        "Cartella in cui finiscono i round – ad es. sull'unità esterna. Viene memorizzata l'unità, non la sua lettera: se l'unità ne riceve un'altra, il programma trova comunque la cartella.",
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        'Il banner della mappa arriva qualche secondo dopo lo spawn. Con questa casella la registrazione parte appena compare la schermata di caricamento dopo la lobby – niente lobby, con lo spawn. Il banner dà poi il nome alla registrazione. Senza banner per 3 minuti dopo il caricamento la registrazione termina e si chiama «Mappa sconosciuta». Se il caricamento riporta alla lobby, termina come «Partita non iniziata».',
+    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
+        "Fog Scout mostra solo quali di questi tasti sono premuti in questo momento: W, A, S, D, Q, E, R, Spazio, Shift, Ctrl, i pulsanti del mouse e un gamepad (pulsanti, grilletti, levette). Vengono letti solo durante un round e solo mentre DBD è la finestra attiva – Fog Scout non vede mai ciò che scrivi in altri programmi. Nulla viene registrato nel log o inviato, e nulla va al gioco; con «Salva gli input con la registrazione» i tasti di un round vengono conservati come file accanto alla sua registrazione (per l'editor di clip). Behaviour non ha approvato ufficialmente queste visualizzazioni; non danno alcun vantaggio nel gioco.",
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die bei der Aufnahme gemeldet wurden, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        "Dietro l'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata al massimo una traccia audio. Per le clip è l'audio che senti riproducendole (nessuno se hai disattivato ogni fonte), per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono sono quindi inclusi se li hai scelti per questo. Se non è certo quale fonte si trovi su quale traccia, ad esempio in round e clip di versioni precedenti alla 1.61 o poco dopo una modifica dell'audio in OBS, non viene caricato nulla e Fog Scout lo dice. Fog Scout si basa sulle tracce indicate durante la registrazione, non controlla l'audio stesso. Il tuo file resta invariato, una copia creata per questo viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.",
+    'Mit OBS oder ohne nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.':
+        'Con OBS o senza, Fog Scout registra ogni round, dà al file il nome di mappa e killer, mette segni con F8 e riordina le registrazioni vecchie in base allo spazio.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den PC-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        "Nelle tue registrazioni si possono sentire anche altre persone – tramite Discord, il microfono o l'audio del PC. Avvisale prima e registra solo se tutti nella conversazione sono d'accordo; in molti Paesi è obbligatorio. Vale anche per le clip istantanee (F8) e i caricamenti su YouTube.",
+    'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        "Togliere di nuovo Discord: ha una propria traccia audio. Disattivalo nell'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l'audio. Che cosa va su YouTube si imposta in Impostazioni → Connessioni → YouTube.",
+    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        "L'audio del PC può contenere musica e voci di altri programmi. Altri possono avere diritti sulla musica.",
+    'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        "L'audio del tuo microfono nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
+        "F8 mette gli ultimi secondi come MP4 nella cartella «Clips» – l'immagine non viene ricodificata, bastano pochi secondi. La traccia 1 è il mix audio scelto qui sotto (si sente ovunque), dietro ci sono le fonti scelte una per una per l'editor di clip. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve. F8 continua a mettere il segno nella registrazione del round.",
     'PC-Ton':
         'Audio del PC',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':

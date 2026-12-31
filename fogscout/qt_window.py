@@ -336,45 +336,52 @@ SPECS = {
                 # 1.4: OBS recordings – 1.8.90 one card in five groups; 1.29.1 (user: "unübersichtlich, was gehört zu
                 # was") six cards, options that only count with the one above them indented, explanations folded
                 ("card", "st.more.rec", (
+                    ("row", (("label", "st.more.rec_source.label"), ("combo", "st.more.rec_source"), ("stretch",))),   # FSC-0099
+                    ("hint", "st.more.rec_source_hint"),
                     ("check", "st.more.rec_on"),
                     ("row", (("button", "st.more.rec_dir"), ("hint", "st.more.rec_folder"))),
                     ("row", (("label", "st.more.rec_limit.label"), ("combo", "st.more.rec_limit"), ("stretch",))),
-                    ("check", "st.more.rec_obs_start"),
+                    ("only", "st.rec.with_obs", (("check", "st.more.rec_obs_start"),)),
                     ("hint", "st.more.rec_status"), ("hint", "st.more.rec_ffmpeg"),
-                    ("fold", N_("Weitere Optionen"), (                       # 1.57.187: what is rarely set, folded
+                    ("only", "st.rec.with_obs", (("fold", N_("Weitere Optionen"), (      # 1.57.187: what is rarely set, folded
                         ("check", "st.more.rec_scenes"),                                            # 1.57.119
                         ("indent", (("row", (("label", "st.more.rec_scene_lobby.label"),
                                              ("entry", "st.more.rec_scene_lobby"), ("stretch",))),
                                     ("row", (("label", "st.more.rec_scene_match.label"),
                                              ("entry", "st.more.rec_scene_match"), ("stretch",))),
                                     ("hint", "st.more.rec_scenes_hint"))),
-                        ("hint", "st.more.rec_link_hint"))),
+                        ("hint", "st.more.rec_link_hint"))),)),
                     ("fold", N_("Erklärung"), (("hint", "st.more.rec_text"),)))),
                 ("card", "st.rec.when", (
                     ("check", "st.more.rec_early"),
                     ("row", (("label", "st.more.rec_tail.label"), ("combo", "st.more.rec_tail"), ("stretch",))),
                     ("fold", N_("Weitere Optionen"), (
-                        ("check", "st.more.rec_buffer"),
+                        ("only", "st.rec.with_obs", (("check", "st.more.rec_buffer"),)),
                         ("check", "st.more.rec_pre"), ("indent", (("check", "st.more.rec_merge"),)))))),
                 ("card", "st.rec.picture", (
-                    ("check", "st.more.rec_window"),
-                    ("indent", (("check", "st.more.rec_overlay"),
-                                ("hint", "st.more.rec_ov_hint"),                                # 1.57.178
-                                ("chips", ("st.more.rec_ov_map", "st.more.rec_ov_text", "st.more.rec_ov_hud",
-                                           "st.more.rec_ov_today", "st.more.rec_ov_music", "st.more.rec_ov_loadouts",
-                                           "st.more.rec_ov_charts", "st.more.rec_ov_timers", "st.more.rec_ov_duel")))),
-                    ("fold", N_("Weitere Optionen"), (("indent", (("check", "st.more.rec_game"),)),)))),
+                    ("only", "st.rec.with_own", (("hint", "st.more.rec_own_picture"),)),
+                    ("only", "st.rec.with_obs", (
+                        ("check", "st.more.rec_window"),
+                        ("indent", (("check", "st.more.rec_overlay"),
+                                    ("hint", "st.more.rec_ov_hint"),                                # 1.57.178
+                                    ("chips", ("st.more.rec_ov_map", "st.more.rec_ov_text", "st.more.rec_ov_hud",
+                                               "st.more.rec_ov_today", "st.more.rec_ov_music", "st.more.rec_ov_loadouts",
+                                               "st.more.rec_ov_charts", "st.more.rec_ov_timers", "st.more.rec_ov_duel")))),
+                        ("fold", N_("Weitere Optionen"), (("indent", (("check", "st.more.rec_game"),)),)))))),
                 ("card", "st.rec.sound", (
-                    ("check", "st.more.rec_audio"),
-                    ("indent", (("chips", ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
-                                           "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),)),
-                    ("fold", N_("Weitere Optionen"), (
-                        ("check", "st.more.rec_tracks"),                                              # 1.8.6
-                        ("indent", (("hint", "st.more.rec_tracks_hint"),)))))),
+                    ("only", "st.rec.with_own", (("check", "st.more.rec_own_pc"), ("check", "st.more.rec_own_discord"),
+                                                 ("check", "st.more.rec_own_mic"), ("hint", "st.more.rec_own_hint"))),
+                    ("only", "st.rec.with_obs", (
+                        ("check", "st.more.rec_audio"),
+                        ("indent", (("chips", ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
+                                               "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),)),
+                        ("fold", N_("Weitere Optionen"), (
+                            ("check", "st.more.rec_tracks"),                                              # 1.8.6
+                            ("indent", (("hint", "st.more.rec_tracks_hint"),)))))))),
                 ("card", "st.rec.clips", (
                     ("row", (("check", "st.more.rec_instant"), ("combo", "st.more.rec_clip"), ("stretch",))),
                     ("indent", (("label", "st.more.rec_clip_src.label"),
-                                ("chips", ("st.more.rec_clip_dbd", "st.more.rec_clip_discord", "st.more.rec_clip_mic",
+                                ("chips", ("st.more.rec_own_clip_pc", "st.more.rec_clip_dbd", "st.more.rec_clip_discord", "st.more.rec_clip_mic",
                                            "st.more.rec_clip_other")))),
                     ("fold", N_("Weitere Optionen"), (
                         ("indent", (("check", "st.more.rec_clip_notify"),)),
@@ -462,6 +469,9 @@ def _spec_keys(items):
     for it in items:
         kind = it[0]
         if kind == "card":
+            yield it[1]
+            yield from _spec_keys(it[2])
+        elif kind == "only":                        # FSC-0099: (only, key, items)
             yield it[1]
             yield from _spec_keys(it[2])
         elif kind in ("row", "panel", "side", "indent"):
@@ -1442,9 +1452,9 @@ class MainWindow(QMainWindow):
                 static = kind in STATIC_KINDS and i18n.is_program_text(text)
                 found.append((text, key, w, folded, _haystack(text, i18n.other(text)), static, kind))
         # 1.57.99: a button that only opens a tab of the same name (statistics "Weitere Auswertungen") is no hit of
-        # its own – the tab is, and going there opens it
+        # its own – the tab is, and going there opens it; nor is a card named like the tab it stands on
         tabs = {(text, key) for text, key, *_r, kind in found if kind == "tab"}
-        found = [f[:6] for f in found if f[6] != "button" or (f[0], f[1]) not in tabs]
+        found = [f[:6] for f in found if f[6] not in ("button", "title") or (f[0], f[1]) not in tabs]
         count = collections.Counter((text, key) for text, key, *_rest in found)
         out = {}
         for text, key, w, folded, hay, static in found:

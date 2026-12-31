@@ -257,6 +257,27 @@ def test_what_the_other_one_records_stays_with_it_to_its_end(talk, by, moment, c
     assert t.after("game", False) == ["StopReplayBuffer"] and other.said() == []
 
 
+@pytest.mark.parametrize("by", BY)
+def test_obs_is_silenced_before_it_records_for_the_first_time_after_the_change(talk, by):
+    """A recording that begins before the next look set OBS up; with the switches as they are now."""
+    t = talk(audio=True)
+    t.after("game", True)
+    other = _other(t)
+    t.after("use", other)
+    t.after("config", obsrec.replace(t.recorder.cfg, audio_mic=False, audio_desktop=False, audio_discord=False))
+    t.after("use", t.recorder.obs)
+    t.said()
+    asked = t.after(BY[by][0], BY[by][1])
+    begun = asked.index("StartRecord")
+    muted = [i for i, a in enumerate(asked) if a.startswith("SetInputMute") and a.endswith("true")]
+    assert len(muted) == 3 and max(muted) < begun, asked
+    _runs(t, by, "recording")
+    t.after(BY[by][2], BY[by][3])
+    t.said()
+    t.recorder._pending = None
+    assert not t.recorder._sound_due
+
+
 def test_a_round_in_the_seconds_after_the_last_one_is_the_first_of_the_other_source(talk):
     t = talk(tail_s=3600)
     t.after("game", True)
