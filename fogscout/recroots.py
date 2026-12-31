@@ -283,7 +283,10 @@ class Others:
                 if mine:
                     self._now = None
             if mine and job[1] is not None:
-                job[1]()
+                try:
+                    job[1]()
+                except Exception:                                         # the next one waits for this thread
+                    log.exception("Weitere Aufnahme-Ordner")
 
     def _look(self, places):
         new, main = False, self._main()

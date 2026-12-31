@@ -2321,7 +2321,11 @@ class RecordingsTab:
             r = self._rec_selected()
             if r is None:
                 return
-            asked = r, self.recorder.meant(r.file, **recroots.which(r))
+            place = recroots.place_of(r)
+            if place:                                    # FSC-0132: its drive may sleep
+                self.recorder.ask_there(place, lambda: self.recorder.meant(r.file, place), lambda now: self._rec_delete((r, now)))
+                return
+            asked = r, self.recorder.meant(r.file)
         r, meant = asked
         if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), lambda: self._rec_delete(asked),
                          ok_text=_("Löschen"), danger=True):

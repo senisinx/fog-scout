@@ -2126,6 +2126,8 @@ class SettingsTab:
         elif kind == "saved":
             self._log(_("Aufnahme gespeichert: {file}", file=d.get("file", "")), "System")
             self._rec_dirty = True
+        elif kind == "asked":                   # FSC-0132: Recorder.ask_there
+            d["then"]()
         elif kind == "others":                  # FSC-0132: the other folders were looked at
             self._rec_dirty = True
         elif kind == "deleted":

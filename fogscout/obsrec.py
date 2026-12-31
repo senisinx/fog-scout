@@ -72,6 +72,7 @@ NAME_TRIES = 6                  # FSC-0049: a clip just cut gets its name (Recor
 FREE_NAMES = 20                 # … the next free one, when it is taken at that moment: so often
 QUIT_RENAME_TRIES = 4           # 1.55.1: while quitting the app waits only app.QUIT_RECORDER_S for this thread
 LATE_RETRY_S = 5.0                # 1.57.174: a locked index is tried again after this long
+CLEAN_RETRY_S = 60.0              # FSC-0132: the folder for farming rounds could not be cleaned up: tried again after this long
 UNSURE_RETRY_S = 60.0             # FSC-0087: … an entry whose folder is known by its path only, and another file is there (_later)
 STOP_RETRY_S = 5.0              # 1.55.1: StopRecord failed (OBS busy, restarting) – the round is kept and tried again
 LOOK_S = 1.5                     # FSC-0021: a look at OBS's audio tracks takes this long at most, all requests together
@@ -1576,6 +1577,7 @@ class Recorder(threading.Thread):
         self.others = recroots.Others(self._spots, self._find_spot, self.folder, lambda: self.cmds.put(("others", None)))
         self.in_round = lambda: False
         self._others_t, self._others_drives = None, 0          # … last look for them, and the drives there were
+        self._others_again = 0.0     # … not before then
         self._others_clean = True    # … room is still to be made there (_clean_others)
         self._free_t = 0.0           # 1.15: last look at the drive's free space while recording
         self.paused = False          # 1.15: the recording on air is paused (ours)
@@ -1987,6 +1989,16 @@ class Recorder(threading.Thread):
         else:
             self.cmds.put((cmd, arg))
 
+    def ask_there(self, place, ask, then):
+        """The window wants to know something of another folder: ``ask()`` once its drive is awake, never on the window's thread, then
+        ``then(answer)`` back there (event ``asked``). Its drive does not come: that is said, and nothing else happens."""
+        def awake():
+            if self.folder_of(place) is None:
+                self._warn(_("Farming-Laufwerk nicht angeschlossen."))
+            else:
+                self._post("asked", then=functools.partial(then, ask()))
+        self.others.wake([place], awake)
+
     @property
     def _at_rest(self) -> bool:
         """FSC-0132: no round and no recording: the other folders may be looked at."""
@@ -2001,7 +2013,7 @@ class Recorder(threading.Thread):
         if self._others_t is None or drives != self._others_drives or time.monotonic() - self._others_t >= FARMING_CHECK_S:
             self._others_t, self._others_drives, self._others_clean = time.monotonic(), drives, True
             self.others.look()
-        if self._others_clean and self._protected is not None and self.cfg.on and self.cfg.farming.place:
+        if self._others_clean and time.monotonic() >= self._others_again and self._protected is not None and self.cfg.on and self.cfg.farming.place:
             self._others_clean = False
             self._go("clean_others", None, [self.cfg.farming.place])
 
@@ -2908,15 +2920,17 @@ class Recorder(threading.Thread):
         folder = self.folder_of(one.root.place, fresh=True) if one is not None else None
         if folder is None or not self.cfg.on:
             return
-        done = False
+        done, tried = False, self._at_rest and self._protected is not None
         try:
-            if self._at_rest and self._protected is not None and (not self.cfg.farming_days or self._expire_in(folder)):
+            if tried and (not self.cfg.farming_days or self._expire_in(folder)):
                 done = True
                 if not one.shared:                          # else together with the normal one (_room)
                     self._room_farming(folder)
         except OSError as e:
             log.info("Farming-Ordner später aufräumen: %s", type(e).__name__)
         self._others_clean = self._others_clean or not done
+        if tried and not done:                              # its index is locked: the drive is not kept awake for that
+            self._others_again = time.monotonic() + CLEAN_RETRY_S
         self._seen_anew(one.root.place)
 
     def _room_farming(self, folder, taken=0) -> tuple:

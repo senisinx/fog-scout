@@ -28,7 +28,9 @@ def two(tmp_path, sticks):
         d.up._choose = lambda *_a: None
         app = _ticking(d, _cfg(volume, farming, former))
         _awake(app.recorder)
-        app.recorder._look_at_space = lambda **_k: None
+        r, post = app.recorder, app.recorder._post
+        r._look_at_space = lambda **_k: None
+        r._post = lambda kind, **k: k["then"]() if kind == "asked" else post(kind, **k)
         app.pump()
         app.tick()
         return d, app
@@ -40,7 +42,9 @@ def _cfg(volume="D", farming="E", former=()):
 
 
 def _queue(app, at="", name=NAME, **kw):
-    return app._yt_enqueue("round", name, "", "", "", 0.0, at=at, **kw)
+    before, row = set(app._yt_queued), app._yt_key(name, at)
+    app._yt_enqueue("round", name, "", "", "", 0.0, at=at, **kw)
+    return row in app._yt_queued - before
 
 
 def _yt(sticks, v):

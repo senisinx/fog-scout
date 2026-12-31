@@ -545,13 +545,18 @@ class YouTubeUpload:
             if show:
                 self._inform(_("YouTube"), text)
             return False
+        if at and key is None:                                    # FSC-0132: which file it is, once its drive is awake
+            self.recorder.ask_there(at, lambda: self._yt_ident(rel, *self._yt_where(at)), lambda now: self._yt_enqueue(
+                kind, rel, label, role, killer, t, seconds, source, tracks, mix, ident,
+                filekey.FileKey(at, rel, now or filekey.NOT_SEEN), edited, hide, at))
+            return False
         self._yt_queued.add(row)
         place = at or (key.place if key is not None else self.recorder.place)
         self._yt_coming = {self._yt_key(rel.replace(os.sep, "/"), at)}
         self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way …
-        now = "" if self.recorder.deleting((at, rel)) else self._yt_ident(rel, *self._yt_where(at)) if key is None else \
+        now = "" if self.recorder.deleting((at, rel)) else self._yt_ident(rel) if key is None else \
             key.ident if key.seen else ""                         # … FSC-0073: and may have been faster
-        if key is None and not at and self.recorder.place != place:          # FSC-0087: another folder was chosen meanwhile: whose file was it?
+        if key is None and self.recorder.place != place:          # FSC-0087: another folder was chosen meanwhile: whose file was it?
             now = ""
         if not now:                                               # FSC-0032: another file could go up under its name
             self._yt_coming = set()
@@ -650,8 +655,17 @@ class YouTubeUpload:
             return ""
 
     def _yt_where(self, at: str) -> tuple:
-        """FSC-0132: (folder,) for the two below, () = the normal one. Only on a click: the drive of another one may sleep."""
+        """FSC-0132: (folder,) for the two below, () = the normal one. Another one only through _yt_look: its drive may sleep."""
         return (self.recorder.folder_of(at, fresh=True) or "",) if at else ()
+
+    def _yt_look(self, rel: str, at: str, then, readable: bool = False):
+        """``then(which file it is now)`` – for the normal folder at once, for another one when its drive is awake (Recorder.ask_there)."""
+        def look():
+            return (not readable or self._yt_readable(rel, *self._yt_where(at))) and self._yt_ident(rel, *self._yt_where(at))
+        if at:
+            self.recorder.ask_there(at, look, then)
+        else:
+            then(look())
 
     def _yt_readable(self, rel: str, folder: str | None = None) -> bool:
         """FSC-0073: the file can be opened and read, not only looked at."""
@@ -717,22 +731,22 @@ class YouTubeUpload:
         """FSC-0057: before a file that has a video goes up once more. The video there stays as it is. FSC-0071: the yes is
         for the file that lay there when it was asked: ``go(ident)`` queues that one. ``covered``: _yt_round_text, in the same
         question."""
-        asked = self._yt_readable(rel, *self._yt_where(at)) and self._yt_ident(rel, *self._yt_where(at))
-        if not asked:
-            self._yt_not_queued(rel, self._yt_unread())
-            return
+        def ask(asked):
+            if not asked:
+                self._yt_not_queued(rel, self._yt_unread())
+                return
 
-        def yes():
-            now = self._yt_readable(rel, *self._yt_where(at)) and self._yt_ident(rel, *self._yt_where(at))
-            if now == asked:
-                go(asked)
-            else:
-                self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now else self._yt_unread())
-        self._ask(_("Erneut auf YouTube hochladen"),
-                  _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
-                    "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
-                    file=os.path.basename(rel)) + (covered and "\n\n" + covered), yes,
-                  ok_text=_("Verdeckt hochladen") if covered else _("Hochladen"))
+            def answer(now):
+                if now == asked:
+                    go(asked)
+                else:
+                    self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now else self._yt_unread())
+            self._ask(_("Erneut auf YouTube hochladen"),
+                      _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
+                        "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
+                        file=os.path.basename(rel)) + (covered and "\n\n" + covered), lambda: self._yt_look(rel, at, answer, True),
+                      ok_text=_("Verdeckt hochladen") if covered else _("Hochladen"))
+        self._yt_look(rel, at, ask, True)
 
     def _yt_round_text(self, seconds: float, size: int) -> str:
         """FSC-0126 (user): what is said before a whole round goes up while names are hidden: how long that takes, how large it
@@ -754,15 +768,14 @@ class YouTubeUpload:
     def _yt_ask_round(self, rel: str, text: str, go, at: str = ""):
         """… asked for the first upload. „Abbrechen“ is the only other way: from here nothing goes up uncovered. The yes is for
         the file that lay there then."""
-        asked = self._yt_ident(rel, *self._yt_where(at))
-
-        def yes():
-            now = self._yt_ident(rel, *self._yt_where(at))
-            if now and now == asked:
-                go()
-            else:
-                self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now and asked else self._yt_unread())
-        self._ask(_("Runde auf YouTube hochladen"), text, yes, ok_text=_("Verdeckt hochladen"))
+        def ask(asked):
+            def answer(now):
+                if now and now == asked:
+                    go()
+                else:
+                    self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now and asked else self._yt_unread())
+            self._ask(_("Runde auf YouTube hochladen"), text, lambda: self._yt_look(rel, at, answer), ok_text=_("Verdeckt hochladen"))
+        self._yt_look(rel, at, ask)
 
     def _yt_copy_link(self, video_id: str):
         self.root.clipboard_set(ytupload.video_url(video_id))

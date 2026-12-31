@@ -497,6 +497,8 @@ def test_keep_delete_and_farming_mean_the_row_that_is_marked(page, sticks, place
     page._rec_render()
     page.rec_table.selection_set([i for i, r in page._rec_rows.items() if r.t == T and recroots.place_of(r) == place])
     page._rec_delete()
+    for then in [d["then"] for k, d in page.recorder.said if k == "asked"]:               # (its drive is awake)
+        then()
     _work(page.recorder)
     assert T not in {r.t for r in _index(sticks[mine]).values()} and not os.path.exists(os.path.join(sticks[mine], *entry.file.split("/")))
     assert _bytes(sticks, other) == before and os.path.exists(os.path.join(sticks[other], "a.mkv"))
@@ -666,6 +668,57 @@ def test_the_window_hears_of_it_and_the_recorder_of_a_round(page):
     assert "self.recorder.in_round = lambda: self._hist is not None" in inspect.getsource(app.App)
 
 
+@pytest.mark.parametrize("comes", [True, False])
+@pytest.mark.parametrize("what", ["upload", "covered", "again", "delete"])
+def test_a_click_on_a_round_there_does_not_wait_for_its_drive(page, sticks, asleep, monkeypatch, what, comes):
+    """The overlay stands on the same thread as the window."""
+    from fogscout import app_settings
+    r = page.recorder
+    page._rec_render()
+    r.others._seen["e|rec"] = seen = recroots.Seen(recroots.Root(sticks["E"], "e|rec", FARMING), looked=True)       # it was there last
+    for rec in (recs := recroots.load(seen.root)):
+        rec.yt = "v" if what == "again" else ""
+    page._rec_rows, page._rec_selected = {str(k): rec for k, rec in enumerate(recs)}, lambda: recs[0]
+    asked, queued = [], []
+    page._ask = lambda title, _text, yes, **_k: asked.append((title, yes))
+    page._yt_round_text = lambda *_a: "text" if what == "covered" else ""
+    page._joined, page.youtube.twin = lambda: type("J", (), {"rounds": []}), lambda *_a: False
+    page._who_played, page._yt_who, page._yt_hides = (lambda *_a: ("", "")), (lambda *_a: ""), lambda: False
+    page.youtube.add = queued.append
+    t = time.monotonic()
+    page._rec_delete() if what == "delete" else page._rec_youtube_again() if what == "again" else page._rec_youtube()
+    assert time.monotonic() - t < 1 and not asked and not queued
+    inform = []
+    page._inform, page._yt_not_queued = lambda *a: inform.append(a), lambda *a, **k: inform.append(a)
+
+    def pump():
+        _work(r)
+        while r.said:
+            kind, d = r.said.pop(0)
+            if kind == "asked":
+                app_settings.SettingsTab._rec_event(page, kind, d)
+            elif kind == "warn":
+                inform.append(d["text"])
+        while asked and asked[-1][1]:
+            title, yes = asked.pop()
+            asked.append((title, None))
+            page._ask = lambda *_a, **_k: True                                           # (deleting asks by its answer)
+            yes()
+            page._ask = lambda title, _text, yes, **_k: asked.append((title, yes))
+        return queued or not os.path.exists(os.path.join(sticks["E"], "a.mkv")) or inform
+    if comes:
+        asleep.set()
+        assert _until(pump) and inform == []
+        assert (what == "delete") != os.path.exists(os.path.join(sticks["E"], "a.mkv")) and os.path.exists(os.path.join(sticks["D"], "a.mkv"))
+        assert [(j.rel, j.folder, j.ident.split("-")[0]) for j in queued] == ([] if what == "delete" else [("a.mkv", "e|rec", "100")])
+        assert len(asked) == (what != "upload")
+    else:
+        monkeypatch.setattr(recroots, "HANGS_S", 0.0)
+        r.others.give_up()
+        pump()
+        assert inform == ["Farming-Laufwerk nicht angeschlossen."] and not queued and not asked
+
+
 def test_a_drive_that_never_answers_counts_as_away(page, sticks, asleep, monkeypatch):
     r = page.recorder
     r.delete(T, "a.mkv", None, "e|rec")
@@ -832,6 +885,34 @@ def test_nothing_goes_there_before_the_files_in_use_are_known(room):
     r._look_others()
     _work(r)
     assert room.gone == ["E/E0.mkv", "E/E1.mkv"]
+
+
+def test_an_index_that_is_locked_does_not_keep_the_drive_awake(room, monkeypatch):
+    """Looked at again after a minute, not with every idle step."""
+    now, woken, load = [1000.0], [], obsrec.load_index
+    monkeypatch.setattr(obsrec.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(obsrec.sys, "platform", "linux")                                # no letters
+    r = room(E=8 * GB, farming_days=9999)
+    wake = r.others.wake
+    r.others.wake = lambda places, then: woken.append(now[0]) or wake(places, then)
+    locked = [True]
+
+    def index(folder, strict=False):
+        if locked[0] and strict and folder.endswith(os.path.join("E", "Rec")):
+            raise PermissionError(13, "locked")
+        return load(folder, strict)
+    monkeypatch.setattr(obsrec, "load_index", index)
+    for _ in range(100):
+        r._look_others()
+        _work(r)
+        now[0] += 1
+    assert woken == [1000.0, 1060.0] and room.gone == []
+    locked[0] = False
+    now[0] += obsrec.CLEAN_RETRY_S
+    for _ in range(5):
+        r._look_others()
+        _work(r)
+    assert len(woken) == 3 and room.gone == ["E/E0.mkv", "E/E1.mkv"]
 
 
 def test_a_round_that_begins_meanwhile_comes_first(room):
