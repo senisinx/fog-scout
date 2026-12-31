@@ -587,7 +587,7 @@ class QtShell:
                 return
             action = "act"
         if action == "quit":
-            self.quit()
+            (self.quit if arg else self._quit_asked)()           # ``arg``: Windows ends the session, nobody is asked
             return
         if action == "minimised":
             if self.qt is not None and self.qt.isMinimized() and self.tray.active and self.settings.get("tray", True):

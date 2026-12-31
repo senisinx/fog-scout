@@ -923,8 +923,8 @@ def test_the_element_list_ends_long_texts_in_an_ellipsis(qapp, keep):
     row = rail._rows["map"]
     assert row.accessibleName() == row.title.text() and row.eye.accessibleName().startswith(row.title.text() + ": ")
     assert row.sizePolicy().horizontalPolicy() == qt_overlay.QSizePolicy.Ignored
-    need = [rail._rows[n].chip_width() for n in ("map", "text", "hud", "today")]
-    need[0] = max(need[0], rail._rows["general"].chip_width())            # the fifth one stands below the first
+    need = [rail._rows[n].chip_width() for n in ("general", "map", "text", "hud")]
+    need[0] = max(need[0], rail._rows["today"].chip_width())              # the fifth one stands below the first
     assert [rail.grid.columnStretch(c) for c in range(rail.COMPACT_COLS)] == need
     assert rail.cols_for(5000) == 5 and rail.cols_for(400) == max(2, 400 // round(rail.CHIP_W))
     rail.set_compact(False)
@@ -2596,7 +2596,8 @@ def test_the_element_list_shows_the_state_and_posts_its_acts(qapp, keep):
                                                "selected": "music", "editing": False}})
     rail.show()
     row = rail.rows()
-    assert set(row) == {"map", "text", "music", "general"}
+    assert list(row) == ["general", "map", "text", "music"]                  # user, 31.12.2026: „Allgemein“ first, on the page and for Tab
+    assert [rail.grid.itemAtPosition(k, 0).widget() for k in range(4)] == list(row.values())
     assert row["map"].info.text() == "eigener Platz · 36 %" and row["music"].info.text() == "ausgeblendet"
     assert row["music"].property("selected") and not row["map"].property("selected")
     assert row["map"].lock.property("on") and not row["music"].eye.isChecked() and row["map"].eye.isChecked()

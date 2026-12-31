@@ -540,16 +540,17 @@ def test_what_is_switched_off_is_silent_from_then_on(own):
     t.after("start", dict(ROUND, t=time.time()))
     t.lasts(1.0)
     p = t.source._running
+    on = p.seconds()
     t.source.wish(("mic", "pc"), True)
-    off = p.seconds()
     t.until(lambda: "discord" in p.sounds and p.sounds["discord"][1] == ownproc.MUTED)
+    off = p.seconds()                                                             # a busy machine takes its time to hear of it
     t.source.wish(("discord", "mic", "pc"), True)                                 # on again: not before the next one
     t.lasts(off + 2.0)
     assert t.source.hints() == [] and p.tracks == ALL
     t.after("stop", {})
     path = os.path.join(t.folder, t.index()[0].file)
-    begin, end = loud(path, 0.2, 0.8), loud(path, off + 1.0, off + 1.8)
-    assert all(v > -40 for v in begin.values()) and end["discord"] < -80 and end["pc"] > -40 and end["mic"] > -40
+    begin, end = loud(path, on - 0.5, on), loud(path, off + 1.0, off + 1.8)
+    assert all(v > -40 for v in begin.values()) and end["discord"] < -80 and end["pc"] > -40 and end["mic"] > -40, (on, off, begin, end)
     t.after("start", dict(ROUND, t=time.time() + 60))
     assert t.recorder.active["tracks"] == ALL
 

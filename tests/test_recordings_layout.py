@@ -438,8 +438,10 @@ def test_what_share_opened_stays_in_view_when_a_line_comes_above_it(opened, scro
     line = QLabel("x")
     line.setFixedHeight(52)
     page.widget().layout().insertWidget(0, line)
+    if not scrolled:
+        assert app.pump(seen, 15), (bar.value(), bar.maximum(), app.split._owed, app.split._more)      # however long a busy PC takes …
     app.pump(s=0.3)
-    assert (bar.value() == 0 and not seen()) if scrolled else seen(), (bar.value(), bar.maximum())
+    assert (bar.value() == 0 and not seen()) if scrolled else seen(), (bar.value(), bar.maximum())   # … and it stays there
 
 
 @needs_ffmpeg

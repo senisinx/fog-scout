@@ -1831,7 +1831,7 @@ class MainWindow(QMainWindow):
             e.accept()
         else:
             e.ignore()
-            self._post("quit")
+            self._post("quit", QApplication.instance().isSavingSession() or None)      # True: Windows ends the session
 
     def event(self, e):
         # 1.24.5 (review): another screen scale – the drawn signs again in its pixel ratio (they are pixmaps)

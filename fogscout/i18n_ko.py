@@ -913,6 +913,12 @@ T = {
         '가져오기',
     'Markieren':
         '선택',
+    "Runde läuft noch":
+        "라운드가 아직 진행 중입니다",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "지금 Fog Scout를 종료하면 이 라운드는 끝까지 기록되지 않습니다. 진행 중인 녹화는 여기서 끝나고 보관됩니다.",
+    "Weiterlaufen lassen":
+        "계속 실행",
     'Trotzdem beenden':
         '그래도 종료',
     'Rundenverlauf gelöscht.':

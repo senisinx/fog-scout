@@ -1296,7 +1296,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                     self.qt.show_page(ev[1][5:])
             else:
                 {"open": self._show_main, "toggle": self.toggle_overlay,
-                 "quit": self.quit}.get(ev[1], lambda: None)()
+                 "quit": self._quit_asked}.get(ev[1], lambda: None)()
         elif isinstance(ev, tuple) and ev[0] == "autostart":
             self._autostart_state(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "setup_done":
@@ -2262,6 +2262,21 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             from . import askai
             askai.end_questions()
         self.events.put(("tray", action))
+
+    def _quit_asked(self):
+        """The user closed the window or chose „Beenden“ in the tray (user, 31.12.2026: a warning while a round runs). Not for a restart,
+        an update or the end of the Windows session: those go to quit() themselves."""
+        if self._hist is not None and self.game is not None and not self._quitting:
+            self._show_main()                    # from the tray: the question is asked in the window
+            if self.qt is not None:
+                from . import askai
+                askai.questions_again()          # it may stay open
+                if not self._ask(_("Runde läuft noch"),
+                                 _("Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und "
+                                   "bleibt erhalten."), self._quit_asked, ok_text=_("Trotzdem beenden"), danger=True,
+                                 cancel_text=_("Weiterlaufen lassen")):
+                    return
+        self.quit()
 
     def quit(self):
         if self._quitting:                       # e.g. tray "Beenden" and the window's X in the same poll

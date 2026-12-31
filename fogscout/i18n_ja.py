@@ -913,6 +913,12 @@ T = {
         'インポート',
     'Markieren':
         'マーク',
+    "Runde läuft noch":
+        "ラウンドがまだ進行中です",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "今 Fog Scout を終了すると、このラウンドは最後まで記録されません。進行中の録画はここで終わり、保存されます。",
+    "Weiterlaufen lassen":
+        "実行を続ける",
     'Trotzdem beenden':
         'それでも終了',
     'Rundenverlauf gelöscht.':

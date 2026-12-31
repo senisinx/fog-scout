@@ -675,6 +675,12 @@ EN = {
     "Freigeben": "Unblock",
     "Importieren": "Import",
     "Markieren": "Mark",
+    "Runde läuft noch":
+        "Round still running",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "If you quit Fog Scout now, this round is not recorded to its end. A running recording ends here and is kept.",
+    "Weiterlaufen lassen":
+        "Keep running",
     "Trotzdem beenden": "Quit anyway",
     "Rundenverlauf gelöscht.": "Round history deleted.",
     "Löscht alle gespeicherten Runden (Datei rounds.jsonl) – nach einer Rückfrage, vorher kommt eine Kopie in den Ordner backup.":
