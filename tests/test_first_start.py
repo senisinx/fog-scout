@@ -846,7 +846,7 @@ def test_the_chapter_of_the_recordings_changes_nothing(app_root, monkeypatch, na
     d = {"obs away": {"connected": False, "error": "x"}, "obs records": {"connected": True, "recording": True, "seconds": 65.0},
          "own records": {"connected": True, "recording": True, "seconds": 65.0}}.get(name)
     if name.endswith("records"):
-        app.recorder.active = {"t": time.time(), "file": "", "marks": []}
+        app.recorder.active = {"t": time.time(), "file": "", "marks": [], "mark": object()}      # its thread gives it one (_on_air)
     disk = lambda: {str(p.relative_to(folder)): (p.read_bytes(), p.stat().st_mtime_ns) for p in folder.rglob("*") if p.is_file()}      # noqa: E731
     kept = lambda: {k: v for k, v in app.settings.data.items() if k not in ("qt_geometry", "tour_seen")}                                # noqa: E731
     recorder = lambda: (repr(app.recorder.active), app.recorder._source, app.recorder.cfg)                                                 # noqa: E731
