@@ -175,7 +175,7 @@ REC = (
        _i(N_("Nach dem Ende weiter aufnehmen"), N_("So ist das Ergebnis noch zu sehen."), ("combo", "st.more.rec_tail"),
           label="st.more.rec_tail.label"),
        _i(N_("Sekunden davor mitspeichern"), N_("Nimmt mit, was kurz vor der Aufnahme war."), ("check", "st.more.rec_pre"),
-          only=OBS, sub=(
+          sub=(
               _i(N_("Mit der Runde zu einer Datei verbinden"), N_("Sonst liegt der Anfang als eigene Datei daneben."),
                  ("check", "st.more.rec_merge")),))),
     _g("st.rec.picture", N_("Bild und Ton"), N_("Was im Video zu sehen und zu hören ist."),
@@ -276,10 +276,10 @@ LINKS = (
               _i(N_("Clips von selbst hochladen"), "", ("check", "st.more.yt_on")),
               _i(N_("Wer sie sehen darf"), "", ("combo", "st.more.yt_privacy", "seg"), label="st.more.yt_privacy.label"),
               _i(N_("Nur den hörbaren Ton hochladen"), "", ("check", "st.more.yt_sound"), live=("st.more.yt_voices",)),
-              _i(N_("In Playlists einsortieren"), N_("Danach einmal neu verbinden."), ("check", "st.more.yt_pl_on")),
-              _part(None, ("fields", (("combo", "st.more.yt_pl_clip", N_("Clips in")),
-                                      ("combo", "st.more.yt_pl_round", N_("Runden in")))),
-                    ("buttons", (("st.more.yt_pl_load", None),))))),
+              _i(N_("In Playlists einsortieren"), N_("Danach einmal neu verbinden."), ("check", "st.more.yt_pl_on"), open=True, sub=(
+                  _part(None, ("fields", (("combo", "st.more.yt_pl_clip", N_("Clips in")),
+                                          ("combo", "st.more.yt_pl_round", N_("Runden in")))),
+                        ("buttons", (("st.more.yt_pl_load", None),))),)))),
        _i(N_("KI-Dienst"), N_("Hilft in der Suche und in den Editoren, nur auf deinen Klick."), ("link", "st.link.claude"),
           ("button", "st.link.claude.go"), icon="spark", connection=True, titles=("st.more.claude",), sub=(
               _i(N_("Dienst"), N_("Jeder hat seinen eigenen Schlüssel, sein Modell und seine Kosten."),
@@ -288,13 +288,13 @@ LINKS = (
               _i(N_("Modell"), "", ("combo", "st.more.cl_model"), label="st.more.cl_model.label", more=("st.more.cl_newer",)),
               _part(N_("Einmal einrichten"), ("steps", "st.more.cl_text", {
                   1: (("fields", (("entry", "st.more.cl_key", N_("Schlüssel (API-Key)")),)),
-                      ("buttons", (("st.more.cl_keys", N_("Schlüssel holen")), ("st.more.cl_test", N_("Prüfen")),
+                      ("buttons", (("st.more.cl_keys", None), ("st.more.cl_test", N_("Prüfen")),
                                    ("st.more.cl_clear", N_("Löschen"))))),
                   2: (("buttons", (("st.more.cl_billing", None),)),)}), ("status", "st.more.cl_status")),
               _i(N_("Fragen in der Suche"), "", ("check", "st.more.cl_on")),
               _i(N_("Fragen zur Statistik"), "", ("check", "st.more.cl_stats")),
-              _i(N_("Vorschläge im Clip-Editor"), "", ("check", "st.more.cl_editor")),
-              _i(N_("Dabei Standbilder mitschicken"), "", ("check", "st.more.cl_frame")),
+              _i(N_("Vorschläge im Clip-Editor"), "", ("check", "st.more.cl_editor"), open=True, sub=(
+                  _i(N_("Dabei Standbilder mitschicken"), "", ("check", "st.more.cl_frame")),)),
               _i(N_("Vorschläge im Bild-Editor"), "", ("check", "st.more.cl_image")),
               _part(N_("Was gesendet wird"), ("hint", "st.more.cl_privacy")),
               _part(N_("Kosten"), ("hint", "st.more.cl_cost")))), table=True),

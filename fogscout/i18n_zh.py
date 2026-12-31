@@ -8156,7 +8156,6 @@ T = {
     "Trennen": "断开",
     "Datei laden …": "加载文件…",
     "Schlüssel (API-Key)": "密钥（API key）",
-    "Schlüssel holen": "获取密钥",
     "Übriger PC-Ton": "其他电脑声音",
     "Alles zusammen": "全部合在一起",
     "Ein": "开",

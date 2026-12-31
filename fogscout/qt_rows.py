@@ -128,6 +128,7 @@ class TickButton(QAbstractButton):
 
     def setText(self, text):                       # kept here: Qt reads "&" in a button's text as a shortcut
         self._words = text
+        self.setAccessibleName(self.shown_text())
         self.updateGeometry()
         self.update()
 

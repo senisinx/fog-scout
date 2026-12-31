@@ -8159,7 +8159,6 @@ T = {
     "Trennen": "연결 끊기",
     "Datei laden …": "파일 불러오기 …",
     "Schlüssel (API-Key)": "키(API key)",
-    "Schlüssel holen": "키 받기",
     "Übriger PC-Ton": "그 밖의 PC 소리",
     "Alles zusammen": "모두 함께",
     "Ein": "켜기",

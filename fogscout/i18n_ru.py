@@ -8185,7 +8185,6 @@ T = {
     "Trennen": "Отключить",
     "Datei laden …": "Загрузить файл…",
     "Schlüssel (API-Key)": "Ключ (API key)",
-    "Schlüssel holen": "Получить ключ",
     "Übriger PC-Ton": "Прочий звук ПК",
     "Alles zusammen": "Всё вместе",
     "Ein": "Вкл.",

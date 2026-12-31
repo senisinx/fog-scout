@@ -8159,7 +8159,6 @@ T = {
     "Trennen": "切断",
     "Datei laden …": "ファイルを読み込む…",
     "Schlüssel (API-Key)": "キー（API key）",
-    "Schlüssel holen": "キーを取得",
     "Übriger PC-Ton": "その他の PC 音声",
     "Alles zusammen": "すべて一緒に",
     "Ein": "オン",

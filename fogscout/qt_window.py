@@ -1259,19 +1259,25 @@ class MainWindow(QMainWindow):
                 if folded:
                     continue
                 static = kind in STATIC_KINDS and i18n.is_program_text(text)
-                full = "" if kind in ("tab", "slider") else w.__dict__.get("_dbdms_alias") or ""     # … the full one is found too
+                full = ""                                  # … and the full one is found too
+                if kind != "tab" and target.__dict__.get("_dbdms_title") or w.__dict__.get("_dbdms_alias"):
+                    full = " ".join((w.__dict__.get("_dbdms_alias") or target.text()).split())
                 found.append((text, key, w, folded, _haystack(text, i18n.other(text), full, i18n.other(full) if full else ""), static, kind))
         # 1.57.99: a button that only opens a tab of the same name (statistics "Weitere Auswertungen") is no hit of
         # its own – the tab is, and going there opens it; nor is a card named like the tab it stands on
         tabs = {(text, key) for text, key, *_r, kind in found if kind == "tab"}
-        found = [f[:6] for f in found if f[6] not in ("button", "title") or (f[0], f[1]) not in tabs]
-        rows, once = set(), []                             # a row and the control in it with the same name: one place
-        for f in found:
-            at = (f[0], id(_setting_row(f[2]) or f[2]))
-            if at not in rows:
-                rows.add(at)
-                once.append(f)
-        found = once
+        found = [f for f in found if f[6] not in ("button", "title") or (f[0], f[1]) not in tabs]
+        found, kinds = [f[:6] for f in found], [f[6] for f in found]
+        rows = {}                                          # a row and the control in it with the same name: one place,
+        for f, kind in zip(found, kinds):                  # the control, found by the words of both
+            at = (f[0], f[1], id(_setting_row(f[2]) or f[2]))
+            was, was_kind = rows.get(at, (None, ""))
+            if was is None:
+                rows[at] = (f, kind)
+            else:
+                first, kind = (f, kind) if was_kind in ("label", "title") else (was, was_kind)
+                rows[at] = (first[:4] + (was[4] + " | " + f[4],) + first[5:], kind)
+        found = [f for f, _kind in rows.values()]
         count = collections.Counter((text, key) for text, key, *_rest in found)
         out = {}
         for text, key, w, folded, hay, static in found:

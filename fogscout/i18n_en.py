@@ -6640,7 +6640,6 @@ EN = {
     "Trennen": "Disconnect",
     "Datei laden …": "Load file …",
     "Schlüssel (API-Key)": "Key (API key)",
-    "Schlüssel holen": "Get a key",
     "Übriger PC-Ton": "Other PC sound",
     "Alles zusammen": "All together",
     "Ein": "On",

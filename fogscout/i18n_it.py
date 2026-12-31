@@ -8194,7 +8194,6 @@ T = {
     "Trennen": "Disconnetti",
     "Datei laden …": "Carica file …",
     "Schlüssel (API-Key)": "Chiave (API key)",
-    "Schlüssel holen": "Ottieni una chiave",
     "Übriger PC-Ton": "Altro suono del PC",
     "Alles zusammen": "Tutto insieme",
     "Ein": "Attivo",

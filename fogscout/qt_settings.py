@@ -802,19 +802,12 @@ class SettingsPage(QWidget):
                     for k in row.kids:
                         shown = k.there() and (k.match or not on)
                         kid = kid or shown and on
-                        self._see(k, shown or on and row.match and not self._only_changed and k.there())
+                        shown = shown or on and row.match and not self._only_changed and k.there()
+                        self._see(k, shown)
+                        self._body(k, shown)
                     shown = row.there() and (row.match or kid)
                     self._see(row, shown)
-                    if row.body is not None:
-                        filled = any(not k.isHidden() for k in row.kids) or any(p.filled() for p in row.parts)
-                        self._see(row.arrow, filled)                     # nothing to say below: no arrow either
-                        self._force(row, on and kid and not row.match)
-                        if not shown and not row.body.isHidden():
-                            row.body.hide()
-                        elif shown and row.__dict__.get("_open"):
-                            row.body.show()
-                    elif row.__dict__.get("open_body_w") is not None and row.open_body_w.isHidden() == shown:
-                        row.open_body_w.setVisible(shown)
+                    self._body(row, shown, on and kid and not row.match)
                     some = some or shown
                 if g.more is not None:
                     self._force(g.more, on and some)
@@ -825,6 +818,18 @@ class SettingsPage(QWidget):
             body.found = any(not g.isHidden() for g in body.groups)
         self._lines()
         self._show_areas()
+
+    def _body(self, row, shown, force=False):
+        """What stands below ``row``: there only with it, and only with something in it."""
+        if row.body is not None:
+            self._see(row.arrow, any(not k.isHidden() for k in row.kids) or any(p.filled() for p in row.parts))
+            self._force(row, force)
+            if not shown and not row.body.isHidden():
+                row.body.hide()
+            elif shown and row.__dict__.get("_open"):
+                row.body.show()
+        elif row.__dict__.get("open_body_w") is not None and row.open_body_w.isHidden() == shown:
+            row.open_body_w.setVisible(shown)
 
     @staticmethod
     def _see(row, shown):
