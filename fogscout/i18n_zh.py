@@ -2875,8 +2875,6 @@ T = {
         '未设置',
     'Match-Daten':
         '比赛数据',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        '你对局中的击杀、逃脱和血点来自 stats.deadbydaylight.com，由你的浏览器加载，而不是由程序加载。也可以之后再设置（设置 → 比赛数据 → 官方比赛数据）。',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '前往“设置 → 比赛数据 → 官方比赛数据”：将用户脚本装入浏览器一次，之后击杀、逃脱和血点就会计入统计。',
     'CPU DROSSELT (TEMP.)':
@@ -5548,8 +5546,6 @@ T = {
         '恢复“在 OBS 中设置”之前的 OBS 数值。',
     'Clips und Editor':
         '片段和编辑器',
-    'Erklärung':
-        '说明',
     'Sicherung und Ordner':
         '备份和文件夹',
     'Wann aufgenommen wird':
@@ -5578,20 +5574,6 @@ T = {
         '启动和通知',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout 可以随 Windows 启动，并在通知区域（时钟旁边）静静等待，直到 DBD 运行。找到对局时，大厅通知会用声音提醒你。',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. 在 OBS 中：工具 → WebSocket 服务器设置 → 勾选“开启 WebSocket 服务器”；“显示连接信息”会显示端口和密码。',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. 在这里输入端口和密码，然后点击“测试连接”。',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. 选择录像文件夹并开启录制。',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        'OBS 录得有多清晰，之后会在“录像”页面的“录像”卡片中显示，那里也有“提升画质…”。',
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        '这里的所有内容都是可选的，之后也可以在“设置 → 连接”中设置。每个连接都需要你自己的应用 ID 或密钥，“说明”会告诉你从哪里获取。',
-    'Serverregionen auswählen …':
-        '选择服务器区域…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        '结束设置并打开“服务器”页面，在那里选择 DBD 应在其中匹配对局的区域。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '在资源管理器中打开存放设置、对局、日志和备份的文件夹。',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6835,8 +6817,6 @@ T = {
         "不再介绍此功能——接下来显示下一个。",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "“试过了吗？”卡片不再出现。所有功能都留在原处。",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "之后概览会逐一介绍更多功能，例如配装、计时器或录像——直到你试用或隐藏它们。",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "在 HUD 中每位其他幸存者的行旁显示其技能、道具和配件——从暂停菜单读取，Fog Scout 不会按任何键。",
     "Timer und Haken-Stufen":
@@ -7133,8 +7113,6 @@ T = {
         'YouTube：已从队列中移除 – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         '数据文件夹 {folder} 是指向另一个文件夹的链接。Fog Scout 以管理员权限运行，因此不会写入其中。\n\n请删除该链接，并将文件放入该位置的普通文件夹中。',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        '在“服务器”页面可以选择 DBD 在哪些区域寻找比赛。这是可选的；只有此操作 Windows 才会请求管理员权限。',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         '旧的自启动任务只能由安装程序或管理员删除。',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7529,10 +7507,6 @@ T = {
         'Fog Scout 在加载画面或地图横幅出现时开始录制，并在检测到对局结束时停止，无需 OBS。',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         '即使录制在地图横幅出现时才开始，对局的开头也会被录入。为此，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，并自行删除不需要的部分。',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        '可选：每一局都会自动录制，可由 OBS Studio 录制（Fog Scout 只告诉它何时开始），也可由 Fog Scout 自行录制。如不需要，直接点击“下一步”。',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '选择录像文件夹并开启录像。',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         '每次录像时：对局中按住的按键会保存到录像旁边的一个小文件中，片段编辑器会将其显示为一条轨道，并可将卡片烧录到视频中。该文件会随录像一起移动和删除。',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -8573,4 +8547,65 @@ T = {
         "跟随 Windows",
     "An":
         "开",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "设置更多功能",
+    "Alles hier ist freiwillig und geht auch später.":
+        "这里的一切都是可选的，以后再设置也可以。",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "用于准确的击杀、逃脱和血点。有指南一步步带你完成。",
+    "Anleitung öffnen …":
+        "打开指南…",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "打开比赛数据的指南。",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "自动录制每一局，用 OBS 或只用 Fog Scout。",
+    "Auswählen …":
+        "选择…",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "前往录制设置：用什么录、存到哪里、保留多少。",
+    "Mit OBS verbinden …":
+        "连接 OBS…",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "前往设置中的 OBS 一行。在那里点一下“设置 OBS”就能连接两者。",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify、YouTube 和一个 AI 服务。",
+    "Ansehen …":
+        "查看…",
+    "Zu den Diensten in den Einstellungen.":
+        "前往设置中的服务。",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "DBD 在哪些地区寻找比赛。只有这一项会让 Windows 请求管理员权限。",
+    "Regionen wählen …":
+        "选择地区…",
+    "Öffnet die Seite Server.":
+        "打开“服务器”页面。",
+    "Genaue Kills und Escapes":
+        "准确的击杀和逃脱",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "数据来自统计页面。指南会一步步带你设置，只需几分钟。",
+    "Jetzt einrichten":
+        "现在设置",
+    "Nicht mehr zeigen":
+        "不再显示",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "此提示不会再出现。指南在“帮助”里。",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "此提示不会再出现。介绍在“帮助”里。",
+    "Einführung fortsetzen?":
+        "继续介绍？",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "从上次停下的地方继续。",
+    "Weitermachen":
+        "继续",
+    "Zeigt die nächste Station der Einführung.":
+        "显示介绍的下一站。",
+    "Neu: kurze Einführung":
+        "新功能：简短介绍",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "大约两分钟了解最重要的内容。你的设置不会改变。",
+    "Zeigen":
+        "显示",
+    "Startet die Einführung.":
+        "开始介绍。",
 }

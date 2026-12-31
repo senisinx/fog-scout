@@ -6,18 +6,20 @@ matches from the files – comes from App._joined(), which is cached by file tim
 from __future__ import annotations
 
 import datetime
+import logging
 import time
 import types
 from collections import namedtuple
 from dataclasses import dataclass, field
 
-from . import askai, dashboard, history, obsrec, official, records, regions, roundresult, sysinfo, sysview, theme
+from . import askai, dashboard, history, obsrec, official, records, regions, roundresult, sysinfo, sysview, theme, tour
 from .catalog import round_map as shown
 from .i18n import N_, _
 from .lobby import killer_label
 from .status import DOT_STYLE, user_state
 from .textnorm import fmt_duration, roman
 
+log = logging.getLogger("fogscout")
 LAST_ROUNDS = 5
 OBS_STATE_FRESH_S = 60.0     # 1.24.3: OBS's state from the recordings page counts this long (only that page asks)
 DAYS = 14                 # 1.11.14: the overview's chart "Runden pro Tag" covers this many days, today the last
@@ -83,6 +85,17 @@ class Question:
 
 
 @dataclass
+class Hint:
+    """FSC-0094: the line at the top that offers the match data or the introduction (hint). A click posts ("hint", (key, yes))."""
+    key: str                                  # "match" | "tour"
+    title: str
+    text: str
+    yes: str                                  # its two buttons with their tooltips
+    yes_tip: str
+    no_tip: str
+
+
+@dataclass
 class Overview:
     status_kind: str = "idle"                 # DOT style: ok | warn | err | info | idle
     status_text: str = ""
@@ -99,6 +112,7 @@ class Overview:
     note: str = ""                            # doubtful detection
     unknown: str = ""                         # banner without a known map
     ask: Question | None = None               # FSC-0097: the newest round without a clear result – the user says it
+    hint: Hint | None = None                  # FSC-0094: of ask, news, hint and discover only one is there (one_card)
     today: list = field(default_factory=list)
     today_note: str = ""
     system: list = field(default_factory=list)         # [(label, text, frac | None, colour | None)]
@@ -159,6 +173,60 @@ def discover(settings, in_round: bool = False):
         if key not in gone and not used(settings):
             return key, _(title), _(text)
     return None
+
+
+def one_card(settings, ask=None, news=(), matches=(), in_round: bool = False, touring: bool = False) -> str:
+    """FSC-0094: which card the overview shows – one at a time: a round's result to confirm, "Neu seit …", the match data, the
+    introduction, "Schon ausprobiert?"; "" = none. While a round runs, the introduction is open or the first setup is not
+    finished ("Einrichtung fortsetzen" stands in the navigation) nothing is offered."""
+    if ask:
+        return "ask"
+    if news:
+        return "news"
+    if in_round or touring or settings.get("setup_open"):
+        return ""
+    if not matches and settings.get("official_hint", True):
+        return "match"
+    if tour.state(settings.get("tour_state")) not in tour.ENDS:
+        return "tour"
+    return "discover" if discover(settings) else ""
+
+
+def hint(key: str, settings) -> Hint | None:
+    """The words of the cards "match" and "tour" (one_card)."""
+    if key == "match":
+        return Hint(key, _("Genaue Kills und Escapes"),
+                    _("Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein "
+                      "paar Minuten."), _("Jetzt einrichten"), _("Öffnet die Anleitung für die Match-Daten."),
+                    _("Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“."))
+    if key != "tour":
+        return None
+    gone = _("Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.")
+    if settings.get("tour_state") == "running":
+        return Hint(key, _("Einführung fortsetzen?"), _("Es geht dort weiter, wo du aufgehört hast."), _("Weitermachen"),
+                    _("Zeigt die nächste Station der Einführung."), gone)
+    return Hint(key, _("Neu: kurze Einführung"),
+                _("In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts."), _("Zeigen"),
+                _("Startet die Einführung."), gone)
+
+
+def _cards(app, o: Overview, now: float, j) -> None:
+    """The one card on display into ``o`` (one_card)."""
+    ask, news = round_question(app, now), list(getattr(app, "_news", None) or ())
+    layer = getattr(getattr(app, "qt", None), "tour", None)
+    key = one_card(app.settings, ask, news, getattr(j, "matches", None) or (), getattr(app, "_hist", None) is not None,
+                   layer is not None and layer.running())
+    if key == "ask":
+        o.ask = ask
+    elif key == "news":
+        o.news, o.news_since = news, _("Neu seit {version}", version=getattr(app, "_news_since", ""))
+    elif key == "discover":
+        o.discover = discover(app.settings)
+    else:
+        o.hint = hint(key, app.settings)
+
+
+_cards_failed = set()                         # errors of _cards already in the log (it is asked 4×/s)
 
 
 def headline(app, label: str) -> str:
@@ -905,7 +973,6 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
         o.note = _("Unsicher erkannt: {map} (gelesen „{name}“)", map=u["label"], name=u["name"])
     if app._unknown:
         o.unknown = _("Unbekannte Map gelesen: „{text}“", text=app._unknown[0])
-    o.ask = round_question(app, now)
     j = app._joined()                       # today and the last rounds: again only when the files or the minute change
     cache = getattr(app, "_ov_cache", None)
     if cache is None or cache[0] is not j or cache[1] != int(now // 60):
@@ -916,9 +983,10 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
     o.dark = bool(app.settings.get("dark_mode", True))
     o.system, o.system_note = system(app, now, is_win)
     o.log_alert = bool(getattr(app, "_log_alert", False))
-    o.news = list(getattr(app, "_news", None) or ())
-    if o.news:
-        o.news_since = _("Neu seit {version}", version=getattr(app, "_news_since", ""))
-    else:                                    # 1.57.132: never beside "Neu seit …"
-        o.discover = discover(app.settings, getattr(app, "_hist", None) is not None)
+    try:
+        _cards(app, o, now, j)
+    except Exception as e:                   # never the end of the start: the page without a card
+        if repr(e) not in _cards_failed:
+            _cards_failed.add(repr(e))
+            log.exception("Übersicht: Karte")
     return o

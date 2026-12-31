@@ -84,13 +84,12 @@ def test_the_words_of_a_records_tile_wrap(qapp, keep):
 @pytest.mark.parametrize("code", LANGS)
 @pytest.mark.parametrize("zoom", (1.0, 1.5))
 def test_the_setup_assistant_fits_a_small_window(qapp, keep, lang, code, zoom):
-    """K2, K4, K5: no step scrolls sideways – the game languages, a long heading, a long folder –, and the list beside
-    them shows its names and "… von 8 angesehen" whole."""
+    """K2, K4, K5: no step scrolls sideways – the game languages, a long heading, the ways of the last page –, and the list
+    beside them shows its names and "… von 5 angesehen" whole."""
     from PySide6.QtWidgets import QScrollArea
     from fogscout import qt_pages
     from fogscout.appconst import HOTKEY_LABELS
     from fogscout.i18n import _
-    from fogscout.qt_common import soft_wrap
     lang(code)
     win = _window(keep, zoom)
     win.resize(600, 700)
@@ -99,7 +98,6 @@ def test_the_setup_assistant_fits_a_small_window(qapp, keep, lang, code, zoom):
     shown = {f"det.lang.{c}": {"text": c.upper()} for c in qt_pages.GAME_LANGS}
     shown |= {f"st.hk.{k}.label": {"text": _(dict(HOTKEY_LABELS)[k])} for k in qt_pages.SETUP_HOTKEYS}
     shown |= {f"st.hk.{k}": {"text": "Ctrl+Alt+M"} for k in qt_pages.SETUP_HOTKEYS}
-    shown |= {"st.more.rec_dir": {"text": _("Aufnahmeordner wählen …")}, "st.more.rec_folder": {"text": soft_wrap(LONG)}}
     win.show_states("setup", {k: {"enabled": True, "visible": True, **v} for k, v in shown.items()})
     s = win.setup
     side = set()

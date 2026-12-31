@@ -2875,8 +2875,6 @@ T = {
         'не настроено',
     'Match-Daten':
         'Данные матчей',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'Убийства, побеги и очки крови ваших раундов берутся со stats.deadbydaylight.com — их загружает ваш браузер, а не программа. Можно настроить и позже (Настройки → Данные матчей → Официальные данные матчей).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         'В «Настройки → Данные матчей → Официальные данные матчей»: один раз установите юзерскрипт в браузер, и убийства, побеги и очки крови будут учитываться в статистике.',
     'CPU DROSSELT (TEMP.)':
@@ -5548,8 +5546,6 @@ T = {
         'Возвращает значения OBS, которые были до «Задать в OBS».',
     'Clips und Editor':
         'Клипы и редактор',
-    'Erklärung':
-        'Пояснение',
     'Sicherung und Ordner':
         'Резервные копии и папки',
     'Wann aufgenommen wird':
@@ -5578,20 +5574,6 @@ T = {
         'Запуск и уведомления',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout может запускаться вместе с Windows и тихо ждать в области уведомлений (рядом с часами), пока не запустится DBD. Уведомление о лобби звуком сообщает, что матч найден.',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. В OBS: Сервис → Настройки сервера WebSocket → отметьте «Включить сервер WebSocket»; «Показать сведения о подключении» показывает порт и пароль.',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. Введите здесь порт и пароль и нажмите «Проверить подключение».',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. Выберите папку для записей и включите запись.',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        'Насколько чётко записывает OBS, потом покажет карточка «Запись» на странице «Записи» — там же «Улучшить качество…».',
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        'Всё здесь необязательно и настраивается позже в «Настройки → Подключения». Каждому подключению нужен свой ID приложения или ключ — «Пояснение» подскажет, где его взять.',
-    'Serverregionen auswählen …':
-        'Выбрать регионы серверов…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        'Завершает настройку и открывает страницу «Сервер» — выберите там регионы, в которых DBD должна искать матчи.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Открывает в проводнике папку с настройками, раундами, журналом и резервными копиями.',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6835,8 +6817,6 @@ T = {
         "Больше не показывать эту функцию – дальше будет следующая.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "Карточка «Уже пробовали?» больше не появится. Все функции остаются на своих местах.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "Другие функции – лоадауты, таймеры или запись – потом покажет обзор: по одной, пока вы их не попробуете или не скроете.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "Показывает перки, предметы и аддоны других выживших рядом с их строкой в HUD – прочитано из меню паузы, Fog Scout при этом не нажимает клавиш.",
     "Timer und Haken-Stufen":
@@ -7133,8 +7113,6 @@ T = {
         'YouTube: убрано из очереди – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'Папка данных {folder} — это ссылка на другую папку. Fog Scout работает с правами администратора и поэтому не пишет в неё.\n\nУдалите ссылку и поместите файлы в обычную папку на этом месте.',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'На странице «Сервер» можно выбрать, в каких регионах DBD ищет матчи. Это необязательно; только для этого Windows запрашивает права администратора.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         'Старое задание автозапуска может удалить только установщик или администратор.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7531,10 +7509,6 @@ T = {
         'Fog Scout начинает запись на экране загрузки или при баннере карты и останавливает её, когда распознан конец раунда. OBS для этого не нужен.',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         'Начало раунда попадает в запись, даже если она начинается только при баннере карты. Для этого Fog Scout постоянно пишет в папку записей, пока запущен DBD, и сам удаляет ненужное.',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        'По желанию: каждый раунд записывается автоматически – через OBS Studio, которому Fog Scout лишь сообщает, когда, или самим Fog Scout. Если это не нужно, просто нажмите «Далее».',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        'Выберите папку для записей и включите запись.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         'С каждой записью: зажатые во время раунда клавиши попадают в маленький файл рядом с записью — редактор клипов показывает их как дорожку и может впечатать карточку в видео. Файл перемещается и удаляется вместе с записью.',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -8607,4 +8581,65 @@ T = {
         "Как в Windows",
     "An":
         "Вкл.",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "Настроить остальное",
+    "Alles hier ist freiwillig und geht auch später.":
+        "Всё здесь необязательно, можно сделать и позже.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "Для точных убийств, побегов и очков крови. Инструкция проведёт по шагам.",
+    "Anleitung öffnen …":
+        "Открыть инструкцию …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "Открывает инструкцию по данным матчей.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "Каждый раунд записывается сам: через OBS или одним Fog Scout.",
+    "Auswählen …":
+        "Выбрать …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "К настройкам записи: чем, куда и сколько.",
+    "Mit OBS verbinden …":
+        "Связать с OBS …",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "К строке OBS в настройках. Там «Настроить OBS» связывает обе программы одним щелчком.",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube и сервис ИИ.",
+    "Ansehen …":
+        "Посмотреть …",
+    "Zu den Diensten in den Einstellungen.":
+        "К сервисам в настройках.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "В каких регионах DBD ищет матчи. Только для этого Windows спрашивает права администратора.",
+    "Regionen wählen …":
+        "Выбрать регионы …",
+    "Öffnet die Seite Server.":
+        "Открывает страницу «Сервер».",
+    "Genaue Kills und Escapes":
+        "Точные убийства и побеги",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "Цифры берутся со страницы статистики. Инструкция проведёт по шагам, это займёт несколько минут.",
+    "Jetzt einrichten":
+        "Настроить сейчас",
+    "Nicht mehr zeigen":
+        "Больше не показывать",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "Подсказка больше не появится. Инструкция есть в разделе «Справка».",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "Подсказка больше не появится. Знакомство есть в разделе «Справка».",
+    "Einführung fortsetzen?":
+        "Продолжить знакомство?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "Продолжится с того места, где вы остановились.",
+    "Weitermachen":
+        "Продолжить",
+    "Zeigt die nächste Station der Einführung.":
+        "Показывает следующий шаг знакомства.",
+    "Neu: kurze Einführung":
+        "Новое: короткое знакомство",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "Самое важное примерно за две минуты. Ваши настройки не изменятся.",
+    "Zeigen":
+        "Показать",
+    "Startet die Einführung.":
+        "Начинает знакомство.",
 }

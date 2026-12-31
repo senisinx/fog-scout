@@ -2230,10 +2230,6 @@ EN = {
     'Stats-Seite': 'Stats page',
     'nicht eingerichtet': 'not set up',
     'Match-Daten': 'Match data',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem '
-    'Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'Kills, escapes and bloodpoints of your rounds come from stats.deadbydaylight.com – loaded by your browser, '
-        'not by the program. Can be set up later too (Settings → Match data → Official match data).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, '
     'Entkommen und Bloodpoints in der Statistik.': 'To Settings → Match data → Official match data: the userscript into '
                                                    'the browser once, then kills, escapes and bloodpoints count in '
@@ -4132,7 +4128,6 @@ EN = {
         "Restores the OBS values from before “Set in OBS”.",
     # 1.29.1 (user: "unübersichtlich, Gemeinsamkeiten zusammentun"): the settings tabs regrouped
     "Clips und Editor": "Clips and editor",
-    "Erklärung": "Explanation",
     "Sicherung und Ordner": "Backup and folders",
     "Wann aufgenommen wird": "When to record",
     # review F-03: the advanced mode's steps per encoder family (recquality.encoder_family)
@@ -4159,22 +4154,6 @@ EN = {
     "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.":
         "Fog Scout can start with Windows and wait quietly in the notification area (next to the clock) until DBD "
         "runs. The lobby notification tells you with a sound when a match was found.",
-    "1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.":
-        "1. In OBS: Tools → WebSocket Server Settings → tick “Enable WebSocket server”; “Show Connect Info” shows "
-        "port and password.",
-    "2. Port und Passwort hier eintragen und „Verbindung testen“.":
-        "2. Enter port and password here and click “Test connection”.",
-    "3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.":
-        "3. Choose a folder for the recordings and switch recording on.",
-    "Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.":
-        "How sharp OBS records is shown afterwards by the card “Recording” on the Recordings page – with “Improve "
-        "quality …” there too.",
-    "Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.":
-        "Everything here is optional and can be set up later under Settings → Connections. Each connection needs an "
-        "app ID or key of your own – “Explanation” says where to get it.",
-    "Serverregionen auswählen …": "Choose server regions …",
-    "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.":
-        "Ends the setup and opens the Server page – select the regions there in which DBD should look for matches.",
     "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.":
         "Opens the folder with the settings, rounds, log and backups in Explorer.",
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -5279,8 +5258,6 @@ EN = {
         "Don't introduce this feature any more – the next one follows.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "The card \"Tried this yet?\" won't come any more. Every feature stays where it is.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "More features such as loadouts, timers or recordings are introduced afterwards on the overview – one after the other, until you try them or hide them.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "Shows the other survivors' perks, items and add-ons beside their row in the HUD – read from the pause menu, without Fog Scout pressing a key.",
     "Timer und Haken-Stufen":
@@ -5577,8 +5554,6 @@ EN = {
         'YouTube: removed from the queue – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'The data folder {folder} is a link to another folder. Fog Scout runs with administrator rights and therefore does not write into it.\n\nPlease remove the link and put the files into a normal folder in its place.',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'On the Server page you can choose in which regions DBD looks for matches. That is optional; Windows asks for administrator rights only for this.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         'Only the setup or an administrator can remove the old autostart task.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -5977,10 +5952,6 @@ EN = {
         'Fog Scout starts the recording at the loading screen or the map banner and stops it when the end of the round is detected. It does not need OBS for that.',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         'The beginning of a round gets into the recording even if that starts only at the map banner. For this Fog Scout keeps writing to the recordings folder while DBD runs, and deletes what is not needed by itself.',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        'Optional: every round is recorded automatically – by OBS Studio, which Fog Scout only tells when, or by Fog Scout itself. If you do not need that, just click “Next”.',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        'Choose a folder for the recordings and switch recording on.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         'With every recording: the keys held during the round go into a small file next to the recording – the clip editor shows them as a track and can burn the card into the video. The file is moved and deleted with the recording.',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -7056,4 +7027,65 @@ EN = {
         "Like Windows",
     "An":
         "On",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "Set up more",
+    "Alles hier ist freiwillig und geht auch später.":
+        "Everything here is optional and can wait.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "For exact kills, escapes and bloodpoints. A guide takes you there.",
+    "Anleitung öffnen …":
+        "Open the guide …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "Opens the guide for the match data.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "Record every round by itself, with OBS or with Fog Scout alone.",
+    "Auswählen …":
+        "Choose …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "To the settings for recordings: with what, where to and how much.",
+    "Mit OBS verbinden …":
+        "Connect to OBS …",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "To the row OBS in the settings. There \"Set up OBS\" connects the two with one click.",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube and an AI service.",
+    "Ansehen …":
+        "View …",
+    "Zu den Diensten in den Einstellungen.":
+        "To the services in the settings.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "In which regions DBD looks for matches. Only for this Windows asks for administrator rights.",
+    "Regionen wählen …":
+        "Choose regions …",
+    "Öffnet die Seite Server.":
+        "Opens the page Server.",
+    "Genaue Kills und Escapes":
+        "Exact kills and escapes",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "The numbers come from the stats page. A guide takes you there step by step, that takes a few minutes.",
+    "Jetzt einrichten":
+        "Set up now",
+    "Nicht mehr zeigen":
+        "Don't show again",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "The hint does not come back. You find the guide under \"Help\".",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "The hint does not come back. You find the introduction under \"Help\".",
+    "Einführung fortsetzen?":
+        "Continue the introduction?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "It goes on where you stopped.",
+    "Weitermachen":
+        "Go on",
+    "Zeigt die nächste Station der Einführung.":
+        "Shows the next stop of the introduction.",
+    "Neu: kurze Einführung":
+        "New: a short introduction",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "The most important things in about two minutes. Nothing changes in your settings.",
+    "Zeigen":
+        "Show",
+    "Startet die Einführung.":
+        "Starts the introduction.",
 }

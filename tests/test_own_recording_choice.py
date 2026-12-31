@@ -372,31 +372,6 @@ def test_with_obs_the_page_has_nothing_new_but_the_choice(start):
     assert "OBS muss laufen" in reg["st.more.rec_on"]._dbdms_tip() and "Wiederholungspuffer" in reg["st.more.rec_pre"]._dbdms_tip()
 
 
-def test_the_assistant_offers_both(start):
-    from PySide6.QtWidgets import QLabel
-    app = start(welcome_seen=False)
-    app.qt.show_setup(True)
-    i = [t for t, _items in app._qt_mod.SETUP].index("Aufnahmen")
-    app.qt.setup.go(i)
-
-    def seen():
-        app._qt_refresh(force=True)
-        page = app.qt.setup.pages[i]
-        return ({k.rsplit(".", 1)[1] for k, (_kind, w, _x) in page.controls.items() if w.isVisibleTo(page)},
-                " ".join(w.text() for w in page.findChildren(QLabel) if w.isVisibleTo(page)))
-    keys, text = seen()
-    assert {"rec_source", "rec_port", "rec_pw", "rec_test", "rec_dir", "rec_on", "rec_obs_start"} <= keys and not ONLY_OWN & keys
-    assert "WebSocket" in text and "Wie scharf OBS" in text
-    _pick(app, "own")
-    app._qt_answer(True)
-    _work(app.recorder)
-    app._rec_source_seen()
-    keys, text = seen()
-    assert {"rec_source", "rec_source_hint", "rec_dir", "rec_on", "rec_own_pc", "rec_own_discord", "rec_own_mic"} <= keys
-    assert not {"rec_port", "rec_pw", "rec_test", "rec_obs_start", "obs_status"} & keys and "WebSocket" not in text and "Wie scharf" not in text
-    assert "Fenster-Vollbild" in text
-
-
 def test_a_change_within_a_recording_counts_from_the_next(start):
     app = start(**CHOSEN, rec_own_clip_pc=True)
     app._rec_source_seen()
