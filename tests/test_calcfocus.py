@@ -86,3 +86,34 @@ def test_a_speed_is_never_broken_at_its_slash():
         return out
     text = "4.00 m/s wird 6.00 m/s."
     assert not any(x.startswith(("s", "m/")) for x in lines(in_one_piece(text)))
+
+
+def test_a_choice_of_the_assumptions_never_narrows_itself(tmp_path, show):
+    """Qt sets a box that adjusts to its contents to their width 20 ms after they changed, until the next layout."""
+    import time
+    from PySide6.QtWidgets import QComboBox, QPushButton
+    from fogscout import qt_calc, qt_window
+    from fogscout.qt_common import _label
+    from PySide6.QtWidgets import QVBoxLayout, QWidget
+    app, cell, box = qt_window.application(), QWidget(), QComboBox()
+    box.setSizeAdjustPolicy(QComboBox.AdjustToContents)                       # as qt_pages.make_control makes it
+    lay = QVBoxLayout(cell)
+    for w in (_label("Survivor im Team"), box, _label("So viele")):
+        lay.addWidget(w)
+    row, seen = qt_calc.levers([cell], QPushButton("Alle Annahmen")), []
+    try:
+        row.setAttribute(Qt.WA_DontShowOnScreen)
+        row.resize(600, 120)
+        row.show()
+        app.processEvents()
+        wide = box.width()
+        box.resizeEvent = lambda e: seen.append(e.size().width())
+        box.addItems(["1", "2", "3", "4"])
+        end = time.monotonic() + 0.2
+        while time.monotonic() < end:
+            app.processEvents()
+            time.sleep(0.002)
+        assert wide > 150 and not [w for w in seen if w < wide]
+    finally:
+        row.close()
+        row.deleteLater()
