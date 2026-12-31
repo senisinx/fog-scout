@@ -4157,8 +4157,6 @@ T = {
         '“{name}”现在计为刷分伙伴，{n} 局计为刷分（较早的也一样；录像保留在原位置）。',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '“{name}”不再计为刷分伙伴。',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        '刷分伙伴（在“对手”选项卡中右键单击人物）：{names}',
     'Gegner & Builds':
         '对手和配装',
     'Maps, Server & PC':
@@ -8531,8 +8529,8 @@ T = {
         "无法打开页面。地址：{url}",
     "Bewegung im Fenster":
         "窗口中的动画",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "用于介绍中的小图。选“关”时它们静止不动。",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "用于介绍中的小图和搜索的淡入。选“关”时一切静止不动。",
     "Wie Windows":
         "跟随 Windows",
     "An":
@@ -8737,6 +8735,10 @@ T = {
         "无法连接 OBS。请打开 OBS，然后再次点击“设置 OBS”。",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS 已恢复使用你的配置。配置文件“Fog Scout”保留在 OBS 中。",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "OBS 中的回放缓存仍在运行。请在 OBS 中停止它，之后 OBS 会切回你的配置。",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "来源“{name}”不是窗口采集。请在 OBS 中将其重命名，之后 Fog Scout 会新建一个。",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS 不再录制且可连接后，会立即切回你的配置。",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":

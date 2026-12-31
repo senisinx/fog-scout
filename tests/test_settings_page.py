@@ -405,3 +405,48 @@ def test_the_page_reads_no_recording(program, monkeypatch):
     monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: pytest.fail("a program was started"))
     facts = app._settings_facts(_states(app))
     assert facts["board"]["st.tab.rec"]["last"]["name"] == "Ormond Lake Mine"
+
+
+def test_what_hangs_on_a_switch_goes_back_with_it(program):
+    """"Nur das DBD-Fenster" alone back to the start: "Overlay ins Video" stayed changed behind it, greyed out and out of reach."""
+    app = program
+    areas = app.qt._page("settings").areas
+    parent, kids = "st.more.rec_window", ("st.more.rec_overlay", "st.more.rec_game")
+    before = {k: _states(app)[k]["value"] for k in (parent, *kids)}
+    _go(app, ("act", ("st.more.rec_on", True)))
+    if app._qt_question is not None:
+        app._qt_answer(True)
+        _go(app)
+    for turn in range(2):
+        _go(app, ("act", (parent, True)))
+        for key in kids:
+            _go(app, ("act", (key, not before[key])))
+        assert {parent, *kids} <= {c.id for c in areas._facts["changed"]}
+        if turn:                                                # switched off by hand: what does nothing now does not count …
+            _go(app, ("act", (parent, False)))
+            assert not {parent, *kids} & {c.id for c in areas._facts["changed"]}
+            _go(app, ("act", (parent, True)))                   # … and is there again with it
+            assert {_states(app)[k]["value"] for k in kids} == {not before[k] for k in kids}
+        areas.reset(parent)
+        _go(app)
+        assert {k: _states(app)[k]["value"] for k in (parent, *kids)} == before
+        assert not {parent, *kids} & {c.id for c in areas._facts["changed"]}
+
+
+def test_nothing_to_delete_nothing_to_click(program):
+    app = program
+    assert not _states(app)["st.more.aliases_clear"]["enabled"]
+    gid = next(iter(app.catalog.maps))
+    app.settings.set("user_aliases", {gid: ["Etwas"]})
+    app._show_aliases()
+    assert _states(app)["st.more.aliases_clear"]["enabled"]
+    app.settings.set("user_aliases", {})
+    app._show_aliases()
+    assert not _states(app)["st.more.aliases_clear"]["enabled"]
+
+
+def test_the_farming_opponents_do_not_say_their_name_twice(program):
+    app = program
+    assert "Farming" not in app._farming_opponents_text() and "Rechtsklick" in app._farming_opponents_text()
+    app.settings.set("farming_opponents", ["The Nurse", "Slasher"])
+    assert app._farming_opponents_text().startswith("Slasher, The Nurse · ")

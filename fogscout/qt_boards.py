@@ -22,9 +22,11 @@ from .qt_views import ElideLabel, HotkeyButton
 from .textnorm import fold_any
 
 WIDE_FROM = 1900             # px (× zoom): from this page width the cards stand in two columns
+THREE_FROM = 2600            # … and from this one in three: no row is so wide that its name and its time stand far apart
 PAIR_FROM = 760              # … and from this one the small cards stand side by side
 LARGE_FROM = 1000            # … and from this row width a row's symbol and score are drawn larger
-COLUMNS = (5, 3)             # the two columns' shares of the width
+COLUMNS = {2: (5, 3), 3: (4, 3, 3)}      # the columns' shares of the width
+WIDE_TALL = 168              # px (× zoom): … and how high a row may grow there, whatever free height there is
 GAP = 14
 TINT = 0.2                   # how strongly a row's bar is coloured
 SIGN_BACK = "#262230"        # behind the game's white symbols on a light page
@@ -572,6 +574,7 @@ class Row(QFrame):
     def __init__(self, parts: list, least: int = 46, tall: int = 0, line=True):
         super().__init__()
         self.parts, self._least, self._tall, self._line, self._fill = parts, least, tall, line, (0.0, "accent")
+        self._beside = False                      # the cards stand in columns (Plan): a row grows to WIDE_TALL at most
         for w in parts:
             w.setParent(self)
         policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding if tall else QSizePolicy.Minimum)
@@ -621,7 +624,8 @@ class Row(QFrame):
         return QSize(px(200), px(self._least))
 
     def room(self) -> int:
-        return max(0, px(self._tall) - self.heightForWidth(self.width())) if self._tall else 0
+        most = min(self._tall, WIDE_TALL) if self._beside else self._tall
+        return max(0, px(most) - self.heightForWidth(self.width())) if most else 0
 
     def set_fill(self, share: float, colour: str):
         if (share, colour) != self._fill:
@@ -638,8 +642,9 @@ class Row(QFrame):
         super().resizeEvent(e)
         self._place()
 
-    def scale(self, width: int):
+    def scale(self, width: int, beside=False):
         """Its symbol and score for this row width – by the width alone, and before the row is asked for its height."""
+        self._beside = beside
         large = width >= px(LARGE_FROM)
         for part in self.parts:
             for w in getattr(part, "kids", ()):
@@ -796,7 +801,8 @@ class RowsCard(QFrame):
 
 class Plan(QWidget):
     """The page's cards: one below the other in a narrow window; the small ones side by side from PAIR_FROM on; from
-    WIDE_FROM on two columns, the main cards left. Free height goes to the main cards, as far as they have use for it."""
+    WIDE_FROM on two columns, the main cards left; from THREE_FROM on three, the first main card alone in the widest. Free
+    height goes to the main cards, as far as they have use for it."""
 
     def __init__(self, cards: list, main: int):
         super().__init__()
@@ -818,15 +824,43 @@ class Plan(QWidget):
         return QSize(px(200), 0)
 
     def columns(self, width: int) -> int:
-        return 2 if width >= px(WIDE_FROM) else 1
+        return 3 if width >= px(THREE_FROM) else 2 if width >= px(WIDE_FROM) else 1
+
+    def _three(self, width: int, gap: int):
+        """Three columns: the first main card, the second one or the first small card, the small ones that are left."""
+        first, *rest = self.main + self.more[:2 - len(self.main)]
+        stacks = [[first], rest, [w for w in self.more if w not in rest]]
+        shares, room, x, need, places = COLUMNS[3], width - 2 * gap, 0, 0, []
+        for k, stack in enumerate(stacks):
+            wide = width - x if k == 2 else round(room * shares[k] / sum(shares))
+            y = 0
+            for w in stack:
+                for row in w.findChildren(Row) if w in self.main else ():
+                    row.scale(wide, True)
+                h = _height(w, wide)
+                places.append((w, x, y, wide, h))
+                y += h + gap
+            need, x = max(need, y - gap), x + wide + gap
+        if self.minimumHeight() != need:
+            self.setMinimumHeight(need)
+        end = 0
+        for w, x, y, wide, h in places:              # (the main cards first)
+            if w in self.main:
+                w.resize(wide, h)                    # its rows count their room at this width
+                h = end = max(end, h + min(w.room(), max(0, self.height() - h)))     # the last rounds end where the board does
+            w.setGeometry(x, y, wide, h)
 
     def arrange(self):
         width, gap = self.width(), GAP
         if width <= 0:
             return
+        columns = self.columns(width)
+        if columns == 3:
+            self._three(width, gap)
+            return
         left = width
-        if self.columns(width) == 2:
-            left = round((width - gap) * COLUMNS[0] / sum(COLUMNS))
+        if columns == 2:
+            left = round((width - gap) * COLUMNS[2][0] / sum(COLUMNS[2]))
             side = [[w] for w in self.more]
             x, wide = left + gap, width - left - gap
         elif width >= px(PAIR_FROM) and len(self.more) > 1:
@@ -835,7 +869,7 @@ class Plan(QWidget):
             side, x, wide = [[w] for w in self.more], 0, width
         for w in self.main:
             for row in w.findChildren(Row):
-                row.scale(left)
+                row.scale(left, columns == 2)
         hs = [_height(w, left) for w in self.main]
         ss = [max(_height(w, wide) for w in line) for line in side]
         need_main, need_side = sum(hs) + gap * (len(hs) - 1), sum(ss) + gap * (len(ss) - 1)

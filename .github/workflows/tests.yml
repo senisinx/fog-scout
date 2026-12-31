@@ -3,8 +3,12 @@
 # 1.28: every supported Python (3.12–3.14, start.bat) on Linux, the lowest and highest on Windows; the jobs on
 # 3.12 keep their old names ("pytest", "windows") so required checks stay the same. Actions are pinned to the
 # full commit SHA of their tag (a moved tag cannot change what runs here); the tag is in the comment.
-# The tests are shared out: two runners for each Python on Linux, five on Windows. Every test is in exactly one part
+# The tests are shared out: four runners for each Python on Linux, eight on Windows
+# (measured 31.12.2026: two and five took 17 to 23 minutes; GitHub runs 40 jobs side by side here, one run needs about 32). Every test is in exactly one part
 # (tests/conftest.py, --part); the required checks ("pytest", "windows" …) say whether all parts passed.
+# A release (develop into main) has the files develop was tested with: the job "already" looks for that green run, and
+# the pull request and the push to main rest on it instead of testing the same content twice more. Whenever it is not
+# sure – another file, no green run, no answer – everything runs as for any other change.
 name: Tests
 
 on:
@@ -22,15 +26,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  already:
+    name: Schon auf develop getestet?
+    if: >-
+      github.ref == 'refs/heads/main' || (github.base_ref == 'main' && github.head_ref == 'develop'
+      && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read        # the run of tests.yml on develop and its jobs
+    outputs:
+      tested: ${{ steps.look.outputs.tested }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2                   # the merge and the two commits it is made of
+      - name: Update von main aus (nichts, was sich nicht zurückholen liesse)
+        # as in the tests below, which are left out then: develop was compared with main as it was that day
+        if: github.event_name == 'pull_request'
+        run: python3 tools/update_guard.py HEAD^1 HEAD
+      - name: Gleicher Inhalt, grüner Lauf
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 tools/tested_before.py
+
   pytest-part:
     name: Linux ${{ matrix.python }}, Teil ${{ matrix.part }}
+    needs: already
+    if: ${{ !cancelled() && needs.already.outputs.tested != 'yes' }}      # also when "already" was left out or failed
     runs-on: ubuntu-latest
     timeout-minutes: 40                  # a slow runner was at 83 % after 25 (all green, then cut off)
     strategy:
       fail-fast: false
       matrix:
         python: ["3.12", "3.13", "3.14"]
-        part: [1, 2]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
@@ -62,12 +96,12 @@ jobs:
         # 1.50.4: in parallel on every core (pytest-xdist); on Windows the files with real windows stay serial
         # 1.57.110: a hung test dumps its stack and names itself (300 s, a thread) – the job's limit cut it off silently.
         # faulthandler_timeout as on Windows: that thread says nothing while the hung one never lets Python go
-        run: python -m pytest -q --timeout=300 --timeout-method=thread -o faulthandler_timeout=200 --part=${{ matrix.part }}/2 --durations=15 -n auto tests
+        run: python -m pytest -q --timeout=300 --timeout-method=thread -o faulthandler_timeout=200 --part=${{ matrix.part }}/4 --durations=15 -n auto tests
 
   pytest:
     name: ${{ matrix.python == '3.12' && 'pytest' || format('pytest ({0})', matrix.python) }}
     # the required checks. always(): a job that is left out counts as passed, so this one has to run and look itself
-    needs: pytest-part
+    needs: [already, pytest-part]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -79,10 +113,13 @@ jobs:
       - name: Alle Teile grün
         env:
           RESULT: ${{ needs.pytest-part.result }}
-        run: test "$RESULT" = "success"
+          BEFORE: ${{ needs.already.result }}/${{ needs.already.outputs.tested }}
+        run: test "$RESULT" = "success" || test "$RESULT $BEFORE" = "skipped success/yes"
 
   windows-part:
     name: Windows ${{ matrix.python }}, Teil ${{ matrix.part }}
+    needs: already
+    if: ${{ !cancelled() && needs.already.outputs.tested != 'yes' }}
     runs-on: windows-latest
     # the whole suite took 29 to 45 minutes on one runner
     timeout-minutes: 60                  # tools/release_checks.py LIMIT waits for it
@@ -90,7 +127,7 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.12", "3.14"]
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
@@ -114,13 +151,13 @@ jobs:
         # other here, all others in parallel below. Both steps read that list, so every file is in exactly one of the two
         run: |
           $alone = Get-Content tests/one_at_a_time.txt
-          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/5 $alone
+          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/8 $alone
       - name: pytest (parallel)
         env:
           PYTHONUNBUFFERED: "1"
         run: |
           $others = Get-Content tests/one_at_a_time.txt | ForEach-Object { "--ignore=$_" }
-          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/5 --durations=15 -n auto tests $others
+          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/8 --durations=15 -n auto tests $others
       - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
         if: matrix.part == 1
         run: python -m pytest -q -s --timeout=300 -o faulthandler_timeout=120 tests/test_windows.py -k media_foundation
@@ -128,7 +165,7 @@ jobs:
   windows:
     name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}
     # as "pytest" above
-    needs: windows-part
+    needs: [already, windows-part]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -140,4 +177,5 @@ jobs:
       - name: Alle Teile grün
         env:
           RESULT: ${{ needs.windows-part.result }}
-        run: test "$RESULT" = "success"
+          BEFORE: ${{ needs.already.result }}/${{ needs.already.outputs.tested }}
+        run: test "$RESULT" = "success" || test "$RESULT $BEFORE" = "skipped success/yes"

@@ -382,3 +382,80 @@ def test_the_bars_are_read_whole_in_the_smallest_window(qapp, clip, tmp_path, co
         if w is not None:
             w._closing_asked = True
             w.close()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own fonts")
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+@pytest.mark.parametrize("code", i18n.CODES)
+def test_the_time_and_the_status_in_the_smallest_window(qapp, clip, tmp_path, code, zoom, monkeypatch):
+    """With larger text a longer time pushed the buttons beside it, and what is to be done with a clip for Discord was cut off."""
+    import types
+
+    from fogscout import qt_clip
+    dark, was, w = qt_theme.current_dark(), qt_theme.current_zoom(), None
+    monkeypatch.setattr(qt_clip, "copy_files", lambda files: True)
+    try:
+        i18n.set_language(code)
+        qt_theme.set_dark(True, zoom)
+        w = _window(qapp, clip, tmp_path, qss=qt_theme.stylesheet(True, zoom))
+        w.resize(w.minimumSize())
+        _pump(qapp, seconds=0.1)
+        places = set()
+        for text in ("0:00.0 / 0:12.0", f"{clipedit.fmt_pos(5025.6)} / {clipedit.fmt_pos(5025.6)}  ×4"):
+            w.pos_label.setText(text)
+            _pump(qapp, seconds=0.05)
+            assert w.pos_label.width() >= w.pos_label.fontMetrics().horizontalAdvance(text)
+            places.add(w.b_start.x())
+        w.edit_time()
+        _pump(qapp, seconds=0.05)
+        assert w.pos_edit.isVisible()
+        places.add(w.b_start.x())
+        assert len(places) == 1, places
+        name = "2026-12-17 21-40 Coal Tower – Nurse – Clip 3m12s-3m40s.mp4"
+        w.status.file = name
+        said = w._saved_line(types.SimpleNamespace(copies=True), str(tmp_path / name), "9.8")
+        w.status.setText(said)
+        _pump(qapp, seconds=0.05)
+        shown, end = w.status.shown(), said.partition(name)[2]
+        assert w.width() <= 1024 and shown.endswith(end) and shown.startswith(said.partition(name)[0]), shown
+        assert w.status.fontMetrics().horizontalAdvance(shown) <= w.status.width()
+        pixels = w.status.grab().toImage()                 # … and it is drawn
+        assert len({pixels.pixel(x, y) for x in range(0, pixels.width(), 2) for y in range(pixels.height())}) > 5
+        assert w.hint.text().startswith("?") and w.hint.geometry().right() <= w.hint.parentWidget().width()
+        assert w.hint.shown() == w.hint.text() or w.hint.shown().endswith("…") or w.hint.width() < 20
+    finally:
+        i18n.set_language("de")
+        qt_theme.set_dark(dark, was)
+        if w is not None:
+            w._closing_asked = True
+            w.close()
+
+
+@pytest.mark.parametrize("wider", [0, 1, 4])
+def test_the_time_has_its_room_in_any_font(qapp, wider):
+    """The width of the digits is not the same on every Windows: 4 px too few there, and the buttons moved after all."""
+    from fogscout.qt_editor import ClickLabel
+    line = ClickLabel("0:00.0 / 0:00.0")
+    font = line.font()
+    font.setLetterSpacing(font.SpacingType.AbsoluteSpacing, wider)
+    font.setPixelSize(20)
+    line.setFont(font)
+    short = line.sizeHint().expandedTo(line.minimumSizeHint()).width()
+    line.setText("83:45.6 / 83:45.6  ×4")
+    assert line.sizeHint().expandedTo(line.minimumSizeHint()).width() == short >= line.fontMetrics().horizontalAdvance(line.text())
+
+
+def test_the_name_gives_way_before_what_is_to_be_done(qapp):
+    from fogscout.editorparts import StatusLine
+    line = StatusLine()
+    line.setText("Kopiert: a.mp4 – einfügen.", "wer")
+    assert line.owner == "wer" and line.shown().startswith("Kopiert")
+    line.file = "Eine sehr lange Karte mit einem langen Namen.mp4"
+    line.setText(f"Kopiert: {line.file} – im Chat einfügen.")
+    fm = line.fontMetrics()
+    line.resize(fm.horizontalAdvance(line.text()) - fm.horizontalAdvance(line.file) // 2, 20)
+    assert line.shown().endswith("Namen.mp4 – im Chat einfügen.") and "…" in line.shown() and not line.is_whole()
+    line.resize(fm.horizontalAdvance("Kopiert: …"), 20)
+    assert line.shown().endswith("…") and fm.horizontalAdvance(line.shown()) <= line.width()
+    line.resize(fm.horizontalAdvance(line.text()), 20)
+    assert line.shown() == line.text() and line.is_whole()

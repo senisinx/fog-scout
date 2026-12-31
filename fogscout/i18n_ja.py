@@ -4157,8 +4157,6 @@ T = {
         '「{name}」をファーミング仲間として数えるようになりました – {n} ラウンドがファーミングとして数えられます（過去のものも。録画はそのままの場所にあります）。',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '「{name}」をファーミング仲間として数えなくなりました。',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'ファーミング仲間（「対戦相手」タブでキャラクターを右クリック）：{names}',
     'Gegner & Builds':
         '対戦相手とビルド',
     'Maps, Server & PC':
@@ -8534,8 +8532,8 @@ T = {
         "ページを開けませんでした。こちらにあります：{url}",
     "Bewegung im Fenster":
         "ウィンドウ内の動き",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "紹介の小さな絵のための設定です。「オフ」では止まったままになります。",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "紹介の小さな絵と、検索のフェードインのための設定です。「オフ」ではすべて止まったままになります。",
     "Wie Windows":
         "Windows と同じ",
     "An":
@@ -8740,6 +8738,10 @@ T = {
         "OBS に接続できません。OBS を開いて、もう一度「OBS を設定」をクリックしてください。",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS は自分の構成に戻りました。プロファイル「Fog Scout」は OBS に残ります。",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "OBS でリプレイバッファがまだ実行中です。OBS で停止すると、OBS は自分の構成に戻ります。",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "ソース「{name}」はウィンドウキャプチャではありません。OBS で名前を変更すると、Fog Scout が新しく作成します。",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS は録画が終わり接続できるようになりしだい、自分の構成に戻ります。",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":

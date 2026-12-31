@@ -2880,7 +2880,7 @@ def test_rounds_with_a_farming_partner_count_as_farming_by_a_right_click_on_the_
         assert rows() == ["Schlitzer", "Krankenschwester"] and vals()["Slasher"][2] == 1 and vals()["Slasher"][7] == "–"
         assert vals()["The Nurse"][2] == 1 and vals()["The Nurse"][7] == "–"
         assert any("„Slasher“ gilt jetzt als Farming-Gegner – 1 Runden" in e[2] for e in app._log_entries)
-        assert "Slasher" in app.farm_opp_var.get()
+        assert app.farm_opp_var.get().startswith("Slasher · ") and "Farming-Gegner" not in app.farm_opp_var.get()   # (the row's own name)
         app.settings.set("hide_farming", True)
         app._stats_render()
         assert rows() == ["Schlitzer", "Krankenschwester"] and vals()["Slasher"][2] == 0 and vals()["Slasher"][7] == 1   # not twice
@@ -2890,7 +2890,7 @@ def test_rounds_with_a_farming_partner_count_as_farming_by_a_right_click_on_the_
         assert [it[0] for it in app._stats_opp_menu_items()] == ["opp_on:The Nurse"]
         app._stats_opp_menu_act("opp_off:Slasher")                        # not marked: taken off again
         assert app.settings.get("farming_opponents") == [] and [r.farming for r in app._joined().rounds] == [False, False]
-        assert rows() == ["Schlitzer", "Krankenschwester"] and "(keine)" in app.farm_opp_var.get()
+        assert rows() == ["Schlitzer", "Krankenschwester"] and "Slasher" not in app.farm_opp_var.get()
     finally:
         app.quit()
 

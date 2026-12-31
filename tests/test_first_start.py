@@ -934,3 +934,41 @@ def test_the_editors_question_goes_when_a_round_begins(app_root, what):
         _playing(app, False)
     finally:
         _leave(app)
+
+
+def test_the_overview_offers_the_match_data_once(app_root):
+    """The tile "Stats-Seite – nicht eingerichtet" says what the line at the top says: only one of them at a time."""
+    app = _start(app_root, settings_version=NOW, welcome_seen=True, tour_state="skipped")
+
+    def tile():
+        return [f for f in overview.overview_model(app, time.time(), True).today if f.action == "official_setup"]
+    try:
+        app._qt_refresh(force=True)
+        assert _shown(app) == ["match"] and not tile()
+        _click(app, app.qt.overview.hint.no)
+        app._qt_refresh(force=True)
+        assert "match" not in _shown(app) and len(tile()) == 1
+        app.settings.set("official_hint", True)
+        app._qt_refresh(force=True)
+        assert _shown(app) == ["match"] and not tile()          # … and the tiles kept from before are not changed by it
+        app.settings.set("official_hint", False)
+        app._qt_refresh(force=True)
+        assert len(tile()) == 1
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("choice, moves", [("off", False), ("on", True)])
+def test_the_search_fades_in_only_where_the_window_may_move(app_root, choice, moves):
+    app = _start(app_root, ui_motion=choice, **KNOWS)
+    p = app.qt.palette
+    try:
+        for _n in range(2):
+            app.qt.focus_search()
+            assert (p._anim.state() == p._anim.State.Running) is moves and (p._fade.opacity() < 1) is moves
+            p.close_palette()
+        app.settings.set("ui_motion", "off")                     # read at every opening
+        app.qt.focus_search()
+        assert p._anim.state() == p._anim.State.Stopped and p._fade.opacity() == 1.0
+    finally:
+        app.quit()

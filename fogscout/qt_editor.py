@@ -35,7 +35,7 @@ from .editorparts import parts_qss
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CENSOR_SIGNS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
                       SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
-from .qt_common import OwnedLabel, guard_wheel
+from .qt_common import guard_wheel
 from .qt_layouts import FlowRow, WrapCheck
 from .qt_library import MediaLibrary
 from .qt_timeline import MARK_KINDS, MarkLegend, SequenceTimeline
@@ -205,7 +205,11 @@ class ClickLabel(QLabel):
     clicked = Signal()
 
     def minimumSizeHint(self):                              # the time is always read whole, also in a large font
-        return super().minimumSizeHint().expandedTo(QSize(130, 0))
+        return super().minimumSizeHint().expandedTo(QSize(self.room(), 0))
+
+    def room(self) -> int:
+        """Its width for every time up to 99 minutes, in whatever font: with a longer one the buttons beside it stay where they are."""
+        return max(round(130 * qt_theme.current_zoom()), self.fontMetrics().horizontalAdvance("88:88.8 / 88:88.8  ×4") + 2)
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton:
@@ -744,7 +748,6 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         lay.addWidget(self.pos_label)
         self.pos_edit = TimeEdit()
         self.pos_edit.setObjectName("timeedit")
-        self.pos_edit.setFixedWidth(130)
         self.pos_edit.setPlaceholderText("1:23.5")
         self.pos_edit.setToolTip(self.pos_label.toolTip())
         self.pos_edit.returnPressed.connect(self._time_typed)
@@ -1745,29 +1748,20 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(12)
-        self.status = OwnedLabel("")
-        self.status.setTextFormat(Qt.PlainText)              # FSC-0022 (F07): names of files and errors stand here
+        self.status = editorparts.StatusLine()               # FSC-0022 (F07): names of files and errors stand here
         self.status.setProperty("class", "dim")
         lay.addWidget(self.status, 1)
-        self.hint = QLabel("")
+        self.hint = editorparts.ShortLine()                  # the keys, as many as there is room for
         self.hint.setProperty("class", "dim")
-        self.hint.setToolTip(_(KEY_HINT))
+        self.hint.setText(_(KEY_HINT))
         self.hint.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.hint.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         lay.addWidget(self.hint, 2)
         return bar
 
-    def _hint_fit(self):
-        """The key hint as much as the status bar's room allows, cut with an ellipsis at its end."""
-        if getattr(self, "hint", None) is None:
-            return
-        fm = self.hint.fontMetrics()
-        self.hint.setText(fm.elidedText(_(KEY_HINT), Qt.ElideRight, max(40, self.hint.width() - 4)))
-
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self._brand_room()
-        QTimer.singleShot(0, self, self._hint_fit)
         if getattr(self, "key_help", None) is not None and not self.key_help.isHidden():
             self.key_help.place()
 
@@ -2337,6 +2331,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         """1.57.108: the time display becomes a field – a typed time (sequence.parse_time) moves the playhead."""
         if not self.parts:
             return
+        self.pos_edit.setFixedWidth(self.pos_label.width())      # in its place, the buttons beside it stay
         self.pos_label.hide()
         self.pos_edit.setText(clipedit.fmt_pos(self.pos))
         self.pos_edit.show()

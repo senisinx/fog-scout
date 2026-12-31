@@ -3,8 +3,9 @@ user's set-up stays as it is. OBS is moved into them when DBD starts and back af
 
 What counts (docs/regeln/obs.md):
 * Nothing of the user's is changed or deleted, and of ours nothing is deleted either.
-* Written is only into the profile that is ours: it carries a mark (``SECTION``/``MARK``) that only our own file knows. A profile
-  or a collection that has our name already is never taken over: ours is called "Fog Scout 2" then.
+* Written is only into the profile and the collection that are ours: both carry a mark that only our own file knows (``SECTION``/
+  ``MARK`` in the profile, ``KEY`` in the settings of the collection's first source). One that has our name only is never taken over:
+  ours is called "Fog Scout 2" then.
 * OBS is never moved while it records, streams, keeps the last seconds or runs its virtual camera – asked before every move.
 * Moved is only between ours and the two the user came from, and only from where we left OBS. When it is somewhere else, the user
   chose that: it stays, and nothing moves by itself until the next click.
@@ -32,6 +33,7 @@ FILE = "obs_own.json"
 MAX_BYTES = 64 * 1024
 NAME = "Fog Scout"
 SECTION, MARK = "FogScout", "Setup"         # where in our profile the mark stands
+KEY = "fogscout_setup"                      # … and in our collection: a setting of our window capture (OBS keeps those it does not know)
 PROFILE, COLLECTION = 0, 1                  # the places in every pair here
 LISTS = (("GetProfileList", "currentProfileName", "profiles"),
          ("GetSceneCollectionList", "currentSceneCollectionName", "sceneCollections"))
@@ -39,6 +41,8 @@ MOVES = (("SetCurrentProfile", "profileName"), ("SetCurrentSceneCollection", "sc
 MAKES = (("CreateProfile", "profileName"), ("CreateSceneCollection", "sceneCollectionName"))
 OUTPUTS = ("GetStreamStatus", "GetVirtualCamStatus", "GetReplayBufferStatus", "GetRecordStatus")
 NOT_READY = 207                             # OBS changes its scene collection just now
+NO_SUCH = (600, 602)                        # it has no source of that name
+ELSEWHERE = 0                               # not OBS's: nothing was asked, OBS is not in ours (Recorder._look_first)
 ANSWER_S = 30.0                             # a move answers when it is done: a big collection takes its time
 ARRIVE_S, READY_S, POLL_S = 10.0, 10.0, 0.1
 
@@ -49,8 +53,8 @@ MAX_SIDE = 4096                             # obs-websocket takes no larger outp
 ENCODERS = (("nvidia", "nvenc"), ("amd", "amd"), ("radeon", "amd"), ("intel", "qsv"))     # OBS's words in the simple mode
 
 # how it ended, or stands
-WORKING, READY, INSIDE, STAYS, BUSY, CHOSEN, GONE, MISSING, FAILED, DISK, AWAY, BACK, LATER, OTHER, OUTSIDE = (
-    "working", "ready", "inside", "stays", "busy", "chosen", "gone", "missing", "failed", "disk", "away", "back", "later", "other",
+WORKING, READY, INSIDE, STAYS, BUSY, CHOSEN, GONE, MISSING, FAILED, DISK, AWAY, BACK, LATER, HELD, OTHER, OUTSIDE = (
+    "working", "ready", "inside", "stays", "busy", "chosen", "gone", "missing", "failed", "disk", "away", "back", "later", "held", "other",
     "outside")
 TEXTS = {
     WORKING: N_("Richte das eigene Profil in OBS ein …"),
@@ -67,6 +71,7 @@ TEXTS = {
     AWAY: N_("OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“."),
     BACK: N_("OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen."),
     LATER: N_("OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist."),
+    HELD: N_("In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung."),
     OTHER: N_("Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“."),
     OUTSIDE: N_("OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein."),
 }
@@ -150,11 +155,13 @@ def output_for(width: int, height: int) -> tuple:
 
 
 class Own:
-    """``path``: our file, "" = there is none and nothing is ever made. ``leaving()``: the program is being quit."""
+    """``path``: our file, "" = there is none and nothing is ever made. ``leaving()``: the program is being quit. ``source``: our window
+    capture, ``begin(c, settings)`` puts it into a collection just made, with ``settings`` more."""
 
-    def __init__(self, path: str = "", leaving=lambda: False):
-        self.path, self.leaving = path, leaving
+    def __init__(self, path: str = "", leaving=lambda: False, source: str = "", begin=None):
+        self.path, self.leaving, self.source, self.begin = path, leaving, source, begin
         self._state = None
+        self._beginning = False      # our new collection has no mark yet: it gets it with its first source
 
     # ---- our file
     @property
@@ -201,7 +208,7 @@ class Own:
     # ---- asking OBS
     @staticmethod
     def _ask(c, kind: str, data: dict | None = None) -> dict:
-        """``c.request``, once more while OBS changes its collection."""
+        """``c.request``, once more while OBS changes its collection. Only for what changes nothing: see _step."""
         end = time.monotonic() + READY_S
         while True:
             try:
@@ -239,10 +246,26 @@ class Own:
         """The profile on air is the one we made: it carries our mark."""
         return bool(self.state.mark) and self._value(c, SECTION, MARK) == self.state.mark
 
+    def _marked(self, c) -> bool:
+        """The collection on air is the one we made: our window capture in it carries our mark."""
+        try:
+            had = self._ask(c, "GetInputSettings", {"inputName": self.source})
+        except ObsError as e:
+            if e.code in NO_SUCH:
+                return False
+            raise
+        return bool(self.state.mark) and (had.get("inputSettings") or {}).get(KEY) == self.state.mark
+
+    def inside(self, c) -> bool:
+        """OBS is in ours, both of them, and they are the ones we made. Asks nothing when there are none."""
+        s = self.state
+        return s.made and self._where(c)[0] == s.ours and self._mine(c) and self._marked(c)
+
     def hands_off(self, c) -> bool:
         """Nothing may be set up in what is on air: the user chose ours, and that is not it. Asks nothing when there is none."""
         s = self.state
-        return (s.wanted or s.half) and (not s.profile or self._where(c)[0] != s.ours)
+        return (s.wanted or s.half) and (not s.profile or not (self._beginning or self._marked(c))
+                                         or self._where(c)[0] != s.ours)       # last
 
     def on_air(self, c) -> bool:
         """OBS is in our profile. Asks nothing when there is none."""
@@ -252,17 +275,22 @@ class Own:
     # ---- moving
     def _step(self, c, i: int, name: str, at: tuple, how=MOVES) -> tuple:
         """One move from ``at`` to ``name`` and the wait until OBS is there; where it is then."""
-        self._free(c, OUTPUTS[:-1])
-        if self._where(c)[0] != at:
-            raise Stopped(CHOSEN)
-        self._free(c, OUTPUTS[-1:])         # last: between this and the move there is nothing any more
         kind, field = how[i]
-        try:
-            self._ask(c, kind, {field: name})
-        except ObsError as e:
-            if e.code is None or e.code == NOT_READY:
-                raise
-            raise NotMade(FAILED) if how is MAKES else Stopped(FAILED)
+        end = time.monotonic() + READY_S
+        while True:                             # OBS was not ready: everything is looked at again before it is asked once more
+            self._free(c, OUTPUTS[:-1])
+            if self._where(c)[0] != at:
+                raise Stopped(CHOSEN)
+            self._free(c, OUTPUTS[-1:])         # last: between this and the move there is nothing any more
+            try:
+                c.request(kind, {field: name})
+                break
+            except ObsError as e:
+                if e.code is None or e.code == NOT_READY and time.monotonic() >= end:
+                    raise
+                if e.code != NOT_READY:
+                    raise NotMade(FAILED) if how is MAKES else Stopped(FAILED)
+            time.sleep(POLL_S)
         want = (name, at[COLLECTION]) if i == PROFILE else (at[PROFILE], name)
         end = time.monotonic() + ARRIVE_S
         while True:
@@ -353,9 +381,9 @@ class Own:
         if not self.state.profile:
             return (OUT, OUTSIDE) if self.state.wanted else ("", "")
         told = (self.settle(c) or self._run(c, lambda: self._enter(c, clip_s))) if move else ""
-        s = self.state
-        if s.made and self._where(c)[0] == s.ours and self._mine(c):
+        if self.inside(c):
             return IN, ""
+        s = self.state
         if s.wanted or s.half:
             return OUT, told or (LATER if s.half else OUTSIDE if move else BUSY)
         return "", told
@@ -375,7 +403,7 @@ class Own:
                 return MISSING
             self._save(half=True)
             self._go(c, at, s.ours)
-        if not self._mine(c):
+        if not self._mine(c) or not self._marked(c):
             self._settled(place="")
             raise Stopped(MISSING)
         if self.state.half:
@@ -411,9 +439,10 @@ class Own:
         return {"": BACK, BUSY: LATER, FAILED: LATER, CHOSEN: BACK}.get(why, why)
 
     # ---- making them
-    def want(self):
-        """The user's click on ours, before anything else: from now on theirs is left alone, also when it goes wrong."""
-        self._settled(wanted=True)
+    def want(self, on: bool = True):
+        """The user's click on ours, before anything else: from now on theirs is left alone, also when it goes wrong. False: nothing
+        came of it, and it was not so before."""
+        self._settled(wanted=on)
 
     def make(self, c, clip_s: float, cards, own_inputs=()) -> str:
         """The user's click: our profile and collection are there, complete and tried out. OBS stays in them only when it has nothing
@@ -421,10 +450,13 @@ class Own:
         return self._run(c, lambda: self._make(c, clip_s, cards, own_inputs))
 
     def _make(self, c, clip_s, cards, own_inputs) -> str:
-        at, _have = self._where(c)
-        if self.state.made and at == self.state.ours and self._mine(c):
+        if self.inside(c):
             self._save(half=False, place="in")
             return STAYS if self.state.only else INSIDE
+        at, _have = self._where(c)
+        s = self.state
+        if at[COLLECTION] == s.collection and not s.half and s.place != "in" and not self._marked(c):
+            self._save(collection="", made=False)               # it has our name only: that is where the user is
         home = self._home(at)
         if home != at:
             self._save(half=True)
@@ -467,9 +499,12 @@ class Own:
             return False
         if s.collection and s.collection in have[COLLECTION]:
             self._go(c, there, s.ours)
-        else:
-            self._save(made=False, collection="")
-            self._new_collection(c, have)
+            if self._marked(c):
+                return True
+            self._go(c, s.ours, there)                          # it has our name only, or broke off before its mark
+            self._save(only=False)
+        self._save(made=False, collection="")
+        self._new_collection(c, have, at[COLLECTION])
         return True
 
     def _new(self, c, at, have, only):
@@ -483,16 +518,26 @@ class Own:
         self._write(c, SECTION, MARK, self.state.mark, marked=False)
         if not self._mine(c):
             raise Stopped(FAILED)
-        self._new_collection(c, have)
+        self._new_collection(c, have, at[COLLECTION])
 
-    def _new_collection(self, c, have):
+    def _new_collection(self, c, have, at: str):
+        """``at``: the collection the user is in – when it is another one by now, they chose that."""
         name = free_name(have[COLLECTION])
         self._save(collection=name)
         try:
-            self._step(c, COLLECTION, name, (self.state.profile, self._where(c)[0][COLLECTION]), MAKES)
+            self._step(c, COLLECTION, name, (self.state.profile, at), MAKES)
         except NotMade:
             self._settled(collection="")
             raise
+        self._beginning = True
+        try:
+            self.begin(c, {KEY: self.state.mark})
+        except ObsError as e:
+            raise Stopped(CHOSEN) if e.code == ELSEWHERE else e
+        finally:
+            self._beginning = False
+        if not self._marked(c):
+            raise Stopped(FAILED)
 
     def _write(self, c, category, name, value, marked=True):
         """One value, and only into our profile: looked at right before."""

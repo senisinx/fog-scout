@@ -650,6 +650,7 @@ def test_ours_is_tried_out_in_ours_and_obs_goes_back(obs, tmp_path, eyes):
     over(r)
     assert told(r) == [CHECKS, LATER] and tuple(obs.at) == HOME and obs.users() == before and not obs.moved_busy
     assert not stored(tmp_path).half and stored(tmp_path).place == "out" and r._own_where == ""
+    assert r._routed is None and not r._own_sound               # what was known of ours counts for the user's set-up no more
     eyes["tracks"] = 1
     r._command("trial", None)
     over(r)
@@ -668,6 +669,31 @@ def test_every_failure_and_the_end_of_the_program_lead_back(obs, tmp_path):
     assert tuple(obs.at) == OURS
     r._command("quit", None)
     assert tuple(obs.at) == HOME and not obs.recording and not obs.moved_busy
+
+
+def test_in_ours_it_begins_only_when_what_is_off_is_muted_for_certain(obs, tmp_path, monkeypatch):
+    r = own(obs, tmp_path)
+    monkeypatch.setattr(r, "_audio", lambda c: "")          # that one saw nothing wrong
+    was = obs.more
+    obs.more = lambda kind, data: (500, {}) if kind == "SetInputMute" else was(kind, data)
+    r._command("trial", None)
+    assert told(r) == [SOUND] and not asked(obs, "StartRecord") and tuple(obs.at) == HOME
+
+
+def test_an_obs_that_was_busy_when_dbd_started_is_not_moved_for_a_trial_either(obs, tmp_path):
+    r = own(obs, tmp_path)
+    obs.stream = True
+    r._command("game", True)
+    obs.stream = False
+    r._command("trial", None)
+    assert told(r) == [PROFILE] and tuple(obs.at) == HOME and not asked(obs, "StartRecord")
+
+
+def test_a_click_on_the_set_up_ends_it(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._command("own_want", True)
+    assert told(r) == [RUNS, CUT] and not obs.recording and videos(tmp_path) == []
 
 
 def test_obs_that_cannot_go_into_ours_records_nothing(obs, tmp_path):

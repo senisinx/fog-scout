@@ -4,6 +4,7 @@ tests run on, and the jobs on 3.12 keep their old check names."""
 import itertools
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -152,13 +153,43 @@ def test_the_windows_steps_leave_no_test_file_out():
     job = text[text.index("\n  windows-part:"):text.index("\n  windows:")]
     steps = [s for s in job.split("\n      - ") if "-m pytest" in s and "tests/test_windows.py" not in s]
     lines = [[x.strip() for x in s[s.index("run: |") + 6:].splitlines() if x.strip()] for s in steps]
-    call = "python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/5 "
+    call = "python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/8 "
     assert lines == [[f"$alone = Get-Content {ALONE}", call + "$alone"],
                      [f'$others = Get-Content {ALONE} | ForEach-Object {{ "--ignore=$_" }}', call + "--durations=15 -n auto tests $others"]]
     assert not re.search(r"\n        (?:if|continue-on-error|shell|working-directory):", "".join(steps))
 
 
-@pytest.mark.parametrize("job, after, parts", [("pytest", "windows-part", 2), ("windows", "", 5)])
+GATE = 'test "$RESULT" = "success" || test "$RESULT $BEFORE" = "skipped success/yes"'
+
+
+def test_a_required_check_passes_only_with_green_parts_or_the_word_that_develop_had_them():
+    """The line itself, run by a shell: left-out parts count only when "already" ended well and said yes."""
+    bash = shutil.which("bash") if os.name != "nt" else None
+    if not bash:
+        pytest.skip("bash of the Linux runner")
+    ends, good = ("success", "failure", "cancelled", "skipped", ""), []
+    for result in ends:
+        for before in [f"{e}/{said}" for e in ends for said in ("yes", "", "no")]:
+            r = subprocess.run([bash, "-e", "-c", GATE], env={"RESULT": result, "BEFORE": before}, timeout=30)
+            good += [(result, before)] if r.returncode == 0 else []
+    assert [g for g in good if g[0] != "success"] == [("skipped", "success/yes")]
+    assert len(good) == 16                                           # and every one with green parts
+
+
+def test_only_a_release_may_rest_on_the_tests_of_develop():
+    """The look is for main alone – a pull request into develop runs everything – and may read, nothing else."""
+    text = _read("tests.yml")
+    job = text[text.index("\n  already:"):text.index("\n  pytest-part:")]
+    assert ("    if: >-\n      github.ref == 'refs/heads/main' || (github.base_ref == 'main' && github.head_ref == 'develop'\n"
+            "      && github.event.pull_request.head.repo.full_name == github.repository)\n") in job
+    assert "    permissions:\n      contents: read\n      actions: read " in job
+    assert "persist-credentials: false" in job and "fetch-depth: 2 " in job and "continue-on-error" not in job
+    runs = re.findall(r"^        run: (.*)$", job, re.M)
+    assert runs == ["python3 tools/update_guard.py HEAD^1 HEAD", "python3 tools/tested_before.py"]
+    assert "tested: ${{ steps.look.outputs.tested }}" in job and job.index("id: look") < job.index("tested_before.py")
+
+
+@pytest.mark.parametrize("job, after, parts", [("pytest", "windows-part", 4), ("windows", "", 8)])
 def test_every_part_of_the_tests_runs_and_all_must_pass(job, after, parts):
     """The parts are 1 … n of n, and the required checks look at all of them – also when one was cancelled or left out: a
     job that is skipped would count as passed."""
@@ -169,11 +200,15 @@ def test_every_part_of_the_tests_runs_and_all_must_pass(job, after, parts):
     calls = [x for x in part.splitlines() if "-m pytest" in x and "-k media_foundation" not in x]
     assert calls and all(f" --part=${{{{ matrix.part }}}}/{parts} " in x for x in calls)
     head = part[:part.index("    steps:")]
-    assert not re.search(r"^ +(?:if|continue-on-error|exclude|include|max-parallel):", head, re.M)
+    assert not re.search(r"^ +(?:continue-on-error|exclude|include|max-parallel):", head, re.M)
+    # left out for one reason alone: the job "already" said that develop was tested with the very same files
+    assert re.findall(r"^    needs: (.*)$", head, re.M) == ["already"]
+    assert [x.split("      #")[0].strip() for x in re.findall(r"^ +if: (.*)$", head, re.M)] == [
+        "${{ !cancelled() && needs.already.outputs.tested != 'yes' }}"]
     lines = [x.strip() for x in gate.splitlines() if x.strip() and not x.strip().startswith("#")]
-    assert lines[2:4] == [f"needs: {job}-part", "if: always()"]
-    assert lines[-4:] == ["- name: Alle Teile grün", "env:", f"RESULT: ${{{{ needs.{job}-part.result }}}}",
-                          'run: test "$RESULT" = "success"']
+    assert lines[2:4] == [f"needs: [already, {job}-part]", "if: always()"]
+    assert lines[-5:] == ["- name: Alle Teile grün", "env:", f"RESULT: ${{{{ needs.{job}-part.result }}}}",
+                          "BEFORE: ${{ needs.already.result }}/${{ needs.already.outputs.tested }}", f"run: {GATE}"]
     assert "continue-on-error" not in part + gate
     pythons = re.findall(r"python: \[([^\]]*)\]", part + gate)
     assert len(pythons) == 2 and pythons[0] == pythons[1]

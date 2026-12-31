@@ -221,7 +221,8 @@ class FakeObs(threading.Thread):
             elif kind == "GetInputSettings":
                 ok = data["inputName"] in self.inputs
                 if ok:
-                    out = {"inputSettings": dict(self.inputs[data["inputName"]].get("inputSettings") or {})}
+                    out = {"inputSettings": dict(self.inputs[data["inputName"]].get("inputSettings") or {}),
+                           "inputKind": self.inputs[data["inputName"]].get("inputKind")}
             elif kind == "SetInputSettings":
                 ok = data["inputName"] in self.inputs
                 if ok:

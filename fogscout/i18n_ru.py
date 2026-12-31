@@ -4157,8 +4157,6 @@ T = {
         '«{name}» теперь считается партнёром по фарму — раунды ({n}) считаются фармом (в том числе старые; записи остаются на месте).',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '«{name}» больше не считается партнёром по фарму.',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'Партнёры по фарму (правый щелчок по персонажу на вкладке «Противники»): {names}',
     'Gegner & Builds':
         'Противники и сборки',
     'Maps, Server & PC':
@@ -8565,8 +8563,8 @@ T = {
         "Не удалось открыть страницу. Она находится здесь: {url}",
     "Bewegung im Fenster":
         "Движение в окне",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "Для маленьких картинок в знакомстве с программой. «Выкл.»: они неподвижны.",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "Для маленьких картинок в знакомстве с программой и плавного появления поиска. «Выкл.»: всё неподвижно.",
     "Wie Windows":
         "Как в Windows",
     "An":
@@ -8771,6 +8769,10 @@ T = {
         "OBS недоступен. Откройте OBS и снова нажмите «Настроить OBS».",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS снова использует вашу настройку. Профиль «Fog Scout» остаётся в OBS.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "В OBS ещё работает буфер повтора. Остановите его в OBS, тогда OBS вернётся к вашей настройке.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "Источник «{name}» — не захват окна. Переименуйте его в OBS, тогда Fog Scout создаст новый.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS вернётся к вашей настройке, как только закончит запись и будет доступен.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":

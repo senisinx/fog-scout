@@ -8,7 +8,7 @@ services, folders, sign-ins, keys) is never listed here.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from . import obsrec, qt_theme, settingspec
 from .appconst import HOTKEY_LABELS
@@ -51,6 +51,8 @@ TOGETHER = {
     "st.more.rec_audio": ("st.more.rec_audio", tuple(f"st.more.rec_audio_{k}" for k in ("dbd", "discord", "desktop", "mic"))),
     "st.more.rec_instant": ("st.more.rec_instant", tuple(f"st.more.rec_clip_{k}" for k in ("dbd", "discord", "mic", "other"))),
 }
+# what does nothing (and is greyed out) without the switch above it: not counted while that one is off, and it goes back with it
+NEEDS = {"st.more.rec_game": "st.more.rec_window", "st.more.rec_overlay": "st.more.rec_window"}
 NOTIFY = ("st.lobby_notify", "st.lobby_remind", "st.bp_cap_notify", "st.banner_missed_notify", "st.session_notify",
           "st.official_remind", "st.more.off_notify")
 TRACKS = {"pc": N_("PC-Ton"), "dbd": N_("DBD"), "desktop": N_("Übriger PC-Ton"), "discord": N_("Discord"), "mic": N_("Mikrofon"),
@@ -163,6 +165,8 @@ def changes(app, states) -> list:
         if rid in seen or o.get("only") and not states.get(o["only"], {}).get("visible", True):
             continue
         seen.add(rid)
+        if rid in NEEDS and not states.get(NEEDS[rid], {}).get("value"):
+            continue
         got = None
         state = states.get(rid, {})
         if rid.startswith("st.hk."):
@@ -196,6 +200,9 @@ def changes(app, states) -> list:
         if got:
             usable = rid.startswith("st.hk.") or rid == "languages" or _usable(state)
             out.append(Change(rid, area, name, got[0], got[1], tuple(got[2]) if usable else ()))
+    for i, c in enumerate(out):
+        if c.id in NEEDS.values() and c.acts:                # first what hangs on it: afterwards it could not be reached any more
+            out[i] = replace(c, acts=tuple(a for d in out if NEEDS.get(d.id) == c.id for a in d.acts) + c.acts)
     return out
 
 

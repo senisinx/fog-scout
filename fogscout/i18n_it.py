@@ -4157,8 +4157,6 @@ T = {
         '«{name}» ora conta come partner di farming – {n} round contano come farming (anche quelli più vecchi; le registrazioni restano dove sono).',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '«{name}» non conta più come partner di farming.',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'Partner di farming (clic destro su un personaggio nella scheda «Avversari»): {names}',
     'Gegner & Builds':
         'Avversari e build',
     'Maps, Server & PC':
@@ -8573,8 +8571,8 @@ T = {
         "Impossibile aprire la pagina. La trovi qui: {url}",
     "Bewegung im Fenster":
         "Movimento nella finestra",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "Per le piccole immagini dell'introduzione. Con «Disattivato» restano ferme.",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "Per le piccole immagini dell'introduzione e la comparsa della ricerca. Con «Disattivato» resta tutto fermo.",
     "Wie Windows":
         "Come Windows",
     "An":
@@ -8779,6 +8777,10 @@ T = {
         "OBS non è raggiungibile. Apri OBS e fai di nuovo clic su «Configura OBS».",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS usa di nuovo la tua configurazione. Il profilo «Fog Scout» resta in OBS.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "In OBS è ancora attivo il buffer di replay. Fermalo in OBS, poi OBS torna alla tua configurazione.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "La sorgente «{name}» non è una cattura della finestra. Rinominala in OBS, poi Fog Scout ne crea una nuova.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
         "OBS torna alla tua configurazione appena non registra più ed è raggiungibile.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
