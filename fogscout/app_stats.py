@@ -114,7 +114,7 @@ class StatsTab:
         f = self._stats_head = ui.Frame(page)    # FSC-0116: everything above the parts – the two links stand beside the
         f._dbdms_head = True                     # filters, in a narrow window beside "‹ Übersicht" (qt_layouts.HeadRows)
         f.pack(fill="x", pady=(0, 6))
-        fr = ui.Frame(f)
+        fr = self.stats_bar = ui.Frame(f)
         fr.pack(fill="x")
         links = self._stats_links = ui.Frame(f)
         links.pack(fill="x")
@@ -737,6 +737,8 @@ class StatsTab:
                 b = ui.Button(row, text=title, command=lambda p=path: self._stats_select(p))
                 b.pack(side="left", padx=(0, 6))
                 self.stats_part_btns.append(b)
+                if title == _("Rekorde"):
+                    self.stats_records_btn = b
         return outer
 
     def _stats_filters_shown(self, hidden_set: int, shown_set: bool):

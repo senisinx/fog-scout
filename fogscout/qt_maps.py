@@ -228,7 +228,7 @@ class MapsPage(QWidget):
     maps of the chosen one as tiles with their picture; a click shows a map big (with "Anzeigen"), a double click
     shows it in the game. The search filters over all realms. Pictures load bit by bit (``thumbs``: key -> path)."""
     # FSC-0094: what the introduction can point at here (tour.Station, kind "part")
-    PARTS = {"search": "search", "chips": "realms", "tiles": "grid_scroll", "styles": "style_row", "note": "p_note"}
+    PARTS = {"find": "top_row", "search": "search", "chips": "realms", "tiles": "grid_scroll", "styles": "style_row", "note": "p_note"}
 
     def part(self, name: str):
         if name == "tile":                                    # the first one on display
@@ -266,7 +266,7 @@ class MapsPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(page)
-        top_row = QWidget()
+        top_row = self.top_row = QWidget()
         row = FlowRow(top_row, spacing=8)               # 1.57.207: wraps when narrow – at 700 px the choice lay on
         row.fill_lines = True                           # the chips; the search fills its line
         # 1.57.103 (user picked draft B): "Alle · Zuletzt · Favoriten" as chips and the realms in one choice box –
