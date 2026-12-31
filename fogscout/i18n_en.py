@@ -6976,4 +6976,84 @@ EN = {
         "Introduction closed: error at the stop {name}",
     "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
         "Introduction: target of the stop {name} not found – the card is in the middle.",
+    "Willkommen bei Fog Scout":
+        "Welcome to Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "In about two minutes you see what the program does for you. None of your settings change.",
+    "Los geht’s":
+        "Let's go",
+    "Das meiste passiert von selbst":
+        "Most of it happens by itself",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "Just start DBD. Fog Scout recognises the map, shows you its callout map in the game and hides it again after the round. Here you see what is going on.",
+    "Du bestimmst, was im Spiel erscheint":
+        "You decide what appears in the game",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "In this list you turn the elements on and off. With \"Arrange\" you move them to where you want them.",
+    "Alle Karten zum Nachschauen":
+        "All maps to look up",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "A click on a map opens the large view. You can set favourites, write notes and add map pictures of your own.",
+    "Starke Szene? Drück {key}":
+        "Great moment? Press {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} marks the spot in the recording and, if you like, saves the last seconds as a clip right away. {recording}",
+    "Starke Szene? Merk sie dir":
+        "Great moment? Mark it",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "One key marks the spot in the recording and, if you like, saves the last seconds as a clip right away. None is chosen yet, you do that under Settings → Hotkeys. {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "Recording is still off, you can turn it on under Settings → Recordings.",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout records your rounds itself.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "OBS records your rounds, Fog Scout tells it when.",
+    "Clips schnell teilen":
+        "Share clips quickly",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "With \"Quick share\" you trim a clip, cover the names and save it. You do not need the large editor for that.",
+    "Sieh, wie es läuft":
+        "See how it is going",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "Fog Scout counts rounds, maps, waiting times and streaks itself. For exact kills and escapes you can add your match data. You set that up later under \"Help\".",
+    "Nicht gefunden? Such danach":
+        "Can't find it? Search for it",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F finds every setting, every page and every map.",
+    "Das war’s schon":
+        "That's it",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
+        "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the guide for the match data and the manual there.",
+    "Kurze Einführung":
+        "Short introduction",
+    "Hilfe":
+        "Help",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "Introduction, manual, setup and contact.",
+    "Einführung starten":
+        "Start the introduction",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "The most important things in about two minutes.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "For exact kills, escapes and bloodpoints.",
+    "Einrichtung nochmals starten":
+        "Start the setup again",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "Language, overlay, hotkeys and more.",
+    "Handbuch":
+        "Manual",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "Everything in detail, on GitHub in the browser.",
+    "Fragen, Fehler und Ideen.":
+        "Questions, bugs and ideas.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "The page could not be opened. You find it here: {url}",
+    "Bewegung im Fenster":
+        "Movement in the window",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "For the small pictures of the introduction. With \"Off\" they stand still.",
+    "Wie Windows":
+        "Like Windows",
+    "An":
+        "On",
 }

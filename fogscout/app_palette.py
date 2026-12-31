@@ -82,7 +82,7 @@ class PaletteMixin:
             out.append(("record", _("Aufnahme stoppen") if rec is not None and rec.recording else _("Aufnahme starten")))
             out.append(("clip", _("Clip speichern")))
         out += [("update", _("Jetzt nach Updates suchen")), ("diagnose", _("Diagnose kopieren")),
-                ("setup", _("Einrichtung starten"))]
+                ("setup", _("Einrichtung starten")), ("tour", _("Einführung starten"))]
         if self._claude_stats_ready():                 # 1.36: fixed statistics questions (claude_stats on)
             out += [("claude_week", _("{ki}: Woche zusammenfassen")),
                     ("claude_build", _("{ki}: Welcher Build läuft am besten?"))]
@@ -233,6 +233,7 @@ class PaletteMixin:
              "layout": self.next_variant, "floor": self.next_floor, "choose": lambda: q.show_page("maps"),
              "test": self.test_overlay, "edit": self.toggle_edit, "record": self.record_toggle,
              "clip": self.mark_clip, "diagnose": self.show_diagnose, "setup": lambda: q.show_setup(True),
+             "tour": lambda: self._help_open("tour"),
              "update": self._palette_update, "claude_week": lambda: self._palette_ask_fixed("week", permit),
              "claude_build": lambda: self._palette_ask_fixed("build", permit),
              "back": lambda: q.go(-1), "forward": lambda: q.go(1)}.get(e.action, lambda: None)()

@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, obssetup, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsrec, obssetup, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -27,6 +27,8 @@ STORED_FORMS = ("dpapi:", "plain:")      # spotify.protect's encrypted form and 
 DISCORD_NAME = "senisin"
 DISCORD_PROFILE = "https://discord.com/users/1179512486270095392"
 ISSUES = "https://github.com/senisinx/fog-scout/issues"
+MANUAL = "https://github.com/senisinx/fog-scout/blob/main/docs/{file}"       # FSC-0094: German or English, as the README has it
+MOTIONS = (("auto", N_("Wie Windows")), ("on", N_("An")), ("off", N_("Aus")))       # FSC-0094: ui_motion
 MAX_LOAD_S = 900.0               # lobby found → end of the loading screen: longer is no loading time (a lobby is kept 15 min)
 
 
@@ -262,6 +264,15 @@ class SettingsTab:
                                                 state="readonly", width=8))
         zcb.pack(side="left", padx=8)
         zcb.bind("<<ComboboxSelected>>", lambda e: self._zoom_changed())
+        mr = ui.Frame(look)
+        mr.pack(fill="x", pady=(6, 0))
+        self._reg("st.motion.label", ui.Label(mr, text=_("Bewegung im Fenster"))).pack(side="left")
+        self._motions = [(k, _(label)) for k, label in MOTIONS]
+        self.motion_var = ui.StringVar(value=dict(self._motions).get(self.settings.get("ui_motion"), self._motions[0][1]))
+        mcb = self._reg("st.motion", ui.Combobox(mr, textvariable=self.motion_var, values=[lbl for _k, lbl in self._motions],
+                                                  state="readonly", width=12))
+        mcb.pack(side="left", padx=8)
+        mcb.bind("<<ComboboxSelected>>", lambda e: self._motion_changed())
         ar = ui.Frame(look)
         ar.pack(fill="x", pady=(6, 0))
         self._reg("st.card_reset", ui.Button(ar, text=_("Anordnung zurücksetzen"),
@@ -1248,6 +1259,19 @@ class SettingsTab:
                      _("{done} von {total} Schritten erledigt", done=sum(done), total=len(done)))
         ui.level(head, "ok" if nxt < 0 else "")
 
+    def _manual_open(self):
+        """FSC-0094: the manual on GitHub in the browser – shut while DBD runs, like every page."""
+        if self._match_guide_shut():
+            return self._inform(_("Handbuch"), _(matchguide.AFTER_GAME))
+        url = MANUAL.format(file="HANDBUCH.de.md" if i18n.current() == "de" else "MANUAL.md")
+        try:
+            opened = launch.open_url(url) is not False
+        except Exception as e:
+            self._log(_("Seite konnte nicht geöffnet werden: {error}", error=e), "Fehler")
+            opened = False
+        if not opened:
+            self._inform(_("Handbuch"), _("Die Seite liess sich nicht öffnen. Hier findest du sie: {url}", url=url))
+
     def _contact_copy(self):
         self.root.clipboard_set(DISCORD_NAME)
         self.contact_said.set(_("Kopiert: {name}", name=DISCORD_NAME))
@@ -1326,6 +1350,11 @@ class SettingsTab:
         self.settings.set("ui_zoom", zoom)
         self._save_soon()
         self._qt_theme()
+
+    def _motion_changed(self):
+        """FSC-0094: the introduction asks for it anew at every step (app_tour)."""
+        self.settings.set("ui_motion", next((k for k, lbl in self._motions if lbl == self.motion_var.get()), "auto"))
+        self._save_soon()
 
     def _ui_lang_changed(self):
         code = next((c for c, lbl in self._ui_langs if lbl == self.ui_lang_var.get()), "auto")

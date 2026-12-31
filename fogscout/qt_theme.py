@@ -463,6 +463,11 @@ QFrame#navrows {{ background: {c['nav']}; border: none; border-radius: 0; }}
 QLabel[class="navlab"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; background: transparent; }}
 QPushButton#navfootbtn {{ background: transparent; border: 1px solid transparent; color: {c['dim']};
     padding: 2px 6px; font-size: {px(TYPE['small'])}; }}
+QFrame#helppanel {{ background: {c['card']}; border: 1px solid {x['cap_edge']}; border-radius: {RADIUS['l']}px; }}  /* FSC-0094: "Hilfe" */
+QPushButton#helprow {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 0; }}
+QPushButton#helprow:hover {{ background: {c['hover']}; }}
+QPushButton#helprow:focus {{ border-color: {c['accent']}; }}
+QLabel#helpname {{ color: {c['head']}; font-size: {px(TYPE['body'])}; background: transparent; }}
 QPushButton#navfootbtn:hover {{ background: {c['hover']}; color: {c['fg']}; }}
 QPushButton#navfootbtn:focus {{ border-color: {c['accent']}; }}
 QPushButton#navfootbtn[on="true"] {{ color: {c['accent']}; font-weight: 700; }}  /* 1.57.96: the log is open */

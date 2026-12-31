@@ -231,6 +231,8 @@ class MapsPage(QWidget):
     PARTS = {"search": "search", "chips": "realms", "tiles": "grid_scroll", "styles": "style_row", "note": "p_note"}
 
     def part(self, name: str):
+        if name == "tile":                                    # the first one on display
+            return next(iter(self.visible_tiles()), None)
         return getattr(self, self.PARTS.get(name, ""), None)
 
     def __init__(self, post, cache_dir=None):

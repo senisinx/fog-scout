@@ -77,6 +77,8 @@ GENERAL = (
           ("check", "st.table")),
        _i(N_("Schriftgrösse"), N_("Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel."), ("combo", "st.zoom"),
           label="st.zoom.label"),
+       _i(N_("Bewegung im Fenster"), N_("Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still."),
+          ("combo", "st.motion", "seg"), label="st.motion.label"),
        _i(N_("Anordnung"), N_("Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge."),
           ("button", "st.card_reset", N_("Zurücksetzen")), tips=("st.card_hint",))),
     _g("st.start", N_("Programmstart"), N_("Was beim Anmelden und Minimieren geschieht."),

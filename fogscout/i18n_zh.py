@@ -8493,4 +8493,84 @@ T = {
         "介绍已关闭：站点 {name} 出错",
     "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
         "介绍：未找到站点 {name} 的目标，卡片显示在中间。",
+    "Willkommen bei Fog Scout":
+        "欢迎使用 Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "大约两分钟，带你看看这个程序能为你做什么。你的设置不会有任何改变。",
+    "Los geht’s":
+        "开始吧",
+    "Das meiste passiert von selbst":
+        "大部分都会自动完成",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "直接启动 DBD 即可。Fog Scout 会识别地图，在游戏中显示对应的地图图片，并在对局结束后隐藏。这里可以看到当前状态。",
+    "Du bestimmst, was im Spiel erscheint":
+        "游戏中显示什么由你决定",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "在这个列表中打开或关闭各个元素。用“排列”可以把它们移动到你想要的位置。",
+    "Alle Karten zum Nachschauen":
+        "随时查看所有地图",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "点击地图会打开大图。你可以收藏地图、写备注，也可以添加自己的地图图片。",
+    "Starke Szene? Drück {key}":
+        "精彩瞬间？按 {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} 会在录像中标记这个位置，也可以立即把最后几秒保存为片段。{recording}",
+    "Starke Szene? Merk sie dir":
+        "精彩瞬间？标记下来",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "一个按键就能在录像中标记这个位置，也可以立即把最后几秒保存为片段。目前还没有选择按键，可以在“设置 → 快捷键”中选择。{recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "录像目前关闭，可以在“设置 → 录像”中开启。",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout 会自己录制你的对局。",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "对局由 OBS 录制，Fog Scout 告诉它何时开始和结束。",
+    "Clips schnell teilen":
+        "快速分享片段",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "用“快速分享”可以剪短片段、遮住名称并保存，不需要打开大编辑器。",
+    "Sieh, wie es läuft":
+        "看看战绩如何",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "对局、地图、等待时间和连胜由 Fog Scout 自己统计。如需准确的击杀和逃脱，可以加入你的比赛数据，之后在“帮助”中设置。",
+    "Nicht gefunden? Such danach":
+        "找不到？搜一下",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "按 Ctrl+F 可以找到每个设置、每个页面和每张地图。",
+    "Das war’s schon":
+        "就是这些",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
+        "左下角的“帮助”可以随时重新开始这段介绍。那里还有比赛数据的说明和手册。",
+    "Kurze Einführung":
+        "简短介绍",
+    "Hilfe":
+        "帮助",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "介绍、手册、设置向导和联系方式。",
+    "Einführung starten":
+        "开始介绍",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "大约两分钟了解最重要的内容。",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "用于准确的击杀、逃脱和血点。",
+    "Einrichtung nochmals starten":
+        "重新开始设置",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "语言、悬浮窗、快捷键等。",
+    "Handbuch":
+        "手册",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "所有细节，在浏览器中打开 GitHub（英文）。",
+    "Fragen, Fehler und Ideen.":
+        "问题、错误和建议。",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "无法打开页面。地址：{url}",
+    "Bewegung im Fenster":
+        "窗口中的动画",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "用于介绍中的小图。选“关”时它们静止不动。",
+    "Wie Windows":
+        "跟随 Windows",
+    "An":
+        "开",
 }

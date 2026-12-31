@@ -411,6 +411,31 @@ def test_the_empty_page_keeps_its_order_when_recording_is_switched(app_root, tmp
         app.quit()
 
 
+def test_the_lines_of_the_empty_page_stand_together_at_the_top(app_root, monkeypatch):
+    """Without its tabs nothing on the page grows: the height went between the lines, 300 px each in a tall window."""
+    from fogscout import steamshots
+    from fogscout.app import App
+    monkeypatch.setattr(steamshots, "steam_path", lambda: None)
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app.qt.show()
+        app.qt.resize(1100, 1300)
+        app.qt.show_page("recordings")
+        for on in (False, True):
+            app.settings.set("rec_on", on)
+            app._clip_count = app._shot_count = 0
+            app._rec_empty_shown(None, [])
+            for _i in range(8):
+                app._qt_refresh()
+                app.qapp.processEvents()
+            controls = app.qt._form("recordings").controls
+            lines = [controls[str(w)][1] for w in (app.rec_empty_label if on else app.rec_offer_label, app.rec_empty_shots)]
+            assert all(w.isVisible() for w in lines)
+            assert lines[1].mapTo(app.qt, lines[1].rect().bottomLeft()).y() < 500, on
+    finally:
+        app.quit()
+
+
 def test_a_missing_own_folder_can_go_back_to_steam_from_the_empty_page(app_root, tmp_path, monkeypatch):
     """An own screenshot folder that is gone (drive unplugged) left the page empty with only "Anderen Ordner …" – the
     way back to Steam's folder was on the hidden tab."""

@@ -6,7 +6,9 @@ no setting changes.
 Only the picture's own opaque area moves, and for a moment the cut-out on the way to the next station (never with "Weniger
 Bewegung"). A picture plays ``RUNS`` times and stays on its last frame; without the window in front of the user no timer
 runs. ``SCENES`` are the pictures – drawn with ``Ink`` in the theme's colours, without words (they would need seven
-languages), keys and numbers excepted."""
+languages), keys and numbers excepted.
+
+``HelpPanel`` is what "Hilfe" at the foot of the navigation opens: the introduction again, and the ways to more."""
 from __future__ import annotations
 
 import contextlib
@@ -15,12 +17,12 @@ import time
 
 import shiboken6
 from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, QVariantAnimation, Qt
-from PySide6.QtGui import (QAccessible, QAccessibleAnnouncementEvent, QColor, QFont, QPainter, QPainterPath, QPen,
+from PySide6.QtGui import (QAccessible, QAccessibleAnnouncementEvent, QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen,
                            QPolygonF)
-from PySide6.QtWidgets import QApplication, QFrame, QPushButton, QScrollArea, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget
 
 from . import qt_icons, qt_theme, tour
-from .i18n import _
+from .i18n import N_, _
 from .qt_common import _label
 from .qt_palette import DIM
 
@@ -43,10 +45,16 @@ def ease(t: float, start: float, end: float) -> float:
 
 class Ink:
     """What the pictures are put together from: a painter in units of ``PIC_W`` × ``PIC_H`` and the theme's colours by
-    name (qt_theme.colours, qt_theme.fine)."""
+    name (qt_theme.colours, qt_theme.fine). ``pressed``: the keys a picture is about (Station.keys)."""
+    # the callout maps of ``plan``: rooms (left, top, right, bottom), the ways between them, the place marked
+    PLANS = ((((.16, .16, .5, .42), (.6, .3, .84, .56), (.2, .62, .62, .84)), ((.5, .3, .6, .4), (.4, .42, .4, .62)), (.72, .74)),
+             (((.14, .5, .44, .84), (.56, .16, .86, .46)), ((.44, .66, .7, .66), (.7, .66, .7, .46)), (.28, .28)),
+             (((.16, .16, .84, .34), (.16, .5, .4, .84), (.6, .56, .84, .84)), ((.28, .34, .28, .5), (.72, .34, .72, .56)), (.5, .68)),
+             (((.32, .3, .68, .66),), ((.14, .48, .32, .48), (.68, .48, .86, .48), (.5, .66, .5, .86)), (.78, .22)))
 
-    def __init__(self, p, dark: bool, ratio: float = 1.0):
+    def __init__(self, p, dark: bool, ratio: float = 1.0, pressed=()):
         c = qt_theme.colours(dark)
+        self.pressed = tuple(pressed)
         self.p, self.c, self.ratio, self.font = p, dict(c, **qt_theme.fine(c)), ratio, QFont(p.font())
         self.c["soft"] = qt_theme.blend(c["accent"], c["field"], .45)       # the accent, further back
 
@@ -101,6 +109,22 @@ class Ink:
         self.box(x, y + 4 * down, w, h, "btn", "accent" if down > .5 else "cap_edge", 7, 1.6)
         self.number(x, y + 4 * down, w, h, text, 15)
 
+    def keys(self, cx, y, texts, down: float = 0.0, most=150, h=38):
+        """The keys of a combination side by side around ``cx``, no wider than ``most``; without a name: one that is blank
+        but for a flag."""
+        f = QFont(self.font)
+        f.setPixelSize(15)
+        f.setWeight(QFont.DemiBold)
+        words = [max(h + 2, QFontMetricsF(f).horizontalAdvance(t) + 20) for t in texts] or [h + 6]
+        whole = sum(words) + 7 * (len(words) - 1)
+        with self.layer(grow=min(1.0, most / whole), at=(cx, y + h / 2)):
+            x = cx - whole / 2
+            for w, text in zip(words, texts or ("",)):
+                self.key(x, y, text, down, w, h)
+                x += w + 7
+            if not texts:
+                self.glyph("flag", cx - 9, y + h / 2 - 9 + 4 * down, 18, "head")
+
     def number(self, x, y, w, h, text, size, colour="head"):
         """A number or the name of a key – the only text of a picture."""
         f = QFont(self.font)
@@ -144,20 +168,27 @@ class Ink:
         self.p.drawRect(QRectF(x + w * .62, ground - h * .16, w * .11, h * .16))
         self.p.restore()
 
-    def plan(self, x, y, w, h, edge="accent"):
-        """A callout map: a few rooms and paths on a card."""
-        self.box(x, y, w, h, "card", edge, 5, 1.6)
-        self.p.setPen(QPen(self.colour("dim"), 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    def plan(self, x, y, w, h, edge="accent", which=0, line=1.6):
+        """A callout map (one of PLANS): a few rooms and paths on a card; ``edge`` None: without the card."""
+        if edge:
+            self.box(x, y, w, h, "card", edge, 5, 1.6)
+        self.p.setPen(QPen(self.colour("dim"), line, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
         self.p.setBrush(Qt.NoBrush)
         at = lambda a, b: QPointF(x + w * a, y + h * b)                                # noqa: E731
-        self.p.drawRect(QRectF(at(.16, .16), at(.5, .42)))
-        self.p.drawRect(QRectF(at(.6, .3), at(.84, .56)))
-        self.p.drawRect(QRectF(at(.2, .62), at(.62, .84)))
-        self.p.drawPolyline(QPolygonF([at(.5, .3), at(.6, .4)]))
-        self.p.drawPolyline(QPolygonF([at(.4, .42), at(.4, .62)]))
+        rooms, ways, mark = self.PLANS[which % len(self.PLANS)]
+        for x0, y0, x1, y1 in rooms:
+            self.p.drawRect(QRectF(at(x0, y0), at(x1, y1)))
+        for x0, y0, x1, y1 in ways:
+            self.p.drawLine(at(x0, y0), at(x1, y1))
         self.p.setPen(Qt.NoPen)
         self.p.setBrush(self.colour("accent"))
-        self.p.drawEllipse(at(.72, .74), 2.6, 2.6)
+        self.p.drawEllipse(at(*mark), 1.6 * line, 1.6 * line)
+
+    def play(self, x, y, size, colour="head"):
+        """The sign of a video around (x, y)."""
+        self.p.setPen(QPen(self.colour(colour), 2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        self.p.setBrush(self.colour(colour))
+        self.p.drawPolygon(QPolygonF([QPointF(x - size * .32, y - size * .44), QPointF(x + size * .46, y), QPointF(x - size * .32, y + size * .44)]))
 
 
 def _detect(k: Ink, t: float):
@@ -227,7 +258,135 @@ def _streak(k: Ink, t: float):
         k.p.drawEllipse(QPointF(36 + i * 12, 98), 3, 3)
 
 
-SCENES = {"detect": (3.4, _detect), "elements": (2.8, _elements), "streak": (3.0, _streak)}     # name -> (seconds, drawing)
+def _between(a, b, t: float):
+    """The rectangle ``t`` of the way from ``a`` to ``b``."""
+    return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def _maps(k: Ink, t: float):
+    """One of the tiles is clicked and opens; a star makes it a favourite, a note is written below."""
+    chosen = 4
+    tiles = [(20 + i % 3 * 48, 16 + i // 3 * 54, 42, 48) for i in range(6)]
+    for i, (x, y, w, h) in enumerate(tiles):
+        k.box(x, y, w, h, "card", "accent" if i == chosen and t > .3 else "edge", 5, 1.6 if i == chosen and t > .3 else 1.2)
+        k.plan(x + 6, y + 4, w - 12, h - 18, None, i + i // 3, 1.2)
+        k.lines(x + 9, y + h - 8, (24 - i % 3 * 4,), colour="dim", thick=2.4)
+    opened = ease(t, .32, .54)
+    if opened:
+        x, y, w, h = _between(tiles[chosen], (182, 12, 138, 112), opened)
+        with k.layer(min(1.0, opened * 3)):
+            k.box(x, y, w, h, "card", "accent", 7, 1.6)
+            k.plan(x + w * .1, y + h * .14, w * .8, h * .62, None, chosen + 1, 1.2 + .6 * opened)
+            k.lines(x + w * .08, y + h * .1, (w * .36,), colour="head", thick=1.6 + 2 * opened)
+        star = ease(t, .7, .8)
+        with k.layer(ease(t, .48, .56)):
+            k.glyph("star", 301, 17, 14, "accent" if star else "handle")
+        with k.layer(star * (1 - ease(t, .8, .92)), grow=1 + .9 * star, at=(308, 24)):
+            k.glyph("star", 301, 17, 14, "accent")
+        note = ease(t, .8, .98)
+        k.lines(194, 108, (min(1, note * 2) * 96, max(0, note * 2 - 1) * 60), 8, "dim", 3)
+    there, on = ease(t, .06, .26), ease(t, .54, .68)
+    k.pointer(150 - 54 * there + 213 * on, 126 - 26 * there - 73 * on, ease(t, .28, .42) if t < .5 else ease(t, .69, .84))
+
+
+def _mark(k: Ink, t: float):
+    """The recording runs on; a key sets a flag in it, and the seconds before it come out as a clip."""
+    at, start, seconds = .4, 24, 62
+    head = lambda v: 30 + 262 * min(1.0, v / .94)                                      # noqa: E731
+    flag, now = head(at), head(t)
+    k.box(20, 100, 300, 20, "card", "edge", 5)
+    taken = ease(t, at + .06, at + .18)
+    k.p.setPen(Qt.NoPen)
+    k.p.setBrush(k.colour("edge"))
+    k.p.drawRoundedRect(QRectF(start, 104, now - start, 12), 3, 3)
+    if taken:
+        k.p.setBrush(k.colour("accent"))
+        k.p.drawRoundedRect(QRectF(flag - seconds * taken, 104, seconds * taken, 12), 3, 3)
+    out = ease(t, at + .2, at + .4)
+    if out:                                                   # it rises out of the strip
+        x, y, w, h = _between((flag - seconds, 104, seconds, 12), (34, 18, 104, 62), out)
+        with k.layer(min(1.0, out * 2)):
+            k.box(x, y, w, h, "bg", "accent", 6, 1.8)
+            k.play(x + w / 2, y + h / 2, 20 * out)
+    if t >= at:
+        drop = ease(t, at, at + .08)
+        with k.layer(drop, dy=-10 * (1 - drop)):
+            k.glyph("flag", flag - 4, 82, 18, "accent")
+    k.p.setPen(QPen(k.colour("head"), 2.2, Qt.SolidLine, Qt.RoundCap))
+    k.p.drawLine(QPointF(now, 97), QPointF(now, 123))
+    k.keys(236, 26, k.pressed, ease(t, at - .06, at) - ease(t, at + .1, at + .18))
+
+
+def _share(k: Ink, t: float):
+    """A clip loses its ends, the names in it are covered, and it goes out – small."""
+    k.screen(20, 12, 152, 86)
+    for i in range(2):                                        # two players, their names beside them
+        k.box(29, 56 + i * 17, 11, 11, "handle", None, 3)
+        k.lines(47, 61.5 + i * 17, (34 - 9 * i,), colour="head", thick=3.6)
+    cover = ease(t, .36, .52)
+    if cover:
+        k.box(43, 54, 46 * cover, 33, "btn", "accent", 4, 1.6)
+        for i in range(8):                                    # what is below it: a few squares, nothing to be read
+            x, y = 47 + i % 4 * 10, 60 + i // 4 * 11
+            if x + 8 < 43 + 46 * cover:
+                k.box(x, y, 8, 9, "edge" if (i + i // 4) % 2 else "handle", None, 1)
+    cut = ease(t, .06, .3)
+    left, right = 20 + 30 * cut, 172 - 40 * cut
+    k.box(20, 106, 152, 14, "card", "edge", 4)
+    k.p.setPen(Qt.NoPen)
+    k.p.setBrush(k.colour("soft"))
+    k.p.drawRoundedRect(QRectF(left, 106, right - left, 14), 3, 3)
+    for x in (left, right - 5):
+        k.box(x, 104, 5, 18, "accent", None, 2)
+    out = ease(t, .58, .8)
+    k.lines(184, 55, (24 * ease(t, .6, .74),), colour="accent", thick=2.2)
+    if out:
+        x, y, w, h = _between((20, 12, 152, 86), (222, 26, 92, 58), out)
+        with k.layer(min(1.0, out * 2.5)):
+            k.box(x, y, w, h, "card", "accent", 6, 1.8)
+            k.play(x + w / 2, y + h / 2, 24 - 4 * out)
+    done = ease(t, .82, .94)
+    if done:
+        with k.layer(done, grow=.6 + .4 * done, at=(268, 104)):
+            k.p.setPen(Qt.NoPen)
+            k.p.setBrush(k.colour("accent"))
+            k.p.drawEllipse(QPointF(268, 104), 12, 12)
+            k.glyph("share", 260, 96, 16, "on_accent")
+
+
+def _search(k: Ink, t: float):
+    """Two keys, a few letters – and what was looked for is there."""
+    down = ease(t, .08, .14) - ease(t, .22, .28)
+    k.keys(62, 48, k.pressed, down, 96)
+    opened = ease(t, .16, .3)
+    if not opened:
+        return
+    with k.layer(opened, dy=-8 * (1 - opened)):
+        k.box(128, 12, 192, 112, "card", "edge", 8)
+        k.box(138, 21, 172, 24, "field", "accent", 5, 1.6)
+        k.glyph("search", 144, 26, 14, "dim")
+        typed = [0, 26, 32, 58]                               # two words, a letter at a time
+        far = 58 * min(1.0, max(0.0, (t - .32) / .24))
+        far -= far % 4.5 if far < 58 else 0
+        for a, b in zip(typed[::2], typed[1::2]):
+            k.lines(166 + a, 33, (min(b, far) - a,), colour="head", thick=4)
+        if t < 1 and int(t * 12) % 2 == 0 or .3 < t < .58:
+            k.p.setPen(QPen(k.colour("accent"), 1.6))
+            k.p.drawLine(QPointF(171 + far, 27), QPointF(171 + far, 39))
+        for i, (sign, w, below) in enumerate((("sliders", 78, 50), ("tiles", 58, 72), ("video", 68, 40))):
+            come = ease(t, .54 + i * .08, .68 + i * .08)
+            with k.layer(come, dy=6 * (1 - come)):
+                y = 50 + i * 24
+                if i == 0:
+                    k.box(138, y, 172, 22, "hover", None, 5)
+                    k.box(138, y + 4, 2.6, 14, "accent", None, 1.3)
+                k.glyph(sign, 146, y + 4, 14, "accent" if i == 0 else "dim")
+                k.lines(168, y + 7.5, (w,), colour="head" if i == 0 else "dim", thick=3.4)
+                k.lines(168, y + 15, (below,), colour="handle", thick=2.2)
+
+
+SCENES = {"detect": (3.4, _detect), "elements": (2.8, _elements), "streak": (3.0, _streak), "maps": (4.0, _maps),     # name ->
+          "mark": (3.6, _mark), "share": (3.8, _share), "search": (3.2, _search)}                             # (seconds, drawing)
 
 
 class Picture(QWidget):
@@ -238,14 +397,17 @@ class Picture(QWidget):
         super().__init__(parent)
         self.setAttribute(Qt.WA_OpaquePaintEvent)
         self.name, self.frame, self.finished = "", 1.0, False
+        self.pressed = ()
         self._since = 0.0
         self._clock = QTimer(self)
         self._clock.setTimerType(Qt.PreciseTimer)
         self._clock.setInterval(FRAME_MS)
         self._clock.timeout.connect(self._next)
 
-    def show_scene(self, name: str):
+    def show_scene(self, name: str, pressed=()):
+        """``pressed``: the names of the keys it is about."""
         self._clock.stop()
+        self.pressed = tuple(pressed)
         self.name, self.frame, self.finished = name if name in SCENES else "", 1.0, False
         self.update()
 
@@ -290,7 +452,7 @@ class Picture(QWidget):
             p.translate((self.width() - PIC_W * s) / 2, (self.height() - PIC_H * s) / 2)
             p.scale(s, s)
             try:
-                SCENES[self.name][1](Ink(p, dark, self.devicePixelRatioF()), self.frame)
+                SCENES[self.name][1](Ink(p, dark, self.devicePixelRatioF(), self.pressed), self.frame)
             except Exception:                                 # a broken picture: an empty area, the words stay
                 log.exception("Einführung: Bild %s", self.name)
                 self.name = ""
@@ -342,7 +504,8 @@ class TourLayer(QWidget):
         self.walk = None                      # tour.Walk while it runs
         self.motion = lambda: True            # app_tour: "Weniger Bewegung" (asked again for every station)
         self.model_key = lambda _name: ""     # app_tour: the App's attribute -> the key its widget has on the page
-        self.fact = lambda _name: ""          # app_tour: a field of a station's text
+        self.fact = lambda _name: ""          # app_tour: a field of a station's words
+        self.keys = lambda _name: ()          # app_tour: the keys a station's picture shows
         self._in_front = self._waiting = False      # DBD is; a question of the program is open
         self._moving = False                  # a page is opened by the tour itself
         self._return_to = None                # the widget that gets the focus back
@@ -407,7 +570,10 @@ class TourLayer(QWidget):
     def begin(self, chapter, at: str = "") -> bool:
         """Show ``chapter`` from its station ``at`` on. False: not now (the setup, the search or another one is open)."""
         win = self.win
-        if self.walk is not None or not chapter.stations or win.current_key() == "setup" or win.palette.isVisible():
+        if self.walk is not None or win.current_key() == "setup" or win.palette.isVisible():
+            return False
+        walk = tour.Walk(chapter, at, self.fact)
+        if not walk.total:
             return False
         self._return_to = win.focusWidget()
         self._start, self._places, self._bars = win.current_key(), {}, {}
@@ -415,7 +581,7 @@ class TourLayer(QWidget):
         self.place = self._hole = None
         self._shade = 0.0
         win.hold_places()
-        self.walk = tour.Walk(chapter, at)
+        self.walk = walk
         QApplication.instance().focusChanged.connect(self._focus_moved)
         win.installEventFilter(self)
         if win.windowHandle() is not None:
@@ -505,19 +671,21 @@ class TourLayer(QWidget):
                 self._moving = False
         key = self.win.current_key()
         self._places.setdefault(key, self.win._place())       # its tabs before any is opened
-        words = _(s.text, **{k: self.fact(k) for k in s.facts})
-        self.title.setText(_(s.title))
+        facts = {k: self.fact(k) for k in s.facts}
+        title, words = _(s.title, **facts), _(s.text, **facts).strip()
+        self.title.setText(title)
         self.text.setText(words)
-        self.dots.show_step(walk.index, walk.total)
+        if walk.step:
+            self.dots.show_step(*walk.step)
         self.next.setFocus(Qt.OtherFocusReason)               # first: a button that goes hands the focus to anyone
         self.back.setVisible(not walk.first)
-        self.next.setText(_("Fertig") if walk.last else _("Weiter"))
+        self.next.setText(_("Fertig") if walk.last else _(s.go_on) if s.go_on else _("Weiter"))
         self.skip.setVisible(not walk.last)
         self.scroll.verticalScrollBar().setValue(0)
-        self.picture.show_scene(s.picture)
-        self.card.setAccessibleName(_(s.title))
+        self.picture.show_scene(s.picture, self.keys(s.keys) if s.keys else ())
+        self.card.setAccessibleName(title)
         self.card.setAccessibleDescription(words)
-        self.next.setAccessibleDescription(f"{_(s.title)}. {words}")
+        self.next.setAccessibleDescription(f"{title}. {words}")
         self._scrolls = 0
         self._miss_timer.stop()
         self._glide_due = True
@@ -528,7 +696,7 @@ class TourLayer(QWidget):
         self._soon()                                          # the page is laid out now
         if QAccessible.isActive():
             QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(
-                self.card, f"{self.dots.accessibleName()}. {_(s.title)}. {words}"))
+                self.card, ". ".join((*([self.dots.accessibleName()] if walk.step else []), title, words))))
         self._post("tour", ("at", walk.chapter.id, s.id))
 
     def _put_on_top(self):
@@ -558,12 +726,25 @@ class TourLayer(QWidget):
             w = getattr(win._page(page), "part", lambda _name: None)(name)
         else:
             form = win._form(page)
-            ctl = form.controls.get(self.model_key(name) if kind == "model" else name) if form is not None else None
+            ctl = form.controls.get(name if kind == "key" else self.model_key(name)) if form is not None else None
             w = None if ctl is None else ctl[2] if ctl[0] == "tab" else ctl[1]
         if w is None:
             return None
         self._open(w)
-        return (w, w.rect) if w.isVisibleTo(self.parent()) else None
+        if not w.isVisibleTo(self.parent()):
+            return None
+        bar, at = self._title_of(w) if kind == "tab" else (None, 0)
+        return (bar, lambda: bar.tabRect(at)) if bar is not None else (w, w.rect)
+
+    @staticmethod
+    def _title_of(w):
+        """(row of tabs, which one) of the tab ``w`` is in; (None, 0): it stands without a row."""
+        tabs = w.parentWidget()
+        while tabs is not None and not isinstance(tabs, QTabWidget):
+            tabs = tabs.parentWidget()
+        if tabs is None or not tabs.tabBar().isVisibleTo(tabs):
+            return None, 0
+        return tabs.tabBar(), next(i for i in range(tabs.count()) if tabs.widget(i) is w or tabs.widget(i).isAncestorOf(w))
 
     def _open(self, w):
         """The tabs and folds above ``w``, the filter of the settings – like the search does (MainWindow.reveal)."""
@@ -675,7 +856,7 @@ class TourLayer(QWidget):
         size = {b: b.sizeHint() for b in (self.back, self.next, self.skip)}
         least_w = max(px(84), size[self.next].width())
         bh = max(s.height() for b, s in size.items() if b is not self.skip)
-        dots = self.dots.width_wanted()
+        dots = self.dots.width_wanted() if self.walk is not None and self.walk.step else 0
         pair = (0 if self.back.isHidden() else size[self.back].width() + px(8)) + least_w
         one_line = docked and (size[self.skip].width() + px(8) if more else 0) + dots + px(16) + pair <= inner
         beside = pic and docked and inner >= px(480)
@@ -708,7 +889,7 @@ class TourLayer(QWidget):
             at += size[self.skip].width()
         elif more:
             self.skip.setGeometry((w - size[self.skip].width()) // 2, y + bh + px(4), *size[self.skip].toTuple())
-        self.dots.setVisible(at + dots <= w - right - pair)
+        self.dots.setVisible(0 < dots <= w - right - pair - at)
         self.dots.setGeometry(at, y, dots, bh)
         return least, wanted
 
@@ -900,3 +1081,96 @@ class TourLayer(QWidget):
             grow = 2 + i * 2.6
             p.drawRoundedRect(card.adjusted(-grow, 4 - grow, grow, 4 + grow), r + grow, r + grow)
         p.end()
+
+
+# ================================================================== "Hilfe"
+# (what the App opens – App._help –, sign, name, what it is)
+HELP = (("tour", "play", N_("Einführung starten"), N_("In rund zwei Minuten durch das Wichtigste.")),
+        ("match", "download", N_("Match-Daten einrichten"), N_("Für genaue Kills, Escapes und Bloodpoints.")),
+        ("setup", "sliders", N_("Einrichtung nochmals starten"), N_("Sprache, Overlay, Hotkeys und mehr.")),
+        ("manual", "file", N_("Handbuch"), N_("Alles im Einzelnen, auf GitHub im Browser.")),
+        ("contact", "people", N_("Kontakt"), N_("Fragen, Fehler und Ideen.")))
+
+
+class HelpPanel(QFrame):
+    """What "Hilfe" opens beside the navigation: a line per way. A popup (Esc or a click elsewhere closes it), not modal;
+    the arrow keys walk through it. ``post``: the window's – ("help", which)."""
+
+    def __init__(self, win, post):
+        super().__init__(win, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setAttribute(Qt.WA_TranslucentBackground)        # the panel in it has round corners
+        self.setAttribute(Qt.WA_NoMouseReplay)                # the click on "Hilfe" that closes it does not open it again
+        self.setAccessibleName(_("Hilfe"))
+        self._post, self.rows = post, {}
+        z, c = qt_theme.current_zoom(), qt_theme.colours(qt_theme.current_dark())
+        whole, panel = QVBoxLayout(self), QFrame()
+        whole.setContentsMargins(0, 0, 0, 0)
+        panel.setObjectName("helppanel")
+        whole.addWidget(panel)
+        lay = QVBoxLayout(panel)
+        lay.setContentsMargins(6, 6, 6, 6)
+        lay.setSpacing(2)
+        side = qt_theme.icon_px(qt_theme.ICON["m"])
+        for key, sign, name, what in HELP:
+            row = QPushButton()
+            row.setObjectName("helprow")
+            row.setCursor(Qt.PointingHandCursor)
+            row.setAccessibleName(_(name))
+            row.setAccessibleDescription(_(what))
+            h = QHBoxLayout(row)
+            h.setContentsMargins(round(10 * z), round(7 * z), round(14 * z), round(7 * z))
+            h.setSpacing(round(12 * z))
+            icon, words = QLabel(), QVBoxLayout()
+            icon.setPixmap(qt_icons.pixmap(sign, c["accent"], side, self.devicePixelRatioF() or 1.0))
+            words.setSpacing(1)
+            title, note = _label(_(name)), _label(_(what), "dim")
+            title.setObjectName("helpname")
+            for label in (title, note):
+                words.addWidget(label)
+            h.addWidget(icon)
+            h.addLayout(words, 1)
+            for label in (icon, title, note):
+                label.setAttribute(Qt.WA_TransparentForMouseEvents)
+            row.clicked.connect(lambda _c=False, key=key: self._take(key))
+            row.installEventFilter(self)
+            self.rows[key] = row
+            lay.addWidget(row)
+
+    def open_at(self, button, beside: bool, by_key: bool):
+        """Above ``button`` – ``beside``: right of it (the narrow navigation) –, all of it on the screen."""
+        self.setStyleSheet(self.parent()._qss)
+        for row in self.rows.values():                        # a button does not ask the layout in it for its size
+            row.ensurePolished()
+            row.setMinimumSize(row.layout().sizeHint())
+        self.adjustSize()
+        at = button.mapToGlobal(QPoint(button.width() + 6, button.height()) if beside else QPoint(0, -4))
+        room = button.screen().availableGeometry()
+        self.move(max(room.left(), min(at.x(), room.right() - self.width())),
+                  max(room.top(), min(at.y(), room.bottom()) - self.height()))
+        self.show()
+        if by_key:
+            self.rows[HELP[0][0]].setFocus(Qt.TabFocusReason)
+
+    def _take(self, key):
+        self.close()
+        self._post("help", key)
+
+    def _step(self, key) -> bool:
+        rows = list(self.rows.values())
+        at = next((i for i, r in enumerate(rows) if r.hasFocus()), None)
+        if key in (Qt.Key_Down, Qt.Key_Up):
+            step = 1 if key == Qt.Key_Down else -1
+            rows[(at + step) % len(rows) if at is not None else 0 if step > 0 else -1].setFocus(Qt.TabFocusReason)
+        elif key in (Qt.Key_Return, Qt.Key_Enter) and at is not None:
+            rows[at].click()
+        else:
+            return False
+        return True
+
+    def eventFilter(self, _obj, e):
+        return e.type() == QEvent.KeyPress and self._step(e.key())
+
+    def keyPressEvent(self, e):
+        if not self._step(e.key()):
+            super().keyPressEvent(e)
