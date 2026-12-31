@@ -9,17 +9,18 @@ import pytest
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from PySide6.QtCore import Qt  # noqa: E402
-from PySide6.QtWidgets import QApplication, QPushButton, QWidget  # noqa: E402
+from PySide6.QtWidgets import QPushButton, QWidget  # noqa: E402
 
 from fogscout import qt_icons, qt_theme  # noqa: E402
 from fogscout.qt_common import Menu, drop_sign  # noqa: E402
+from fogscout.qt_window import application  # noqa: E402
 
 SOURCES = os.path.join(os.path.dirname(__file__), "..", "fogscout")
 
 
 @pytest.fixture(scope="module")
 def qapp():
-    return QApplication.instance() or QApplication([])
+    return application()                                          # with the program's own font, for the tests after these too
 
 
 def _lines():
