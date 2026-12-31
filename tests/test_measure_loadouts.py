@@ -653,7 +653,7 @@ def test_a_run_over_a_video_writes_no_name_goes_on_where_it_stopped_and_only_rea
                     "end": 1015.25, "size": 1}) + "\n", encoding="utf-8")
     before = base.fingerprint(str(folder))
     out = tmp_path / "out"
-    run = ["run", "--recordings", str(folder), "--threads", "2", "--assume-after", "0"]
+    run = ["run", "--recordings", str(folder), "--threads", "2", "--assume-after", "0", "--priority", "below"]
     # never beside the recordings, never in the repository – asked before anything is made
     for bad in (folder, folder / "out", os.path.join(ROOT, "tools", "out-of-a-test")):
         assert tool.main([*run, "--out", str(bad)]) == 2
