@@ -8490,4 +8490,84 @@ T = {
         "Introduzione chiusa: errore alla tappa {name}",
     "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
         "Introduzione: elemento della tappa {name} non trovato – la scheda è al centro.",
+    "Willkommen bei Fog Scout":
+        "Benvenuto in Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "In circa due minuti vedi che cosa fa il programma per te. Le tue impostazioni non cambiano.",
+    "Los geht’s":
+        "Iniziamo",
+    "Das meiste passiert von selbst":
+        "Quasi tutto avviene da solo",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "Avvia semplicemente DBD. Fog Scout riconosce la mappa, ti mostra la cartina nel gioco e la nasconde dopo il round. Qui vedi che cosa succede in questo momento.",
+    "Du bestimmst, was im Spiel erscheint":
+        "Decidi tu che cosa appare nel gioco",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "In questo elenco attivi e disattivi gli elementi. Con «Disponi» li sposti dove li vuoi.",
+    "Alle Karten zum Nachschauen":
+        "Tutte le mappe da consultare",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "Un clic su una mappa apre la vista grande. Puoi scegliere le preferite, scrivere note e aggiungere immagini tue.",
+    "Starke Szene? Drück {key}":
+        "Bella scena? Premi {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} segna il punto nella registrazione e, se vuoi, salva subito gli ultimi secondi come clip. {recording}",
+    "Starke Szene? Merk sie dir":
+        "Bella scena? Segnala",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "Un tasto segna il punto nella registrazione e, se vuoi, salva subito gli ultimi secondi come clip. Non ne hai ancora scelto uno: puoi farlo in Impostazioni → Hotkey. {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "La registrazione è ancora disattivata: puoi attivarla in Impostazioni → Registrazioni.",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout registra i tuoi round da solo.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "I tuoi round li registra OBS, Fog Scout gli dice quando.",
+    "Clips schnell teilen":
+        "Condividi le clip in fretta",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "Con «Condivisione rapida» accorci una clip, copri i nomi e la salvi. L'editor grande non serve.",
+    "Sieh, wie es läuft":
+        "Guarda come sta andando",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "Fog Scout conta da solo round, mappe, tempi di attesa e serie. Per uccisioni e fughe esatte puoi aggiungere i tuoi dati partita. Li configuri più tardi in «Aiuto».",
+    "Nicht gefunden? Such danach":
+        "Non lo trovi? Cercalo",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F trova ogni impostazione, ogni pagina e ogni mappa.",
+    "Das war’s schon":
+        "Tutto qui",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
+        "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche la guida per i dati partita e il manuale.",
+    "Kurze Einführung":
+        "Breve introduzione",
+    "Hilfe":
+        "Aiuto",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "Introduzione, manuale, configurazione e contatti.",
+    "Einführung starten":
+        "Avvia l'introduzione",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "Le cose più importanti in circa due minuti.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "Per uccisioni, fughe e bloodpoint esatti.",
+    "Einrichtung nochmals starten":
+        "Riavvia la configurazione",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "Lingua, overlay, hotkey e altro.",
+    "Handbuch":
+        "Manuale",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "Tutto nei dettagli, su GitHub nel browser (in inglese).",
+    "Fragen, Fehler und Ideen.":
+        "Domande, errori e idee.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "Impossibile aprire la pagina. La trovi qui: {url}",
+    "Bewegung im Fenster":
+        "Movimento nella finestra",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "Per le piccole immagini dell'introduzione. Con «Disattivato» restano ferme.",
+    "Wie Windows":
+        "Come Windows",
+    "An":
+        "Attivo",
 }

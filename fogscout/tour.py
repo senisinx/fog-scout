@@ -9,12 +9,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .i18n import N_
+
 # Where a station points: (kind, name). Several are alternatives, the first one on display is taken.
 #   nav    a row of the navigation by its page key; "search", "status", "log" = the field and the foot around it
 #   key    a control of a hand-made page by its key (qt_window.SPECS, settingspec) – a "tab" means its page
 #   model  a widget of a page made from the model: the App's attribute that holds it ("stats_dash")
+#   tab    the title of a tab of such a page: the App's attribute that holds what is in it ("rec_clips_tab")
 #   part   a named part of the overview or the maps page (``PARTS`` there)
-TARGET_KINDS = ("nav", "key", "model", "part")
+TARGET_KINDS = ("nav", "key", "model", "tab", "part")
 NAV_SPOTS = ("search", "status", "log")
 
 
@@ -26,7 +29,15 @@ class Station:
     page: str = ""                # "" = the page on display stays
     targets: tuple = ()           # none: the card stands in the middle (welcome, the end)
     picture: str = ""             # qt_tour.SCENES
-    facts: tuple = ()             # the fields of ``text``
+    facts: tuple = ()             # the fields of ``title`` and ``text``
+    when: str = ""                # a fact: only while it says something; "!fact": only while it does not
+    keys: str = ""                # the keys its picture shows (App._tour_keys)
+    go_on: str = ""               # the words of the button instead of "Weiter"
+
+    @property
+    def counted(self) -> bool:
+        """The welcome and the end point at nothing: they are no step of the way."""
+        return bool(self.targets)
 
 
 @dataclass(frozen=True)
@@ -38,20 +49,44 @@ class Chapter:
 
 
 INTRO = "intro"                   # the short introduction after the setup: its state is tour_state, not tour_seen
-CHAPTERS = ()                     # what the program offers – empty until the introduction gets its stations
+# the page of the recordings: its card; while recording is off the rounds there are, or the button that sets it up
+_RECORDINGS = (("model", "rec_card"), ("tab", "rec_rounds_tab"), ("model", "rec_setup_btn"), ("nav", "recordings"))
 
-# The technique is tried out with this one: only a test starts it (it is in no list), so its words are German only
-TRIAL = Chapter("trial", "Probe", (
-    Station("trial.nav", "Das meiste passiert von selbst",
-            "Beim Start der Runde liest Fog Scout den Namen der Map vom Bildschirm und blendet die passende Karte ein. Die "
-            "Übersicht zeigt, was es gerade tut.", "overview", (("nav", "overview"),), "detect"),
-    Station("trial.elements", "Du bestimmst, was im Spiel erscheint",
-            "Jedes Element hat seinen eigenen Schalter: Karte, Infos, Systemwerte, Musik und mehr. Ein Klick auf den Namen "
-            "öffnet seine Einstellungen.", "overlay", (("key", "ov.elements"),), "elements"),
-    Station("trial.stats", "Sieh, wie es läuft",
-            "Fog Scout zählt deine Runden selbst: Maps, Killer, Zeiten und Serien.", "stats",
+# What the program offers. The page "server" is never one of them: opening it pings
+CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
+    Station("intro.welcome", N_("Willkommen bei Fog Scout"),
+            N_("In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts."),
+            go_on=N_("Los geht’s")),
+    Station("intro.overview", N_("Das meiste passiert von selbst"),
+            N_("Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder "
+               "aus. Hier siehst du, was gerade läuft."), "overview", (("part", "map"),), "detect"),
+    Station("intro.overlay", N_("Du bestimmst, was im Spiel erscheint"),
+            N_("In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben "
+               "willst."), "overlay", (("key", "ov.elements"),), "elements"),
+    Station("intro.maps", N_("Alle Karten zum Nachschauen"),
+            N_("Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene "
+               "Kartenbilder hinzufügen."), "maps", (("part", "tile"), ("part", "tiles")), "maps"),
+    # one of the two: with a key for the mark, without one
+    Station("intro.mark", N_("Starke Szene? Drück {key}"),
+            N_("{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. "
+               "{recording}"), "recordings", _RECORDINGS, "mark", ("key", "recording"), when="key", keys="mark"),
+    Station("intro.mark_no_key", N_("Starke Szene? Merk sie dir"),
+            N_("Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. "
+               "Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}"), "recordings", _RECORDINGS, "mark",
+            ("recording",), when="!key"),
+    Station("intro.share", N_("Clips schnell teilen"),
+            N_("Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du "
+               "dafür nicht."), "recordings", (("tab", "rec_clips_tab"),) + _RECORDINGS, "share"),
+    Station("intro.stats", N_("Sieh, wie es läuft"),
+            N_("Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine "
+               "Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein."), "stats",
             (("model", "stats_dash"), ("model", "stats_empty")), "streak"),
-))
+    Station("intro.search", N_("Nicht gefunden? Such danach"),
+            N_("Strg+F findet jede Einstellung, jede Seite und jede Map."), "", (("nav", "search"),), "search", keys="search"),
+    Station("intro.end", N_("Das war’s schon"),
+            N_("Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die "
+               "Match-Daten und das Handbuch.")),
+)),)
 
 
 def chapter(chapter_id: str, chapters=None) -> Chapter | None:
@@ -60,20 +95,35 @@ def chapter(chapter_id: str, chapters=None) -> Chapter | None:
 
 
 # ------------------------------------------------------------------ the way through a chapter
-class Walk:
-    """Where in ``chapter`` one is; ``at``: the station to begin with (an unknown one: the first)."""
+def holds(when: str, fact) -> bool:
+    """Whether a station with this condition (Station.when) is shown; ``fact(name)`` = what the App says."""
+    return not when or bool(fact(when.lstrip("!"))) != when.startswith("!")
 
-    def __init__(self, chapter: Chapter, at: str = ""):
+
+class Walk:
+    """Where in ``chapter`` one is; ``at``: the station to begin with (an unknown one: the first; one that is not shown now:
+    what stands in its place). Which stations are shown is settled here, for the whole way (``fact``)."""
+
+    def __init__(self, chapter: Chapter, at: str = "", fact=lambda _name: ""):
         self.chapter = chapter
-        self.index = next((i for i, s in enumerate(chapter.stations) if s.id == at), 0)
+        self.stations = tuple(s for s in chapter.stations if holds(s.when, fact))
+        ids = [s.id for s in chapter.stations]
+        before = chapter.stations[:ids.index(at)] if at in ids else ()
+        self.index = min(sum(s in self.stations for s in before), len(self.stations) - 1)
 
     @property
     def station(self) -> Station:
-        return self.chapter.stations[self.index]
+        return self.stations[self.index]
 
     @property
     def total(self) -> int:
-        return len(self.chapter.stations)
+        return len(self.stations)
+
+    @property
+    def step(self) -> tuple | None:
+        """(which, of how many) counted from 0; None at the welcome and at the end."""
+        way = [s for s in self.stations if s.counted]
+        return (way.index(self.station), len(way)) if self.station.counted else None
 
     @property
     def first(self) -> bool:

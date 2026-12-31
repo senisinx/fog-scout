@@ -8451,4 +8451,84 @@ T = {
         "紹介を閉じました: ステップ {name} でエラー",
     "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
         "紹介: ステップ {name} の対象が見つかりません。カードは中央に表示します。",
+    "Willkommen bei Fog Scout":
+        "Fog Scout へようこそ",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "約 2 分で、このプログラムでできることを紹介します。設定は変わりません。",
+    "Los geht’s":
+        "はじめる",
+    "Das meiste passiert von selbst":
+        "ほとんど自動で動きます",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "DBD を起動するだけです。Fog Scout がマップを認識し、ゲーム内にマップ画像を表示して、ラウンドが終わると隠します。ここで今の状態がわかります。",
+    "Du bestimmst, was im Spiel erscheint":
+        "ゲーム内に出すものは自分で決められます",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "このリストで要素をオン・オフします。「配置」を使うと、好きな場所に動かせます。",
+    "Alle Karten zum Nachschauen":
+        "すべてのマップをいつでも確認",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "マップをクリックすると大きく表示されます。お気に入りに入れたり、メモを書いたり、自分の画像を追加したりできます。",
+    "Starke Szene? Drück {key}":
+        "いい場面だった？{key} を押そう",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} で録画のその位置に印が付きます。設定により、直前の数秒をすぐクリップとして保存することもできます。{recording}",
+    "Starke Szene? Merk sie dir":
+        "いい場面だった？印を付けよう",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "キー 1 つで録画のその位置に印が付きます。設定により、直前の数秒をすぐクリップとして保存することもできます。キーはまだ選ばれていません。「設定」→「ホットキー」で選べます。{recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "録画はまだオフです。「設定」→「録画」でオンにできます。",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "ラウンドは Fog Scout が自分で録画します。",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "ラウンドは OBS が録画し、Fog Scout がタイミングを知らせます。",
+    "Clips schnell teilen":
+        "クリップをすばやく共有",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "「クイック共有」で、クリップを短くし、名前を隠して保存できます。大きなエディターは要りません。",
+    "Sieh, wie es läuft":
+        "調子を確認",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "ラウンド、マップ、待ち時間、連続記録は Fog Scout が数えます。正確なキル数と脱出には、マッチデータを追加できます。後で「ヘルプ」から設定できます。",
+    "Nicht gefunden? Such danach":
+        "見つからない？検索しよう",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F で、すべての設定、ページ、マップを探せます。",
+    "Das war’s schon":
+        "以上です",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
+        "左下の「ヘルプ」から、この紹介をいつでももう一度始められます。マッチデータの手順とマニュアルもそこにあります。",
+    "Kurze Einführung":
+        "かんたんな紹介",
+    "Hilfe":
+        "ヘルプ",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "紹介、マニュアル、セットアップ、連絡先。",
+    "Einführung starten":
+        "紹介を始める",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "大事なことを約 2 分で。",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "正確なキル数、脱出、ブラッドポイントのために。",
+    "Einrichtung nochmals starten":
+        "セットアップをもう一度",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "言語、オーバーレイ、ホットキーなど。",
+    "Handbuch":
+        "マニュアル",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "詳しい説明。ブラウザーで GitHub を開きます（英語）。",
+    "Fragen, Fehler und Ideen.":
+        "質問、不具合、提案。",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "ページを開けませんでした。こちらにあります：{url}",
+    "Bewegung im Fenster":
+        "ウィンドウ内の動き",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "紹介の小さな絵のための設定です。「オフ」では止まったままになります。",
+    "Wie Windows":
+        "Windows と同じ",
+    "An":
+        "オン",
 }

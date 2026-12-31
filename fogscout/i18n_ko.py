@@ -8451,4 +8451,84 @@ T = {
         "소개를 닫았습니다: {name} 단계에서 오류",
     "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
         "소개: {name} 단계의 대상을 찾지 못했습니다. 카드는 가운데에 표시됩니다.",
+    "Willkommen bei Fog Scout":
+        "Fog Scout에 오신 것을 환영합니다",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "약 2분 동안 이 프로그램이 해 주는 일을 보여 드립니다. 설정은 바뀌지 않습니다.",
+    "Los geht’s":
+        "시작하기",
+    "Das meiste passiert von selbst":
+        "대부분 저절로 됩니다",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "DBD를 시작하기만 하면 됩니다. Fog Scout가 맵을 인식해 게임 속에 맵 이미지를 보여 주고, 라운드가 끝나면 숨깁니다. 지금 상태는 여기에서 볼 수 있습니다.",
+    "Du bestimmst, was im Spiel erscheint":
+        "게임에 무엇을 보일지 직접 정합니다",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "이 목록에서 요소를 켜고 끕니다. ‘배치’를 누르면 원하는 곳으로 옮길 수 있습니다.",
+    "Alle Karten zum Nachschauen":
+        "모든 맵을 언제든 확인",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "맵을 클릭하면 크게 열립니다. 즐겨찾기에 넣고, 메모를 쓰고, 직접 만든 맵 이미지를 추가할 수 있습니다.",
+    "Starke Szene? Drück {key}":
+        "멋진 장면인가요? {key} 키를 누르세요",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} 키는 녹화에서 그 위치를 표시하고, 원하면 마지막 몇 초를 바로 클립으로 저장합니다. {recording}",
+    "Starke Szene? Merk sie dir":
+        "멋진 장면인가요? 표시해 두세요",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "키 하나로 녹화에서 그 위치를 표시하고, 원하면 마지막 몇 초를 바로 클립으로 저장합니다. 아직 고른 키가 없으며 설정 → 단축키에서 고를 수 있습니다. {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "녹화는 아직 꺼져 있으며 설정 → 녹화에서 켤 수 있습니다.",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "라운드는 Fog Scout가 직접 녹화합니다.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "라운드는 OBS가 녹화하고, Fog Scout가 그 시점을 알려 줍니다.",
+    "Clips schnell teilen":
+        "클립을 빠르게 공유",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "‘빠른 공유’로 클립을 자르고, 이름을 가리고, 저장합니다. 큰 편집기는 필요 없습니다.",
+    "Sieh, wie es läuft":
+        "성적을 확인하세요",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "라운드, 맵, 대기 시간, 연속 기록은 Fog Scout가 직접 셉니다. 정확한 킬과 탈출은 매치 데이터를 추가하면 됩니다. 나중에 ‘도움말’에서 설정하세요.",
+    "Nicht gefunden? Such danach":
+        "못 찾겠나요? 검색하세요",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F로 모든 설정, 페이지, 맵을 찾을 수 있습니다.",
+    "Das war’s schon":
+        "이게 전부입니다",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
+        "왼쪽 아래 ‘도움말’에서 이 소개를 언제든 다시 시작할 수 있습니다. 매치 데이터 안내와 설명서도 그곳에 있습니다.",
+    "Kurze Einführung":
+        "짧은 소개",
+    "Hilfe":
+        "도움말",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "소개, 설명서, 설정 도우미, 연락처.",
+    "Einführung starten":
+        "소개 시작",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "약 2분 만에 가장 중요한 것만.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "정확한 킬, 탈출, 블러드포인트를 위해.",
+    "Einrichtung nochmals starten":
+        "설정 다시 시작",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "언어, 오버레이, 단축키 등.",
+    "Handbuch":
+        "설명서",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "모든 내용을 자세히, 브라우저에서 GitHub로 (영어).",
+    "Fragen, Fehler und Ideen.":
+        "질문, 오류, 아이디어.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "페이지를 열 수 없습니다. 주소: {url}",
+    "Bewegung im Fenster":
+        "창 안의 움직임",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "소개의 작은 그림에 적용됩니다. ‘끄기’를 고르면 움직이지 않습니다.",
+    "Wie Windows":
+        "Windows와 같게",
+    "An":
+        "켜기",
 }

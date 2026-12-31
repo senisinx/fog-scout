@@ -282,6 +282,7 @@ class RecordingsTab:
         self.rec_rounds_tab = rp
         cp = ui.Frame(self.rec_nb, padding=6)
         self.rec_nb.add(cp, text=_("Clips"))
+        self.rec_clips_tab = cp
         f = rp
         fr = ui.Frame(f)
         fr.pack(fill="x", pady=(0, 6))

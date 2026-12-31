@@ -15,7 +15,7 @@ import time
 
 from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QApplication,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout,
                                QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QPushButton,
                                QScrollArea, QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
 
@@ -594,10 +594,11 @@ class NavFoot(QFrame):
     """Under the state (1.57.80, draft D "Einklappbar"; 1.57.92, the user picked draft C "Liste mit Beschriftung"
     for the foot): an entry each for OBS and the server like the state above them – the dot in the level's colour
     on the icons' column, a small heading, the state in words below it – then "Log" and the arrow that folds the
-    navigation to its icons or opens it again. Folded: only the dots (the words as hover text) and the arrow."""
+    navigation to its icons or opens it again. Folded: only the dots (the words as hover text), "Hilfe" as its sign
+    (FSC-0094) and the arrow below it."""
     KEYS = ("rec", "server")                      # what the entries are about, whatever their headings say
 
-    def __init__(self, on_log, on_fold, on_row=None):
+    def __init__(self, on_log, on_fold, on_row=None, on_help=None):
         super().__init__()
         self.setObjectName("navfoot")
         self._on_row = on_row                     # 1.57.96: a click on an entry leads to where it is set up
@@ -632,8 +633,15 @@ class NavFoot(QFrame):
             self.rows.append((row, dot, name, words))
         outer.addWidget(self.rows_box)
         foot = QWidget()
-        self._foot = QHBoxLayout(foot)
+        self._foot = QBoxLayout(QBoxLayout.LeftToRight, foot)
         self._foot.setSpacing(4)
+        self.help_btn = QPushButton(_("Hilfe"))
+        self.help_btn.setObjectName("navfootbtn")
+        self.help_btn.setToolTip(_("Einführung, Handbuch, Einrichtung und Kontakt."))
+        self.help_btn.setAccessibleName(_("Hilfe"))
+        self.help_btn.setFocusPolicy(Qt.TabFocus)
+        if on_help is not None:
+            self.help_btn.clicked.connect(on_help)
         self.log_btn = QPushButton(_("Log"))
         self.log_btn.setObjectName("navfootbtn")
         self.log_btn.setToolTip(_("Öffnet das Log."))
@@ -643,6 +651,7 @@ class NavFoot(QFrame):
         self.fold_btn.setObjectName("navfootbtn")
         self.fold_btn.setFocusPolicy(Qt.TabFocus)
         self.fold_btn.clicked.connect(on_fold)
+        self._foot.addWidget(self.help_btn)
         self._foot.addWidget(self.log_btn)
         self._foot.addStretch(1)
         self._foot.addWidget(self.fold_btn)
@@ -697,6 +706,9 @@ class NavFoot(QFrame):
             row.setToolTip(f"{title}: {text}")
             row.setAccessibleName(f"{title}: {text}")
         self.log_btn.setVisible(not compact)
+        _set(self.help_btn, "" if compact else _("Hilfe"))
+        set_glyph(self.help_btn, "help" if compact else "", tone="dim")
+        self._foot.setDirection(QBoxLayout.TopToBottom if compact else QBoxLayout.LeftToRight)
         _set(self.fold_btn, "»" if compact else "«")
         self.fold_btn.setToolTip(_("Navigation ausklappen") if folded else _("Navigation einklappen (nur Symbole)"))
         self.fold_btn.setAccessibleName(self.fold_btn.toolTip())
@@ -840,7 +852,7 @@ class MainWindow(QMainWindow):
         sl.addWidget(self.status_btn)
         self._nav_user = False                    # 1.57.80: folded by the user (setting nav_collapsed)
         self._status_rows = []
-        self.nav_foot = NavFoot(lambda: self.show_page("log"), self._fold_clicked, self._foot_row_clicked)
+        self.nav_foot = NavFoot(lambda: self.show_page("log"), self._fold_clicked, self._foot_row_clicked, self._help_clicked)
         self.nav_foot.setFixedWidth(nav_w())
         sl.addWidget(self.nav_foot)
         self._found = {}                  # search entry text -> (page key, widget, folded)
@@ -1148,6 +1160,13 @@ class MainWindow(QMainWindow):
             b.setProperty("on", key == "log")
             b.style().unpolish(b)
             b.style().polish(b)
+
+    def _help_clicked(self):
+        """FSC-0094: "Hilfe" at the foot – the introduction, the guide, the setup, the manual, whom to write to."""
+        from .qt_tour import HelpPanel
+        b = self.nav_foot.help_btn
+        self._help = HelpPanel(self, self._post)               # it goes when it is closed
+        self._help.open_at(b, self._nav_compact, b.hasFocus())
 
     def _foot_row_clicked(self, key: str):
         """A click on "OBS" or "Server" at the foot: the OBS connection in the settings (FSC-0099: the recordings, when Fog Scout

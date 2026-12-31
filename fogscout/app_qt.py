@@ -618,6 +618,8 @@ class QtShell:
                 entry[0].destroy()
         elif action == "tour":                       # FSC-0094: a station came on display, the introduction ended
             self._tour_event(*arg)
+        elif action == "help":                       # FSC-0094: a line of "Hilfe" at the foot of the navigation
+            self._help_open(arg)
         elif action == "mguide":                     # FSC-0095: a click in the guide for the match data
             self._match_guide_act(*arg)
         elif action == "file":

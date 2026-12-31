@@ -8482,4 +8482,84 @@ T = {
         "Знакомство с программой закрыто: ошибка на шаге {name}",
     "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
         "Знакомство с программой: цель шага {name} не найдена – карточка стоит посередине.",
+    "Willkommen bei Fog Scout":
+        "Добро пожаловать в Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "Примерно за две минуты вы увидите, что программа делает для вас. Ваши настройки при этом не меняются.",
+    "Los geht’s":
+        "Начнём",
+    "Das meiste passiert von selbst":
+        "Почти всё происходит само",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "Просто запустите DBD. Fog Scout распознаёт карту, показывает её схему в игре и убирает после раунда. Здесь видно, что происходит сейчас.",
+    "Du bestimmst, was im Spiel erscheint":
+        "Вы решаете, что видно в игре",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "В этом списке вы включаете и выключаете элементы. Кнопкой «Расставить» их можно переместить куда угодно.",
+    "Alle Karten zum Nachschauen":
+        "Все карты под рукой",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "Щелчок по карте открывает её крупно. Можно отмечать избранные, писать заметки и добавлять свои изображения.",
+    "Starke Szene? Drück {key}":
+        "Удачный момент? Нажмите {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} отмечает место в записи и, если нужно, сразу сохраняет последние секунды как клип. {recording}",
+    "Starke Szene? Merk sie dir":
+        "Удачный момент? Отметьте его",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "Одна клавиша отмечает место в записи и, если нужно, сразу сохраняет последние секунды как клип. Она ещё не выбрана, это можно сделать в «Настройки → Горячие клавиши». {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "Запись пока выключена, включить её можно в «Настройки → Записи».",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout сам записывает ваши раунды.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "Ваши раунды записывает OBS, а Fog Scout подаёт ему сигнал.",
+    "Clips schnell teilen":
+        "Быстро поделиться клипом",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "«Быстро поделиться»: обрежьте клип, скройте имена и сохраните. Большой редактор для этого не нужен.",
+    "Sieh, wie es läuft":
+        "Смотрите, как идут дела",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "Раунды, карты, время ожидания и серии Fog Scout считает сам. Для точных убийств и побегов можно добавить данные матчей. Настроить их можно позже через «Справку».",
+    "Nicht gefunden? Such danach":
+        "Не нашли? Воспользуйтесь поиском",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F находит любую настройку, страницу и карту.",
+    "Das war’s schon":
+        "Вот и всё",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
+        "Через «Справку» слева внизу это знакомство можно начать заново в любой момент. Там же есть инструкция по данным матчей и руководство.",
+    "Kurze Einführung":
+        "Краткое знакомство",
+    "Hilfe":
+        "Справка",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "Знакомство с программой, руководство, настройка и контакты.",
+    "Einführung starten":
+        "Начать знакомство",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "Самое важное примерно за две минуты.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "Для точных убийств, побегов и очков крови.",
+    "Einrichtung nochmals starten":
+        "Начать настройку заново",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "Язык, оверлей, горячие клавиши и другое.",
+    "Handbuch":
+        "Руководство",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "Всё подробно, на GitHub в браузере (на английском).",
+    "Fragen, Fehler und Ideen.":
+        "Вопросы, ошибки и идеи.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "Не удалось открыть страницу. Она находится здесь: {url}",
+    "Bewegung im Fenster":
+        "Движение в окне",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "Для маленьких картинок в знакомстве с программой. «Выкл.»: они неподвижны.",
+    "Wie Windows":
+        "Как в Windows",
+    "An":
+        "Вкл.",
 }
