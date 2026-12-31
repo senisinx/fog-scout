@@ -130,6 +130,10 @@ def test_earlier_versions_and_back(win, qapp):
     assert n.title.text() == "Frühere Versionen" and n.older.text() == "Zurück" and win.focusWidget() is n.older
     bar = n.scroll.verticalScrollBar()
     assert bar.maximum() > 0
+    QTest.keyClick(n.older, Qt.Key_Down)
+    assert 0 < bar.value() < bar.maximum() and win.focusWidget() is n.older
+    QTest.keyClick(n.older, Qt.Key_Up)
+    assert bar.value() == 0
     QTest.keyClick(n.older, Qt.Key_End)
     assert bar.value() == bar.maximum()
     QTest.keyClick(n.older, Qt.Key_Escape)                    # back first, then away

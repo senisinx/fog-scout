@@ -5301,7 +5301,7 @@ T = {
     'Als Montage öffnen …':
         'モンタージュとして開く…',
     "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
-        "画面比率が異なるため、各モザイク枠はここで最初の録画と同じ位置と換算後の位置の2か所を隠します – 確認してください。",
+        "画面比率が異なるため、各検閲枠はここで最初の録画と同じ位置と換算後の位置の2か所を隠します – 確認してください。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'サイズが異なります（{w}×{h}）– エクスポートでは黒帯を付けて合わせます。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':

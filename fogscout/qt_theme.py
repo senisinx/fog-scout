@@ -473,7 +473,7 @@ QFrame#newsfoot {{ background: transparent; border: none; border-top: 1px solid 
 QFrame#newstile {{ background: {c['card']}; border: 1px solid {c['border']}; border-radius: {RADIUS['xl']}px; }}
 QLabel#newssign {{ background: {rgba(c['accent'], 0.15)}; }}
 QLabel#newsname {{ color: {c['head']}; font-size: {px(TYPE['title'])}; font-weight: 600; background: transparent; }}
-QPushButton#newsgo {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['s']}px; padding: 4px 6px; margin-left: -7px;
+QPushButton#newsgo {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['s']}px; padding: 4px 6px;
     color: {c['accent']}; font-size: {px(TYPE['body'])}; font-weight: 600; text-align: left; }}
 QPushButton#newsgo:hover {{ background: {c['hover']}; }}
 QPushButton#newsgo:focus {{ border-color: {c['accent']}; }}

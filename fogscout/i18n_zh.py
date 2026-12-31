@@ -988,7 +988,7 @@ T = {
     "Wird installiert":
         "正在安装",
     "Warten auf deine Zustimmung":
-        "等待您的许可",
+        "等待你的许可",
     "Update unterbrochen":
         "更新已中断",
     "Erneut versuchen":
@@ -5301,7 +5301,7 @@ T = {
     'Als Montage öffnen …':
         '作为合集打开…',
     "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
-        "画面比例不同：每个遮挡框在此处遮住两个位置，即第一段录像中的位置和换算后的位置 – 请检查。",
+        "画面比例不同：每个打码框在此处遮住两个位置，即第一段录像中的位置和换算后的位置 – 请检查。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '尺寸不同（{w}×{h}），导出时会加黑边适配。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7211,9 +7211,9 @@ T = {
     'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
         '这里是另一幅画面：{ki} 的回答只适用于你询问的那一幅。',
     'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
-        '注意：“保存时应用”已关闭 – 检查时遮挡框是生效的，但导出不会遮挡这些位置。',
+        '注意：“保存时应用”已关闭 – 检查时打码框是生效的，但导出不会遮挡这些位置。',
     'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
-        '注意：有 {n} 个遮挡框并非在整个剪辑中都有效 – 检查时始终遮挡，但导出中在其时间之外可以看到该位置。',
+        '注意：有 {n} 个打码框并非在整个剪辑中都有效 – 检查时始终遮挡，但导出中在其时间之外可以看到该位置。',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '替换设置后的 AI 卡片',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
@@ -8078,7 +8078,7 @@ T = {
     "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
         "从列表中删除已保存的配装。卡片中的内容保持不变。",
     "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
-        "将当前选择（配装和假设）记为配装 A。之后它会在顶部和表格中与您的更改并列显示，便于比较两套配装。",
+        "将当前选择（配装和假设）记为配装 A。之后它会在顶部和表格中与你的更改并列显示，便于比较两套配装。",
     "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
         "逐步显示配装和杀手如何改变结果。展开或收起状态会被记住。",
     "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
@@ -8823,9 +8823,9 @@ T = {
     "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
         "仅在上述方法无效时手动操作：在 OBS 的“工具 → WebSocket 服务器设置”中启用服务器，在这里填写端口和密码并测试。",
     "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
-        "OBS 不再响应。一旦恢复，Fog Scout 就会停止测试录制。如果它在 OBS 中仍在运行，您也可以在那里停止。",
+        "OBS 不再响应。一旦恢复，Fog Scout 就会停止测试录制。如果它在 OBS 中仍在运行，你也可以在那里停止。",
     "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
-        "您的 OBS 中有您自己添加的音频来源，可能会录下您的声音或 Discord：{names}。Fog Scout 不会将它们静音，在您的对局中也不会。如果没有问题，请再次点击。",
+        "你的 OBS 中有你自己添加的音频来源，可能会录下你的声音或 Discord：{names}。Fog Scout 不会将它们静音，在你的对局中也不会。如果没有问题，请再次点击。",
     "Mit eigenem Profil sind sie nie dabei.":
         "使用独立的配置文件时，它们绝不会被录入。",
     "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":

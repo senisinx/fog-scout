@@ -5301,7 +5301,7 @@ T = {
     'Als Montage öffnen …':
         '몽타주로 열기 …',
     "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
-        "화면 비율이 다릅니다. 각 가림 상자가 여기서 첫 녹화의 위치와 환산된 위치, 두 곳을 가립니다 – 확인하세요.",
+        "화면 비율이 다릅니다. 각 가리기 상자가 여기서 첫 녹화의 위치와 환산된 위치, 두 곳을 가립니다 – 확인하세요.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '크기가 다릅니다({w}×{h}) – 내보낼 때 검은 테두리로 맞춥니다.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':

@@ -19,6 +19,7 @@ from .qt_palette import DIM
 WIDTH, MARGIN = 860, 24            # px at 100 %: the card's width, the least room around it
 TWO_FROM = 640                     # … from this width on two tiles stand side by side
 LOW = 560                          # … in a lower window the head is small
+PAD = 7                            # what a tile's button has left of its word (its edge and padding in qt_theme)
 SETTLE_S = 0.5                     # it came by itself: a click meant for what was there is not for it
 
 
@@ -96,6 +97,8 @@ class NewsLayer(QWidget):
         self.scroll.setWidget(self._versions(z) if self._list else self._news(z))
         for w, share in ((self.head, 0), (self.scroll, 1), (self.foot, 0)):
             whole.addWidget(w, share)
+        for b in self.card.findChildren(QPushButton):
+            b.installEventFilter(self)                        # up and down (eventFilter)
         self.card.setAccessibleName(self.title.text())
         self.card.show()
         if old is not None:
@@ -158,7 +161,7 @@ class NewsLayer(QWidget):
         box.setObjectName("newstile")
         lay = QHBoxLayout(box)
         lay.setContentsMargins(*(round(v * z) for v in (14, 14, 14, 10)))
-        lay.setSpacing(round(12 * z))
+        lay.setSpacing(round(12 * z) - PAD)
         spot, side = QLabel(), round(38 * z)
         spot.setObjectName("newssign")
         spot.setFixedSize(side, side)
@@ -169,6 +172,8 @@ class NewsLayer(QWidget):
         words.setSpacing(round(3 * z))
         name, text, go = _label(tile.title, wrap=True), _label(tile.text, "dim", wrap=True), QPushButton(_(button) + "  ›")
         name.setObjectName("newsname")
+        for w in (name, text):
+            w.setContentsMargins(PAD, 0, 0, 0)
         go.setObjectName("newsgo")
         go.setCursor(Qt.PointingHandCursor)
         go.setAccessibleName(f"{_(button)}: {tile.title}")
@@ -268,8 +273,11 @@ class NewsLayer(QWidget):
         high = min(high, most)
         self.card.setGeometry((self.width() - w) // 2, (self.height() - high) // 2, w, high)
 
-    def eventFilter(self, _obj, e):
-        if e.type() == QEvent.Resize and self.release is not None:
+    def eventFilter(self, obj, e):
+        if e.type() == QEvent.KeyPress and obj is not self.parent() and e.key() in (Qt.Key_Up, Qt.Key_Down):
+            self.keyPressEvent(e)             # a button would take them for "the button above", "… below"
+            return True
+        if e.type() == QEvent.Resize and obj is self.parent() and self.release is not None:
             self._place()
         return False
 
