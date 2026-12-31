@@ -10,7 +10,7 @@ import time
 import pytest
 
 import test_obs_own_profile
-from test_obs_own_profile import CAMERA, HOME, OURS, recorder, stored, without_obs
+from test_obs_own_profile import CAMERA, HOME, OURS, loud_in_ours, recorder, stored, without_obs
 
 from fogscout import fsops, obsown, obsrec, obssource, obstrial, recindex
 from fogscout.obstrial import (AWAY, BLACK, BUFFER, CHECKS, CUT, DONE, ELSEWHERE, EMPTY, FULL, LATER, LOST, NO_FFMPEG, NO_FOLDER, OTHER, OURS as
@@ -671,13 +671,18 @@ def test_every_failure_and_the_end_of_the_program_lead_back(obs, tmp_path):
     assert tuple(obs.at) == HOME and not obs.recording and not obs.moved_busy
 
 
-def test_in_ours_it_begins_only_when_what_is_off_is_muted_for_certain(obs, tmp_path, monkeypatch):
-    r = own(obs, tmp_path)
+def test_in_ours_it_begins_only_when_what_is_off_is_muted_for_certain(shared, tmp_path, monkeypatch):
+    r, ours = loud_in_ours(shared, tmp_path)
+    told(r)
+    home, n = tuple(shared.at), len(shared.requests)
     monkeypatch.setattr(r, "_audio", lambda c: "")          # that one saw nothing wrong
-    was = obs.more
-    obs.more = lambda kind, data: (500, {}) if kind == "SetInputMute" else was(kind, data)
+    shared.at_request = lambda _n, kind: 702 if kind == "SetInputMute" else None
     r._command("trial", None)
-    assert told(r) == [SOUND] and not asked(obs, "StartRecord") and tuple(obs.at) == HOME
+    assert told(r) == [SOUND] and not ours["Mic/Aux"]["muted"] and tuple(shared.at) == home
+    assert "StartRecord" not in {k for k, _d in shared.requests[n:]}
+    shared.at_request = None
+    r._command("trial", None)
+    assert told(r) == [RUNS] and ours["Mic/Aux"]["muted"] and shared.recording
 
 
 def test_an_obs_that_was_busy_when_dbd_started_is_not_moved_for_a_trial_either(obs, tmp_path):
