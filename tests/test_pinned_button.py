@@ -26,7 +26,7 @@ def pins(tmp_path, monkeypatch):
 
     def make(name, target, args):
         ok, out = au.powershell(f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut({q(str(folder / name))})\n"
-                                f"$s.TargetPath = {q(target)}\n$s.Arguments = {q(args)}\n$s.WindowStyle = 7\n$s.Save()")
+                                f"$s.TargetPath = {q(target)}\n$s.Arguments = {q(args)}\n$s.WindowStyle = 7\n$s.Save()", timeout=180)       # prepares the test; a runner took over 60 s once
         assert ok, out
         return folder / name
 
