@@ -520,10 +520,14 @@ def test_it_is_a_card_over_the_page_and_no_window(app, qapp):
     """The page stays below it, darkened; no other window opens, and a click beside the card does nothing."""
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
+    app.win.leave()
+    _settle(qapp)
+    before = {id(w) for w in qapp.topLevelWidgets() if w.isVisible()}            # what other tests left behind
     page = app.qt.current_key()
+    app._match_guide_open()
     win = app.win
     _settle(qapp)
-    tops = [w for w in qapp.topLevelWidgets() if w.isVisible() and w is not app.qt]
+    tops = [w for w in qapp.topLevelWidgets() if w.isVisible() and id(w) not in before]
     assert not win.isWindow() and win.window() is app.qt and not app.qt.dialogs and tops == []
     assert win.geometry() == app.qt.centralWidget().rect() and app.qt.current_key() == page
     left, top = win.card.x(), win.card.y()

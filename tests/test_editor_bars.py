@@ -111,6 +111,8 @@ def test_the_signs_do_not_wear_the_timeline_down(qapp, clip, tmp_path):
     for n in range(4):
         w = _window(qapp, clip, tmp_path, marks=[2.0] if n else [], layout=kept)
         try:
+            # the saved project is found and checked: until then a line above the picture takes its room (slow runner)
+            assert _pump(qapp, lambda: w.notice.key is None and w._pstate == "bound")
             _pump(qapp, seconds=0.1)
             if n == 2:                                     # switched off and on while the timeline is folded away
                 w.tl_btn.click()

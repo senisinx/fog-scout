@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QTextChar
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame, QLabel, QPushButton, QSizePolicy, QVBoxLayout,
                                QWidget)
 
-from . import qt_theme
+from . import qt_pages, qt_theme
 from .qt_boards import _c, _font, px
 from .qt_common import _label, _set, on_zoom, plain_tip
 from .qt_layouts import _height, _Layout, _natural
@@ -649,7 +649,10 @@ def levers(cells: list, button) -> QWidget:
     w = QWidget()
     lay = LeverLayout(w, spacing=8)
     for cell in cells:
-        for box in cell.findChildren(QComboBox):
+        words, boxes = cell.findChildren(QLabel)[0], cell.findChildren(QComboBox)
+        words._dbdms_names = boxes                           # the choice is named by the assumption above it (qt_pages.show_control)
+        qt_pages._name_from(words, words.text())
+        for box in boxes:
             cell.layout().setAlignment(box, Qt.Alignment())
             box.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             box.setMinimumWidth(0)
