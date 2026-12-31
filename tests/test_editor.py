@@ -1022,8 +1022,8 @@ def test_the_sound_plays_in_pieces_on_one_clock_and_leaves_no_wav(qapp, clip, tm
                 played.append((at, wav, w.getnframes()))
     monkeypatch.setitem(sys.modules, "winsound", types.SimpleNamespace(
         PlaySound=play, SND_FILENAME=1, SND_ASYNC=2, SND_NODEFAULT=4, SND_PURGE=8))
-    # The pieces are made beforehand: with other tests beside it ffmpeg took longer for the last one than the
-    # 1.5 s that the one before it plays, and the picture was at its end first (GitHub, 31.12.2026: two pieces of three)
+    # The pieces are made beforehand: two of three were heard on GitHub (31.12.2026). Measured: that happens when the second
+    # and third together take more than 3 s to make (the picture is at its end first), or when ffmpeg does not make one
     ready = {(a, b): clipedit.sound_wav(clip, a, b) for a, b, _off in clipedit.sound_chunks(2.0, 6.0)}
     wavs = {k: open(p, "rb").read() for k, p in ready.items()}
     for p in ready.values():
