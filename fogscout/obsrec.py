@@ -5088,6 +5088,10 @@ class Recorder(threading.Thread):
         before, self._steady = self._steady, None
         notes = []
         try:
+            if self._own_where == obsown.IN and not (self.own.state.wanted or self.own.state.half) and not self.own.inside(c):
+                self._own_left()                          # FSC-0127: the user left ours by hand: their switch for the sound counts again
+                if not self.cfg.audio:
+                    return ""
             names = self._input_names(c)
             scene = None
             for key, on in (("dbd", self.cfg.audio_dbd), ("discord", self.cfg.audio_discord)):
