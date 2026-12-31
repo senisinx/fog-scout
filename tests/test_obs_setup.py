@@ -16,10 +16,10 @@ import pytest
 import test_uimodel
 from test_obsrec import FakeObs
 
-from fogscout import app_settings, capture, config, diagnose, fsops, i18n, obsown, obsrec, obssetup, spotify
+from fogscout import app_settings, capture, config, diagnose, fsops, i18n, launch, obsown, obsrec, obssetup, spotify
 from fogscout import uimodel as ui
 from fogscout.app_settings import SettingsTab
-from fogscout.obssetup import (ADMIN, AGAIN, CANCELLED, CLOSE, CONNECT, DONE, FILE_BAD, NO_OBS, NO_PASSWORD, OPEN, PORTABLE,
+from fogscout.obssetup import (ADMIN, AGAIN, CANCELLED, CLOSE, CONNECT, DONE, FILE_BAD, NO_OBS, NO_PASSWORD, OPEN, PORTABLE, START,
                                TIMEOUT, TYPED, WAIT)
 
 SECRET = "zQ7-made-up-Kx9"                                  # looks like nothing else in a text
@@ -101,6 +101,10 @@ def quick(monkeypatch):
     monkeypatch.setattr(obssetup, "LOOK_S", 0.0)
     monkeypatch.setattr(fsops, "REPLACE_WAIT_S", 0.0)
     monkeypatch.setattr(app_settings, "is_admin", lambda: False)            # the runners of GitHub are administrators
+
+    def never(*_a, **_k):
+        raise AssertionError("a test starts a program")
+    monkeypatch.setattr(launch, "start_program", never)
 
 
 # ------------------------------------------------------------------ the table of the order
@@ -413,6 +417,135 @@ def test_a_list_that_windows_broke_off_is_an_error_only_when_asked(monkeypatch):
         capture.top_windows(strict=True)
 
 
+# ------------------------------------------------------------------ it opens OBS itself
+def opener(pc, *steps):
+    """What ``pc.setup`` starts OBS with: (first start?, was OBS closed, seconds since the window was gone). ``steps``: one for each start."""
+    pc.opened = []
+
+    def start(exe, first):
+        assert exe == str(pc.exe)
+        pc.opened.append((first, pc.is_running))
+        steps[len(pc.opened) - 1](pc)
+    pc.setup.start = start
+    return pc
+
+
+def breaks(_pc):
+    raise PermissionError("made up")
+
+
+def test_it_opens_obs_once_after_the_switch_and_connects(tmp_path):
+    pc = opener(Pc(tmp_path), opens)
+    end = pc.run()
+    assert (end.why, end.password) == (DONE, SECRET) and pc.opened == [(False, False)] and pc.said == [WAIT, START, CONNECT]
+
+
+def test_an_obs_that_never_ran_is_opened_so_that_its_own_window_is_seen(tmp_path):
+    pc = opener(Pc(tmp_path, None), first_start)
+    assert pc.run().why == DONE and pc.opened == [(True, False)]
+
+
+def test_closed_with_its_server_on_it_is_opened_only_when_it_has_surely_ended(tmp_path):
+    pc = opener(Pc(tmp_path, {**FULL, "server_enabled": True}, True, nothing, closes), opens)
+    pc.answers = lambda *a: bool(pc.opened)
+    gone, real = [], pc.setup.running
+
+    def running():
+        up = real()
+        gone.append(pc.now) if not up else gone.clear()
+        return up
+    pc.setup.running = running
+    was = pc.setup.start
+
+    def start(*a):
+        assert pc.now - gone[0] >= obssetup.SETTLE_S and gone[-1] == pc.now       # and it was looked at right before
+        was(*a)
+    pc.setup.start = start
+    assert pc.run().why == DONE and len(pc.opened) == 1 and pc.said == [CONNECT, WAIT, START, CONNECT]
+
+
+def test_open_with_its_server_off_it_is_never_closed_and_then_opened(tmp_path):
+    pc = opener(Pc(tmp_path, FULL, True, nothing, nothing, closes), opens)
+    assert pc.run().why == DONE and pc.said == [CLOSE, WAIT, START, CONNECT] and pc.opened == [(False, False)]
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_while_obs_is_open_or_that_is_not_certain_nothing_is_opened(tmp_path, enabled):
+    pc = opener(Pc(tmp_path, {**FULL, "server_enabled": enabled}, True))
+    pc.answers = lambda *a: False
+    assert pc.run().why == TIMEOUT and pc.opened == [] and START not in pc.said
+
+
+def test_opened_by_the_user_in_the_last_moment_it_is_not_opened_again(tmp_path):
+    pc = opener(Pc(tmp_path, {**FULL, "server_enabled": True}, False, *[nothing] * 4, opens))
+    assert pc.run().why == DONE and pc.opened == []
+
+
+@pytest.mark.parametrize("how", ["admin", "portable", "none", "no password", "cancelled", "cancelled late"])
+def test_where_nothing_is_set_up_nothing_is_opened(tmp_path, how):
+    pc = opener(Pc(tmp_path, {**FULL, "server_enabled": True, "auth_required": how != "no password"}))
+    if how == "admin":
+        pc.setup.elevated = lambda: True
+    elif how == "portable":
+        (pc.exe.parents[2] / "portable_mode").write_bytes(b"")
+    elif how == "none":
+        pc.setup.exe = lambda: None
+    elif how.startswith("cancelled"):
+        pc.then = [*[nothing] * (4 if how == "cancelled late" else 0), cancels]
+    assert pc.run().why == {"admin": ADMIN, "portable": PORTABLE, "none": NO_OBS, "no password": NO_PASSWORD}.get(how, CANCELLED)
+    assert pc.opened == [] and START not in pc.said
+
+
+def test_a_start_that_fails_leaves_it_to_the_user(tmp_path):
+    pc = opener(Pc(tmp_path), breaks)
+    pc.setup.said = lambda what: (pc.said.append(what), opens(pc) if what == OPEN else None)
+    assert pc.run().why == DONE and len(pc.opened) == 1 and pc.said == [WAIT, START, OPEN, CONNECT]
+
+
+@pytest.mark.parametrize("seen", [True, False])
+def test_an_obs_that_goes_again_at_once_is_not_opened_a_second_time(tmp_path, seen):
+    pc = opener(Pc(tmp_path), opens if seen else nothing)
+    pc.answers = lambda *a: False
+    real = pc.setup.probe
+    pc.setup.probe = lambda *a: (closes(pc), real(*a))[1]                   # its window was there for one look
+    assert pc.run().why == TIMEOUT and len(pc.opened) == 1 and pc.said[-1] == OPEN
+
+
+def test_the_click_and_the_start_of_dbd_together_open_obs_once(monkeypatch):
+    r, started, now = obsrec.Recorder(lambda kind, **d: None), [], [100.0]
+    r.start_obs = lambda exe, *args: started.append((exe, *args))
+    monkeypatch.setattr(obsrec, "time", SimpleNamespace(**{**vars(time), "monotonic": lambda: now[0]}))
+    r.open_obs("a", True)
+    r.open_obs("a")
+    r.open_obs("a", dbd=True)
+    assert started == [("a", ())]
+    now[0] += obsrec.OBS_OPENING_S
+    r.open_obs("a", dbd=True)
+    r.open_obs("a")
+    assert started == [("a", ()), ("a",)]
+    r.open_obs("a", dbd=True)                                               # DBD started again: as always
+    assert len(started) == 3
+
+    def bad(*a):
+        raise OSError("made up")
+    now[0] += obsrec.OBS_OPENING_S
+    r.start_obs = bad
+    with pytest.raises(OSError):
+        r.open_obs("a")
+    r.start_obs = lambda exe, *args: started.append("again")                # one that failed does not count
+    r.open_obs("a")
+    assert started[3:] == ["again"]
+
+
+def test_it_starts_in_the_tray_but_the_very_first_time_with_its_window(monkeypatch, tmp_path):
+    ran = []
+    monkeypatch.setattr(launch, "start_program", lambda cmd, *a, **k: ran.append(cmd))
+    exe = str(tmp_path / "obs64.exe")
+    obsrec.Recorder._start_obs_process(exe)
+    obsrec.Recorder._start_obs_process(exe, ())
+    assert ran == [[exe, "--minimize-to-tray"], [exe]]
+
+
 # ------------------------------------------------------------------ the waiting
 @pytest.mark.parametrize("running, enabled, said", [(True, False, CLOSE), (False, True, OPEN), (True, True, CONNECT)])
 def test_the_waiting_ends_and_can_be_cancelled(tmp_path, running, enabled, said):
@@ -462,6 +595,12 @@ class Desk(SettingsTab):
         self.settings.set("rec_port", 4455)
         self.settings.set("rec_password", spotify.protect("typed before"))
         self.events = SimpleNamespace(put=self.queue.append)
+        self.opened = []
+        self.recorder = SimpleNamespace(open_obs=self.does_not_open)
+
+    def does_not_open(self, exe, first):                    # the user has to do it
+        self.opened.append((exe, first))
+        raise OSError("made up")
         for var in (self.rec_port_var, self.rec_pw_var):
             var.trace_add("write", lambda *a: self._rec_setting())
 
@@ -521,6 +660,14 @@ def obs():
 
 def kept(d):
     return d.settings.get("rec_port"), app_settings.read_password(d.settings.get("rec_password"))[0]
+
+
+def test_the_click_opens_the_obs_that_was_found_by_the_way_of_the_recorder(desk, obs):
+    desk.pc.file.write_text(json.dumps({**FULL, "server_port": obs.port}), encoding="utf-8")
+    desk.recorder.open_obs = lambda *a: (desk.opened.append(a), opens(desk.pc))
+    desk.obs_setup_start()
+    desk.drain(lambda: desk._obs_setup is None)
+    assert desk.opened == [(str(desk.pc.exe), False)] and kept(desk) == (obs.port, SECRET)
 
 
 def test_one_click_connects_and_only_then_takes_the_login_over(desk, obs):
@@ -865,6 +1012,7 @@ def chooser(desk):
     d.obs_own_var, d.obs_own_state_var = ui.StringVar(value=d._obs_owns["keep"]), ui.StringVar(value="")
     d.obs_own_label, d.obs_back_btn = ui.Label(None), ui.Button(None)
     d.recorder = Rec()
+    d.recorder.open_obs = d.does_not_open
     return d
 
 

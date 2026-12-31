@@ -8439,8 +8439,6 @@ T = {
         "또는 직접: OBS에서 “도구 → WebSocket 서버 설정”을 열고 “WebSocket 서버 사용”에 체크한 뒤 “연결 정보 표시”에서 비밀번호를 복사합니다.",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "대기를 중단합니다. 이전 값은 그대로 유지됩니다.",
-    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
-        "OBS 설정에서 한 가지만 바꿉니다. WebSocket 서버를 켭니다. 이를 위해 OBS를 한 번 닫아야 합니다. 그다음 OBS를 열면 Fog Scout가 연결합니다.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "브라우저에서 OBS 다운로드 페이지를 엽니다. Fog Scout는 아무것도 내려받거나 설치하지 않습니다.",
     # FSC-0100: kurze Pause
@@ -8763,4 +8761,7 @@ T = {
         "OBS가 프로필 ‘Fog Scout’를 사용하고 있지 않습니다. ‘OBS 설정’을 누르면 다시 켜집니다.",
     "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
         "OBS에서 직접 설정한 내용이 녹화됩니다.",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "OBS 설정에서 한 가지만 바꿉니다. WebSocket 서버를 켭니다. 이를 위해 OBS를 한 번 닫아야 합니다. 그다음 Fog Scout가 OBS를 열고 연결합니다.",
 }

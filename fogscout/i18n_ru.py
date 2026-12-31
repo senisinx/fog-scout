@@ -8470,8 +8470,6 @@ T = {
         "Или вручную: в OBS откройте «Сервис → Настройки сервера WebSocket», отметьте «Включить сервер WebSocket» и скопируйте пароль через «Показать сведения о подключении».",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "Прекращает ожидание. Ваши прежние значения остаются.",
-    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
-        "Меняет в настройках OBS только одно: включает сервер WebSocket. Для этого OBS нужно один раз закрыть. Затем вы открываете OBS, и Fog Scout подключается.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "Открывает в браузере страницу загрузки OBS. Fog Scout ничего не скачивает и не устанавливает.",
     # FSC-0100: kurze Pause
@@ -8794,4 +8792,7 @@ T = {
         "В OBS выбран не профиль «Fog Scout». «Настроить OBS» снова включит его.",
     "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
         "Записывается то, что настроено в самом OBS.",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "Меняет в настройках OBS только одно: включает сервер WebSocket. Для этого OBS нужно один раз закрыть. Затем Fog Scout открывает OBS и подключается.",
 }

@@ -8439,8 +8439,6 @@ T = {
         "または手動で：OBS で「ツール → WebSocket サーバー設定」を開き、「WebSocket サーバーを有効にする」にチェックを入れ、「接続情報を表示」からパスワードをコピーします。",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "待機をやめます。以前の値はそのまま残ります。",
-    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
-        "OBS の設定で変えるのは一つだけです。WebSocket サーバーを有効にします。そのため一度 OBS を閉じる必要があります。その後 OBS を開くと、Fog Scout が接続します。",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "ブラウザで OBS のダウンロードページを開きます。Fog Scout は何もダウンロード・インストールしません。",
     # FSC-0100: kurze Pause
@@ -8763,4 +8761,7 @@ T = {
         "OBS はプロファイル「Fog Scout」になっていません。「OBS を設定」で再び有効にできます。",
     "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
         "OBS で自分で設定した内容が録画されます。",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "OBS の設定で変えるのは一つだけです。WebSocket サーバーを有効にします。そのため一度 OBS を閉じる必要があります。その後 Fog Scout が OBS を開いて接続します。",
 }

@@ -8436,8 +8436,6 @@ T = {
         "或手动设置：在 OBS 中打开“工具 → WebSocket 服务器设置”，勾选“开启 WebSocket 服务器”，并通过“显示连接信息”复制密码。",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "停止等待。你之前的值保持不变。",
-    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
-        "只更改 OBS 设置中的一项：启用 WebSocket 服务器。为此需要先关闭一次 OBS。之后你打开 OBS，Fog Scout 就会连接。",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "在浏览器中打开 OBS 的下载页面。Fog Scout 不会下载或安装任何内容。",
     # FSC-0100: kurze Pause
@@ -8760,4 +8758,7 @@ T = {
         "OBS 当前不在配置文件“Fog Scout”中。“设置 OBS”可重新启用它。",
     "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
         "录制的是你在 OBS 中自行设置的内容。",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "只更改 OBS 设置中的一项：启用 WebSocket 服务器。为此需要先关闭一次 OBS。之后 Fog Scout 会打开 OBS 并连接。",
 }

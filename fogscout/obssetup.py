@@ -3,8 +3,10 @@ to type them. Only on the user's click (app_settings.obs_setup_start), in a thre
 
 Of OBS's files only ``%APPDATA%\\obs-studio\\plugin_config\\obs-websocket\\config.json`` is read, and written is one thing
 in it: the ``false`` of ``server_enabled``, in place (fsops.overwrite_inside) – never while OBS runs (it reads the file only at its start), never for a server without
-a password (it listens on every address of this PC), never through a link, never with administrator rights. OBS itself is
-neither started nor closed: the user is asked to, and it goes on by itself. Everything else is set up by hand.
+a password (it listens on every address of this PC), never through a link, never with administrator rights. OBS is
+never closed: the user is asked to, and it goes on by itself. It is opened once for each click, and only when it is certain that it is
+closed – by what ``start`` is given, nothing here starts a program by itself; when that does not go, the user is asked for it too.
+Everything else is set up by hand.
 
 The password goes to the settings (encrypted, as when typed) and nowhere else: not into a text, the log or an error."""
 from __future__ import annotations
@@ -38,7 +40,7 @@ LOOKS, LOOK_S = 3, 0.2         # OBS replaces the file in more than one step: a 
 WRITES = 3
 
 # what is going on …
-WAIT, CLOSE, OPEN, CONNECT, AGAIN = "wait", "close", "open", "connect", "again"
+WAIT, CLOSE, START, OPEN, CONNECT, AGAIN = "wait", "close", "start", "open", "connect", "again"
 # … and how it ended
 DONE, ADMIN, NO_OBS, PORTABLE, NO_PASSWORD, FILE_BAD, TIMEOUT, CANCELLED, TYPED = (
     "done", "admin", "no_obs", "portable", "no_password", "file", "timeout", "cancelled", "typed")
@@ -47,6 +49,7 @@ BY_HAND = N_("Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Serverei
 TEXTS = {
     WAIT: (N_("Einen Moment …"),),
     CLOSE: (N_("Bitte OBS schliessen. Danach geht es von selbst weiter."),),
+    START: (N_("OBS wird gestartet …"),),
     OPEN: (N_("Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst."),),
     CONNECT: (N_("Verbinde mit OBS …"),),
     AGAIN: (N_("OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen."),),
@@ -85,6 +88,7 @@ class Found:
     protected: bool = True                                         # OBS asks for a password, and has one or makes one at its start
     raw: bytes | None = field(default=None, repr=False)            # None: there is no file yet
     at: int = -1                                                   # where its "false" stands in ``raw``
+    first: bool = True                                             # OBS was never started: it opens with a window of its own to set it up
 
 
 @dataclass(frozen=True)
@@ -148,7 +152,7 @@ def look(folder: str) -> Found:
         raise Unfit("a value of the wrong kind")
     at = -1 if enabled else _place(raw, d)
     # without a password OBS makes one, but only at its very first start
-    return Found(enabled, port, password, asks and (bool(password) or first), raw, at)
+    return Found(enabled, port, password, asks and (bool(password) or first), raw, at, first)
 
 
 def _parsed(raw: bytes):
@@ -189,12 +193,13 @@ def switch_on(folder: str, found: Found, still) -> None:
 
 class Setup:
     """One run. ``running()``: an OBS window is open, or that is not certain; ``probe(port, password)``: OBS answers there; ``said(what)``: what is
-    going on changed (CLOSE, OPEN, CONNECT, AGAIN). ``run`` blocks – never in the window's thread – until it ended, for
+    going on changed (CLOSE, START, OPEN, CONNECT, AGAIN). ``start(exe, first)`` opens OBS, an OSError: it did not. ``run`` blocks – never in the window's thread – until it ended, for
     WAIT_S at most; ``cancel`` ends it from any thread."""
 
-    def __init__(self, running, probe, exe, elevated, said=lambda what: None, folder=roaming, clock=time.monotonic):
+    def __init__(self, running, probe, exe, elevated, said=lambda what: None, folder=roaming, clock=time.monotonic,
+                 start=None):
         self.running, self.probe, self.exe, self.elevated = running, probe, exe, elevated
-        self.said, self.folder, self.clock = said, folder, clock
+        self.said, self.folder, self.clock, self.start = said, folder, clock, start
         self.written = False
         self._what = ""
         self._off = threading.Event()
@@ -233,6 +238,16 @@ class Setup:
                 if not left or self._off.wait(LOOK_S):
                     raise
 
+    def _open(self, exe: str, first: bool) -> bool:
+        """The one start of this click. False: the user has to do it."""
+        self._say(START)
+        try:
+            self.start(exe, first)
+            return True
+        except Exception as e:
+            log.info("OBS-Einrichtung: OBS nicht gestartet (%s)", type(e).__name__)
+            return False
+
     def _run(self) -> End:
         if self.elevated():
             return End(ADMIN)
@@ -243,6 +258,7 @@ class Setup:
             return End(PORTABLE)
         folder, until = self.folder(), self.clock() + WAIT_S
         gone, since, writes = None, None, 0
+        asked = None if self.start is not None else -GRACE_S        # when OBS was opened from here; so long ago: it is the user's turn
         while not self._off.is_set():
             now = self.clock()
             if now >= until:
@@ -251,7 +267,7 @@ class Setup:
             if not found.protected:
                 return End(NO_PASSWORD)
             if up:
-                gone = None
+                gone, asked = None, asked if asked is None else -GRACE_S
                 if not found.enabled:
                     since = None
                     self._say(CLOSE)
@@ -265,8 +281,13 @@ class Setup:
                         self._say(AGAIN)
             else:
                 since, gone = None, now if gone is None else gone
-                if found.enabled:
-                    self._say(OPEN)
+                if found.enabled and asked is not None:
+                    if now - asked >= GRACE_S:
+                        self._say(OPEN)
+                elif found.enabled and now - gone >= SETTLE_S:
+                    if self._still():                              # last
+                        asked = now if self._open(exe, found.first) else -GRACE_S
+                        continue
                 elif now - gone < SETTLE_S:                        # also at first: it may just be closing
                     self._say(WAIT)
                 else:

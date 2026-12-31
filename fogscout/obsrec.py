@@ -159,6 +159,7 @@ OBS_EXE = "obs64.exe"
 OBS_ARGS = ("--minimize-to-tray",)
 OBS_START_POLL_S = 3.0
 OBS_START_WAIT_S = 60.0
+OBS_OPENING_S = 20.0                   # FSC-0100: so long one that was started may be without a window
 OWN_AGAIN_S = 10.0                     # FSC-0100: OBS could not go back to the user's set-up yet: tried again this often
 OBS_TITLE = re.compile(r"^OBS \d+\.\d+")         # the main window ("OBS 31.0.2 - Profil: … - Szenen: …")
 TAILS_S = (0, 3, 5, 8, 10)      # 1.4.1: seconds recorded after the detected end (the result screen)
@@ -1554,6 +1555,7 @@ class Recorder(threading.Thread):
         self._no_room = {}           # FSC-0032: place (filekey) -> start of the round filed last while they were not known (_make_room)
         self._went = set()           # FSC-0087: (place, index name, t) of the entries whose video was deleted (_not_again)
         self.start_obs = self._start_obs_process       # tests replace it
+        self._open_lock, self._obs_opened = threading.Lock(), None     # FSC-0100: when OBS was started from here, and with DBD? (open_obs)
         self.obs = ObsSource(lambda: self._client())
         self._source = self.obs      # FSC-0099: who records
         self._next_source = None     # … and who does from the next recording on (use): the one on air keeps its own
@@ -2919,7 +2921,7 @@ class Recorder(threading.Thread):
             self._warn(_("OBS nicht gefunden – bitte OBS selbst starten (gesucht unter Programme\\obs-studio)."))
             return False
         try:
-            self.start_obs(exe)
+            self.open_obs(exe, dbd=True)
         except OSError as e:
             self._warn(_("OBS konnte nicht gestartet werden: {error}", error=e))
             return False
@@ -2929,14 +2931,25 @@ class Recorder(threading.Thread):
         log.info("OBS gestartet: %s", exe)
         return True
 
+    def open_obs(self, exe: str, first: bool = False, dbd: bool = False):
+        """FSC-0100: both ways to an open OBS come here – the click on "OBS einrichten" and DBD's start (``dbd``), from two threads: where
+        one of them just started it and it has no window yet, the other does not. ``first``: it never ran, and what it asks then has to
+        be seen."""
+        with self._open_lock:
+            now = time.monotonic()
+            if self._obs_opened and now - self._obs_opened[0] < OBS_OPENING_S and not (dbd and self._obs_opened[1]):
+                return
+            self.start_obs(exe, ()) if first else self.start_obs(exe)
+            self._obs_opened = now, dbd
+
     @staticmethod
-    def _start_obs_process(exe: str):
+    def _start_obs_process(exe: str, args=OBS_ARGS):
         """OBS in its own folder (it finds its data there), minimised to the tray, detached from this program."""
         if launch.elevated():                           # red-team audit RS-003: never with our administrator token
             raise PermissionError(OBS_ELEVATED())
         flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         # 1.33.3: never with the packaged program's DLL search and PATH – OBS loaded _internal\msvcp140.dll and held it
-        launch.start_program([exe, *OBS_ARGS], cwd=os.path.dirname(exe), creationflags=flags)
+        launch.start_program([exe, *args], cwd=os.path.dirname(exe), creationflags=flags)
 
     def _start_buffer(self, c: ObsClient):
         """StartReplayBuffer at most once per DBD start and OBS session (1.8.42): when OBS cannot start the output

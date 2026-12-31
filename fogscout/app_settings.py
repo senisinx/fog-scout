@@ -1830,7 +1830,7 @@ class SettingsTab:
         """The click. What is going on stands in ``obs_setup_var``; nothing here changes before OBS has answered."""
         if self._obs_setup is not None:
             return
-        run = obssetup.Setup(self._obs_open, self._obs_answers, obsrec.obs_exe, is_admin)
+        run = obssetup.Setup(self._obs_open, self._obs_answers, obsrec.obs_exe, is_admin, start=self.recorder.open_obs)
         run.said = lambda what: self.events.put(("call", self._obs_setup_said, (run, what)))
         self._obs_setup = run, self._obs_typed()
         own, typed = self._obs_own_picked(), self._obs_typed()

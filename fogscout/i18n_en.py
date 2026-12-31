@@ -6916,8 +6916,6 @@ EN = {
         "Or by hand: in OBS open “Tools → WebSocket Server Settings”, tick “Enable WebSocket server” and copy the password from “Show Connect Info”.",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "Stops waiting. Your previous values stay.",
-    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
-        "Changes only one thing in the settings of OBS: the WebSocket server goes on. OBS has to be closed once for this. Then you open OBS, and Fog Scout connects.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "Opens the download page of OBS in the browser. Fog Scout downloads and installs nothing.",
     # FSC-0100: kurze Pause
@@ -7240,4 +7238,7 @@ EN = {
         "OBS is not in the profile “Fog Scout”. “Set up OBS” turns it on again.",
     "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
         "OBS records what you have set up in it yourself.",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "Changes only one thing in the settings of OBS: the WebSocket server goes on. OBS has to be closed once for this. Then Fog Scout opens OBS and connects.",
 }
