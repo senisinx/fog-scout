@@ -2045,8 +2045,7 @@ class Recorder(threading.Thread):
                 return
             if cmd == "config":
                 changed = arg != (self._plain or self.cfg)
-                if changed or self._plain is None:
-                    self._own_rules(self._own_where, arg)
+                self._own_rules(self._own_where, arg)
                 self._look_at_space(force=True)    # the tile follows a new folder/switch at once
                 if changed and self._game:         # 1.8.42 (user: "Fenster wurde nicht hinterlegt"): a setting
                     self._ready = False            # changed while DBD runs – OBS is set up again within seconds,
@@ -2197,6 +2196,7 @@ class Recorder(threading.Thread):
         if not by_itself(self):
             self._obs_tried = self._buffer_tried        # docs/regeln/obs.md: OBS's buffer is started once per DBD start
         self._source = source
+        self._own_plain()                               # FSC-0100: what counts in OBS counts there only
         self._own_used = self._own_used or by_itself(self)
         self._buffer_tried, self._buffer_check = self._obs_tried and not by_itself(self), False
         self._reachable, self._ready, self._fresh, self._next_check = None, False, bool(self._game), 0.0
@@ -2817,8 +2817,8 @@ class Recorder(threading.Thread):
             self._own_plain()
             self._own_ended, self._own_next = True, 0.0
             return
-        if self.own.state.wanted or self.own.state.half:
-            self._own_rules(obsown.OUT, self.cfg)       # until _own_enter saw where OBS is
+        if (self.own.state.wanted or self.own.state.half) and not by_itself(self):
+            self._own_rules(obsown.OUT, self._plain or self.cfg)      # until _own_enter saw where OBS is
         self._next_check = time.time() + RECHECK_S
         self._setup(quiet=False)
 
@@ -3343,7 +3343,7 @@ class Recorder(threading.Thread):
     def _sound_first(self, c):
         """FSC-0099: OBS took over from Fog Scout's own recording and records before the next look set it up: what is switched off for it
         is muted before it begins."""
-        if self._sound_due and not by_itself(self) and self.cfg.audio and not self.own.hands_off(c):
+        if self._sound_due and not by_itself(self) and self.cfg.audio:
             self._audio(c)
 
     def _start_record(self, c: ObsClient):
@@ -4325,8 +4325,7 @@ class Recorder(threading.Thread):
             log.info("OBS: Ton nicht eingestellt (%s)", e)
             return
         try:
-            if not self.own.hands_off(c):
-                self._audio(c)
+            self._audio(c)
         finally:
             c.close()
 
