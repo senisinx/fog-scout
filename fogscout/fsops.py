@@ -667,6 +667,80 @@ def open_plain_for_write(path: str):
     return os.fdopen(fd, "w", encoding="utf-8")
 
 
+class Changed(OSError):
+    """The file is not (or no longer) as the caller read it, or somebody else has it open: nothing was written."""
+
+
+def overwrite_inside(folder: str, path: str, read: bytes, at: int, word: bytes, still) -> None:
+    """FSC-0100: ``word`` put over as many bytes at ``at`` of the plain file ``path`` inside ``folder`` – in place, for a file
+    that is not ours: the one switch in OBS's own config.json (obssetup.switch_on), on the user's click and with OBS closed.
+    Not write_atomic: that writes the whole file anew, with a copy of OBS's password beside it if it is broken off, and what
+    somebody wrote right before the replace would be lost. Here no other file comes to be, the length stays, and every other
+    byte is left alone.
+
+    All of it under one handle: it is a plain file with one name that really lies inside ``folder`` (NotInside), it holds
+    exactly ``read``, and ``still()`` – asked last – is true; otherwise Changed. Windows: meanwhile nobody can write, rename
+    or delete it. Reading stays shared on purpose: OBS, started in this very moment, takes a file it cannot read for a
+    missing one and writes a new one with a new password. POSIX (tests/CI): the same without that lock. A write that fails
+    is taken back."""
+    if at < 0 or at + len(word) > len(read):
+        raise ValueError("not inside the file")
+    parts = _inside_text(folder, path)
+    if WIN:
+        import msvcrt
+        root = os.path.normcase(_folder_final(folder)).rstrip("\\")
+        try:
+            h = _open_handle(path, GENERIC_READ | GENERIC_WRITE, 0x1, FILE_FLAG_OPEN_REPARSE_POINT)
+        except OSError as e:
+            if e.winerror == ERROR_SHARING_VIOLATION:
+                raise Changed(errno.EBUSY, "somebody else has it open", path) from None
+            raise
+        try:
+            if _attributes(h) & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY):
+                raise NotInside(errno.EPERM, "a link or not a plain file", path)
+            if not os.path.normcase(_final_path(h)).startswith(root + "\\"):
+                raise NotInside(errno.EPERM, "not inside the folder", path)
+            fd = msvcrt.open_osfhandle(h, os.O_RDWR | os.O_BINARY)
+        except BaseException:
+            _k32().CloseHandle(h)
+            raise
+    else:
+        fd = os.open(_posix_plain(folder, parts), os.O_RDWR | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        if os.fstat(fd).st_nlink != 1:
+            raise NotInside(errno.EPERM, "a second name", path)
+        if _read_fd(fd, len(read)) != read or not still():
+            raise Changed(errno.EBUSY, "changed meanwhile", path)
+        try:
+            _put(fd, at, word)
+            if _read_fd(fd, len(read)) != read[:at] + word + read[at + len(word):]:
+                raise OSError(errno.EIO, "not what was written", path)
+        except OSError:
+            _put(fd, at, read[at:at + len(word)])
+            raise
+    finally:
+        os.close(fd)
+
+
+def _read_fd(fd: int, size: int) -> bytes:
+    """The file from its start, one byte more than ``size`` at most (it grew)."""
+    os.lseek(fd, 0, os.SEEK_SET)
+    out = b""
+    while len(out) <= size:
+        chunk = os.read(fd, size + 1 - len(out))
+        if not chunk:
+            break
+        out += chunk
+    return out
+
+
+def _put(fd: int, at: int, word: bytes) -> None:
+    os.lseek(fd, at, os.SEEK_SET)
+    if os.write(fd, word) != len(word):
+        raise OSError(errno.EIO, "not all of it was written")
+    os.fsync(fd)
+
+
 def keep_copy(src: str, dst: str) -> None:
     """1.57.174 (audit): ``src``'s content under the program's own fixed name ``dst`` (``settings.json.broken``), an
     older copy replaced – never through a link of that name (``shutil.copy2`` wrote to its target)."""

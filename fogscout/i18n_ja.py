@@ -6951,8 +6951,6 @@ T = {
         'Redirect URI をコピーしました。',
     'Alle Einstellungen zeigen':
         'すべての設定を表示',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        'OBS で「ツール → WebSocket サーバー設定」を開き、「WebSocket サーバーを有効にする」にチェックを入れ、「接続情報を表示」からパスワードをコピーします。',
     'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
         'OBS のポートとパスワードをここに入力します（ポートは通常 4455）。',
     'OBS laufen lassen und die Verbindung testen.':
@@ -8105,6 +8103,33 @@ T = {
         "選んだ枠を空にします。枠の右クリックまたは Del でも同じです。",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "選んだカードのビルド（パーク、アイテム、アドオン）をチームのサバイバー全員に適用します。",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "手動の場合：OBS の ツール → WebSocket サーバー設定 でサーバーを有効にし、ポートとパスワードをここに入力してください。",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "OBS を閉じてください。その後は自動で続きます。",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "OBS を開いてください。Fog Scout が自動で接続します。",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS が応答しません。OBS を一度閉じて、もう一度開いてください。",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS に接続しました。ポートとパスワードを取り込みました。",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout は管理者として実行中のため、OBS の設定は変更しません。",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS が見つかりません。obsproject.com から無料で入手できます。",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "お使いの OBS はポータブル版のため、Fog Scout では設定できません。",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "OBS の WebSocket サーバーはパスワードなしに設定されています。同じネットワークの他の機器から OBS を操作できてしまうため、Fog Scout は有効にしません。",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout は OBS の設定を安全に変更できません。",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "OBS の待ち時間が長すぎました。もう一度お試しください。",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "その間にポートまたはパスワードが手動で変更されたため、取り込みませんでした。",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "OBS の WebSocket サーバーはすでに有効になっています。",
     # the page "Einstellungen" (FSC-0118)
     "Zeigt oder verbirgt die Karte.": "マップを表示または非表示にします。",
     "Nächste Fassung derselben Map.": "同じマップの次のレイアウト。",
@@ -8425,6 +8450,26 @@ T = {
         "負け",
     "noch {n} offen":
         "未確定：あと {n}",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "OBS を設定",
+    "obsproject.com öffnen":
+        "obsproject.com を開く",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "OBS の WebSocket サーバーを有効にし、ポートとパスワードを取り込みます。クリックしたときだけ実行します。",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout が OBS の WebSocket サーバーを有効にし、ポートとパスワードを取り込みます。そのため一度 OBS を閉じる必要があります。",
+    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
+        "または手動で：OBS で「ツール → WebSocket サーバー設定」を開き、「WebSocket サーバーを有効にする」にチェックを入れ、「接続情報を表示」からパスワードをコピーします。",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "待機をやめます。以前の値はそのまま残ります。",
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
+        "OBS の設定で変えるのは一つだけです。WebSocket サーバーを有効にします。そのため一度 OBS を閉じる必要があります。その後 OBS を開くと、Fog Scout が接続します。",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "ブラウザで OBS のダウンロードページを開きます。Fog Scout は何もダウンロード・インストールしません。",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "少々お待ちください …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "ブラウザーに Tampermonkey のタブが開きます。そこで「インストール」をクリックします。",
     "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":

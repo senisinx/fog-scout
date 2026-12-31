@@ -61,6 +61,7 @@ HOSTS = {
     "askopenai": {"api.openai.com", "platform.openai.com"},
     "matchguide": {"www.tampermonkey.net"},                                    # pages the user opens (FSC-0095)
     "musictrack": {"www.youtube.com"},                                         # page
+    "obssetup": {"obsproject.com"},                                            # page
     "official": {"raw.githubusercontent.com", "stats.deadbydaylight.com"},     # pages the user opens (the script: FSC-0094)
     "relupdate": {"api.github.com", "github.com"},
     "spotify": {"127.0.0.1", "accounts.spotify.com", "api.spotify.com", "developer.spotify.com"},

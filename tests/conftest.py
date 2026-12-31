@@ -249,6 +249,24 @@ def _never_the_real_hosts_file(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _never_the_settings_of_obs(monkeypatch):
+    """FSC-0100: %APPDATA%, where OBS keeps its settings: only obssetup asks for it, and a test gives it a folder of its
+    own. A try fails the test, also from a thread and when the program caught the error."""
+    from fogscout import paths
+    real, asked = paths.known_folder, []
+
+    def known_folder(name):
+        if name == "RoamingAppData":
+            asked.append(name)
+            raise OSError("no settings of OBS in tests")
+        return real(name)
+    monkeypatch.setattr(paths, "known_folder", known_folder)
+    yield
+    if asked:
+        pytest.fail("the test tried to reach the settings of OBS", pytrace=False)
+
+
+@pytest.fixture(autouse=True)
 def _never_the_real_download_folder(monkeypatch, tmp_path_factory):
     """FSC-0006: without the setting ``official_dir`` the program looks into the user's download folder, reads the
     userscript's files there and deletes them (StatsTab._official_tick -> official.take_downloads) – a test with a

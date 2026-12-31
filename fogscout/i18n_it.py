@@ -6951,8 +6951,6 @@ T = {
         'Redirect URI copiato.',
     'Alle Einstellungen zeigen':
         'Mostra tutte le impostazioni',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        'In OBS apri «Strumenti → Impostazioni server WebSocket», spunta «Abilita server WebSocket» e copia la password da «Mostra informazioni di connessione».',
     'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
         'Inserisci qui porta e password di OBS (la porta di solito è 4455).',
     'OBS laufen lassen und die Verbindung testen.':
@@ -8108,6 +8106,33 @@ T = {
         "Svuota il posto scelto. Funziona anche con un clic destro sul posto o con Canc.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Usa la build della scheda scelta – perk, oggetto, accessori – per tutti i sopravvissuti della squadra.",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "A mano: in OBS apri Strumenti → Impostazioni server WebSocket e attiva il server, poi inserisci qui porta e password.",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "Chiudi OBS. Poi si continua da solo.",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "Ora apri OBS. Fog Scout si collega poi da solo.",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS non risponde. Chiudi OBS e riaprilo.",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS è collegato. Porta e password sono state riprese.",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout è in esecuzione come amministratore e in questo caso non modifica nulla in OBS.",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS non trovato. Lo trovi gratis su obsproject.com.",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "Il tuo OBS è una versione portatile, che Fog Scout non può configurare.",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "Il server WebSocket di OBS è impostato senza password. Altri dispositivi nella tua rete potrebbero così controllare OBS, perciò Fog Scout non lo attiva.",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout non può modificare in sicurezza le impostazioni di OBS.",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "Attesa di OBS troppo lunga. Riprova.",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "Nel frattempo porta o password sono state modificate a mano, perciò non è stato ripreso nulla.",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "Il server WebSocket in OBS è già attivo.",
     # the page "Einstellungen" (FSC-0118)
     "Zeigt oder verbirgt die Karte.": "Mostra o nasconde la mappa.",
     "Nächste Fassung derselben Map.": "Versione successiva della stessa mappa.",
@@ -8464,6 +8489,26 @@ T = {
         "perso",
     "noch {n} offen":
         "altri {n} senza risultato",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "Configura OBS",
+    "obsproject.com öffnen":
+        "Apri obsproject.com",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "Attiva il server WebSocket in OBS e riprende porta e password. Solo con un tuo clic.",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout attiva il server WebSocket in OBS e riprende porta e password. Per farlo OBS deve essere chiuso una volta.",
+    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
+        "Oppure a mano: in OBS apri «Strumenti → Impostazioni server WebSocket», spunta «Abilita server WebSocket» e copia la password da «Mostra informazioni di connessione».",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "Smette di aspettare. I tuoi valori precedenti restano.",
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
+        "Cambia una sola cosa nelle impostazioni di OBS: il server WebSocket si attiva. Per farlo OBS deve essere chiuso una volta. Poi apri OBS e Fog Scout si collega.",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "Apre nel browser la pagina di download di OBS. Fog Scout non scarica e non installa nulla.",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "Un momento …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "Nel browser si apre una scheda di Tampermonkey. Lì fai clic su «Installa».",
     "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
