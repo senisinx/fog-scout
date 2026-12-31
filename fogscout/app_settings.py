@@ -718,6 +718,8 @@ class SettingsTab:
         self._qt_reg["st.more.rec_farming_pick"]._dbdms_tip = farming_tip
         self.rec_farming_back_btn = self._reg("st.more.rec_farming_back", ui.Button(      # there only while one is chosen
             rw, text=_("Zurück zum Unterordner"), command=lambda: self._rec_farming_set(None)))
+        self.rec_farming_back_btn._dbdms_tip = lambda: _("Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im "
+                                                         "eigenen Ordner liegt, bleibt dort und in der Liste.")
         self.rec_farming_folder_var = ui.StringVar(value="")
         self._reg("st.more.rec_farming_folder", ui.Label(rw, textvariable=self.rec_farming_folder_var, style="Dim.TLabel")).pack(side="left", padx=8)
         rf = ui.Frame(rc)                                                                           # 1.8.23

@@ -9092,4 +9092,6 @@ T = {
         "ファーミングラウンドは再びサブフォルダーに入ります。",
     "Nicht zwischen den normalen Runden.":
         "通常のラウンドとは分けて保存します。",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "ファーミングラウンドは再び録画フォルダーのサブフォルダー「Farming」に入ります。専用フォルダーにあるものはそのまま残り、一覧にも表示されます。",
 }

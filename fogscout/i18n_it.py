@@ -9135,4 +9135,6 @@ T = {
         "I round di farming vanno di nuovo nella sottocartella.",
     "Nicht zwischen den normalen Runden.":
         "Non tra i round normali.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "I round di farming vanno di nuovo nella sottocartella «Farming» della cartella registrazioni. Quelli nella cartella propria restano lì e nell'elenco.",
 }

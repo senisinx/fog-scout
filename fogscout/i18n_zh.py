@@ -9089,4 +9089,6 @@ T = {
         "刷分对局重新存入子文件夹。",
     "Nicht zwischen den normalen Runden.":
         "不与普通对局混在一起。",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "刷分对局重新存入录像文件夹的子文件夹“Farming”。单独文件夹里的录像留在原处，也仍在列表中。",
 }

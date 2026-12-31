@@ -7578,4 +7578,6 @@ EN = {
         "Farming rounds go into the subfolder again.",
     "Nicht zwischen den normalen Runden.":
         "Not among the normal rounds.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Farming rounds go into the subfolder “Farming” of the recording folder again. What lies in their own folder stays there and in the list.",
 }

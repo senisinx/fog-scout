@@ -9092,4 +9092,6 @@ T = {
         "파밍 라운드는 다시 하위 폴더에 들어갑니다.",
     "Nicht zwischen den normalen Runden.":
         "일반 라운드와 섞이지 않습니다.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "파밍 라운드는 다시 녹화 폴더의 하위 폴더 ‘Farming’에 들어갑니다. 전용 폴더에 있는 것은 그대로 남고 목록에도 계속 보입니다.",
 }
