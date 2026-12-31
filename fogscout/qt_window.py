@@ -1408,7 +1408,10 @@ class MainWindow(QMainWindow):
 
     def open_dialog(self, key, title, node):
         self.close_dialog(key)
-        dlg = DialogWindow(self, self._post, key, title, node)
+        self.show_dialog(key, DialogWindow(self, self._post, key, title, node))
+
+    def show_dialog(self, key, dlg):
+        """A window of its own beside this one, in its theme and text size (they follow while it is open)."""
         dlg.setStyleSheet(self._qss)
         self.dialogs[key] = dlg
         dlg.show()

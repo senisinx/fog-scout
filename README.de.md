@@ -14,7 +14,7 @@ Fog Scout erkennt beim Match-Start die Map von Dead by Daylight und blendet die 
 - **Overlay:** Rundentimer, Systemwerte, die Runden von heute, Musik und mehr – jeder Teil lässt sich ausschalten, verschieben und in der Grösse ändern. CPU-Temperatur, CPU-Leistung und FPS gibt es nur, wenn das freiwillige Programm HWiNFO läuft.
 - **Statistik:** deine Runden nach Map, Rolle und Killer, gespeichert auf deinem PC.
 - **Rechner:** wie Perks, Items und Add-ons Reparatur- und Heilzeiten verändern.
-- **Freiwillig:** Rundenaufnahmen mit OBS Studio samt Clip-Editor, Wahl der Serverregion, Verbindungen zu Spotify, YouTube und einem KI-Dienst.
+- **Freiwillig:** Rundenaufnahmen mit OBS Studio oder ganz ohne (neu) samt Clip-Editor, Wahl der Serverregion, Verbindungen zu Spotify, YouTube und einem KI-Dienst.
 
 Das Programm spricht Deutsch, Englisch, Italienisch, Russisch, Chinesisch, Japanisch und Koreanisch.
 
@@ -40,7 +40,7 @@ Nach dem Start fragt Fog Scout bei GitHub nach einer neuen Version und installie
 | `Strg+Alt+X` | falsch erkannt: Map verwerfen |
 | `Strg+Alt+P` | Overlay mit der Maus verschieben |
 | `Strg+Alt+R` | Karte drehen |
-| `F8` / `F9` | mit OBS: Clip speichern / Aufnahme starten und stoppen |
+| `F8` / `F9` | mit eingeschalteter Aufnahme: Clip speichern / Aufnahme starten und stoppen |
 
 Alle Hotkeys stehen unter Einstellungen → Hotkeys und lassen sich dort ändern.
 

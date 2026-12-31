@@ -371,6 +371,8 @@ class SettingsTab:
         self._reg("st.more.off_notify", ui.Checkbutton(
             om, text=_("Meldung, wenn Match-Daten eingelesen und gelöscht wurden"), variable=self.off_notify_var,
             command=self._official_setting)).pack(anchor="w")
+        self._reg("st.more.off_guide", ui.Button(om, text=_("Anleitung öffnen"),                       # FSC-0095
+                                                 command=self._match_guide_open)).pack(anchor="w", pady=(6, 0))
         self._reg("st.more.script", ui.Button(om, text=_("Userscript kopieren"),
                                                command=self._official_copy_script)).pack(anchor="w", pady=(6, 0))
         self._reg("st.more.structure", ui.Button(om, text=_("Aufbau der Match-Daten speichern"),       # 1.8.46
@@ -1634,7 +1636,7 @@ class SettingsTab:
 
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
-        if key in ("dbd", "other") and not obsrec.own_wanted(self.settings) and not (
+        if key in ("dbd", "other") and self.settings.get("rec_own_clip_pc") is not None and not obsrec.own_wanted(self.settings) and not (
                 self.settings.get("rec_own_clip_pc") is True and self.rec_clip_src_vars["dbd"].get() and self.rec_clip_src_vars["other"].get()):
             self.settings.set("rec_own_clip_pc", None)    # FSC-0099: it was said of the choice before: asked again (_rec_source_own)
             self.rec_own_clip_var.set(False)
@@ -2052,8 +2054,8 @@ class SettingsTab:
                 auto = (False, f"{type(e).__name__}: {e}")
             if auto is not None:
                 self.events.put(("status_log", _(
-                    "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und "
-                    "Infobereich).") if auto[0] else _("Autostart mit Windows fehlgeschlagen: {error}", error=auto[1])))
+                    "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter "
+                    "Einstellungen → Allgemein).") if auto[0] else _("Autostart mit Windows fehlgeschlagen: {error}", error=auto[1])))
         self._read_autostart()
 
     def _setup_done(self, ok, msg):

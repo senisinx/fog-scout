@@ -4,6 +4,7 @@ a tab's structure (AutoPage), dialogs and the setup assistant.
 from __future__ import annotations
 
 import itertools
+import time
 
 from PIL import Image, ImageDraw
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer
@@ -163,6 +164,71 @@ class NewsBody(QWidget):
         return "\n".join(("" if dot.isHidden() else "• ") + words.text() for dot, words in self.rows if not words.isHidden())
 
 
+class QuestionLine(QFrame):
+    """FSC-0097: one line about a round whose result is not sure (overview.Question): the round, up to three answers,
+    how many more there are, "Alle ansehen" and "Rückgängig". The buttons go below the text in a narrow window; without
+    a question it takes no room."""
+    SETTLE_S = 0.5                   # the next round moves up under the mouse: the second half of a double click is not
+                                     # its answer
+
+    def __init__(self, post):
+        super().__init__()
+        self.setProperty("class", "card")
+        self._post, self._question, self._since = post, None, 0.0
+        box = QVBoxLayout(self)
+        box.setContentsMargins(*qt_theme.PAD_CARD)
+        line = FlowRow(spacing=12)
+        box.addLayout(line)
+        self.text = _label(wrap=True)
+        line.addWidget(self.text)
+        self.buttons = QWidget()                 # they stay together: beside the text, or all below it
+        line.addWidget(self.buttons)
+        row = FlowRow(self.buttons, spacing=8)
+        self.answers = []
+        for i in range(3):
+            b = QPushButton()
+            b.clicked.connect(lambda _c=False, i=i: self._answer(i))
+            row.addWidget(b)
+            self.answers.append(b)
+        self.more = _label(cls="dim")
+        row.addWidget(self.more)
+        self.every = QPushButton(_("Alle ansehen"))
+        self.every.setToolTip(_("Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden."))
+        self.every.clicked.connect(lambda _c=False: self._send("tile_open", self._question.every))
+        row.addWidget(self.every)
+        self.undo = QPushButton(_("Rückgängig"))
+        self.undo.clicked.connect(lambda _c=False: self._send("ask_undo"))
+        row.addWidget(self.undo)
+        self.setVisible(False)
+
+    def _answer(self, i):
+        self._send("ask_answer", (self._question.t, self._question.answers[i][1]))
+
+    def _send(self, action, arg=None):
+        if time.monotonic() - self._since >= self.SETTLE_S:
+            self._post(action, arg)
+
+    def show_question(self, q):
+        if q == self._question:
+            return
+        if q is None or self._question is None or q.t != self._question.t:
+            self._since = time.monotonic() if self._question is not None else 0.0
+        self._question = q
+        if q is not None:
+            _set(self.text, q.text)
+            for i, b in enumerate(self.answers):
+                b.setVisible(i < len(q.answers))
+                if i < len(q.answers):
+                    _set(b, q.answers[i][0])
+                    b.setToolTip(q.answers[i][2])
+            _set(self.more, q.more)
+            self.more.setVisible(bool(q.more))
+            self.every.setVisible(bool(q.every))
+            self.undo.setToolTip(q.undo)
+            self.undo.setVisible(bool(q.undo))
+        self.setVisible(q is not None)
+
+
 class OverviewPage(QWidget):
     PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
 
@@ -204,6 +270,9 @@ class OverviewPage(QWidget):
         self.status_line.setVisible(False)
         self._status_now = ("idle", "")
         page.addWidget(self.status_line)
+
+        self.ask = QuestionLine(post)             # FSC-0097: above the cards, hidden while there is nothing to ask
+        page.addWidget(self.ask)
 
         # the map on display: picture, name, values, actions
         card = _card()
@@ -494,6 +563,7 @@ class OverviewPage(QWidget):
         self._status_now = (o.status_kind, o.status_text)
         if not self.status_line.isHidden():
             self._status_paint()
+        self.ask.show_question(getattr(o, "ask", None))
         _set(self.map_name, getattr(o, "headline", "") or o.map_label or _("Noch keine Map"))
         self.map_title.setVisible(bool(o.map_label))
         self._show_ops(getattr(o, "ops", None) or [])

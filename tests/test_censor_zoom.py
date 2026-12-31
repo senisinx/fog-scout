@@ -285,6 +285,14 @@ def test_with_the_tool_on_everything_the_clip_shows_can_be_reached(editor, qapp,
 
 
 # ------------------------------------------------------------------ what the preview shows
+def _stuck(win, seen):
+    """Where a playback stands that did not come to its end (once on GitHub, 31.12.2026: neither the picture nor ffmpeg was known)."""
+    pl = win.player
+    proc = getattr(pl, "_proc", None)
+    return (f"{len(seen)} pictures seen, at {win.pos:.2f} of {win.timeline.total():.2f} s, queue {len(win._queue)}, "
+            f"player {None if pl is None else (pl.is_alive(), round(pl.position, 2))}, ffmpeg {None if proc is None else proc.poll()}")
+
+
 def _playing(qapp, win):
     """[(output second, picture, what is seen)] while it plays from the beginning."""
     seen = []
@@ -299,7 +307,7 @@ def _playing(qapp, win):
         win.goto(0.0)
         _still(qapp, win)
         win.toggle_play()
-        assert _pump(qapp, lambda: not win.playing or win.pos > win.timeline.total() - 0.15, 30)
+        assert _pump(qapp, lambda: not win.playing or win.pos > win.timeline.total() - 0.15, 30), _stuck(win, seen)
         if win.playing:
             win.toggle_play()
     finally:

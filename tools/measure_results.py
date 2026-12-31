@@ -1,4 +1,4 @@
-"""Measure the rules of tools/round_result.py: what the screen said about a round against the stats page.
+"""Measure the rules of fogscout/roundresult.py: what the screen said about a round against the stats page.
 
     .venv\\Scripts\\python tools\\measure_results.py rounds.jsonl official.jsonl --maps maps.json
 
@@ -17,19 +17,19 @@ from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-import round_result as rule  # noqa: E402
 from fogscout import history, official, records  # noqa: E402
+from fogscout import roundresult as rule  # noqa: E402
 from fogscout.textnorm import fold  # noqa: E402
 
 DAY_STARTS = 6 * 3600         # a night's rounds belong to the day before
 GOAL_ROUNDS, GOAL_WRONG = 100, 0.02
-SIGNS = {"injured": "eigene Zeile verletzt", "hooked": "eigene Zeile am Haken", "dead": "eigene Zeile tot",
+SIGNS = {"word": "Ergebniswort", "injured": "eigene Zeile verletzt", "hooked": "eigene Zeile am Haken", "dead": "eigene Zeile tot",
          "escaped": "eigene Zeile entkommen", "downed": "eigene Zeile am Boden", "carried": "eigene Zeile getragen",
          "healthy": "eigene Zeile gesund", "dead_rows": "3 oder mehr Zeilen tot",
          "escaped_rows": "2 oder mehr Zeilen entkommen", "list_win": "übrige Liste, Sieg",
-         "list_loss": "übrige Liste, Niederlage", "no_row": "Zeile nicht gelesen",
+         "list_loss": "übrige Liste, Niederlage", "conflict": "Wort und Zeile widersprechen sich",
+         "no_row": "Zeile nicht gelesen",
          "few_looks": "zu wenige Blicke", "no_reading": "keine Lesung"}
 LEVELS = {rule.SURE: "sicher", rule.LIKELY: "wahrscheinlich", rule.OPEN: "offen"}
 SOURCES = {rule.PAGE: "Stats-Seite", rule.HAND: "von Hand", **LEVELS, rule.SKIPPED: "nicht zählen",
@@ -96,7 +96,7 @@ def tally(pairs) -> SimpleNamespace:
         if truth is None:
             out.unknown += 1
             continue
-        call = rule.screen(m.role, r.hud)
+        call = rule.screen(m.role, r.hud, r.end)
         rows = [((call.source, call.sign), call.win)]
         if r.verdict in ("W", "L"):
             rows.append(((rule.HAND, ""), r.verdict == "W"))
@@ -111,7 +111,7 @@ def tally(pairs) -> SimpleNamespace:
         if not r.farming:
             other = "" if not r.role else "same" if r.role == m.role else "other"
             out.roles[other or "none"] += 1
-            out.roles["risk"] += other == "other" and rule.screen(r.role, r.hud).source == rule.SURE
+            out.roles["risk"] += other == "other" and rule.screen(r.role, r.hud, r.end).source == rule.SURE
     return out
 
 

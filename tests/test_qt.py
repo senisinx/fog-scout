@@ -46,7 +46,7 @@ def fake_app(**kw):
         round=RoundTimer(), _hist=None,
         _queue={"state": "idle"}, _unsure=None, _unknown=None, _floor=None, _layouts=lambda: [1], _layout_unsure=False,
         _queue_text=lambda now: "", _killer_of=lambda n: n, _role_name=lambda r: {"killer": "Killer"}.get(r, r),
-        _official_result=lambda m: "–", _joined=lambda: j, sysmon=SimpleNamespace(active=False, snapshot=None))
+        _official_result=lambda m, r=None: "–", _joined=lambda: j, sysmon=SimpleNamespace(active=False, snapshot=None))
     for k, v in kw.items():
         setattr(app, k, v)
     return app

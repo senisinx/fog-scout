@@ -10,14 +10,14 @@ import datetime
 import time
 from dataclasses import dataclass
 
-from . import history, official
+from . import history, official, roundresult
 from .catalog import round_map as shown
 from .dashboard import Result, Tile, play_time, rounds_target
 from .i18n import _
+from .roundresult import WIN_KILLS
 from .textnorm import fmt_duration
 
 WEEK_MIN = 5              # a week needs this many rounds with a result to be "the best week"
-WIN_KILLS = 3             # 1.57.118 (user: "3K oder mehr"): a killer round counts as a win for the streaks from here
 SESSION_GAP = 45 * 60     # rounds further apart than this (end -> next start) are two sessions
 
 
@@ -29,30 +29,53 @@ class Streak:
     rounds: int = 0           # rounds with a known result
 
 
-def won(role: str, kills=None, escaped=None):
-    """1.57.118: a win for the streaks – killer: at least WIN_KILLS kills, survivor: escaped; None = not known."""
-    if role == "killer":
-        return None if kills is None else kills >= WIN_KILLS
-    if role == "survivor":
-        return escaped
-    return None
+won = roundresult.won     # the best week, the overlay's record line and the tools ask here
 
 
 def result(r, m=None):
-    """1.57.118: the round's win/loss – the official match ``m`` when it says so, else the user's own verdict
-    (hotkey, ``Round.verdict`` "W"/"L"), else – 1.57.146 – the survivor list's end (``official.hud_result``, never
-    for a custom game), else None. The official data always wins over the verdict, the verdict over the list."""
-    if m is not None:
-        hit = won(m.role, official.kills(m), official.escaped(m))
-        if hit is not None:
-            return hit
-    v = getattr(r, "verdict", None)
-    if v in ("W", "L"):
-        return v == "W"
-    if m is not None or getattr(r, "custom", False):      # a match without a result (left, unknown status): no guess
-        return None
-    res = official.hud_result(getattr(r, "role", None), getattr(r, "hud", None))
-    return None if res is None else won(res[0], res[1], res[1])
+    """1.57.118: the round's win/loss as every streak counts it (``roundresult.decide``): True, False or None. The
+    official match ``m`` wins over the user's own word, that over what the screen says for sure; FSC-0097: what is only
+    likely is no result, and a custom or farming round has none at all."""
+    return roundresult.decide(r, m).counted
+
+
+def calls(rounds, off: dict, role: str, killer: str = "") -> list:
+    """FSC-0097: [(start, roundresult.Call)] of the normal ``rounds`` played as ``role`` (``killer``: only with this
+    one) – what every streak of the program is counted from. ``off``: id(round) -> its official match."""
+    out = []
+    for r in rounds:
+        m = off.get(id(r))
+        if ((m.role if m is not None and m.role else r.role) == role and history.normal(r)
+                and (not killer or r.killer == killer)):
+            out.append((r.t, roundresult.decide(r, m)))
+    return out
+
+
+def counted(items) -> list:
+    """The ``calls`` as ``streak`` and ``streak_rounds`` take them: [(start, True / False / None)]."""
+    return [(t, c.counted) for t, c in items]
+
+
+def marks(items) -> tuple:
+    """FSC-0097: how sure the best streak of ``calls`` is – (its rounds that count without the stats page, the open
+    rounds between its first and its last one: each of them may have been a loss)."""
+    run = streak_rounds(counted(items))
+    if not run:
+        return 0, 0
+    inside = [c.source for t, c in items if run[0] <= t <= run[-1]]
+    return (sum(s in (roundresult.HAND, roundresult.SURE) for s in inside),
+            sum(s in (roundresult.LIKELY, roundresult.OPEN) for s in inside))
+
+
+def marks_text(items) -> str:
+    """"Serie 6 · 4 vom Bildschirm oder von Hand · 1 offen" for the best streak of ``items``, "" when the page has all
+    of it."""
+    own, unclear = marks(items)
+    if not own and not unclear:
+        return ""
+    return " · ".join([_("Serie {n}", n=streak(counted(items)).best)]
+                      + ([_("{n} vom Bildschirm oder von Hand", n=own)] if own else [])
+                      + ([_("{n} offen", n=unclear)] if unclear else []))
 
 
 def streak(items) -> Streak:
@@ -135,15 +158,16 @@ def sessions(rounds, gap=SESSION_GAP) -> list:
 
 def session_streak(rounds, off: dict, now: float, gap=SESSION_GAP):
     """The streak the running session is on, for the card "Heute": ("killer", n) = n wins (WIN_KILLS kills or more)
-    in a row, ("survivor", n) = n escapes in a row, counted over the session's rounds with a result (``result``:
-    official, else the own verdict; ``off``: id(round) -> match) in the role of the latest of them; ``rounds`` = the normal rounds. The session runs while its last round ended
-    at most ``gap`` before ``now`` (as ``sessions``). None without a running session or without a result in it."""
+    in a row, ("survivor", n) = n escapes in a row, counted over the session's rounds with a result (``result``;
+    ``off``: id(round) -> match) in the role of the latest of them; ``rounds`` = the normal rounds. The session runs
+    while its last round ended at most ``gap`` before ``now`` (as ``sessions``). None without a running session or
+    without a result in it."""
     ss = sessions([r for r in rounds if r.t <= now], gap)
     if not ss or now - ss[-1][1] > gap:
         return None
     start = ss[-1][0]
 
-    rated = sorted(((r.t, off[id(r)].role if id(r) in off else r.role, result(r, off.get(id(r)))) for r in rounds
+    rated = sorted(((r.t, (off[id(r)].role if id(r) in off else "") or r.role, result(r, off.get(id(r)))) for r in rounds
                     if start <= r.t <= now), key=lambda x: x[0])
     rated = [x for x in rated if x[2] is not None]
     if not rated:
@@ -260,34 +284,40 @@ def _date(t: float) -> str:
     return time.strftime("%d.%m.%y", time.localtime(t))
 
 
-def _streak_tile(title: str, s: Streak, empty: str, items=()) -> Tile:
+def _streak_tile(title: str, items, empty: str = "", marked: bool = True) -> Tile:
+    """The tile of ``items`` (``calls``). ``marked``: how much of the streak the stats page does not confirm stands in
+    the tile's small line (records), else only in its tooltip (statistics)."""
+    s = streak(counted(items))
     if not s.rounds:
         return Tile(title, sub=empty)
+    own = marks_text(items)
     sub = _("aktuell {n}", n=s.current)
     if s.best:
         sub += " · " + _("zuletzt {date}", date=_date(s.best_end))
     sub += " · " + _("{n} Runden", n=s.rounds)
-    return Tile(title, str(s.best), sub, open=rounds_target(streak_rounds(items)))   # 1.38.54: its rounds
+    if own and marked:
+        sub += "\n" + own
+    return Tile(title, str(s.best), sub, open=rounds_target(streak_rounds(counted(items))),   # 1.38.54: its rounds
+                tip=own)
 
 
 def tiles(rounds, pairs, killer_name=None) -> list:
     """The tiles of the sub-tab "Rekorde" for the selected ``rounds`` and their official ``pairs``;
-    ``killer_name`` turns a killer id into its display name."""
+    ``killer_name`` turns a killer id into its display name. FSC-0097: the streaks count every normal round with a
+    result, as everywhere, and say how many of them the stats page has not confirmed; the rest is the page's alone."""
     kills = [(r.t, official.kills(m)) for r, m in pairs]
     esc = [(r.t, official.escaped(m)) for r, m in pairs]
-    esc_run = [(r.t, official.escaped(m)) for r, m in pairs if history.normal(r)]     # 1.57.204: no farming in a
-                                                                            # streak, FSC-0047: and no custom game
+    off = {id(r): m for r, m in pairs}
     # 1.38.54 (user: "mach das auch für die anderen Kacheln, wo es Sinn macht"): every record that comes from rounds
     # marks them under „Letzte Runden“ on a click (dashboard.rounds_target)
-    four = [(r.t, result(r, m)) for r, m in pairs if m.role == "killer" and history.normal(r)]      # 3K or more
-    out = [_streak_tile(_("Sieg-Serie (Killer)"), streak(four), _("keine Killer-Runden mit Stats-Daten"), four),
-           _streak_tile(_("Entkommen-Serie"), streak(esc_run), _("keine Survivor-Runden mit Stats-Daten"),
-                        esc_run)]
-    kb = killer_bests(rounds, {id(r): m for r, m in pairs})                  # 1.57.118: per killer
+    out = [_streak_tile(_("Sieg-Serie (Killer)"), calls(rounds, off, "killer"), _("keine Killer-Runden mit Ergebnis")),
+           _streak_tile(_("Entkommen-Serie"), calls(rounds, off, "survivor"), _("keine Survivor-Runden mit Ergebnis"))]
+    kb = killer_bests(rounds, off)                                           # 1.57.118: per killer
     if kb:
         k, best, cur = kb[0]
+        own = marks_text(calls(rounds, off, "killer", k))
         out.append(Tile(_("Beste Serie mit einem Killer"), str(best),
-                        (killer_name or str)(k) + " · " + _("aktuell {n}", n=cur)))
+                        (killer_name or str)(k) + " · " + _("aktuell {n}", n=cur) + ("\n" + own if own else "")))
 
     def week_rounds(items, start):
         return rounds_target([t for t, v in items if v is not None and week_start(t) == start])
@@ -372,10 +402,11 @@ def record_line(by_map: dict, by_pair: dict, map_id: str, role: str, killer: str
 # ---------------------------------------------------------------- 1.57.118: the streak of the killer / role on display
 def role_streak(rounds, off: dict, role: str, killer: str = "") -> Streak:
     """The streak of the normal ``rounds`` played as ``role`` – as killer only those with ``killer`` – in time order;
-    each round's win from ``result`` (official, else the own verdict). 1.57.204 (user): farming never counts – letting
+    each round's win from ``result``. 1.57.204 (user): farming never counts – letting
     everybody go there broke a streak in the statistics that the overlay still showed. FSC-0047: nor does a custom game."""
-    return streak([(r.t, result(r, off.get(id(r)))) for r in rounds
-                   if r.role == role and history.normal(r) and (role != "killer" or r.killer == killer)])
+    if role == "killer" and not killer:
+        return Streak()
+    return streak(counted(calls(rounds, off, role, killer if role == "killer" else "")))
 
 
 def streak_text(rounds, off: dict, role: str, killer: str = "", killer_name=None) -> str:
@@ -412,9 +443,7 @@ def selection_tiles(rounds, off: dict) -> list:
     no tile. A click marks the rounds of the best streak."""
     out = []
     for role, title in (("killer", _("Sieg-Serie (Killer)")), ("survivor", _("Entkommen-Serie"))):
-        items = [(r.t, result(r, off.get(id(r)))) for r in rounds
-                 if r.role == role and not r.custom and not r.farming]
-        s = streak(items)
-        if s.rounds:
-            out.append(_streak_tile(title, s, "", items))
+        tile = _streak_tile(title, calls(rounds, off, role), marked=False)
+        if tile.sub:
+            out.append(tile)
     return out

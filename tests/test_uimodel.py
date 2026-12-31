@@ -2388,7 +2388,7 @@ def test_an_element_dropped_on_the_map_moves_off_it(app_root):
         app.quit()
 
 
-def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(app_root):
+def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(app_root, monkeypatch):
     """1.8.36 (user's diagnosis: "Rolle/Killer nicht sauber", killer read as "Aeaiily"; "Farming-Runden rutschen
     immer noch als normale Runden in die Statistik"): cross-play off makes a farming round even when the lobby
     looked like a custom game (READY without countdown) – the stats page then shows it public: farming, never a
@@ -2398,6 +2398,8 @@ def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(ap
     from fogscout import app_sysinfo, history, official
     from fogscout.app import App
     from fogscout.lobby import Found
+    real_start = history.period_start                             # run at midnight, the rounds just played were yesterday's
+    monkeypatch.setattr(history, "period_start", lambda period, now: now - 3600 if period == "day" else real_start(period, now))
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     starts, played = [], []

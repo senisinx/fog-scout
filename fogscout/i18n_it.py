@@ -1058,8 +1058,8 @@ T = {
         "D'ora in poi si avvia con Windows nell'area di notifica.",
     'Startet nicht mehr mit Windows.':
         'Non si avvia più con Windows.',
-    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und Infobereich).':
-        "D'ora in poi si avvia con Windows nell'area di notifica (disattivabile in Impostazioni → Avvio e area di notifica).",
+    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Allgemein).':
+        "D'ora in poi si avvia con Windows nell'area di notifica (disattivabile in Impostazioni → Generale).",
     'Autostart mit Windows fehlgeschlagen: {error}':
         "Impossibile configurare l'avvio con Windows: {error}",
     'Fehlgeschlagen: {error}':
@@ -1476,8 +1476,8 @@ T = {
         "Legge la mappa dal banner all'inizio della partita e mostra la mappa. Off: solo a mano (scansione, scelta mappa). La stessa casella è in Impostazioni → Rilevamento.",
     'OBS nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
         'OBS registra ogni round: avvio al banner della mappa, stop alla fine del round. Off: nessuna nuova registrazione e nessuna clip F8 – una registrazione in corso termina col round come al solito. Tutto il resto in Impostazioni → Registrazioni.',
-    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
-        'Suono e finestra di notifica appena DBD ha trovato una lobby. Il promemoria del conto alla rovescia e «solo quando DBD non è in primo piano» restano in Impostazioni → Rilevamento → Notifiche.',
+    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Meldungen.':
+        'Suono e finestra di notifica appena DBD ha trovato una lobby. Il promemoria del conto alla rovescia e «solo quando DBD non è in primo piano» restano in Impostazioni → Notifiche.',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         "La scheda con temperatura, carico e memoria di CPU/GPU nella barra nera. Attivandola torna dove si trovava l'ultima volta; posizione e righe in Overlay → Valori di sistema.",
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1878,10 +1878,6 @@ T = {
         'mediana {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         'Ancora nessun round da Killer con un risultato dalla pagina statistiche.',
-    'keine Killer-Runden mit Stats-Daten':
-        'nessun round da Killer con dati statistici',
-    'keine Survivor-Runden mit Stats-Daten':
-        'nessun round da Sopravvissuto con dati statistici',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: Ø {kills} uccisioni ({n} round)',
     '{n} Matches':
@@ -7784,6 +7780,171 @@ T = {
     "länger als der Gegner": "più lungo dell'avversario",
     "s": "s",
     "weiter darunter": "ancora più sotto",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "D'ora in poi basta aprire la pagina statistiche dopo aver giocato. In Impostazioni → Dati partita puoi lasciarlo fare a Fog Scout.",
+    "Adresse kopieren":
+        "Copia indirizzo",
+    "Adresse kopiert.":
+        "Indirizzo copiato.",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "Sostituisci tutto: Ctrl+A, poi Ctrl+V. Salva con Ctrl+S.",
+    "Anderer":
+        "Altro",
+    "Anleitung öffnen":
+        "Apri la guida",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Fai clic su Tampermonkey e apri «Permessi».",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "Nella pagina scegli il tuo browser e aggiungi l'estensione.",
+    "Auf der Stats-Seite anmelden":
+        "Accedi alla pagina statistiche",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "Accanto a Tampermonkey fai clic su «Dettagli».",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "Hai effettuato l'accesso alla pagina statistiche e vedi le partite?",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "La configurazione richiede qualche minuto e si fa una volta sola.",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "Impossibile copiare lo script. I dettagli sono nel log.",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "Lo script legge solo ciò che la pagina statistiche carica da sé. Non richiede altro e non salva i nomi di altri giocatori.",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "Il tuo accesso resta nel browser, Fog Scout non lo vede mai.",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "Il tuo script non è aggiornato. Copialo di nuovo e sostituisci quello vecchio in Tampermonkey.",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "Attiva «Allow User Scripts» (script utente) oppure la modalità sviluppatore («Developer mode»).",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "La cartella in cui il browser salva i download. Fog Scout vi legge solo i propri file partite e poi li elimina.",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "Copia l'indirizzo e incollalo in alto nel browser: {address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "La guida mostra i passi per questo browser.",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "Impossibile eliminare il file. Puoi rimuoverlo tu.",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "Apri la pagina delle estensioni e cerca Tampermonkey.",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "Impossibile aprire la pagina. Copia l'indirizzo nel tuo browser.",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "Il collegamento funziona. Ma sulla pagina statistiche non ci sono ancora partite.",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "Questa cartella al momento non c'è: {folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "Impossibile leggere questa cartella: {folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "Questa finestra può restare aperta accanto al browser. Se la chiudi, riprendi più tardi dallo stesso passo.",
+    "Einen Schritt zurück.":
+        "Un passo indietro.",
+    "Erledigt, weiter":
+        "Fatto, avanti",
+    "Es kommt nichts an?":
+        "Non arriva nulla?",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "Sono già salvate {n} partite. Puoi comunque seguire i passi.",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "Uccisioni, fughe e bloodpoint esatti",
+    "Geschafft":
+        "Fatto",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "Se questo interruttore non c'è: nella pagina delle estensioni attiva la modalità sviluppatore, in inglese «Developer mode».",
+    "Hilfe von Tampermonkey":
+        "Guida di Tampermonkey",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "Nel browser fai clic sull'icona di Tampermonkey e scegli «Crea un nuovo script».",
+    "In welchen Ordner speichert dein Browser?":
+        "In quale cartella salva il tuo browser?",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "Lo script è presente in Tampermonkey, attivo e incollato per intero?",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "L'interruttore del passo 4 è attivo? Poi ricarica la pagina statistiche.",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "I nomi degli interruttori cambiano un po' secondo la versione del browser.",
+    "Kopiert das Skript in die Zwischenablage.":
+        "Copia lo script negli appunti.",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "Copia l'indirizzo negli appunti.",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "Copiato. Ora incollalo in Tampermonkey.",
+    "Match-Daten einrichten":
+        "Configura i dati partita",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "Non trovi nessuno dei due? La guida di Tampermonkey spiega come fare.",
+    "Nimm das Konto, mit dem du spielst.":
+        "Usa l'account con cui giochi.",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "Scegli quello con cui accedi alla pagina statistiche. I passi successivi saranno quelli giusti.",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "Consenti gli script utente. Se Firefox lo chiede già all'aggiunta: accetta.",
+    "Ohne diesen Schalter passiert nichts.":
+        "Senza questo interruttore non succede nulla.",
+    "Ordner wählen …":
+        "Scegli cartella …",
+    "Schalter im Browser umlegen":
+        "Attiva l'interruttore nel browser",
+    "Schalter zeigen":
+        "Mostra l'interruttore",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "Guarda di nuovo nella cartella Download di Windows.",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "L'avevi già configurato? Allora lo script salva solo le partite nuove. «Salva di nuovo tutte le partite» le riprende tutte.",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "Impossibile aprire la pagina: {error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "Fog Scout conta le serie anche senza questi dati. I numeri esatti sono nella pagina statistiche di Dead by Daylight. Il browser li salva in un file e Fog Scout lo legge.",
+    "Skript einfügen":
+        "Incolla lo script",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "Appena arriva il file, qui si prosegue da soli. Fog Scout controlla ogni pochi secondi.",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "Il browser salva altrove? Fog Scout guarda in questa cartella: {folder}",
+    "Tampermonkey hinzufügen":
+        "Aggiungi Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey è un'estensione per il browser. Esegue il piccolo script che salva le tue partite.",
+    "Tampermonkey öffnen":
+        "Apri Tampermonkey",
+    "Warten auf deine Matches":
+        "In attesa delle tue partite",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "Attendi che compaiano le tue partite. Lo script le salva poi da solo.",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "Continua dopo il gioco: finché Dead by Daylight è in esecuzione, Fog Scout non apre pagine.",
+    "Welchen Browser benutzt du?":
+        "Quale browser usi?",
+    "Wieder der Download-Ordner":
+        "Di nuovo la cartella Download",
+    "Zum nächsten Schritt.":
+        "Al passo successivo.",
+    "Zurück zu Schritt 4.":
+        "Torna al passo 4.",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} è arrivato, ma non si può ancora leggere.",
+    "{n} Matches gelesen, davon {new} neu.":
+        "Partite lette: {n}, di cui nuove: {new}.",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "Partite lette: {n}. Erano già tutte note.",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "Apre la guida su tampermonkey.net nel tuo browser.",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "Apre la pagina statistiche. Lo script salva ancora una volta le ultime 30 partite.",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "Se si apre un browser diverso dal tuo, copia l'indirizzo nel tuo.",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "Apre stats.deadbydaylight.com nel tuo browser.",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "Apre tampermonkey.net nel tuo browser.",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "Attiva l'interruttore per gli script utente, in inglese «Allow User Scripts».",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "Fai clic su «Apri pagina statistiche» e accedi.",
+    "„Tampermonkey öffnen“ klicken.":
+        "Fai clic su «Apri Tampermonkey».",
+    "„Userscript kopieren“ klicken.":
+        "Fai clic su «Copia userscript».",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "Guida passo per passo alla configurazione dei dati partita. Ricorda a che punto sei.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
         "Accessori: tutti quelli del killer scelto. Vengono calcolati quelli con Haste, Hindered, Mangled o velocità d'azione; il potere stesso conta solo dove un accessorio scelto lo rafforza.",
     # FSC-0115: the calculator's page
@@ -8209,7 +8370,8 @@ T = {
     "ein": "attivo",
     "Maps werden von selbst erkannt.": "Le mappe vengono rilevate da sole.",
     "Maps werden nicht von selbst erkannt.": "Le mappe non vengono rilevate da sole.",
-    "{n} offen": "{n} da fare",
+    "{n} fehlen": "{n} da fare",
+    "{n} offen": "{n} senza risultato",
     "Noch keine offiziellen Match-Daten.": "Ancora nessun dato ufficiale delle partite.",
     "{n} von {total} Diensten verbunden, Spielserver: {words}.":
         "{n} servizi su {total} connessi, server di gioco: {words}.",
@@ -8252,4 +8414,60 @@ T = {
     "Jede Runde wird mit {name} aufgenommen.": "Ogni round viene registrato con {name}.",
     "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}, ultimo backup {day}.",
     "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}, ancora nessun backup.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Serie {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} dallo schermo o a mano",
+    "keine Killer-Runden mit Ergebnis":
+        "nessun round da Killer con risultato",
+    "keine Survivor-Runden mit Ergebnis":
+        "nessun round da Sopravvissuto con risultato",
+    "zählt nicht (von Hand)":
+        "non conta (a mano)",
+    "wahrscheinlich {result}":
+        "probabilmente {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (secondo la schermata)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 round aspetta il tuo risultato",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} round aspettano il tuo risultato",
+    "Alle ansehen":
+        "Mostra tutti",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "Il round non conta in nessuna serie. Puoi cambiarlo in Statistiche → Ultimi round.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "Risultato non salvato, il file è bloccato in questo momento. Fai clic di nuovo.",
+    "Ergebnis unbekannt":
+        "risultato sconosciuto",
+    "Letzte Antwort zurückgenommen.":
+        "Ultima risposta annullata.",
+    "Nein, gewonnen":
+        "No, vinto",
+    "Nein, verloren":
+        "No, perso",
+    "Nicht zählen":
+        "Non contare",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "Annulla la tua ultima risposta: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "Mostra tutti i round senza risultato, evidenziati in Statistiche → Ultimi round.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "Conta il round come vinto nelle serie finché la pagina statistiche non lo conosce.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "Conta il round come perso nelle serie finché la pagina statistiche non lo conosce.",
+    "als gewonnen gezählt":
+        "contato come vinto",
+    "als verloren gezählt":
+        "contato come perso",
+    "wird nicht gezählt":
+        "non conta",
+    "gewonnen":
+        "vinto",
+    "verloren":
+        "perso",
+    "noch {n} offen":
+        "altri {n} senza risultato",
 }

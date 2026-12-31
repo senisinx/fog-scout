@@ -1,4 +1,4 @@
-"""tools/measure_results.py and tools/round_result.py: a round's own reading against the stats page.
+"""tools/measure_results.py: a round's own reading (fogscout/roundresult.py) against the stats page.
 
 Every round, match and name in here is made up."""
 import datetime
@@ -14,8 +14,8 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import measure_results as tool  # noqa: E402
-import round_result as rule  # noqa: E402
 from fogscout import history, official, records  # noqa: E402
+from fogscout import roundresult as rule  # noqa: E402
 
 NOON = datetime.datetime(2026, 11, 2, 12).timestamp()
 DAY = 86400
@@ -56,85 +56,18 @@ def row(t, role, level, sign, farming=False):
     return c["n"], c["right"], c["wrong"], c["won"]
 
 
-# ------------------------------------------------------------------ the rule
-@pytest.mark.parametrize("own, source, win", [
-    ("injured", rule.SURE, True), ("hooked", rule.SURE, False), ("dead", rule.SURE, False),
-    ("escaped", rule.LIKELY, True), ("downed", rule.LIKELY, False), ("carried", rule.LIKELY, False),
-    ("healthy", rule.OPEN, None), (None, rule.OPEN, None)])
-def test_a_survivor_by_the_last_state_of_the_own_row(own, source, win):
-    call = rule.screen("survivor", survivor_hud(own))
-    assert (call.source, call.win) == (source, win)
-    assert call.counted is (win if source == rule.SURE else None)
-
-
-def test_every_state_a_round_can_store_has_its_place():
-    assert set(rule.OWN_ROW) == set(history.HUD_STATES)
-    assert set(tool.SIGNS) == set(rule.OWN_ROW) | set(rule.OTHER_SIGNS)
-
-
-@pytest.mark.parametrize("rows, source, win, kills", [
-    (("dead", "dead", "dead", "escaped"), rule.SURE, True, 3), (("dead", "dead", "dead", "dead"), rule.SURE, True, 4),
-    (("dead", "dead", "escaped", "escaped"), rule.SURE, False, 2),
-    (("escaped", "escaped", "hooked", None), rule.SURE, False, None),
-    (("dead", "dead", "hooked", "escaped"), rule.LIKELY, True, None),
-    (("dead", "healthy", "injured", "hooked"), rule.LIKELY, False, None)])
-def test_a_killer_by_the_symbols_of_the_four_rows(rows, source, win, kills):
-    call = rule.screen("killer", killer_hud(*rows))
-    assert (call.source, call.win) == (source, win)
-    assert rule.exact_kills(killer_hud(*rows)) == kills
-
-
-@pytest.mark.parametrize("role, hud", [
-    ("survivor", None), ("survivor", survivor_hud("dead", looks=19)), ("", survivor_hud("dead")),
-    ("killer", killer_hud("dead", "dead", "dead", "dead", looks=19)), ("killer", {})])
-def test_too_little_read_is_open(role, hud):
-    assert rule.screen(role, hud)[:2] == (rule.OPEN, None)
-    assert rule.exact_kills(hud) is None or role == ""
-
-
-def test_the_page_comes_before_the_own_word_and_that_before_the_screen():
-    r = a_round(hud=survivor_hud("hooked"), verdict="L")
-    assert rule.decide(r, survived())[:2] == (rule.PAGE, True)
-    r.verdict = "W"
-    assert rule.decide(r)[:2] == (rule.HAND, True)
-    r.verdict = None
-    assert rule.decide(r)[:2] == (rule.SURE, False)
-    r.hud = survivor_hud("healthy")
-    assert rule.decide(r)[:2] == (rule.OPEN, None)
-
-
-def test_a_round_the_user_took_out_counts_only_by_the_page():
-    r = a_round(hud=survivor_hud("hooked"), verdict="X")
-    assert rule.decide(r) == (rule.SKIPPED, None, "") and rule.decide(r).counted is None
-    assert rule.decide(r, survived()).counted is True
-
-
-def test_a_page_without_a_result_leaves_it_to_the_user_never_to_the_screen():
-    r = a_round(hud=survivor_hud("injured"))
-    unknown = survived()
-    unknown.status = "VE_SomethingNew"
-    assert rule.decide(r, unknown)[:2] == (rule.OPEN, None)
-    r.verdict = "L"
-    assert rule.decide(r, unknown)[:2] == (rule.HAND, False)
-
-
-@pytest.mark.parametrize("what", ["custom", "farming"])
-@pytest.mark.parametrize("verdict", [None, "W", "L"])
-def test_custom_and_farming_rounds_never_have_a_result(what, verdict):
-    r = a_round(hud=survivor_hud("injured"), verdict=verdict, **{what: True})
-    assert rule.decide(r) == (rule.NEVER, None, "") and rule.decide(r).counted is None
-    if what == "farming":
-        assert rule.decide(r, survived()).counted is None
-
-
-def test_the_page_says_whether_it_was_a_custom_game():
-    assert rule.decide(a_round(verdict="W"), survived(custom=True)).source == rule.NEVER
-    assert rule.decide(a_round(custom=True), survived()).source == rule.PAGE
+def test_the_tool_asks_the_program_s_own_rule_and_names_every_sign():
+    assert tool.rule is rule and set(tool.SIGNS) == set(rule.OWN_ROW) | set(rule.OTHER_SIGNS)
+    assert not os.path.exists(os.path.join(ROOT, "tools", "round_result.py"))
+    for name in os.listdir(os.path.join(ROOT, "fogscout")):              # the tool stays outside the program
+        if name.endswith(".py"):
+            with open(os.path.join(ROOT, "fogscout", name), encoding="utf-8") as fh:
+                assert not re.search(r"import .*\bmeasure_results\b", fh.read()), name
 
 
 # ------------------------------------------------------------------ rounds and matches
 def test_a_round_and_a_match_over_it_that_do_not_belong_together_are_one_round():
-    j = joined([a_round(hud=survivor_hud("injured"))], [survived(t=NOON + 200)])
+    j = joined([a_round(hud=survivor_hud("hooked"))], [survived(t=NOON + 200)])
     assert [(p[0].t, p[1]) for p in j.pairs] == [(NOON, None)] and j.over == 1
     assert dict(tool.tally(j.pairs).sources) == {rule.SURE: 1}
 
@@ -166,7 +99,7 @@ def test_right_and_wrong_are_counted_by_sign_and_role():
     rounds.append(a_round(NOON + 30000, "killer", hud=killer_hud("dead", "dead", "dead", "escaped"), verdict="L"))
     matches.append(killed(NOON + 30000 - 38, dead=2))
     t = tool.tally(joined(rounds, matches).pairs)
-    assert row(t, "survivor", rule.SURE, "injured") == (2, 1, 1, 1)
+    assert row(t, "survivor", rule.LIKELY, "injured") == (2, 1, 1, 1)
     assert row(t, "survivor", rule.SURE, "hooked") == (1, 1, 0, 0)
     assert row(t, "survivor", rule.OPEN, "healthy") == (2, 0, 0, 1)
     assert row(t, "survivor", rule.LIKELY, "downed") == (1, 0, 1, 1)
@@ -269,10 +202,3 @@ def test_empty_files_give_an_empty_result(files, capfd):
 def test_only_the_rounds_since_a_day(files, capfd):
     day = datetime.date.fromtimestamp(NOON).isoformat()
     assert "jede einmal gezählt: 2" in run(files, capfd, "--since", day)[1]
-
-
-def test_the_program_does_not_use_it_yet():
-    for name in os.listdir(os.path.join(ROOT, "fogscout")):
-        if name.endswith(".py"):
-            with open(os.path.join(ROOT, "fogscout", name), encoding="utf-8") as fh:
-                assert not re.search(r"\b(round_result|measure_results)\b", fh.read()), name

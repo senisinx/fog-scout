@@ -1058,8 +1058,8 @@ T = {
         '이제부터 Windows와 함께 알림 영역에서 시작합니다.',
     'Startet nicht mehr mit Windows.':
         '더 이상 Windows와 함께 시작하지 않습니다.',
-    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und Infobereich).':
-        '이제부터 Windows와 함께 알림 영역에서 시작합니다(설정 → 시작 및 알림 영역에서 끌 수 있음).',
+    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Allgemein).':
+        '이제부터 Windows와 함께 알림 영역에서 시작합니다(설정 → 일반에서 끌 수 있음).',
     'Autostart mit Windows fehlgeschlagen: {error}':
         'Windows와 함께 시작하도록 설정할 수 없습니다: {error}',
     'Fehlgeschlagen: {error}':
@@ -1476,8 +1476,8 @@ T = {
         '매치가 시작되면 배너에서 맵을 읽고 맵을 표시합니다. 끄기: 직접만(스캔, 맵 선택). 같은 상자가 설정 → 인식에도 있습니다.',
     'OBS nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
         'OBS가 모든 라운드를 녹화합니다: 맵 배너에서 시작, 라운드 종료 시 중지. 끄기: 새 녹화와 F8 클립 없음 – 진행 중인 녹화는 평소처럼 라운드와 함께 끝납니다. 나머지는 모두 설정 → 녹화에 있습니다.',
-    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
-        'DBD가 로비를 찾으면 바로 소리와 알림 창. 카운트다운 알림과 ‘DBD가 맨 앞에 없을 때만’은 설정 → 인식 → 알림에 있습니다.',
+    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Meldungen.':
+        'DBD가 로비를 찾으면 바로 소리와 알림 창. 카운트다운 알림과 ‘DBD가 맨 앞에 없을 때만’은 설정 → 알림에 있습니다.',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         '검은 여백에 CPU/GPU 온도, 부하, 메모리를 표시하는 카드. 켜면 마지막 위치에 다시 표시됩니다. 위치와 행은 오버레이 → 시스템 값에 있습니다.',
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1878,10 +1878,6 @@ T = {
         '중앙값 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '아직 통계 페이지 결과가 있는 살인마 라운드가 없습니다.',
-    'keine Killer-Runden mit Stats-Daten':
-        '통계 데이터가 있는 살인마 라운드 없음',
-    'keine Survivor-Runden mit Stats-Daten':
-        '통계 데이터가 있는 생존자 라운드 없음',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: 평균 {kills}처치({n}라운드)',
     '{n} Matches':
@@ -7781,6 +7777,171 @@ T = {
     "länger als der Gegner": "상대보다 김",
     "s": "초",
     "weiter darunter": "그보다 더 짧음",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "이제부터는 플레이 후 통계 페이지만 열면 됩니다. 설정 → 매치 데이터에서 Fog Scout에 맡길 수도 있습니다.",
+    "Adresse kopieren":
+        "주소 복사",
+    "Adresse kopiert.":
+        "주소를 복사했습니다.",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "모두 교체: Ctrl+A, 그다음 Ctrl+V. Ctrl+S로 저장합니다.",
+    "Anderer":
+        "기타",
+    "Anleitung öffnen":
+        "안내 열기",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Tampermonkey를 클릭하고 ‘권한’을 엽니다.",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "페이지에서 사용하는 브라우저를 고르고 확장 프로그램을 추가합니다.",
+    "Auf der Stats-Seite anmelden":
+        "통계 페이지에 로그인",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "Tampermonkey의 ‘세부정보’를 클릭합니다.",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "통계 페이지에 로그인되어 있고 매치가 보이나요?",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "설정은 몇 분이면 끝나고 한 번만 하면 됩니다.",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "스크립트를 복사할 수 없습니다. 자세한 내용은 로그에 있습니다.",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "스크립트는 통계 페이지가 직접 불러오는 내용만 읽습니다. 추가로 요청하는 것은 없으며 다른 플레이어의 이름도 저장하지 않습니다.",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "로그인 정보는 브라우저에만 남고 Fog Scout는 절대 볼 수 없습니다.",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "스크립트가 오래되었습니다. 다시 복사해서 Tampermonkey의 기존 스크립트를 교체하세요.",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "사용자 스크립트 스위치(‘Allow User Scripts’)나 개발자 모드(‘Developer mode’)를 켭니다.",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "브라우저가 다운로드를 저장하는 폴더입니다. Fog Scout는 그곳에서 자신의 매치 파일만 읽고 이후 삭제합니다.",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "주소를 복사해 브라우저 상단에 붙여 넣습니다: {address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "안내에 이 브라우저용 단계가 표시됩니다.",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "파일을 삭제할 수 없습니다. 직접 지울 수 있습니다.",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "확장 프로그램 페이지를 열고 Tampermonkey를 찾습니다.",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "페이지를 열 수 없습니다. 주소를 브라우저에 복사하세요.",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "연결은 정상입니다. 다만 통계 페이지에 아직 매치가 없습니다.",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "이 폴더는 지금 없습니다: {folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "이 폴더를 읽을 수 없습니다: {folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "이 창은 브라우저 옆에 열어 둘 수 있습니다. 닫아도 나중에 같은 단계에서 이어집니다.",
+    "Einen Schritt zurück.":
+        "한 단계 뒤로 갑니다.",
+    "Erledigt, weiter":
+        "완료, 다음",
+    "Es kommt nichts an?":
+        "아무것도 오지 않나요?",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "이미 매치 {n}개가 저장되어 있습니다. 그래도 단계를 진행할 수 있습니다.",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "정확한 킬, 탈출, 블러드포인트",
+    "Geschafft":
+        "완료",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "이 스위치가 없으면: 확장 프로그램 페이지에서 개발자 모드(영어로 ‘Developer mode’)를 켭니다.",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey 도움말",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "브라우저에서 Tampermonkey 아이콘을 클릭하고 ‘새 스크립트 만들기’를 선택합니다.",
+    "In welchen Ordner speichert dein Browser?":
+        "브라우저가 어느 폴더에 저장하나요?",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "스크립트가 Tampermonkey에 있고, 켜져 있고, 전체가 붙여 넣어졌나요?",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "4단계의 스위치가 켜져 있나요? 그다음 통계 페이지를 새로 고치세요.",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "브라우저 버전에 따라 스위치 이름이 조금 다릅니다.",
+    "Kopiert das Skript in die Zwischenablage.":
+        "스크립트를 클립보드에 복사합니다.",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "주소를 클립보드에 복사합니다.",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "복사했습니다. 이제 Tampermonkey에 붙여 넣으세요.",
+    "Match-Daten einrichten":
+        "매치 데이터 설정",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "둘 다 찾을 수 없나요? Tampermonkey 도움말에 방법이 나와 있습니다.",
+    "Nimm das Konto, mit dem du spielst.":
+        "게임할 때 쓰는 계정을 사용하세요.",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "통계 페이지에 로그인할 때 쓰는 것을 고르세요. 다음 단계가 그에 맞게 표시됩니다.",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "사용자 스크립트를 허용합니다. 추가할 때 Firefox가 물어보면 동의하세요.",
+    "Ohne diesen Schalter passiert nichts.":
+        "이 스위치가 없으면 아무 일도 일어나지 않습니다.",
+    "Ordner wählen …":
+        "폴더 선택 …",
+    "Schalter im Browser umlegen":
+        "브라우저의 스위치 켜기",
+    "Schalter zeigen":
+        "스위치 보기",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "다시 Windows의 다운로드 폴더를 확인합니다.",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "전에 설정한 적이 있나요? 그러면 스크립트는 새 매치만 저장합니다. ‘모든 매치 다시 저장’을 누르면 전부 다시 가져옵니다.",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "페이지를 열 수 없습니다: {error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "연속 기록은 이 데이터 없이도 Fog Scout가 셉니다. 정확한 숫자는 Dead by Daylight 통계 페이지에 있습니다. 브라우저가 이를 파일로 저장하면 Fog Scout가 읽습니다.",
+    "Skript einfügen":
+        "스크립트 붙여 넣기",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "파일이 도착하면 여기서 자동으로 이어집니다. Fog Scout가 몇 초마다 확인합니다.",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "브라우저가 다른 곳에 저장하나요? Fog Scout가 확인하는 폴더: {folder}",
+    "Tampermonkey hinzufügen":
+        "Tampermonkey 추가",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey는 브라우저 확장 프로그램입니다. 매치를 저장하는 작은 스크립트를 실행합니다.",
+    "Tampermonkey öffnen":
+        "Tampermonkey 열기",
+    "Warten auf deine Matches":
+        "매치를 기다리는 중",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "매치가 보일 때까지 기다립니다. 그러면 스크립트가 알아서 저장합니다.",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "게임이 끝난 뒤 계속하세요: Dead by Daylight가 실행 중일 때 Fog Scout는 페이지를 열지 않습니다.",
+    "Welchen Browser benutzt du?":
+        "어떤 브라우저를 사용하나요?",
+    "Wieder der Download-Ordner":
+        "다시 다운로드 폴더로",
+    "Zum nächsten Schritt.":
+        "다음 단계로 갑니다.",
+    "Zurück zu Schritt 4.":
+        "4단계로 돌아갑니다.",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} 파일이 있지만 아직 읽을 수 없습니다.",
+    "{n} Matches gelesen, davon {new} neu.":
+        "매치 {n}개를 읽었습니다. 그중 {new}개가 새 매치입니다.",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "매치 {n}개를 읽었습니다. 모두 이미 알고 있던 매치입니다.",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "브라우저에서 tampermonkey.net의 도움말을 엽니다.",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "통계 페이지를 엽니다. 스크립트가 최근 매치 30개를 다시 저장합니다.",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "다른 브라우저가 열리면 주소를 사용하는 브라우저에 복사하세요.",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "브라우저에서 stats.deadbydaylight.com을 엽니다.",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "브라우저에서 tampermonkey.net을 엽니다.",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "사용자 스크립트를 허용하는 스위치(영어로 ‘Allow User Scripts’)를 켭니다.",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "‘통계 페이지 열기’를 클릭하고 로그인합니다.",
+    "„Tampermonkey öffnen“ klicken.":
+        "‘Tampermonkey 열기’를 클릭합니다.",
+    "„Userscript kopieren“ klicken.":
+        "‘유저스크립트 복사’를 클릭합니다.",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "매치 데이터 설정을 단계별로 안내합니다. 어디까지 했는지 기억합니다.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
         '애드온: 선택한 살인마의 모든 애드온. Haste, Hindered, Mangled 또는 행동 속도 효과가 있는 것만 계산합니다. 능력 자체는 선택한 애드온이 강화하는 경우에만 반영됩니다.',
     # FSC-0115: the calculator's page
@@ -8173,7 +8334,8 @@ T = {
     "ein": "켜짐",
     "Maps werden von selbst erkannt.": "맵을 자동으로 인식합니다.",
     "Maps werden nicht von selbst erkannt.": "맵을 자동으로 인식하지 않습니다.",
-    "{n} offen": "{n}개 남음",
+    "{n} fehlen": "{n}개 남음",
+    "{n} offen": "미정 {n}",
     "Noch keine offiziellen Match-Daten.": "아직 공식 매치 데이터가 없습니다.",
     "{n} von {total} Diensten verbunden, Spielserver: {words}.": "서비스 {total}개 중 {n}개 연결됨, 게임 서버: {words}.",
     "{n} von {total} Diensten verbunden.": "서비스 {total}개 중 {n}개 연결됨.",
@@ -8213,4 +8375,60 @@ T = {
     "Jede Runde wird mit {name} aufgenommen.": "모든 라운드를 {name}(으)로 녹화합니다.",
     "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}, 마지막 백업: {day}.",
     "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}, 아직 백업이 없습니다.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "연승 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "화면 또는 직접 {n}",
+    "keine Killer-Runden mit Ergebnis":
+        "결과가 있는 살인마 라운드 없음",
+    "keine Survivor-Runden mit Ergebnis":
+        "결과가 있는 생존자 라운드 없음",
+    "zählt nicht (von Hand)":
+        "집계 안 함(직접)",
+    "wahrscheinlich {result}":
+        "아마 {result}",
+    "{result} (laut Ergebnis)":
+        "{result}(결과 화면 기준)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1라운드의 결과를 알려 주세요",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n}라운드의 결과를 알려 주세요",
+    "Alle ansehen":
+        "모두 보기",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "이 라운드는 어떤 연승에도 집계되지 않습니다. 통계 → 최근 라운드에서 바꿀 수 있습니다.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "결과를 저장하지 못했습니다. 파일이 잠겨 있습니다. 다시 클릭하세요.",
+    "Ergebnis unbekannt":
+        "결과 알 수 없음",
+    "Letzte Antwort zurückgenommen.":
+        "마지막 답변을 취소했습니다.",
+    "Nein, gewonnen":
+        "아니요, 승리",
+    "Nein, verloren":
+        "아니요, 패배",
+    "Nicht zählen":
+        "집계 안 함",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "마지막 답변을 취소합니다: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "미정인 라운드를 모두 통계 → 최근 라운드에서 선택해 보여 줍니다.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "통계 페이지에 나올 때까지 연승에서 승리로 집계합니다.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "통계 페이지에 나올 때까지 연승에서 패배로 집계합니다.",
+    "als gewonnen gezählt":
+        "승리로 집계됨",
+    "als verloren gezählt":
+        "패배로 집계됨",
+    "wird nicht gezählt":
+        "집계 안 함",
+    "gewonnen":
+        "승리",
+    "verloren":
+        "패배",
+    "noch {n} offen":
+        "미정 {n}개 더",
 }

@@ -12,7 +12,7 @@ import time
 import traceback
 from types import SimpleNamespace
 
-from . import builds, dashboard, history, launch, mapnotes, official, pace, overview, recindex, records, regions, roundreport, sysinfo
+from . import builds, dashboard, history, launch, mapnotes, matchguide, official, overview, pace, recindex, records, regions, roundreport, roundresult, sysinfo
 from . import scoreview
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
@@ -849,6 +849,9 @@ class StatsTab:
         if kind == "page":
             self.qt.show_page(rest)
             return
+        if kind == "asked":                      # FSC-0097: "Alle ansehen" – every open round, whatever was filtered
+            self._stats_no_filter()
+            kind = "rounds"
         if kind == "rounds":                     # 1.38.54: a record's rounds – the user's filters stay as they are
             try:
                 ts = [float(t) for t in rest.split(",") if t]
@@ -876,11 +879,7 @@ class StatsTab:
         pick = lambda var, choices, want: var.set(dict(choices).get(want, choices[0][1]))   # noqa: E731
         pick(self.stats_period_var, self._stats_periods, kind)
         pick(self.stats_role_var, self._stats_roles, role or "all")
-        for var, choices in ((self.stats_region_var, self._stats_regions), (self.stats_killer_var, self._stats_killers),
-                             (self.stats_map_var, self._stats_maps_f), (self.stats_mode_var, self._stats_modes)):
-            var.set(choices[0][1])
-        self._stats_mode_want = None
-        self.settings.set("stats_mode", "")
+        self._stats_no_more_filters()
         if kind == "day" and part in ("last", "farming") and role in ("", "all") and self._farming_hidden():
             self._farming_set(False)
             self._rec_stale()
@@ -2042,6 +2041,20 @@ class StatsTab:
         filters of the page hide it (the page opens all the same – the user's filters are not changed)."""
         return self._show_rounds([t])
 
+    def _stats_no_more_filters(self):
+        """Region, killer, map and mode back to all."""
+        for var, choices in ((self.stats_region_var, self._stats_regions), (self.stats_killer_var, self._stats_killers),
+                             (self.stats_map_var, self._stats_maps_f), (self.stats_mode_var, self._stats_modes)):
+            var.set(choices[0][1])
+        self._stats_mode_want = None
+        self.settings.set("stats_mode", "")
+
+    def _stats_no_filter(self):
+        """Every round of all time ("Farming ausblenden" stays: it is one setting with the recordings)."""
+        self.stats_period_var.set(dict(self._stats_periods)["all"])
+        self.stats_role_var.set(dict(self._stats_roles)["all"])
+        self._stats_no_more_filters()
+
     def _show_rounds(self, ts) -> bool:
         """1.38.47: Statistik → Letzte Runden with every round of ``ts`` (banner times) marked, the newest in view –
         more rows are loaded when one lies beyond the rows shown (a session from long ago). False when the filters
@@ -2061,6 +2074,8 @@ class StatsTab:
         self._stats_render_tab()
         iids = [repr(t) for t in ts if self.stats_last.exists(repr(t))]
         if not iids:
+            self.stats_last.selection_set()        # FSC-0097: else the buttons below would change the rounds marked before
+            self._stats_role_buttons()
             return False
         self.stats_last.selection_set(*iids)
         self.stats_last.see(max(iids, key=float))
@@ -2840,7 +2855,7 @@ class StatsTab:
     def _hud_event(self, d):
         """1.57.134: the survivor list's last confirmed states when the round ended (just before "match_end") – kept
         with the round as counts and states only, measured against the stats page in the diagnosis; 1.57.146: the
-        round's result while the page has none (official.hud_result)."""
+        round's result while the page has none (roundresult.screen)."""
         rec = self._hist
         # 1.57.143 (user: Dead Dawg played as survivor, filed as killer – queued as killer meanwhile, left through
         # SPECTATE so no result screen): the role the strokes' place told (hookstate.Tracker.role) beats the lobby's;
@@ -2853,11 +2868,11 @@ class StatsTab:
             self._log(_("Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).",
                         role=self._role_name(role)), "Erkennung")
         states = [s if s in history.HUD_STATES else None for s in (d.get("states") or [])][:4]
-        if rec is None or not states:
+        if rec is None or not states or not self.settings.get("hud_result", True):    # the list is read for the hooks too
             return
         rec["hud"] = {"dead": states.count("dead"), "escaped": states.count("escaped"), "own": states[0],
                       "looks": int(d.get("looks") or 0)}
-        if len(states) == 4:                       # 1.57.147: every row's end, for the killer's result (hud_result)
+        if len(states) == 4:                       # 1.57.147: every row's end, for the killer's result (roundresult)
             rec["hud"]["rows"] = states
 
     def _hist_follow(self, map_id, label):
@@ -2925,7 +2940,7 @@ class StatsTab:
         if not history.should_record(seconds):
             self.bloodpoints.round_ended(t, counts=False)
             return
-        rnd = history.Round(seconds=seconds, **rec)
+        rnd = history.Round(seconds=seconds, asks=True, **rec)       # FSC-0097: an unclear result is asked for
         if not self._hist_write(rnd.t, False, lambda: history.append(self._hist_path(), rnd)):
             self.bloodpoints.round_ended(t, counts=False)
             return
@@ -2977,6 +2992,44 @@ class StatsTab:
         self._log(_("Letzte Runde ({map}) als Sieg gezählt.", map=shown(last.map)) if win else
                   _("Letzte Runde ({map}) als Niederlage gezählt.", map=shown(last.map)), "Statistik")
         self._update_record()
+
+    def _ask_answer(self, t, verdict) -> None:
+        """FSC-0097: a button of the overview's question (overview.round_question) – ``verdict`` "W" / "L" / "X" for the
+        round that started at ``t``. A file locked just now: nothing is stored, the question stays."""
+        try:
+            r = history.set_verdict(self._hist_path(), t, verdict, was=None)
+        except OSError:
+            self._log(_("Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken."),
+                      "Statistik")
+            return
+        if r is None:                                    # deleted meanwhile, or answered elsewhere: that word stays
+            return
+        now = time.time()
+        self._asked = (t, verdict, now)
+        self._log(overview.round_name(self, r, now) + " · " + _(overview.ANSWERED[verdict]), "Statistik")
+        self._ask_changed()
+
+    def _ask_undo(self) -> None:
+        """"Rückgängig" in the same line: the last answer goes, the round is asked about again."""
+        asked = getattr(self, "_asked", None)
+        if asked is None:
+            return
+        try:
+            r = history.set_verdict(self._hist_path(), asked[0], None, was=asked[1])
+        except OSError:
+            self._log(_("Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken."),
+                      "Statistik")
+            return
+        self._asked = None
+        if r is None:                                    # changed elsewhere since: nothing of ours to take back
+            return
+        self._log(_("Letzte Antwort zurückgenommen."), "Statistik")
+        self._ask_changed()
+
+    def _ask_changed(self) -> None:
+        self._update_record()
+        if self.nb.select() == str(self.tab_stats):
+            self._stats_render()
 
     def _hist_stale(self, map_id, source, now=None) -> bool:
         """1.57.192: can the open round still be the one on screen when a map is picked by hand or found by scan? Not
@@ -3051,7 +3104,7 @@ class StatsTab:
 
     def _streak_text(self, role, killer) -> str:
         """1.57.118: "Nurse: Serie 3 · Rekord 7" – the streak of the killer / as survivor over the normal rounds
-        (records.streak_text: official result, else the own verdict)."""
+        (records.streak_text)."""
         j = self._joined()
         return records.streak_text([r for r in j.rounds if history.normal(r)], j.off, role or "", killer or "",
                                    killer_label)
@@ -3060,6 +3113,7 @@ class StatsTab:
         """Own record for the map on display into the overlay (setting overlay.show_record), and (1.57.118,
         overlay.show_streak) the streak of the killer / as survivor on the same line."""
         text = ""
+        self._record_made_of = self._joined_key()              # what the lines are made from (_joined_ahead_tick)
         hist = self._hist or {}
         o = self.settings["overlay"]
         role = hist.get("role") or self._queue.get("role")
@@ -3203,6 +3257,10 @@ class StatsTab:
         key, catalog = self._joined_key(), self.catalog
         for got in (getattr(self, "_joined_cache", None), getattr(self, "_joined_ahead", None)):
             if got is not None and got[0] == key and got[1] is catalog:
+                # FSC-0097: a round corrected or its match read while a map is on display – the streak and the record
+                # on the overlay follow, as "Heute" and the statistics do
+                if getattr(self, "current", None) and getattr(self, "_record_made_of", key) != key:
+                    self._update_record()
                 return
         snap = self._join_snapshot()                 # CR-011: copies taken here, in the window's thread
 
@@ -3256,17 +3314,21 @@ class StatsTab:
 
     def _official_result(self, m, r=None):
         """Column "Ergebnis" in "Letzte Runden": 3K / escaped / died / – (no official match); 1.57.131: without one
-        the own result of round ``r`` (hotkey or button) – marked as by hand; 1.57.146: else the survivor list's
-        end (``official.hud_result``), marked as from the list – the stats page replaces it once it is read."""
+        the own result of round ``r`` (hotkey or button) – marked as by hand; 1.57.146: else what the screen said
+        (``roundresult.own``): marked as such when it counts, FSC-0097: "wahrscheinlich …" when it only may be – the
+        stats page replaces it once it is read. A farming round shows it too, though no streak counts it."""
         if m is None:
-            v = getattr(r, "verdict", None)
-            if v in ("W", "L"):
-                return _("Sieg (von Hand)") if v == "W" else _("Niederlage (von Hand)")
-            res = None if r is None or r.custom else official.hud_result(r.role, r.hud)
-            if res is None:
+            call = None if r is None else roundresult.own(r)
+            if call is not None and call.source == roundresult.HAND:
+                return _("Sieg (von Hand)") if call.win else _("Niederlage (von Hand)")
+            if call is not None and call.source == roundresult.SKIPPED:
+                return _("zählt nicht (von Hand)")
+            if call is None or call.win is None or r.custom:
                 return "–"
-            what = f"{res[1]}K" if res[0] == "killer" else _(RESULTS["escaped" if res[1] else "dead"])
-            return _("{result} (laut Liste)", result=what)
+            what = f"{official.hud_kills(r.hud)}K" if r.role == "killer" else _(RESULTS["escaped" if call.win else "dead"])
+            return (_("wahrscheinlich {result}", result=what) if call.source == roundresult.LIKELY else
+                    _("{result} (laut Ergebnis)", result=what) if call.sign == "word" else
+                    _("{result} (laut Liste)", result=what))
         if m.role == "killer":
             k = official.kills(m)
             return "?" if k is None else f"{k}K"
@@ -3479,15 +3541,123 @@ class StatsTab:
                        "das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey "
                        "ersetzen.", n=official.RESAVE_SCRIPT))
 
-    def _official_copy_script(self):
+    # ---- FSC-0095: the guide that sets the match data up (matchguide, qt_matchguide)
+    def _match_guide_open(self):
+        if self.qt is None:
+            return
+        if self._mguide is None:
+            from .qt_matchguide import MatchGuideWindow
+            self._mguide = matchguide.Guide(
+                self.settings.get("official_guide"), len(official.load(self._official_path())),
+                official.script_version(os.path.join(os.path.dirname(official.__file__), official.SCRIPT)))
+            self.qt.show_dialog("matchguide", MatchGuideWindow(self.qt, self._qt_post))
+            self._match_guide_show()
+        win = self.qt.dialogs["matchguide"]
+        win.showNormal() if win.isMinimized() else win.show()
+        win.raise_()
+        win.activateWindow()
+
+    def _match_guide_playing(self) -> bool:
+        return self.game is not None and not self.simulate
+
+    def _match_guide_show(self):
+        g, folder = self._mguide, self._official_folder()
+        win = self.qt.dialogs["matchguide"]
+        if g.waits():                                        # looked into every 3 s at most, as for the file itself
+            now = time.monotonic()
+            if (getattr(self, "_mguide_folder", None) or ("", ""))[0] != folder or now >= self._mguide_look:
+                self._mguide_folder, self._mguide_look = (folder, matchguide.folder_problem(folder)), now + 3.0
+        problem = self._mguide_folder[1] if g.waits() else ""
+        win.show_guide(g, self._match_guide_playing(), folder, problem, bool(self.settings.get("official_dir")))
+
+    def _match_guide_tick(self) -> bool:
+        """True = its last step is on display and waits: the folder is looked into often (never while DBD runs)."""
+        g = getattr(self, "_mguide", None)
+        win = self.qt.dialogs.get("matchguide") if g is not None and self.qt is not None else None
+        if win is None:
+            return False
+        playing = self._match_guide_playing()
+        g.tick(time.monotonic(), playing)
+        self._match_guide_show()
+        return g.waits() and not playing and win.isVisible() and not win.isMinimized()
+
+    def _match_guide_keep(self):
+        self.settings.set("official_guide", self._mguide.state())
+        self._save_soon()
+
+    def _match_guide_act(self, what, value=None):
+        """A click in the guide's window."""
+        g = self._mguide
+        if g is None:
+            return
+        if what == "close":
+            self._match_guide_keep()
+            self._mguide = None
+            self.qt.close_dialog("matchguide")
+            return
+        if what == "on":
+            g.go_on()
+        elif what == "back":
+            g.go_back()
+        elif what == "step":
+            g.go_to(value)
+        elif what == "browser":
+            g.choose(value)
+        elif what == "open":
+            self._match_guide_link(value)
+        elif what == "copy":
+            self.root.clipboard_set(matchguide.SWITCH[g.browser][0] if value == "switch" else matchguide.LINKS[value])
+            g.address = True
+        elif what == "script":
+            g.copied = self._official_script_copied()
+        elif what == "folder" and value is None:
+            self._qt_file("dir", _("In welchen Ordner speichert dein Browser?"), self._official_folder(),
+                          self._match_guide_folder)
+        elif what == "folder":
+            self._match_guide_folder("")
+        self._match_guide_keep()
+        self._match_guide_show()
+
+    def _match_guide_link(self, key):
+        """Every page the guide opens goes through here: never while DBD runs (hard rule for the stats page)."""
+        if self._match_guide_playing():
+            return
+        try:
+            ok = launch.open_url(matchguide.LINKS[key]) is not False
+        except Exception as e:
+            self._log(_("Seite konnte nicht geöffnet werden: {error}", error=e), "Fehler")
+            ok = False
+        if key in ("stats", "resave"):
+            self._mguide.page_opened(ok)
+            if ok:
+                self._off_fast_until = time.time() + 300
+
+    def _match_guide_folder(self, path):
+        """Where the browser saves; "" or the download folder itself = Windows' own setting counts again."""
+        if path:
+            path = os.path.normpath(path)
+            home = official.downloads_dir()
+            if os.path.normcase(path) == os.path.normcase(os.path.normpath(home)):
+                path = ""
+        self.settings.set("official_dir", path)
+        self._save_soon()
+        self._off_next = 0.0                                 # a file may lie there already
+        if self._mguide is not None:
+            self._match_guide_show()
+
+    def _official_script_copied(self) -> bool:
         path = os.path.join(os.path.dirname(official.__file__), official.SCRIPT)
         try:
             with open(path, encoding="utf-8") as fh:
-                text = fh.read()
+                self.root.clipboard_set(fh.read())
         except OSError as e:
             self._log(_("Userscript nicht gefunden: {error}", error=e), "Fehler")
+            return False
+        return True
+
+    def _official_copy_script(self):
+        if not self._official_script_copied():
             return
-        self.root.clipboard_set(text)
         msg = _("Userscript in die Zwischenablage kopiert. In Tampermonkey: „Neues Skript erstellen“ → alles ersetzen "
                 "(Strg+A, Strg+V) → Speichern. Danach stats.deadbydaylight.com öffnen und anmelden.")
         self._log(msg, "System")
@@ -3523,8 +3693,11 @@ class StatsTab:
         if self._off_remind.update(now, self.game is not None) and not opened \
                 and self.settings.get("official_remind", True):
             self._official_remind()
+        waits = StatsTab._match_guide_tick(self)
+        if waits:                                            # FSC-0095: someone sits before it and waits
+            self._off_next = min(self._off_next, now + 3.0)
         if now >= self._off_next:
-            fast = now < self._off_fast_until
+            fast = waits or now < self._off_fast_until
             self._off_next = now + (3.0 if fast else 20.0)
             # 1.38.7: list the folder only when it changed (the user waits for the file in the fast phase: always)
             if fast or self._off_watch.due(self._official_folder(), now):
@@ -3533,6 +3706,9 @@ class StatsTab:
     def _official_take(self):
         res = official.take_downloads(self._official_folder(), self._official_path(), time.time())
         done = res.files - len(res.undeleted)
+        guide = getattr(self, "_mguide", None)
+        if guide is not None and guide.took(res):
+            self._match_guide_keep()
         if res.files:
             self._off_script = res.script
         if done:
@@ -3648,9 +3824,10 @@ class StatsTab:
             f"{name} {right}/{n}" for name, (right, n) in (("Map", acc["maps"]), ("Rolle", acc["roles"]),
                                                            ("Killer", acc["killers"])))
             + f", ohne Rolle {acc['no_role']}")
-        hud = official.hud_check(rounds, tied)                                              # 1.57.134
-        lines.append(f"  HUD-Ergebnis laut Seite: Killer {hud['killer'][0]}/{hud['killer'][1]} gleich, "
-                     f"Survivor {hud['survivor'][0]}/{hud['survivor'][1]} gleich, "
-                     f"Runden mit Lesung {sum(1 for r in rounds if r.hud)}")
+        hud = roundresult.check(rounds, tied)                                    # 1.57.134, FSC-0097: by how sure it is
+        lines.append("  HUD-Ergebnis laut Seite (gleich/geprüft): " + "; ".join(
+            f"{name} sicher {h['sure'][0]}/{h['sure'][1]}, wahrscheinlich {h['likely'][0]}/{h['likely'][1]}, "
+            f"offen {h['open']}" for name, h in (("Killer", hud["killer"]), ("Survivor", hud["survivor"])))
+            + f"; Runden mit Lesung {sum(1 for r in rounds if r.hud)}")
         lines.extend(f"  Status {k}: {n}×" for k, n in sorted(statuses.items(), key=lambda x: -x[1])[:20])
         return lines

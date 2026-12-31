@@ -165,7 +165,7 @@ class Desk(StatsTab):
     def __getattr__(self, name):                       # only what is not there: a dummy widget
         if name.startswith("__") or name in ("_joined_cache", "_joined_ahead", "_join_thread", "_join_thread_key",
                                              "_session_from", "_today_cache", "_today_last", "_recording_for",
-                                             "_charts_cache", "_off_index", "_record_key"):
+                                             "_charts_cache", "_off_index", "_record_key", "_record_made_of"):
             raise AttributeError(name)
         value = self.__dict__[name] = MagicMock()
         return value

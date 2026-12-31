@@ -278,7 +278,7 @@ def facts(app, states, version, links, regions, backup, behind, recs, is_win=Tru
         "st.more.rec_overlay": (_("{n} von {total}", n=len(ov), total=len(TOGETHER["st.more.rec_overlay"][1]))
                                 if value("st.more.rec_overlay") else "", ""),
         "st.more.rec_audio": (_names(sound, states) if value("st.more.rec_audio") else "", ""),
-        "st.more.off_sum": ("" if behind is None else _("{n} offen", n=behind) if behind else _("alles abgeglichen"), ""),
+        "st.more.off_sum": ("" if behind is None else _("{n} fehlen", n=behind) if behind else _("alles abgeglichen"), ""),
         "server": regions,
     }
     on = value("st.more.rec_on")
@@ -293,7 +293,7 @@ def facts(app, states, version, links, regions, backup, behind, recs, is_win=Tru
         "st.tab.notify": (_("{n} von {total}", n=sum(notes), total=len(notes)), "",
                           _("{n} von {total} Meldungen sind ein.", n=sum(notes), total=len(notes))),
         "st.tab.rec": (who if on else _("aus"), "", rec_words),
-        "st.tab.data": (_("{n} offen", n=behind) if behind else "", "warn" if behind else "",
+        "st.tab.data": (_("{n} fehlen", n=behind) if behind else "", "warn" if behind else "",
                         _("Noch keine offiziellen Match-Daten.") if behind is None else
                         _("{n} Runden seit dem letzten Abgleich.", n=behind) if behind else _("Alle Runden sind abgeglichen.")),
         "st.tab.links": (_("{n} von {total}", n=fine, total=len(links)), "",

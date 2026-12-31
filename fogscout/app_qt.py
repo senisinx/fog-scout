@@ -615,6 +615,8 @@ class QtShell:
             entry = self._qt_dialogs.get(arg)
             if entry is not None:
                 entry[0].destroy()
+        elif action == "mguide":                     # FSC-0095: a click in the guide for the match data
+            self._match_guide_act(*arg)
         elif action == "file":
             cb, self._qt_file_cb = getattr(self, "_qt_file_cb", None), None
             if cb is not None and arg:
@@ -734,6 +736,10 @@ class QtShell:
             self._discover(action, arg)
         elif action == "news_seen":                  # 1.8.79: "Verstanden" on the card "Neu seit …"
             self._news_seen()
+        elif action == "ask_answer":                 # FSC-0097: the overview's question about a round's result
+            self._ask_answer(*arg)
+        elif action == "ask_undo":
+            self._ask_undo()
         elif action == "farm_suggest":               # 1.8.88: tile "Farming?" → the statistics' overview with the row
             self.qt.show_page("stats")
             self._stats_select("Übersicht")
