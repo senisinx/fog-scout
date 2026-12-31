@@ -917,6 +917,21 @@ def test_only_an_export_of_the_editor_gets_the_proof(tmp_path, name, said, want)
     assert obsrec.Clip(file=name).edited is False                             # F8, marks, adopted ones: nobody says so
 
 
+@pytest.mark.parametrize("takes", [True, False])
+def test_an_export_with_readable_names_is_not_sent_by_itself(tmp_path, takes):
+    """FSC-0131: cut or zoomed the names lie where the upload hides none."""
+    from types import SimpleNamespace
+    from fogscout.app_recordings import RecordingsTab
+    added, sent, told, out = [], [], [], str(tmp_path / "a.mp4")
+    app = SimpleNamespace(recorder=SimpleNamespace(add_clip=lambda **m: added.append(m)), _yt_takes_clips=lambda: takes,
+                          _yt_auto_clip=lambda *a, **k: sent.append(a), _note=lambda *a: told.append(a))
+    r = SimpleNamespace(t=1.0, map_id="", label="", role="", killer="", farming=False)
+    win = SimpleNamespace(saved_mix={}, saved_seconds={out: 3.0}, saved_shared={}, saved_key={out: filekey.FileKey("V", "a.mp4", "4321-0")},
+                          saved_edited={out: False}, saved_open={out: True})
+    RecordingsTab._clip_saved(app, r, out, win)
+    assert not sent and added[0]["edited"] is False and len(told) == takes and all("a.mp4" in t[1] for t in told)
+
+
 @pytest.mark.parametrize("lang", ["de", "en", "it", "ru", "zh", "ja", "ko"])
 def test_the_question_in_every_language(tmp_path, lang):
     src = tmp_path / "x.mkv"
