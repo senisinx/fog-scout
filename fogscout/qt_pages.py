@@ -2790,7 +2790,7 @@ class AutoPage(QWidget, _Arranged):
                 self._build(c, inner, keys, top=top and inner is v)
             if n.get("row"):
                 _link_names(self.controls, [c["key"] for c in first + last])
-            if inner is v and top and _grows(n) and not _tall(n):
+            if inner is v and top and _grows(n):
                 v.addStretch()     # 1.11.14: the growing child hidden (empty statistics) – the rest stays on top
             if n.get("corner"):                        # FSC-0111: right of the tabs' names while its tab is open
                 self._corner = holder
