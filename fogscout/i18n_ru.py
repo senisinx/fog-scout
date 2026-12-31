@@ -9061,6 +9061,9 @@ T = {
         'Раунды загружаются со скрытыми именами. На экране результатов и в лобби имена остаются читаемыми.',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '«Скрыть имена» включено. Перед загрузкой Fog Scout создаёт копию, в которой закрыты список выживших, имя вверху по центру и ваши области.\n\nЭто займёт примерно {minutes} мин, только пока DBD закрыта. Копия займёт примерно {size} ГБ и будет удалена после загрузки.\n\nИмена на экране результатов и в лобби останутся читаемыми. Вырежьте эти части заранее, если их не должно быть видно.',
+    # FSC-0130: a preview slower than real time
+    "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
+        "Слишком медленно для реального времени: изображение идёт дальше медленнее и без звука, на экспорт это не влияет.",
     "Standard von Windows":
         "По умолчанию в Windows",
     "{name} (nicht angeschlossen)":

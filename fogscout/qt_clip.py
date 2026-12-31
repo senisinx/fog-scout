@@ -58,6 +58,7 @@ OWN_TIPS = {"pc": N_("Alles, was dein PC abspielt, ohne die Discord-App. Auch Mu
 LEVEL_LEGACY = N_("Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.")
 LEVEL_WHOLE = N_("Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.")
 SILENT_PREVIEW = N_("Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.")
+SLOW_PREVIEW = N_("Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.")
 ABSENT_TIPS = {"other": N_("In OBS gab es bei dieser Aufnahme keine Hintergrund-Quelle. Für Spotify, Browser & Co. "
                            "in OBS je Programm eine Anwendungs-Audioaufnahme anlegen – das Programm legt sie auf "
                            "Spur 5."),
@@ -3107,6 +3108,8 @@ class ClipBase(QWidget):
             self._show_pos()
             self._paint(img, path, shown)
             self._sound_start()
+            if self._chunks and getattr(self.player, "slow", False):
+                self._sound_late()
 
     def _paint(self, img, path=None, shown=None):
         """FSC-0039: ``path`` = the recording the picture is of, ``shown`` = its second and the part of its picture."""
@@ -3190,10 +3193,16 @@ class ClipBase(QWidget):
         if self._sound_lost == self._chunk_round and self.playing and getattr(self.player, "pictured", False):
             self._tell_silent()
 
-    def _tell_silent(self):
+    def _tell_silent(self, why=SILENT_PREVIEW):
         if not self._sound_told:
             self._sound_told = True
-            self.status.setText(_(SILENT_PREVIEW))
+            self.status.setText(_(why))
+
+    def _sound_late(self):
+        """FSC-0130: the picture comes more slowly than the sound runs, which cannot wait for it: no more sound in this stretch."""
+        self._chunks_stop()
+        self._hush()
+        self._tell_silent(SLOW_PREVIEW)
 
     def _fetch_chunk(self, k):
         """1.55.8: make piece ``k`` of the playing stretch's sound in a thread (``chunk`` brings it back)."""
@@ -3415,6 +3424,10 @@ class ClipBase(QWidget):
         pl, self.player = self.player, None
         if pl is not None:
             pl.stop()
+        self._hush()
+
+    def _hush(self):
+        """The piece of sound that is playing ends now."""
         if os.name == "nt":
             try:
                 import winsound

@@ -9026,6 +9026,9 @@ T = {
         'ラウンドは名前を隠した状態でアップロードされます。リザルト画面とロビーの名前は読めるままです。',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '「名前を隠す」がオンです。アップロードの前に、Fog Scout はサバイバーリスト、上部中央の名前、自分の枠を隠したコピーを作ります。\n\n約 {minutes} 分かかり、DBD が終了している間だけ行われます。コピーは約 {size} GB になり、アップロード後に削除されます。\n\nリザルト画面とロビーの名前は読めるままです。見せたくない場合は、先にその部分を切り取ってください。',
+    # FSC-0130: a preview slower than real time
+    "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
+        "リアルタイム再生に追いつきません。映像は音声なしでゆっくり再生され、エクスポートには影響しません。",
     "Standard von Windows":
         "Windows の既定",
     "{name} (nicht angeschlossen)":

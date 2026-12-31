@@ -1072,7 +1072,7 @@ def test_a_run_over_videos_reads_them_only_and_goes_on_where_it_was_cut(tmp_path
     before = tool.fingerprint(str(folder))
     out = tmp_path / "out"
     args = ["--recordings", str(folder), "--truth", str(truth), "--threads", "2"]
-    run = ["run", *args, "--assume-after", "3"]
+    run = ["run", *args, "--assume-after", "3", "--priority", "below"]      # "idle" gets no time at all on a busy computer
     assert tool.main([*run, "--out", str(out)]) == 0
     assert tool.fingerprint(str(folder)) == before                   # read, never written
     results = logic.load_results(str(out / "results.jsonl"))

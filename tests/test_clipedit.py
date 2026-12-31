@@ -1515,6 +1515,58 @@ def test_the_frame_player_runs_faster_at_a_higher_tempo(clip, monkeypatch):
     assert seen[-1][1] - seen[0][1] == pytest.approx((seen[-1][0] - seen[0][0]) / 4)   # 2 s of source in half a second
 
 
+def _fed(monkeypatch, costs):
+    """The player fed with pictures that take ``costs`` seconds each to make, on a clock of its own → it, [(its time, the clock)]."""
+    now, read, left = [100.0], [100.0], list(costs)
+    monkeypatch.setattr(clipedit, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(clipedit.subprocess, "Popen", lambda *_a, **_k: types.SimpleNamespace(
+        stdout=None, kill=lambda: None, wait=lambda _s: None))
+
+    class Stop(threading.Event):
+        def wait(self, timeout=None):
+            now[0] += timeout
+            return self.is_set()
+
+    class Fed(clipedit.FramePlayer):
+        def _read(self, n):
+            if not left:
+                return b""
+            now[0] = max(now[0], read[0] + left.pop(0))        # ffmpeg makes the next one while the player waits
+            read[0] = now[0]
+            return bytes(n)
+    seen = []
+    pl = Fed("a.mkv", 0.0, clipedit.Info(len(costs) / 30, 64, 36, 30.0, 0), lambda t, img: seen.append((t, now[0])), lambda: None,
+             ffmpeg="ffmpeg")
+    pl._stop = Stop()
+    pl.run()
+    return pl, seen
+
+
+@pytest.mark.parametrize("pace", [0.95, 0.5, 0.25])
+def test_the_picture_goes_on_when_ffmpeg_is_slower_than_real_time(monkeypatch, pace):
+    """FSC-0130: more slowly, up to the end, and it never stands still for long."""
+    pl, seen = _fed(monkeypatch, [1 / 30 / pace] * 120)
+    assert pl.slow and len(seen) >= 100 and seen[-1][0] == pl.position == pytest.approx(119 / 30)
+    assert max(b[1] - a[1] for a, b in zip(seen, seen[1:])) <= pl.PATIENCE_S + 2 / 30 / pace
+    late = [k for k, (a, b) in enumerate(zip(seen, seen[1:])) if b[0] - a[0] > 1.5 / 30]
+    assert len(late) == 1                                                     # left out once, then every picture is shown
+    assert seen[-1][1] - seen[0][1] == pytest.approx(119 / 30 / pace, abs=0.1)     # as fast as they come
+
+
+@pytest.mark.parametrize("stall", [0.3, 1.5])
+def test_a_single_stall_of_the_picture_is_caught_up(monkeypatch, stall):
+    """… and it is in time with the sound again."""
+    pl, seen = _fed(monkeypatch, [1 / 300] * 40 + [stall] + [1 / 90] * 200)
+    assert not pl.slow and seen[-1][0] == pytest.approx(240 / 30)
+    assert seen[-1][1] - seen[0][1] == pytest.approx(240 / 30, abs=0.001)
+    assert 241 - len(seen) <= stall * 30 * 1.5 + 2                            # what it had to leave out for that
+
+
+def test_a_player_in_time_shows_every_picture(monkeypatch):
+    pl, seen = _fed(monkeypatch, [1 / 30 / 1.1] * 120)
+    assert not pl.slow and len(seen) == 120 and seen[-1][1] - seen[0][1] == pytest.approx(119 / 30)
+
+
 def test_a_closed_editor_stops_its_ffmpeg_analysis_and_leaves_no_process(clip, monkeypatch):
     """1.16.2 (A16): levels and waveform ran ffmpeg with subprocess.run – a closed editor waited for it up to 180 /
     300 s. _run_cancellable ends it when ``cancel`` is set and reaps it; the results are the same as before."""

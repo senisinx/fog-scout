@@ -9023,6 +9023,9 @@ T = {
         '对局会以遮住名称的形式上传。结算画面和大厅中的名称仍然可以看到。',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '“遮住名称”已开启。上传前，Fog Scout 会制作一份副本，遮住幸存者列表、顶部中间的名称以及你的框。\n\n大约需要 {minutes} 分钟，仅在 DBD 关闭时进行。副本大约 {size} GB，上传后会删除。\n\n结算界面和大厅中的名称仍然可读。如果不想让人看到，请先剪掉这些部分。',
+    # FSC-0130: a preview slower than real time
+    "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
+        "速度跟不上实时播放：画面会以较慢的速度无声继续，导出不受影响。",
     "Standard von Windows":
         "Windows 默认",
     "{name} (nicht angeschlossen)":

@@ -1436,7 +1436,9 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
 class FramePlayer(threading.Thread):
     """Streams scaled frames from ``start`` on through ffmpeg (rawvideo on stdout) and hands each one to
     ``on_frame(t, image)`` at the file's pace (frames that come late are dropped, at most FPS_CAP shown);
-    ``on_end()`` when the file or the stretch is over. ``stop()`` ends it at once."""
+    ``on_end()`` when the file or the stretch is over. ``stop()`` ends it at once. FSC-0130: ``slow`` = ffmpeg does not
+    keep up with that pace: from then on every frame is shown, as slowly as they come."""
+    PATIENCE_S = 0.5              # late for so long without having caught up half of it: that is not a short stall
 
     def __init__(self, path: str, start: float, info: Info, on_frame, on_end, end: float | None = None,
                  height: int = PREVIEW_H, ffmpeg: str | None = None, speed: float = 1.0, vf=None,
@@ -1456,6 +1458,7 @@ class FramePlayer(threading.Thread):
         self._stop = threading.Event()
         self._proc = None
         self.position = self.start_t
+        self.slow = False
 
     def stop(self):
         """Ends the player (any thread): ffmpeg is killed and reaped; its pipe is closed by the player's own thread
@@ -1520,6 +1523,7 @@ class FramePlayer(threading.Thread):
         need = w * h * 3
         t0 = None                                         # the clock starts with the first frame (ffmpeg's start-up
         i = 0                                             # and seek take 0.1–0.5 s and must not count as "late")
+        since = behind = None                             # late since then, and by how much at that moment
         try:
             while not self._stop.is_set():
                 buf = self._read(need)                    # a pipe gives short reads: collect a whole frame
@@ -1529,10 +1533,19 @@ class FramePlayer(threading.Thread):
                 i += 1
                 if t0 is None:
                     t0 = time.monotonic()
-                due = t0 + (t - self.start_t) / self.speed
-                late = time.monotonic() - due
-                if late > 2.0 / fps:                      # behind: drop this frame, catch up
-                    continue
+                now = time.monotonic()
+                late = now - (t0 + (t - self.start_t) / self.speed)
+                if late <= 2.0 / fps:
+                    since = None
+                elif self.slow:
+                    t0 += late                            # the clock waits for the pictures
+                else:                                     # behind: drop this frame, catch up …
+                    if since is None or now - since >= self.PATIENCE_S and late <= behind / 2:
+                        since, behind = now, late
+                    if now - since < self.PATIENCE_S:
+                        continue
+                    self.slow = True                      # … FSC-0130: which would drop every frame to come
+                    t0 += late
                 if late < 0:
                     self._stop.wait(-late)
                     if self._stop.is_set():
