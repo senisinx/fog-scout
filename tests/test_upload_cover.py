@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from fogscout import clipedit, encoders, hudnames, i18n, imageedit, keptboxes, loadouts, obsrec, uploadcover as uc, ytupload as yt
+from fogscout import clipedit, encoders, filekey, hudnames, i18n, imageedit, keptboxes, loadouts, obsrec, uploadcover as uc, ytupload as yt
 from fogscout.uploadcover import CoverError, Unsure
 from test_ytupload import FF, TONES, _heard, _Sound, _sent, needs_ffmpeg
 from test_upload_again import App, CLIP, ROUND
@@ -891,10 +891,10 @@ def test_only_an_export_of_the_editor_gets_the_proof(tmp_path, name, said, want)
     app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path), add_clip=lambda **m: added.append(m)),
                           _in_clips=lambda _p: True, _yt_auto_clip=lambda *a, **k: sent.append(k["edited"]))
     r = SimpleNamespace(t=1.0, map_id="", label="", role="", killer="", farming=False)
-    win = SimpleNamespace(saved_mix={}, saved_seconds={out: 3.0}, saved_shared={}, saved_key={out: None},
+    win = SimpleNamespace(saved_mix={}, saved_seconds={out: 3.0}, saved_shared={}, saved_key={out: filekey.FileKey("V", name, "4321-0")},
                           saved_edited={} if said is None else {out: said})
     RecordingsTab._clip_saved(app, r, out, win)
-    assert added[0]["edited"] is want and sent == ([] if name.endswith("png") else [want])
+    assert added[0]["edited"] is want and added[0]["edited_size"] == (4321 if want else 0) and sent == ([] if name.endswith("png") else [want])
     assert obsrec.Clip(file=name).edited is False                             # F8, marks, adopted ones: nobody says so
 
 
