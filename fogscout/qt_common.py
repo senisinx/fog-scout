@@ -365,8 +365,11 @@ class Menu(QMenu):
         self._room()
         super().popup(*args)
 
-    def addMenu(self, title):                                 # a submenu made by Qt would be a plain QMenu
-        sub = Menu(title, self)
+    def addMenu(self, *what):
+        """A submenu by its title, or its icon and title: one made by Qt would be a plain QMenu."""
+        sub = Menu(what[-1], self)
+        if len(what) > 1:
+            sub.setIcon(what[0])
         super().addMenu(sub)
         return sub
 

@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget  # noqa: E402
 
-from fogscout import qt_theme  # noqa: E402
+from fogscout import qt_icons, qt_theme  # noqa: E402
 from fogscout.qt_common import Menu, drop_sign  # noqa: E402
 
 SOURCES = os.path.join(os.path.dirname(__file__), "..", "fogscout")
@@ -47,6 +47,8 @@ def test_a_menu_keeps_room_for_a_tick_only_where_there_is_one(qapp):
     assert not menu.property("signs") and menu.testAttribute(Qt.WA_TranslucentBackground)
     sub = menu.addMenu("Datei …")
     assert isinstance(sub, Menu)
+    icon = qt_icons.icon("speed", "#ffffff")
+    assert menu.addMenu(icon, "Tempo").menuAction().icon().cacheKey() == icon.cacheKey() and menu.sizeHint() and menu.property("signs")
     line = sub.addAction("Genau")
     line.setCheckable(True)
     sub.sizeHint()
