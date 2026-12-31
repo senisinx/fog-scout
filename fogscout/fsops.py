@@ -275,11 +275,19 @@ REPLACE_TRIES = 5                 # 1.38.24: write_atomic – attempts of the re
 REPLACE_WAIT_S = 0.1              # … and the wait between them (0.4 s at most)
 
 
-def write_atomic(path: str, data: bytes) -> None:
+class Changed(OSError):
+    """``path`` is not any more what the caller read – it was not replaced."""
+
+
+def write_atomic(path: str, data: bytes, still=None) -> None:
     """1.34.2 (review W8): ``path`` replaced by ``data`` – complete or not at all: a temp file beside it (write_tmp:
     exclusive, fsync'ed), then one replace. The one replacing write here, for files that are the program's own and
     meant to be overwritten (settings, rounds, official matches, the recordings/clips index, backups, a format-1
     project); everything of the project saving never replaces. A failure leaves the old file and no temp file.
+    FSC-0100, the one exception: OBS's own ``config.json`` of its WebSocket server (obssetup.switch_on) – one switch in
+    it, on the user's click and with OBS closed. OBS reads that file only at its start and has no other way in, and a
+    half-written one would cost the user the settings in it: so it takes this same path. ``still()``: asked right before
+    the replace, for a file that is not only ours – False = somebody else wrote it: Changed, nothing is replaced.
     1.38.5: the first write of a path in this process also sweeps its stale temp files (sweep_stale_tmp)."""
     key = os.path.abspath(path)
     with _SWEPT_LOCK:
@@ -288,14 +296,16 @@ def write_atomic(path: str, data: bytes) -> None:
     if first:
         sweep_stale_tmp(path)
     tmp = write_tmp(path, data)
-    _replace_into(tmp, path)
+    _replace_into(tmp, path, still)
 
 
-def _replace_into(tmp: str, path: str) -> None:
+def _replace_into(tmp: str, path: str, still=None) -> None:
     """The finished temp file ``tmp`` takes the name ``path`` (write_atomic, write_atomic_stream); a failure leaves
     the old file and no temp file."""
     try:
         for attempt in range(REPLACE_TRIES):
+            if still is not None and not still():
+                raise Changed(errno.EBUSY, "changed meanwhile", path)
             try:
                 os.replace(tmp, path)
                 break

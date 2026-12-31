@@ -7960,4 +7960,31 @@ T = {
         "Освобождает выбранное место. То же делает щелчок правой кнопкой по месту или Del.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Применяет билд выбранной карточки – навыки, предмет, улучшения – ко всем выжившим команды.",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "Вручную: в OBS откройте Сервис → Настройки сервера WebSocket и включите сервер, затем введите порт и пароль здесь.",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "Закройте OBS. Дальше всё пойдёт само.",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "Теперь откройте OBS. Fog Scout подключится сам.",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS не отвечает. Закройте OBS и откройте снова.",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS подключён. Порт и пароль перенесены.",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout запущен от имени администратора и в этом случае ничего не меняет в OBS.",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS не найден. Его можно бесплатно скачать на obsproject.com.",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "У вас портативная версия OBS, Fog Scout не может её настроить.",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "Сервер WebSocket в OBS настроен без пароля. Другие устройства в вашей сети могли бы управлять OBS, поэтому Fog Scout его не включает.",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout не может безопасно изменить настройки OBS.",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "Слишком долгое ожидание OBS. Попробуйте ещё раз.",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "Порт или пароль за это время изменили вручную, поэтому ничего не перенесено.",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "Сервер WebSocket в OBS уже включён.",
 }

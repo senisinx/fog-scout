@@ -7958,4 +7958,31 @@ T = {
         "選んだ枠を空にします。枠の右クリックまたは Del でも同じです。",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "選んだカードのビルド（パーク、アイテム、アドオン）をチームのサバイバー全員に適用します。",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "手動の場合：OBS の ツール → WebSocket サーバー設定 でサーバーを有効にし、ポートとパスワードをここに入力してください。",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "OBS を閉じてください。その後は自動で続きます。",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "OBS を開いてください。Fog Scout が自動で接続します。",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS が応答しません。OBS を一度閉じて、もう一度開いてください。",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS に接続しました。ポートとパスワードを取り込みました。",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout は管理者として実行中のため、OBS の設定は変更しません。",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS が見つかりません。obsproject.com から無料で入手できます。",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "お使いの OBS はポータブル版のため、Fog Scout では設定できません。",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "OBS の WebSocket サーバーはパスワードなしに設定されています。同じネットワークの他の機器から OBS を操作できてしまうため、Fog Scout は有効にしません。",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout は OBS の設定を安全に変更できません。",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "OBS の待ち時間が長すぎました。もう一度お試しください。",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "その間にポートまたはパスワードが手動で変更されたため、取り込みませんでした。",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "OBS の WebSocket サーバーはすでに有効になっています。",
 }

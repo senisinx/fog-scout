@@ -7961,4 +7961,31 @@ T = {
         "Svuota il posto scelto. Funziona anche con un clic destro sul posto o con Canc.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Usa la build della scheda scelta – perk, oggetto, accessori – per tutti i sopravvissuti della squadra.",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "A mano: in OBS apri Strumenti → Impostazioni server WebSocket e attiva il server, poi inserisci qui porta e password.",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "Chiudi OBS. Poi si continua da solo.",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "Ora apri OBS. Fog Scout si collega poi da solo.",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS non risponde. Chiudi OBS e riaprilo.",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS è collegato. Porta e password sono state riprese.",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout è in esecuzione come amministratore e in questo caso non modifica nulla in OBS.",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS non trovato. Lo trovi gratis su obsproject.com.",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "Il tuo OBS è una versione portatile, che Fog Scout non può configurare.",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "Il server WebSocket di OBS è impostato senza password. Altri dispositivi nella tua rete potrebbero così controllare OBS, perciò Fog Scout non lo attiva.",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout non può modificare in sicurezza le impostazioni di OBS.",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "Attesa di OBS troppo lunga. Riprova.",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "Nel frattempo porta o password sono state modificate a mano, perciò non è stato ripreso nulla.",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "Il server WebSocket in OBS è già attivo.",
 }

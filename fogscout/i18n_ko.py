@@ -7958,4 +7958,31 @@ T = {
         "선택한 칸을 비웁니다. 칸을 오른쪽 클릭하거나 Del 키를 눌러도 됩니다.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "선택한 카드의 빌드(퍽, 아이템, 애드온)를 팀의 모든 생존자에게 적용합니다.",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "직접 하려면: OBS의 도구 → WebSocket 서버 설정에서 서버를 켜고 포트와 비밀번호를 여기에 입력하세요.",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "OBS를 닫아 주세요. 그다음은 자동으로 진행됩니다.",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "이제 OBS를 열어 주세요. Fog Scout가 자동으로 연결합니다.",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS가 응답하지 않습니다. OBS를 닫았다가 다시 열어 주세요.",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS에 연결되었습니다. 포트와 비밀번호를 가져왔습니다.",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout가 관리자 권한으로 실행 중이므로 OBS 설정을 변경하지 않습니다.",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS를 찾을 수 없습니다. obsproject.com에서 무료로 받을 수 있습니다.",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "사용 중인 OBS는 포터블 버전이라 Fog Scout가 설정할 수 없습니다.",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "OBS의 WebSocket 서버가 비밀번호 없이 설정되어 있습니다. 네트워크의 다른 기기가 OBS를 조작할 수 있으므로 Fog Scout는 서버를 켜지 않습니다.",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout가 OBS 설정을 안전하게 변경할 수 없습니다.",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "OBS를 너무 오래 기다렸습니다. 다시 시도해 주세요.",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "그동안 포트나 비밀번호가 직접 변경되어 아무것도 가져오지 않았습니다.",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "OBS의 WebSocket 서버는 이미 켜져 있습니다.",
 }

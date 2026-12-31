@@ -60,6 +60,7 @@ HOSTS = {
     "askgemini": {"generativelanguage.googleapis.com", "aistudio.google.com"},
     "askopenai": {"api.openai.com", "platform.openai.com"},
     "musictrack": {"www.youtube.com"},                                         # page
+    "obssetup": {"obsproject.com"},                                            # page
     "official": {"stats.deadbydaylight.com"},                                  # page
     "relupdate": {"api.github.com", "github.com"},
     "spotify": {"127.0.0.1", "accounts.spotify.com", "api.spotify.com", "developer.spotify.com"},

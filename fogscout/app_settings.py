@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, obssetup, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -472,6 +472,7 @@ class SettingsTab:
         pw._dbdms_secret = True
         pw.pack(side="left", padx=6)
         self._reg("st.more.rec_test", ui.Button(rr, text=_("Verbindung testen"), command=self._rec_test)).pack(side="left")
+        self.obs_setup_var = ui.StringVar(value="")                    # FSC-0100: what obs_setup_start says
         rd = ui.Frame(rc)
         rd.pack(fill="x", pady=(4, 0))
         self._reg("st.more.rec_dir", ui.Button(rd, text=_("Aufnahmeordner wählen …"), command=self._rec_pick_folder)).pack(side="left")
@@ -1735,6 +1736,62 @@ class SettingsTab:
         self.recorder.configure(self._rec_cfg())
         self.recorder.test(self._obs_testing[0])
         self.recorder.poll()                    # 1.61.12 (user): "nicht erreichbar" stood above the good test for a minute
+
+    # ---- FSC-0100: "OBS einrichten" – the server of OBS switched on, its port and password taken over (obssetup)
+    _obs_setup = None                       # the run under way: (obssetup.Setup, port and password when it began)
+
+    def obs_setup_start(self):
+        """The click. What is going on stands in ``obs_setup_var``; nothing here changes before OBS has answered."""
+        if self._obs_setup is not None:
+            return
+        run = obssetup.Setup(lambda: obsrec.obs_window_open(obsrec._top_windows()), self._obs_answers, obsrec.obs_exe, is_admin)
+        run.said = lambda what: self.events.put(("call", self._obs_setup_said, (run, what)))
+        self._obs_setup = run, self._obs_login()
+        self.obs_setup_var.set("")
+        threading.Thread(target=lambda: self.events.put(("call", self._obs_setup_ended, (run, run.run()))),
+                         daemon=True, name="obs-setup").start()
+
+    def obs_setup_cancel(self):
+        """"Abbrechen" while it waits for OBS. The server stays on if this run has switched it on, and the text says so."""
+        if self._obs_setup is not None:
+            run = self._obs_setup[0]
+            run.cancel()
+            self._obs_setup_ended(run, obssetup.End(obssetup.CANCELLED, run.written))
+
+    def obs_setup_page(self):
+        """OBS was not found: where to get it."""
+        launch.open_url(obssetup.DOWNLOAD)
+
+    @staticmethod
+    def _obs_answers(port, password) -> bool:
+        """The connection as the recorder makes it, before anything is taken over."""
+        client = obsrec.ObsClient(port, password)
+        try:
+            client.connect().request("GetVersion")
+            return True
+        except obsrec.ObsError:
+            return False
+        finally:
+            client.close()
+
+    def _obs_setup_said(self, run, what):
+        if self._obs_setup is not None and self._obs_setup[0] is run:
+            self.obs_setup_var.set(obssetup.text(what))
+
+    def _obs_setup_ended(self, run, end):
+        if self._obs_setup is None or self._obs_setup[0] is not run:
+            return                                              # cancelled: that was said already
+        login, self._obs_setup = self._obs_setup[1], None
+        why = end.why
+        if why == obssetup.DONE and self._obs_login() != login:
+            why = obssetup.TYPED
+        said = obssetup.text(why, end.written)
+        self.obs_setup_var.set(said)
+        self._log(said, "System" if why in (obssetup.DONE, obssetup.CANCELLED) else "Fehler")
+        if why == obssetup.DONE:
+            self.rec_pw_var.set(end.password)                   # stored encrypted, as when it is typed (_rec_setting)
+            self.rec_port_var.set(str(end.port))
+            self._rec_test()                                    # the line of the connection says it too
 
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""

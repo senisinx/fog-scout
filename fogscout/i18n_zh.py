@@ -7958,4 +7958,31 @@ T = {
         "清空所选格子。右键点击格子或按 Del 也可以。",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "将所选卡片的配装（技能、道具、附加品）应用到队伍中的所有逃生者。",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "手动设置：在 OBS 中打开 工具 → WebSocket 服务器设置，启用服务器，然后在这里填写端口和密码。",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "请关闭 OBS，之后会自动继续。",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "现在请打开 OBS，Fog Scout 会自动连接。",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS 没有响应。请关闭 OBS 后重新打开。",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS 已连接，端口和密码已自动填入。",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout 正以管理员身份运行，此时不会更改 OBS 的任何设置。",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "未找到 OBS。可在 obsproject.com 免费下载。",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "你的 OBS 是便携版，Fog Scout 无法为它设置。",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "OBS 的 WebSocket 服务器设置为无密码。你网络中的其他设备可能借此控制 OBS，因此 Fog Scout 不会启用它。",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout 无法安全地更改 OBS 的设置。",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "等待 OBS 的时间过长，请再试一次。",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "端口或密码在此期间已被手动更改，因此没有自动填入。",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "OBS 中的 WebSocket 服务器已启用。",
 }

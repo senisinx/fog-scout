@@ -6411,4 +6411,31 @@ EN = {
         "Empties the chosen slot. A right click on the slot or Del does the same.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Uses the build of the chosen card – perks, item, add-ons – for every survivor of the team.",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "By hand: in OBS open Tools → WebSocket Server Settings and switch the server on, then enter port and password here.",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "Please close OBS. It then continues by itself.",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "Now please open OBS. Fog Scout then connects by itself.",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS does not answer. Please close OBS and open it again.",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS is connected. Port and password have been taken over.",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout is running as administrator and then changes nothing in OBS.",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS not found. You can get it for free at obsproject.com.",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "Your OBS is a portable version, which Fog Scout cannot set up.",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "The WebSocket server of OBS is set to work without a password. Other devices in your network could control OBS that way, so Fog Scout does not switch it on.",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout cannot safely change the settings of OBS.",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "Waited too long for OBS. Please try again.",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "Port or password was changed by hand meanwhile, so nothing was taken over.",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "The WebSocket server in OBS is already switched on.",
 }
