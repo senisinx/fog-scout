@@ -1908,10 +1908,7 @@ class RecordingsTab:
         mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
         shared = win.saved_shared.get(out) is True                  # FSC-0080: made for Discord
         edited = not still and getattr(win, "saved_edited", {}).get(out) is True       # FSC-0126
-        try:
-            of = os.path.getsize(out) if edited else 0
-        except OSError:
-            of = 0                                                  # not to be read: it is covered like any other
+        of = win.saved_key[out].size if edited else 0               # not the disk: it may sleep. 0 = not seen: covered like any other
         self.recorder.add_clip(key=win.saved_key[out], kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
