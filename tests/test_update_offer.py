@@ -166,7 +166,7 @@ def test_the_update_window_closed_early_brings_the_big_one_back_and_the_download
     offer._dispatch(("status_upd", "Lade Update … 45 %", 45))
     assert offer.toast.win is None
     offer._release_failed("kein Netz")
-    assert offer.toast.win.line.text() == "kein Netz" and offer._upd_agreed is None
+    assert offer.toast.win.line.text() == "kein Netz" and offer.toast.win.state == "err" and offer._upd_agreed is None
 
 
 def test_the_update_window_says_that_it_waits_and_hides_no_tray_start(offer, monkeypatch):

@@ -55,26 +55,28 @@ def theme_from_file(path: str) -> bool:
     return bool(data.get("dark_mode", True))
 
 
-def paint_card(p: QPainter, card: QRectF, c: dict, dark: bool):
-    """The card of the splash screen and of the update's window: soft shadow, a breath of the accent, thin outline."""
+def paint_card(p: QPainter, card: QRectF, c: dict, dark: bool, radius: int = RADIUS, tint: str = ""):
+    """The card of the splash screen, of the update's window and of a note (toast): soft shadow, a breath of the accent
+    – or, smaller, of the colour ``tint`` –, thin outline."""
     # soft shadow: rings growing outwards (a little more below), alpha falling off
     peak = 34 if dark else 22
     for i in range(SHADOW, 0, -1):
         ring = card.adjusted(-i, -i + 3, i, i + 5)
         path = QPainterPath()
-        path.addRoundedRect(ring, RADIUS + i, RADIUS + i)
+        path.addRoundedRect(ring, radius + i, radius + i)
         p.fillPath(path, QColor(0, 0, 0, int(peak * (1 - i / (SHADOW + 1)) ** 2)))
     path = QPainterPath()
-    path.addRoundedRect(card, RADIUS, RADIUS)
+    path.addRoundedRect(card, radius, radius)
     grad = QLinearGradient(card.topLeft(), card.bottomLeft())
     grad.setColorAt(0.0, QColor(c["card"]).lighter(114) if dark else QColor(c["card"]))
     grad.setColorAt(1.0, QColor(c["bg"]))
     p.fillPath(path, grad)
     p.save()
     p.setClipPath(path)
-    glow = QRadialGradient(card.topLeft() + QPointF(70, 10), 300)      # a breath of the accent, top left
-    a0, a1 = QColor(c["accent"]), QColor(c["accent"])
-    a0.setAlpha(64 if dark else 40)
+    at, reach, share = ((36, 20), 220, .65) if tint else ((70, 10), 300, 1)
+    glow = QRadialGradient(card.topLeft() + QPointF(*at), reach)       # a breath of the accent, top left
+    a0, a1 = QColor(tint or c["accent"]), QColor(tint or c["accent"])
+    a0.setAlpha(round((64 if dark else 40) * share))
     a1.setAlpha(0)
     glow.setColorAt(0.0, a0)
     glow.setColorAt(1.0, a1)
@@ -82,7 +84,7 @@ def paint_card(p: QPainter, card: QRectF, c: dict, dark: bool):
     p.restore()
     p.setPen(QPen(QColor(c["border"]), 1))
     p.setBrush(Qt.NoBrush)
-    p.drawRoundedRect(card.adjusted(0.5, 0.5, -0.5, -0.5), RADIUS, RADIUS)
+    p.drawRoundedRect(card.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
 
 
 class Splash(QWidget):
