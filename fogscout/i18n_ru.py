@@ -975,10 +975,34 @@ T = {
         "Автоматическая установка этого обновления не завершилась.",
     "Update auf Fog Scout {version}":
         "Обновление до Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "Загрузка",
-    "Installieren und neu starten":
-        "Установка и перезапуск",
+    "Prüfung":
+        "Проверка",
+    "Installation":
+        "Установка",
+    "Wird heruntergeladen":
+        "Идёт загрузка",
+    "Bereit zum Installieren":
+        "Готово к установке",
+    "Wird installiert":
+        "Идёт установка",
+    "Warten auf deine Zustimmung":
+        "Ожидается ваше разрешение",
+    "Update unterbrochen":
+        "Обновление прервано",
+    "Erneut versuchen":
+        "Повторить",
+    "Minimieren":
+        "Свернуть",
+    "{got} von {total} MB":
+        "{got} из {total} МБ",
+    "noch etwa {n} s":
+        "осталось примерно {n} с",
+    "noch etwa {n} min":
+        "осталось примерно {n} мин",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows спросит, можно ли программе установки внести изменения. Нажмите «Да», чтобы продолжить.",
     "Windows fragt nach Administratorrechten …": "Windows запрашивает права администратора …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout сейчас закроется. Затем программа установки покажет ход и снова запустит Fog Scout.",

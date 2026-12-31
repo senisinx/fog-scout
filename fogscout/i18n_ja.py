@@ -975,10 +975,34 @@ T = {
         "このアップデートの自動インストールは完了しませんでした。",
     "Update auf Fog Scout {version}":
         "Fog Scout {version} へのアップデート",
-    "Herunterladen":
+    "Download":
         "ダウンロード",
-    "Installieren und neu starten":
-        "インストールして再起動",
+    "Prüfung":
+        "確認",
+    "Installation":
+        "インストール",
+    "Wird heruntergeladen":
+        "ダウンロード中",
+    "Bereit zum Installieren":
+        "インストールの準備ができました",
+    "Wird installiert":
+        "インストール中",
+    "Warten auf deine Zustimmung":
+        "許可を待っています",
+    "Update unterbrochen":
+        "アップデートが中断されました",
+    "Erneut versuchen":
+        "再試行",
+    "Minimieren":
+        "最小化",
+    "{got} von {total} MB":
+        "{got} / {total} MB",
+    "noch etwa {n} s":
+        "残り約 {n} 秒",
+    "noch etwa {n} min":
+        "残り約 {n} 分",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "セットアップによる変更を許可するか、Windows が確認します。「はい」で続行します。",
     "Windows fragt nach Administratorrechten …": "Windows が管理者権限を確認しています…",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout はまもなく終了します。その後、セットアップが進行状況を表示し、Fog Scout を再起動します。",

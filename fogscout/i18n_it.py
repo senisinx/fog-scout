@@ -975,10 +975,34 @@ T = {
         "L'installazione automatica di questo aggiornamento non è stata completata.",
     "Update auf Fog Scout {version}":
         "Aggiornamento a Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "Scaricamento",
-    "Installieren und neu starten":
-        "Installazione e riavvio",
+    "Prüfung":
+        "Verifica",
+    "Installation":
+        "Installazione",
+    "Wird heruntergeladen":
+        "Scaricamento in corso",
+    "Bereit zum Installieren":
+        "Pronto per l'installazione",
+    "Wird installiert":
+        "Installazione in corso",
+    "Warten auf deine Zustimmung":
+        "In attesa del tuo consenso",
+    "Update unterbrochen":
+        "Aggiornamento interrotto",
+    "Erneut versuchen":
+        "Riprova",
+    "Minimieren":
+        "Riduci a icona",
+    "{got} von {total} MB":
+        "{got} di {total} MB",
+    "noch etwa {n} s":
+        "ancora circa {n} s",
+    "noch etwa {n} min":
+        "ancora circa {n} min",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows chiede se il programma di installazione può apportare modifiche. Con «Sì» si continua.",
     "Windows fragt nach Administratorrechten …": "Windows chiede i diritti di amministratore …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout si chiude tra poco. Poi il programma di installazione mostra l'avanzamento e riavvia Fog Scout.",

@@ -722,10 +722,34 @@ EN = {
         "The automatic installation of this update did not finish.",
     "Update auf Fog Scout {version}":
         "Update to Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "Download",
-    "Installieren und neu starten":
-        "Install and restart",
+    "Prüfung":
+        "Check",
+    "Installation":
+        "Installation",
+    "Wird heruntergeladen":
+        "Downloading",
+    "Bereit zum Installieren":
+        "Ready to install",
+    "Wird installiert":
+        "Installing",
+    "Warten auf deine Zustimmung":
+        "Waiting for your permission",
+    "Update unterbrochen":
+        "Update interrupted",
+    "Erneut versuchen":
+        "Try again",
+    "Minimieren":
+        "Minimise",
+    "{got} von {total} MB":
+        "{got} of {total} MB",
+    "noch etwa {n} s":
+        "about {n} s left",
+    "noch etwa {n} min":
+        "about {n} min left",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows asks whether the setup may make changes. It goes on with “Yes”.",
     "Windows fragt nach Administratorrechten …": "Windows is asking for administrator rights …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout closes in a moment. The setup then shows the progress and starts Fog Scout again.",

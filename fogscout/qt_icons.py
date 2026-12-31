@@ -422,6 +422,10 @@ def _camera(p, c):
     p.drawEllipse(QRectF(9, 10, 6, 6))
 
 
+def _minimize(p, c):
+    p.drawLine(QPointF(6, 12), QPointF(18, 12))
+
+
 def _close(p, c):
     p.drawLine(QPointF(6, 6), QPointF(18, 18))
     p.drawLine(QPointF(18, 6), QPointF(6, 18))
@@ -861,7 +865,7 @@ GLYPHS = {
     "pointer": _pointer, "split": _split, "trash": _trash, "zoom_in": _zoom_in, "zoom_out": _zoom_out,
     "zoom_fit": _zoom_fit, "magnet": _magnet, "flag": _flag, "pin": _pin, "pinned": _pinned, "crop": _crop, "pen": _pen_tool, "text": _text,
     "rect": _rect, "ellipse": _ellipse, "line": _line, "arrow": _arrow, "free": _free, "censor": _censor,
-    "names": _names, "camera": _camera, "close": _close, "check": _check, "plus": _plus, "more": _more,
+    "names": _names, "camera": _camera, "close": _close, "minimize": _minimize, "check": _check, "plus": _plus, "more": _more,
     "info": _info, "compass": _compass, "clip": _clip_tool, "speed": _speed, "timer": _timer,
     "eye": _eye, "eye_off": _eye_off, "lock": _lock, "lock_open": _lock_open, "grid": _grid,     # 1.46
     "pixels": _pixels, "blur": _blur, "solid": _solid, "brush": _brush, "rect_add": _rect_add, "people": _people,       # FSC-0110
