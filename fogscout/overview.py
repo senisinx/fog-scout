@@ -789,7 +789,7 @@ def self_row(app):
     text = own.text() if own is not None else ""
     if not text:
         return None
-    return ("Fog Scout", text, min(1.0, own.current.cpu / 100), None)
+    return ("Fog Scout", text, min(1.0, own.current.cpu / 100), "")
 
 
 def system(app, now: float, is_win: bool) -> tuple[list, str]:
@@ -798,6 +798,9 @@ def system(app, now: float, is_win: bool) -> tuple[list, str]:
     if own is not None:
         rows.append(own)
     return rows, note
+
+
+LEVELS = ("", "warn", "err")          # of a value in the system card: nothing to say, yellow, red
 
 
 def _system_rows(app, now: float, is_win: bool) -> tuple[list, str]:
@@ -811,22 +814,19 @@ def _system_rows(app, now: float, is_win: bool) -> tuple[list, str]:
     rows = []
     # same order as the in-game card (sysinfo.hud_rows): CPU, GPU, hot spot/MEM, VRAM, RAM (1.7.5, user: "why are
     # GPU/CPU/hot spot in another place here?")
-    for name, temp, load, warm, hot, power in (("CPU", s.cpu_temp, s.cpu_load, sysinfo.CPU_WARM, sysinfo.CPU_HOT,
-                                                None),
-                                               ("GPU", s.gpu_temp, s.gpu_load, sysinfo.GPU_WARM, sysinfo.GPU_HOT,
-                                                s.gpu_power)):
+    for name, temp, load, power in (("CPU", s.cpu_temp, s.cpu_load, None), ("GPU", s.gpu_temp, s.gpu_load, s.gpu_power)):
         parts = ([f"{temp:.0f} °C"] if temp is not None else []) + ([f"{load:.0f} %"] if load is not None else []) \
             + ([f"{power:.0f} W"] if power is not None else
                [_("{n} % Leistung", n=f"{s.gpu_share:.0f}")] if name == "GPU" and s.gpu_share is not None else [])
         if parts:
             rows.append((name, " · ".join(parts), None if load is None else load / 100,
-                         sysinfo.temp_colour(temp, warm, hot) if temp is not None else None))
+                         LEVELS[sysview.level(name.lower(), temp)]))
     for name, t in (("Hotspot", s.gpu_hot), ("MEM", s.gpu_mem)):
         if t is not None:
-            rows.append((name, f"{t:.0f} °C", None, sysinfo.temp_colour(t, sysinfo.SPOT_WARM, sysinfo.SPOT_HOT)))
+            rows.append((name, f"{t:.0f} °C", None, LEVELS[sysview.level("spot", t)]))
     for name, used, total in (("VRAM", s.vram_used, s.vram_total), ("RAM", s.ram_used, s.ram_total)):
         if used is not None and total:
-            rows.append((name, f"{used:.1f} / {total:.0f} GB", used / total, None))
+            rows.append((name, f"{used:.1f} / {total:.0f} GB", used / total, LEVELS[sysview.level("full", used / total)]))
     note = ""
     if s.throttle:
         note = _("GPU DROSSELT (TEMP.)") if s.throttle == "thermal" else _("GPU DROSSELT (HW)")
