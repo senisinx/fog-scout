@@ -3,6 +3,7 @@ never two at once, and the one before is asked nothing any more. Each test drive
 import ast
 import inspect
 import os
+import threading
 import time
 
 import pytest
@@ -141,7 +142,8 @@ def test_with_nothing_on_air_it_changes_at_once_and_obs_is_asked_nothing_more(ta
     _posted(t)
     assert t.after("use", other) == ["StopReplayBuffer"] and other.said() == []                # ours
     met, connect = [], obsrec.ObsClient.connect
-    monkeypatch.setattr(obsrec.ObsClient, "connect", lambda c: met.append(1) or connect(c))
+    others = set(threading.enumerate()) - {threading.current_thread()}      # a recorder another test left behind may still ask its OBS
+    monkeypatch.setattr(obsrec.ObsClient, "connect", lambda c: threading.current_thread() in others or met.append(1) or connect(c))
     assert t.recorder.status == "" and [d["text"] for _k, d in _posted(t, "status")] == [""]
     assert obsrec.by_itself(t.recorder) and [obsrec.able(t.recorder, x) for x in (BUFFER, PAUSE)] == [x in can for x in (BUFFER, PAUSE)]
     assert _idle(t) == [] and other.said() == (["buffer", "start_buffer"] if keeps else [])
