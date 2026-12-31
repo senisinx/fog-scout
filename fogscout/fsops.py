@@ -275,19 +275,11 @@ REPLACE_TRIES = 5                 # 1.38.24: write_atomic – attempts of the re
 REPLACE_WAIT_S = 0.1              # … and the wait between them (0.4 s at most)
 
 
-class Changed(OSError):
-    """``path`` is not any more what the caller read – it was not replaced."""
-
-
-def write_atomic(path: str, data: bytes, still=None) -> None:
+def write_atomic(path: str, data: bytes) -> None:
     """1.34.2 (review W8): ``path`` replaced by ``data`` – complete or not at all: a temp file beside it (write_tmp:
     exclusive, fsync'ed), then one replace. The one replacing write here, for files that are the program's own and
     meant to be overwritten (settings, rounds, official matches, the recordings/clips index, backups, a format-1
     project); everything of the project saving never replaces. A failure leaves the old file and no temp file.
-    FSC-0100, the one exception: OBS's own ``config.json`` of its WebSocket server (obssetup.switch_on) – one switch in
-    it, on the user's click and with OBS closed. OBS reads that file only at its start and has no other way in, and a
-    half-written one would cost the user the settings in it: so it takes this same path. ``still()``: asked right before
-    the replace, for a file that is not only ours – False = somebody else wrote it: Changed, nothing is replaced.
     1.38.5: the first write of a path in this process also sweeps its stale temp files (sweep_stale_tmp)."""
     key = os.path.abspath(path)
     with _SWEPT_LOCK:
@@ -296,16 +288,14 @@ def write_atomic(path: str, data: bytes, still=None) -> None:
     if first:
         sweep_stale_tmp(path)
     tmp = write_tmp(path, data)
-    _replace_into(tmp, path, still)
+    _replace_into(tmp, path)
 
 
-def _replace_into(tmp: str, path: str, still=None) -> None:
+def _replace_into(tmp: str, path: str) -> None:
     """The finished temp file ``tmp`` takes the name ``path`` (write_atomic, write_atomic_stream); a failure leaves
     the old file and no temp file."""
     try:
         for attempt in range(REPLACE_TRIES):
-            if still is not None and not still():
-                raise Changed(errno.EBUSY, "changed meanwhile", path)
             try:
                 os.replace(tmp, path)
                 break
@@ -675,6 +665,80 @@ def open_plain_for_write(path: str):
             raise NotInside(errno.EPERM, "a link or not a plain file", path)
     os.ftruncate(fd, 0)
     return os.fdopen(fd, "w", encoding="utf-8")
+
+
+class Changed(OSError):
+    """The file is not (or no longer) as the caller read it, or somebody else has it open: nothing was written."""
+
+
+def overwrite_inside(folder: str, path: str, read: bytes, at: int, word: bytes, still) -> None:
+    """FSC-0100: ``word`` put over as many bytes at ``at`` of the plain file ``path`` inside ``folder`` – in place, for a file
+    that is not ours: the one switch in OBS's own config.json (obssetup.switch_on), on the user's click and with OBS closed.
+    Not write_atomic: that writes the whole file anew, with a copy of OBS's password beside it if it is broken off, and what
+    somebody wrote right before the replace would be lost. Here no other file comes to be, the length stays, and every other
+    byte is left alone.
+
+    All of it under one handle: it is a plain file with one name that really lies inside ``folder`` (NotInside), it holds
+    exactly ``read``, and ``still()`` – asked last – is true; otherwise Changed. Windows: meanwhile nobody can write, rename
+    or delete it. Reading stays shared on purpose: OBS, started in this very moment, takes a file it cannot read for a
+    missing one and writes a new one with a new password. POSIX (tests/CI): the same without that lock. A write that fails
+    is taken back."""
+    if at < 0 or at + len(word) > len(read):
+        raise ValueError("not inside the file")
+    parts = _inside_text(folder, path)
+    if WIN:
+        import msvcrt
+        root = os.path.normcase(_folder_final(folder)).rstrip("\\")
+        try:
+            h = _open_handle(path, GENERIC_READ | GENERIC_WRITE, 0x1, FILE_FLAG_OPEN_REPARSE_POINT)
+        except OSError as e:
+            if e.winerror == ERROR_SHARING_VIOLATION:
+                raise Changed(errno.EBUSY, "somebody else has it open", path) from None
+            raise
+        try:
+            if _attributes(h) & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY):
+                raise NotInside(errno.EPERM, "a link or not a plain file", path)
+            if not os.path.normcase(_final_path(h)).startswith(root + "\\"):
+                raise NotInside(errno.EPERM, "not inside the folder", path)
+            fd = msvcrt.open_osfhandle(h, os.O_RDWR | os.O_BINARY)
+        except BaseException:
+            _k32().CloseHandle(h)
+            raise
+    else:
+        fd = os.open(_posix_plain(folder, parts), os.O_RDWR | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        if os.fstat(fd).st_nlink != 1:
+            raise NotInside(errno.EPERM, "a second name", path)
+        if _read_fd(fd, len(read)) != read or not still():
+            raise Changed(errno.EBUSY, "changed meanwhile", path)
+        try:
+            _put(fd, at, word)
+            if _read_fd(fd, len(read)) != read[:at] + word + read[at + len(word):]:
+                raise OSError(errno.EIO, "not what was written", path)
+        except OSError:
+            _put(fd, at, read[at:at + len(word)])
+            raise
+    finally:
+        os.close(fd)
+
+
+def _read_fd(fd: int, size: int) -> bytes:
+    """The file from its start, one byte more than ``size`` at most (it grew)."""
+    os.lseek(fd, 0, os.SEEK_SET)
+    out = b""
+    while len(out) <= size:
+        chunk = os.read(fd, size + 1 - len(out))
+        if not chunk:
+            break
+        out += chunk
+    return out
+
+
+def _put(fd: int, at: int, word: bytes) -> None:
+    os.lseek(fd, at, os.SEEK_SET)
+    if os.write(fd, word) != len(word):
+        raise OSError(errno.EIO, "not all of it was written")
+    os.fsync(fd)
 
 
 def keep_copy(src: str, dst: str) -> None:

@@ -2,7 +2,7 @@
 to type them. Only on the user's click (app_settings.obs_setup_start), in a thread of its own.
 
 Of OBS's files only ``%APPDATA%\\obs-studio\\plugin_config\\obs-websocket\\config.json`` is read, and written is one thing
-in it: ``server_enabled`` = true – never while OBS runs (it reads the file only at its start), never for a server without
+in it: the ``false`` of ``server_enabled``, in place (fsops.overwrite_inside) – never while OBS runs (it reads the file only at its start), never for a server without
 a password (it listens on every address of this PC), never through a link, never with administrator rights. OBS itself is
 neither started nor closed: the user is asked to, and it goes on by itself. Everything else is set up by hand.
 
@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -25,6 +26,8 @@ FILE = ("obs-studio", "plugin_config", "obs-websocket", "config.json")
 DOWNLOAD = "https://obsproject.com/download"
 MAX_BYTES = 256 * 1024
 DEFAULT_PORT = 4455            # what OBS takes for a key that is not in the file
+SWITCH = re.compile(rb'"server_enabled"[ \t\r\n]*:[ \t\r\n]*(false)')
+ON = b"true "                  # as long as "false": nothing else in the file moves
 PORTABLE_MARKS = ("portable_mode", "obs_portable_mode", "portable_mode.txt", "obs_portable_mode.txt")
 
 WAIT_S = 600.0                 # the user closes and opens OBS: longer is no waiting any more
@@ -35,13 +38,14 @@ LOOKS, LOOK_S = 3, 0.2         # OBS replaces the file in more than one step: a 
 WRITES = 3
 
 # what is going on …
-CLOSE, OPEN, CONNECT, AGAIN = "close", "open", "connect", "again"
+WAIT, CLOSE, OPEN, CONNECT, AGAIN = "wait", "close", "open", "connect", "again"
 # … and how it ended
 DONE, ADMIN, NO_OBS, PORTABLE, NO_PASSWORD, FILE_BAD, TIMEOUT, CANCELLED, TYPED = (
     "done", "admin", "no_obs", "portable", "no_password", "file", "timeout", "cancelled", "typed")
 BY_HAND = N_("Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und "
              "Passwort hier eintragen.")
 TEXTS = {
+    WAIT: (N_("Einen Moment …"),),
     CLOSE: (N_("Bitte OBS schliessen. Danach geht es von selbst weiter."),),
     OPEN: (N_("Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst."),),
     CONNECT: (N_("Verbinde mit OBS …"),),
@@ -80,8 +84,7 @@ class Found:
     password: str = field(default="", repr=False)
     protected: bool = True                                         # OBS asks for a password, and has one or makes one at its start
     raw: bytes | None = field(default=None, repr=False)            # None: there is no file yet
-    values: dict = field(default_factory=dict, repr=False)
-    ident: str = ""
+    at: int = -1                                                   # where its "false" stands in ``raw``
 
 
 @dataclass(frozen=True)
@@ -131,50 +134,61 @@ def look(folder: str) -> Found:
     if fsops.foreign_name(path):
         raise Unfit("no plain file")
     with fsops.open_inside(folder, path) as fh:
-        ident = fsops.identity(os.fstat(fh.fileno()))
         raw = fh.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise Unfit("too big")
-    try:
-        d = json.loads(raw.decode("utf-8"), object_pairs_hook=_once, parse_constant=_no_number)
-    except (ValueError, RecursionError):
-        raise Unfit("no JSON") from None                           # (the error itself holds the whole text)
+    d = _parsed(raw)
     if not isinstance(d, dict):
         raise Unfit("no object")
     enabled, port = d.get("server_enabled", False), d.get("server_port", DEFAULT_PORT)
     asks, password = d.get("auth_required", True), d.get("server_password", "")
-    if (type(enabled) is not bool or type(asks) is not bool or type(port) is not int or not 0 < port < 65536
+    first = d.get("first_load", True)
+    if (type(enabled) is not bool or type(asks) is not bool or type(first) is not bool or type(port) is not int or not 0 < port < 65536
             or type(password) is not str or not password.isprintable()):
         raise Unfit("a value of the wrong kind")
+    at = -1 if enabled else _place(raw, d)
     # without a password OBS makes one, but only at its very first start
-    return Found(enabled, port, password, asks and (bool(password) or d.get("first_load", True) is not False), raw, d, ident)
+    return Found(enabled, port, password, asks and (bool(password) or first), raw, at)
 
 
-def switch_on(folder: str, found: Found, running) -> None:
-    """``server_enabled`` = true in the file ``found`` was read from, everything else as it is; without a file a new one with
-    this one key. ``running()``: OBS is open – asked once more right before. fsops.Changed or FileExistsError: OBS runs, or
-    somebody else wrote it meanwhile."""
+def _parsed(raw: bytes):
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=_once, parse_constant=_no_number)
+    except (ValueError, RecursionError):
+        raise Unfit("no JSON") from None                           # (the error itself holds the whole text)
+
+
+def _place(raw: bytes, values: dict) -> int:
+    """Where the ``false`` of ``server_enabled`` stands: found once, and with ON there everything else reads as before."""
+    found = list(SWITCH.finditer(raw))
+    if len(found) != 1:
+        raise Unfit("no switch")
+    at = found[0].start(1)
+    if _parsed(raw[:at] + ON + raw[at + len(ON):]) != {**values, "server_enabled": True}:
+        raise Unfit("no switch")
+    return at
+
+
+def switch_on(folder: str, found: Found, still) -> None:
+    """The switch in the file ``found`` was read from; without a file a new one with this one key. ``still()``: OBS is closed
+    and nobody cancelled – asked right before the write. fsops.Changed or FileExistsError: nothing was written."""
     path = os.path.join(folder, *FILE)
-    if found.raw is None:
-        if not fsops.plain_dir(os.path.dirname(path), len(FILE)) or _linked(path):
+    if found.raw is not None:
+        if _linked(path):
             raise Unfit("a link")
-        if running():
-            raise fsops.Changed("OBS runs")
-        fsops.write_new(path, _json({"server_enabled": True}))
+        fsops.overwrite_inside(folder, path, found.raw, found.at, ON, still)
         return
-
-    def still() -> bool:
-        now = look(folder)
-        return not running() and (now.raw, now.ident) == (found.raw, found.ident)
-    fsops.write_atomic(path, _json({**found.values, "server_enabled": True}), still)
-
-
-def _json(values: dict) -> bytes:
-    return json.dumps(values, indent=4).encode("ascii")
+    if not still():
+        raise fsops.Changed("not now")
+    if not fsops.plain_dir(os.path.dirname(path), len(FILE)) or _linked(path):
+        raise Unfit("a link")
+    if not still():
+        raise fsops.Changed("not now")
+    fsops.write_new(path, b'{"server_enabled": true}')
 
 
 class Setup:
-    """One run. ``running()``: an OBS window is open; ``probe(port, password)``: OBS answers there; ``said(what)``: what is
+    """One run. ``running()``: an OBS window is open, or that is not certain; ``probe(port, password)``: OBS answers there; ``said(what)``: what is
     going on changed (CLOSE, OPEN, CONNECT, AGAIN). ``run`` blocks – never in the window's thread – until it ended, for
     WAIT_S at most; ``cancel`` ends it from any thread."""
 
@@ -186,7 +200,15 @@ class Setup:
         self._off = threading.Event()
 
     def cancel(self):
+        """Nothing is written after this; what was written before is told (``End.written``)."""
         self._off.set()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._off.is_set()
+
+    def _still(self) -> bool:
+        return not self.running() and not self._off.is_set()
 
     def run(self) -> End:
         try:
@@ -220,7 +242,7 @@ class Setup:
         if portable(exe):
             return End(PORTABLE)
         folder, until = self.folder(), self.clock() + WAIT_S
-        seen, gone, since, writes = False, None, None, 0
+        gone, since, writes = None, None, 0
         while not self._off.is_set():
             now = self.clock()
             if now >= until:
@@ -229,7 +251,7 @@ class Setup:
             if not found.protected:
                 return End(NO_PASSWORD)
             if up:
-                seen, gone = True, None
+                gone = None
                 if not found.enabled:
                     since = None
                     self._say(CLOSE)
@@ -245,12 +267,14 @@ class Setup:
                 since, gone = None, now if gone is None else gone
                 if found.enabled:
                     self._say(OPEN)
-                elif not seen or now - gone >= SETTLE_S:
+                elif now - gone < SETTLE_S:                        # also at first: it may just be closing
+                    self._say(WAIT)
+                else:
                     if writes == WRITES:                           # something switches it off again and again
                         return End(FILE_BAD)
                     writes += 1
                     try:
-                        switch_on(folder, found, self.running)
+                        switch_on(folder, found, self._still)
                         self.written = True
                         continue                                   # what counts is what stands there now
                     except (fsops.Changed, FileExistsError):

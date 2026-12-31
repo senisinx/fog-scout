@@ -8470,4 +8470,7 @@ T = {
         "只更改 OBS 设置中的一项：启用 WebSocket 服务器。为此需要先关闭一次 OBS。之后你打开 OBS，Fog Scout 就会连接。",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "在浏览器中打开 OBS 的下载页面。Fog Scout 不会下载或安装任何内容。",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "请稍候 …",
 }

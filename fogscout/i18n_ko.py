@@ -8473,4 +8473,7 @@ T = {
         "OBS 설정에서 한 가지만 바꿉니다. WebSocket 서버를 켭니다. 이를 위해 OBS를 한 번 닫아야 합니다. 그다음 OBS를 열면 Fog Scout가 연결합니다.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "브라우저에서 OBS 다운로드 페이지를 엽니다. Fog Scout는 아무것도 내려받거나 설치하지 않습니다.",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "잠시만 기다려 주세요 …",
 }

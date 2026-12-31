@@ -6960,4 +6960,7 @@ EN = {
         "Changes only one thing in the settings of OBS: the WebSocket server goes on. OBS has to be closed once for this. Then you open OBS, and Fog Scout connects.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "Opens the download page of OBS in the browser. Fog Scout downloads and installs nothing.",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "One moment …",
 }

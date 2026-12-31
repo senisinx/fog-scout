@@ -16,11 +16,11 @@ import pytest
 import test_uimodel
 from test_obsrec import FakeObs
 
-from fogscout import app_settings, config, diagnose, fsops, i18n, obsrec, obssetup, spotify
+from fogscout import app_settings, capture, config, diagnose, fsops, i18n, obsrec, obssetup, spotify
 from fogscout import uimodel as ui
 from fogscout.app_settings import SettingsTab
 from fogscout.obssetup import (ADMIN, AGAIN, CANCELLED, CLOSE, CONNECT, DONE, FILE_BAD, NO_OBS, NO_PASSWORD, OPEN, PORTABLE,
-                               TIMEOUT, TYPED)
+                               TIMEOUT, TYPED, WAIT)
 
 SECRET = "zQ7-made-up-Kx9"                                  # looks like nothing else in a text
 FULL = {"alerts_enabled": True, "auth_required": True, "first_load": False, "server_enabled": False, "server_password": SECRET,
@@ -80,6 +80,15 @@ def closes(pc):
     pc.is_running = False
 
 
+def opens_when_on(pc):
+    if pc.file.exists() and pc.read()["server_enabled"]:
+        pc.is_running = True
+
+
+def cancels(pc):
+    pc.setup.cancel()
+
+
 def first_start(pc):
     """OBS at its very first start: it makes a password and keeps it."""
     pc.is_running = True
@@ -94,17 +103,47 @@ def quick(monkeypatch):
 
 
 # ------------------------------------------------------------------ the table of the order
+# Closed, it looks four times (SETTLE_S, one second each here) and once more right before the write – twice for a new file.
 def test_obs_closed_only_the_switch_changes_and_the_login_is_taken_over(tmp_path):
-    pc = Pc(tmp_path, FULL, False, nothing, nothing, nothing, nothing, opens)
+    raw = []
+
+    def keep(pc):
+        raw.append(pc.read()["server_enabled"])
+    pc = Pc(tmp_path, FULL, False, *[keep] * 6, opens)
     end = pc.run()
     assert (end.why, end.port, end.password, end.written) == (DONE, 4460, SECRET, True)
+    assert raw == [False] * 5 + [True]                                      # it may just be closing: not at once
     assert pc.read() == {**FULL, "server_enabled": True} and list(pc.read()) == list(FULL)
-    assert pc.said == [OPEN, CONNECT] and pc.files() == [os.path.join(*obssetup.FILE)]
+    assert pc.said == [WAIT, OPEN, CONNECT] and pc.files() == [os.path.join(*obssetup.FILE)]
+
+
+ODD = ("{\r\n\t\"später\" :1e400,\"b\":  1e-400 , \"c\": 1.10,\"d\": \"\\u00e4 \\\"server_enabled\\\": false\",\n\n"
+       "\"server_enabled\"\t:\r\n false, \"server_password\":\"" + SECRET + "\"   }\n \n")
+
+
+@pytest.mark.parametrize("text", [ODD, json.dumps(FULL), json.dumps(FULL, indent=4, ensure_ascii=False)])
+def test_nothing_but_five_bytes_of_the_file_change(tmp_path, text):
+    before = text.encode("utf-8")
+    pc = Pc(tmp_path, before, False, *[opens_when_on] * 20)
+    assert pc.run().why == DONE
+    after = pc.file.read_bytes()
+    differ = [i for i, (a, b) in enumerate(zip(before, after)) if a != b]
+    assert len(after) == len(before) and differ == list(range(differ[0], differ[0] + 5))
+    assert before[differ[0]:][:5] == b"false" and after[differ[0]:][:5] == b"true "
+    assert pc.files() == [os.path.join(*obssetup.FILE)]
+
+
+@pytest.mark.parametrize("text", ["{}", '{"x": {"server_enabled": false}}', '{"server_enabled": false, "x": {"server_enabled": false}}',
+                                  '{"server_\\u0065nabled": false}'])
+@pytest.mark.parametrize("running", [False, True])
+def test_without_one_plain_switch_in_it_the_file_is_left_alone(tmp_path, text, running):
+    pc = Pc(tmp_path, text.encode(), running)
+    assert pc.run().why == FILE_BAD and pc.file.read_bytes() == text.encode() and CLOSE not in pc.said
 
 
 def test_obs_never_started_makes_a_file_with_the_switch_alone_and_reads_the_password_later(tmp_path):
     seen = []
-    pc = Pc(tmp_path, None, False, nothing, nothing, lambda pc: seen.append(pc.read()), nothing, first_start)
+    pc = Pc(tmp_path, None, False, *[nothing] * 6, lambda pc: seen.append(pc.read()), nothing, first_start)
     end = pc.run()
     assert seen == [{"server_enabled": True}]
     assert (end.why, end.port, end.password) == (DONE, 4460, SECRET) and pc.probed == [(4460, SECRET)]
@@ -124,10 +163,10 @@ def test_obs_open_with_its_server_off_is_asked_to_be_closed_and_it_goes_on_by_it
 
     def keep(pc):
         raw.append(pc.file.read_bytes())
-    pc = Pc(tmp_path, FULL, True, keep, keep, keep, closes, *[keep] * 3, *[nothing] * 5, opens)
+    pc = Pc(tmp_path, FULL, True, keep, keep, keep, closes, *[keep] * 4, *[nothing] * 3, opens)
     end = pc.run()
     assert set(raw) == {json.dumps(FULL).encode()}                          # untouched while it ran and right after
-    assert end.why == DONE and pc.said == [CLOSE, OPEN, CONNECT] and pc.read()["server_enabled"] is True
+    assert end.why == DONE and pc.said == [CLOSE, WAIT, OPEN, CONNECT] and pc.read()["server_enabled"] is True
 
 
 @pytest.mark.parametrize("more", [{"auth_required": False}, {"server_password": ""},
@@ -148,16 +187,16 @@ def test_as_administrator_nothing_is_even_looked_at(tmp_path):
 
 
 @pytest.mark.parametrize("raw", [
-    b"", b"{", b"[]", b"null", b'"x"', b"\xff\xfe{}", b"\xef\xbb\xbf{}", b"[" * 5000, b'{"later": NaN}',
-    b'{"server_enabled": false, "server_enabled": false}', b'{"x": {"a": 1, "a": 2}}',
-    b"{}" + b" " * obssetup.MAX_BYTES])
+    b"", b"{", b"[]", b"null", b'"x"', b"\xff\xfe{}", b"\xef\xbb\xbf{}", b"[" * 5000, b'{"later": NaN, "server_enabled": true}',
+    b'{"server_enabled": false, "server_enabled": false}', b'{"server_enabled": false, "x": {"a": 1, "a": 2}}',
+    json.dumps({**FULL, "server_enabled": True}).encode() + b" " * obssetup.MAX_BYTES])
 def test_a_file_that_is_not_whole_or_not_known_is_left_alone(tmp_path, raw):
     pc = Pc(tmp_path, raw)
     assert pc.run().why == FILE_BAD and pc.file.read_bytes() == raw
 
 
 @pytest.mark.parametrize("key, value", [
-    ("server_enabled", "false"), ("server_enabled", 0), ("server_enabled", None), ("auth_required", 1), ("auth_required", None),
+    ("first_load", 0), ("first_load", None), ("first_load", "true"), ("server_enabled", "false"), ("server_enabled", 0), ("server_enabled", None), ("auth_required", 1), ("auth_required", None),
     ("server_port", "4455"), ("server_port", 4455.0), ("server_port", True), ("server_port", 0), ("server_port", 65536),
     ("server_password", 5), ("server_password", None), ("server_password", "a\nb")])
 def test_a_value_of_the_wrong_kind_is_left_alone(tmp_path, key, value):
@@ -177,7 +216,7 @@ def _link(link, target, folder):
         pytest.skip("no right to make a symlink")
 
 
-@pytest.mark.parametrize("content", [FULL, None])
+@pytest.mark.parametrize("content", [FULL, None, {**FULL, "server_enabled": True}])
 @pytest.mark.parametrize("depth", [0, 1, 2, 3, 4])
 def test_never_through_a_linked_folder(tmp_path, depth, content):
     """``depth``: the folder above Roaming, Roaming, obs-studio, plugin_config, obs-websocket."""
@@ -197,13 +236,14 @@ def test_never_through_a_linked_folder(tmp_path, depth, content):
     assert {p: p.read_bytes() for p in away.rglob("*") if p.is_file()} == before
 
 
+@pytest.mark.parametrize("on", [False, True])
 @pytest.mark.parametrize("hard", [True, False])
-def test_never_through_a_linked_file(tmp_path, hard):
-    pc = Pc(tmp_path)
+def test_never_through_a_linked_file(tmp_path, hard, on):
+    pc = Pc(tmp_path, {**FULL, "server_enabled": on}, on)
     other = tmp_path / "other.json"
     pc.file.rename(other)
     os.link(other, pc.file) if hard else _link(pc.file, other, False)
-    assert pc.run().why == FILE_BAD and json.loads(other.read_text(encoding="utf-8")) == FULL
+    assert pc.run().why == FILE_BAD and json.loads(other.read_text(encoding="utf-8")) == {**FULL, "server_enabled": on}
 
 
 @pytest.mark.parametrize("name", ["portable_mode", "portable_mode.txt", "obs_portable_mode", "obs_portable_mode.txt"])
@@ -223,15 +263,15 @@ def test_without_obs_there_is_its_address(tmp_path):
 def test_obs_opened_right_before_the_replace_nothing_is_written(tmp_path):
     pc = Pc(tmp_path)
     before = pc.file.read_bytes()
-    pc.then = [nothing, opens, lambda pc: pc.setup.cancel()]
+    pc.then = [*[nothing] * 4, opens, cancels]
     end = pc.run()
-    assert pc.file.read_bytes() == before and not end.written and pc.said == [CLOSE]
+    assert pc.file.read_bytes() == before and not end.written and pc.said == [WAIT, CLOSE]
     assert pc.files() == [os.path.join(*obssetup.FILE)]                     # no temp file left
 
 
 def test_obs_opened_while_it_was_written_is_no_success(tmp_path):
     """It read the old file: its server stays off. What is told is what stands there, then that OBS has to be opened again."""
-    pc = Pc(tmp_path, FULL, False, nothing, nothing, opens, *[nothing] * 30, closes, nothing, nothing, opens)
+    pc = Pc(tmp_path, FULL, False, *[nothing] * 5, opens, *[nothing] * 30, closes, nothing, nothing, opens)
     fresh = []
     pc.answers = lambda *a: bool(fresh)
     real, closed = pc.running, []
@@ -244,22 +284,22 @@ def test_obs_opened_while_it_was_written_is_no_success(tmp_path):
             fresh.append(1)
         return up
     pc.setup.running = running
-    assert pc.run().why == DONE and pc.said == [CONNECT, AGAIN, OPEN, CONNECT]
+    assert pc.run().why == DONE and pc.said == [WAIT, CONNECT, AGAIN, OPEN, CONNECT]
 
 
 @pytest.mark.parametrize("missing", [False, True])
 def test_a_file_written_by_somebody_else_meanwhile_is_not_lost(tmp_path, monkeypatch, missing):
     pc = Pc(tmp_path, None if missing else FULL, False)
-    theirs, real = {**FULL, "server_port": 4999}, fsops.write_tmp
-    first = []
+    theirs, name = {**FULL, "server_port": 4999}, "write_new" if missing else "overwrite_inside"
+    first, real = [], getattr(fsops, name)
 
-    def write_tmp(path, data):
+    def write(*args):
         if not first:
             first.append(1)
             pc.file.write_text(json.dumps(theirs), encoding="utf-8")
-        return real(path, data)
-    monkeypatch.setattr(fsops, "write_tmp", write_tmp)
-    pc.then = [nothing] * 8 + [opens]
+        return real(*args)
+    monkeypatch.setattr(fsops, name, write)
+    pc.then = [opens_when_on] * 30
     end = pc.run()
     assert (end.why, end.port) == (DONE, 4999) and pc.read() == {**theirs, "server_enabled": True}
     assert pc.files() == [os.path.join(*obssetup.FILE)]
@@ -282,38 +322,94 @@ def test_a_switch_that_never_stays_on_ends_it(tmp_path):
     pc = Pc(tmp_path)
 
     def back(pc):
-        pc.file.write_text(json.dumps(FULL), encoding="utf-8")
-    pc.then = [nothing, nothing, back] * 20
+        if pc.read()["server_enabled"]:
+            pc.file.write_text(json.dumps(FULL), encoding="utf-8")
+    pc.then = [back] * 100
     assert pc.run().why == FILE_BAD
 
 
-@pytest.mark.parametrize("error", [PermissionError("x"), OSError(28, "full")])
-def test_a_file_that_cannot_be_written_stays_whole(tmp_path, monkeypatch, error):
-    pc = Pc(tmp_path)
+@pytest.mark.parametrize("how", ["not allowed", "half of it", "not flushed", "somewhere else"])
+def test_a_write_that_fails_is_taken_back_and_leaves_no_other_file(tmp_path, monkeypatch, how):
+    pc, failed, write, fsync = Pc(tmp_path), [], os.write, os.fsync
+    before = pc.file.read_bytes()
 
-    def replace(*_a):
-        raise error
-    monkeypatch.setattr(fsops.os, "replace", replace)
+    def bad_write(fd, data):
+        if data != b"true ":
+            return write(fd, data)
+        failed.append(1)
+        if how == "not allowed":
+            raise PermissionError("x")
+        return write(fd, data[:3]) if how == "half of it" else write(fd, b"xxxxx" if how == "somewhere else" else data)
+
+    def bad_fsync(fd):
+        if how == "not flushed" and len(failed) == 1:
+            failed.append(1)
+            raise OSError(5, "x")
+        fsync(fd)
+    monkeypatch.setattr(fsops, "os", SimpleNamespace(**{**vars(os), "write": bad_write, "fsync": bad_fsync}))
     end = pc.run()
-    assert end.why == FILE_BAD and not end.written and pc.read() == FULL
+    assert failed and end.why == FILE_BAD and not end.written and pc.file.read_bytes() == before
     assert pc.files() == [os.path.join(*obssetup.FILE)]
 
 
-def test_write_atomic_asks_right_before_every_try(tmp_path, monkeypatch):
-    target, asked = tmp_path / "x", []
-    target.write_bytes(b"old")
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own locks")
+def test_while_it_writes_others_can_read_the_file_but_not_change_it(tmp_path):
+    pc, tried, other = Pc(tmp_path), [], tmp_path / "new.json"
+    other.write_bytes(b"{}")
 
-    def replace(*_a):
-        raise PermissionError("in use")
+    def still():
+        tried.append(json.loads(pc.file.read_text(encoding="utf-8")) == FULL)      # OBS takes a file it cannot read for none
+        for change in (lambda: pc.file.write_bytes(b"x"), pc.file.unlink, lambda: pc.file.rename(tmp_path / "x"),
+                       lambda: os.replace(other, pc.file)):
+            with pytest.raises(PermissionError):
+                change()
+        return True
+    obssetup.switch_on(str(pc.root), obssetup.look(str(pc.root)), still)
+    assert tried == [True] and pc.read() == {**FULL, "server_enabled": True}
+    with open(pc.file, "r+b"), pytest.raises(fsops.Changed):                       # somebody is at it: not now
+        fsops.overwrite_inside(str(pc.root), str(pc.file), pc.file.read_bytes(), 0, b"x", lambda: True)
+
+
+def test_the_place_of_the_write_is_looked_at_once_more(tmp_path):
+    """The folder became a link, the file got a second name or grew after it was read."""
+    pc = Pc(tmp_path)
+    found, folder, away = obssetup.look(str(pc.root)), pc.file.parent, tmp_path / "away"
+    folder.rename(away)
+    _link(folder, away, True)
+    with pytest.raises((obssetup.Unfit, OSError)):
+        obssetup.switch_on(str(pc.root), found, lambda: True)
+    with pytest.raises(fsops.NotInside):
+        fsops.overwrite_inside(str(pc.root), str(pc.file), found.raw, found.at, obssetup.ON, lambda: True)
+    os.rmdir(folder) if sys.platform == "win32" else os.unlink(folder)
+    away.rename(folder)
+    os.link(pc.file, tmp_path / "second")
+    with pytest.raises(fsops.NotInside):
+        obssetup.switch_on(str(pc.root), found, lambda: True)
+    os.unlink(tmp_path / "second")
+    pc.file.write_bytes(found.raw + b" ")
     with pytest.raises(fsops.Changed):
-        fsops.write_atomic(str(target), b"new", lambda: False)
-    assert target.read_bytes() == b"old" and os.listdir(tmp_path) == ["x"]
-    fsops.write_atomic(str(target), b"new", lambda: True)
-    assert target.read_bytes() == b"new"
-    monkeypatch.setattr(fsops.os, "replace", replace)
-    with pytest.raises(fsops.Changed):
-        fsops.write_atomic(str(target), b"newer", lambda: asked.append(1) or len(asked) < 3)
-    assert len(asked) == 3 and target.read_bytes() == b"new"
+        obssetup.switch_on(str(pc.root), found, lambda: True)
+    assert pc.file.read_bytes() == found.raw + b" "
+
+
+# ------------------------------------------------------------------ is OBS closed?
+@pytest.mark.parametrize("windows, is_open", [([("OBS 33.0.3 - Profil: X", "Qt")], True), ([("Explorer", "x")], False), ([], True), (None, True)])
+def test_without_a_whole_list_of_windows_obs_counts_as_open(monkeypatch, windows, is_open):
+    def top_windows(strict=False):
+        assert strict
+        if windows is None:
+            raise OSError("EnumWindows")
+        return windows
+    monkeypatch.setattr(capture, "top_windows", top_windows)
+    assert SettingsTab._obs_open() is is_open
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_a_list_that_windows_broke_off_is_an_error_only_when_asked(monkeypatch):
+    monkeypatch.setattr(capture, "user32", SimpleNamespace(EnumWindows=lambda cb, lp: 0))
+    assert capture.top_windows() == []                                      # as before, for whoever starts OBS
+    with pytest.raises(OSError):
+        capture.top_windows(strict=True)
 
 
 # ------------------------------------------------------------------ the waiting
@@ -325,6 +421,18 @@ def test_the_waiting_ends_and_can_be_cancelled(tmp_path, running, enabled, said)
     pc.setup, pc.now = obssetup.Setup(pc.running, pc.probe, lambda: str(pc.exe), lambda: False, lambda what: pc.setup.cancel(),
                                       lambda: str(pc.root), pc.clock), 0.0
     assert pc.run().why == CANCELLED and pc.now < 10
+
+
+@pytest.mark.parametrize("content, looks", [(FULL, 4), (None, 4), (None, 5)])
+def test_after_the_cancel_nothing_is_written(tmp_path, content, looks):
+    pc = Pc(tmp_path, content, False, *[nothing] * looks, cancels)          # right before the write
+    before = pc.files() and pc.file.read_bytes()
+    assert pc.run() == obssetup.End(CANCELLED) and (pc.files() and pc.file.read_bytes()) == before
+
+
+def test_a_cancel_right_after_the_write_says_that_the_server_is_on(tmp_path):
+    pc = Pc(tmp_path, FULL, False, *[nothing] * 5, cancels)
+    assert pc.run() == obssetup.End(CANCELLED, True) and pc.read()["server_enabled"] is True
 
 
 def test_a_login_that_comes_with_the_cancel_is_not_taken(tmp_path):
@@ -357,10 +465,13 @@ class Desk(SettingsTab):
             var.trace_add("write", lambda *a: self._rec_setting())
 
     def _rec_cfg(self):
-        return obsrec.Config(port=int(self.rec_port_var.get()), password=self.rec_pw_var.get())
+        return obsrec.Config(port=int(self.rec_port_var.get() or 4455), password=self.rec_pw_var.get())
 
     def _rec_setting(self):                                 # the two that matter here, as SettingsTab has them
-        self.settings.set("rec_port", int(self.rec_port_var.get()))
+        if self._rec_hold:
+            return
+        if self.rec_port_var.get().isdigit() and int(self.rec_port_var.get()) != self._rec_port_unsaved:
+            self.settings.set("rec_port", int(self.rec_port_var.get()))
         if self.rec_pw_var.get() != self._rec_pw_loaded:
             self._rec_pw_loaded = self.rec_pw_var.get()
             self.settings.set("rec_password", spotify.protect(self._rec_pw_loaded))
@@ -385,14 +496,16 @@ class Desk(SettingsTab):
 @pytest.fixture
 def desk(tmp_path, monkeypatch):
     monkeypatch.setattr(obssetup, "POLL_S", 0.02)
+    monkeypatch.setattr(obssetup, "SETTLE_S", 0.05)
     pc = Pc(tmp_path)
     monkeypatch.setattr(obssetup.paths, "known_folder", lambda name: str(pc.root) if name == "RoamingAppData" else "")
     monkeypatch.setattr(obsrec, "obs_exe", lambda: str(pc.exe))
-    monkeypatch.setattr(obsrec, "_top_windows", lambda: [("OBS 33.0.3 - Profil: X", "Qt")] if pc.is_running else [])
+    monkeypatch.setattr(capture, "top_windows", lambda strict=False: [("OBS 33.0.3 - Profil: X" if pc.is_running else "Explorer", "Qt")])
     d = Desk(tmp_path)
     d.pc = pc
     yield d
     d.obs_setup_cancel()
+    d.drain(lambda: d._obs_setup is None)
 
 
 @pytest.fixture
@@ -437,10 +550,65 @@ def test_what_was_entered_before_stays_when_it_fails_or_is_cancelled(desk, obs, 
     desk.obs_setup_start()                                                  # a second click starts no second run
     assert desk._obs_setup[0] is run
     desk.obs_setup_cancel()
-    assert desk.obs_setup_var.get() == "Abgebrochen." and desk._obs_setup is None
-    desk.drain(lambda: not any(t.name == "obs-setup" for t in threading.enumerate()))
-    desk.drain(lambda: not desk.queue)
+    desk.drain(lambda: desk._obs_setup is None)
     assert desk.obs_setup_var.get() == "Abgebrochen." and kept(desk) == (4455, "typed before") and not desk.tests
+
+
+def test_no_other_run_begins_before_the_cancelled_one_has_ended(desk, monkeypatch):
+    busy, go, runs = threading.Event(), threading.Event(), []
+
+    def answers(port, password):
+        runs.append(threading.current_thread())
+        busy.set()
+        assert go.wait(20)
+        return True
+    monkeypatch.setattr(desk, "_obs_answers", answers, raising=False)
+    desk.pc.file.write_text(json.dumps({**FULL, "server_enabled": True}), encoding="utf-8")
+    desk.pc.is_running = True
+    desk.obs_setup_start()
+    assert busy.wait(20)
+    began = time.monotonic()
+    desk.obs_setup_cancel()
+    assert time.monotonic() - began < 1.0                                   # the window never waits for it
+    old = desk._obs_setup[0]
+    assert desk.obs_setup_var.get() == obssetup.text(WAIT)
+    desk.obs_setup_start()
+    desk.obs_setup_click()
+    assert desk._obs_setup[0] is old and len(runs) == 1
+    go.set()
+    desk.drain(lambda: desk._obs_setup is None)
+    assert desk.obs_setup_var.get() == "Abgebrochen." and kept(desk) == (4455, "typed before")
+    desk.obs_setup_start()
+    desk.drain(lambda: desk._obs_setup is None)
+    assert desk.obs_setup_var.get() == obssetup.text(DONE)
+
+
+def test_a_cancel_of_a_run_that_was_just_done_counts(desk, obs):
+    desk.pc.file.write_text(json.dumps({**FULL, "server_port": obs.port, "server_enabled": True}), encoding="utf-8")
+    desk.pc.is_running = True
+    desk.obs_setup_start()
+    end = time.monotonic() + 20
+    while not any(args[-1] == obssetup.End(DONE, False, obs.port, SECRET) for _k, _c, args in desk.queue) and time.monotonic() < end:
+        time.sleep(0.01)
+    desk.obs_setup_cancel()
+    desk.drain(lambda: desk._obs_setup is None)
+    assert desk.obs_setup_var.get() == "Abgebrochen." and kept(desk) == (4455, "typed before")
+
+
+def test_what_cannot_be_encrypted_changes_neither_of_the_stored_two(desk, obs, monkeypatch):
+    desk.pc.file.write_text(json.dumps({**FULL, "server_port": obs.port, "server_enabled": True}), encoding="utf-8")
+    desk.pc.is_running = True
+
+    def protect(_secret):
+        raise spotify.CannotProtect("no DPAPI")
+    monkeypatch.setattr(spotify, "protect", protect)
+    desk.obs_setup_start()
+    desk.drain(lambda: desk._obs_setup is None)
+    assert kept(desk) == (4455, "typed before")                             # both: the new port alone would lead nowhere
+    assert desk._obs_typed() == (str(obs.port), SECRET) and desk.tests == [(obs.port, SECRET)]       # until the end of the program
+    assert "gilt nur bis zum Beenden" in desk.obs_setup_var.get() and SECRET not in desk.obs_setup_var.get()
+    desk._rec_setting()
+    assert kept(desk) == (4455, "typed before")
 
 
 def test_the_button_starts_it_and_then_cancels_it(desk, monkeypatch):
@@ -450,10 +618,11 @@ def test_the_button_starts_it_and_then_cancels_it(desk, monkeypatch):
     assert desk._obs_setup is not None and desk.obs_setup_btn_var.get() == "Abbrechen"
     now[0] += 0.3
     desk.obs_setup_click()                                                  # a double click: no cancel
-    assert desk._obs_setup is not None
+    assert not desk._obs_setup[0].cancelled
     now[0] += 1.0
     desk.obs_setup_click()
-    assert desk._obs_setup is None and desk.obs_setup_btn_var.get() == "OBS einrichten"
+    desk.drain(lambda: desk._obs_setup is None)
+    assert desk.obs_setup_btn_var.get() == "OBS einrichten"
     assert desk.obs_setup_var.get().startswith("Abgebrochen.")
     desk.obs_setup_click()                                                  # and once more, at once
     assert desk._obs_setup is not None
@@ -468,14 +637,16 @@ def test_how_it_ended_has_its_colour_and_the_button_its_words_back(desk, monkeyp
     assert desk.obs_setup_btn_var.get() == "OBS einrichten"
 
 
-def test_a_login_typed_meanwhile_is_not_overwritten(desk, obs):
+@pytest.mark.parametrize("port, password", [("4455", "typed now"), ("", "typed before"), ("44", "typed before")])
+def test_a_login_typed_meanwhile_is_not_overwritten(desk, obs, port, password):
     desk.pc.file.write_text(json.dumps({**FULL, "server_port": obs.port, "server_enabled": True}), encoding="utf-8")
     desk.obs_setup_start()
     desk.drain(lambda: desk.obs_setup_var.get() == obssetup.text(OPEN))
-    desk.rec_pw_var.set("typed now")
+    desk.rec_pw_var.set(password)
+    desk.rec_port_var.set(port)
     desk.pc.is_running = True
     desk.drain(lambda: desk._obs_setup is None)
-    assert desk.obs_setup_var.get() == obssetup.text(TYPED) and kept(desk) == (4455, "typed now")
+    assert desk.obs_setup_var.get() == obssetup.text(TYPED) and desk._obs_typed() == (port, password) and not desk.tests
 
 
 def test_nothing_happens_without_the_click():
@@ -510,6 +681,7 @@ def test_the_password_stands_nowhere_but_encrypted_in_the_settings(desk, obs, ca
         desk.drain(lambda: desk._obs_setup is None or desk.obs_setup_var.get() == obssetup.text(OPEN))
         seen.append(repr(desk.queue) + repr(desk._obs_setup))
         desk.obs_setup_cancel()
+        desk.drain(lambda: desk._obs_setup is None)
     desk.pc.file.write_bytes(json.dumps(FULL).encode()[:-1])                # cut off: a JSON error holds the whole text
     desk.pc.is_running = False
     desk.obs_setup_start()
@@ -532,8 +704,10 @@ def test_the_whole_program_takes_it_over_and_its_diagnosis_does_not_tell_it(app_
     pc = Pc(tmp_path_factory.mktemp("obs"), {**FULL, "server_enabled": True, "server_port": obs.port}, True)
     monkeypatch.setattr(obssetup.paths, "known_folder", lambda name: str(pc.root) if name == "RoamingAppData" else "")
     monkeypatch.setattr(obsrec, "obs_exe", lambda: str(pc.exe))
-    monkeypatch.setattr(obsrec, "_top_windows", lambda: [("OBS 33.0.3", "Qt")])
+    monkeypatch.setattr(capture, "top_windows", lambda strict=False: [("OBS 33.0.3", "Qt")])
     app = App(str(app_root), simulate=str(app_root / "sim"))
+    logins, configure = set(), app.recorder.configure
+    monkeypatch.setattr(app.recorder, "configure", lambda cfg: (logins.add((cfg.port, cfg.password)), configure(cfg)))
     try:
         app.obs_setup_start()
         end = time.monotonic() + 20
@@ -543,6 +717,7 @@ def test_the_whole_program_takes_it_over_and_its_diagnosis_does_not_tell_it(app_
         assert app.obs_setup_var.get() == obssetup.text(DONE)
         assert (app.rec_port_var.get(), app.rec_pw_var.get()) == (str(obs.port), SECRET)
         assert app_settings.read_password(app.settings.get("rec_password")) == (SECRET, True)
+        assert app.settings.get("rec_port") == obs.port and logins == {(obs.port, SECRET)}      # never one new, one old
         app.settings.save()
         told = diagnose.collect(app) + (app_root / "settings.json").read_text(encoding="utf-8")
         assert "OBS" in told and SECRET not in told
@@ -551,16 +726,21 @@ def test_the_whole_program_takes_it_over_and_its_diagnosis_does_not_tell_it(app_
 
 
 def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path_factory, monkeypatch):
+    from PySide6.QtWidgets import QApplication
     from fogscout import tooltip
     from fogscout.app import App
     pc = Pc(tmp_path_factory.mktemp("obs"))
     monkeypatch.setattr(obssetup.paths, "known_folder", lambda name: str(pc.root) if name == "RoamingAppData" else "")
     monkeypatch.setattr(obsrec, "obs_exe", lambda: str(pc.exe))
-    monkeypatch.setattr(obsrec, "_top_windows", lambda: [])
+    monkeypatch.setattr(capture, "top_windows", lambda strict=False: [("Explorer", "x")])
+    monkeypatch.setattr(obssetup, "SETTLE_S", 0.05)
     opened = []
     monkeypatch.setattr(app_settings.launch, "open_url", opened.append)
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
+        for _i in range(10):
+            app._drain_events()
+            QApplication.instance().processEvents()
         assert app._obs_setup is None and pc.read() == FULL                 # nothing by itself, also not at the start
         app._guide_open("obs")
         below = [w for w in test_uimodel._walk(app._guide[1]) if isinstance(w, ui.Button)]
@@ -581,6 +761,10 @@ def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path
         assert obssetup.text(OPEN) in [w.cget("text") for w in test_uimodel._walk(app._guide[1]) if isinstance(w, ui.Label)]
         app._obs_setup_at = 0.0
         button.invoke()
+        end = time.monotonic() + 20
+        while app._obs_setup is not None and time.monotonic() < end:
+            app._drain_events()
+            time.sleep(0.01)
         assert twin.cget("text") == "OBS einrichten" and "WebSocket-Server geht an" in twin._dbdms_tip()
         assert app.obs_setup_var.get() == obssetup.text(CANCELLED, True)
         app._obs_tested = app._obs_login()                                  # the test of the connection went well
@@ -588,8 +772,32 @@ def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path
         assert app._guide[2][0][1].get() == "erledigt" and app._guide[3].get() == "Alle Schritte erledigt."
         app._qt_reg["st.more.obs_page"].invoke()
         assert opened == ["https://obsproject.com/download"] and tooltip.missing(app.ui_root) == []
+        app.obs_setup_start()
+        run = app._obs_setup[0]
     finally:
-        app.obs_setup_cancel()
+        app.quit()
+    assert run.cancelled                                                    # nothing is written after the program has ended
+
+
+def test_the_real_settings_keep_the_stored_two_when_windows_cannot_encrypt(app_root, monkeypatch):
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app.settings.set("rec_port", 4455)
+        app.settings.set("rec_password", "stored before")
+
+        def protect(_secret):
+            raise spotify.CannotProtect("no DPAPI")
+        with monkeypatch.context() as m:
+            m.setattr(spotify, "protect", protect)
+            assert not app._obs_login_take(4777, SECRET)
+            app.rec_pre_var.set(not app.rec_pre_var.get())
+            app._rec_setting()
+        assert (app.settings.get("rec_port"), app.settings.get("rec_password")) == (4455, "stored before")
+        assert app._obs_login() == (4777, SECRET)
+        app.rec_pw_var.set("typed later")                                   # it can be encrypted again: both are stored
+        assert app.settings.get("rec_port") == 4777 and app_settings.read_password(app.settings.get("rec_password")) == ("typed later", True)
+    finally:
         app.quit()
 
 

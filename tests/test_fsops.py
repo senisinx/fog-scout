@@ -383,6 +383,21 @@ def test_every_rename_or_replace_is_a_reviewed_place():
     assert set(REPLACE_PLACES) - found == set(), "a reviewed place is gone – drop its line"
 
 
+# FSC-0100: fsops.overwrite_inside writes into a file that is not ours, without a copy of it.
+IN_PLACE = {("obssetup", "switch_on"): "the one word of the WebSocket switch in OBS's config.json: OBS is closed, the user clicked, and a "
+                                       "file written anew would mean a copy of OBS's password and a change of its other values"}
+
+
+def test_a_foreign_file_is_changed_in_place_at_the_reviewed_place_only():
+    found = set()
+    for name in sorted(os.listdir(os.path.join(ROOT, "fogscout"))):
+        if name.endswith(".py"):
+            tree = ast.parse(open(os.path.join(ROOT, "fogscout", name), encoding="utf-8").read())
+            for func in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
+                found |= {(name[:-3], func.name) for n in ast.walk(func) if isinstance(n, ast.Attribute) and n.attr == "overwrite_inside"}
+    assert found == set(IN_PLACE)
+
+
 def test_write_atomic_sweeps_only_its_own_stale_temp_files(tmp_path, monkeypatch):
     """1.38.5: the random temp names are not overwritten by the next save – a hard stop between write and replace
     would leave one for good. The first write of a path sweeps those older than STALE_TMP_S; fresh ones (another

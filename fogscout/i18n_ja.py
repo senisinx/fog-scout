@@ -8473,4 +8473,7 @@ T = {
         "OBS の設定で変えるのは一つだけです。WebSocket サーバーを有効にします。そのため一度 OBS を閉じる必要があります。その後 OBS を開くと、Fog Scout が接続します。",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "ブラウザで OBS のダウンロードページを開きます。Fog Scout は何もダウンロード・インストールしません。",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "少々お待ちください …",
 }

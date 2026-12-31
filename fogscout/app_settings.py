@@ -1592,11 +1592,15 @@ class SettingsTab:
         self.settings.set("rec_overlay_off", [name for name, var in self.rec_ov_vars.items() if not var.get()])
         self._save_soon()
 
+    _rec_port_unsaved = None                # FSC-0100: a port whose password could not be stored – neither is it
+    _rec_hold = False                       # … the two fields are being filled together
+
     def _rec_setting(self, save=True):
+        if self._rec_hold:
+            return
         cfg = self._rec_cfg()
         if save:
             self.settings.set("rec_on", cfg.on)
-            self.settings.set("rec_port", cfg.port)
             # 1.28 (audit F2b): only a password the user typed is stored – a value not readable here stays until
             # then; without DPAPI the new one works for this session only (the field holds it) and is not stored
             if cfg.password != getattr(self, "_rec_pw_loaded", cfg.password):
@@ -1604,9 +1608,12 @@ class SettingsTab:
                 try:
                     self.settings.set("rec_password", spotify.protect(cfg.password))
                     self._rec_pw_unreadable = False
+                    self._rec_port_unsaved = None
                 except spotify.CannotProtect:
                     self._log(_("OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht "
                                 "verfügbar, darum wird es nicht gespeichert."), "System")
+            if cfg.port != self._rec_port_unsaved:
+                self.settings.set("rec_port", cfg.port)
             self.settings.set("rec_limit_gb", cfg.limit_gb)
             self.settings.set("rec_pre", cfg.pre)
             self.settings.set("rec_tail_s", int(cfg.tail_s))
@@ -1783,13 +1790,23 @@ class SettingsTab:
         elif time.monotonic() - self._obs_setup_at > 0.8:
             self.obs_setup_cancel()
 
+    @staticmethod
+    def _obs_open() -> bool:
+        """A window of OBS is there. No list of windows, or not all of it: then it counts as open, and nothing is written."""
+        from .capture import top_windows
+        try:
+            windows = top_windows(strict=True)
+        except OSError:
+            return True
+        return not windows or obsrec.obs_window_open(windows)
+
     def obs_setup_start(self):
         """The click. What is going on stands in ``obs_setup_var``; nothing here changes before OBS has answered."""
         if self._obs_setup is not None:
             return
-        run = obssetup.Setup(lambda: obsrec.obs_window_open(obsrec._top_windows()), self._obs_answers, obsrec.obs_exe, is_admin)
+        run = obssetup.Setup(self._obs_open, self._obs_answers, obsrec.obs_exe, is_admin)
         run.said = lambda what: self.events.put(("call", self._obs_setup_said, (run, what)))
-        self._obs_setup = run, self._obs_login()
+        self._obs_setup = run, self._obs_typed()
         self.obs_setup_var.set("")
         self.obs_setup_btn_var.set(_("Abbrechen"))
         ui.level(self.obs_setup_label, "")
@@ -1797,11 +1814,15 @@ class SettingsTab:
                          daemon=True, name="obs-setup").start()
 
     def obs_setup_cancel(self):
-        """"Abbrechen" while it waits for OBS. The server stays on if this run has switched it on, and the text says so."""
-        if self._obs_setup is not None:
-            run = self._obs_setup[0]
-            run.cancel()
-            self._obs_setup_ended(run, obssetup.End(obssetup.CANCELLED, run.written))
+        """"Abbrechen". The run ends by itself in a moment (_obs_setup_ended) and says whether the server is on already; until
+        then no other one begins."""
+        if self._obs_setup is not None and not self._obs_setup[0].cancelled:
+            self._obs_setup[0].cancel()
+            self.obs_setup_var.set(obssetup.text(obssetup.WAIT))
+
+    def _obs_typed(self) -> tuple:
+        """Port and password as they stand in the fields – an emptied port is a change, not the usual one."""
+        return self.rec_port_var.get(), self.rec_pw_var.get()
 
     def obs_setup_page(self):
         """OBS was not found: where to get it."""
@@ -1820,25 +1841,47 @@ class SettingsTab:
             client.close()
 
     def _obs_setup_said(self, run, what):
-        if self._obs_setup is not None and self._obs_setup[0] is run:
+        if self._obs_setup is not None and self._obs_setup[0] is run and not run.cancelled:
             self.obs_setup_var.set(obssetup.text(what))
 
     def _obs_setup_ended(self, run, end):
-        if self._obs_setup is None or self._obs_setup[0] is not run:
-            return                                              # cancelled: that was said already
-        login, self._obs_setup = self._obs_setup[1], None
-        why = end.why
-        if why == obssetup.DONE and self._obs_login() != login:
+        typed, self._obs_setup = self._obs_setup[1], None
+        why = obssetup.CANCELLED if run.cancelled else end.why      # cancelled when it was just done: the click counts
+        if why == obssetup.DONE and self._obs_typed() != typed:
             why = obssetup.TYPED
-        said = obssetup.text(why, end.written)
+        said, stored = obssetup.text(why, end.written), True
+        if why == obssetup.DONE:
+            stored = self._obs_login_take(end.port, end.password)
+            if not stored:
+                said += " " + _("OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht "
+                                "verfügbar, darum wird es nicht gespeichert.")
         self.obs_setup_var.set(said)
         self.obs_setup_btn_var.set(_("OBS einrichten"))
-        ui.level(self.obs_setup_label, {obssetup.DONE: "ok", obssetup.CANCELLED: ""}.get(why, "warn"))
-        self._log(said, "System" if why in (obssetup.DONE, obssetup.CANCELLED) else "Fehler")
+        level = {obssetup.DONE: "ok" if stored else "warn", obssetup.CANCELLED: ""}.get(why, "warn")
+        ui.level(self.obs_setup_label, level)
+        self._log(said, "Fehler" if level == "warn" else "System")
         if why == obssetup.DONE:
-            self.rec_pw_var.set(end.password)                   # stored encrypted, as when it is typed (_rec_setting)
-            self.rec_port_var.set(str(end.port))
             self._rec_test()                                    # the line of the connection says it too
+
+    def _obs_login_take(self, port: int, password: str) -> bool:
+        """Port and password of OBS into the fields and the settings – both or none: encrypted first. False: Windows cannot
+        encrypt; they count until the program ends, and what is stored stays."""
+        try:
+            stored = spotify.protect(password)
+        except spotify.CannotProtect:
+            stored = None
+        self._rec_pw_loaded, self._rec_port_unsaved = password, port if stored is None else None
+        if stored is not None:
+            self._rec_pw_unreadable = False
+            self.settings.set("rec_password", stored)
+        self._rec_hold = True
+        try:
+            self.rec_pw_var.set(password)
+            self.rec_port_var.set(str(port))
+        finally:
+            self._rec_hold = False
+        self._rec_setting()
+        return stored is not None
 
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""

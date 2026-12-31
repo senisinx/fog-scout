@@ -8504,4 +8504,7 @@ T = {
         "Меняет в настройках OBS только одно: включает сервер WebSocket. Для этого OBS нужно один раз закрыть. Затем вы открываете OBS, и Fog Scout подключается.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "Открывает в браузере страницу загрузки OBS. Fog Scout ничего не скачивает и не устанавливает.",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "Один момент …",
 }
