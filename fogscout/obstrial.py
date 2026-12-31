@@ -9,6 +9,8 @@ What counts (docs/regeln/obs.md):
   folder, was not there before, is the very file that was there at the stop (fsops.which), has not changed since it was looked at and
   stands in no index – and when no other video came there while it ran: then the user may have recorded something themself. An answer
   of OBS that got lost on the way (``smooth``), or any other doubt: it stays and is named.
+* What the user begins in OBS in its first two seconds is taken for it and stopped, too – and so is what begins while OBS does not answer
+  the start, or has answered it and records nothing yet (``slow``). That file is never deleted.
 * Voices: what the user switched off is muted where it is ours or OBS's own. A source of the user's own is never touched; before one of
   those with a voice is recorded, the user is told (``VOICES``) and clicks once more.
 
@@ -31,6 +33,7 @@ LEAST_S = 1.0                       # … and at least so long, when OBS took it
 GRACE_S, AGAIN_S = 0.3, 1.0         # the recorder's thread is this late: it is stopped beside it, and tried again
 SETTLE_S, POLL_S = 2.0, 0.1         # OBS writes the end of its file after it has answered the stop
 ENDS_S = 15.0                       # … on a slow drive for longer: a round that begins waits so long for it
+BEGINS_S = 15.0                     # OBS took the start and records nothing: so long it may begin yet
 OFTEN_S, SELDOM_S = 600.0, 60.0     # an OBS that does not answer any more is asked often for so long, then every so many seconds
 DELETE_TRIES, DELETE_WAIT_S = 6, 0.25           # a virus scanner looks at a new file first
 LOOKS_AT = (0.3, 0.5, 0.7)
@@ -85,7 +88,7 @@ UNDER_WAY = frozenset({RUNS, CHECKS})
 
 def text(what: str, own: str = "", left: str = "", names=(), inside: bool = False, **more) -> str:
     """What is told of ``what``. ``own``: why OBS did not go into our profile (obsown's word). ``left``: the file that stays. ``names``: the
-    sources of VOICES, ``inside``: they are in ours."""
+    sources of VOICES, ``inside``: they are in ours, or would be heard there too."""
     from . import obsown
     from .obsrec import ObsClient
     if names:
@@ -143,6 +146,7 @@ class Trial:
         self.late = False                               # OBS did not answer the stop: it is asked again
         self.over = threading.Event()                   # it is stopped, or late: nobody has to do it beside the recorder's thread
         self.smooth = True                              # OBS has answered the start and the stop: no doubt which file is meant
+        self.slow = ""                                  # OBS took the start and recorded nothing when it was asked: what was told of it
         self.short = False                              # its start took so long that there is hardly anything to look at
         self.path, self.seen, self.key, self.thread = "", "", "", None
         self.begun = time.monotonic()
@@ -152,8 +156,14 @@ class Trial:
         """OBS has just stopped it and named ``path``: which file that is, before anything else can get its name."""
         try:
             self.key = fsops.which(path) if path else ""
-        except OSError:
+        except (OSError, ValueError):
             self.key = ""
+
+    def ran(self) -> bool:
+        """OBS has recorded it: it was seen to, or a new video lies there. In doubt it has: then nothing more is stopped for it."""
+        from .recindex import VIDEO_EXTS
+        now = _names(self.folder)
+        return bool(self.a.get("ran") or self.before is None or now is None or any(n.endswith(VIDEO_EXTS) for n in now - self.before))
 
     def only_one(self) -> bool:
         """No other video came into the folder: what OBS stopped is what it began. (It may make a second file of the same one.)"""

@@ -188,6 +188,8 @@ class ObsSource:
                 break
         else:
             a["gone"] = True
+        if status.get("outputActive"):
+            a["ran"] = True
         self.note(a, status)
         return bool(a.get("gone") and status.get("outputActive"))
 
