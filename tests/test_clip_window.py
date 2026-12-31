@@ -341,7 +341,8 @@ def test_quitting_stops_a_running_clip_save_and_leaves_no_half_file(qapp, clip, 
     """Review #27: quitting while a clip was encoded left ffmpeg writing on its own (the clip never reached the
     clips list, a GIF stayed invisible) and the temp folder of the drawings behind. stop_saves ends ffmpeg,
     clipedit removes the half file and the folder, the editor reports it."""
-    from fogscout import qt_clip
+    from fogscout import qt_clip, qt_theme
+    qt_theme._icon_dir()               # made once per process, by the first window: not into the folder looked at here
     temp = tmp_path / "tmp"
     temp.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temp))
