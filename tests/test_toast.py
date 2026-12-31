@@ -123,6 +123,34 @@ def test_it_stands_in_the_corner_and_grows_upwards(note):
     assert note.rects[-1] is None and not note.shown
 
 
+def test_a_note_stands_above_the_button_of_the_lobby(note):
+    """Over "READY" a click only closed the note, and the lobby could not be read."""
+    from types import SimpleNamespace
+
+    from fogscout.app_lobby import LobbyInfo
+    from fogscout.lobby import BUTTON_ZONE, _right_box
+    screen = QGuiApplication.primaryScreen()
+    full, ratio = screen.geometry(), screen.devicePixelRatio()
+    W, H = round(full.width() * ratio), round(full.height() * ratio)
+    app = SimpleNamespace(game=SimpleNamespace(left=0, top=0, width=W, height=H, minimized=False))
+    note.clear_of = lambda: LobbyInfo._note_clear_of(app)
+    for zoom in (1.0, max(qt_theme.ZOOMS)):
+        qt_theme.set_dark(True, zoom)
+        note.show("Lobby startet gleich", "Noch 10 s")
+        for text in ("Noch 10 s", LONG, LONG * 2):
+            note.say("Lobby startet gleich", text)
+            x, y, w, h = note.rects[-1]                                 # what is blacked out for the detection
+            bx, by, bw, bh = _right_box(BUTTON_ZONE, W, H)
+            assert y + h <= by and x + w > bx, (zoom, text)
+            assert note.win.y() >= screen.availableGeometry().top()
+    low = screen.availableGeometry().bottom()
+    for game in (None, SimpleNamespace(left=0, top=0, width=W, height=H, minimized=True),
+                 SimpleNamespace(left=W, top=0, width=W, height=H, minimized=False)):       # closed, minimised, on the other screen
+        app.game = game
+        note.show("Clip gespeichert ✓", "a")
+        assert note.win.geometry().bottom() == low
+
+
 def test_the_line_at_the_foot_is_the_time_that_is_left(note, monkeypatch):
     now = [100.0]
     monkeypatch.setattr(toast.time, "monotonic", lambda: now[0])

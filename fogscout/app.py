@@ -169,6 +169,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._mguide = None              # FSC-0095: matchguide.Guide while its window is open
         self._off_told = set()           # files / statuses already reported in the log
         self.toast = Toast(self.root)
+        self.toast.clear_of = self._note_clear_of
         self._queue = {"state": "idle"}  # lobby (worker "queue" events): search since / role / found lobby
         self.bloodpoints = BloodpointWatch()   # 1.13: balance from the lobby, before/after a round (cap reached?)
         self.game = None

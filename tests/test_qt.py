@@ -3605,6 +3605,40 @@ def test_the_navigation_shows_every_page_but_the_log_in_groups(qapp, keep):
     assert not win.nav_foot.log_btn.property("on")
 
 
+def test_the_navigation_fits_a_low_window(qapp, keep):
+    """FSC-0120: with a row and three lines more "Einstellungen" slid out of sight in a low window. First the lines move together,
+    then the rows, then the lines go – and all come back with the room."""
+    from fogscout import qt_window
+    win = keep(qt_window.MainWindow(lambda a, arg=None: None))
+    win.apply_theme(True, 1.0)
+    win.show()
+    nav = win.nav
+
+    def at(room):
+        """(rows' height, lines' height) with so much room for the list."""
+        nav.setMinimumHeight(0)
+        nav.setFixedHeight(room + nav.height() - nav.viewport().height())
+        for _i in range(3):
+            qapp.processEvents()
+        rows = [nav.item(win._nav_row(k)) for k in win.nav_shown()]
+        assert nav.viewport().height() == room
+        assert sum(nav.visualItemRect(i).height() for i in rows) <= room and nav.visualItemRect(rows[-1]).bottom() < room
+        return nav.row_rect(rows[0]).height(), nav.gap("maps")
+    win.resize(1280, 1000)
+    qapp.processEvents()
+    plain = nav.row_rect(nav.item(0)).height()
+    high, line = 10 * plain, qt_window.NAV_GAP
+    assert at(high + 3 * line) == (plain, line)
+    assert at(high + 3 * 8) == (plain, 8)
+    low, least = (plain - n for n in qt_window.NAV_TIGHT[1:])
+    assert at(high) == (low, line)
+    assert at(10 * low + 2) == (low, 0)
+    assert at(10 * least + 2) == (least, 0)
+    assert at(high + 3 * line) == (plain, line)
+    win.set_nav_order(["maps"])                             # an order of one's own has no lines: the rows need nothing for them
+    assert at(high) == (plain, 0)
+
+
 def test_the_name_column_is_never_squeezed_below_its_contents(qapp, keep):
     """1.17: statistics › System has 15 columns – in a table narrower than them Qt squeezed the stretching name
     column to "Ba…"; now it keeps its natural width (the table scrolls sideways). FSC-0116: in a wide table the room

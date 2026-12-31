@@ -1035,6 +1035,7 @@ def test_the_match_start_and_f8_reach_the_recorder(app_root):
         assert calls.pop() == ("off", {}) and app._scene_state(time.time()) == "lobby"
         app._dispatch(Event("match_start", {"t": 123.0}))
         assert calls[0] == ("early", {"t": 123.0, **lobby, "spawn": True})
+        assert app.toast.clear_of == app._note_clear_of      # a note never stands over the lobby's button
         toasts = []
         app.toast.show = lambda title, text, seconds=8.0: toasts.append((title, text, seconds))
         app._hist = {"t": 99.0, "map": "Coal Tower", "map_id": "coal", "role": "killer", "killer": "Nurse",

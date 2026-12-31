@@ -107,7 +107,8 @@ PAGES = (("overview", N_("Übersicht")),
          ("server", N_("Server")), ("settings", N_("Einstellungen")),
          ("log", N_("Log")))          # 1.8.78: "Erkennung" went into the settings (cards) and the log ("Erweitert")
 NAV_GROUPS = ("maps", "stats", "server")
-NAV_GAP = 15                      # px (logical) such a row is higher: room for the line above it
+NAV_GAP, NAV_GAP_LEAST = 15, 5    # px (logical) such a row is higher: room for the line above it; less in a low window
+NAV_TIGHT = (0, 10, 14)           # px a row is lower when they do not all fit (qt_theme: 8 -> 3 -> 1 px above and below its words)
 
 
 NAV_ICON = 18                     # px (logical): every icon of the navigation in the same box
@@ -728,9 +729,40 @@ class _NavList(QListWidget):
 
     groups = ()                       # page keys with a line above their row (MainWindow._nav_hide)
 
+    _gap = NAV_GAP
+
     def gap(self, key) -> int:
         """How much higher the row of ``key`` is, for the line above it (px)."""
-        return qt_theme.icon_px(NAV_GAP) if key in self.groups else 0
+        return self._gap if key in self.groups else 0
+
+    def fit(self):
+        """In a low window the lines move together, then the rows, then the lines go: the settings, last, stay in sight."""
+        rows = [r for r in range(self.count()) if not self.isRowHidden(r)]
+        if not rows:
+            return
+        tight = int(self.property("tight") or 0)
+        high = self.sizeHintForRow(rows[0]) - self.gap(self.item(rows[0]).data(Qt.UserRole)) + NAV_TIGHT[tight]
+        free, lines = self.viewport().height() - high * len(rows), max(1, len(self.groups))
+        least = qt_theme.icon_px(NAV_GAP_LEAST)
+        want = 0 if free >= (least * lines if self.groups else 0) else 1 if free + NAV_TIGHT[1] * len(rows) >= 0 else 2
+        gap = min(qt_theme.icon_px(NAV_GAP), (free + NAV_TIGHT[want] * len(rows)) // lines)
+        gap = gap if gap >= least else 0
+        if (want, gap) == (tight, self._gap):
+            return
+        self._gap = gap
+        if want != tight:
+            self.setProperty("tight", str(want))
+            self.style().unpolish(self)
+            self.style().polish(self)
+        self.scheduleDelayedItemsLayout()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit()
+
+    def doItemsLayout(self):                      # … other rows, another text size, another order
+        self.fit()
+        super().doItemsLayout()
 
     def row_rect(self, item):
         """Where the row itself is, without the line above it."""

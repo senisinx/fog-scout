@@ -390,6 +390,8 @@ QMainWindow, QWidget#page, QStackedWidget, QScrollArea, QScrollArea > QWidget > 
 QListWidget#nav {{ background: {c['nav']}; border: none; padding: 10px 6px; outline: 0; font-size: {px(TYPE['nav'])}; }}
 QListWidget#nav::item {{ padding: 8px 12px; border-radius: {RADIUS['m']}px; margin: 1px 0; color: {c['dim']};
     border-left: 3px solid transparent; }}  /* same place selected or not */
+QListWidget#nav[tight="1"]::item {{ padding: 3px 12px; }}  /* FSC-0120: a low window (qt_window.NAV_TIGHT) */
+QListWidget#nav[tight="2"]::item {{ padding: 1px 12px; }}
 QListWidget#nav::item:selected {{ background: {c['nav_sel']}; color: {c['accent']}; border-left: 3px solid {c['accent']};
     border-top-left-radius: 0; border-bottom-left-radius: 0; }}  /* 1.25: a straight mark, not a "(" */
 QListWidget#nav::item:hover:!selected {{ background: {c['hover']}; color: {c['fg']}; }}
