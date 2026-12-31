@@ -3,6 +3,7 @@ the areas above the shelf, the card "Vorschläge", the assumptions beside the sh
 that changes with the numbers has a room of its own size, so nothing below it moves."""
 from __future__ import annotations
 
+import math
 import time
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
@@ -567,8 +568,10 @@ class AdviceRow(QWidget):
 
     def _head(self, width: int) -> int:
         """The room for a title of any length beside the button."""
-        lines = lines_for(self.title.font(), self.TITLE, width - self._wide - px(10), 1, 4)
-        return max(self._line(), lines * max(self.title.fontMetrics().height(), self.title.fontMetrics().lineSpacing()) + 1)
+        fm, name = self.title.fontMetrics(), "Scourge Hook: Hangman's Trick"
+        text = self.TITLE * fm.horizontalAdvance(name) / len(name)                    # bold: wider than averageCharWidth says
+        lines = min(4, math.ceil(text / max(1, (width - self._wide - px(10)) * 0.8)))         # what words leave free at the ends
+        return max(self._line(), lines * (max(fm.height(), fm.lineSpacing()) + 1))    # a line drawn can be 1 px higher than fm says
 
     def _arrange(self):
         w, high = self.width(), 0
@@ -707,6 +710,7 @@ def levers(cells: list, button) -> QWidget:
             cell.layout().setAlignment(box, Qt.Alignment())
             box.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             box.setMinimumWidth(0)
+            box.setSizeAdjustPolicy(QComboBox.AdjustToContentsOnFirstShow)      # else Qt narrows it, 20 ms after new contents
         hint = cell.findChildren(QLabel)[-1]                 # what its next value would do: room for two lines, always
         on_zoom(hint, lambda _z, hint=hint: hint.setMinimumHeight(2 * hint.fontMetrics().height()))
         hint.setAlignment(Qt.AlignLeft | Qt.AlignTop)
