@@ -9072,4 +9072,24 @@ T = {
         "{file}은(는) 파밍 녹화 드라이브에 너무 큽니다(FAT32: 파일당 최대 4 GB). 원래 위치에 남습니다.",
     "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
         "{file}을(를) 옮길 수 없어 원래 위치에 남습니다. Fog Scout를 다음에 시작한 뒤 다시 시도합니다.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "파밍 라운드는 이 폴더에 저장되며 다른 드라이브도 됩니다. 라운드가 끝나면 Fog Scout가 그곳에 복사하고 사본을 확인한 뒤에야 원본을 삭제합니다. 이전 파밍 라운드는 그대로 남습니다. 드라이브 문자가 아니라 드라이브 자체를 기억합니다.",
+    "Ordner für Farming-Runden wählen …":
+        "파밍 라운드 폴더 선택 …",
+    "Zurück zum Unterordner":
+        "하위 폴더로 되돌리기",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "파밍 라운드용 폴더였습니다. 이제 모든 라운드가 여기에 저장되고, 파밍 라운드는 다시 하위 폴더 ‘Farming’에 들어갑니다.",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "녹화 폴더와 파밍 라운드 폴더는 서로의 안에 있을 수 없습니다. 다른 폴더를 선택하세요.",
+    "Ordner für Farming-Runden":
+        "파밍 라운드 폴더",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "이 드라이브는 FAT32로 포맷되어 있습니다. 4 GB 이상의 라운드는 저장할 수 없어 일반 녹화 폴더에 남습니다.",
+    "Ordner für Farming-Runden gewählt.":
+        "파밍 라운드 폴더를 선택했습니다.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "파밍 라운드는 다시 하위 폴더에 들어갑니다.",
+    "Nicht zwischen den normalen Runden.":
+        "일반 라운드와 섞이지 않습니다.",
 }

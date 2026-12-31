@@ -9115,4 +9115,24 @@ T = {
         "{file} è troppo grande per l'unità per il farming (FAT32: al massimo 4 GB per file) e resta dov'è.",
     "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
         "Impossibile spostare {file}: resta dov'è. Fog Scout riprova dopo il prossimo avvio.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "I round di farming vanno in questa cartella, anche su un altro disco. Dopo il round Fog Scout li copia lì, controlla la copia e solo allora elimina l'originale. I round di farming di prima restano dove sono. Viene ricordata l'unità, non la lettera.",
+    "Ordner für Farming-Runden wählen …":
+        "Scegli la cartella per i round di farming …",
+    "Zurück zum Unterordner":
+        "Torna alla sottocartella",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "Questa era la cartella per i round di farming. Ora tutti i round vanno qui, quelli di farming di nuovo nella sottocartella «Farming».",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "La cartella registrazioni e la cartella per i round di farming non possono stare una dentro l'altra. Scegli un'altra cartella.",
+    "Ordner für Farming-Runden":
+        "Cartella per i round di farming",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "Questa unità è formattata in FAT32. I round da 4 GB in su non ci stanno e restano nella normale cartella registrazioni.",
+    "Ordner für Farming-Runden gewählt.":
+        "Cartella per i round di farming scelta.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "I round di farming vanno di nuovo nella sottocartella.",
+    "Nicht zwischen den normalen Runden.":
+        "Non tra i round normali.",
 }

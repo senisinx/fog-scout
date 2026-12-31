@@ -9107,4 +9107,24 @@ T = {
         "{file} слишком велик для диска фарм-записей (FAT32: не больше 4 ГБ на файл) и остаётся на месте.",
     "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
         "Не удалось переместить {file}, файл остаётся на месте. Fog Scout попробует снова после следующего запуска.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "Фарм-раунды попадают в эту папку, в том числе на другом диске. После раунда Fog Scout копирует их туда, проверяет копию и только потом удаляет оригинал. Прежние фарм-раунды остаются на месте. Запоминается сам диск, а не его буква.",
+    "Ordner für Farming-Runden wählen …":
+        "Выбрать папку для фарм-раундов …",
+    "Zurück zum Unterordner":
+        "Вернуть подпапку",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "Это была папка для фарм-раундов. Теперь сюда попадают все раунды, а фарм-раунды снова в подпапку «Farming».",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "Папка записей и папка для фарм-раундов не должны лежать одна в другой. Выберите другую папку.",
+    "Ordner für Farming-Runden":
+        "Папка для фарм-раундов",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "Этот диск отформатирован в FAT32. Раунды от 4 ГБ на него не помещаются и остаются в обычной папке записей.",
+    "Ordner für Farming-Runden gewählt.":
+        "Папка для фарм-раундов выбрана.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "Фарм-раунды снова попадают в подпапку.",
+    "Nicht zwischen den normalen Runden.":
+        "Не среди обычных раундов.",
 }

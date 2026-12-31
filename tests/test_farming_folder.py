@@ -41,6 +41,10 @@ def sticks(tmp_path, monkeypatch):
     return where
 
 
+def _raise(error):
+    raise error
+
+
 def _spot(volume):
     return Spot(volume, "Rec", "")
 
@@ -664,7 +668,7 @@ def test_the_window_hears_of_it_and_the_recorder_of_a_round(page):
     assert page._rec_dirty
     page.recorder.others._told()
     _work(page.recorder)
-    assert page.recorder.said[-1] == ("others", {})
+    assert page.recorder.said[-1] == ("others", {"empty": []})
     assert "self.recorder.in_round = lambda: self._hist is not None" in inspect.getsource(app.App)
 
 
@@ -1004,3 +1008,32 @@ def test_only_of_a_folder_that_is_away_nothing_more_is_said(page, sticks):
     page.recorder.adopt([("x.mkv", "e|rec")])
     _work(page.recorder)
     assert [k for k, _d in page.recorder.said if k in ("warn", "changed")] == ["warn"]
+
+
+# ------------------------------------------------------------------ a former folder without recordings
+@pytest.mark.parametrize("what, gone", [("none", True), ("cleared", True), ("one", False), ("unreadable", False), ("away", False), ("locked", False),
+                                        ("chosen", False), ("on its way", False), ("normal away", False)])
+def test_a_former_folder_is_forgotten_once_it_holds_nothing(sticks, monkeypatch, what, gone):
+    r = _recorder(sticks, farming="F" if what != "chosen" else "E", former=("E",))
+    recindex.save_index(sticks["D"], [obsrec.Recording(t=T, file="a.mkv", end=T + 60, size=100, farming=True, extra={"move": {
+        "to": "e|rec" if what == "on its way" else "f|rec", "files": [["a.mkv", "a.mkv", 100, "0", "1"]]}})])
+    index = os.path.join(sticks["E"], recindex.INDEX)
+    if what in ("one", "locked"):
+        recindex.save_index(sticks["E"], [obsrec.Recording(t=T, file="b.mkv", end=T + 60, size=100)])
+    elif what in ("cleared", "unreadable"):
+        _file(index, *((0,) if what == "cleared" else (5, b"x")))
+    if what == "locked":
+        real = recroots.load_index
+        monkeypatch.setattr(recroots, "load_index", lambda folder, strict=False: real(folder, strict) if folder != sticks["E"] else _raise(
+            PermissionError(13, "locked")))
+    if what in ("away", "normal away"):
+        sticks["E" if what == "away" else "D"] = None
+    r.others.look()
+    r._command("others", None)
+    said = [d["empty"] for kind, d in r.said if kind == "others"]
+    assert said[-1] == (["e|rec"] if gone else [])
+
+
+def test_only_the_forgotten_one_leaves_the_settings():
+    values = {"rec_farming_was": [["E", "Rec", "E:\\Rec"], ["F", "Rec", "F:\\Rec"]], "rec_farming_volume": "G", "rec_farming_rel": "Rec"}
+    assert recroots.without(values, ["e|rec", "g|rec"]) == {"rec_farming_was": [["F", "Rec", "F:\\Rec"]]}

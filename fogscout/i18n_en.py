@@ -7558,4 +7558,24 @@ EN = {
         "{file} is too large for the farming drive (FAT32: 4 GB per file at most) and stays where it is.",
     "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
         "{file} could not be moved and stays where it is. Fog Scout tries again after its next start.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "Farming rounds go into this folder, on another drive too. After the round Fog Scout copies them there, checks the copy and only then deletes the original. Farming rounds from before stay where they are. The drive is remembered, not its letter.",
+    "Ordner für Farming-Runden wählen …":
+        "Choose folder for farming rounds …",
+    "Zurück zum Unterordner":
+        "Back to the subfolder",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "That was the folder for farming rounds. Now all rounds go here, farming rounds into the subfolder “Farming” again.",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "The recording folder and the folder for farming rounds must not lie inside one another. Choose another folder.",
+    "Ordner für Farming-Runden":
+        "Folder for farming rounds",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "This drive is formatted with FAT32. Rounds of 4 GB and more do not fit on it and stay in the normal recording folder.",
+    "Ordner für Farming-Runden gewählt.":
+        "Folder for farming rounds chosen.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "Farming rounds go into the subfolder again.",
+    "Nicht zwischen den normalen Runden.":
+        "Not among the normal rounds.",
 }

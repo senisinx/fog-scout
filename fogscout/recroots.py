@@ -85,6 +85,11 @@ def chosen(values, new: Spot | None) -> dict:
     return {VOLUME: new.volume, REL: new.rel, FOLDER: new.folder, WAS: [[s.volume, s.rel, s.folder] for s in was]}
 
 
+def without(values, places) -> dict:
+    """The settings without the former folders at ``places``."""
+    return {WAS: [[s.volume, s.rel, s.folder] for s in former(values) if s.place not in places]}
+
+
 # ------------------------------------------------------------------ which folders go together
 def _below(a: Spot, b: Spot):
     """The names that lead from ``b`` to ``a``, () = the same folder, None = ``a`` is not in there. By the volume, and where both are
@@ -261,6 +266,7 @@ class Seen:
     space: Space | None = None            # None = away
     shared: bool = False                  # its drive is the one of the normal folder
     looked: bool = False                  # False: nobody asked yet
+    empty: bool = False                   # it was read, and there is nothing in its index
 
 
 class Others:
@@ -350,11 +356,13 @@ class Others:
             stamp = root, st.st_mtime_ns, st.st_size
         except OSError:
             stamp = None
+        empty = False
         if old is not None and stamp is not None and old.stamp == stamp:
-            recs = old.recs
+            recs, empty = old.recs, old.empty
         else:
             try:
                 recs = load(root, strict=True)
+                empty = not recs and (stamp is None or not stamp[2])          # (what cannot be read as an entry is something, too)
             except (OSError, ValueError):                    # locked: those of before, asked again the next time
                 recs, stamp = old.recs if old is not None and old.root == root else [], None
         there = [os.path.exists(path_of(r, None) or "") for r in recs]
@@ -362,7 +370,7 @@ class Others:
             recs = list(recs)                                # another list: who keeps something for the old one sees it
             for r, now in zip(recs, there):
                 r.there = now
-        return Seen(root, recs, stamp, replace(space(folder, recs), t=0.0), bool(main) and one_drive(main, folder), True)
+        return Seen(root, recs, stamp, replace(space(folder, recs), t=0.0), bool(main) and one_drive(main, folder), True, empty)
 
     def give_up(self):
         """A drive that hangs: its folder counts as away, and who waits for it is told so. The thread may come back later."""

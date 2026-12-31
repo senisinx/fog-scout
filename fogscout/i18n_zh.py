@@ -9069,4 +9069,24 @@ T = {
         "{file} 对刷分录像驱动器来说太大（FAT32：每个文件最多 4 GB），会留在原处。",
     "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
         "无法移动 {file}，它会留在原处。Fog Scout 下次启动后会再试。",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "刷分对局会存到这个文件夹，也可以在另一个硬盘上。对局结束后，Fog Scout 会把录像复制过去，检查副本，然后才删除原文件。以前的刷分对局留在原处。记住的是驱动器本身，而不是盘符。",
+    "Ordner für Farming-Runden wählen …":
+        "选择刷分对局文件夹 …",
+    "Zurück zum Unterordner":
+        "恢复为子文件夹",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "这原本是刷分对局的文件夹。现在所有对局都存到这里，刷分对局重新存入子文件夹“Farming”。",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "录像文件夹和刷分对局文件夹不能互相包含。请选择其他文件夹。",
+    "Ordner für Farming-Runden":
+        "刷分对局文件夹",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "此驱动器的格式为 FAT32。4 GB 及以上的对局无法存入，会留在普通录像文件夹。",
+    "Ordner für Farming-Runden gewählt.":
+        "已选择刷分对局文件夹。",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "刷分对局重新存入子文件夹。",
+    "Nicht zwischen den normalen Runden.":
+        "不与普通对局混在一起。",
 }

@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, recroots, regions, settingstate, spotify, status, tooltip, ytupload
+from . import __version__, backups, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, recroots, regions, settingstate, spotify, status, tooltip, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -704,6 +704,22 @@ class SettingsTab:
         self.rec_farming_var = ui.BooleanVar(value=bool(self.settings.get("rec_farming_dir", True)))   # 1.5.3
         self._reg("st.more.rec_farming", ui.Checkbutton(rc, text=_("Farming-Runden im Unterordner „Farming“ ablegen"),
                                                          variable=self.rec_farming_var, command=self._rec_setting)).pack(anchor="w")
+
+        def farming_tip():                               # FSC-0132: with a folder of their own the subfolder is not said
+            return _("Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, "
+                     "prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das "
+                     "Laufwerk, nicht der Buchstabe.")
+        self._qt_reg["st.more.rec_farming"]._dbdms_tip = lambda: (
+            farming_tip() if self.settings.get(recroots.FOLDER) else tooltip.tip_for_label("Farming-Runden im Unterordner „Farming“ ablegen"))
+        rw = ui.Frame(rc)
+        rw.pack(fill="x", pady=(2, 0))
+        self._reg("st.more.rec_farming_pick", ui.Button(rw, text=_("Ordner für Farming-Runden wählen …"),
+                                                         command=self._rec_pick_farming)).pack(side="left")
+        self._qt_reg["st.more.rec_farming_pick"]._dbdms_tip = farming_tip
+        self.rec_farming_back_btn = self._reg("st.more.rec_farming_back", ui.Button(      # there only while one is chosen
+            rw, text=_("Zurück zum Unterordner"), command=lambda: self._rec_farming_set(None)))
+        self.rec_farming_folder_var = ui.StringVar(value="")
+        self._reg("st.more.rec_farming_folder", ui.Label(rw, textvariable=self.rec_farming_folder_var, style="Dim.TLabel")).pack(side="left", padx=8)
         rf = ui.Frame(rc)                                                                           # 1.8.23
         rf.pack(fill="x", pady=(2, 0))
         self._reg("st.more.rec_farming_days.label", ui.Label(rf, text=_("Farming-Aufnahmen löschen nach"))).pack(side="left")
@@ -1685,6 +1701,7 @@ class SettingsTab:
         """1.29.1: an option that only counts with the one above it (indented on the page) is greyed out while that
         one is off – its value stays."""
         pairs = ((self.rec_pre_var, ("st.more.rec_merge",)),
+                 (self.rec_farming_var, ("st.more.rec_farming_pick", "st.more.rec_farming_back")),
                  (self.rec_window_var, ("st.more.rec_game", "st.more.rec_overlay")),
                  (self.rec_scenes_var, ("st.more.rec_scene_lobby", "st.more.rec_scene_match")),   # 1.57.119
                  (self.rec_audio_var, ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
@@ -1767,6 +1784,11 @@ class SettingsTab:
         from .qt_common import soft_wrap
         folder = cfg.folder                    # FSC-0061: a long name in the path made the page wider than the window
         self.rec_folder_var.set(soft_wrap(folder) if folder else _("(kein Ordner gewählt)"))
+        self.rec_farming_folder_var.set(soft_wrap(cfg.farming.folder))
+        if cfg.farming.place:
+            self.rec_farming_back_btn.pack(side="left")
+        else:
+            self.rec_farming_back_btn.pack_forget()
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
                                   "bis dahin bleibt der Vorlauf eine eigene Datei.")
                                 if cfg.merge and cfg.pre and obsrec.ffmpeg_exe() is None else "")
@@ -1865,12 +1887,48 @@ class SettingsTab:
     def _rec_folder_chosen(self, path):
         if not path or not os.path.isdir(path):
             return
-        volume, rel = filekey.volume_of(path)
-        self.settings.set("rec_volume", volume)
-        self.settings.set("rec_rel", rel)
-        self.settings.set("rec_folder", os.path.abspath(path))
-        self._rec_setting()
+        new = recroots.spot(path)
+        says = recroots.main_verdict(new, recroots.farming(self.settings))          # FSC-0132
+        if says in (recroots.INSIDE, recroots.AROUND):
+            self._inform(_("Ordner für Aufnahmen"), _(self.REC_NESTED))
+            return
+        self.settings.set("rec_volume", new.volume)
+        self.settings.set("rec_rel", new.rel)
+        self.settings.set("rec_folder", new.folder)
+        if says:                                                                    # the one for farming rounds: they need none of their own now
+            self._rec_farming_set(None)
+            self._inform(_("Ordner für Aufnahmen"), _("Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden "
+                                                      "wieder in den Unterordner „Farming“."))
+        else:
+            self._rec_setting()
         self._log(_("Aufnahmeordner: {path}", path=os.path.abspath(path)), "System")
+
+    REC_NESTED = N_("Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.")
+
+    def _rec_pick_farming(self):
+        self._qt_file("dir", _("Ordner für Farming-Runden"), str(self.settings.get(recroots.FOLDER) or self.settings.get("rec_folder", "")),
+                      self._rec_farming_chosen)
+
+    def _rec_farming_chosen(self, path):
+        """FSC-0132: farming rounds from now on into ``path``; the recording folder itself or its subfolder = as without a choice."""
+        if not path or not os.path.isdir(path):
+            return
+        new = recroots.spot(path)
+        says = recroots.verdict(new, recroots.normal(self.settings))
+        if says in (recroots.INSIDE, recroots.AROUND):
+            self._inform(_("Ordner für Farming-Runden"), _(self.REC_NESTED))
+            return
+        self._rec_farming_set(None if says else new)
+        if not says and fsops.biggest_file(path):
+            self._inform(_("Ordner für Farming-Runden"), _("Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und "
+                                                           "bleiben im normalen Aufnahmeordner."))
+
+    def _rec_farming_set(self, new):
+        """``new``: a recroots.Spot, None = the subfolder again. What was recorded into the one of before stays there and in the list."""
+        for k, v in recroots.chosen(self.settings, new).items():
+            self.settings.set(k, v)
+        self._rec_setting()
+        self._log(_("Ordner für Farming-Runden gewählt.") if new else _("Farming-Runden kommen wieder in den Unterordner."), "System")
 
     def _obs_login(self) -> tuple:
         cfg = self._rec_cfg()
@@ -2129,6 +2187,10 @@ class SettingsTab:
         elif kind == "asked":                   # FSC-0132: Recorder.ask_there
             d["then"]()
         elif kind == "others":                  # FSC-0132: the other folders were looked at
+            if d.get("empty"):                  # one of before without a recording: its drive need not be woken any more
+                self.settings.set(recroots.WAS, recroots.without(self.settings, d["empty"])[recroots.WAS])
+                self._save_soon()
+                self.recorder.configure(self._rec_cfg())
             self._rec_dirty = True
         elif kind == "deleted":
             if d.get("manual"):                 # 1.5: from the tab

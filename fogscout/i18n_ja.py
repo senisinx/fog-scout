@@ -9072,4 +9072,24 @@ T = {
         "{file} はファーミング用ドライブには大きすぎるため（FAT32：1 ファイル最大 4 GB）、元の場所に残ります。",
     "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
         "{file} を移動できず、元の場所に残ります。Fog Scout は次回の起動後にもう一度試します。",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "ファーミングラウンドはこのフォルダーに保存されます。別のドライブでもかまいません。ラウンド後に Fog Scout がコピーして確認し、その後で元のファイルを削除します。以前のファーミングラウンドは元の場所に残ります。ドライブ文字ではなく、ドライブそのものを記憶します。",
+    "Ordner für Farming-Runden wählen …":
+        "ファーミングラウンド用フォルダーを選択 …",
+    "Zurück zum Unterordner":
+        "サブフォルダーに戻す",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "ここはファーミングラウンド用のフォルダーでした。今後はすべてのラウンドがここに保存され、ファーミングラウンドは再びサブフォルダー「Farming」に入ります。",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "録画フォルダーとファーミングラウンド用フォルダーは、一方をもう一方の中に置けません。別のフォルダーを選んでください。",
+    "Ordner für Farming-Runden":
+        "ファーミングラウンド用フォルダー",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "このドライブは FAT32 でフォーマットされています。4 GB 以上のラウンドは保存できないため、通常の録画フォルダーに残ります。",
+    "Ordner für Farming-Runden gewählt.":
+        "ファーミングラウンド用フォルダーを選択しました。",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "ファーミングラウンドは再びサブフォルダーに入ります。",
+    "Nicht zwischen den normalen Runden.":
+        "通常のラウンドとは分けて保存します。",
 }

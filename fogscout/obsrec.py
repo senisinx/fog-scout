@@ -2315,7 +2315,7 @@ class Recorder(threading.Thread):
             elif cmd == "others":                  # … seen anew
                 self.moves.poke()
                 self._look_at_space(force=True)
-                self._post("others")
+                self._post("others", empty=self._empty_former())
             elif cmd == "clean_others":
                 self._clean_others()
         except ObsError as e:
@@ -2922,6 +2922,15 @@ class Recorder(threading.Thread):
             how = functools.partial(prune, free=max(free + freed, shutil.disk_usage(folder).free))     # seen a moment later
             limit = max(1, limit - taken) if limit > 0 else limit                                      # 0 is no limit at all
         return self._clean(how, folder, recs, limit, at, protect)
+
+    def _empty_former(self) -> list:
+        """FSC-0132: the places of former folders for farming rounds without a recording, and none on its way there."""
+        empty = {x.root.place for x in self.others.seen() if x.root.role == recroots.FORMER and x.empty}
+        folder = self.folder() if empty else None
+        try:
+            return sorted(empty - {m.to for r in load_index(folder, strict=True) if (m := recroots.move_of(r)) is not None}) if folder else []
+        except OSError:
+            return []                                       # the next look
 
     def _clean_others(self):
         """FSC-0132: the folder chosen for farming rounds: what is too old, and room – none is recorded into it that would make some. The
