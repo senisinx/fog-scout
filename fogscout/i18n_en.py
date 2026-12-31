@@ -6984,8 +6984,8 @@ EN = {
         "Just start DBD. Fog Scout recognises the map, shows you its callout map in the game and hides it again after the round. Here you see what is going on.",
     "Du bestimmst, was im Spiel erscheint":
         "You decide what appears in the game",
-    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
-        "In this list you turn the elements on and off. With \"Arrange\" you move them to where you want them.",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "In this row you turn the elements on and off. With \"Arrange\" you move them to where you want them.",
     "Alle Karten zum Nachschauen":
         "All maps to look up",
     "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
@@ -7121,8 +7121,8 @@ EN = {
         "Under \"Quick place\" one click puts the chosen element in its spot. You set size and opacity right there too.",
     "Jedes Element, wie du es magst":
         "Every element the way you like it",
-    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
-        "Pick an element in the list and its own settings appear here. For the system values, for example, which lines you see.",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Pick an element at the top and its own settings appear here. For the system values, for example, which lines you see.",
     "Alles auf einmal, ohne Risiko":
         "Everything at once, no risk",
     "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":

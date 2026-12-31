@@ -8503,8 +8503,8 @@ T = {
         "DBD を起動するだけです。Fog Scout がマップを認識し、ゲーム内にマップ画像を表示して、ラウンドが終わると隠します。ここで今の状態がわかります。",
     "Du bestimmst, was im Spiel erscheint":
         "ゲーム内に出すものは自分で決められます",
-    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
-        "このリストで要素をオン・オフします。「配置」を使うと、好きな場所に動かせます。",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "この列で要素をオン・オフします。「配置」を使うと、好きな場所に動かせます。",
     "Alle Karten zum Nachschauen":
         "すべてのマップをいつでも確認",
     "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
@@ -8640,8 +8640,8 @@ T = {
         "「クイック配置」なら、クリック一つで選んだ要素を置けます。サイズと不透明度もそこで決められます。",
     "Jedes Element, wie du es magst":
         "どの要素も好みどおりに",
-    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
-        "リストで要素を選ぶと、その設定がここに出ます。たとえばシステム値なら、どの行を表示するかを選べます。",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "上で要素を選ぶと、その設定がここに出ます。たとえばシステム値なら、どの行を表示するかを選べます。",
     "Alles auf einmal, ohne Risiko":
         "まとめて一度に、安心して",
     "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":

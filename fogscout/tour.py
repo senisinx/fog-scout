@@ -66,7 +66,7 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
             N_("Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder "
                "aus. Hier siehst du, was gerade läuft."), "overview", (("part", "map"),), "detect"),
     Station("intro.overlay", N_("Du bestimmst, was im Spiel erscheint"),
-            N_("In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben "
+            N_("In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben "
                "willst."), "overlay", (("key", "ov.elements"),), "elements"),
     Station("intro.maps", N_("Alle Karten zum Nachschauen"),
             N_("Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene "
@@ -101,7 +101,7 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                 N_("Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du "
                    "gleich dort ein."), "overlay", (("part", "place"), ("key", "ov.elements")), "size"),
         Station("overlay.own", N_("Jedes Element, wie du es magst"),
-                N_("Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, "
+                N_("Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, "
                    "welche Zeilen du siehst."), "overlay", (("part", "own"),), "own"),
         Station("overlay.presets", N_("Alles auf einmal, ohne Risiko"),
                 N_("Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück."),

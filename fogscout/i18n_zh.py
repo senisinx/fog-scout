@@ -8500,8 +8500,8 @@ T = {
         "直接启动 DBD 即可。Fog Scout 会识别地图，在游戏中显示对应的地图图片，并在对局结束后隐藏。这里可以看到当前状态。",
     "Du bestimmst, was im Spiel erscheint":
         "游戏中显示什么由你决定",
-    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
-        "在这个列表中打开或关闭各个元素。用“排列”可以把它们移动到你想要的位置。",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "在这一行中打开或关闭各个元素。用“排列”可以把它们移动到你想要的位置。",
     "Alle Karten zum Nachschauen":
         "随时查看所有地图",
     "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
@@ -8637,8 +8637,8 @@ T = {
         "在“快速位置”中点一下，所选元素就会到位。大小和不透明度也在那里设置。",
     "Jedes Element, wie du es magst":
         "每个元素都随你心意",
-    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
-        "在列表中选择一个元素，这里就会显示它自己的设置。例如系统数值要显示哪些行。",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "在上方选择一个元素，这里就会显示它自己的设置。例如系统数值要显示哪些行。",
     "Alles auf einmal, ohne Risiko":
         "一次排好，毫无风险",
     "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":

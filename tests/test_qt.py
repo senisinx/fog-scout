@@ -910,7 +910,7 @@ def test_icons_grow_with_the_text_zoom_and_stay_on_their_column(qapp, keep):
 def test_the_element_list_ends_long_texts_in_an_ellipsis(qapp, keep):
     """1.55.7 (audit V-1, 150 % in a small window): the overlay element list cut its texts in the middle of a word.
     A text that does not fit is drawn ending in "…" (the whole text stays the label's and the row's name), and the
-    chips of the narrow list share the width equally."""
+    chips share the width by what their names need (FSC-0128)."""
     from fogscout import qt_overlay
     label = keep(qt_overlay._ElideLabel("automatisch · 100 % und noch viel mehr Text"))
     full = label.fontMetrics().horizontalAdvance(label.text())
@@ -923,7 +923,10 @@ def test_the_element_list_ends_long_texts_in_an_ellipsis(qapp, keep):
     row = rail._rows["map"]
     assert row.accessibleName() == row.title.text() and row.eye.accessibleName().startswith(row.title.text() + ": ")
     assert row.sizePolicy().horizontalPolicy() == qt_overlay.QSizePolicy.Ignored
-    assert {rail.grid.columnStretch(c) for c in range(rail.COMPACT_COLS)} == {1}
+    need = [rail._rows[n].chip_width() for n in ("map", "text", "hud", "today")]
+    need[0] = max(need[0], rail._rows["general"].chip_width())            # the fifth one stands below the first
+    assert [rail.grid.columnStretch(c) for c in range(rail.COMPACT_COLS)] == need
+    assert rail.cols_for(5000) == 5 and rail.cols_for(400) == max(2, 400 // round(rail.CHIP_W))
     rail.set_compact(False)
     assert row.sizePolicy().horizontalPolicy() == qt_overlay.QSizePolicy.Preferred
 
@@ -1051,7 +1054,7 @@ def test_the_tick_boxes_of_the_settings_are_switches(qapp, keep):
     assert w.isChecked() and w.text() == "Beim Minimieren in den Infobereich"
     w.click()
     assert posted[-1] == ("act", ("st.tray", False))
-    assert qt_pages.SWITCH_PAGES == ("settings",)
+    assert qt_pages.SWITCH_PAGES == ("settings", "overlay")   # FSC-0128: the overlay page's too
     plain, _x = qt_pages.make_control("check", "x", lambda *a: None)
     assert isinstance(keep(plain).box, QCheckBox)
 
@@ -2489,6 +2492,7 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_four_wid
     """1.46 (user: "das Overlay-Fenster ist sehr klein … ein vollwertiger Overlay-Editor"): the page is an editor –
     tool bar, list of elements, the canvas, the inspector of the element picked (before: preview + tools | tabs)."""
     from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel
     from fogscout import qt_overlay, qt_window
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"], "overlay"))
     ed = page.editor
@@ -2505,40 +2509,34 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_four_wid
     qapp.processEvents()
     assert "automatisch geladen" in line.text() and not save.isEnabled()
     assert line.geometry().top() >= row.geometry().bottom() and line.width() > ed.bar.width() * 0.8
+    # FSC-0128 (user picked draft "B"): the tools stand at the right end of the page's title, not in a bar of their own
+    title = next(w for w in page.findChildren(QLabel) if w.property("class") == "h1")
+    top = lambda w: w.mapTo(page, w.rect().topLeft())                                         # noqa: E731
+    assert not ed.isAncestorOf(ed.bar) and top(ed.bar).x() > top(title).x() and top(ed.bar).y() < top(title).y() + title.height()
     assert ed.rail.isAncestorOf(page.controls["ov.elements"][1])
     assert ed.canvas is page.controls["ov.preview"][1] and ed.canvas_box.isAncestorOf(ed.canvas)
-    assert ed.inspector.isAncestorOf(page.controls["ov.anchors"][1])
-    assert ed.inspector.isAncestorOf(page.controls["ov.sel_size"][1]) and ed.inspector.isAncestorOf(ed.tabs)
+    assert ed.element_box.isAncestorOf(page.controls["ov.anchors"][1])
+    assert ed.element_box.isAncestorOf(page.controls["ov.sel_size"][1]) and ed.inspector.isAncestorOf(ed.tabs)
     assert ed.tabs.tabBar().isHidden() and ed.tabs.count() == 11        # the list picks the tab, not a tab row
     assert not ed.canvas.hasHeightForWidth()                           # fills its place – no 380-px cap
-    # 1.57.87 (user picked the draft "Bühne"): narrow – the preview on top, the elements below it, the settings below
-    # them. 1.57.106 (draft "D"): wide – the elements as a list on the left, the preview and the settings beside it;
-    # the element's own settings below them (1.57.157: always shown – until then behind "Mehr Einstellungen (n)")
-    # FSC-0116: a full-screen window – the settings beside the preview, as high as it and what is below it
-    for width, mode in ((1700, "wide"), (1500, "stage"), (900, "stage"), (600, "narrow")):
-        ed.arrange(width)
-        assert ed.mode() == mode
-
+    # FSC-0128 (draft "B"): the elements in a row on top, the picture below it; the settings of the element picked below the
+    # picture where the window is high enough, else at its right with the quick place and size under the picture
     def placed(mode):                     # the parts where the mode puts them
         r, c, i = (w.geometry() for w in (ed.rail, ed.canvas_box, ed.inspector))
-        if mode == "wide":
-            return (r.right() < c.left() and c.right() < i.left() and c.bottom() < ed.under.geometry().top()
+        if not r.bottom() < c.top() or r.width() != ed.width():
+            return False
+        if mode == "beside":
+            return (c.right() < i.left() and c.bottom() < ed.under.geometry().top() and i.top() == c.top()
                     and ed.under.isAncestorOf(ed.element_box) and i.bottom() >= ed.under.geometry().bottom())
-        if mode == "stage":
-            return r.right() < c.left() and c.bottom() < i.top() and c.height() >= qt_overlay.STAGE_MIN_H
         e, o = ed.element_box.geometry(), ed.own_box.geometry()
-        return c.bottom() < r.top() and r.bottom() < i.top() and (o.isEmpty() or e.bottom() < o.top())
-    page.show()
+        return (c.bottom() < i.top() and c.width() == ed.width() and ed.inspector.isAncestorOf(ed.element_box)
+                and (o.isEmpty() or (e.right() < o.left() if mode == "below" else e.bottom() < o.top())))
     page.setAttribute(Qt.WA_DontShowOnScreen, True)                    # Windows clips a window to the runner's screen
-    for width in (2400, 1500, 700):
-        page.resize(width, 860)
+    for width, height, mode in ((2400, 860, "beside"), (1500, 1400, "below"), (1500, 860, "beside"), (1000, 860, "below"), (700, 860, "narrow")):
+        page.resize(width, height)
         for _i in range(8):                                            # until the page's height has followed
             qapp.processEvents()
-        assert ed.mode() == ed.mode_for(ed.width()) and placed(ed.mode()), (width, ed.width(), ed.mode())
-    assert ed.mode() == "narrow"                                       # 700 px fit every screen
-    assert ed.rail_view._cols == 4
-    ed.arrange(1500)                                                   # wide: one row per element, a heading
-    assert not ed.rail_view._compact and ed.rail_head.isVisible()
+        assert ed.mode() == ed.mode_for(ed.width()) == mode and placed(mode), (width, ed.width(), ed.mode())
     # 1.57.157 (user: "bei den Loadouts-Einstellungen, also beim Overlay allgemein, bitte das Aufklappen
     # entfernen"): no fold – every element's own settings are shown at once
     assert not hasattr(ed, "more_btn") and not ed.own_box.isHidden()
@@ -2568,22 +2566,21 @@ def test_the_presets_line_costs_the_page_only_what_it_is_tall(qapp, keep):
         page.show_states({"ov.preset_state": {"visible": True, "text": said}})
         for _ in range(6):
             qapp.processEvents()
-        assert ed.mode() == "stage"
-        return ed.bar.height(), ed.canvas_box.height(), ed.height()
+        return ed.mode(), ed.bar.height(), ed.canvas_box.height(), ed.height()
     page.setAttribute(Qt.WA_DontShowOnScreen)                            # Windows makes no window larger than the screen
     longer = text + " Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein." * 2
     page.resize(1024, 720)
     page.show()
-    bar1, stage1, all1 = heights(text)
-    bar2, stage2, all2 = heights(longer)
-    assert bar2 > bar1 and stage1 == stage2 and all2 - all1 == bar2 - bar1, (bar1, stage1, all1, bar2, stage2, all2)
-    assert heights(text) == (bar1, stage1, all1)                         # and back
-    ed.canvas._data = {**ed.canvas._data, "screen": (4, 3)}              # a tall picture in a tall window: as before
-    page.resize(1500, 1180)
-    bar1, stage1, all1 = heights(text)
-    bar2, stage2, all2 = heights(longer * 2)
-    assert bar2 > bar1 and bar1 + stage1 == bar2 + stage2 and all1 == all2, (bar1, stage1, all1, bar2, stage2, all2)
-    assert heights(text) == (bar1, stage1, all1)
+    first = heights(text)
+    more = heights(longer)
+    assert more[1] > first[1] and more[0] == first[0] == "below" and more[2:] == first[2:], (first, more)      # it scrolls
+    assert heights(text) == first                                        # and back
+    page.resize(1500, 760)                                               # the settings beside the picture: all in the window
+    first = heights(text)
+    more = heights(longer * 2)
+    lost = more[1] - first[1]
+    assert more[0] == first[0] == "beside" and lost > 0 and 0 <= first[3] - more[3] <= lost, (first, more)
+    assert first[2] - lost <= more[2] <= first[2] and heights(text) == first, (first, more)
 
 
 def test_the_element_list_shows_the_state_and_posts_its_acts(qapp, keep):

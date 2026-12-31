@@ -150,26 +150,62 @@ def test_a_model_page_draws_switches_hotkey_buttons_and_small_symbols(qapp, keep
     assert round(pic.pixmap().height() / pic.pixmap().devicePixelRatio()) == 28
 
 
-def test_quick_place_and_size_stand_side_by_side_in_a_wide_editor(qapp, keep):
-    """Draft D: from BESIDE_FROM on the quick place and size / opacity share a line – the element's own settings
-    start higher; in a narrower editor they stay below each other."""
+def test_quick_place_and_size_stand_side_by_side_below_the_picture(qapp, keep):
+    """Draft D, FSC-0128: where the settings are at the picture's right, the quick place and size / opacity share a line below
+    it; where they are below it, both are their first column."""
+    from PySide6.QtCore import Qt
     from fogscout import qt_overlay, qt_window
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"], "overlay"))
     ed = page.editor
-    assert ed.beside_for(qt_overlay.BESIDE_FROM) and not ed.beside_for(qt_overlay.BESIDE_FROM - 1)
+    page.setAttribute(Qt.WA_DontShowOnScreen, True)
     page.show()
-    tops = {}
-    for width in (1500, 760):
+    seen = set()
+    for width in (1500, 900):
         page.resize(width, 860)
-        for _i in range(4):
+        for _i in range(8):
             qapp.processEvents()
-        a, s = page.controls["ov.anchors"][1], page.controls["ov.sel_size"][1]
-        pa, ps = (w.mapTo(ed, w.rect().topLeft()) for w in (a, s))
-        beside = ed.beside_for(ed.width())
+        a, s, own = page.controls["ov.anchors"][1], page.controls["ov.sel_size"][1], ed.own_box
+        pa, ps, po = (w.mapTo(ed, w.rect().topLeft()) for w in (a, s, own))
+        beside = ed.mode() == "beside"
         assert (ps.x() > pa.x() + a.width() - 1) == beside, (width, ed.width())
         assert (ps.y() >= pa.y() + a.height()) == (not beside), (width, ed.width())
-        tops[beside] = ed.own_box.mapTo(ed.element_box.parentWidget(), ed.own_box.rect().topLeft()).y()
-    assert set(tops) == {True, False} and tops[True] < tops[False]
+        assert po.x() > max(pa.x() + a.width(), ps.x()) and a.title.isVisible() == beside
+        assert not any(h.isVisible() for h in ed.place_heads) or not beside
+        seen.add(ed.mode())
+    assert seen == {"beside", "below"} and qt_overlay.COLUMNS_FROM < 900 - 54 < qt_overlay.beside_from(1.0)
+
+
+def test_the_lock_of_an_overlay_element_stands_above_its_settings(qapp, keep):
+    """FSC-0128: the elements are chips – a chip shows its lock only while it is locked; the head of its settings always
+    has one, and it does what the one in the list did. Place and size are the chip's tooltip."""
+    from PySide6.QtCore import Qt
+    from fogscout import qt_overlay, qt_window
+    posted = []
+    page = keep(qt_window.FormPage(lambda a, arg=None: posted.append((a, arg)), "Overlay", qt_window.SPECS["overlay"], "overlay"))
+    page.setAttribute(Qt.WA_DontShowOnScreen, True)
+    page.resize(1500, 860)
+    page.show()
+    ed, order = page.editor, ("map", "hud")
+
+    def shown(locked):
+        page.show_states({"ov.elements": {"visible": True, "data": {"order": order, "selected": "map", "rows": {
+            n: {"shown": True, "size": 80, "locked": locked and n == "map"} for n in order}}}})
+        for _i in range(8):
+            qapp.processEvents()
+    for locked in (False, True):
+        shown(locked)
+        row = ed.rail_view.rows()["map"]
+        assert row.lock.isVisible() == locked and row.toolTip() == row.info.text() != "" and "80 %" in ed.subhead.text()
+        assert ed.lock.isVisible() and bool(ed.lock.property("on")) == locked
+        ed.lock.click()
+        mine = posted[-1]
+        row.lock.click()
+        assert posted[-1] == mine == ("act", ("ov.elements", ("lock", "map", not locked)))
+    general = next(i for i in range(ed.tabs.count())
+                   if (ed.tabs.setCurrentIndex(i), ed._current_frame())[1] == qt_overlay.GENERAL_TAB)
+    assert ed.tabs.currentIndex() == general
+    shown(True)
+    assert not ed.lock.isVisible()
 
 
 def test_the_overviews_switches_stand_under_the_heading_of_their_group(qapp, keep):

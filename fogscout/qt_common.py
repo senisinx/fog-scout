@@ -530,6 +530,8 @@ def _beside_title(head, controls: QWidget):
     policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
     policy.setHeightForWidth(True)
     words.setSizePolicy(policy)
+    for part in (words, controls):         # the row asks each for its height at the width it gets; their own minimum is that
+        part.setMinimumHeight(1)           # of a narrow column of text: the page then scrolled for nothing (FSC-0128)
     rows = qt_layouts.HeadRows(spacing=8)
     rows.addWidget(words)
     rows.addWidget(controls)

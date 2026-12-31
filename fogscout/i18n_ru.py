@@ -8534,8 +8534,8 @@ T = {
         "Просто запустите DBD. Fog Scout распознаёт карту, показывает её схему в игре и убирает после раунда. Здесь видно, что происходит сейчас.",
     "Du bestimmst, was im Spiel erscheint":
         "Вы решаете, что видно в игре",
-    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
-        "В этом списке вы включаете и выключаете элементы. Кнопкой «Расставить» их можно переместить куда угодно.",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "В этом ряду вы включаете и выключаете элементы. Кнопкой «Расставить» их можно переместить куда угодно.",
     "Alle Karten zum Nachschauen":
         "Все карты под рукой",
     "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
@@ -8671,8 +8671,8 @@ T = {
         "В разделе «Быстрое место» один щелчок ставит выбранный элемент на место. Там же настраиваются размер и непрозрачность.",
     "Jedes Element, wie du es magst":
         "Каждый элемент на ваш вкус",
-    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
-        "Выберите элемент в списке, и здесь появятся его настройки. Например, какие строки показывать в системных данных.",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Выберите элемент вверху, и здесь появятся его настройки. Например, какие строки показывать в системных данных.",
     "Alles auf einmal, ohne Risiko":
         "Всё сразу и без риска",
     "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
