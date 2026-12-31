@@ -975,10 +975,34 @@ T = {
         "이 업데이트의 자동 설치가 완료되지 않았습니다.",
     "Update auf Fog Scout {version}":
         "Fog Scout {version}(으)로 업데이트",
-    "Herunterladen":
+    "Download":
         "다운로드",
-    "Installieren und neu starten":
-        "설치 및 다시 시작",
+    "Prüfung":
+        "확인",
+    "Installation":
+        "설치",
+    "Wird heruntergeladen":
+        "다운로드 중",
+    "Bereit zum Installieren":
+        "설치 준비 완료",
+    "Wird installiert":
+        "설치 중",
+    "Warten auf deine Zustimmung":
+        "허용을 기다리는 중",
+    "Update unterbrochen":
+        "업데이트가 중단되었습니다",
+    "Erneut versuchen":
+        "다시 시도",
+    "Minimieren":
+        "최소화",
+    "{got} von {total} MB":
+        "{got} / {total} MB",
+    "noch etwa {n} s":
+        "약 {n}초 남음",
+    "noch etwa {n} min":
+        "약 {n}분 남음",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "설치 프로그램이 변경하도록 허용할지 Windows가 묻습니다. “예”를 누르면 계속됩니다.",
     "Windows fragt nach Administratorrechten …": "Windows가 관리자 권한을 묻고 있습니다…",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout가 곧 종료됩니다. 이후 설치 프로그램이 진행 상황을 표시하고 Fog Scout를 다시 시작합니다.",

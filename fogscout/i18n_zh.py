@@ -975,10 +975,34 @@ T = {
         "此更新的自动安装未完成。",
     "Update auf Fog Scout {version}":
         "更新到 Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "下载",
-    "Installieren und neu starten":
-        "安装并重新启动",
+    "Prüfung":
+        "检查",
+    "Installation":
+        "安装",
+    "Wird heruntergeladen":
+        "正在下载",
+    "Bereit zum Installieren":
+        "可以安装",
+    "Wird installiert":
+        "正在安装",
+    "Warten auf deine Zustimmung":
+        "等待您的许可",
+    "Update unterbrochen":
+        "更新已中断",
+    "Erneut versuchen":
+        "重试",
+    "Minimieren":
+        "最小化",
+    "{got} von {total} MB":
+        "{got} / {total} MB",
+    "noch etwa {n} s":
+        "大约还需 {n} 秒",
+    "noch etwa {n} min":
+        "大约还需 {n} 分钟",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows 会询问是否允许安装程序进行更改。选择“是”即可继续。",
     "Windows fragt nach Administratorrechten …": "Windows 正在请求管理员权限……",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout 即将关闭。随后安装程序会显示进度并重新启动 Fog Scout。",
