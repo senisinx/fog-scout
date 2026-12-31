@@ -615,6 +615,8 @@ class QtShell:
             entry = self._qt_dialogs.get(arg)
             if entry is not None:
                 entry[0].destroy()
+        elif action == "mguide":                     # FSC-0095: a click in the guide for the match data
+            self._match_guide_act(*arg)
         elif action == "file":
             cb, self._qt_file_cb = getattr(self, "_qt_file_cb", None), None
             if cb is not None and arg:

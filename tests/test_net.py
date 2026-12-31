@@ -59,6 +59,7 @@ HOSTS = {
     "askclaude": {"api.anthropic.com", "platform.claude.com"},                 # requests · pages the user opens
     "askgemini": {"generativelanguage.googleapis.com", "aistudio.google.com"},
     "askopenai": {"api.openai.com", "platform.openai.com"},
+    "matchguide": {"www.tampermonkey.net"},                                    # pages the user opens (FSC-0095)
     "musictrack": {"www.youtube.com"},                                         # page
     "official": {"stats.deadbydaylight.com"},                                  # page
     "relupdate": {"api.github.com", "github.com"},

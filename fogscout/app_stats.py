@@ -12,7 +12,7 @@ import time
 import traceback
 from types import SimpleNamespace
 
-from . import builds, dashboard, history, launch, mapnotes, official, pace, overview, recindex, records, regions, roundreport, roundresult, sysinfo
+from . import builds, dashboard, history, launch, mapnotes, matchguide, official, overview, pace, recindex, records, regions, roundreport, roundresult, sysinfo
 from . import scoreview
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
@@ -3519,15 +3519,123 @@ class StatsTab:
                        "das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey "
                        "ersetzen.", n=official.RESAVE_SCRIPT))
 
-    def _official_copy_script(self):
+    # ---- FSC-0095: the guide that sets the match data up (matchguide, qt_matchguide)
+    def _match_guide_open(self):
+        if self.qt is None:
+            return
+        if self._mguide is None:
+            from .qt_matchguide import MatchGuideWindow
+            self._mguide = matchguide.Guide(
+                self.settings.get("official_guide"), len(official.load(self._official_path())),
+                official.script_version(os.path.join(os.path.dirname(official.__file__), official.SCRIPT)))
+            self.qt.show_dialog("matchguide", MatchGuideWindow(self.qt, self._qt_post))
+            self._match_guide_show()
+        win = self.qt.dialogs["matchguide"]
+        win.showNormal() if win.isMinimized() else win.show()
+        win.raise_()
+        win.activateWindow()
+
+    def _match_guide_playing(self) -> bool:
+        return self.game is not None and not self.simulate
+
+    def _match_guide_show(self):
+        g, folder = self._mguide, self._official_folder()
+        win = self.qt.dialogs["matchguide"]
+        if g.waits():                                        # looked into every 3 s at most, as for the file itself
+            now = time.monotonic()
+            if (getattr(self, "_mguide_folder", None) or ("", ""))[0] != folder or now >= self._mguide_look:
+                self._mguide_folder, self._mguide_look = (folder, matchguide.folder_problem(folder)), now + 3.0
+        problem = self._mguide_folder[1] if g.waits() else ""
+        win.show_guide(g, self._match_guide_playing(), folder, problem, bool(self.settings.get("official_dir")))
+
+    def _match_guide_tick(self) -> bool:
+        """True = its last step is on display and waits: the folder is looked into often (never while DBD runs)."""
+        g = getattr(self, "_mguide", None)
+        win = self.qt.dialogs.get("matchguide") if g is not None and self.qt is not None else None
+        if win is None:
+            return False
+        playing = self._match_guide_playing()
+        g.tick(time.monotonic(), playing)
+        self._match_guide_show()
+        return g.waits() and not playing and win.isVisible() and not win.isMinimized()
+
+    def _match_guide_keep(self):
+        self.settings.set("official_guide", self._mguide.state())
+        self._save_soon()
+
+    def _match_guide_act(self, what, value=None):
+        """A click in the guide's window."""
+        g = self._mguide
+        if g is None:
+            return
+        if what == "close":
+            self._match_guide_keep()
+            self._mguide = None
+            self.qt.close_dialog("matchguide")
+            return
+        if what == "on":
+            g.go_on()
+        elif what == "back":
+            g.go_back()
+        elif what == "step":
+            g.go_to(value)
+        elif what == "browser":
+            g.choose(value)
+        elif what == "open":
+            self._match_guide_link(value)
+        elif what == "copy":
+            self.root.clipboard_set(matchguide.SWITCH[g.browser][0] if value == "switch" else matchguide.LINKS[value])
+            g.address = True
+        elif what == "script":
+            g.copied = self._official_script_copied()
+        elif what == "folder" and value is None:
+            self._qt_file("dir", _("In welchen Ordner speichert dein Browser?"), self._official_folder(),
+                          self._match_guide_folder)
+        elif what == "folder":
+            self._match_guide_folder("")
+        self._match_guide_keep()
+        self._match_guide_show()
+
+    def _match_guide_link(self, key):
+        """Every page the guide opens goes through here: never while DBD runs (hard rule for the stats page)."""
+        if self._match_guide_playing():
+            return
+        try:
+            ok = launch.open_url(matchguide.LINKS[key]) is not False
+        except Exception as e:
+            self._log(_("Seite konnte nicht geöffnet werden: {error}", error=e), "Fehler")
+            ok = False
+        if key in ("stats", "resave"):
+            self._mguide.page_opened(ok)
+            if ok:
+                self._off_fast_until = time.time() + 300
+
+    def _match_guide_folder(self, path):
+        """Where the browser saves; "" or the download folder itself = Windows' own setting counts again."""
+        if path:
+            path = os.path.normpath(path)
+            home = official.downloads_dir()
+            if os.path.normcase(path) == os.path.normcase(os.path.normpath(home)):
+                path = ""
+        self.settings.set("official_dir", path)
+        self._save_soon()
+        self._off_next = 0.0                                 # a file may lie there already
+        if self._mguide is not None:
+            self._match_guide_show()
+
+    def _official_script_copied(self) -> bool:
         path = os.path.join(os.path.dirname(official.__file__), official.SCRIPT)
         try:
             with open(path, encoding="utf-8") as fh:
-                text = fh.read()
+                self.root.clipboard_set(fh.read())
         except OSError as e:
             self._log(_("Userscript nicht gefunden: {error}", error=e), "Fehler")
+            return False
+        return True
+
+    def _official_copy_script(self):
+        if not self._official_script_copied():
             return
-        self.root.clipboard_set(text)
         msg = _("Userscript in die Zwischenablage kopiert. In Tampermonkey: „Neues Skript erstellen“ → alles ersetzen "
                 "(Strg+A, Strg+V) → Speichern. Danach stats.deadbydaylight.com öffnen und anmelden.")
         self._log(msg, "System")
@@ -3563,8 +3671,11 @@ class StatsTab:
         if self._off_remind.update(now, self.game is not None) and not opened \
                 and self.settings.get("official_remind", True):
             self._official_remind()
+        waits = StatsTab._match_guide_tick(self)
+        if waits:                                            # FSC-0095: someone sits before it and waits
+            self._off_next = min(self._off_next, now + 3.0)
         if now >= self._off_next:
-            fast = now < self._off_fast_until
+            fast = waits or now < self._off_fast_until
             self._off_next = now + (3.0 if fast else 20.0)
             # 1.38.7: list the folder only when it changed (the user waits for the file in the fast phase: always)
             if fast or self._off_watch.due(self._official_folder(), now):
@@ -3573,6 +3684,9 @@ class StatsTab:
     def _official_take(self):
         res = official.take_downloads(self._official_folder(), self._official_path(), time.time())
         done = res.files - len(res.undeleted)
+        guide = getattr(self, "_mguide", None)
+        if guide is not None and guide.took(res):
+            self._match_guide_keep()
         if res.files:
             self._off_script = res.script
         if done:
