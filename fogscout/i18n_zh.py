@@ -8642,8 +8642,8 @@ T = {
         "到时在这里一眼就能看出战况。“详情”会打开更多内容。",
     "Vom Überblick ins Detail":
         "从概览到详情",
-    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf einen Balken zeigt nur diese Runden.":
-        "“详情”会打开图表的更多内容，“概览”带你返回。点击一根柱子只显示那些对局。",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "“详情”会打开图表的更多内容，“概览”带你返回。点击一张地图或一名杀手，只显示那些对局。",
     "Nur die Runden, die du meinst":
         "只看你想看的对局",
     "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":

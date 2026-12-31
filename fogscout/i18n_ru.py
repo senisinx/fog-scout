@@ -8676,8 +8676,8 @@ T = {
         "Тогда здесь будет сразу видно, как идут дела. «Подробнее» открывает больше о каждой части.",
     "Vom Überblick ins Detail":
         "От обзора к подробностям",
-    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf einen Balken zeigt nur diese Runden.":
-        "«Подробнее» открывает больше о диаграмме, «Обзор» возвращает назад. Щелчок по столбцу оставляет только эти раунды.",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "«Подробнее» открывает больше о диаграмме, «Обзор» возвращает назад. Щелчок по карте или убийце оставляет только эти раунды.",
     "Nur die Runden, die du meinst":
         "Только нужные раунды",
     "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":

@@ -7122,8 +7122,8 @@ EN = {
         "Then you see here at a glance how it is going. \"Details\" opens more about each part.",
     "Vom Überblick ins Detail":
         "From the overview to the details",
-    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf einen Balken zeigt nur diese Runden.":
-        "\"Details\" opens more about a chart, \"Overview\" brings you back. A click on a bar shows only those rounds.",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "\"Details\" opens more about a chart, \"Overview\" brings you back. A click on a map or a killer shows only those rounds.",
     "Nur die Runden, die du meinst":
         "Only the rounds you mean",
     "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":

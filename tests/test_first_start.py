@@ -708,6 +708,19 @@ def test_the_question_waits_for_a_free_moment(app_root):
         app.quit()
 
 
+def test_the_question_looks_for_the_game_once_more(app_root, monkeypatch):
+    app = _start(app_root, **KNOWS)
+    try:
+        app.simulate = None                                     # ``game`` still says: none
+        app._game_checked = float("inf")
+        monkeypatch.setattr(app_tour, "find_game_window", lambda *_a: types.SimpleNamespace(minimized=False))
+        assert _open(app, "maps") is None and not app._chapter_asked
+        monkeypatch.setattr(app_tour, "find_game_window", lambda *_a: None)
+        assert _open(app, "maps") == "maps"
+    finally:
+        app.quit()
+
+
 def test_never_in_the_session_of_the_introduction(app_root):
     app = _start(app_root, **dict(KNOWS, tour_state="offer"))
     try:

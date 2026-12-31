@@ -8645,8 +8645,8 @@ T = {
         "ここで調子がひと目で分かるようになります。「詳細」でそれぞれをさらに詳しく見られます。",
     "Vom Überblick ins Detail":
         "概要から詳細へ",
-    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf einen Balken zeigt nur diese Runden.":
-        "「詳細」でグラフをさらに詳しく見られ、「概要」で戻ります。棒をクリックすると、そのラウンドだけを表示します。",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "「詳細」でグラフをさらに詳しく見られ、「概要」で戻ります。マップやキラーをクリックすると、そのラウンドだけを表示します。",
     "Nur die Runden, die du meinst":
         "見たいラウンドだけ",
     "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":

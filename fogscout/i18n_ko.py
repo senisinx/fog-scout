@@ -8645,8 +8645,8 @@ T = {
         "그러면 여기서 어떻게 되고 있는지 한눈에 볼 수 있습니다. ‘자세히’를 누르면 항목별로 더 볼 수 있습니다.",
     "Vom Überblick ins Detail":
         "개요에서 자세히",
-    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf einen Balken zeigt nur diese Runden.":
-        "‘자세히’는 차트를 더 자세히 열고 ‘개요’는 되돌아갑니다. 막대를 클릭하면 그 라운드만 표시됩니다.",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "‘자세히’는 차트를 더 자세히 열고 ‘개요’는 되돌아갑니다. 맵이나 살인마를 클릭하면 그 라운드만 표시됩니다.",
     "Nur die Runden, die du meinst":
         "원하는 라운드만",
     "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":

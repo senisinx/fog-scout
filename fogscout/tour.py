@@ -119,8 +119,8 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                 N_("Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu."), "stats",
                 (("model", "stats_empty"),), "details", when="!rounds"),
         Station("stats.details", N_("Vom Überblick ins Detail"),
-                N_("„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf einen Balken zeigt nur "
-                   "diese Runden."), "stats", (("model", "stats_dash"),), "details", when="rounds"),
+                N_("„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder "
+                   "einen Killer zeigt nur diese Runden."), "stats", (("model", "stats_dash"),), "details", when="rounds"),
         Station("stats.filter", N_("Nur die Runden, die du meinst"),
                 N_("Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region."), "stats",
                 (("model", "stats_bar"),), "filter", when="rounds"),

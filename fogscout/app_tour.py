@@ -183,7 +183,7 @@ class TourMixin:
                 card.close_card()
         elif page and page == self.qt.current_key():
             chapter = tour.offer(page, self.settings, not free, self._chapter_asked)
-            if chapter is not None and not self._joined().rounds:
+            if chapter is not None and not self._joined().rounds and not self._playing(now=True):
                 self._chapter_asked = True
                 card.ask(chapter)
 

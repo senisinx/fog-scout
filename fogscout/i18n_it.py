@@ -8684,8 +8684,8 @@ T = {
         "Allora qui vedi a colpo d'occhio come va. «Dettagli» apre di più su ogni parte.",
     "Vom Überblick ins Detail":
         "Dalla panoramica ai dettagli",
-    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf einen Balken zeigt nur diese Runden.":
-        "«Dettagli» apre di più su un grafico, «Panoramica» ti riporta indietro. Un clic su una barra mostra solo quei round.",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "«Dettagli» apre di più su un grafico, «Panoramica» ti riporta indietro. Un clic su una mappa o un killer mostra solo quei round.",
     "Nur die Runden, die du meinst":
         "Solo i round che ti interessano",
     "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
