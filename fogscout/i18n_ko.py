@@ -6953,8 +6953,6 @@ T = {
         'Redirect URI를 복사했습니다.',
     'Alle Einstellungen zeigen':
         '모든 설정 보기',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        'OBS에서 “도구 → WebSocket 서버 설정”을 열고 “WebSocket 서버 사용”에 체크한 뒤 “연결 정보 표시”에서 비밀번호를 복사합니다.',
     'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
         'OBS의 포트와 비밀번호를 여기에 입력합니다(포트는 보통 4455).',
     'OBS laufen lassen und die Verbindung testen.':
@@ -8458,4 +8456,21 @@ T = {
         "패배",
     "noch {n} offen":
         "미정 {n}개 더",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "OBS 설정",
+    "obsproject.com öffnen":
+        "obsproject.com 열기",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "OBS의 WebSocket 서버를 켜고 포트와 비밀번호를 가져옵니다. 클릭할 때만 실행됩니다.",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout가 OBS의 WebSocket 서버를 켜고 포트와 비밀번호를 가져옵니다. 이를 위해 OBS를 한 번 닫아야 합니다.",
+    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
+        "또는 직접: OBS에서 “도구 → WebSocket 서버 설정”을 열고 “WebSocket 서버 사용”에 체크한 뒤 “연결 정보 표시”에서 비밀번호를 복사합니다.",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "대기를 중단합니다. 이전 값은 그대로 유지됩니다.",
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
+        "OBS 설정에서 한 가지만 바꿉니다. WebSocket 서버를 켭니다. 이를 위해 OBS를 한 번 닫아야 합니다. 그다음 OBS를 열면 Fog Scout가 연결합니다.",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "브라우저에서 OBS 다운로드 페이지를 엽니다. Fog Scout는 아무것도 내려받거나 설치하지 않습니다.",
 }

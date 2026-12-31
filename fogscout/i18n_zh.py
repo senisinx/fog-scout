@@ -6953,8 +6953,6 @@ T = {
         'Redirect URI 已复制。',
     'Alle Einstellungen zeigen':
         '显示全部设置',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        '在 OBS 中打开“工具 → WebSocket 服务器设置”，勾选“开启 WebSocket 服务器”，并通过“显示连接信息”复制密码。',
     'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
         '在此填入 OBS 的端口和密码（端口通常是 4455）。',
     'OBS laufen lassen und die Verbindung testen.':
@@ -8455,4 +8453,21 @@ T = {
         "失败",
     "noch {n} offen":
         "还有 {n} 局未定",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "设置 OBS",
+    "obsproject.com öffnen":
+        "打开 obsproject.com",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "在 OBS 中启用 WebSocket 服务器，并自动填入端口和密码。仅在你点击时执行。",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout 会在 OBS 中启用 WebSocket 服务器，并自动填入端口和密码。为此需要先关闭一次 OBS。",
+    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
+        "或手动设置：在 OBS 中打开“工具 → WebSocket 服务器设置”，勾选“开启 WebSocket 服务器”，并通过“显示连接信息”复制密码。",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "停止等待。你之前的值保持不变。",
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
+        "只更改 OBS 设置中的一项：启用 WebSocket 服务器。为此需要先关闭一次 OBS。之后你打开 OBS，Fog Scout 就会连接。",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "在浏览器中打开 OBS 的下载页面。Fog Scout 不会下载或安装任何内容。",
 }

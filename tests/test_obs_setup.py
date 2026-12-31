@@ -346,7 +346,8 @@ class Desk(SettingsTab):
     def __init__(self, tmp_path):
         self.settings = config.Settings(str(tmp_path / "settings.json"))
         self.root, self.data_dir, self.logs, self.queue, self.tests = None, str(tmp_path), [], [], []
-        self.obs_setup_var = ui.StringVar(value="")
+        self.obs_setup_var, self.obs_setup_btn_var = ui.StringVar(value=""), ui.StringVar(value="OBS einrichten")
+        self.obs_setup_label = ui.Label(None, textvariable=self.obs_setup_var)
         self.rec_port_var, self.rec_pw_var = ui.StringVar(value="4455"), ui.StringVar(value="typed before")
         self._rec_pw_loaded = "typed before"
         self.settings.set("rec_port", 4455)
@@ -442,6 +443,31 @@ def test_what_was_entered_before_stays_when_it_fails_or_is_cancelled(desk, obs, 
     assert desk.obs_setup_var.get() == "Abgebrochen." and kept(desk) == (4455, "typed before") and not desk.tests
 
 
+def test_the_button_starts_it_and_then_cancels_it(desk, monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(app_settings, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    desk.obs_setup_click()
+    assert desk._obs_setup is not None and desk.obs_setup_btn_var.get() == "Abbrechen"
+    now[0] += 0.3
+    desk.obs_setup_click()                                                  # a double click: no cancel
+    assert desk._obs_setup is not None
+    now[0] += 1.0
+    desk.obs_setup_click()
+    assert desk._obs_setup is None and desk.obs_setup_btn_var.get() == "OBS einrichten"
+    assert desk.obs_setup_var.get().startswith("Abgebrochen.")
+    desk.obs_setup_click()                                                  # and once more, at once
+    assert desk._obs_setup is not None
+
+
+def test_how_it_ended_has_its_colour_and_the_button_its_words_back(desk, monkeypatch):
+    level = lambda: getattr(desk.obs_setup_label, "_dbdms_level", "")                                       # noqa: E731
+    monkeypatch.setattr(obsrec, "obs_exe", lambda: None)
+    desk.obs_setup_click()
+    desk.drain(lambda: desk._obs_setup is None)
+    assert desk.obs_setup_var.get() == obssetup.text(NO_OBS) and level() == "warn"
+    assert desk.obs_setup_btn_var.get() == "OBS einrichten"
+
+
 def test_a_login_typed_meanwhile_is_not_overwritten(desk, obs):
     desk.pc.file.write_text(json.dumps({**FULL, "server_port": obs.port, "server_enabled": True}), encoding="utf-8")
     desk.obs_setup_start()
@@ -522,6 +548,57 @@ def test_the_whole_program_takes_it_over_and_its_diagnosis_does_not_tell_it(app_
         assert "OBS" in told and SECRET not in told
     finally:
         app.quit()
+
+
+def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path_factory, monkeypatch):
+    from fogscout import tooltip
+    from fogscout.app import App
+    pc = Pc(tmp_path_factory.mktemp("obs"))
+    monkeypatch.setattr(obssetup.paths, "known_folder", lambda name: str(pc.root) if name == "RoamingAppData" else "")
+    monkeypatch.setattr(obsrec, "obs_exe", lambda: str(pc.exe))
+    monkeypatch.setattr(obsrec, "_top_windows", lambda: [])
+    opened = []
+    monkeypatch.setattr(app_settings.launch, "open_url", opened.append)
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        assert app._obs_setup is None and pc.read() == FULL                 # nothing by itself, also not at the start
+        app._guide_open("obs")
+        below = [w for w in test_uimodel._walk(app._guide[1]) if isinstance(w, ui.Button)]
+        twin = next(w for w in below if w.cget("text") == "OBS einrichten")
+        button = app._qt_reg["st.more.obs_setup"]
+        app._guide_tick()
+        assert twin._dbdms_primary and app._guide[2][0][1].get() == "offen"
+        twin.invoke()
+        end = time.monotonic() + 20
+        while app.obs_setup_var.get() != obssetup.text(OPEN) and time.monotonic() < end:
+            app._drain_events()
+            time.sleep(0.01)
+        app._guide_tick()
+        assert app.obs_setup_var.get() == obssetup.text(OPEN) and pc.read() == {**FULL, "server_enabled": True}
+        for w in (twin, button):
+            assert w.cget("text") == "Abbrechen" and "Hört auf" in w._dbdms_tip()
+        assert not twin._dbdms_primary                                      # the accent never leads to "Abbrechen"
+        assert obssetup.text(OPEN) in [w.cget("text") for w in test_uimodel._walk(app._guide[1]) if isinstance(w, ui.Label)]
+        app._obs_setup_at = 0.0
+        button.invoke()
+        assert twin.cget("text") == "OBS einrichten" and "WebSocket-Server geht an" in twin._dbdms_tip()
+        assert app.obs_setup_var.get() == obssetup.text(CANCELLED, True)
+        app._obs_tested = app._obs_login()                                  # the test of the connection went well
+        app._guide_tick()
+        assert app._guide[2][0][1].get() == "erledigt" and app._guide[3].get() == "Alle Schritte erledigt."
+        app._qt_reg["st.more.obs_page"].invoke()
+        assert opened == ["https://obsproject.com/download"] and tooltip.missing(app.ui_root) == []
+    finally:
+        app.obs_setup_cancel()
+        app.quit()
+
+
+def test_the_page_has_the_button_the_link_and_the_line_with_the_connection_to_obs():
+    from fogscout import settingspec
+    row = next(item for area, item in settingspec.rows(settingspec.SPEC) if settingspec.row_id(item) == "st.link.obs")
+    keys = list(settingspec.keys([row]))
+    assert {"st.more.obs_setup", "st.more.obs_page", "st.more.obs_setup_state"} <= set(keys)
+    assert keys.index("st.more.obs_setup") < keys.index("st.more.rec_port") < keys.index("st.more.rec_test")
 
 
 def test_every_text_is_there_in_every_language():

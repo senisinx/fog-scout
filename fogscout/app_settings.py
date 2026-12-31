@@ -71,7 +71,9 @@ APPEARANCES = (("light", N_("Hell")), ("dark", N_("Dunkel")), ("oled", N_("OLED-
 # browser) has no "erledigt"/"offen".
 GUIDE_STEPS = {
     "obs": (
-        ("server", N_("In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ "
+        ("auto", N_("Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal "
+                    "geschlossen sein."), ("st.more.obs_setup", "st.more.obs_page")),              # FSC-0100
+        ("server", N_("Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ "
                       "anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren."), ()),
         ("values", N_("Port und Passwort aus OBS hier eintragen (der Port ist meist 4455)."),
          ("st.more.rec_port.label", "st.more.rec_port", "st.more.rec_pw.label", "st.more.rec_pw")),
@@ -475,7 +477,17 @@ class SettingsTab:
         pw._dbdms_secret = True
         pw.pack(side="left", padx=6)
         self._reg("st.more.rec_test", ui.Button(rr, text=_("Verbindung testen"), command=self._rec_test)).pack(side="left")
-        self.obs_setup_var = ui.StringVar(value="")                    # FSC-0100: what obs_setup_start says
+        # FSC-0100: one button – while it waits for OBS it says "Abbrechen"; its twin in the connection's window too
+        self.obs_setup_btn_var = ui.StringVar(value=_("OBS einrichten"))
+        self.obs_setup_var = ui.StringVar(value="")                    # what obs_setup_start says
+        b = self._reg("st.more.obs_setup", ui.Button(rr, textvariable=self.obs_setup_btn_var, command=self.obs_setup_click))
+        b._dbdms_tip = lambda: tooltip.tip_for_label(_("OBS einrichten")) if self._obs_setup is None else _(
+            "Hört auf zu warten. Deine bisherigen Werte bleiben.")
+        b.pack(side="left")
+        self._reg("st.more.obs_page", ui.Button(rr, text=_("obsproject.com öffnen"), command=self.obs_setup_page)).pack(side="left")
+        self.obs_setup_label = ui.level(self._reg("st.more.obs_setup_state", ui.Label(
+            oc, textvariable=self.obs_setup_var, wraplength=420, style="Dim.TLabel")))
+        self.obs_setup_label.pack(anchor="w")
         rd = ui.Frame(rc)
         rd.pack(fill="x", pady=(4, 0))
         self._reg("st.more.rec_dir", ui.Button(rd, text=_("Aufnahmeordner wählen …"), command=self._rec_pick_folder)).pack(side="left")
@@ -1121,6 +1133,8 @@ class SettingsTab:
         twin = type(orig)(parent, **opts)
         if getattr(orig, "_dbdms_secret", False):
             twin._dbdms_secret = True
+        if "textvariable" in opts and isinstance(orig, ui.Button):         # its words change, and its tooltip with them
+            twin._dbdms_tip = orig._dbdms_tip
         return twin
 
     def _guide_done(self, key, step):
@@ -1130,10 +1144,11 @@ class SettingsTab:
         if step == "on":
             return bool(st.get(f"{key}_on", False))
         if key == "obs":
-            return {"values": self.rec_port_var.get().strip().isdigit(),
+            tested = getattr(self, "_obs_tested", None) == self._obs_login()
+            return {"auto": tested, "values": self.rec_port_var.get().strip().isdigit(),
                     # 1.57.173: only a test that went well with this port and password – any good news in the status
                     # line counted, also one from before the password was changed
-                    "test": getattr(self, "_obs_tested", None) == self._obs_login()}.get(step)
+                    "test": tested}.get(step)
         if key in ("spotify", "youtube"):
             link = getattr(self, key)
             if step == "login":
@@ -1181,6 +1196,8 @@ class SettingsTab:
             if (key, step) == ("spotify", "app"):          # the address Spotify must be given, ready to paste
                 ui.Label(row, text=spotify.REDIRECT_URI).pack(side="left", padx=(0, 6))
                 ui.Button(row, text=_("Redirect-URI kopieren"), command=self._guide_copy_uri).pack(side="left")
+            if (key, step) == ("obs", "auto"):             # what it waits for, or why it did not go
+                ui.Label(box, textvariable=self.obs_setup_var, wraplength=GUIDE_WRAP).pack(anchor="w", pady=(6, 0))
             var = label = None
             if self._guide_done(key, step) is not None:    # a click in the browser or in OBS: nothing to judge
                 var = ui.StringVar(value="")
@@ -1220,7 +1237,7 @@ class SettingsTab:
                 var.set(_("erledigt") if states[i] else _("offen"))
                 ui.level(label, "ok" if states[i] else "off")
             if action is not None:                 # the accent leads to the next thing to do
-                action._dbdms_primary = i == nxt
+                action._dbdms_primary = i == nxt and not (key == "obs" and i == 0 and self._obs_setup)      # not "Abbrechen"
         progress.set(_("Alle Schritte erledigt.") if nxt < 0 else
                      _("{done} von {total} Schritten erledigt", done=sum(done), total=len(done)))
         ui.level(head, "ok" if nxt < 0 else "")
@@ -1756,6 +1773,16 @@ class SettingsTab:
     # ---- FSC-0100: "OBS einrichten" – the server of OBS switched on, its port and password taken over (obssetup)
     _obs_setup = None                       # the run under way: (obssetup.Setup, port and password when it began)
 
+    _obs_setup_at = 0.0
+
+    def obs_setup_click(self):
+        """The button: it starts, or cancels what is under way. The second click of a double click is none."""
+        if self._obs_setup is None:
+            self._obs_setup_at = time.monotonic()
+            self.obs_setup_start()
+        elif time.monotonic() - self._obs_setup_at > 0.8:
+            self.obs_setup_cancel()
+
     def obs_setup_start(self):
         """The click. What is going on stands in ``obs_setup_var``; nothing here changes before OBS has answered."""
         if self._obs_setup is not None:
@@ -1764,6 +1791,8 @@ class SettingsTab:
         run.said = lambda what: self.events.put(("call", self._obs_setup_said, (run, what)))
         self._obs_setup = run, self._obs_login()
         self.obs_setup_var.set("")
+        self.obs_setup_btn_var.set(_("Abbrechen"))
+        ui.level(self.obs_setup_label, "")
         threading.Thread(target=lambda: self.events.put(("call", self._obs_setup_ended, (run, run.run()))),
                          daemon=True, name="obs-setup").start()
 
@@ -1803,6 +1832,8 @@ class SettingsTab:
             why = obssetup.TYPED
         said = obssetup.text(why, end.written)
         self.obs_setup_var.set(said)
+        self.obs_setup_btn_var.set(_("OBS einrichten"))
+        ui.level(self.obs_setup_label, {obssetup.DONE: "ok", obssetup.CANCELLED: ""}.get(why, "warn"))
         self._log(said, "System" if why in (obssetup.DONE, obssetup.CANCELLED) else "Fehler")
         if why == obssetup.DONE:
             self.rec_pw_var.set(end.password)                   # stored encrypted, as when it is typed (_rec_setting)

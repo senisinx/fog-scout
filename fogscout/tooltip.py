@@ -442,6 +442,9 @@ TIPS = {
                                            "Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.",
     "Jede Runde aufnehmen": "Das Programm startet die OBS-Aufnahme beim Map-Banner und stoppt sie beim "
                             "erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.",
+    "OBS einrichten": "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal "
+                      "geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.",
+    "obsproject.com öffnen": "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.",
     "Verbindung testen": "Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer "
                          "und ob der Aufnahmeordner erreichbar ist.",
     "Aufnahmeordner wählen …": "Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das "

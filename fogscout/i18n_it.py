@@ -6953,8 +6953,6 @@ T = {
         'Redirect URI copiato.',
     'Alle Einstellungen zeigen':
         'Mostra tutte le impostazioni',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        'In OBS apri «Strumenti → Impostazioni server WebSocket», spunta «Abilita server WebSocket» e copia la password da «Mostra informazioni di connessione».',
     'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
         'Inserisci qui porta e password di OBS (la porta di solito è 4455).',
     'OBS laufen lassen und die Verbindung testen.':
@@ -8497,4 +8495,21 @@ T = {
         "perso",
     "noch {n} offen":
         "altri {n} senza risultato",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "Configura OBS",
+    "obsproject.com öffnen":
+        "Apri obsproject.com",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "Attiva il server WebSocket in OBS e riprende porta e password. Solo con un tuo clic.",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout attiva il server WebSocket in OBS e riprende porta e password. Per farlo OBS deve essere chiuso una volta.",
+    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
+        "Oppure a mano: in OBS apri «Strumenti → Impostazioni server WebSocket», spunta «Abilita server WebSocket» e copia la password da «Mostra informazioni di connessione».",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "Smette di aspettare. I tuoi valori precedenti restano.",
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
+        "Cambia una sola cosa nelle impostazioni di OBS: il server WebSocket si attiva. Per farlo OBS deve essere chiuso una volta. Poi apri OBS e Fog Scout si collega.",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "Apre nel browser la pagina di download di OBS. Fog Scout non scarica e non installa nulla.",
 }

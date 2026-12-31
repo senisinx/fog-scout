@@ -6953,8 +6953,6 @@ T = {
         'Redirect URI をコピーしました。',
     'Alle Einstellungen zeigen':
         'すべての設定を表示',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        'OBS で「ツール → WebSocket サーバー設定」を開き、「WebSocket サーバーを有効にする」にチェックを入れ、「接続情報を表示」からパスワードをコピーします。',
     'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
         'OBS のポートとパスワードをここに入力します（ポートは通常 4455）。',
     'OBS laufen lassen und die Verbindung testen.':
@@ -8458,4 +8456,21 @@ T = {
         "負け",
     "noch {n} offen":
         "未確定：あと {n}",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "OBS を設定",
+    "obsproject.com öffnen":
+        "obsproject.com を開く",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "OBS の WebSocket サーバーを有効にし、ポートとパスワードを取り込みます。クリックしたときだけ実行します。",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout が OBS の WebSocket サーバーを有効にし、ポートとパスワードを取り込みます。そのため一度 OBS を閉じる必要があります。",
+    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
+        "または手動で：OBS で「ツール → WebSocket サーバー設定」を開き、「WebSocket サーバーを有効にする」にチェックを入れ、「接続情報を表示」からパスワードをコピーします。",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "待機をやめます。以前の値はそのまま残ります。",
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
+        "OBS の設定で変えるのは一つだけです。WebSocket サーバーを有効にします。そのため一度 OBS を閉じる必要があります。その後 OBS を開くと、Fog Scout が接続します。",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "ブラウザで OBS のダウンロードページを開きます。Fog Scout は何もダウンロード・インストールしません。",
 }

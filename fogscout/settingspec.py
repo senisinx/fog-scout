@@ -255,6 +255,9 @@ LINKS = (
     _g("st.links", N_("Dienste"), N_("Jeder ist freiwillig. Fog Scout läuft auch ohne."),
        _i("OBS", N_("Nimmt deine Runden auf."), ("link", "st.link.obs"), ("button", "st.link.obs.go"), icon="video",
           connection=True, titles=("st.more.obs",), sub=(
+              _part(N_("Einrichten"), ("note", N_("Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. "
+                                                  "Nur auf deinen Klick.")),               # FSC-0100
+                    ("buttons", (("st.more.obs_setup", None), ("st.more.obs_page", None))), ("status", "st.more.obs_setup_state")),
               _part(N_("Zugang"), ("fields", (("entry", "st.more.rec_port", N_("Port"), 88),
                                               ("entry", "st.more.rec_pw", N_("Passwort")))),
                     ("buttons", (("st.more.rec_test", None),)), ("status", "st.more.obs_status")),)),
