@@ -42,7 +42,7 @@ class TourMixin:
     def _tour_init(self):
         """What the layer asks the App (its window was just made)."""
         layer = self.qt.tour
-        layer.motion = lambda: motion_on(self.settings.get("ui_motion", "auto"))
+        layer.motion = self.qt.palette.motion = lambda: motion_on(self.settings.get("ui_motion", "auto"))
         layer.model_key = lambda name: str(getattr(self, name, ""))
         layer.fact = lambda name: self._tour_facts().get(name, "")
         layer.keys = lambda name: self._tour_keys().get(name, ())

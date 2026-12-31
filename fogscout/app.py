@@ -2084,6 +2084,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                  for t in ts]
         self.alias_var.set("; ".join(items) if items else
                            _("Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen."))
+        self.alias_clear_btn.configure(state="normal" if items else "disabled")
 
     def _clear_aliases(self):
         if not self.settings.get("user_aliases"):

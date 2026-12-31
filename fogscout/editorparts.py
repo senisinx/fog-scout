@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QAbstractButton, QCheckBox, QFrame, QHBoxLayout, 
 
 from . import annotate, qt_icons, qt_theme
 from .i18n import _
+from .qt_common import OwnedLabel, plain_tip
 from .qt_layouts import TileGrid
 
 GAP = 6
@@ -64,7 +65,7 @@ def heading(text: str) -> QLabel:
     return lab
 
 
-class ShortLine(QLabel):
+class ShortLine(OwnedLabel):
     """One line that ends in „…“ where there is no room for all of it; the whole of it is then its tooltip."""
 
     def __init__(self):
@@ -78,15 +79,36 @@ class ShortLine(QLabel):
     def is_whole(self) -> bool:
         return self.fontMetrics().horizontalAdvance(self.text()) <= self.width()
 
+    def shown(self) -> str:
+        return self.fontMetrics().elidedText(self.text(), Qt.ElideRight, self.width())
+
     def paintEvent(self, _e):                   # noqa: N802
         p = QPainter(self)
         p.setPen(self.palette().color(self.foregroundRole()))
-        p.drawText(self.rect(), Qt.AlignLeft | Qt.AlignVCenter, self.fontMetrics().elidedText(self.text(), Qt.ElideRight, self.width()))
+        p.drawText(self.rect(), self.alignment(), self.shown())
 
     def event(self, e):
         if e.type() == QEvent.ToolTip:
-            self.setToolTip("" if self.is_whole() else self.text())
+            self.setToolTip("" if self.is_whole() else plain_tip(self.text()))
         return super().event(e)
+
+
+class StatusLine(ShortLine):
+    """The status of the big editor: one line. Where it is too long, the name of the file in it (``file``) gives way first – what was
+    done and what is to do next is still read –, then its end; the whole of it is the tooltip."""
+
+    file = ""
+
+    def minimumSizeHint(self):                  # noqa: N802 – it goes before the keys beside it
+        return QLabel.minimumSizeHint(self)
+
+    def shown(self) -> str:
+        text, fm = self.text(), self.fontMetrics()
+        over = fm.horizontalAdvance(text) - self.width()
+        if over > 0 and self.file and self.file in text:
+            room = max(fm.horizontalAdvance(self.file) - over, fm.horizontalAdvance("…" + self.file[-4:]))
+            text = text.replace(self.file, fm.elidedText(self.file, Qt.ElideMiddle, room), 1)
+        return fm.elidedText(text, Qt.ElideRight, self.width())
 
 
 def grid(columns: int) -> TileGrid:
