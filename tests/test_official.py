@@ -979,7 +979,7 @@ def test_the_reminder_comes_after_the_session_only_with_many_open_rounds_and_nev
     assert len(told) == 1 and opened == [True]
 
 
-def test_sync_never_opens_the_page_while_dbd_runs():
+def test_sync_never_opens_the_page_while_dbd_runs(monkeypatch):
     """1.57.130: the tile's "Abgleichen …" – hard rule: the stats page never opens while DBD runs."""
     import types
     from fogscout import app_stats
@@ -988,7 +988,11 @@ def test_sync_never_opens_the_page_while_dbd_runs():
                               _inform=lambda title, text: informed.append(title))
     app_stats.StatsTab._official_sync(f)
     assert opened == [] and informed == ["Abgleichen"]
-    f.game = None
+    f.game = None                                                 # up to a second old: the window is looked for again
+    monkeypatch.setattr(app_stats, "find_game_window", lambda *_a: object())
+    app_stats.StatsTab._official_sync(f)
+    assert opened == [] and len(informed) == 2
+    monkeypatch.setattr(app_stats, "find_game_window", lambda *_a: None)
     app_stats.StatsTab._official_sync(f)
     assert opened == [False]
 

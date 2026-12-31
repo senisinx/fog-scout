@@ -143,6 +143,11 @@ def VOICES_NOTE(own: bool = False) -> str:          # noqa: N802 – a text, tra
         _("Ändern: Einstellungen → Aufnahmen.")))
 
 
+def _locked(settings) -> bool:
+    """Another program held settings.json at the start: what is in ``settings`` are the defaults."""
+    return bool(getattr(settings, "locked", False))
+
+
 class SettingsTab:
     # --------------------------------------------------------- tab: settings
     def _tab_settings(self):
@@ -2160,7 +2165,8 @@ class SettingsTab:
         (a task of before started this copy) the old tasks are replaced (autostart.ensure)."""
         # 1.57.174 (audit): tools/bench*.py and screenshots.py start the program in a throw-away folder – the real
         # shortcuts pointed there after. 1.57.196: nor with a data folder of its own (tests) or an unpacked .exe
-        if self.simulate or os.environ.get("DBDMS_DATA_DIR") or (frozen() and not installed()):
+        # nor while the settings cannot be read: "autostart" is then the default and not what the user chose
+        if self.simulate or os.environ.get("DBDMS_DATA_DIR") or (frozen() and not installed()) or _locked(self.settings):
             self._read_autostart()
             return
         if IS_WIN:
@@ -2509,7 +2515,7 @@ class SettingsTab:
         if self._upd_look is not None:            # 1.57.188: it runs already
             self.upd_btn.state(["disabled"])
             self.upd_status.set(_("Suche nach Updates …"))
-        elif frozen() and self.settings.get("auto_update", True):
+        elif frozen() and self.settings.get("auto_update", True) and not _locked(self.settings):
             self.root.after(self.RELEASE_CHECK_DELAY_MS, lambda: self.check_update(quiet=True))
 
     RELEASE_CHECK_DELAY_MS = 20000
@@ -2815,7 +2821,7 @@ class SettingsTab:
                          _("Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht "
                            "mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im "
                            "Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.", when=when),
-                         lambda: self._crash_ask(when), ok_text=_("Diagnose kopieren")):
+                         lambda: self._crash_ask(when), ok_text=_("Diagnose kopieren"), unasked=True):
             return
         self.show_diagnose()
 

@@ -400,6 +400,7 @@ def _typed(key, value, default):
 # NUM_LIMIT, and these keys within their range (the ends of what the controls offer, generously)
 NUM_LIMIT = 1e6
 RANGES = {"ui_zoom": (0.5, 3.0), "height": (0.01, 1.0), "margin": (0.0, 0.5)}     # these exact keys (overlay.height)
+TIMES = ("crash_seen",)                    # seconds since 1970, far above NUM_LIMIT
 RANGE_ENDS = {"opacity": (0.0, 1.0), "scale": (0.05, 20.0)}                         # and every key ending "_<end>"
 
 
@@ -435,6 +436,8 @@ def _fits(key: str, value, default) -> bool:
     if isinstance(default, bool):
         return isinstance(value, bool)
     if isinstance(default, (int, float)):
+        if key in TIMES:
+            return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 1e11
         if not _number(value):
             return False
         lo_hi = _range(key)
