@@ -4,9 +4,14 @@ import os
 import sys
 from types import SimpleNamespace
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fogscout import app_settings, app_youtube  # noqa: E402
 from fogscout.overlay_win32 import PictureOverlay  # noqa: E402
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class _Root:
@@ -119,3 +124,31 @@ def test_a_projects_broken_mix_level_is_clamped_or_skipped():
     s = SimpleNamespace(_mix_on={}, _mix_vol={k: 100 for k in src}, _mix_fill=lambda: None)
     qt_editor.EditorWindow._apply_project_extra(s, {"mix_vol": {src[0]: "x", src[1]: 900, src[2]: -5}})
     assert s._mix_vol[src[0]] == 100 and s._mix_vol[src[1]] == qt_editor.MIX_MAX and s._mix_vol[src[2]] == 0
+
+
+@pytest.mark.parametrize("message", ("shown", "fails too"))
+def test_a_start_that_failed_leaves_no_process_behind(tmp_path, message):
+    """FSC-0121: the tray icon runs (its thread is no daemon), then building the window fails. The process stayed for ever and
+    kept the name of the running copy, so the start again the message asks for was refused."""
+    import subprocess
+    code = """if True:
+        import sys, threading, types
+        import fogscout.__main__ as m
+        def App(*a, **k):
+            threading.Thread(target=threading.Event().wait).start()
+            raise ValueError("the window")
+        sys.modules["fogscout.app"] = types.SimpleNamespace(App=App)
+        def told(text, error=False):
+            print("told", "the window" in text, flush=True)
+            if message == "fails too":
+                raise OSError("no message either")
+        folder, message = sys.argv[1:]
+        sys.argv[1:] = ["--tray"]
+        m._data, m._message, m._single_instance = lambda: folder, told, lambda: True
+        m.main()
+    """
+    env = dict(os.environ, DBDMS_DATA_DIR=str(tmp_path), PYTHONIOENCODING="utf-8")
+    out = subprocess.run([sys.executable, "-c", code, str(tmp_path), message], capture_output=True, text=True, encoding="utf-8",
+                         env=env, cwd=ROOT, timeout=60)
+    assert (out.returncode, out.stdout.split()) == (1, ["told", "True"]), out.stderr
+    assert "ValueError: the window" in (tmp_path / "fogscout.log").read_text(encoding="utf-8")

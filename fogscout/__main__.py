@@ -549,8 +549,11 @@ def main():
             splash.close()                        # never over the error message
         text = traceback.format_exc()
         logging.getLogger("fogscout").error(text)
-        _start_failed(text, os.path.join(data, "settings.json"))
-        sys.exit(1)
+        try:
+            _start_failed(text, os.path.join(data, "settings.json"))
+        finally:                                  # the tray icon's thread is no daemon: sys.exit would wait for it for ever, and the
+            logging.shutdown()                    # start again that _start_failed asks for would say "läuft bereits"
+            os._exit(1)
     # 1.65.1 (user: after an update the program did not come back, a click said "läuft bereits"): end the
     # process now. Settings are saved in App.quit; a thread that does not stop (tray icon, window capture)
     # or a hang while Python shuts down would keep the process – and its single-instance mutex – alive.
