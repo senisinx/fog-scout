@@ -1067,20 +1067,28 @@ class SettingsPage(QWidget):
         btn = self.changed_btn.sizeHint()
         bh = max(px(28), btn.height())
         fw = px(216 if g["w"] >= px(860) else 200 if g["col"] >= px(640) else 176) if find else 0
-        tools = btn.width() + (fw + px(8) if find else 0)
         head = self.head2 if not self.head2.isHidden() else self.head
+        width = g["col"] + 2 * px(EDGE) if g["two"] else whole
+        # a long title takes what it needs from the search field; not enough even so: the tools stand below it
+        room = width - 2 * px(EDGE) - px(24) - btn.width() - head.title.sizeHint().width() - (px(8) if find else 0)
+        below = room < (px(110) if find else 0) and not head.small
+        if find and not below:
+            fw = min(fw, room)
+        tools = btn.width() + (fw + px(8) if find else 0)
         self.find.setVisible(find)
         for hd in (self.head, self.head2):
             hd.tools_w = tools + px(24) if hd is head else 0
-            hd.words_full = hd is head and g["col"] < px(640)
+            hd.tools_h = bh if below and hd is head else 0
+            hd.words_full = hd is head and g["col"] < px(640) and not below
             hd._lay.invalidate()
-        width = g["col"] + 2 * px(EDGE) if g["two"] else whole
         tall = max(hd.heightForWidth(width) for hd in (self.head, self.head2) if not hd.isHidden() or hd is self.head)
         self.bar.setGeometry(g["x"], g["y"], g["w"], tall)
         self.head.setGeometry(g["left"], 0, width, tall)
         self.head2.setGeometry(g["left"] + g["col"] + px(COLUMN_GAP), 0, width, tall)
         right = g["left"] + g["whole"] + px(EDGE)
         top = px(17) if self.head.words_full or self.head2.words_full else max(px(17), (px(82) - bh) // 2)
+        if below:
+            top = px(16) + head.title.sizeHint().height() + px(4)
         self.changed_btn.setGeometry(right - btn.width(), top, btn.width(), bh)
         self.find.setGeometry(right - btn.width() - px(8) - fw, top, fw, bh)
         self.changed_btn.raise_()

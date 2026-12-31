@@ -1638,8 +1638,6 @@ T = {
         'вышел',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         'Открывать страницу статистики после закрытия DBD',
-    'Userscript kopieren':
-        'Копировать юзерскрипт',
     'Stats-Seite öffnen':
         'Открыть страницу статистики',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1648,8 +1646,8 @@ T = {
         '⚠ Пропуск: матчи между {start} и {end} могут отсутствовать — страница показывает только последние 30. Открывайте её чаще.',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         '⚠ {n}× карта не совпала с распознанной, последний раз {when}: распознано {ours}, страница говорит {theirs}.',
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '⚠ Юзерскрипт устарел (версия {old}, актуальная {new}) — «Копировать юзерскрипт» и замените его в Tampermonkey.',
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ Юзерскрипт устарел (версия {old}, актуальная {new}) — в строке «Настроить в браузере» нажмите «Установить скрипт» и подтвердите в Tampermonkey.",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         'Не удалось открыть страницу статистики: {error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1742,14 +1740,14 @@ T = {
         'Скрывает карточку «Новое с…» до выхода следующей новой версии.',
     'Offizielle Match-Daten':
         'Официальные данные матчей',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. Установите Tampermonkey в браузере (Chrome/Edge: включите «Allow User Scripts» в сведениях о расширении).\n2. «Копировать юзерскрипт», вставьте его там как новый скрипт и сохраните.\n3. Войдите на stats.deadbydaylight.com.\nПри открытии страницы новые матчи добавляются сами (последние 30).',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. Установите Tampermonkey в браузере (Chrome/Edge: включите «Allow User Scripts» в сведениях о расширении).\n2. Нажмите «Установить скрипт» и подтвердите в Tampermonkey. Или «Копировать скрипт», вставьте его там как новый скрипт и сохраните.\n3. Войдите на stats.deadbydaylight.com.\nПри открытии страницы новые матчи добавляются сами (последние 30).",
     'Alle Matches neu speichern':
         'Сохранить все матчи заново',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         'Открывает страницу статистики, чтобы юзерскрипт ещё раз сохранил последние 30 матчей, хотя новых нет — после новой установки или если файл потерялся.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        'Страница статистики открывается в браузере. Юзерскрипт (версия {n} или новее) ещё раз сохраняет последние 30 матчей, хотя новых нет; программа сразу их забирает — известные учитываются один раз. Если файл не появился: консоль браузера (F12) покажет, работает ли скрипт. Старые юзерскрипты: сначала «Копировать юзерскрипт» и замените его в Tampermonkey.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "Страница статистики открывается в браузере. Юзерскрипт (версия {n} или новее) ещё раз сохраняет последние 30 матчей, хотя новых нет; программа сразу их забирает — известные учитываются один раз. Если файл не появился: консоль браузера (F12) покажет, работает ли скрипт. Старые юзерскрипты: сначала нажмите «Установить скрипт».",
     'Verlauf':
         'Тренд',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -4071,8 +4069,8 @@ T = {
         'Сохранить структуру данных матчей',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         'Открывает страницу статистики, чтобы юзерскрипт один раз сохранил структуру своих данных матчей в папку загрузок: только имена и типы полей, без значений. Это показывает, какие ещё данные программа могла бы использовать.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        'Страница статистики открывается в браузере. Затем юзерскрипт (версия {n} или новее) кладёт «{file}» в папку загрузок: только имена и виды полей, которые отправляет страница — без значений, без имён, без ID. Программа этот файл не читает; вы можете передать его, чтобы решить, какие ещё поля стоит брать. Старые юзерскрипты: сначала «Копировать юзерскрипт» и замените его в Tampermonkey.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "Страница статистики открывается в браузере. Затем юзерскрипт (версия {n} или новее) кладёт «{file}» в папку загрузок: только имена и виды полей, которые отправляет страница — без значений, без имён, без ID. Программа этот файл не читает; вы можете передать его, чтобы решить, какие ещё поля стоит брать. Старые юзерскрипты: сначала нажмите «Установить скрипт».",
     'Gegner':
         'Противники',
     'Charakter':
@@ -4151,8 +4149,8 @@ T = {
         'полная',
     'Killer-Wertung: {list}':
         'Рейтинг убийц: {list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'В этой выборке пока нет матчей со снаряжением — страница статистики передаёт его с юзерскрипта версии 3 (Настройки → Данные матчей → Официальные данные матчей → «Копировать юзерскрипт»).',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "В этой выборке пока нет матчей со снаряжением — страница статистики передаёт его с юзерскрипта версии 3 (Настройки → Данные матчей → Официальные данные матчей → «Установить скрипт»).",
     'Alle Modi':
         'Все режимы',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -6112,8 +6110,8 @@ T = {
         '{n}-й раунд',
     'ab der {n}. Runde':
         'С {n}-го раунда',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'В этой выборке пока нет матчей за выжившего с общей длительностью — страница статистики даёт её с версии 3 юзерскрипта (Настройки → Данные матчей → Официальные данные матчей → «Копировать юзерскрипт»).',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "В этой выборке пока нет матчей за выжившего с общей длительностью — страница статистики даёт её с версии 3 юзерскрипта (Настройки → Данные матчей → Официальные данные матчей → «Установить скрипт»).",
     '{share} des Matches':
         '{share} матча',
     '{n} Survivor-Matches':
@@ -7786,8 +7784,6 @@ T = {
         "Копировать адрес",
     "Adresse kopiert.":
         "Адрес скопирован.",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "Замените всё: Ctrl+A, затем Ctrl+V. Сохраните: Ctrl+S.",
     "Anderer":
         "Другой",
     "Anleitung öffnen":
@@ -7810,8 +7806,8 @@ T = {
         "Скрипт читает только то, что страница статистики загружает сама. Он ничего не запрашивает дополнительно и не сохраняет имена других игроков.",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "Ваш вход остаётся в браузере, Fog Scout его никогда не видит.",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "Ваш скрипт устарел. Скопируйте его заново и замените им старый в Tampermonkey.",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "Ваш скрипт устарел. Нажмите «Установить скрипт» и подтвердите в Tampermonkey.",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "Включите переключатель пользовательских скриптов («Allow User Scripts») или режим разработчика («Developer mode»).",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -7850,8 +7846,6 @@ T = {
         "Если такого переключателя нет: на странице расширений включите режим разработчика, по-английски «Developer mode».",
     "Hilfe von Tampermonkey":
         "Справка Tampermonkey",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "В браузере нажмите на значок Tampermonkey и выберите «Создать новый скрипт».",
     "In welchen Ordner speichert dein Browser?":
         "В какую папку сохраняет ваш браузер?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -7864,8 +7858,8 @@ T = {
         "Копирует скрипт в буфер обмена.",
     "Kopiert die Adresse in die Zwischenablage.":
         "Копирует адрес в буфер обмена.",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "Скопировано. Теперь вставьте в Tampermonkey.",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "Скопировано. В Tampermonkey выберите «Создать новый скрипт», замените всё (Ctrl+A, Ctrl+V) и сохраните с помощью Ctrl+S.",
     "Match-Daten einrichten":
         "Настроить данные матчей",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -7892,8 +7886,8 @@ T = {
         "Не удалось открыть страницу: {error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "Серии Fog Scout считает и без этих данных. Точные цифры есть на странице статистики Dead by Daylight. Браузер сохраняет их в файл, а Fog Scout его читает.",
-    "Skript einfügen":
-        "Вставить скрипт",
+    "Skript installieren":
+        "Установить скрипт",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "Как только файл появится, всё продолжится само. Fog Scout проверяет каждые несколько секунд.",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -7940,8 +7934,8 @@ T = {
         "Нажмите «Открыть страницу статистики» и войдите там.",
     "„Tampermonkey öffnen“ klicken.":
         "Нажмите «Открыть Tampermonkey».",
-    "„Userscript kopieren“ klicken.":
-        "Нажмите «Копировать юзерскрипт».",
+    "„Skript installieren“ klicken.":
+        "Нажмите «Установить скрипт».",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "Проводит по настройке данных матчей шаг за шагом. Запоминает, где вы остановились.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -8462,4 +8456,20 @@ T = {
         "поражение",
     "noch {n} offen":
         "ещё без результата: {n}",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "В браузере откроется вкладка Tampermonkey. Нажмите там «Установить».",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "Браузер показывает только текст? Значит, нет Tampermonkey или переключатель выключен. Вернитесь к шагу 3 или 4.",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "Не получается или открывается не ваш браузер? Тогда используйте «Копировать скрипт».",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "Затем удалите в Tampermonkey старый скрипт «DbD Map Scout – match export», иначе сохранять будут оба.",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "Не удалось открыть страницу. Используйте «Копировать скрипт».",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Открывает скрипт в вашем браузере со страницы Fog Scout на GitHub.",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "В браузере откроется вкладка Tampermonkey. Нажмите там «Установить». Если браузер показывает только текст, нет Tampermonkey или выключен переключатель пользовательских скриптов. Поможет инструкция: Настройки → Данные матчей.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Открывает скрипт в вашем браузере со страницы Fog Scout на GitHub. Затем Tampermonkey спросит, установить ли его. Сам Fog Scout его никогда не загружает. Пока запущен DBD, ничего не открывается.",
 }

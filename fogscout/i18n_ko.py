@@ -1638,8 +1638,6 @@ T = {
         '나감',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         'DBD를 닫으면 통계 페이지 열기',
-    'Userscript kopieren':
-        '유저스크립트 복사',
     'Stats-Seite öffnen':
         '통계 페이지 열기',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1648,8 +1646,8 @@ T = {
         '⚠ 빈틈: {start}에서 {end} 사이의 매치가 빠졌을 수 있습니다 – 페이지는 최근 30개만 보여 줍니다. 페이지를 더 자주 여세요.',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         '⚠ 인식과 다른 맵 {n}회, 마지막 {when}: 인식 {ours}, 페이지 {theirs}.',
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '⚠ 유저스크립트가 오래되었습니다(버전 {old}, 최신 {new}) – ‘유저스크립트 복사’를 누르고 Tampermonkey에서 교체하세요.',
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ 유저스크립트가 오래되었습니다(버전 {old}, 최신 {new}) – ‘브라우저에서 설정’에서 ‘스크립트 설치’를 클릭하고 Tampermonkey에서 확인하세요.",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         '통계 페이지를 열 수 없습니다: {error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1742,14 +1740,14 @@ T = {
         '다음 새 버전이 나올 때까지 ‘… 이후 새로운 기능’ 카드를 숨깁니다.',
     'Offizielle Match-Daten':
         '공식 매치 데이터',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. 브라우저에 Tampermonkey를 설치합니다(Chrome/Edge: 확장 프로그램 세부정보에서 ‘Allow User Scripts’ 켜기).\n2. ‘유저스크립트 복사’를 누르고 새 스크립트로 붙여 넣어 저장합니다.\n3. stats.deadbydaylight.com에 로그인합니다.\n페이지를 열면 새 매치(최근 30개)가 자동으로 추가됩니다.',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. 브라우저에 Tampermonkey를 설치합니다(Chrome/Edge: 확장 프로그램 세부정보에서 ‘Allow User Scripts’ 켜기).\n2. ‘스크립트 설치’를 클릭하고 Tampermonkey에서 확인합니다. 또는 ‘스크립트 복사’를 누르고 그곳에 새 스크립트로 붙여 넣어 저장합니다.\n3. stats.deadbydaylight.com에 로그인합니다.\n페이지를 열면 새 매치(최근 30개)가 자동으로 추가됩니다.",
     'Alle Matches neu speichern':
         '모든 매치 다시 저장',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         '새 매치가 없어도 유저스크립트가 최근 30개 매치를 한 번 더 저장하도록 통계 페이지를 엽니다 – 새로 설치한 후나 파일을 잃어버렸을 때.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '브라우저에서 통계 페이지가 열립니다. 유저스크립트(버전 {n} 이상)는 새 매치가 없어도 최근 30개 매치를 한 번 더 저장하고, 프로그램이 바로 가져옵니다 – 이미 아는 매치는 한 번만 집계됩니다. 파일이 오지 않으면: 브라우저 콘솔(F12)에서 스크립트가 실행되는지 알 수 있습니다. 이전 유저스크립트: 먼저 ‘유저스크립트 복사’를 누르고 Tampermonkey에서 교체하세요.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "브라우저에서 통계 페이지가 열립니다. 유저스크립트(버전 {n} 이상)는 새 매치가 없어도 최근 30개 매치를 한 번 더 저장하고, 프로그램이 바로 가져옵니다 – 이미 아는 매치는 한 번만 집계됩니다. 파일이 오지 않으면: 브라우저 콘솔(F12)에서 스크립트가 실행되는지 알 수 있습니다. 이전 유저스크립트: 먼저 ‘스크립트 설치’를 클릭하세요.",
     'Verlauf':
         '추세',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -4071,8 +4069,8 @@ T = {
         '매치 데이터 구조 저장',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         '유저스크립트가 매치 데이터의 구조를 다운로드 폴더에 한 번 저장하도록 통계 페이지를 엽니다: 필드 이름과 형식만, 값은 없음. 이를 통해 프로그램이 어떤 데이터를 더 쓸 수 있는지 알 수 있습니다.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '브라우저에서 통계 페이지가 열립니다. 그러면 유저스크립트(버전 {n} 이상)가 ‘{file}’을(를) 다운로드 폴더에 저장합니다: 페이지가 보내는 필드의 이름과 종류만 – 값, 이름, ID는 없음. 프로그램은 이 파일을 읽지 않습니다. 어떤 필드를 더 가져올지 결정하도록 이 파일을 전달할 수 있습니다. 이전 유저스크립트: 먼저 ‘유저스크립트 복사’를 누르고 Tampermonkey에서 교체하세요.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "브라우저에서 통계 페이지가 열립니다. 그러면 유저스크립트(버전 {n} 이상)가 ‘{file}’을(를) 다운로드 폴더에 저장합니다: 페이지가 보내는 필드의 이름과 종류만 – 값, 이름, ID는 없음. 프로그램은 이 파일을 읽지 않습니다. 어떤 필드를 더 가져올지 결정하도록 이 파일을 전달할 수 있습니다. 이전 유저스크립트: 먼저 ‘스크립트 설치’를 클릭하세요.",
     'Gegner':
         '상대',
     'Charakter':
@@ -4151,8 +4149,8 @@ T = {
         '가득',
     'Killer-Wertung: {list}':
         '살인마 평가: {list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '이 선택에는 아직 로드아웃이 있는 매치가 없습니다 – 통계 페이지는 유저스크립트 버전 3부터 이를 보냅니다(설정 → 매치 데이터 → 공식 매치 데이터 → ‘유저스크립트 복사’).',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "이 선택에는 아직 로드아웃이 있는 매치가 없습니다 – 통계 페이지는 유저스크립트 버전 3부터 이를 보냅니다(설정 → 매치 데이터 → 공식 매치 데이터 → ‘스크립트 설치’).",
     'Alle Modi':
         '모든 모드',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -6112,8 +6110,8 @@ T = {
         '{n}번째 라운드',
     'ab der {n}. Runde':
         '{n}번째 라운드부터',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '이 선택에는 아직 전체 길이가 있는 생존자 매치가 없습니다 – 통계 페이지는 유저스크립트 버전 3부터 제공합니다(설정 → 매치 데이터 → 공식 매치 데이터 → ‘유저스크립트 복사’).',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "이 선택에는 아직 전체 길이가 있는 생존자 매치가 없습니다 – 통계 페이지는 유저스크립트 버전 3부터 제공합니다(설정 → 매치 데이터 → 공식 매치 데이터 → ‘스크립트 설치’).",
     '{share} des Matches':
         '매치의 {share}',
     '{n} Survivor-Matches':
@@ -7784,8 +7782,6 @@ T = {
         "주소 복사",
     "Adresse kopiert.":
         "주소를 복사했습니다.",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "모두 교체: Ctrl+A, 그다음 Ctrl+V. Ctrl+S로 저장합니다.",
     "Anderer":
         "기타",
     "Anleitung öffnen":
@@ -7808,8 +7804,8 @@ T = {
         "스크립트는 통계 페이지가 직접 불러오는 내용만 읽습니다. 추가로 요청하는 것은 없으며 다른 플레이어의 이름도 저장하지 않습니다.",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "로그인 정보는 브라우저에만 남고 Fog Scout는 절대 볼 수 없습니다.",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "스크립트가 오래되었습니다. 다시 복사해서 Tampermonkey의 기존 스크립트를 교체하세요.",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "스크립트가 오래되었습니다. ‘스크립트 설치’를 클릭하고 Tampermonkey에서 확인하세요.",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "사용자 스크립트 스위치(‘Allow User Scripts’)나 개발자 모드(‘Developer mode’)를 켭니다.",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -7848,8 +7844,6 @@ T = {
         "이 스위치가 없으면: 확장 프로그램 페이지에서 개발자 모드(영어로 ‘Developer mode’)를 켭니다.",
     "Hilfe von Tampermonkey":
         "Tampermonkey 도움말",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "브라우저에서 Tampermonkey 아이콘을 클릭하고 ‘새 스크립트 만들기’를 선택합니다.",
     "In welchen Ordner speichert dein Browser?":
         "브라우저가 어느 폴더에 저장하나요?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -7862,8 +7856,8 @@ T = {
         "스크립트를 클립보드에 복사합니다.",
     "Kopiert die Adresse in die Zwischenablage.":
         "주소를 클립보드에 복사합니다.",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "복사했습니다. 이제 Tampermonkey에 붙여 넣으세요.",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "복사했습니다. Tampermonkey에서 ‘새 스크립트 만들기’를 선택하고 모두 바꾼(Ctrl+A, Ctrl+V) 뒤 Ctrl+S로 저장하세요.",
     "Match-Daten einrichten":
         "매치 데이터 설정",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -7890,8 +7884,8 @@ T = {
         "페이지를 열 수 없습니다: {error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "연속 기록은 이 데이터 없이도 Fog Scout가 셉니다. 정확한 숫자는 Dead by Daylight 통계 페이지에 있습니다. 브라우저가 이를 파일로 저장하면 Fog Scout가 읽습니다.",
-    "Skript einfügen":
-        "스크립트 붙여 넣기",
+    "Skript installieren":
+        "스크립트 설치",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "파일이 도착하면 여기서 자동으로 이어집니다. Fog Scout가 몇 초마다 확인합니다.",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -7938,8 +7932,8 @@ T = {
         "‘통계 페이지 열기’를 클릭하고 로그인합니다.",
     "„Tampermonkey öffnen“ klicken.":
         "‘Tampermonkey 열기’를 클릭합니다.",
-    "„Userscript kopieren“ klicken.":
-        "‘유저스크립트 복사’를 클릭합니다.",
+    "„Skript installieren“ klicken.":
+        "‘스크립트 설치’를 클릭합니다.",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "매치 데이터 설정을 단계별로 안내합니다. 어디까지 했는지 기억합니다.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -8431,4 +8425,20 @@ T = {
         "패배",
     "noch {n} offen":
         "미정 {n}개 더",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "브라우저에 Tampermonkey 탭이 열립니다. 거기서 ‘설치’를 클릭합니다.",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "브라우저에 글자만 보이나요? Tampermonkey가 없거나 스위치가 꺼져 있습니다. 3단계나 4단계로 돌아가세요.",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "잘 안 되거나 다른 브라우저가 열리나요? 그러면 ‘스크립트 복사’를 사용하세요.",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "그런 다음 Tampermonkey에서 이전 스크립트 “DbD Map Scout – match export”를 삭제하세요. 그대로 두면 둘 다 저장합니다.",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "페이지를 열 수 없습니다. ‘스크립트 복사’를 사용하세요.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Fog Scout의 GitHub 페이지에 있는 스크립트를 브라우저에서 엽니다.",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "브라우저에 Tampermonkey 탭이 열립니다. 거기서 ‘설치’를 클릭합니다. 글자만 보이면 Tampermonkey가 없거나 사용자 스크립트 스위치가 꺼져 있습니다. 설정 → 매치 데이터의 안내를 참고하세요.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Fog Scout의 GitHub 페이지에 있는 스크립트를 브라우저에서 엽니다. 그러면 Tampermonkey가 설치할지 묻습니다. Fog Scout가 직접 다운로드하지는 않습니다. DBD가 실행 중일 때는 아무것도 열리지 않습니다.",
 }

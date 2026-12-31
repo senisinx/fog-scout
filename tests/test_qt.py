@@ -1545,7 +1545,7 @@ def test_setup_assistant_goes_through_its_steps(qapp, keep):
     s.next.click()                                            # 1.30: step 4 "Start und Meldungen"
     s.next.click()                                            # 1.2.15: "Match-Daten" (stats page link)
     assert s.steps.currentIndex() == 4 and s.next.text() == "Weiter"
-    assert qt_window.page_keys("setup") >= {"setup.script", "setup.open_site", "setup.off_notify"}
+    assert qt_window.page_keys("setup") >= {"setup.install", "setup.script", "setup.open_site", "setup.off_notify"}
     # 1.30 (user: "bei erstmaliger Installation … alles einrichten"): OBS, connections and the server follow
     assert [qt_window.SETUP[i][0] for i in range(len(qt_window.SETUP))] == [
         "Sprache", "Overlay", "Hotkeys", "Start und Meldungen", "Match-Daten", "Aufnahmen", "Verbindungen",

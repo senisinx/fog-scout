@@ -78,7 +78,7 @@ SETUP = (
         ("note", N_("Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen "
                     "von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → "
                     "Match-Daten → Offizielle Match-Daten).")),
-        ("row", (("button", "setup.script"), ("button", "setup.open_site"), ("stretch",))),
+        ("row", (("button", "setup.install"), ("button", "setup.script"), ("button", "setup.open_site"), ("stretch",))),
         ("check", "setup.off_notify"), ("check", "setup.off_open"),
         ("fold", N_("Erklärung"), (("hint", "setup.off_text"),)))),          # 1.38.13: 449 characters, shut
     (N_("Aufnahmen"), (

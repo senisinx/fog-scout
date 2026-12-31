@@ -1638,8 +1638,6 @@ T = {
         '退出',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         'DBD を閉じたら統計ページを開く',
-    'Userscript kopieren':
-        'ユーザースクリプトをコピー',
     'Stats-Seite öffnen':
         '統計ページを開く',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1648,8 +1646,8 @@ T = {
         '⚠ 欠落：{start} から {end} の間のマッチが欠けている可能性があります – ページには直近 30 件しか表示されません。ページをもっと頻繁に開いてください。',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         '⚠ 検出と異なるマップが {n} 回、最後は {when}：検出 {ours}、ページでは {theirs}。',
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '⚠ ユーザースクリプトが古くなっています（バージョン {old}、最新 {new}）– 「ユーザースクリプトをコピー」して Tampermonkey で置き換えてください。',
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ ユーザースクリプトが古くなっています（バージョン {old}、最新 {new}）– 「ブラウザーで設定」の「スクリプトをインストール」をクリックし、Tampermonkey で確認してください。",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         '統計ページを開けませんでした：{error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1742,14 +1740,14 @@ T = {
         '次の新バージョンが届くまで「… 以降の新機能」カードを隠します。',
     'Offizielle Match-Daten':
         '公式マッチデータ',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. ブラウザーに Tampermonkey をインストールします（Chrome/Edge: 拡張機能の詳細で「Allow User Scripts」をオン）。\n2. 「ユーザースクリプトをコピー」を押し、新しいスクリプトとして貼り付けて保存します。\n3. stats.deadbydaylight.com にログインします。\nページを開くと、新しいマッチ（直近 30 件）が自動で追加されます。',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. ブラウザーに Tampermonkey をインストールします（Chrome/Edge: 拡張機能の詳細で「Allow User Scripts」をオン）。\n2. 「スクリプトをインストール」をクリックし、Tampermonkey で確認します。または「スクリプトをコピー」を押し、そこに新しいスクリプトとして貼り付けて保存します。\n3. stats.deadbydaylight.com にログインします。\nページを開くと、新しいマッチ（直近 30 件）が自動で追加されます。",
     'Alle Matches neu speichern':
         'すべてのマッチを再保存',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         '統計ページを開き、新しいマッチがなくてもユーザースクリプトに直近 30 件のマッチをもう一度保存させます – 再インストール後やファイルを紛失した場合に。',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '統計ページがブラウザーで開きます。ユーザースクリプト（バージョン {n} 以降）は、新しいマッチがなくても直近 30 件のマッチをもう一度保存します。プログラムはすぐに取り込みます – 既知のものは 1 回だけ数えます。ファイルが届かない場合：ブラウザーのコンソール（F12）でスクリプトが動作しているか確認できます。古いユーザースクリプト：先に「ユーザースクリプトをコピー」して Tampermonkey で置き換えてください。',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "統計ページがブラウザーで開きます。ユーザースクリプト（バージョン {n} 以降）は、新しいマッチがなくても直近 30 件のマッチをもう一度保存します。プログラムはすぐに取り込みます – 既知のものは 1 回だけ数えます。ファイルが届かない場合：ブラウザーのコンソール（F12）でスクリプトが動作しているか確認できます。古いユーザースクリプト：先に「スクリプトをインストール」をクリックしてください。",
     'Verlauf':
         '推移',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -4071,8 +4069,8 @@ T = {
         'マッチデータの構造を保存',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         '統計ページを開き、ユーザースクリプトにマッチデータの構造を一度ダウンロードフォルダーに保存させます：フィールド名と型のみで、値は含みません。これでプログラムがさらにどのデータを使えるかがわかります。',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '統計ページがブラウザーで開きます。ユーザースクリプト（バージョン {n} 以降）は「{file}」をダウンロードフォルダーに保存します：ページが送信するフィールドの名前と種類のみ – 値、名前、ID は含みません。プログラムはこのファイルを読み取りません。どのフィールドを追加で取り込むべきか判断するために、ファイルを渡すことができます。古いユーザースクリプト：先に「ユーザースクリプトをコピー」して Tampermonkey で置き換えてください。',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "統計ページがブラウザーで開きます。ユーザースクリプト（バージョン {n} 以降）は「{file}」をダウンロードフォルダーに保存します：ページが送信するフィールドの名前と種類のみ – 値、名前、ID は含みません。プログラムはこのファイルを読み取りません。どのフィールドを追加で取り込むべきか判断するために、ファイルを渡すことができます。古いユーザースクリプト：先に「スクリプトをインストール」をクリックしてください。",
     'Gegner':
         '対戦相手',
     'Charakter':
@@ -4151,8 +4149,8 @@ T = {
         '満点',
     'Killer-Wertung: {list}':
         'キラーの評価：{list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'この選択範囲にはまだロードアウトのあるマッチがありません – 統計ページはユーザースクリプト バージョン 3 以降でロードアウトを送信します（「設定」→「マッチデータ」→「公式マッチデータ」→「ユーザースクリプトをコピー」）。',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "この選択範囲にはまだロードアウトのあるマッチがありません – 統計ページはユーザースクリプト バージョン 3 以降でロードアウトを送信します（「設定」→「マッチデータ」→「公式マッチデータ」→「スクリプトをインストール」）。",
     'Alle Modi':
         'すべてのモード',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -6112,8 +6110,8 @@ T = {
         '{n} ラウンド目',
     'ab der {n}. Runde':
         '{n} ラウンド目以降',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'この選択には全体の長さが分かるサバイバーのマッチがまだありません — 統計ページはユーザースクリプト バージョン 3 以降で提供します（設定 → マッチデータ → 公式マッチデータ → 「ユーザースクリプトをコピー」）。',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "この選択には全体の長さが分かるサバイバーのマッチがまだありません — 統計ページはユーザースクリプト バージョン 3 以降で提供します（設定 → マッチデータ → 公式マッチデータ → 「スクリプトをインストール」）。",
     '{share} des Matches':
         'マッチの {share}',
     '{n} Survivor-Matches':
@@ -7784,8 +7782,6 @@ T = {
         "アドレスをコピー",
     "Adresse kopiert.":
         "アドレスをコピーしました。",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "すべて置き換えます：Ctrl+A、続けて Ctrl+V。Ctrl+S で保存します。",
     "Anderer":
         "その他",
     "Anleitung öffnen":
@@ -7808,8 +7804,8 @@ T = {
         "スクリプトは統計ページ自身が読み込む内容だけを読みます。追加の要求はせず、他のプレイヤーの名前も保存しません。",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "ログイン情報はブラウザーに残り、Fog Scout が見ることはありません。",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "スクリプトが古くなっています。もう一度コピーして、Tampermonkey の古いものと置き換えてください。",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "スクリプトが古くなっています。「スクリプトをインストール」をクリックし、Tampermonkey で確認してください。",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "ユーザースクリプトのスイッチ（「Allow User Scripts」）またはデベロッパーモード（「Developer mode」）をオンにします。",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -7848,8 +7844,6 @@ T = {
         "このスイッチがない場合：拡張機能のページでデベロッパーモード（英語では「Developer mode」）をオンにします。",
     "Hilfe von Tampermonkey":
         "Tampermonkey のヘルプ",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "ブラウザーで Tampermonkey のアイコンをクリックし、「新規スクリプトを作成」を選びます。",
     "In welchen Ordner speichert dein Browser?":
         "ブラウザーの保存先フォルダーはどこですか？",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -7862,8 +7856,8 @@ T = {
         "スクリプトをクリップボードにコピーします。",
     "Kopiert die Adresse in die Zwischenablage.":
         "アドレスをクリップボードにコピーします。",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "コピーしました。次に Tampermonkey に貼り付けてください。",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "コピーしました。Tampermonkey で「新規スクリプトを作成」を選び、すべて置き換え（Ctrl+A、Ctrl+V）、Ctrl+S で保存してください。",
     "Match-Daten einrichten":
         "マッチデータの設定",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -7890,8 +7884,8 @@ T = {
         "ページを開けませんでした：{error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "連続記録はこのデータがなくても Fog Scout が数えます。正確な数字は Dead by Daylight の統計ページにあります。ブラウザーがそれをファイルに保存し、Fog Scout が読み取ります。",
-    "Skript einfügen":
-        "スクリプトを貼り付ける",
+    "Skript installieren":
+        "スクリプトをインストール",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "ファイルが届くと、ここは自動で先へ進みます。Fog Scout は数秒ごとに確認します。",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -7938,8 +7932,8 @@ T = {
         "「統計ページを開く」をクリックして、そこでログインします。",
     "„Tampermonkey öffnen“ klicken.":
         "「Tampermonkey を開く」をクリックします。",
-    "„Userscript kopieren“ klicken.":
-        "「ユーザースクリプトをコピー」をクリックします。",
+    "„Skript installieren“ klicken.":
+        "「スクリプトをインストール」をクリックします。",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "マッチデータの設定を 1 ステップずつ案内します。どこまで進んだかを覚えています。",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -8431,4 +8425,20 @@ T = {
         "負け",
     "noch {n} offen":
         "未確定：あと {n}",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "ブラウザーに Tampermonkey のタブが開きます。そこで「インストール」をクリックします。",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "ブラウザーに文字だけが表示されますか？Tampermonkey がないか、スイッチがオフです。手順 3 か 4 に戻ってください。",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "うまくいかない、または別のブラウザーが開く場合は「スクリプトをコピー」を使ってください。",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "その後、Tampermonkey で古いスクリプト「DbD Map Scout – match export」を削除してください。残すと両方が保存します。",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "ページを開けませんでした。「スクリプトをコピー」を使ってください。",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Fog Scout の GitHub ページにあるスクリプトをブラウザーで開きます。",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "ブラウザーに Tampermonkey のタブが開きます。そこで「インストール」をクリックします。文字だけが表示される場合は、Tampermonkey がないか、ユーザースクリプトのスイッチがオフです。設定 → マッチデータのガイドを見てください。",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Fog Scout の GitHub ページにあるスクリプトをブラウザーで開きます。インストールするかどうかは Tampermonkey が確認します。Fog Scout が自分でダウンロードすることはありません。DBD の実行中は何も開きません。",
 }
