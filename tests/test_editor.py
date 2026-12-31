@@ -1009,6 +1009,7 @@ def test_the_sound_plays_in_pieces_on_one_clock_and_leaves_no_wav(qapp, clip, tm
     monkeypatch.setattr(clipedit, "SOUND_FIRST_S", 1.0)
     monkeypatch.setattr(clipedit, "SOUND_CHUNK_S", 1.5)
     monkeypatch.setattr(clipedit, "SOUND_TAIL_S", 0.3)
+    monkeypatch.setattr(clipedit.FramePlayer, "PATIENCE_S", 1e9)    # FSC-0130: a busy computer does not end the sound
     monkeypatch.setattr(qt_clip.ClipBase, "_sound_wanted", lambda self: True)
     played = []                                                     # (clock, wav, samples) per PlaySound
 

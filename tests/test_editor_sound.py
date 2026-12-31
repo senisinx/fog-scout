@@ -108,22 +108,25 @@ def test_in_a_montage_a_volume_counts_as_soon_as_it_does_in_one_of_the_recording
 
 
 # ---- the preview without its sound
-SILENT = qt_clip.SILENT_PREVIEW
+SILENT, SLOW = qt_clip.SILENT_PREVIEW, getattr(qt_clip, "SLOW_PREVIEW", None)
 on_windows = pytest.mark.skipif(sys.platform != "win32", reason="the preview has sound on Windows only")
 
 
 @pytest.fixture
 def speaker(monkeypatch):
     """Windows' sound, not heard: ``played`` = the files; ``there``: is there something to play it on."""
-    state = SimpleNamespace(played=[], there=True, fails=False)
+    state = SimpleNamespace(played=[], there=True, fails=False, ended=0)
 
     def play(wav, _flags):
-        if wav is not None:
+        if wav is None:
+            state.ended += 1
+        else:
             state.played.append(wav)
             if state.fails:
                 raise RuntimeError("Failed to play sound")
     monkeypatch.setitem(sys.modules, "winsound", SimpleNamespace(PlaySound=play, SND_FILENAME=1, SND_ASYNC=2, SND_NODEFAULT=4, SND_PURGE=8))
     monkeypatch.setattr(qt_clip, "has_output", lambda: state.there, raising=False)
+    monkeypatch.setattr(clipedit.FramePlayer, "PATIENCE_S", 1e9)              # FSC-0130: a busy computer does not end the sound
     return state
 
 
@@ -250,3 +253,29 @@ def test_the_player_above_the_tiles_says_it_too(qapp, tmp_path, speaker, tracks,
     finally:
         win.close()
         zoom._pump(qapp, lambda: False, 0.2)
+
+
+# ---- FSC-0130: the picture is slower than real time
+@needs_ffmpeg
+@on_windows
+def test_the_sound_ends_when_the_picture_cannot_keep_up_and_comes_back_with_the_next_stretch(heard, qapp, speaker, monkeypatch):
+    """It would run ahead of the picture: only what is in time with it is heard, and the window says why, once."""
+    win, shown = heard(seconds=1.0), []
+
+    class Slow(clipedit.FramePlayer):
+        def __init__(self, path, start, info, on_frame, on_end, **kw):
+            def picture(t, img):
+                shown.append(self)
+                self.slow = shown.count(self) > 3
+                on_frame(t, img)
+            super().__init__(path, start, info, picture, on_end, **kw)
+    monkeypatch.setattr(clipedit, "FramePlayer", Slow)
+    win._media_off = True
+    win.parts = [Part(0.0, 0.6), Part(1.0, 1.6)]
+    win.timeline.set_parts(win.parts)
+    late, real = [], win._sound_late
+    win._sound_late = lambda: (real(), late.append((len(speaker.played), speaker.ended, win._chunks, win._wav)))
+    assert _play(qapp, win) >= 8                                              # the picture goes on to the end
+    assert late == [(1, 1, [], None), (2, 2, [], None)]                       # each stretch begins with its sound
+    assert win.told.count(SLOW) == 1 and SILENT not in win.told
+    assert zoom._pump(qapp, lambda: all(_removed(p) for p in speaker.played), 10)
