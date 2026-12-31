@@ -242,7 +242,7 @@ def test_a_round(own):
     [r] = t.index()
     assert t.files() == [r.file] and "Coal Tower II – Nurse" in r.file                 # no part, no note
     path = os.path.join(t.folder, r.file)
-    assert r.extra["own"] == ["pc", "discord", "mic"] and titles(path) == ["Fog Scout: pc", "Fog Scout: discord", "Fog Scout: mic"] and plays(path)
+    assert r.extra["own"] == ["mix", "pc", "discord", "mic"] and titles(path) == ["Fog Scout: " + t for t in r.extra["own"]] and plays(path)
     assert 1.8 < t.length(r.file) and len(r.marks) == 1 and 0.9 < r.marks[0] < t.length(r.file) + 0.5
     t.after("game", False)
     assert t.recorder.status.startswith("Gespeichert")
@@ -346,7 +346,7 @@ def test_a_round_begins_with_the_seconds_before_it(own, monkeypatch):
     a = t.recorder.active
     [(begin, end)] = cut
     assert end == pytest.approx(leg.place(t.source._running.zero), abs=0.2) and end - begin == 1.0      # to its first picture, not to now
-    assert os.path.exists(a["pre"]) and a["pre_tracks"] == a["tracks"] == Named(("pc", "mic"))
+    assert os.path.exists(a["pre"]) and a["pre_tracks"] == Named(("mix", "pc", "mic")) and a["tracks"] == Named(("pc", "mic"))
     t.lasts(1.0)
     t.after("stop", {})
     [r] = t.index()
@@ -355,6 +355,23 @@ def test_a_round_begins_with_the_seconds_before_it(own, monkeypatch):
     shown = obsrec._run([FFMPEG, "-hide_banner", "-i", path, "-vf", "showinfo", "-an", "-f", "null", "-"])[1].decode()
     times = [float(x) for x in re.findall(r"pts_time:([\d.]+)", shown)]
     assert len(times) > 100 and max(b - a for a, b in zip(times, times[1:])) < 0.25 and plays(path)      # one ends where the other begins
+
+
+@real
+def test_seconds_whose_sound_could_not_be_mixed_are_not_joined_to_a_round_with_a_mix(own, monkeypatch):
+    """What they were to hold counted: joined, the microphone of the round would have gone on in another track."""
+    t = own(pre=True)
+    t.after("game", True)
+    t.kept(1.0)
+    joined, fails = ownrec._joined, [1]
+    monkeypatch.setattr(ownrec, "_joined", lambda ff, inputs, names, mixed, *a: not (mixed and fails and fails.pop()) and joined(
+        ff, inputs, names, mixed, *a))
+    t.after("start", dict(ROUND, t=time.time()))
+    assert t.recorder.active["pre_tracks"] == Named(("pc", "mic")) and not fails
+    t.lasts(1.0)
+    t.after("stop", {})
+    [r] = t.index()
+    assert r.pre and r.extra["own"] == ["mix", "pc", "mic"] and len(t.files(".mkv")) == 2
 
 
 @real
@@ -478,7 +495,8 @@ def loud(path, begin, end) -> dict:
 @real
 @pytest.mark.parametrize("wanted", SOME, ids=lambda w: "+".join(w) or "none")
 def test_only_the_chosen_tracks_are_anywhere(own, wanted):
-    """The round with the seconds before it, a clip and every part of them while they are made."""
+    """The round with the seconds before it, a clip and every part of them while they are made. Several have their mix first."""
+    whole = ("mix", *wanted) if len(wanted) > 1 else wanted
     t = own(pre=True, instant=True, **{"microphone" if n == "mic" else n: n in wanted for n in ALL})
     t.recorder.cfg.clip_s = 1
     t.after("game", True)
@@ -488,17 +506,17 @@ def test_only_the_chosen_tracks_are_anywhere(own, wanted):
         return {f.split(".")[-2] for f in t.parts()} - {"note"}
     assert parts() == {"picture", *wanted} and t.source._legs[0].tracks == wanted
     t.after("start", dict(ROUND, t=time.time()))
-    assert parts() == {"picture", *wanted} and t.recorder.active["tracks"] == Named(wanted) == t.recorder.active["pre_tracks"]
+    assert parts() == {"picture", *wanted} and t.recorder.active["tracks"] == Named(wanted) and t.recorder.active["pre_tracks"] == Named(whole)
     t.lasts(1.2)
     t.after("clip", {"label": "Coal Tower"})
     t.after("stop", {})
     [r] = t.index()
     path = os.path.join(t.folder, r.file)
     assert t.files(".mkv") == [r.file] and "merge_failed" not in r.extra and r.pre_s > 0.9            # one file of both, also without any sound
-    assert r.extra["own"] == list(wanted) and titles(path) == [f"Fog Scout: {n}" for n in wanted] and plays(path)
-    assert obsrec.audio_tracks(path, FFMPEG, unread=-1) == len(wanted)
+    assert r.extra["own"] == list(whole) and titles(path) == [f"Fog Scout: {n}" for n in whole] and plays(path)
+    assert obsrec.audio_tracks(path, FFMPEG, unread=-1) == len(whole)
     [clip] = [os.path.join(t.folder, "Clips", f) for f in os.listdir(os.path.join(t.folder, "Clips")) if f.endswith(".mp4")]
-    assert obsrec.audio_tracks(clip, FFMPEG, unread=-1) == (len(wanted) + 1 if len(wanted) > 1 else len(wanted)) and plays(clip)
+    assert obsrec.audio_tracks(clip, FFMPEG, unread=-1) == len(whole) and plays(clip)
 
 
 @real
@@ -727,7 +745,7 @@ def test_the_quit_in_a_round_leaves_its_parts_and_the_next_start_makes_the_recor
     n = again(own, t)
     [r] = n.index()
     assert (r.label, r.killer, r.role, round(r.t), len(r.marks)) == ("Coal Tower", "Nurse", "killer", round(began), 1)
-    assert n.files() == [r.file] and r.extra["own"] == ["pc", "mic"] and r.pre_s > 0.4 and plays(os.path.join(n.folder, r.file))
+    assert n.files() == [r.file] and r.extra["own"] == ["mix", "pc", "mic"] and r.pre_s > 0.4 and plays(os.path.join(n.folder, r.file))
     assert began < r.end < time.time() and n.recorder.active is None
 
 
@@ -940,9 +958,9 @@ def test_a_later_try_asks_for_as_many_pictures_as_the_first(own, monkeypatch, qu
     t.lasts(0.5)
     asked, join = [], ownrec.join
 
-    def fewer(base, pictures=None, stop=None):
+    def fewer(base, pictures=None, stop=None, told=None):
         asked.append(pictures)
-        return join(base, None if pictures is None else pictures + 1, stop)       # as if one had got lost on the way
+        return join(base, None if pictures is None else pictures + 1, stop, told)       # as if one had got lost on the way
     monkeypatch.setattr(ownrec, "join", fewer)
     if quit_:
         p = t.source._running

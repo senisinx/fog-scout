@@ -1035,6 +1035,22 @@ def test_the_sound_plays_in_pieces_on_one_clock_and_leaves_no_wav(qapp, clip, tm
             fh.write(wavs[a, b])
         return out
     monkeypatch.setattr(clipedit, "sound_wav", sound_wav)
+
+    class Player(clipedit.FramePlayer):
+        """Its end waits for the last piece: a computer that stood still for 1.5 s (GitHub, 31.12.2026) got to the end of the
+        picture first. A piece that never comes is still missed."""
+
+        def run(self):
+            end = self.on_end
+
+            def ended():
+                limit = time.monotonic() + 15
+                while len(played) < 3 and time.monotonic() < limit:
+                    time.sleep(0.01)
+                end()
+            self.on_end = ended
+            super().run()
+    monkeypatch.setattr(clipedit, "FramePlayer", Player)
     win = _window(qapp, clip, tmp_path)
     win._media_off = True               # 1.57.110: the ffmpeg way (stretches with effects/music still take it)
     try:

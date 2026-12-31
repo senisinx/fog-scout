@@ -61,8 +61,11 @@ INTERFACES = {
     # the sound: WASAPI
     "IActivateAudioInterfaceCompletionHandler": ("41d949ab-9862-444a-80f6-c261334da5eb", {}),
     "IActivateAudioInterfaceAsyncOperation": ("72a22d78-cde4-431d-b8cc-843a71199b6d", {"GetActivateResult": 3}),
-    "IMMDeviceEnumerator": ("a95664d2-9614-4f35-a746-de8db63617e6", {"GetDefaultAudioEndpoint": 4}),
-    "IMMDevice": ("d666063f-1587-4e43-81f1-b948e807363f", {"Activate": 3}),
+    "IMMDeviceEnumerator": ("a95664d2-9614-4f35-a746-de8db63617e6", 
+                            {"EnumAudioEndpoints": 3, "GetDefaultAudioEndpoint": 4, "GetDevice": 5}),
+    "IMMDeviceCollection": ("0bd7a1be-7a1a-44db-8397-cc5392387b5e", {"GetCount": 3, "Item": 4}),
+    "IMMDevice": ("d666063f-1587-4e43-81f1-b948e807363f", {"Activate": 3, "OpenPropertyStore": 4, "GetId": 5}),
+    "IPropertyStore": ("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99", {"GetValue": 5}),
     "IAudioClient": ("1cb9ad4c-dbfa-4c32-b178-c2f568a703b2",
                      {"Initialize": 3, "Start": 10, "Stop": 11, "SetEventHandle": 13, "GetService": 14}),
     "IAudioCaptureClient": ("c8adbd64-e71e-48a0-a4de-185c395cd317",

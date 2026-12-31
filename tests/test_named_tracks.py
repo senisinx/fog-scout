@@ -542,8 +542,12 @@ def test_a_clip_is_no_proof_when_something_in_it_is_off(off, sure):
     assert obsrec.edited_sound(1, mix, ("clip", True, 31, ("pc",)), 31) is sure
 
 
-def test_a_mix_first_is_no_round():
-    assert obsrec.round_tracks({"own": ["mix", "pc", "mic"]}) == () and isinstance(obsrec.round_tracks({"own": ["mix", "pc", "mic"]}), Named)
+def test_a_round_may_have_its_mix_first():
+    """Test round 1.65. What is off stays out all the same: it is taken from the tracks behind."""
+    mask = obsrec.round_tracks({"own": ["mix", "pc", "mic"]})
+    assert mask == Named(("mix", "pc", "mic")) and obsrec.track_sources(3, mask) == {"pc": 1, "mic": 2}
+    flt, _out = obsrec.one_sound("round", 3, ("dbd", "other"), mask)
+    assert "0:a:1" in flt + _out and "0:a:0" not in flt + _out and "0:a:2" not in flt + _out
 
 
 # ---- what is on the tracks is not known any more

@@ -41,6 +41,7 @@ COMBOS = {
     "st.more.farm_region": ("farming_region", "_farm_regions"),
     "st.more.rec_limit": ("rec_limit_gb", "_rec_limits"), "st.more.rec_tail": ("rec_tail_s", "_rec_tails"),
     "st.more.rec_clip": ("rec_clip_s", "_rec_clips"), "st.more.rec_farming_days": ("rec_farming_days", "_rec_farming_days"),
+    "st.more.rec_own_device": ("rec_own_mic_id", "_rec_mics"),
     "st.more.yt_privacy": ("youtube_privacy", "_yt_privacies"),
 }
 # a row whose choices below belong to it: its own switch (or "") and the ticks

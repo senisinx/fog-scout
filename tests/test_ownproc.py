@@ -174,7 +174,7 @@ class SoundFile:
 @pytest.fixture
 def sound(monkeypatch):
     """.now is the time: waiting moves it. .run(track) records with Source = .source, which the test sets; .said = the messages."""
-    s = types.SimpleNamespace(now=0.0, said=[], file=None, source=None, at_time=lambda: None)
+    s = types.SimpleNamespace(now=0.0, default="headset", said=[], file=None, source=None, at_time=lambda: None)
 
     def wait(seconds):
         s.now += seconds
@@ -192,6 +192,7 @@ def sound(monkeypatch):
     monkeypatch.setattr(ownproc, "time", types.SimpleNamespace(perf_counter=lambda: s.now, sleep=wait))
     monkeypatch.setattr(ownproc, "_wait", lambda _event, ms: wait(ms / 1000))
     monkeypatch.setattr(ownproc, "_make_event", lambda *_a: 1)
+    monkeypatch.setattr(ownproc, "default_microphone", lambda: s.default)
     monkeypatch.setattr(ownproc, "SoundFile", made)
     monkeypatch.setattr(ownproc, "Source", lambda what, event: s.source(what))
     monkeypatch.setattr(ownproc, "say", lambda state, **more: s.said.append((state, more)))
@@ -380,6 +381,68 @@ def test_a_track_that_is_switched_off_listens_to_nothing_any_more(sound, track):
     assert done.silence == pytest.approx(2.0 * ownproc.SOUND_RATE, abs=0.1 * ownproc.SOUND_RATE)
 
 
+class Quiet:
+    """A source that hears nothing, and says when it was opened and closed."""
+    def __init__(self, what, log, sound):
+        self.what, self.log, self.sound = what, log, sound
+        log.append(("open", what, sound.now))
+
+    def packets(self):
+        return iter(())
+
+    def close(self):
+        self.log.append(("close", self.what, self.sound.now))
+
+
+def test_the_microphone_follows_windows_and_the_choice_within_a_recording(sound):
+    """Test round 1.65: the default was changed from the headset to the microphone in the middle of a round, and the headset went on
+    being recorded."""
+    clock, log, chosen = begun(), [], [""]
+    clock.microphone = lambda: chosen[0]
+    sound.source = lambda what: Quiet(what, log, sound)
+
+    def at_time():
+        if sound.now >= 3.0:
+            sound.default = "desk"
+        if sound.now >= 6.0:
+            chosen[0] = "webcam"
+        if sound.now >= 9.0:
+            chosen[0] = ""
+        if sound.now >= 12.0 and not clock.ended.is_set():
+            end(clock, sound.now)
+    sound.at_time = at_time
+    sound.run("mic", clock)
+    opened = [(what, at) for did, what, at in log if did == "open"]
+    assert [what for what, _at in opened] == [(ownproc.MIC, i) for i in ("headset", "desk", "webcam", "desk")]
+    assert opened[1][1] == pytest.approx(3.0, abs=ownproc.MIC_LOOK_S + 0.2) and opened[2][1] == pytest.approx(6.0, abs=0.2)
+    assert len([1 for did, *_x in log if did == "close"]) == 4 and sound.file.written == clock.samples()
+
+
+def test_windows_not_telling_its_microphone_costs_no_recording(sound, monkeypatch):
+    """The look once a second failed, and the thread of the microphone ended the whole recording."""
+    clock, opened = begun(), []
+
+    def default():
+        if 2.0 < sound.now < 6.0:
+            raise wincom.ComError("CoCreateInstance", -1)
+        return "headset"
+    monkeypatch.setattr(ownproc, "default_microphone", default)
+    sound.source = lambda what: opened.append(what) or types.SimpleNamespace(packets=lambda: iter(()), close=lambda: None)
+    sound.at_time = lambda: sound.now > 9 and not clock.ended.is_set() and end(clock, sound.now)
+    track = sound.run("mic", clock)
+    assert opened == [(ownproc.MIC, "headset")] and track.trouble is None and sound.file.written == clock.samples()
+
+
+def test_who_has_the_microphone_off_is_asked_for_none(sound, monkeypatch):
+    clock, asked = begun(), []
+    clock.muted.add("mic")
+    monkeypatch.setattr(ownproc, "default_microphone", lambda: asked.append(1) or "headset")
+    sound.source = lambda what: asked.append(what)
+    sound.at_time = lambda: sound.now > 5 and not clock.ended.is_set() and end(clock, sound.now)
+    sound.run("mic", clock)
+    assert asked == []
+
+
 # ------------------------------------------------------------------ the role
 def orders_of(monkeypatch, text):
     """The Orders after reading ``text``, and what it did once there was nothing more to read."""
@@ -396,6 +459,15 @@ def test_without_fog_scout_it_ends_even_when_it_hangs(monkeypatch):
     orders, did = orders_of(monkeypatch, b'{"do": "start"}\n')
     assert did == [ownproc.STUCK_S, "exit"]                    # on the thread that reads: no other one has to come back
     assert orders.wait() == {"do": "start"} and orders.now() == "parent"
+
+
+def test_the_choice_of_the_microphone_does_not_wait_in_the_line(monkeypatch):
+    first = b'{"window": 1, "base": "x", "mic_id": "a"}\n'
+    orders, _did = orders_of(monkeypatch, first)
+    assert orders.microphone == "a"
+    orders, _did = orders_of(monkeypatch, first + b'{"do": "start"}\n{"do": "microphone", "id": "b"}\n')
+    assert orders.microphone == "b" and orders.wait()["mic_id"] == "a" and orders.wait() == {"do": "start"}
+    assert orders_of(monkeypatch, first + b'{"do": "microphone", "id": ""}\n')[0].microphone == ""
 
 
 @pytest.mark.parametrize("lines, recorded, why", [
@@ -521,8 +593,8 @@ ALLOWED = {
     "ntdll": {"NtGetNextThread"},
     "gdi32": {"D3DKMTSetProcessSchedulingPriorityClass"},
     "user32": {"IsWindow", "FindWindowExW", "GetWindowTextW", "GetWindowThreadProcessId"},
-    "combase": {"RoInitialize", "RoGetActivationFactory", "WindowsCreateString"},
-    "ole32": {"CoCreateInstance"},
+    "combase": {"RoInitialize", "RoUninitialize", "RoGetActivationFactory", "WindowsCreateString"},
+    "ole32": {"CoCreateInstance", "CoTaskMemFree", "PropVariantClear"},
     "d3d11": {"D3D11CreateDevice", "CreateDirect3D11DeviceFromDXGIDevice"},
     "mfplat": {"MFStartup", "MFCreateDXGIDeviceManager", "MFCreateVideoSampleAllocatorEx", "MFCreateMemoryBuffer", "MFCreateSample",
                "MFCreateAttributes", "MFCreateMediaType"},

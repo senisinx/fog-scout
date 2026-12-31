@@ -62,7 +62,6 @@ def test_it_goes_on_where_it_was_left_and_starts_anew_once_it_is_done():
     g.go_on()
     g.choose("firefox")
     g.go_on()
-    g.go_on()
     again = Guide(json.loads(json.dumps(g.state())))
     assert (again.step, again.browser) == ("switch", "firefox")
     again.took(_taken(files=1, matches=3, new=3))
@@ -77,7 +76,7 @@ def test_the_switch_has_a_step_of_its_own_and_both_names_for_chrome_and_edge():
             assert "Allow User Scripts" in words and "Developer mode" in words
         address = matchguide.SWITCH[browser][0]
         assert address in words and bool(address) is (browser != "other")
-    assert "Schritt 4" in matchguide.HELP[0] and STEPS[3] == "switch"          # … and it is the first thing to look at
+    assert "Schritt 3" in matchguide.HELP[0] and STEPS[2] == "switch"          # … and it is the first thing to look at
 
 
 def test_the_place_stays_on_this_pc_and_out_of_a_shared_backup(tmp_path):
@@ -162,6 +161,30 @@ def test_a_newer_script_is_not_called_old():
     g = Guide({"browser": "chrome", "step": "wait"}, script=7)
     g.took(_taken(files=1, matches=4, new=4, script=9))
     assert [level for level, _t in matchguide.news(g)] == ["ok"]
+
+
+def test_who_stopped_at_tampermonkey_in_an_older_version_goes_on_there():
+    g = Guide({"browser": "edge", "step": "tampermonkey"})
+    assert (g.step, g.browser) == ("browser", "edge") and matchguide.points(g)
+
+
+def test_the_browser_is_chosen_and_tampermonkey_opened_on_one_page(app):
+    """Test round 1.65: the click on the browser led to nothing one could see, and „Tampermonkey öffnen“ was not found."""
+    g = app._mguide
+    g.go_to("browser")
+    app._match_guide_show()
+    assert ("open", "tampermonkey") not in app.win.acts and matchguide.points(g) == []
+    app.win.acts["browser", "chrome"].click()
+    app._match_guide_show()
+    b = app.win.acts["open", "tampermonkey"]
+    assert g.step == "browser" and b.isEnabled() and b.text() == "Tampermonkey öffnen" and matchguide.points(g)
+    app.game = SimpleNamespace(rect=(0, 0, 10, 10))
+    app._match_guide_show()
+    b = app.win.acts["open", "tampermonkey"]
+    assert not b.isEnabled() and b.text() == "Tampermonkey öffnen (nach dem Spiel)"
+    for step in STEPS[:-1]:
+        app.at(step)
+        assert app.win.on.text() == "Weiter"
 
 
 def test_a_file_that_comes_early_leads_to_the_end():
@@ -460,7 +483,7 @@ def test_the_button_of_the_settings_opens_the_script_but_never_while_dbd_runs(ap
 def test_the_script_and_the_addresses_are_copied(app, monkeypatch):
     app.at("script")["script", None].click()
     assert "==UserScript==" in app.root.text and app._mguide.copied is True
-    for step, browser, text in (("tampermonkey", "edge", matchguide.SITE), ("switch", "edge", "edge://extensions"),
+    for step, browser, text in (("browser", "edge", matchguide.SITE), ("switch", "edge", "edge://extensions"),
                                 ("switch", "firefox", "about:addons"), ("login", "edge", official.URL)):
         next(b for a, b in app.at(step, browser).items() if a[0] == "copy").click()
         assert app.root.text == text and app._mguide.address and app._mguide.copied is None
@@ -505,9 +528,9 @@ def test_the_keyboard_goes_through_it(app, qapp):
     assert win.on.isEnabled() and win.acts["browser", "edge"].isChecked()
     win.acts["browser", "edge"].setFocus()
     QTest.keyClick(win.acts["browser", "edge"], Qt.Key_Return)                 # Enter goes on, wherever the focus is
-    assert app._mguide.step == "tampermonkey"
+    assert app._mguide.step == "switch"
     QTest.keyClick(app.qt.focusWidget(), Qt.Key_Escape)
-    assert app._mguide is None and app.settings.get("official_guide") == {"browser": "edge", "step": "tampermonkey"}
+    assert app._mguide is None and app.settings.get("official_guide") == {"browser": "edge", "step": "switch"}
 
 
 # ---------------------------------------------------------------------------- in the main window (FSC-0124)
@@ -775,7 +798,7 @@ def test_the_browsers_look_like_a_choice_and_it_says_that_one_is_needed(app):
     from PySide6.QtWidgets import QLabel
     app._mguide.go_to("browser")
     app._match_guide_show()
-    win, says = app.win, i18n._("Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.")
+    win, says = app.win, i18n._(matchguide.CHOOSE)
     words = lambda: [w.text() for w in win.area.widget().findChildren(QLabel)]          # noqa: E731
     offers = [b for (what, _v), b in win.acts.items() if what == "browser"]
     assert len(offers) == 4 and not any(b.isChecked() for b in offers) and not win.on.isEnabled()

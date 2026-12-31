@@ -260,6 +260,8 @@ DEFAULTS = {
     "rec_own_pc": True,                 # … all that the PC plays but the Discord app; the voices of others only when chosen:
     "rec_own_discord": False,           # never taken over from the switches for OBS
     "rec_own_mic": False,
+    "rec_own_mic_id": "",               # which microphone, "" = the one Windows has as its default …
+    "rec_own_mic_name": "",             # … and what it is called, for as long as it is not plugged in
     "rec_own_clip_pc": None,            # … the PC's sound in clips and uploads too; None = never decided: it is not
     "rec_port": 4455,
     "rec_password": "",                 # 1.16.2: DPAPI-protected (spotify.protect), clear text before – read both
@@ -502,7 +504,7 @@ def export_settings(data: dict, path: str) -> None:
 OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_clip_pc")
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
-LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
+LOCAL_KEYS = ("rounds_deleted", "rec_own_mic_id", "rec_own_mic_name", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
               "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",

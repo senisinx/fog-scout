@@ -355,6 +355,7 @@ def test_a_yes_to_a_still_counts_for_that_picture(opened, settings, qapp):
     assert zoom._pump(qapp, lambda: not qt_clip._SAVES, 30)
     assert ["0-01" in f for f in os.listdir(win.clips_dir) if f.endswith(".png")] == [True]
     win.censor_box.setChecked(True)
+    win.preview.clear_boxes()                                          # on brought the one on the names
     win.save_still(1.5)
     win.preview.crop, now = (0.1, 0.1, 0.5, 0.5), win.crop_box
     now.setCurrentIndex(next(i for i in range(now.count()) if now.itemData(i) not in ("none", "content")))

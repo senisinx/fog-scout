@@ -308,7 +308,20 @@ def status_rows(app, now: float, is_win: bool) -> list:
     else:
         level, words = switch_state(app, "rec", True, is_win)
         obs = (words or _("bereit"), level or "ok")
-    return [(_("Aufnahme") if obsrec.by_itself(app.recorder) else "OBS", obs[0], obs[1]), (_("Server"), *regions_words(app))]
+    rows = [(_("Aufnahme") if obsrec.by_itself(app.recorder) else "OBS", obs[0], obs[1]), (_("Server"), *regions_words(app))]
+    up = upload_row(app)
+    return [*rows, up] if up else rows
+
+
+def upload_row(app):
+    """Test round 1.65 (user: "etwas visuelles … wenn etwas darauf wartet auf yt hochgeladen zu werden"): the line "YouTube" for as long as
+    something is still to be sent: (title, words, level, why it waits)."""
+    n = len(getattr(app, "_yt_queued", ())) - len(getattr(app, "_yt_up", ()))
+    if n < 1:
+        return None
+    sent, why = getattr(app, "_yt_sent_pct", None), str(getattr(getattr(app, "youtube", None), "status", "") or "")
+    words = _("lädt hoch, {pct} %", pct=sent) if sent is not None else _("{n} Videos warten", n=n) if n > 1 else _("1 Video wartet")
+    return "YouTube", words, "ok" if sent is not None else "warn", why
 
 
 def _num(v: float, digits: int = 1) -> str:

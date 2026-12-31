@@ -1016,6 +1016,25 @@ def test_merge_files_joins_real_videos_without_re_encoding(tmp_path):
 
 
 @pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
+@pytest.mark.parametrize("sound", [1.0085, 1.025])
+def test_after_a_join_the_pictures_keep_their_beat(tmp_path, sound):
+    """The second file began where the sound of the first ended: half a picture beside the beat every third picture of an export was
+    dropped and another one shown twice."""
+    ff, parts = obsrec.ffmpeg_exe(), [str(tmp_path / n) for n in ("a.mkv", "b.mkv")]
+    for p in parts:
+        rc, err = obsrec._run([ff, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=1:size=64x64:rate=60",
+                               "-f", "lavfi", "-i", f"sine=duration={sound}:sample_rate=48000", "-c:v", "mpeg4", "-c:a", "pcm_s16le", p],
+                              timeout=60)
+        assert rc == 0, err
+    out = str(tmp_path / "both.mkv")
+    assert obsrec.merge_files(parts, out, ff)
+    said = obsrec._run([ff, "-hide_banner", "-v", "verbose", "-i", out, "-an", "-vf", "fps=60", "-f", "null", "-"])[1]
+    counts = [tuple(map(int, m)) for m in re.findall(rb"(\d+) frames in, \d+ frames out; (\d+) frames dropped, (\d+) frames dup", said)]
+    [(seen, dropped, doubled)] = [c for c in counts if c[0]]
+    assert seen == 120 and dropped == 0 and doubled <= 3                    # those of the gap: the sound is longer than the picture
+
+
+@pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
 def test_a_join_that_lost_a_part_is_no_join(tmp_path, monkeypatch):
     """1.57.190 (review E-F1, reproduced): the concat demuxer ends with 0 although the second part cannot be read – the
     round was replaced by its pre-roll. Both files stay, no half-joined one is left."""

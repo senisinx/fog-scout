@@ -1,6 +1,7 @@
 """FSC-0099: Fog Scout's side of its own recording, with a stand-in for the process: a small Python program that says what the
 real one says. No test waits for a certain time to pass; a deadline that must run out is set to almost nothing."""
 import os
+import re
 import sys
 import types
 
@@ -57,8 +58,9 @@ def source(tmp_path, monkeypatch):
     monkeypatch.setattr(ownrec, "elevated", lambda: False)     # GitHub's Windows runs tests as administrator
     joined = []
 
-    def join(base, pictures=None):
+    def join(base, pictures=None, told=None):
         joined.append((base, pictures))
+        told[:] = ("mix", "pc", "mic")
         return base + ".mkv"
     monkeypatch.setattr(ownrec, "join", join)
     script = tmp_path / "child.py"
@@ -272,28 +274,55 @@ def base(tmp_path):
 
 
 def fake_ffmpeg(monkeypatch, joined, reread, codes=(0, 0)):
-    answers, calls = [(codes[0], joined), (codes[1], reread)], []
+    """Every try to join says ``joined``, every look at the file ``reread``."""
+    calls = []
 
     def run(args, timeout=None, stop=None):
         calls.append(args)
-        if len(calls) == 1:
-            with open(args[-1], "xb") as fh:
-                fh.write(b"mkv")
-        return answers[len(calls) - 1]
+        if args[-2] != "matroska":
+            return codes[1], reread
+        with open(args[-1], "xb") as fh:
+            fh.write(b"mkv")
+        return codes[0], joined
     monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
     monkeypatch.setattr(obsrec, "_run", run)
     return calls
 
 
 def test_the_parts_go_only_when_all_of_them_is_in_the_file(base, tmp_path, monkeypatch):
-    calls = fake_ffmpeg(monkeypatch, said("read", 61, 48, 48) + said("written", 61, 48, 48), said("written", 61, 48, 48))
-    assert ownrec.join(base, 61) == base + ".mkv"
+    calls, told = fake_ffmpeg(monkeypatch, said("read", 61, 48, 48) + said("written", 61, 50, 48, 48), said("written", 61, 50, 48, 48)), []
+    assert ownrec.join(base, 61, told=told) == base + ".mkv" and told == ["mix", "pc", "mic"]
     assert os.listdir(tmp_path) == ["r.mkv"]
-    assert [a for a in calls[0] if a.startswith("title=")] == ["title=Fog Scout: pc", "title=Fog Scout: mic"] and "copy" in calls[0]
+    assert [a for a in calls[0] if a.startswith("title=")] == ["title=Fog Scout: mix", "title=Fog Scout: pc", "title=Fog Scout: mic"]
+    assert "copy" in calls[0] and "[1:a][2:a]amix=inputs=2:normalize=0[mix]" in calls[0]
+
+
+def test_what_cannot_be_mixed_is_kept_without_the_mix(base, tmp_path, monkeypatch):
+    """The recording comes first: the mix is an extra."""
+    answers = [(1, b"Error while decoding"), (0, said("read", 61, 48, 48) + said("written", 61, 48, 48)), (0, said("written", 61, 48, 48))]
+    calls, told = [], []
+
+    def run(args, timeout=None, stop=None):
+        calls.append(args)
+        if args[-2] == "matroska":
+            with open(args[-1], "xb") as fh:
+                fh.write(b"mkv")
+        return answers[len(calls) - 1]
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    monkeypatch.setattr(obsrec, "_run", run)
+    assert ownrec.join(base, 61, told=told) == base + ".mkv" and told == ["pc", "mic"] and len(calls) == 3
+    assert os.listdir(tmp_path) == ["r.mkv"] and not any("amix" in a for a in calls[1])
+
+
+def test_one_that_is_broken_off_is_not_tried_again(base, tmp_path, monkeypatch):
+    calls = fake_ffmpeg(monkeypatch, b"", b"", (1, 0))
+    with pytest.raises(Refused):
+        ownrec.join(base, 61, stop=lambda: True)
+    assert len(calls) == 1 and "r.picture.part" in os.listdir(tmp_path)
 
 
 def test_a_part_that_came_meanwhile_stays(base, tmp_path, monkeypatch):
-    calls = fake_ffmpeg(monkeypatch, said("read", 61, 48, 48) + said("written", 61, 48, 48), said("written", 61, 48, 48))
+    calls = fake_ffmpeg(monkeypatch, said("read", 61, 48, 48) + said("written", 61, 50, 48, 48), said("written", 61, 50, 48, 48))
     os.remove(tmp_path / "r.discord.part")
     run = obsrec._run
 
@@ -321,7 +350,7 @@ def test_otherwise_they_stay(base, tmp_path, monkeypatch, joined, reread, codes,
 
 def test_a_file_that_is_there_is_never_replaced(base, tmp_path, monkeypatch):
     (tmp_path / "r.mkv").write_bytes(b"someone's")
-    fake_ffmpeg(monkeypatch, said("read", 5, 5, 5) + said("written", 5, 5, 5), said("written", 5, 5, 5))
+    fake_ffmpeg(monkeypatch, said("read", 5, 5, 5) + said("written", 5, 6, 5, 5), said("written", 5, 6, 5, 5))
     assert ownrec.join(base) == base + " (2).mkv"
     assert (tmp_path / "r.mkv").read_bytes() == b"someone's"
 
@@ -350,3 +379,25 @@ def test_the_real_ffmpeg_makes_one_file_of_them(tmp_path, cut):
     out = ownrec.join(base, None if cut else 180)
     assert out == base + ".mkv" and os.listdir(tmp_path) == [os.path.basename(out)]
     assert obsrec.audio_tracks(out) == 1 and 1.5 < obsrec.media_duration(out) < 3.2
+
+
+@pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
+def test_every_player_hears_all_voices_on_the_first_track(tmp_path):
+    """Test round 1.65: Discord and the microphone lay on tracks that no other player plays."""
+    base, tones = str(tmp_path / "r"), {"pc": 300, "discord": 1000, "mic": 3000}
+    make = [obsrec.ffmpeg_exe(), "-v", "error", "-f", "lavfi", "-i"]
+    assert obsrec._run([*make, "testsrc=s=64x64:r=60:d=2", "-g", "60", "-pix_fmt", "yuv420p", "-movflags",
+                        "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", ownproc.part_path(base, "picture")])[0] == 0
+    for name, hertz in tones.items():
+        assert obsrec._run([*make, f"sine=f={hertz}:r=48000:d=2", "-ac", "2", "-f", "adts", ownproc.part_path(base, name)])[0] == 0
+    told = []
+    out = ownrec.join(base, 120, told=told)
+    assert told == ["mix", *tones] and obsrec.audio_tracks(out) == 4
+
+    def loud(track, hertz):
+        said = obsrec._run([obsrec.ffmpeg_exe(), "-hide_banner", "-i", out, "-map", f"0:a:{track}", "-af",
+                            f"bandpass=f={hertz}:w=50,volumedetect", "-f", "null", "-"])[1]
+        return float(re.search(rb"mean_volume: (-?[\d.]+) dB", said)[1])
+    for track, name in enumerate(told):
+        heard = {n for n, hertz in tones.items() if loud(track, hertz) > -35}
+        assert heard == (set(tones) if name == "mix" else {name})
