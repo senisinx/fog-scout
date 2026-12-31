@@ -2188,6 +2188,16 @@ class FormPage(QWidget, _Arranged):
         self.controls = {}                 # key -> (kind, widget, extra)
         self.columns = []
         self._tabsets = []
+        self.areas = None
+        if len(spec) == 1 and spec[0][0] == "tabs" and spec[0][2:] == ("areas",):      # the settings: rows in areas
+            from .qt_settings import SettingsPage
+            self.tab_links = {}
+            self.areas = SettingsPage(self, spec[0], page_key)
+            self.tab_list = self.areas.list
+            outer = QVBoxLayout(self)
+            outer.setContentsMargins(0, 0, 0, 0)
+            outer.addWidget(self.areas)
+            return
         page, lay = _scroll_page(title, page_key=page_key)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -2461,6 +2471,9 @@ class FormPage(QWidget, _Arranged):
             self._group.append((extra[0], extra[1]))
 
     def show_states(self, states):
+        if self.areas is not None:
+            self.areas.show_states(states)
+            return
         for key, (kind, w, extra) in self.controls.items():
             st = states.get(key)
             if st is not None:

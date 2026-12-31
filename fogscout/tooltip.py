@@ -748,7 +748,7 @@ TIPS = {
         "F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.",
     "Lobby-Meldung":
         "Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD "
-        "nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.",
+        "nicht vorne ist“ bleiben unter Einstellungen → Meldungen.",
     "Systemwerte im Spiel":
         "Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die "
         "Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.",

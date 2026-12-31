@@ -824,7 +824,10 @@ class QtShell:
         if page == "settings" and hasattr(self, "link_vars"):
             self._links_summary()                    # 1.57.89: how each connection is now
         if keys:
-            q.show_states(page, {k: ui_state(reg[k]) for k in keys if k in reg})
+            states = {k: ui_state(reg[k]) for k in keys if k in reg}
+            q.show_states(page, states)
+            if page == "settings" and hasattr(self, "link_vars"):
+                q.show_facts(page, self._settings_facts(states))
         elif page in self._qt_mod.AUTO_PAGES:
             q.show_states(page, {k: ui_state(self._qt_auto[k]) for k in q.visible_keys(page) if k in self._qt_auto})
         self._guide_tick()                           # 1.57.172: "erledigt"/"offen" in the connection window
