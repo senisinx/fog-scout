@@ -15,7 +15,7 @@ Fog Scout riconosce la mappa di Dead by Daylight all'inizio della partita e most
 - **Mappa:** appare all'inizio della partita e scompare dopo il round. I tuoi clic la attraversano e arrivano al gioco. Conosce i nomi delle mappe in 14 versioni linguistiche del gioco.
 - **Overlay:** timer del round, valori di sistema, i round di oggi, musica e altro – ogni elemento si può disattivare, spostare e ridimensionare. Temperatura CPU, potenza CPU e FPS ci sono solo se è in esecuzione il programma facoltativo HWiNFO.
 - **Statistiche:** i tuoi round per mappa, ruolo e killer, salvati sul tuo PC.
-- **Calcolatore:** come perk, oggetti e add-on cambiano i tempi di riparazione e di cura.
+- **Calcolatore:** come perk, oggetti e add-on cambiano i tempi di riparazione e di cura, con suggerimenti per i posti liberi.
 - **Facoltativo:** registrazione dei round con OBS Studio o anche senza (novità) e un editor di clip, scelta della regione dei server, collegamenti a Spotify, YouTube e a un servizio di IA.
 
 Il programma parla italiano, inglese, tedesco, russo, cinese, giapponese e coreano.
