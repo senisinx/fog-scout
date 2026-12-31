@@ -1638,8 +1638,6 @@ T = {
         'вышел',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         'Открывать страницу статистики после закрытия DBD',
-    'Userscript kopieren':
-        'Копировать юзерскрипт',
     'Stats-Seite öffnen':
         'Открыть страницу статистики',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1648,8 +1646,8 @@ T = {
         '⚠ Пропуск: матчи между {start} и {end} могут отсутствовать — страница показывает только последние 30. Открывайте её чаще.',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         '⚠ {n}× карта не совпала с распознанной, последний раз {when}: распознано {ours}, страница говорит {theirs}.',
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '⚠ Юзерскрипт устарел (версия {old}, актуальная {new}) — «Копировать юзерскрипт» и замените его в Tampermonkey.',
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ Юзерскрипт устарел (версия {old}, актуальная {new}) — в строке «Настроить в браузере» нажмите «Установить скрипт» и подтвердите в Tampermonkey.",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         'Не удалось открыть страницу статистики: {error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1742,14 +1740,14 @@ T = {
         'Скрывает карточку «Новое с…» до выхода следующей новой версии.',
     'Offizielle Match-Daten':
         'Официальные данные матчей',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. Установите Tampermonkey в браузере (Chrome/Edge: включите «Allow User Scripts» в сведениях о расширении).\n2. «Копировать юзерскрипт», вставьте его там как новый скрипт и сохраните.\n3. Войдите на stats.deadbydaylight.com.\nПри открытии страницы новые матчи добавляются сами (последние 30).',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. Установите Tampermonkey в браузере (Chrome/Edge: включите «Allow User Scripts» в сведениях о расширении).\n2. Нажмите «Установить скрипт» и подтвердите в Tampermonkey. Или «Копировать скрипт», вставьте его там как новый скрипт и сохраните.\n3. Войдите на stats.deadbydaylight.com.\nПри открытии страницы новые матчи добавляются сами (последние 30).",
     'Alle Matches neu speichern':
         'Сохранить все матчи заново',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         'Открывает страницу статистики, чтобы юзерскрипт ещё раз сохранил последние 30 матчей, хотя новых нет — после новой установки или если файл потерялся.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        'Страница статистики открывается в браузере. Юзерскрипт (версия {n} или новее) ещё раз сохраняет последние 30 матчей, хотя новых нет; программа сразу их забирает — известные учитываются один раз. Если файл не появился: консоль браузера (F12) покажет, работает ли скрипт. Старые юзерскрипты: сначала «Копировать юзерскрипт» и замените его в Tampermonkey.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "Страница статистики открывается в браузере. Юзерскрипт (версия {n} или новее) ещё раз сохраняет последние 30 матчей, хотя новых нет; программа сразу их забирает — известные учитываются один раз. Если файл не появился: консоль браузера (F12) покажет, работает ли скрипт. Старые юзерскрипты: сначала нажмите «Установить скрипт».",
     'Verlauf':
         'Тренд',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -2877,8 +2875,6 @@ T = {
         'не настроено',
     'Match-Daten':
         'Данные матчей',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'Убийства, побеги и очки крови ваших раундов берутся со stats.deadbydaylight.com — их загружает ваш браузер, а не программа. Можно настроить и позже (Настройки → Данные матчей → Официальные данные матчей).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         'В «Настройки → Данные матчей → Официальные данные матчей»: один раз установите юзерскрипт в браузер, и убийства, побеги и очки крови будут учитываться в статистике.',
     'CPU DROSSELT (TEMP.)':
@@ -4071,8 +4067,8 @@ T = {
         'Сохранить структуру данных матчей',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         'Открывает страницу статистики, чтобы юзерскрипт один раз сохранил структуру своих данных матчей в папку загрузок: только имена и типы полей, без значений. Это показывает, какие ещё данные программа могла бы использовать.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        'Страница статистики открывается в браузере. Затем юзерскрипт (версия {n} или новее) кладёт «{file}» в папку загрузок: только имена и виды полей, которые отправляет страница — без значений, без имён, без ID. Программа этот файл не читает; вы можете передать его, чтобы решить, какие ещё поля стоит брать. Старые юзерскрипты: сначала «Копировать юзерскрипт» и замените его в Tampermonkey.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "Страница статистики открывается в браузере. Затем юзерскрипт (версия {n} или новее) кладёт «{file}» в папку загрузок: только имена и виды полей, которые отправляет страница — без значений, без имён, без ID. Программа этот файл не читает; вы можете передать его, чтобы решить, какие ещё поля стоит брать. Старые юзерскрипты: сначала нажмите «Установить скрипт».",
     'Gegner':
         'Противники',
     'Charakter':
@@ -4151,8 +4147,8 @@ T = {
         'полная',
     'Killer-Wertung: {list}':
         'Рейтинг убийц: {list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'В этой выборке пока нет матчей со снаряжением — страница статистики передаёт его с юзерскрипта версии 3 (Настройки → Данные матчей → Официальные данные матчей → «Копировать юзерскрипт»).',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "В этой выборке пока нет матчей со снаряжением — страница статистики передаёт его с юзерскрипта версии 3 (Настройки → Данные матчей → Официальные данные матчей → «Установить скрипт»).",
     'Alle Modi':
         'Все режимы',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -5550,8 +5546,6 @@ T = {
         'Возвращает значения OBS, которые были до «Задать в OBS».',
     'Clips und Editor':
         'Клипы и редактор',
-    'Erklärung':
-        'Пояснение',
     'Sicherung und Ordner':
         'Резервные копии и папки',
     'Wann aufgenommen wird':
@@ -5580,20 +5574,6 @@ T = {
         'Запуск и уведомления',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout может запускаться вместе с Windows и тихо ждать в области уведомлений (рядом с часами), пока не запустится DBD. Уведомление о лобби звуком сообщает, что матч найден.',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. В OBS: Сервис → Настройки сервера WebSocket → отметьте «Включить сервер WebSocket»; «Показать сведения о подключении» показывает порт и пароль.',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. Введите здесь порт и пароль и нажмите «Проверить подключение».',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. Выберите папку для записей и включите запись.',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        'Насколько чётко записывает OBS, потом покажет карточка «Запись» на странице «Записи» — там же «Улучшить качество…».',
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        'Всё здесь необязательно и настраивается позже в «Настройки → Подключения». Каждому подключению нужен свой ID приложения или ключ — «Пояснение» подскажет, где его взять.',
-    'Serverregionen auswählen …':
-        'Выбрать регионы серверов…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        'Завершает настройку и открывает страницу «Сервер» — выберите там регионы, в которых DBD должна искать матчи.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Открывает в проводнике папку с настройками, раундами, журналом и резервными копиями.',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6112,8 +6092,8 @@ T = {
         '{n}-й раунд',
     'ab der {n}. Runde':
         'С {n}-го раунда',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'В этой выборке пока нет матчей за выжившего с общей длительностью — страница статистики даёт её с версии 3 юзерскрипта (Настройки → Данные матчей → Официальные данные матчей → «Копировать юзерскрипт»).',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "В этой выборке пока нет матчей за выжившего с общей длительностью — страница статистики даёт её с версии 3 юзерскрипта (Настройки → Данные матчей → Официальные данные матчей → «Установить скрипт»).",
     '{share} des Matches':
         '{share} матча',
     '{n} Survivor-Matches':
@@ -6837,8 +6817,6 @@ T = {
         "Больше не показывать эту функцию – дальше будет следующая.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "Карточка «Уже пробовали?» больше не появится. Все функции остаются на своих местах.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "Другие функции – лоадауты, таймеры или запись – потом покажет обзор: по одной, пока вы их не попробуете или не скроете.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "Показывает перки, предметы и аддоны других выживших рядом с их строкой в HUD – прочитано из меню паузы, Fog Scout при этом не нажимает клавиш.",
     "Timer und Haken-Stufen":
@@ -7135,8 +7113,6 @@ T = {
         'YouTube: убрано из очереди – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'Папка данных {folder} — это ссылка на другую папку. Fog Scout работает с правами администратора и поэтому не пишет в неё.\n\nУдалите ссылку и поместите файлы в обычную папку на этом месте.',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'На странице «Сервер» можно выбрать, в каких регионах DBD ищет матчи. Это необязательно; только для этого Windows запрашивает права администратора.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         'Старое задание автозапуска может удалить только установщик или администратор.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7533,10 +7509,6 @@ T = {
         'Fog Scout начинает запись на экране загрузки или при баннере карты и останавливает её, когда распознан конец раунда. OBS для этого не нужен.',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         'Начало раунда попадает в запись, даже если она начинается только при баннере карты. Для этого Fog Scout постоянно пишет в папку записей, пока запущен DBD, и сам удаляет ненужное.',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        'По желанию: каждый раунд записывается автоматически – через OBS Studio, которому Fog Scout лишь сообщает, когда, или самим Fog Scout. Если это не нужно, просто нажмите «Далее».',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        'Выберите папку для записей и включите запись.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         'С каждой записью: зажатые во время раунда клавиши попадают в маленький файл рядом с записью — редактор клипов показывает их как дорожку и может впечатать карточку в видео. Файл перемещается и удаляется вместе с записью.',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -7784,8 +7756,6 @@ T = {
         "Копировать адрес",
     "Adresse kopiert.":
         "Адрес скопирован.",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "Замените всё: Ctrl+A, затем Ctrl+V. Сохраните: Ctrl+S.",
     "Anderer":
         "Другой",
     "Anleitung öffnen":
@@ -7808,8 +7778,8 @@ T = {
         "Скрипт читает только то, что страница статистики загружает сама. Он ничего не запрашивает дополнительно и не сохраняет имена других игроков.",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "Ваш вход остаётся в браузере, Fog Scout его никогда не видит.",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "Ваш скрипт устарел. Скопируйте его заново и замените им старый в Tampermonkey.",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "Ваш скрипт устарел. Нажмите «Установить скрипт» и подтвердите в Tampermonkey.",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "Включите переключатель пользовательских скриптов («Allow User Scripts») или режим разработчика («Developer mode»).",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -7848,8 +7818,6 @@ T = {
         "Если такого переключателя нет: на странице расширений включите режим разработчика, по-английски «Developer mode».",
     "Hilfe von Tampermonkey":
         "Справка Tampermonkey",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "В браузере нажмите на значок Tampermonkey и выберите «Создать новый скрипт».",
     "In welchen Ordner speichert dein Browser?":
         "В какую папку сохраняет ваш браузер?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -7862,8 +7830,8 @@ T = {
         "Копирует скрипт в буфер обмена.",
     "Kopiert die Adresse in die Zwischenablage.":
         "Копирует адрес в буфер обмена.",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "Скопировано. Теперь вставьте в Tampermonkey.",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "Скопировано. В Tampermonkey выберите «Создать новый скрипт», замените всё (Ctrl+A, Ctrl+V) и сохраните с помощью Ctrl+S.",
     "Match-Daten einrichten":
         "Настроить данные матчей",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -7890,8 +7858,8 @@ T = {
         "Не удалось открыть страницу: {error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "Серии Fog Scout считает и без этих данных. Точные цифры есть на странице статистики Dead by Daylight. Браузер сохраняет их в файл, а Fog Scout его читает.",
-    "Skript einfügen":
-        "Вставить скрипт",
+    "Skript installieren":
+        "Установить скрипт",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "Как только файл появится, всё продолжится само. Fog Scout проверяет каждые несколько секунд.",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -7938,8 +7906,8 @@ T = {
         "Нажмите «Открыть страницу статистики» и войдите там.",
     "„Tampermonkey öffnen“ klicken.":
         "Нажмите «Открыть Tampermonkey».",
-    "„Userscript kopieren“ klicken.":
-        "Нажмите «Копировать юзерскрипт».",
+    "„Skript installieren“ klicken.":
+        "Нажмите «Установить скрипт».",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "Проводит по настройке данных матчей шаг за шагом. Запоминает, где вы остановились.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -8507,6 +8475,269 @@ T = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "Один момент …",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "В браузере откроется вкладка Tampermonkey. Нажмите там «Установить».",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "Браузер показывает только текст? Значит, нет Tampermonkey или переключатель выключен. Вернитесь к шагу 3 или 4.",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "Не получается или открывается не ваш браузер? Тогда используйте «Копировать скрипт».",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "Затем удалите в Tampermonkey старый скрипт «DbD Map Scout – match export», иначе сохранять будут оба.",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "Не удалось открыть страницу. Используйте «Копировать скрипт».",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Открывает скрипт в вашем браузере со страницы Fog Scout на GitHub.",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "В браузере откроется вкладка Tampermonkey. Нажмите там «Установить». Если браузер показывает только текст, нет Tampermonkey или выключен переключатель пользовательских скриптов. Поможет инструкция: Настройки → Данные матчей.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Открывает скрипт в вашем браузере со страницы Fog Scout на GitHub. Затем Tampermonkey спросит, установить ли его. Сам Fog Scout его никогда не загружает. Пока запущен DBD, ничего не открывается.",
+    "Eine Station zurück (Pfeil nach links).":
+        "На один шаг назад (стрелка влево).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "Далее (Enter или стрелка вправо).",
+    "Beendet die Einführung (Esc).":
+        "Завершает знакомство с программой (Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "Знакомство с программой закрыто: ошибка на шаге {name}",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "Знакомство с программой: цель шага {name} не найдена – карточка стоит посередине.",
+    "Willkommen bei Fog Scout":
+        "Добро пожаловать в Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "Примерно за две минуты вы увидите, что программа делает для вас. Ваши настройки при этом не меняются.",
+    "Los geht’s":
+        "Начнём",
+    "Das meiste passiert von selbst":
+        "Почти всё происходит само",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "Просто запустите DBD. Fog Scout распознаёт карту, показывает её схему в игре и убирает после раунда. Здесь видно, что происходит сейчас.",
+    "Du bestimmst, was im Spiel erscheint":
+        "Вы решаете, что видно в игре",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "В этом списке вы включаете и выключаете элементы. Кнопкой «Расставить» их можно переместить куда угодно.",
+    "Alle Karten zum Nachschauen":
+        "Все карты под рукой",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "Щелчок по карте открывает её крупно. Можно отмечать избранные, писать заметки и добавлять свои изображения.",
+    "Starke Szene? Drück {key}":
+        "Удачный момент? Нажмите {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} отмечает место в записи и, если нужно, сразу сохраняет последние секунды как клип. {recording}",
+    "Starke Szene? Merk sie dir":
+        "Удачный момент? Отметьте его",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "Одна клавиша отмечает место в записи и, если нужно, сразу сохраняет последние секунды как клип. Она ещё не выбрана, это можно сделать в «Настройки → Горячие клавиши». {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "Запись пока выключена, включить её можно в «Настройки → Записи».",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout сам записывает ваши раунды.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "Ваши раунды записывает OBS, а Fog Scout подаёт ему сигнал.",
+    "Clips schnell teilen":
+        "Быстро поделиться клипом",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "«Быстро поделиться»: обрежьте клип, скройте имена и сохраните. Большой редактор для этого не нужен.",
+    "Sieh, wie es läuft":
+        "Смотрите, как идут дела",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "Раунды, карты, время ожидания и серии Fog Scout считает сам. Для точных убийств и побегов можно добавить данные матчей. Настроить их можно позже через «Справку».",
+    "Nicht gefunden? Such danach":
+        "Не нашли? Воспользуйтесь поиском",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F находит любую настройку, страницу и карту.",
+    "Das war’s schon":
+        "Вот и всё",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "Через «Справку» слева внизу это знакомство можно начать заново в любой момент. Там же есть инструкция по данным матчей и руководство. {pages}",
+    "Kurze Einführung":
+        "Краткое знакомство",
+    "Hilfe":
+        "Справка",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "Знакомство с программой, руководство, настройка и контакты.",
+    "Einführung starten":
+        "Начать знакомство",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "Самое важное примерно за две минуты.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "Для точных убийств, побегов и очков крови.",
+    "Einrichtung nochmals starten":
+        "Начать настройку заново",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "Язык, оверлей, горячие клавиши и другое.",
+    "Handbuch":
+        "Руководство",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "Всё подробно, на GitHub в браузере (на английском).",
+    "Fragen, Fehler und Ideen.":
+        "Вопросы, ошибки и идеи.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "Не удалось открыть страницу. Она находится здесь: {url}",
+    "Bewegung im Fenster":
+        "Движение в окне",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "Для маленьких картинок в знакомстве с программой. «Выкл.»: они неподвижны.",
+    "Wie Windows":
+        "Как в Windows",
+    "An":
+        "Вкл.",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "Настроить остальное",
+    "Alles hier ist freiwillig und geht auch später.":
+        "Всё здесь необязательно, можно сделать и позже.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "Для точных убийств, побегов и очков крови. Инструкция проведёт по шагам.",
+    "Anleitung öffnen …":
+        "Открыть инструкцию …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "Открывает инструкцию по данным матчей.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "Каждый раунд записывается сам: через OBS или одним Fog Scout.",
+    "Auswählen …":
+        "Выбрать …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "К настройкам записи: чем, куда и сколько.",
+    "Mit OBS verbinden …":
+        "Связать с OBS …",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "К строке OBS в настройках. Там «Настроить OBS» связывает обе программы одним щелчком.",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube и сервис ИИ.",
+    "Ansehen …":
+        "Посмотреть …",
+    "Zu den Diensten in den Einstellungen.":
+        "К сервисам в настройках.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "В каких регионах DBD ищет матчи. Только для этого Windows спрашивает права администратора.",
+    "Regionen wählen …":
+        "Выбрать регионы …",
+    "Öffnet die Seite Server.":
+        "Открывает страницу «Сервер».",
+    "Genaue Kills und Escapes":
+        "Точные убийства и побеги",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "Цифры берутся со страницы статистики. Инструкция проведёт по шагам, это займёт несколько минут.",
+    "Jetzt einrichten":
+        "Настроить сейчас",
+    "Nicht mehr zeigen":
+        "Больше не показывать",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "Подсказка больше не появится. Инструкция есть в разделе «Справка».",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "Подсказка больше не появится. Знакомство есть в разделе «Справка».",
+    "Einführung fortsetzen?":
+        "Продолжить знакомство?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "Продолжится с того места, где вы остановились.",
+    "Weitermachen":
+        "Продолжить",
+    "Zeigt die nächste Station der Einführung.":
+        "Показывает следующий шаг знакомства.",
+    "Neu: kurze Einführung":
+        "Новое: короткое знакомство",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "Самое важное примерно за две минуты. Ваши настройки не изменятся.",
+    "Zeigen":
+        "Показать",
+    "Startet die Einführung.":
+        "Начинает знакомство.",
+    "Zieh es, wohin du willst":
+        "Перетащите куда угодно",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "Нажмите «Расставить» и перетаскивайте элементы здесь, в предпросмотре, или прямо в игре. Стрелки точно сдвигают выбранный элемент.",
+    "Schneller Platz, passende Grösse":
+        "Быстрое место, нужный размер",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "В разделе «Быстрое место» один щелчок ставит выбранный элемент на место. Там же настраиваются размер и непрозрачность.",
+    "Jedes Element, wie du es magst":
+        "Каждый элемент на ваш вкус",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Выберите элемент в списке, и здесь появятся его настройки. Например, какие строки показывать в системных данных.",
+    "Alles auf einmal, ohne Risiko":
+        "Всё сразу и без риска",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "Шаблон заново расставляет все элементы. Если не понравится, «Отменить» вернёт всё как было.",
+    "Schnell zur richtigen Karte":
+        "Быстро к нужной карте",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "Хватит пары букв, Enter покажет первое совпадение в игре. Рядом можно оставить только избранное, последние сыгранные карты или один мир.",
+    "Deine Notiz spielt mit":
+        "Ваша заметка всегда с вами",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "Откройте карту и запишите, что хотите запомнить. В следующем раунде на ней это будет в игре под картой.",
+    "Karten nach deinem Geschmack":
+        "Карты на ваш вкус",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "Здесь выбирается стиль всех карт. Кнопка «Добавить изображение карты…» внизу страницы позволяет взять своё изображение.",
+    "Nach der ersten Runde geht es los":
+        "Всё начнётся после первого раунда",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "Тогда здесь будет сразу видно, как идут дела. «Подробнее» открывает больше о каждой части.",
+    "Vom Überblick ins Detail":
+        "От обзора к подробностям",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "«Подробнее» открывает больше о диаграмме, «Обзор» возвращает назад. Щелчок по карте или убийце оставляет только эти раунды.",
+    "Nur die Runden, die du meinst":
+        "Только нужные раунды",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "Период и роль выбираются сразу. В «Фильтрах» есть ещё: например, убийца, карта и регион.",
+    "Deine Rekorde":
+        "Ваши рекорды",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "В разделе «Рекорды» собраны ваши самые длинные серии, лучшая неделя и самый долгий раунд.",
+    "Noch mehr mit Match-Daten":
+        "Ещё больше с данными матчей",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "С ними видны ещё навыки и очки крови. «Справка» → «Настроить данные матчей» проведёт вас шаг за шагом.",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "«Оверлей», «Карты» и «Статистика» коротко расскажут о себе при первом открытии.",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "У «Оверлея», «Карт» и «Статистики» там есть своё короткое знакомство.",
+    "„{page}“ kurz vorstellen?":
+        "Коротко о разделе «{page}»?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "Самое важное на этой странице за минуту. Позже это можно найти и в «Справке».",
+    "Nicht jetzt":
+        "Не сейчас",
+    "Nie mehr fragen":
+        "Больше не спрашивать",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "На этой странице больше не спросит. Знакомство есть в «Справке».",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "Больше не спросит ни на одной странице. Все знакомства есть в «Справке».",
+    "Einführung: {page}":
+        "Знакомство: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "Коротко рассказывает о странице «{page}».",
+    "Schneiden auf der Zeitleiste":
+        "Монтаж на шкале времени",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "Потяните за начало или конец клипа, чтобы укоротить его. «Разрезать» делит его на позиции воспроизведения, «Удалить» убирает выбранный клип.",
+    "Klick ins Bild":
+        "Щёлкните по изображению",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "Щелчок по свободному месту открывает меню. Область цензуры, текст, стрелка или прямоугольник появятся именно там.",
+    "Abspielen, Anfang und Ende":
+        "Просмотр, начало и конец",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "Пробел запускает и останавливает воспроизведение. Рядом можно задать начало и конец клипа и посмотреть весь монтаж.",
+    "Alles Weitere unter „Mehr“":
+        "Всё остальное — в «Ещё»",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "В колонке справа есть «Цензура», «Текст и зум» и «Звук». Всё остальное — в «Ещё», быстрее всего через поиск (Ctrl+F).",
+    "Fertig? Dann exportieren":
+        "Готово? Тогда экспорт",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Выберите, для чего клип, например Discord или YouTube. Fog Scout сделает подходящее видео. «Сохранить» сохраняет только проект, чтобы продолжить позже.",
+    "Stellt den Editor in einer Minute vor.":
+        "Знакомит с редактором за минуту.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "Самое важное за минуту. Позже это можно найти и в разделе «Сочетания клавиш» (клавиша ?).",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "В редакторе больше не спросит. Знакомство есть в разделе «Сочетания клавиш» (клавиша ?).",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "Больше нигде не спросит. Это знакомство есть в разделе «Сочетания клавиш» (клавиша ?), все остальные — в главном окне в «Справке».",
     # FSC-0100: Fog Scout's own profile and scene collection in OBS
     "Einrichtung in OBS":
         "Настройка в OBS",
@@ -8536,8 +8767,8 @@ T = {
         "OBS сейчас использует профиль «Fog Scout» и вернётся обратно после DBD.",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS использует профиль «Fog Scout».",
-    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
-        "OBS сейчас записывает, ведёт трансляцию или хранит последние секунды. В это время Fog Scout не меняет профиль.",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS сейчас записывает, ведёт трансляцию или хранит последние секунды. В это время Fog Scout не меняет профиль. После этого снова нажмите «Настроить OBS».",
     "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
         "В OBS вручную выбрано другое, так и останется. «Настроить OBS» снова включит отдельный профиль.",
     "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
@@ -8548,8 +8779,8 @@ T = {
         "Не удалось настроить отдельный профиль. Ваша настройка в OBS не изменилась.",
     "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
         "Fog Scout не может запомнить вашу настройку, поэтому OBS остаётся как есть.",
-    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
-        "OBS недоступен. Ничего не настроено.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "OBS недоступен. Откройте OBS и снова нажмите «Настроить OBS».",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS снова использует вашу настройку. Профиль «Fog Scout» остаётся в OBS.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":

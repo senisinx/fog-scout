@@ -1638,8 +1638,6 @@ T = {
         'uscito',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         'Apri la pagina statistiche quando DBD viene chiuso',
-    'Userscript kopieren':
-        'Copia userscript',
     'Stats-Seite öffnen':
         'Apri pagina statistiche',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1648,8 +1646,8 @@ T = {
         '⚠ Lacuna: potrebbero mancare partite tra {start} e {end} – la pagina mostra solo le ultime 30. Apri la pagina più spesso.',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         "⚠ {n}× una mappa diversa da quella rilevata, l'ultima {when}: rilevata {ours}, la pagina dice {theirs}.",
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        "⚠ L'userscript è obsoleto (versione {old}, attuale {new}) – «Copia userscript» e sostituiscilo in Tampermonkey.",
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ L'userscript è obsoleto (versione {old}, attuale {new}) – in «Configura nel browser» fai clic su «Installa script» e conferma in Tampermonkey.",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         'Impossibile aprire la pagina statistiche: {error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1742,14 +1740,14 @@ T = {
         'Nasconde la scheda «Novità dalla …» fino alla prossima nuova versione.',
     'Offizielle Match-Daten':
         'Dati partita ufficiali',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        "1. Installa Tampermonkey nel browser (Chrome/Edge: attiva «Allow User Scripts» nei dettagli dell'estensione).\n2. «Copia userscript», incollalo lì come nuovo script e salva.\n3. Accedi a stats.deadbydaylight.com.\nQuando la pagina si apre, i nuovi match si aggiungono da soli (gli ultimi 30).",
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. Installa Tampermonkey nel browser (Chrome/Edge: attiva «Allow User Scripts» nei dettagli dell'estensione).\n2. Fai clic su «Installa script» e conferma in Tampermonkey. Oppure «Copia script», incollalo lì come nuovo script e salva.\n3. Accedi a stats.deadbydaylight.com.\nQuando la pagina si apre, i nuovi match si aggiungono da soli (gli ultimi 30).",
     'Alle Matches neu speichern':
         'Salva di nuovo tutte le partite',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         "Apre la pagina statistiche in modo che l'userscript salvi ancora una volta le sue ultime 30 partite anche se nessuna è nuova – dopo una nuova installazione o se il file è andato perso.",
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        "La pagina statistiche si apre nel browser. L'userscript (versione {n} o più recente) salva ancora una volta le sue ultime 30 partite anche se nessuna è nuova; il programma le prende subito – quelle già note contano una volta sola. Se non arriva nessun file: la console del browser (F12) dice se lo script è in esecuzione. Userscript più vecchi: prima «Copia userscript» e sostituiscilo in Tampermonkey.",
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "La pagina statistiche si apre nel browser. L'userscript (versione {n} o più recente) salva ancora una volta le sue ultime 30 partite anche se nessuna è nuova; il programma le prende subito – quelle già note contano una volta sola. Se non arriva nessun file: la console del browser (F12) dice se lo script è in esecuzione. Userscript più vecchi: prima fai clic su «Installa script».",
     'Verlauf':
         'Andamento',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -2877,8 +2875,6 @@ T = {
         'non configurato',
     'Match-Daten':
         'Dati partita',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'Uccisioni, fughe e Punti Sangue dei tuoi round arrivano da stats.deadbydaylight.com – caricati dal tuo browser, non dal programma. Configurabile anche più tardi (Impostazioni → Dati partita → Dati partita ufficiali).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         "A Impostazioni → Dati partita → Dati partita ufficiali: l'userscript nel browser una volta, poi uccisioni, fughe e Punti Sangue contano nelle statistiche.",
     'CPU DROSSELT (TEMP.)':
@@ -4071,8 +4067,8 @@ T = {
         'Salva la struttura dei dati partita',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         "Apre la pagina statistiche in modo che l'userscript salvi una volta la struttura dei suoi dati partita nella cartella dei download: solo nomi e tipi dei campi, nessun valore. Mostra quali altri dati il programma potrebbe usare.",
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        "La pagina statistiche si apre nel browser. L'userscript (versione {n} o più recente) mette poi «{file}» nella cartella dei download: solo i nomi e i tipi dei campi che la pagina invia – nessun valore, nessun nome, nessun ID. Il programma non legge questo file; puoi inoltrarlo per decidere quali altri campi prendere. Userscript più vecchi: prima «Copia userscript» e sostituiscilo in Tampermonkey.",
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "La pagina statistiche si apre nel browser. L'userscript (versione {n} o più recente) mette poi «{file}» nella cartella dei download: solo i nomi e i tipi dei campi che la pagina invia – nessun valore, nessun nome, nessun ID. Il programma non legge questo file; puoi inoltrarlo per decidere quali altri campi prendere. Userscript più vecchi: prima fai clic su «Installa script».",
     'Gegner':
         'Avversari',
     'Charakter':
@@ -4151,8 +4147,8 @@ T = {
         'pieno',
     'Killer-Wertung: {list}':
         'Valutazione Killer: {list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        "Ancora nessuna partita con un loadout in questa selezione – la pagina statistiche lo invia dall'userscript versione 3 (Impostazioni → Dati partita → Dati partita ufficiali → «Copia userscript»).",
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "Ancora nessuna partita con un loadout in questa selezione – la pagina statistiche lo invia dall'userscript versione 3 (Impostazioni → Dati partita → Dati partita ufficiali → «Installa script»).",
     'Alle Modi':
         'Tutte le modalità',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -5550,8 +5546,6 @@ T = {
         'Ripristina i valori di OBS di prima di «Imposta in OBS».',
     'Clips und Editor':
         'Clip ed editor',
-    'Erklärung':
-        'Spiegazione',
     'Sicherung und Ordner':
         'Backup e cartelle',
     'Wann aufgenommen wird':
@@ -5580,20 +5574,6 @@ T = {
         'Avvio e notifiche',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione. La notifica della lobby ti avvisa con un suono quando è stata trovata una partita.",
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. In OBS: Strumenti → Impostazioni server WebSocket → spunta «Abilita server WebSocket»; «Mostra informazioni di connessione» mostra porta e password.',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. Inserisci qui porta e password e fai clic su «Prova connessione».',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. Scegli una cartella per le registrazioni e attiva la registrazione.',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        "Quanto nitido registra OBS lo mostra poi la scheda «Registrazione» nella pagina Registrazioni – lì c'è anche «Migliora qualità …».",
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        'Tutto qui è facoltativo e può essere configurato più tardi in Impostazioni → Connessioni. Ogni connessione richiede un tuo ID app o una tua chiave – «Spiegazione» dice dove ottenerli.',
-    'Serverregionen auswählen …':
-        'Scegli regioni server …',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        'Termina la configurazione e apre la pagina Server – seleziona lì le regioni in cui DBD deve cercare partite.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Apre in Esplora file la cartella con impostazioni, round, log e backup.',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6112,8 +6092,8 @@ T = {
         '{n}° round',
     'ab der {n}. Runde':
         'Dal round {n} in poi',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'Ancora nessuna partita da sopravvissuto con durata totale in questa selezione – la pagina delle statistiche la fornisce dalla versione 3 dello userscript (Impostazioni → Dati partita → Dati partita ufficiali → «Copia userscript»).',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "Ancora nessuna partita da sopravvissuto con durata totale in questa selezione – la pagina delle statistiche la fornisce dalla versione 3 dello userscript (Impostazioni → Dati partita → Dati partita ufficiali → «Installa script»).",
     '{share} des Matches':
         '{share} della partita',
     '{n} Survivor-Matches':
@@ -6837,8 +6817,6 @@ T = {
         "Non presentare più questa funzione – segue la prossima.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "La scheda «Già provato?» non comparirà più. Tutte le funzioni restano dove sono.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "Altre funzioni come loadout, timer o registrazioni te le presenta poi la panoramica – una dopo l'altra, finché non le provi o le nascondi.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "Mostra perk, oggetti e add-on degli altri sopravvissuti accanto alla loro riga nell'HUD – letti dal menu di pausa, senza che Fog Scout prema un tasto.",
     "Timer und Haken-Stufen":
@@ -7135,8 +7113,6 @@ T = {
         'YouTube: rimosso dalla coda – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         "La cartella dei dati {folder} è un collegamento a un'altra cartella. Fog Scout viene eseguito con diritti di amministratore e quindi non vi scrive.\n\nRimuovi il collegamento e metti i file in una cartella normale al suo posto.",
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'Nella pagina Server puoi scegliere in quali regioni DBD cerca le partite. È facoltativo; solo per questo Windows chiede i diritti di amministratore.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         'Solo il setup o un amministratore può rimuovere la vecchia attività di avvio automatico.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7534,10 +7510,6 @@ T = {
         'Fog Scout avvia la registrazione alla schermata di caricamento o al banner della mappa e la ferma quando rileva la fine del round. Non gli serve OBS.',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         "L'inizio di un round entra nella registrazione anche se questa parte solo al banner della mappa. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve.",
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        'Facoltativo: ogni round viene registrato automaticamente – da OBS Studio, a cui Fog Scout dice solo quando, oppure da Fog Scout stesso. Se non ti serve, clicca semplicemente «Avanti».',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        'Scegli una cartella per le registrazioni e attiva la registrazione.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         "Con ogni registrazione: i tasti premuti durante il round finiscono in un piccolo file accanto alla registrazione – l'editor di clip li mostra come traccia e può imprimere la scheda nel video. Il file viene spostato ed eliminato con la registrazione.",
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -7785,8 +7757,6 @@ T = {
         "Copia indirizzo",
     "Adresse kopiert.":
         "Indirizzo copiato.",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "Sostituisci tutto: Ctrl+A, poi Ctrl+V. Salva con Ctrl+S.",
     "Anderer":
         "Altro",
     "Anleitung öffnen":
@@ -7809,8 +7779,8 @@ T = {
         "Lo script legge solo ciò che la pagina statistiche carica da sé. Non richiede altro e non salva i nomi di altri giocatori.",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "Il tuo accesso resta nel browser, Fog Scout non lo vede mai.",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "Il tuo script non è aggiornato. Copialo di nuovo e sostituisci quello vecchio in Tampermonkey.",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "Il tuo script non è aggiornato. Fai clic su «Installa script» e conferma in Tampermonkey.",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "Attiva «Allow User Scripts» (script utente) oppure la modalità sviluppatore («Developer mode»).",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -7849,8 +7819,6 @@ T = {
         "Se questo interruttore non c'è: nella pagina delle estensioni attiva la modalità sviluppatore, in inglese «Developer mode».",
     "Hilfe von Tampermonkey":
         "Guida di Tampermonkey",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "Nel browser fai clic sull'icona di Tampermonkey e scegli «Crea un nuovo script».",
     "In welchen Ordner speichert dein Browser?":
         "In quale cartella salva il tuo browser?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -7863,8 +7831,8 @@ T = {
         "Copia lo script negli appunti.",
     "Kopiert die Adresse in die Zwischenablage.":
         "Copia l'indirizzo negli appunti.",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "Copiato. Ora incollalo in Tampermonkey.",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "Copiato. In Tampermonkey scegli «Crea un nuovo script», sostituisci tutto (Ctrl+A, Ctrl+V) e salva con Ctrl+S.",
     "Match-Daten einrichten":
         "Configura i dati partita",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -7891,8 +7859,8 @@ T = {
         "Impossibile aprire la pagina: {error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "Fog Scout conta le serie anche senza questi dati. I numeri esatti sono nella pagina statistiche di Dead by Daylight. Il browser li salva in un file e Fog Scout lo legge.",
-    "Skript einfügen":
-        "Incolla lo script",
+    "Skript installieren":
+        "Installa script",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "Appena arriva il file, qui si prosegue da soli. Fog Scout controlla ogni pochi secondi.",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -7939,8 +7907,8 @@ T = {
         "Fai clic su «Apri pagina statistiche» e accedi.",
     "„Tampermonkey öffnen“ klicken.":
         "Fai clic su «Apri Tampermonkey».",
-    "„Userscript kopieren“ klicken.":
-        "Fai clic su «Copia userscript».",
+    "„Skript installieren“ klicken.":
+        "Fai clic su «Installa script».",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "Guida passo per passo alla configurazione dei dati partita. Ricorda a che punto sei.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -8515,6 +8483,269 @@ T = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "Un momento …",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "Nel browser si apre una scheda di Tampermonkey. Lì fai clic su «Installa».",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "Il browser mostra solo testo? Allora manca Tampermonkey o l'interruttore è spento. Torna al passo 3 o 4.",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "Non funziona, o si apre un browser diverso dal tuo? Allora usa «Copia script».",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "Poi elimina in Tampermonkey il vecchio script «DbD Map Scout – match export», altrimenti salvano entrambi.",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "Impossibile aprire la pagina. Usa «Copia script».",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Apre lo script nel tuo browser, dalla pagina di Fog Scout su GitHub.",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "Nel browser si apre una scheda di Tampermonkey. Lì fai clic su «Installa». Se il browser mostra solo testo, manca Tampermonkey o l'interruttore per gli script utente è spento. Ti aiuta la guida in Impostazioni → Dati partita.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Apre lo script nel tuo browser, dalla pagina di Fog Scout su GitHub. Tampermonkey chiede poi se vuoi installarlo. Fog Scout non lo scarica mai da sé. Finché DBD è in esecuzione non si apre nulla.",
+    "Eine Station zurück (Pfeil nach links).":
+        "Una tappa indietro (freccia sinistra).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "Avanti (Invio o freccia destra).",
+    "Beendet die Einführung (Esc).":
+        "Termina l'introduzione (Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "Introduzione chiusa: errore alla tappa {name}",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "Introduzione: elemento della tappa {name} non trovato – la scheda è al centro.",
+    "Willkommen bei Fog Scout":
+        "Benvenuto in Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "In circa due minuti vedi che cosa fa il programma per te. Le tue impostazioni non cambiano.",
+    "Los geht’s":
+        "Iniziamo",
+    "Das meiste passiert von selbst":
+        "Quasi tutto avviene da solo",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "Avvia semplicemente DBD. Fog Scout riconosce la mappa, ti mostra la cartina nel gioco e la nasconde dopo il round. Qui vedi che cosa succede in questo momento.",
+    "Du bestimmst, was im Spiel erscheint":
+        "Decidi tu che cosa appare nel gioco",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "In questo elenco attivi e disattivi gli elementi. Con «Disponi» li sposti dove li vuoi.",
+    "Alle Karten zum Nachschauen":
+        "Tutte le mappe da consultare",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "Un clic su una mappa apre la vista grande. Puoi scegliere le preferite, scrivere note e aggiungere immagini tue.",
+    "Starke Szene? Drück {key}":
+        "Bella scena? Premi {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} segna il punto nella registrazione e, se vuoi, salva subito gli ultimi secondi come clip. {recording}",
+    "Starke Szene? Merk sie dir":
+        "Bella scena? Segnala",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "Un tasto segna il punto nella registrazione e, se vuoi, salva subito gli ultimi secondi come clip. Non ne hai ancora scelto uno: puoi farlo in Impostazioni → Hotkey. {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "La registrazione è ancora disattivata: puoi attivarla in Impostazioni → Registrazioni.",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout registra i tuoi round da solo.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "I tuoi round li registra OBS, Fog Scout gli dice quando.",
+    "Clips schnell teilen":
+        "Condividi le clip in fretta",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "Con «Condivisione rapida» accorci una clip, copri i nomi e la salvi. L'editor grande non serve.",
+    "Sieh, wie es läuft":
+        "Guarda come sta andando",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "Fog Scout conta da solo round, mappe, tempi di attesa e serie. Per uccisioni e fughe esatte puoi aggiungere i tuoi dati partita. Li configuri più tardi in «Aiuto».",
+    "Nicht gefunden? Such danach":
+        "Non lo trovi? Cercalo",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F trova ogni impostazione, ogni pagina e ogni mappa.",
+    "Das war’s schon":
+        "Tutto qui",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche la guida per i dati partita e il manuale. {pages}",
+    "Kurze Einführung":
+        "Breve introduzione",
+    "Hilfe":
+        "Aiuto",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "Introduzione, manuale, configurazione e contatti.",
+    "Einführung starten":
+        "Avvia l'introduzione",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "Le cose più importanti in circa due minuti.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "Per uccisioni, fughe e bloodpoint esatti.",
+    "Einrichtung nochmals starten":
+        "Riavvia la configurazione",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "Lingua, overlay, hotkey e altro.",
+    "Handbuch":
+        "Manuale",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "Tutto nei dettagli, su GitHub nel browser (in inglese).",
+    "Fragen, Fehler und Ideen.":
+        "Domande, errori e idee.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "Impossibile aprire la pagina. La trovi qui: {url}",
+    "Bewegung im Fenster":
+        "Movimento nella finestra",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "Per le piccole immagini dell'introduzione. Con «Disattivato» restano ferme.",
+    "Wie Windows":
+        "Come Windows",
+    "An":
+        "Attivo",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "Configura altro",
+    "Alles hier ist freiwillig und geht auch später.":
+        "Qui è tutto facoltativo e si può fare anche dopo.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "Per uccisioni, fughe e bloodpoint esatti. Una guida ti accompagna.",
+    "Anleitung öffnen …":
+        "Apri la guida …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "Apre la guida per i dati partita.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "Registra ogni partita da solo, con OBS o solo con Fog Scout.",
+    "Auswählen …":
+        "Scegli …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "Alle impostazioni delle registrazioni: con cosa, dove e quanto.",
+    "Mit OBS verbinden …":
+        "Collega a OBS …",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "Alla riga OBS nelle impostazioni. Lì «Configura OBS» collega i due con un clic.",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube e un servizio di IA.",
+    "Ansehen …":
+        "Guarda …",
+    "Zu den Diensten in den Einstellungen.":
+        "Ai servizi nelle impostazioni.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "In quali regioni DBD cerca le partite. Solo per questo Windows chiede i diritti di amministratore.",
+    "Regionen wählen …":
+        "Scegli le regioni …",
+    "Öffnet die Seite Server.":
+        "Apre la pagina Server.",
+    "Genaue Kills und Escapes":
+        "Uccisioni e fughe esatte",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "I numeri vengono dalla pagina delle statistiche. Una guida ti accompagna passo per passo, ci vogliono pochi minuti.",
+    "Jetzt einrichten":
+        "Configura ora",
+    "Nicht mehr zeigen":
+        "Non mostrare più",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "Il suggerimento non torna più. Trovi la guida sotto «Aiuto».",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "Il suggerimento non torna più. Trovi l'introduzione sotto «Aiuto».",
+    "Einführung fortsetzen?":
+        "Continuare l'introduzione?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "Riprende da dove ti eri fermato.",
+    "Weitermachen":
+        "Riprendi",
+    "Zeigt die nächste Station der Einführung.":
+        "Mostra la prossima tappa dell'introduzione.",
+    "Neu: kurze Einführung":
+        "Novità: breve introduzione",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "Le cose più importanti in circa due minuti. Le tue impostazioni non cambiano.",
+    "Zeigen":
+        "Mostra",
+    "Startet die Einführung.":
+        "Avvia l'introduzione.",
+    "Zieh es, wohin du willst":
+        "Trascinalo dove vuoi",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "Fai clic su «Disponi», poi trascina gli elementi qui nell'anteprima o direttamente nel gioco. Le frecce spostano con precisione l'elemento scelto.",
+    "Schneller Platz, passende Grösse":
+        "Posto rapido, dimensione giusta",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "In «Posto rapido» basta un clic per mettere l'elemento scelto al suo posto. Lì regoli anche dimensione e opacità.",
+    "Jedes Element, wie du es magst":
+        "Ogni elemento come piace a te",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Scegli un elemento nell'elenco e qui compaiono le sue impostazioni. Per i valori di sistema, ad esempio, quali righe vedi.",
+    "Alles auf einmal, ohne Risiko":
+        "Tutto in una volta, senza rischi",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "Una preimpostazione ridispone tutti gli elementi. Se non ti piace, «Annulla modifica» riporta tutto com'era.",
+    "Schnell zur richtigen Karte":
+        "Subito alla mappa giusta",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "Bastano poche lettere, Invio mostra il primo risultato nel gioco. Accanto puoi vedere solo le preferite, le ultime mappe giocate o un realm.",
+    "Deine Notiz spielt mit":
+        "La tua nota gioca con te",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "Apri una mappa e scrivi ciò che vuoi ricordare. Nel prossimo round lì lo trovi nel gioco, sotto la mappa.",
+    "Karten nach deinem Geschmack":
+        "Mappe secondo i tuoi gusti",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "Qui scegli lo stile di tutte le mappe. Con «Aggiungi immagine mappa …» in fondo alla pagina usi un'immagine tua.",
+    "Nach der ersten Runde geht es los":
+        "Si parte dopo il primo round",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "Allora qui vedi a colpo d'occhio come va. «Dettagli» apre di più su ogni parte.",
+    "Vom Überblick ins Detail":
+        "Dalla panoramica ai dettagli",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "«Dettagli» apre di più su un grafico, «Panoramica» ti riporta indietro. Un clic su una mappa o un killer mostra solo quei round.",
+    "Nur die Runden, die du meinst":
+        "Solo i round che ti interessano",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "Periodo e ruolo li scegli subito. «Filtri» offre di più, ad esempio killer, mappa e regione.",
+    "Deine Rekorde":
+        "I tuoi record",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "In «Record» trovi le tue serie più lunghe, la settimana migliore e il round più lungo.",
+    "Noch mehr mit Match-Daten":
+        "Ancora di più con i dati partita",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "Così vedi anche perk e Punti Sangue. «Aiuto» → «Configura i dati partita» ti guida passo dopo passo.",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "Overlay, Mappe e Statistiche si presentano in breve alla prima apertura.",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "Overlay, Mappe e Statistiche hanno lì una breve introduzione ciascuna.",
+    "„{page}“ kurz vorstellen?":
+        "Una breve presentazione di «{page}»?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "Il più importante di questa pagina in un minuto. Lo trovi anche dopo in «Aiuto».",
+    "Nicht jetzt":
+        "Non ora",
+    "Nie mehr fragen":
+        "Non chiedere più",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "Non lo chiede più in questa pagina. Trovi l'introduzione in «Aiuto».",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "Non lo chiede più in nessuna pagina. Trovi tutte le introduzioni in «Aiuto».",
+    "Einführung: {page}":
+        "Introduzione: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "Presenta in breve la pagina «{page}».",
+    "Schneiden auf der Zeitleiste":
+        "Tagliare sulla timeline",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "Trascina l'inizio o la fine di una clip per accorciarla. «Dividi» la taglia alla testina, «Elimina» rimuove la clip selezionata.",
+    "Klick ins Bild":
+        "Fai clic sull'immagine",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "Un clic su un punto libero apre un menu. Riquadro di censura, testo, freccia o riquadro finiscono proprio lì.",
+    "Abspielen, Anfang und Ende":
+        "Riproduzione, inizio e fine",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "La barra spaziatrice riproduce e mette in pausa. Accanto stabilisci dove inizia e dove finisce la clip, e guardi l'intero montaggio.",
+    "Alles Weitere unter „Mehr“":
+        "Tutto il resto in «Altro»",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "Nella colonna a destra trovi «Censura», «Testo e zoom» e «Suono». Tutto il resto è in «Altro», più in fretta con la ricerca (Ctrl+F).",
+    "Fertig? Dann exportieren":
+        "Finito? Allora esporta",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Scegli a cosa serve la clip, per esempio Discord o YouTube. Fog Scout ne crea il video adatto. «Salva» conserva solo il progetto per continuare più tardi.",
+    "Stellt den Editor in einer Minute vor.":
+        "Presenta l'editor in un minuto.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "Il più importante in un minuto. Lo trovi anche dopo in «Scorciatoie da tastiera» (tasto ?).",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "Non lo chiede più nell'editor. Trovi l'introduzione in «Scorciatoie da tastiera» (tasto ?).",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "Non lo chiede più da nessuna parte. Trovi questa introduzione in «Scorciatoie da tastiera» (tasto ?), tutte le altre nella finestra principale in «Aiuto».",
     # FSC-0100: Fog Scout's own profile and scene collection in OBS
     "Einrichtung in OBS":
         "Configurazione in OBS",
@@ -8544,8 +8775,8 @@ T = {
         "OBS sta usando il profilo «Fog Scout» e torna indietro dopo DBD.",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS usa il profilo «Fog Scout».",
-    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
-        "OBS sta registrando, trasmettendo o tenendo pronti gli ultimi secondi. In questo caso Fog Scout non cambia profilo.",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS sta registrando, trasmettendo o tenendo pronti gli ultimi secondi. In questo caso Fog Scout non cambia profilo. Dopo fai di nuovo clic su «Configura OBS».",
     "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
         "Hai cambiato direttamente in OBS e resta così. «Configura OBS» riattiva il profilo separato.",
     "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
@@ -8556,8 +8787,8 @@ T = {
         "Non è stato possibile configurare il profilo separato. La tua configurazione in OBS è invariata.",
     "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
         "Fog Scout non riesce a memorizzare la tua configurazione, quindi OBS resta com'è.",
-    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
-        "OBS non è raggiungibile. Non è stato configurato nulla.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "OBS non è raggiungibile. Apri OBS e fai di nuovo clic su «Configura OBS».",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS usa di nuovo la tua configurazione. Il profilo «Fog Scout» resta in OBS.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":

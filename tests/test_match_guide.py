@@ -154,8 +154,14 @@ def test_a_file_that_cannot_be_deleted_is_told_once():
 
 def test_an_old_script_is_green_and_says_so():
     g = Guide({"browser": "chrome", "step": "wait"}, script=7)
-    g.took(_taken(files=1, matches=4, new=4, script=3))
+    g.took(_taken(files=1, matches=4, new=4, script=5))
     assert [level for level, _t in matchguide.news(g)] == ["ok", "warn"]
+
+
+def test_a_newer_script_is_not_called_old():
+    g = Guide({"browser": "chrome", "step": "wait"}, script=7)
+    g.took(_taken(files=1, matches=4, new=4, script=9))
+    assert [level for level, _t in matchguide.news(g)] == ["ok"]
 
 
 def test_a_file_that_comes_early_leads_to_the_end():
@@ -254,7 +260,7 @@ def app(qapp, tmp_path, monkeypatch):
             self._off_open = self._session_end = self._off_remind = OpenAfterGame()
             self._off_watch, self._off_next, self._off_fast_until = FolderWatch(), 0.0, 0.0
             self._off_script, self._off_told = 0, set()
-            self.opened, self.logs, self.asked, self.toasts = [], [], [], []
+            self.opened, self.logs, self.asked, self.toasts, self.said = [], [], [], [], []
             self.nb = SimpleNamespace(select=lambda: "")
             self.tab_stats = self.tab_settings = "x"
 
@@ -269,7 +275,7 @@ def app(qapp, tmp_path, monkeypatch):
             self.logs.append((text, kind))
 
         def _inform(self, *a):
-            pass
+            self.said.append(a)
 
         def _official_toast(self, text):
             self.toasts.append(text)
@@ -287,6 +293,7 @@ def app(qapp, tmp_path, monkeypatch):
             self._match_guide_show()
             return self.win.acts
     a = App()
+    monkeypatch.setattr(app_stats, "find_game_window", lambda: None)       # (a real one may be open on this PC)
     monkeypatch.setattr(launch, "open_url", lambda url, *x, **k: a.opened.append(url) or True)
     a._match_guide_open()
     yield a
@@ -402,13 +409,63 @@ def test_a_chosen_folder_that_is_gone_is_said_at_once(app, tmp_path):
     assert ("folder", None) not in app.win.acts
 
 
+def test_the_script_is_installed_by_its_link_and_never_looks_checked(app, monkeypatch):
+    """FSC-0094: the link is the first button, copying the second; the program only opens the address."""
+    from fogscout import launch
+    acts = app.at("script")
+    assert list(acts) == [("open", "script"), ("script", None)]
+    acts["open", "script"].click()
+    assert app.opened == [official.SCRIPT_URL] and not _greens(app._mguide) and app._mguide.step == "script"
+    assert matchguide.news(app._mguide)[0] == ("", i18n._(matchguide.COPY_NOTE))
+    for broken in (lambda url: False, lambda url: 1 / 0):
+        monkeypatch.setattr(launch, "open_url", broken)
+        app.win.acts["open", "script"].click()
+        assert matchguide.news(app._mguide)[0] == ("err", i18n._(matchguide.NOT_OPENED))
+        app.win.acts["script", None].click()                  # the other way: what to do with it now
+        assert matchguide.news(app._mguide)[0] == ("", i18n._(matchguide.COPIED)) and not _greens(app._mguide)
+    g = app._mguide
+    g.took(_taken(files=1, matches=4, new=4, script=0))
+    app.at("wait")
+    assert not app.win.acts                                    # up to date: nothing to install
+    g.script = 7
+    for version, sentences in ((6, 1), (5, 1), (4, 2)):       # up to 4 it had another name: the new one comes beside it
+        g.result = None
+        g.took(_taken(files=1, matches=4, new=4, script=version))
+        assert [level for level, _t in matchguide.news(g)] == ["ok"] + ["warn"] * sentences
+    assert "DbD Map Scout – match export" in matchguide.news(g)[-1][1]
+    g.result = matchguide.Result(4, 4, old_script=True)
+    assert ("open", "script") in app.at("wait")                # outdated: the link is there at once, and says when it fails
+    app.win.acts["open", "script"].click()
+    assert [level for level, _t in matchguide.news(g)] == ["ok", "warn", "err"]
+
+
+def test_the_button_of_the_settings_opens_the_script_but_never_while_dbd_runs(app, monkeypatch):
+    from fogscout import app_stats, launch
+    app.game = SimpleNamespace(rect=(0, 0, 10, 10))
+    app._official_install_script()
+    assert app.opened == [] and app.said == [(i18n._("Skript installieren"), i18n._(matchguide.AFTER_GAME))]
+    app._official_copy_script()                               # copying opens nothing: it goes on
+    assert "==UserScript==" in app.root.text and app.opened == []
+    app.game = None
+    monkeypatch.setattr(app_stats, "find_game_window", lambda: SimpleNamespace())        # started this very second
+    app._official_install_script()
+    app._match_guide_link("stats")
+    assert app.opened == [] and app.said[-1][1] == i18n._(matchguide.AFTER_GAME)
+    monkeypatch.setattr(app_stats, "find_game_window", lambda: None)
+    app._official_install_script()
+    assert app.opened == [official.SCRIPT_URL] and "Installieren" in app.said[-1][1]
+    monkeypatch.setattr(launch, "open_url", lambda url: 1 / 0)
+    app._official_install_script()
+    assert app.said[-1][1] == i18n._(matchguide.NOT_OPENED) and app.logs
+
+
 def test_the_script_and_the_addresses_are_copied(app, monkeypatch):
     app.at("script")["script", None].click()
     assert "==UserScript==" in app.root.text and app._mguide.copied is True
     for step, browser, text in (("tampermonkey", "edge", matchguide.SITE), ("switch", "edge", "edge://extensions"),
                                 ("switch", "firefox", "about:addons"), ("login", "edge", official.URL)):
         next(b for a, b in app.at(step, browser).items() if a[0] == "copy").click()
-        assert app.root.text == text and app._mguide.address
+        assert app.root.text == text and app._mguide.address and app._mguide.copied is None
         app._mguide.go_back()
         assert not app._mguide.address
     monkeypatch.setattr(official, "SCRIPT", "missing.js")
@@ -461,7 +518,12 @@ def _states():
         for browser in ("chrome", "firefox", "other") if step == "switch" else ("chrome",):
             yield f"{step} {browser}", step, browser, False, None
     yield "login in the game", "login", "chrome", True, None
+    yield "script in the game", "script", "chrome", True, None
+    yield "script copied", "script", "chrome", False, lambda g: setattr(g, "copied", True)
+    yield "script did not open", "script", "chrome", False, lambda g: setattr(g, "no_script_page", True)
     yield "help", "wait", "chrome", False, lambda g: g.page_opened(False)
+    yield "old script copied", "wait", "chrome", True, lambda g: (
+        g.took(_taken(files=1, matches=30, new=12, script=3)), setattr(g, "copied", True))
     yield "read", "wait", "chrome", False, lambda g: g.took(_taken(files=1, matches=30, new=12, script=3, undeleted=[("a", "b")]))
 
 
@@ -574,8 +636,8 @@ def test_the_settings_open_it_and_the_old_ways_stay(app_root):
 
     def open_it():
         reg = app._qt_reg
-        for key in ("st.more.off_guide", "st.more.script", "st.more.resave", "st.more.structure", "st.more.off_open",
-                    "st.more.off_notify", "setup.script", "setup.open_site"):
+        for key in ("st.more.off_guide", "st.more.install", "st.more.script", "st.more.resave", "st.more.structure",
+                    "st.more.off_open", "st.more.off_notify"):
             assert key in reg, key
         reg["st.more.off_guide"].invoke()
         win = app.qt.dialogs["matchguide"]

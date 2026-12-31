@@ -42,12 +42,16 @@ URL = "https://stats.deadbydaylight.com/match-history"
 # field names and types of the page's answer, no values; the program never reads it (it is for the user)
 STRUCTURE_HASH = "#fogscout-structure"
 STRUCTURE_FILE = "fogscout-structure.json"
+NAME_SCRIPT = 5                         # from this version on the script has Fog Scout's name; an older one stays beside a new one
 STRUCTURE_SCRIPT = 5                    # 1.9: the hash carries the new name
 # 1.8.52: opened with this hash, the userscript (from version RESAVE_SCRIPT) saves the matches once more although
 # none is new (new install, lost file) – the program merges them, known ones count once
 RESAVE_HASH = "#fogscout-resave"
 RESAVE_SCRIPT = 5                       # 1.9: the hash carries the new name
 SCRIPT = "matchexport.user.js"          # next to this module
+# FSC-0094: the same file as the last release has it (branch main – a release's tag is deleted once a newer one is out).
+# Only ever opened in the user's browser on a click, never loaded by the program (docs/regeln/offizielle-matchdaten.md)
+SCRIPT_URL = "https://raw.githubusercontent.com/senisinx/fog-scout/main/fogscout/matchexport.user.js"
 MAX_FILE = 5_000_000                    # bytes; the page's 30 matches are ~20 kB
 MAX_MATCHES = 500                       # per file
 KEEP = 5000                             # newest matches kept in official.jsonl

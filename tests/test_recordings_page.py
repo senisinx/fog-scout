@@ -411,6 +411,31 @@ def test_the_empty_page_keeps_its_order_when_recording_is_switched(app_root, tmp
         app.quit()
 
 
+def test_the_lines_of_the_empty_page_stand_together_at_the_top(app_root, monkeypatch):
+    """Without its tabs nothing on the page grows: the height went between the lines, 300 px each in a tall window."""
+    from fogscout import steamshots
+    from fogscout.app import App
+    monkeypatch.setattr(steamshots, "steam_path", lambda: None)
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app.qt.show()
+        app.qt.resize(1100, 1300)
+        app.qt.show_page("recordings")
+        for on in (False, True):
+            app.settings.set("rec_on", on)
+            app._clip_count = app._shot_count = 0
+            app._rec_empty_shown(None, [])
+            for _i in range(8):
+                app._qt_refresh()
+                app.qapp.processEvents()
+            controls = app.qt._form("recordings").controls
+            lines = [controls[str(w)][1] for w in (app.rec_empty_label if on else app.rec_offer_label, app.rec_empty_shots)]
+            assert all(w.isVisible() for w in lines)
+            assert lines[1].mapTo(app.qt, lines[1].rect().bottomLeft()).y() < 500, on
+    finally:
+        app.quit()
+
+
 def test_a_missing_own_folder_can_go_back_to_steam_from_the_empty_page(app_root, tmp_path, monkeypatch):
     """An own screenshot folder that is gone (drive unplugged) left the page empty with only "Anderen Ordner …" – the
     way back to Steam's folder was on the hidden tab."""
@@ -1215,26 +1240,6 @@ def test_the_obs_snapshot_is_saved_when_taken_and_cleared_and_kept_when_the_rest
         assert json.load(open(app.settings.path, encoding="utf-8"))["rec_obs_before"] == before
         app._rec_event("obs_quality", {"done": True, "restore": True})   # a restore that worked
         assert app.settings.get("rec_obs_before") == {} and len(saves) == 2
-    finally:
-        app.quit()
-
-
-def test_the_setup_assistant_sets_up_obs_and_leads_to_the_server_page(app_root, tmp_path, monkeypatch):
-    """1.30 (user: "bei erstmaliger Installation soll man angewiesen werden, alles einzurichten"): the assistant's
-    OBS step works on the same settings as Einstellungen → Verbindungen; its last step's "Serverregionen
-    auswählen …" ends the assistant for good and opens the server page."""
-    from fogscout.app_qt import ui_act
-    app = _clips_app(app_root, tmp_path, monkeypatch)
-    try:
-        app.settings.set("welcome_seen", False)
-        app.qt.show_setup(True)
-        reg = app._qt_reg
-        assert {"st.more.rec_port", "setup.server"} <= set(reg)
-        ui_act(reg["st.more.rec_port"], "4456")                          # typed in the assistant
-        assert app.settings.get("rec_port") == 4456
-        reg["setup.server"].invoke()
-        assert app.settings.get("welcome_seen") is True
-        assert not app.qt._setup_on and app.qt.current_key() == "server"
     finally:
         app.quit()
 

@@ -597,16 +597,17 @@ class Box(QWidget):
 
 class Row(QWidget):
     """name | explanation | controls | arrow | back to the default. Narrow: the explanation below the name; controls that
-    leave it no room go on a line of their own. ``connection``: … | state | last | button | arrow."""
+    leave it no room go on a line of their own. ``connection``: … | state | last | button | arrow.
+    ``bare``: among other text of a page – no edge of its own, no arrows, the controls end with the line."""
 
-    def __init__(self, name, note="", depth=0, height=40, badge="", icon="", connection=False):
+    def __init__(self, name, note="", depth=0, height=40, badge="", icon="", connection=False, bare=False):
         super().__init__()
         self.setObjectName("setrow")
         self.setProperty("class", "setrow")
         self.setAttribute(Qt.WA_Hover)
         self._lay = _Slots(self)
         self.depth, self.min_h, self.icon, self.connection = depth, height, icon, connection
-        self.line = True
+        self.line, self.bare, self.edge = True, bare, 0 if bare else EDGE
         self.name = self._new(_label(name, "setname", wrap=True))
         self.badge = self._new(_label(badge, "setbadge")) if badge else None
         self.note = self._new(_label(note, "setnote", wrap=True))
@@ -671,7 +672,7 @@ class Row(QWidget):
 
     # ---- geometry
     def least(self):
-        return px(2 * EDGE + 72) + max(px(110), min(px(240), self.ctl.flow.minimumSize().width() - px(72)))
+        return px(2 * self.edge + 72) + max(px(110), min(px(240), self.ctl.flow.minimumSize().width() - px(72)))
 
     def _notes(self, x, y, w, apply):
         """The lines at the explanation's place; their height."""
@@ -690,13 +691,13 @@ class Row(QWidget):
         return y - top
 
     def place(self, w, apply):
-        x0, right = px(EDGE), w - px(EDGE)
+        x0, right = px(self.edge), w - px(self.edge)
         inner = right - x0
         wide = inner >= px(WIDE_FROM)
         sign_w, sign_h = px(20), px(24)
         back_x = right - sign_w
         arrow_x = back_x if self.connection else back_x - px(36)
-        end = arrow_x - px(16)                                        # where the controls end
+        end = right if self.bare else arrow_x - px(16)                # where the controls end
         cw = min(self.ctl.natural(), right - x0)
         name_x = x0 + px(INDENT) * self.depth
         icon_x = name_x
@@ -782,12 +783,12 @@ class Row(QWidget):
         t, p = tones(), QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         found = bool(self.property("found"))
-        if found or self.underMouse():
+        if found or self.underMouse() and not self.bare:
             p.setPen(QPen(QColor(t["accent"]), 1) if found else Qt.NoPen)
             p.setBrush(QColor(t["row_hover"]))
             p.drawRoundedRect(QRectF(self.rect()).adjusted(.5, .5, -.5, -1.5), 4, 4)
         if self.line and not found:
-            p.fillRect(QRectF(px(EDGE), self.height() - 1, self.width() - 2 * px(EDGE), 1), QColor(t["hair"]))
+            p.fillRect(QRectF(px(self.edge), self.height() - 1, self.width() - 2 * px(self.edge), 1), QColor(t["hair"]))
         if self.icon:
             colour = t["dim"] if self.isEnabled() else t["fg_dis"]
             p.drawPixmap(self._icon_at, qt_icons.pixmap(self.icon, colour, px(16), self.devicePixelRatioF()))
@@ -970,6 +971,7 @@ class Head(QWidget):
             self._lay.addWidget(w)
         self.tools_w = 0                          # px kept free on the right of the title
         self.words_full = False                   # the sentence may run below the tools
+        self.tools_h = 0                          # > 0: the tools stand below the title, beside the sentence, this high
         self.small = False                        # one of several below a bigger one (what a search found)
 
     def set_small(self, small):
@@ -995,6 +997,7 @@ class Head(QWidget):
         th = self.title.sizeHint().height()
         ww = right - x0 if self.words_full else room
         wh = self.words.heightForWidth(max(1, ww)) if self.words.text() else self.words.fontMetrics().height()
+        wh = max(wh, self.tools_h)
         top = px(16)
         if self.small:
             if apply:
@@ -1002,7 +1005,7 @@ class Head(QWidget):
             return top + px(4) + th
         wy = top + th + px(4)
         if apply:
-            self.title.setGeometry(x0, top, max(1, room), th)
+            self.title.setGeometry(x0, top, max(1, right - x0 if self.tools_h else room), th)
             self.words.setGeometry(x0, wy, max(1, ww), wh)
         return wy + wh + px(16)
 

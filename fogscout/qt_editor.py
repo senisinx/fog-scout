@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QFrame
                                QToolButton, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, editorparts, hudnames, imageedit, keptboxes, launch, medialib, obsrec, project, qt_icons, qt_theme
-from . import qt_media, sequence, textfind
+from . import qt_media, qt_tour, sequence, textfind, tour
 from .i18n import N_, _
 from .editorclaude import ClaudeMixin
 from .editorcolumn import FOLDS, SECTIONS, TOOL_PAGE, ColumnMixin, column_qss
@@ -119,6 +119,11 @@ class KeyHelp(QFrame):
         title.setObjectName("keyhelptitle")
         top.addWidget(title)
         top.addStretch()
+        self.tour_btn = QPushButton(_("Kurze Einführung"))          # FSC-0094
+        self.tour_btn.setToolTip(_("Stellt den Editor in einer Minute vor."))
+        self.tour_btn.setFocusPolicy(Qt.NoFocus)
+        self.tour_btn.clicked.connect(parent.tour_start)
+        top.addWidget(self.tour_btn)
         close = QToolButton()
         close.setObjectName("quietbtn")
         close.setText("×")
@@ -163,6 +168,7 @@ class KeyHelp(QFrame):
 
     def toggle(self):
         if self.isHidden():
+            self.tour_btn.setEnabled(self.parentWidget().tour_may())
             self.show()                                             # first: only then the fonts of the sheet are known
             self.place()
             self.raise_()
@@ -426,6 +432,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self._claude_init()                 # 1.27: „Mit Claude bearbeiten“ (editorclaude)
         self._inputs_init(path)             # 1.39.1: the input card (editorinputs)
         self._moments_init()                # 1.39.2: moments, idle, loading screen (editormoments)
+        self._tour_init()                   # FSC-0094: the short introduction and the question whether to show it
         self._short_view = False            # 1.20: the preview shows the composed short …
         self._suggest_said = ("", "", None)      # FSC-0045: what the status line says of them (_suggest_say)
         self._short_hid = {}                # FSC-0045: … with these boxes (_censor_args)
@@ -483,6 +490,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         top = self.topbar.layout()
         self._project_widgets(top, top.indexOf(self.name_edit) + 1)      # 1.18.1: save status and the notice bar
         outer.addWidget(self.notice)
+        self.notice.on_show = self.tour_stop
+        self._status_timer.timeout.connect(self._tour_tick)
         self.vsplit = QSplitter(Qt.Vertical)
         self.vsplit.setChildrenCollapsible(False)
         self.hsplit = QSplitter(Qt.Horizontal)
@@ -720,7 +729,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         return box
 
     def _build_transport(self, c):
-        bar = QFrame()
+        bar = self.transport = QFrame()
         bar.setObjectName("panel")
         bar.setFixedHeight(52)
         lay = QHBoxLayout(bar)
@@ -1849,7 +1858,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self._layout_timer.start()
 
     def _layout_save(self):
-        if self._fullscreen is not None or self._closed:
+        if self._fullscreen is not None or self._closed or self._tour_runs():
             return
         up, down = self.vsplit.sizes()
         if down:
@@ -3345,6 +3354,70 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.key_help = KeyHelp(self)
         self.key_help.toggle()
 
+    # ---- FSC-0094: the chapter of this window (tour.EDITOR)
+    def _tour_init(self):
+        self.tour = self.tour_card = None       # qt_tour.EditorTour and EditorCard, made when they are wanted
+        self._tour_asks = True                  # once per window, when it has loaded
+        self.tour_offer = lambda: None          # the App's: the chapter to ask about now
+        self.tour_busy = lambda: False          # … a round or DBD runs
+        self.tour_motion = lambda: True         # … the pictures may move
+        self.tour_told = lambda _action, _arg: None       # … what happened, as the main window posts it
+
+    def _tour_runs(self) -> bool:
+        return self.tour is not None and self.tour.running()
+
+    def tour_may(self) -> bool:
+        """The recording is there and no question stands above it."""
+        return not self._closed and self.info.ok and self.notice.key is None and (self.loading is None or self.loading.finished)
+
+    def tour_start(self, *_a) -> bool:
+        self._tour_unask()
+        if getattr(self, "key_help", None) is not None:
+            self.key_help.hide()
+        if self.tour is None:
+            self.tour = qt_tour.EditorTour(self, self, self._tour_post)
+            self.tour.motion = lambda: self.tour_motion()
+        return self.tour.begin(tour.EDITOR)
+
+    def tour_stop(self):
+        """Something goes first: the window closes, a question came, another clip was opened."""
+        self._tour_unask()
+        if self._tour_runs():
+            self.tour.end()
+
+    def _tour_unask(self):
+        if self.tour_card is not None and self.tour_card.chapter is not None:
+            self.tour_card.close_card()
+
+    def _tour_post(self, action, arg):
+        self.tour_told(action, arg)
+        if action == "chapter" and arg[1] == "show":
+            self.tour_start()
+
+    def _tour_tick(self):
+        """The question: asked once the recording and its project are there, gone when a round begins."""
+        if getattr(self, "key_help", None) is not None and not self.key_help.isHidden():
+            self.key_help.tour_btn.setEnabled(self.tour_may())
+        if self.tour_card is not None and self.tour_card.chapter is not None:
+            if self.tour_busy() or self._fullscreen is not None:
+                self._tour_unask()
+        elif self._tour_asks and self.loading is not None and self.loading.finished and self._pstate != "loading" and self.isVisible() and not self.isMinimized():
+            self._tour_asks = False
+            chapter = self.tour_offer() if self.tour_may() and self._fullscreen is None and not self._tour_runs() else None
+            if chapter is not None:
+                self.tour_card = qt_tour.EditorCard(self, self, self._tour_post)
+                self.tour_card.ask(chapter)
+
+    def tour_part(self, name: str):
+        """(widget, function -> its QRect) a station points at; where a panel is folded away, the button that brings it back."""
+        if name == "picture":
+            return self.preview, lambda: self.preview.picture_rect().toRect()
+        if name == "buttons":
+            return self.transport, lambda: self.b_start.geometry().united(self.watch_btn.geometry())
+        w = {"timeline": self.tl_panel if self.tl_btn.isChecked() else self.tl_btn, "export": self.save_btn,
+             "more": self.all_btn if not self.insp_btn.isChecked() else self.inspector if self.page == "more" else self.page_bar}[name]
+        return w, w.rect
+
     def keyPressEvent(self, e):
         k, mods = e.key(), e.modifiers()
         big, frame = bool(mods & Qt.ShiftModifier), bool(mods & Qt.ControlModifier)
@@ -3481,6 +3554,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         return done
 
     def closeEvent(self, e):
+        self.tour_stop()                                 # FSC-0094: also when the bar asks
         self._claude_leave()                             # also when the bar asks: whoever closes waits for no answer
         if not self._project_close_ok():                 # 1.18.1: the notice bar asks first (never a modal dialog)
             e.ignore()

@@ -1543,20 +1543,16 @@ def test_setup_assistant_goes_through_its_steps(qapp, keep):
     s.next.click()
     assert s.steps.currentIndex() == 2 and s.next.text() == "Weiter"
     s.next.click()                                            # 1.30: step 4 "Start und Meldungen"
-    s.next.click()                                            # 1.2.15: "Match-Daten" (stats page link)
-    assert s.steps.currentIndex() == 4 and s.next.text() == "Weiter"
-    assert qt_window.page_keys("setup") >= {"setup.script", "setup.open_site", "setup.off_notify"}
-    # 1.30 (user: "bei erstmaliger Installation … alles einrichten"): OBS, connections and the server follow
-    assert [qt_window.SETUP[i][0] for i in range(len(qt_window.SETUP))] == [
-        "Sprache", "Overlay", "Hotkeys", "Start und Meldungen", "Match-Daten", "Aufnahmen", "Verbindungen",
-        "Server"]                                                  # 1.38.10: „Hotkeys“ as the settings tab says
-    assert qt_window.page_keys("setup") >= {"st.autostart", "st.tray", "st.more.rec_port", "st.more.rec_pw",
-                                            "st.more.rec_test", "st.more.rec_dir", "st.more.rec_on",
-                                            "st.more.sp_login", "st.more.yt_login",
-                                            "st.more.cl_key", "setup.server"}
-    for _i in range(3):
-        s.next.click()
-    assert s.steps.currentIndex() == 7 and s.next.text() == "Fertig"
+    assert qt_window.page_keys("setup") >= {"st.autostart", "st.tray", "st.lobby_notify"}
+    # FSC-0094: match data, recordings, connections and server are lines of one last page that lead there
+    assert [title for title, _items in qt_window.SETUP] == ["Sprache", "Overlay", "Hotkeys", "Start und Meldungen", "Weiteres einrichten"]
+    s.next.click()
+    assert s.steps.currentIndex() == 4 and s.next.text() == "Fertig"
+    assert list(s.pages[4].ways) == ["match", "rec", "obs", "links", "server"]
+    for b in s.pages[4].ways.values():
+        assert b.toolTip() and b.accessibleName() != b.text()
+        b.click()
+    assert [posted.get_nowait() for _i in range(5)] == [("setup_go", k) for k in s.pages[4].ways]
     s.next.click()
     s.skip.click()
     assert [posted.get_nowait()[0] for _i in range(2)] == ["setup_done", "setup_done"]
@@ -4546,19 +4542,19 @@ def test_the_setup_assistant_lists_its_steps_and_ticks_the_seen_ones(qapp, keep)
     assert [r.optional for r in page.rows] == [t in qt_pages.SETUP_OPTIONAL for t, _items in qt_pages.SETUP]
     assert all(t in [s for s, _i in qt_pages.SETUP] for t in qt_pages.SETUP_OPTIONAL)
     assert page.rows[0].isChecked() and page.rows[0].done and not page.rows[1].done
-    assert page.bar.value() == 1 and page.seen_label.text() == "1 von 8 angesehen"
-    page.rows[5].click()                                       # jump straight to OBS
-    assert page.steps.currentIndex() == 5 and page.rows[5].isChecked() and not page.rows[0].isChecked()
-    assert [r.done for r in page.rows] == [True, False, False, False, False, True, False, False]
+    assert page.bar.value() == 1 and page.seen_label.text() == "1 von 5 angesehen"
+    page.rows[3].click()                                       # jump straight to "Start und Meldungen"
+    assert page.steps.currentIndex() == 3 and page.rows[3].isChecked() and not page.rows[0].isChecked()
+    assert [r.done for r in page.rows] == [True, False, False, True, False]
     page.next.click()
-    assert page.steps.currentIndex() == 6 and page.bar.value() == 3
+    assert page.steps.currentIndex() == 4 and page.bar.value() == 3
     win.show_page("maps")
     win.setup_btn.click()                                      # resumed: the ticks stay
-    assert page.steps.currentIndex() == 6 and page.bar.value() == 3
+    assert page.steps.currentIndex() == 4 and page.bar.value() == 3
     win.show_setup(False, done=True)
     win.show_setup(True)                                       # a new run: only the first step seen
     assert page.steps.currentIndex() == 0 and page.bar.value() == 1
-    assert [r.done for r in page.rows] == [True] + [False] * 7
+    assert [r.done for r in page.rows] == [True] + [False] * 4
 
 
 

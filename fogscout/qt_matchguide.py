@@ -127,14 +127,14 @@ class Picture(QWidget):
         self._glyph(p, "pointer", c["fg"], 252, 74, 34)
 
     def _script(self, p, c):
-        p.setPen(QPen(QColor(c["dim"]), 1.4))
-        p.setBrush(QColor(c["field"]))
-        p.drawRoundedRect(QRectF(24, 18, 80, 96), 5, 5)
-        p.drawRoundedRect(QRectF(48, 11, 32, 13), 4, 4)
-        self._lines(p, c, 38, 42, (46, 32, 50, 26, 42, 36))
-        self._arrow(p, c, 118, 156, 66)
-        self._window(p, c, 172, 14, 146, 102)
-        self._lines(p, c, 188, 50, (60, 96, 44, 82, 58))
+        self._window(p, c, 50, 8, 240, 114)
+        self._lines(p, c, 68, 46, (72, 48, 80, 40, 66, 54), 12)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(c["accent"]))                      # the one button of that page
+        p.drawRoundedRect(QRectF(176, 52, 92, 34), 6, 6)
+        p.setPen(QPen(QColor(c["on_accent"]), 4, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(198, 69), QPointF(246, 69))
+        self._glyph(p, "pointer", c["fg"], 244, 72, 34)
 
     def _login(self, p, c):
         self._window(p, c, 60, 10, 220, 110)
@@ -316,7 +316,9 @@ class MatchGuideWindow(QDialog):
                          _("Öffnet die Hilfe auf tampermonkey.net in deinem Browser."))]
             return [copy("switch")]
         if g.step == "script" or (g.result is not None and g.result.old_script and g.step == "wait"):
-            return [(("script", None), _("Userscript kopieren"), "", _("Kopiert das Skript in die Zwischenablage."))]
+            return [(("open", "script"), _("Skript installieren"), "external",
+                     _("Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.")),
+                    (("script", None), _("Skript kopieren"), "", _("Kopiert das Skript in die Zwischenablage."))]
         if g.step == "login":
             return [(("open", "stats"), _("Stats-Seite öffnen"), "external",
                      _("Öffnet stats.deadbydaylight.com in deinem Browser.")), copy("stats")]

@@ -5,7 +5,7 @@ import pytest
 
 import test_qt
 import test_uimodel
-from fogscout import config, qt_theme, recindex, settingspec, settingstate
+from fogscout import config, i18n, qt_theme, recindex, settingspec, settingstate
 
 keep, qapp, app_root = test_qt.keep, test_qt.qapp, test_uimodel.app_root       # their fixtures
 
@@ -208,6 +208,52 @@ def test_the_board_stands_only_where_there_is_room(qapp, keep, zoom):
     finally:
         qt_theme.set_dark(*old)
         assert qt_window.PAGES
+
+
+@pytest.mark.parametrize("language", i18n.CODES)
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+def test_the_heading_is_whole_beside_the_search_field(qapp, keep, zoom, language):
+    from PySide6.QtCore import QPoint, QRect
+    from fogscout import qt_common, qt_rows
+    old, spoken = (qt_theme.current_dark(), qt_theme.current_zoom()), i18n.current()
+    i18n.set_language(language)
+    qt_theme.set_dark(True, zoom)
+    try:
+        page = _page(keep)
+        page.setStyleSheet(qt_theme.stylesheet(True, zoom))
+        qt_common.rezoom(page, zoom)
+        page.show()
+        areas = page.areas
+        areas.show_facts(_facts(changed=[settingstate.Change(rid, "st.tab.general", "x", "Aus", "Ein", ()) for rid in list(areas.rows)[:12]]))
+        for i in range(areas.tabs.count()):
+            areas.tabs.setCurrentIndex(i)
+            for width in (560, 673, 900, 1070, 1130, 1280, 1500, 1708, 3440):
+                page.resize(round(width * (zoom if width < 700 else 1)), 900)
+                qapp.processEvents()
+                head = areas.head2 if areas.head2.isVisible() else areas.head
+                assert head.title.width() >= head.title.sizeHint().width(), (areas.area(), width)
+                assert not areas.find.isVisible() or areas.find.width() >= 110 * zoom
+                if head.small:
+                    continue
+                # a title as wide as its column (another font): the search field and the button stand below it, over nothing
+                short = head.title.text()
+                while head.title.sizeHint().width() < head.width() - 2 * qt_rows.px(qt_rows.EDGE) - 20 * zoom:
+                    head.title.setText(head.title.text() + "i")
+                areas._place_heads()
+                qapp.processEvents()
+                title = QRect(head.title.mapTo(areas, QPoint(0, 0)), head.title.size())
+                words = QRect(head.words.mapTo(areas, QPoint(0, 0)), head.words.size())
+                tools = [w for w in (areas.find, areas.changed_btn) if w.isVisible()]
+                for w in tools:
+                    at = QRect(w.mapTo(areas, QPoint(0, 0)), w.size())
+                    assert not at.intersects(title) and not at.intersects(words), (areas.area(), width)
+                    assert at.bottom() < areas.scroll.mapTo(areas, QPoint(0, 0)).y() and w.width() >= 110 * zoom or w is areas.changed_btn
+                assert head.title.width() >= head.title.sizeHint().width(), (areas.area(), width)
+                head.title.setText(short)
+                areas._place_heads()
+    finally:
+        i18n.set_language(spoken)
+        qt_theme.set_dark(*old)
 
 
 @pytest.mark.parametrize("dark, oled, theme, own", [

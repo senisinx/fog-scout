@@ -83,6 +83,37 @@ def test_bundled_userscript_version():
     assert o.script_version("/does/not/exist") == 0
 
 
+def test_the_one_link_to_the_script_is_the_file_of_this_repository_on_main():
+    """FSC-0094 (allowed by the user on 29.12.2026): that address only, on "main" (a release's tag is deleted later)."""
+    head, _main, path = o.SCRIPT_URL.partition("/main/")
+    assert head == "https://raw.githubusercontent.com/senisinx/fog-scout"
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    assert os.path.samefile(os.path.join(root, *path.split("/")), SCRIPT)
+    assert path == "fogscout/" + o.SCRIPT and path.endswith(".user.js")          # what makes Tampermonkey offer to install it
+
+
+def test_the_head_of_the_script_switches_its_updates_off():
+    with open(SCRIPT, encoding="utf-8") as fh:
+        js = fh.read()
+    block = js[js.index("// ==UserScript=="):js.index("// ==/UserScript==")].splitlines()[1:]
+    head = [line[3:].split(None, 1) for line in block]
+    assert ["@downloadURL", "none"] in [[k, v.strip()] for k, v in (h for h in head if len(h) == 2)]
+    keys = [h[0] for h in head]
+    assert keys.count("@downloadURL") == 1 and not {"@updateURL", "@require", "@resource", "@connect"} & set(keys)
+    assert o.script_version(SCRIPT) == 6                      # it does the same as before: nobody is told "veraltet"
+
+
+def test_a_file_of_a_newer_script_is_read_like_any_other(tmp_path):
+    """The link leads to the newest release: its script may be newer than the program that opened it."""
+    newer = o.script_version(SCRIPT) + 3
+    data = {**export(entry(T0), entry(T0 + 900), script=newer), "later": {"x": [1]}}
+    data["matches"][0]["later"] = 5
+    path = write(str(tmp_path), "fogscout-matches.json", data)
+    res = o.take_downloads(str(tmp_path), str(tmp_path / o.FILE), T0 + 5000)
+    assert (res.files, res.matches, res.new, res.script) == (1, 2, 2, newer) and not res.foreign and not res.unreadable
+    assert not os.path.exists(path) and len(o.load(str(tmp_path / o.FILE))) == 2
+
+
 # ------------------------------------------------------------------ status -> result
 def test_classify_the_statuses_seen_on_the_page():
     # name / picture as in the user's diagnostics (Oct 2026)
@@ -948,7 +979,7 @@ def test_the_reminder_comes_after_the_session_only_with_many_open_rounds_and_nev
     assert len(told) == 1 and opened == [True]
 
 
-def test_sync_never_opens_the_page_while_dbd_runs():
+def test_sync_never_opens_the_page_while_dbd_runs(monkeypatch):
     """1.57.130: the tile's "Abgleichen …" – hard rule: the stats page never opens while DBD runs."""
     import types
     from fogscout import app_stats
@@ -957,7 +988,11 @@ def test_sync_never_opens_the_page_while_dbd_runs():
                               _inform=lambda title, text: informed.append(title))
     app_stats.StatsTab._official_sync(f)
     assert opened == [] and informed == ["Abgleichen"]
-    f.game = None
+    f.game = None                                                 # up to a second old: the window is looked for again
+    monkeypatch.setattr(app_stats, "find_game_window", lambda *_a: object())
+    app_stats.StatsTab._official_sync(f)
+    assert opened == [] and len(informed) == 2
+    monkeypatch.setattr(app_stats, "find_game_window", lambda *_a: None)
     app_stats.StatsTab._official_sync(f)
     assert opened == [False]
 

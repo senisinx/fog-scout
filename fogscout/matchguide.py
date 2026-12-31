@@ -17,7 +17,7 @@ BROWSERS = (("chrome", "Chrome"), ("edge", "Edge"), ("firefox", "Firefox"), ("ot
 SITE = "https://www.tampermonkey.net/"
 # what the guide's buttons open (app_stats._match_guide_link: one way for all of them, shut while DBD runs)
 LINKS = {"tampermonkey": SITE, "help": SITE + "faq.php?q=Q209", "stats": official.URL,
-         "resave": official.URL + official.RESAVE_HASH}
+         "resave": official.URL + official.RESAVE_HASH, "script": official.SCRIPT_URL}
 HELP_AFTER_S = 120.0              # nothing came for this long: „Es kommt nichts an?“
 TICK_MAX_S = 5.0                  # a longer pause between two looks (the PC slept) is not waiting
 UNREADABLE_LOOKS = 2              # a file still being written is unreadable once, not twice in a row
@@ -27,7 +27,7 @@ TITLES = {
     "browser": N_("Welchen Browser benutzt du?"),
     "tampermonkey": N_("Tampermonkey hinzufügen"),
     "switch": N_("Schalter im Browser umlegen"),
-    "script": N_("Skript einfügen"),
+    "script": N_("Skript installieren"),
     "login": N_("Auf der Stats-Seite anmelden"),
     "wait": N_("Warten auf deine Matches"),
 }
@@ -52,9 +52,10 @@ POINTS = {
     "browser": (),
     "tampermonkey": (N_("„Tampermonkey öffnen“ klicken."), OTHER_BROWSER,
                      N_("Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.")),
-    "script": (N_("„Userscript kopieren“ klicken."),
-               N_("Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen."),
-               N_("Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.")),
+    "script": (N_("„Skript installieren“ klicken."),
+               N_("Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken."),
+               N_("Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 "
+                  "oder 4.")),
     "login": (N_("„Stats-Seite öffnen“ klicken und dich dort anmelden."), OTHER_BROWSER,
               N_("Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.")),
     "wait": (),
@@ -76,6 +77,11 @@ SWITCH = {
                       "(„Developer mode“)."),
                    N_("Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg."))),
 }
+# the other way to the script: said until the button for it was clicked, then what to do with it
+COPY_NOTE = N_("Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.")
+COPIED = N_("Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.")
+OLD_NAME = N_("Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.")
+NOT_OPENED = N_("Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.")
 SWITCH_NOTE = N_("Je nach Version des Browsers heissen die Schalter etwas anders.")
 # „Es kommt nichts an?“, the likeliest cause first; the last one names the folder
 HELP = (N_("Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden."),
@@ -94,6 +100,7 @@ class Result:
     new: int
     undeleted: bool = False
     old_script: bool = False
+    old_name: bool = False                # … so old that a new one is a second script for Tampermonkey
 
 
 def folder_problem(folder: str) -> str:
@@ -120,6 +127,7 @@ class Guide:
             self.step = STEPS[0]
         self.stored, self.script = stored, script
         self.copied = None                    # the script went into the clipboard: True, False = it could not
+        self.no_script_page = False           # the page of the script could not be opened
         self.address = False                  # „Adresse kopieren“ was clicked in this step
         self.opened = None                    # the stats page was opened: True, False = it could not
         self.result = None                    # Result once a file was read: the only thing that is green
@@ -183,7 +191,9 @@ class Guide:
             return False
         if self.result is not None and res.files == len(res.undeleted) and not res.new:
             return False                      # the one that cannot be deleted, read again: no second news
-        self.result = Result(res.matches, res.new, bool(res.undeleted), 0 < res.script < self.script)
+        self.result = Result(res.matches, res.new, bool(res.undeleted), 0 < res.script < self.script,
+                             0 < res.script < official.NAME_SCRIPT)
+        self.copied, self.no_script_page = None, False       # said of an earlier step
         self.step = "wait"
         return True
 
@@ -209,6 +219,13 @@ def points(g: Guide) -> list:
     return [_(t) for t in POINTS[g.step]]
 
 
+def _script_news(g: Guide) -> list:
+    """What became of the click on „Skript installieren“ or „Skript kopieren“."""
+    if g.copied is not None:
+        return [("", _(COPIED)) if g.copied else ("err", _("Das Skript liess sich nicht kopieren. Mehr dazu steht im Log."))]
+    return [("err", _(NOT_OPENED))] if g.no_script_page else []
+
+
 def news(g: Guide, playing: bool = False) -> list:
     """[(level, text)] under the points: "ok" only for a file that was read."""
     out = []
@@ -216,9 +233,8 @@ def news(g: Guide, playing: bool = False) -> list:
         out.append(("", _("Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.", n=g.stored)))
     if g.step == "switch":
         out.append(("", _(SWITCH_NOTE)))
-    if g.step == "script" and g.copied is not None:
-        out.append(("", _("Kopiert. Jetzt in Tampermonkey einfügen.")) if g.copied else
-                   ("err", _("Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.")))
+    if g.step == "script":
+        out += _script_news(g) or ([] if playing else [("", _(COPY_NOTE))])       # (in the game AFTER_GAME stands there)
     if g.address:
         out.append(("", _("Adresse kopiert.")))
     if g.opened is False and g.step in ("login", "wait"):
@@ -235,13 +251,16 @@ def news(g: Guide, playing: bool = False) -> list:
         if r.undeleted:
             out.append(("warn", _("Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.")))
         if r.old_script:
-            out.append(("warn", _("Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.")))
+            out.append(("warn", _("Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.")))
+            if r.old_name:
+                out.append(("warn", _(OLD_NAME)))
+            out += _script_news(g)
     if g.waits():
         if g.unreadable:
             out.append(("warn", _("{name} ist da, lässt sich aber noch nicht lesen.", name=g.unreadable)))
         if g.foreign:
             out.append(("warn", _("{name} ist keine Match-Datei von Fog Scout – bleibt liegen.", name=g.foreign)))
-    if playing and g.step in ("tampermonkey", "switch", "login", "wait") and g.result is None:
+    if playing and g.step in ("tampermonkey", "switch", "script", "login", "wait") and (g.result is None or g.result.old_script):
         out.append(("warn", _(AFTER_GAME)))
     return out
 

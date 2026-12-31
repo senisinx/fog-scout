@@ -14,7 +14,7 @@ from . import fsops
 log = logging.getLogger(__name__)
 
 HUD_SHOWN = ("above", "left", "right", "custom")    # settings.sysinfo values that show the system values
-SETTINGS_VERSION = 15
+SETTINGS_VERSION = 16
 
 DEFAULTS = {
     "settings_version": SETTINGS_VERSION,
@@ -227,6 +227,13 @@ DEFAULTS = {
     "map_favorites": [],                # 1.57.103: map ids with the star on the maps page (chip "Favoriten")
     "killer_notes": {},                 # 1.38.30: own notes per killer, shown below the map's once the killer is known
     "welcome_seen": False,              # the setup assistant of the first start was finished or skipped
+    "setup_open": False,                # FSC-0094: it was shown by itself and is neither yet: it comes again at the next start
+    # FSC-0094: the introduction (tour.py). tour_state: new | offer | running | skipped | done; tour_at: the station it is at
+    # (its id); tour_seen: ids of the chapters asked about and answered; tour_ask: ask about a chapter at all
+    # tour_new: the first setup was made with the introduction there: this user is new, also once rounds are stored
+    "tour_state": "new", "tour_at": "", "tour_seen": [], "tour_ask": True, "tour_new": False,
+    "official_hint": True,              # FSC-0094: the overview's hint about the match data; off once clicked away or a file came
+    "ui_motion": "auto",                # FSC-0094: movement in the window: auto (as Windows says) | on | off
     "seen_version": "",                 # 1.8.79: the version last run – the overview lists what is new since
     "killer_aliases": {},               # killer names as read (skins, new killers): {fold(name): "The Nurse"}
     "stats_mode": "",                   # 1.8.51: game-mode filter of the statistics, "" = all modes
@@ -360,12 +367,15 @@ DEFAULTS = {
 
 
 RECENT_KEPT = 8                         # palette.RECENT_KEPT (palette imports nothing from here)
+TOUR_KEPT = 60                          # tour.SEEN_KEPT: ids of chapters, those of other versions among them
 # 1.28 (audit F11): settings whose type the code relies on – a hand-edited "claude_on": "false" counted as on
 TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude_frame": bool, "claude_stats": bool,
          "claude_model": str, "claude_spent": dict, "ai_service": str, "openai_model": str, "openai_spent": dict,
          "claude_unpriced": dict, "openai_unpriced": dict, "gemini_unpriced": dict,
          "openai_told": bool, "gemini_model": str, "gemini_spent": dict, "gemini_told": bool,
          "palette_recent": list, "rec_obs_before": dict,
+         "tour_state": str, "tour_at": str, "tour_seen": list, "tour_ask": bool, "tour_new": bool, "ui_motion": str,
+         "official_hint": bool, "setup_open": bool,
          "discover_dismissed": list}
 
 
@@ -381,7 +391,7 @@ def _typed(key, value, default):
         return value if isinstance(value, want) else copy.deepcopy(default)
     if not isinstance(value, list):
         return copy.deepcopy(default)
-    return [v for v in value if isinstance(v, str)][:RECENT_KEPT]
+    return [v for v in value if isinstance(v, str)][:TOUR_KEPT if key == "tour_seen" else RECENT_KEPT]
 
 
 # 1.57.70 (deep review STAB-01, 156 of 1 980 fuzzed files): a readable settings.json with a wrong type or an absurd
@@ -390,6 +400,7 @@ def _typed(key, value, default):
 # NUM_LIMIT, and these keys within their range (the ends of what the controls offer, generously)
 NUM_LIMIT = 1e6
 RANGES = {"ui_zoom": (0.5, 3.0), "height": (0.01, 1.0), "margin": (0.0, 0.5)}     # these exact keys (overlay.height)
+TIMES = ("crash_seen",)                    # seconds since 1970, far above NUM_LIMIT
 RANGE_ENDS = {"opacity": (0.0, 1.0), "scale": (0.05, 20.0)}                         # and every key ending "_<end>"
 
 
@@ -425,6 +436,8 @@ def _fits(key: str, value, default) -> bool:
     if isinstance(default, bool):
         return isinstance(value, bool)
     if isinstance(default, (int, float)):
+        if key in TIMES:
+            return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 1e11
         if not _number(value):
             return False
         lo_hi = _range(key)
@@ -496,11 +509,40 @@ LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",
               "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
-              "rec_voices_told",
+              "rec_voices_told", "tour_at", "tour_new", "setup_open",
               # FSC-0099: a file never switches the recording by Fog Scout itself on, nor a sound of it
               *OWN_KEYS,
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
               "youtube_playlist_names", "youtube_playlist_clip", "youtube_playlist_round")
+
+
+# FSC-0094: how far the user is with the introduction. A reset leaves it (like welcome_seen: nothing is shown twice), and a
+# backup never takes it back (keep_tour)
+TOUR_KEYS = ("tour_state", "tour_seen", "tour_ask", "official_hint")
+TOUR_WAY = ("new", "offer", "running", "skipped", "done")           # tour.STATES, from the first to the last
+
+
+def _tour_of_before(data: dict, ver: int) -> None:
+    """Migration to 16: who used the program before the introduction is offered it once – nothing starts by itself."""
+    if ver < 16 and data["tour_state"] == "new" and (data.get("welcome_seen") or data.get("qt_geometry")):
+        data["tour_state"] = "offer"
+
+
+def keep_tour(raw: dict, current: dict) -> None:
+    """The introduction in a backup (``raw``) beside what is here: the state further on counts, a chapter seen on either side
+    is seen, and what was switched off here stays off. A backup from before the introduction changes nothing of it."""
+    def way(data):
+        value = data.get("tour_state")
+        return TOUR_WAY.index(value) if isinstance(value, str) and value in TOUR_WAY else 0
+    there = way(raw)
+    if TOUR_WAY[there] == "running":                    # its station is not in a backup (tour_at): begun there, offered here
+        there = TOUR_WAY.index("offer")
+    raw["tour_state"] = TOUR_WAY[max(there, way(current))]
+    seen = [_typed("tour_seen", d.get("tour_seen", []), []) for d in (current, raw)]
+    raw["tour_seen"] = seen[0] + [v for v in seen[1] if v not in seen[0]]
+    for k in ("tour_ask", "official_hint"):
+        if current.get(k) is False:
+            raw[k] = False
 
 
 def no_bar_defaults(data: dict) -> dict:
@@ -531,6 +573,10 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
             data[k] = copy.deepcopy(current[k])
     if current.get("welcome_seen"):
         data["welcome_seen"] = True
+    for k in TOUR_KEYS + ("tour_at", "tour_new", "setup_open"):
+        if k in current:
+            data[k] = _typed(k, current[k], DEFAULTS[k])
+    _tour_of_before(data, _version(current))
     if keep_content:
         for k in KEPT_CONTENT + KEPT_COSTS:
             if k in current and _fits(k, current[k], DEFAULTS.get(k)) and isinstance(current[k], type(DEFAULTS[k])):
@@ -588,6 +634,7 @@ def read_backup(path: str, current: dict) -> dict:
     for k in LOCAL_KEYS:
         raw.pop(k, None)
     keep_local(raw, current)
+    keep_tour(raw, current)
     if not isinstance(raw.get("edit_templates", []), list):   # else the default: an empty list, which takes the user's own
         raw["edit_templates"] = [raw["edit_templates"]]       # (FSC-0029, round 3: 6; the import cleans it and finds nothing)
     try:
@@ -595,6 +642,7 @@ def read_backup(path: str, current: dict) -> dict:
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
         raise ValueError(f"{type(e).__name__}: {e}") from e
     keep_local(data, current)                    # FSC-0099: what _load does to an older file is not for this PC's own values
+    data["tour_state"] = raw["tour_state"]       # nor for this one: keep_tour has settled it
     return data
 
 
@@ -606,6 +654,10 @@ def keep_local(data: dict, current: dict) -> None:
             data[k] = copy.deepcopy(current[k])
     if current.get("rec_source") == "own" and not current.get("rec_on"):       # FSC-0099: switched off here, whatever the file says
         data["rec_on"] = False
+    if current.get("setup_open"):                # FSC-0094: the setup is not finished here, whatever another PC says
+        data["welcome_seen"] = False
+    elif current.get("welcome_seen"):
+        data["welcome_seen"] = True
 
 
 LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked
@@ -683,6 +735,7 @@ def _load(raw, fixed: list | None = None) -> dict:
         data["rec_audio_discord"] = True             # who had it on by default (a file without the key) keeps it on
     if ver < 15:                                     # FSC-0099: nobody can have chosen what was not there yet: such a key came
         data.update((k, copy.deepcopy(DEFAULTS[k])) for k in OWN_KEYS)        # with a file somebody imported
+    _tour_of_before(data, ver)
     if data.get("color_theme") == "oled":            # 1.62.0: OLED was a theme of its own
         data["color_theme"], data["oled_black"] = "gold", True
     for key in ("keep_out_on", "keep_out"):         # 1.57.10 (user: "Drin soll nur Fog Scout sein"): Discord's areas gone

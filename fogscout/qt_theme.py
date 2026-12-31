@@ -441,6 +441,16 @@ QPushButton#navsearch:focus {{ border: 1px solid {c['accent']}; }}
 QPushButton#navsearchbtn {{ background: transparent; border: none; margin-top: 10px; padding: 8px; }}
 QPushButton#navsearchbtn:hover {{ background: {c['hover']}; }}
 QPushButton#navsearchbtn:focus {{ border: 1px solid {c['accent']}; }}
+QWidget#tour {{ background: transparent; }}  /* FSC-0094: the introduction – its dark layer is painted (qt_tour) */
+QFrame#tourcard {{ background: {c['card']}; border: 1px solid {x['cap_edge']}; border-radius: {RADIUS['xl']}px; }}
+QScrollArea#tourscroll, QScrollArea#tourscroll > QWidget > QWidget {{ background: transparent; border: none; }}
+QScrollArea#tourscroll:focus {{ border: 1px solid {c['accent']}; }}
+QLabel#tourtext {{ color: {c['fg']}; font-size: {px(TYPE['title'])}; background: transparent; }}
+QPushButton#tourskip {{ background: transparent; border: 1px solid transparent; color: {c['dim']}; padding: 3px 10px; }}
+QPushButton#tourskip:hover {{ color: {c['fg']}; }}
+QPushButton#tourskip:focus {{ border-color: {c['accent']}; }}
+QFrame#tourask {{ background: {c['card']}; border: 1px solid {x['cap_edge']}; border-radius: {RADIUS['xl']}px; }}
+QFrame#tourask QLabel {{ background: transparent; }}
 QPushButton#navhist {{ background: transparent; border: 1px solid transparent; padding: 3px; }}  /* FSC-0012: ‹ › */
 QPushButton#navhist:hover {{ background: {c['hover']}; }}
 QPushButton#navhist:focus {{ border-color: {c['accent']}; }}
@@ -455,6 +465,11 @@ QFrame#navrows {{ background: {c['nav']}; border: none; border-radius: 0; }}
 QLabel[class="navlab"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; background: transparent; }}
 QPushButton#navfootbtn {{ background: transparent; border: 1px solid transparent; color: {c['dim']};
     padding: 2px 6px; font-size: {px(TYPE['small'])}; }}
+QFrame#helppanel {{ background: {c['card']}; border: 1px solid {x['cap_edge']}; border-radius: {RADIUS['l']}px; }}  /* FSC-0094: "Hilfe" */
+QPushButton#helprow {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 0; }}
+QPushButton#helprow:hover {{ background: {c['hover']}; }}
+QPushButton#helprow:focus {{ border-color: {c['accent']}; }}
+QLabel#helpname {{ color: {c['head']}; font-size: {px(TYPE['body'])}; background: transparent; }}
 QPushButton#navfootbtn:hover {{ background: {c['hover']}; color: {c['fg']}; }}
 QPushButton#navfootbtn:focus {{ border-color: {c['accent']}; }}
 QPushButton#navfootbtn[on="true"] {{ color: {c['accent']}; font-weight: 700; }}  /* 1.57.96: the log is open */

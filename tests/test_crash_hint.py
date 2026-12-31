@@ -1,5 +1,6 @@
 """1.36: the start asks once after a real crash of the last run (diagnose.real_crash / last_crash,
 SettingsTab._crash_check) – never for the C++ exceptions faulthandler writes on Windows although nothing crashed."""
+import json
 import os
 import sys
 
@@ -44,6 +45,7 @@ def _stub(tmp_path):
 
         def _ask(self, title, text, retry, ok_text=None, **kw):
             self.asked.append(text)
+            self.unasked = kw.get("unasked")
             return self.answer
 
         def show_diagnose(self):
@@ -66,8 +68,27 @@ def test_the_start_asks_once_per_real_crash_and_copies_on_yes(tmp_path):
     s.answer = False
     s.root.later[0]()
     assert len(s.asked) == 1 and "unerwartet beendet" in s.asked[0] and s.diag == 0
+    assert s.unasked is True                                 # nobody clicked: the window does not come to the front
     s.answer = True
     s.root.later[0]()
     assert s.diag == 1
     s._crash_check()                                         # the same crash again: not asked twice
     assert len(s.root.later) == 1
+
+
+def test_the_next_start_still_knows_which_crash_was_asked_about(tmp_path):
+    """The time is far above the limit for other numbers: it was dropped on loading, and every start asked again."""
+    from fogscout.config import Settings
+    path = tmp_path / diagnose.CRASH_LAST
+    path.write_text(REAL, encoding="utf-8")
+    os.utime(path, (1_800_000_000, 1_800_000_000))
+    s = _stub(tmp_path)
+    s._crash_check()
+    assert len(s.root.later) == 1 and s.settings.save()
+    again = _stub(tmp_path)
+    assert again.settings.fixed == []
+    again._crash_check()
+    assert again.root.later == []
+    for bad in ("x", True, -5, float("inf"), 1e300):
+        (tmp_path / "settings.json").write_text(json.dumps({"crash_seen": bad}), encoding="utf-8")
+        assert Settings(str(tmp_path / "settings.json")).get("crash_seen") == 0.0, bad

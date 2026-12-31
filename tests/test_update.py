@@ -166,6 +166,25 @@ def test_can_be_switched_off(repos):
     assert (user / "start.bat").read_text() == "echo old\n"
 
 
+def test_no_update_while_the_settings_are_locked(repos, monkeypatch):
+    """Whether updates are switched off is not known then."""
+    user, release = repos
+    release()
+    write(user / "settings.json", json.dumps({"auto_update": False}))
+
+    def locked(path, *a, **k):
+        if str(path).endswith("settings.json"):
+            raise PermissionError(13, "locked by a backup program")
+        return open(path, *a, **k)
+    monkeypatch.setattr(up, "open", locked, raising=False)
+    code, msg = up.update(str(user))
+    assert code == up.SKIPPED and "settings.json" in msg
+    assert (user / "start.bat").read_text() == "echo old\n"
+    monkeypatch.setattr(up, "open", open)
+    (user / "settings.json").unlink()                               # no file yet: a first start looks
+    assert up.update(str(user))[0] == up.UPDATED
+
+
 def test_unpacked_copy_without_git(tmp_path):
     assert up.update(str(tmp_path))[0] == up.SKIPPED
 

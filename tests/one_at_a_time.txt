@@ -6,6 +6,7 @@ tests/test_editor_column.py
 tests/test_editor_insert.py
 tests/test_editor_range.py
 tests/test_editor_search.py
+tests/test_editor_tour.py
 tests/test_export_for.py
 tests/test_guards.py
 tests/test_image_window.py
@@ -16,6 +17,7 @@ tests/test_pages_fit.py
 tests/test_qt.py
 tests/test_qt_media.py
 tests/test_quick_share.py
+tests/test_tour.py
 tests/test_uimodel.py
 tests/test_window_history.py
 tests/test_windows.py

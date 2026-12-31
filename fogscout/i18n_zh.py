@@ -1638,8 +1638,6 @@ T = {
         '离开',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         '关闭 DBD 时打开统计页面',
-    'Userscript kopieren':
-        '复制用户脚本',
     'Stats-Seite öffnen':
         '打开统计页面',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1648,8 +1646,8 @@ T = {
         '⚠ 存在缺口：{start} 到 {end} 之间的比赛可能缺失，该页面只显示最近 30 场。请更频繁地打开该页面。',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         '⚠ {n} 次与识别结果不同的地图，最近一次 {when}：识别为 {ours}，页面显示 {theirs}。',
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '⚠ 用户脚本已过时（版本 {old}，当前 {new}），请点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ 用户脚本已过时（版本 {old}，当前 {new}），请在“在浏览器中设置”处点击“安装脚本”，并在 Tampermonkey 中确认。",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         '无法打开统计页面：{error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1742,14 +1740,14 @@ T = {
         '隐藏“…以来的新内容”卡片，直到下一个新版本发布。',
     'Offizielle Match-Daten':
         '官方比赛数据',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. 在浏览器中安装 Tampermonkey（Chrome/Edge：在扩展详情中开启“Allow User Scripts”）。\n2. 点击“复制用户脚本”，在那里粘贴为新脚本并保存。\n3. 登录 stats.deadbydaylight.com。\n打开页面时会自动添加新的比赛（最近 30 场）。',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. 在浏览器中安装 Tampermonkey（Chrome/Edge：在扩展详情中开启“Allow User Scripts”）。\n2. 点击“安装脚本”，并在 Tampermonkey 中确认。或者点击“复制脚本”，在那里粘贴为新脚本并保存。\n3. 登录 stats.deadbydaylight.com。\n打开页面时会自动添加新的比赛（最近 30 场）。",
     'Alle Matches neu speichern':
         '重新保存所有比赛',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         '打开统计页面，让用户脚本再次保存最近 30 场比赛，即使没有新比赛，适用于重新安装后或文件丢失时。',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）会再次保存最近 30 场比赛，即使没有新比赛；程序会立即读取，已知的比赛只计一次。如果没有生成文件：浏览器的控制台（F12）会显示脚本是否在运行。较旧的用户脚本：请先点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）会再次保存最近 30 场比赛，即使没有新比赛；程序会立即读取，已知的比赛只计一次。如果没有生成文件：浏览器的控制台（F12）会显示脚本是否在运行。较旧的用户脚本：请先点击“安装脚本”。",
     'Verlauf':
         '趋势',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -2877,8 +2875,6 @@ T = {
         '未设置',
     'Match-Daten':
         '比赛数据',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        '你对局中的击杀、逃脱和血点来自 stats.deadbydaylight.com，由你的浏览器加载，而不是由程序加载。也可以之后再设置（设置 → 比赛数据 → 官方比赛数据）。',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '前往“设置 → 比赛数据 → 官方比赛数据”：将用户脚本装入浏览器一次，之后击杀、逃脱和血点就会计入统计。',
     'CPU DROSSELT (TEMP.)':
@@ -4071,8 +4067,8 @@ T = {
         '保存比赛数据的结构',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         '打开统计页面，让用户脚本将其比赛数据的结构在下载文件夹中保存一次：只有字段名和类型，没有数值。这能显示程序还可以使用哪些数据。',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）随后会将“{file}”放入下载文件夹：只有页面所发送字段的名称和类型，没有数值、名称或 ID。程序不读取此文件；你可以把它提供出去，以决定还应采用哪些字段。较旧的用户脚本：请先点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）随后会将“{file}”放入下载文件夹：只有页面所发送字段的名称和类型，没有数值、名称或 ID。程序不读取此文件；你可以把它提供出去，以决定还应采用哪些字段。较旧的用户脚本：请先点击“安装脚本”。",
     'Gegner':
         '对手',
     'Charakter':
@@ -4151,8 +4147,8 @@ T = {
         '满',
     'Killer-Wertung: {list}':
         '杀手评分：{list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '此筛选范围内还没有带配装的比赛。统计页面从用户脚本版本 3 起会发送配装（设置 → 比赛数据 → 官方比赛数据 → “复制用户脚本”）。',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "此筛选范围内还没有带配装的比赛。统计页面从用户脚本版本 3 起会发送配装（设置 → 比赛数据 → 官方比赛数据 → “安装脚本”）。",
     'Alle Modi':
         '所有模式',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -5550,8 +5546,6 @@ T = {
         '恢复“在 OBS 中设置”之前的 OBS 数值。',
     'Clips und Editor':
         '片段和编辑器',
-    'Erklärung':
-        '说明',
     'Sicherung und Ordner':
         '备份和文件夹',
     'Wann aufgenommen wird':
@@ -5580,20 +5574,6 @@ T = {
         '启动和通知',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout 可以随 Windows 启动，并在通知区域（时钟旁边）静静等待，直到 DBD 运行。找到对局时，大厅通知会用声音提醒你。',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. 在 OBS 中：工具 → WebSocket 服务器设置 → 勾选“开启 WebSocket 服务器”；“显示连接信息”会显示端口和密码。',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. 在这里输入端口和密码，然后点击“测试连接”。',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. 选择录像文件夹并开启录制。',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        'OBS 录得有多清晰，之后会在“录像”页面的“录像”卡片中显示，那里也有“提升画质…”。',
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        '这里的所有内容都是可选的，之后也可以在“设置 → 连接”中设置。每个连接都需要你自己的应用 ID 或密钥，“说明”会告诉你从哪里获取。',
-    'Serverregionen auswählen …':
-        '选择服务器区域…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        '结束设置并打开“服务器”页面，在那里选择 DBD 应在其中匹配对局的区域。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '在资源管理器中打开存放设置、对局、日志和备份的文件夹。',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6112,8 +6092,8 @@ T = {
         '第 {n} 局',
     'ab der {n}. Runde':
         '第 {n} 局及以后',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '此筛选中还没有带总时长的逃生者比赛——统计页面从用户脚本版本 3 起提供（设置 → 比赛数据 → 官方比赛数据 → “复制用户脚本”）。',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "此筛选中还没有带总时长的逃生者比赛——统计页面从用户脚本版本 3 起提供（设置 → 比赛数据 → 官方比赛数据 → “安装脚本”）。",
     '{share} des Matches':
         '比赛的 {share}',
     '{n} Survivor-Matches':
@@ -6837,8 +6817,6 @@ T = {
         "不再介绍此功能——接下来显示下一个。",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "“试过了吗？”卡片不再出现。所有功能都留在原处。",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "之后概览会逐一介绍更多功能，例如配装、计时器或录像——直到你试用或隐藏它们。",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "在 HUD 中每位其他幸存者的行旁显示其技能、道具和配件——从暂停菜单读取，Fog Scout 不会按任何键。",
     "Timer und Haken-Stufen":
@@ -7135,8 +7113,6 @@ T = {
         'YouTube：已从队列中移除 – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         '数据文件夹 {folder} 是指向另一个文件夹的链接。Fog Scout 以管理员权限运行，因此不会写入其中。\n\n请删除该链接，并将文件放入该位置的普通文件夹中。',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        '在“服务器”页面可以选择 DBD 在哪些区域寻找比赛。这是可选的；只有此操作 Windows 才会请求管理员权限。',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         '旧的自启动任务只能由安装程序或管理员删除。',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7531,10 +7507,6 @@ T = {
         'Fog Scout 在加载画面或地图横幅出现时开始录制，并在检测到对局结束时停止，无需 OBS。',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         '即使录制在地图横幅出现时才开始，对局的开头也会被录入。为此，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，并自行删除不需要的部分。',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        '可选：每一局都会自动录制，可由 OBS Studio 录制（Fog Scout 只告诉它何时开始），也可由 Fog Scout 自行录制。如不需要，直接点击“下一步”。',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '选择录像文件夹并开启录像。',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         '每次录像时：对局中按住的按键会保存到录像旁边的一个小文件中，片段编辑器会将其显示为一条轨道，并可将卡片烧录到视频中。该文件会随录像一起移动和删除。',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -7782,8 +7754,6 @@ T = {
         "复制地址",
     "Adresse kopiert.":
         "地址已复制。",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "替换全部内容：先按 Ctrl+A，再按 Ctrl+V。用 Ctrl+S 保存。",
     "Anderer":
         "其他",
     "Anleitung öffnen":
@@ -7806,8 +7776,8 @@ T = {
         "脚本只读取统计页面自己加载的内容，不会额外请求任何数据，也不保存其他玩家的名字。",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "你的登录信息留在浏览器中，Fog Scout 永远看不到。",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "你的脚本已过时。请重新复制，并在 Tampermonkey 中替换旧脚本。",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "你的脚本已过时。请点击“安装脚本”，并在 Tampermonkey 中确认。",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "开启用户脚本开关（“Allow User Scripts”）或开发者模式（“Developer mode”）。",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -7846,8 +7816,6 @@ T = {
         "如果没有这个开关：在扩展页面开启开发者模式，英文为“Developer mode”。",
     "Hilfe von Tampermonkey":
         "Tampermonkey 帮助",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "在浏览器中点击 Tampermonkey 图标，选择“添加新脚本”。",
     "In welchen Ordner speichert dein Browser?":
         "你的浏览器保存到哪个文件夹？",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -7860,8 +7828,8 @@ T = {
         "将脚本复制到剪贴板。",
     "Kopiert die Adresse in die Zwischenablage.":
         "将地址复制到剪贴板。",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "已复制。现在粘贴到 Tampermonkey 中。",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "已复制。在 Tampermonkey 中选择“添加新脚本”，全部替换（Ctrl+A、Ctrl+V），再按 Ctrl+S 保存。",
     "Match-Daten einrichten":
         "设置比赛数据",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -7888,8 +7856,8 @@ T = {
         "无法打开页面：{error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "没有这些数据，Fog Scout 也能统计连胜。准确的数字在 Dead by Daylight 的统计页面上。浏览器会把它们保存到文件，由 Fog Scout 读取。",
-    "Skript einfügen":
-        "粘贴脚本",
+    "Skript installieren":
+        "安装脚本",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "文件一到，这里就会自动继续。Fog Scout 每隔几秒查看一次。",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -7936,8 +7904,8 @@ T = {
         "点击“打开统计页面”并在那里登录。",
     "„Tampermonkey öffnen“ klicken.":
         "点击“打开 Tampermonkey”。",
-    "„Userscript kopieren“ klicken.":
-        "点击“复制用户脚本”。",
+    "„Skript installieren“ klicken.":
+        "点击“安装脚本”。",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "一步一步引导你设置比赛数据，并记住你进行到哪一步。",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -8473,6 +8441,269 @@ T = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "请稍候 …",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "浏览器只显示文字？说明没有安装 Tampermonkey，或开关未打开。请返回第 3 步或第 4 步。",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "不成功，或者打开的不是你用的浏览器？那就用“复制脚本”。",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "然后在 Tampermonkey 中删除旧脚本“DbD Map Scout – match export”，否则两个脚本都会保存。",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "无法打开页面。请使用“复制脚本”。",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "在浏览器中打开脚本，来自 Fog Scout 的 GitHub 页面。",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。如果浏览器只显示文字，说明没有安装 Tampermonkey，或用户脚本的开关未打开。设置 → 比赛数据中的指南可以帮助你。",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "在浏览器中打开脚本，来自 Fog Scout 的 GitHub 页面。随后 Tampermonkey 会询问你是否安装。Fog Scout 从不自行下载脚本。DBD 运行期间不会打开任何页面。",
+    "Eine Station zurück (Pfeil nach links).":
+        "返回上一站（左方向键）。",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "下一步（回车键或右方向键）。",
+    "Beendet die Einführung (Esc).":
+        "结束介绍（Esc）。",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "介绍已关闭：站点 {name} 出错",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "介绍：未找到站点 {name} 的目标，卡片显示在中间。",
+    "Willkommen bei Fog Scout":
+        "欢迎使用 Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "大约两分钟，带你看看这个程序能为你做什么。你的设置不会有任何改变。",
+    "Los geht’s":
+        "开始吧",
+    "Das meiste passiert von selbst":
+        "大部分都会自动完成",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "直接启动 DBD 即可。Fog Scout 会识别地图，在游戏中显示对应的地图图片，并在对局结束后隐藏。这里可以看到当前状态。",
+    "Du bestimmst, was im Spiel erscheint":
+        "游戏中显示什么由你决定",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "在这个列表中打开或关闭各个元素。用“排列”可以把它们移动到你想要的位置。",
+    "Alle Karten zum Nachschauen":
+        "随时查看所有地图",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "点击地图会打开大图。你可以收藏地图、写备注，也可以添加自己的地图图片。",
+    "Starke Szene? Drück {key}":
+        "精彩瞬间？按 {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} 会在录像中标记这个位置，也可以立即把最后几秒保存为片段。{recording}",
+    "Starke Szene? Merk sie dir":
+        "精彩瞬间？标记下来",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "一个按键就能在录像中标记这个位置，也可以立即把最后几秒保存为片段。目前还没有选择按键，可以在“设置 → 快捷键”中选择。{recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "录像目前关闭，可以在“设置 → 录像”中开启。",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout 会自己录制你的对局。",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "对局由 OBS 录制，Fog Scout 告诉它何时开始和结束。",
+    "Clips schnell teilen":
+        "快速分享片段",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "用“快速分享”可以剪短片段、遮住名称并保存，不需要打开大编辑器。",
+    "Sieh, wie es läuft":
+        "看看战绩如何",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "对局、地图、等待时间和连胜由 Fog Scout 自己统计。如需准确的击杀和逃脱，可以加入你的比赛数据，之后在“帮助”中设置。",
+    "Nicht gefunden? Such danach":
+        "找不到？搜一下",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "按 Ctrl+F 可以找到每个设置、每个页面和每张地图。",
+    "Das war’s schon":
+        "就是这些",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "左下角的“帮助”可以随时重新开始这段介绍。那里还有比赛数据的说明和手册。{pages}",
+    "Kurze Einführung":
+        "简短介绍",
+    "Hilfe":
+        "帮助",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "介绍、手册、设置向导和联系方式。",
+    "Einführung starten":
+        "开始介绍",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "大约两分钟了解最重要的内容。",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "用于准确的击杀、逃脱和血点。",
+    "Einrichtung nochmals starten":
+        "重新开始设置",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "语言、悬浮窗、快捷键等。",
+    "Handbuch":
+        "手册",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "所有细节，在浏览器中打开 GitHub（英文）。",
+    "Fragen, Fehler und Ideen.":
+        "问题、错误和建议。",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "无法打开页面。地址：{url}",
+    "Bewegung im Fenster":
+        "窗口中的动画",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "用于介绍中的小图。选“关”时它们静止不动。",
+    "Wie Windows":
+        "跟随 Windows",
+    "An":
+        "开",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "设置更多功能",
+    "Alles hier ist freiwillig und geht auch später.":
+        "这里的一切都是可选的，以后再设置也可以。",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "用于准确的击杀、逃脱和血点。有指南一步步带你完成。",
+    "Anleitung öffnen …":
+        "打开指南…",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "打开比赛数据的指南。",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "自动录制每一局，用 OBS 或只用 Fog Scout。",
+    "Auswählen …":
+        "选择…",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "前往录制设置：用什么录、存到哪里、保留多少。",
+    "Mit OBS verbinden …":
+        "连接 OBS…",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "前往设置中的 OBS 一行。在那里点一下“设置 OBS”就能连接两者。",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify、YouTube 和一个 AI 服务。",
+    "Ansehen …":
+        "查看…",
+    "Zu den Diensten in den Einstellungen.":
+        "前往设置中的服务。",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "DBD 在哪些地区寻找比赛。只有这一项会让 Windows 请求管理员权限。",
+    "Regionen wählen …":
+        "选择地区…",
+    "Öffnet die Seite Server.":
+        "打开“服务器”页面。",
+    "Genaue Kills und Escapes":
+        "准确的击杀和逃脱",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "数据来自统计页面。指南会一步步带你设置，只需几分钟。",
+    "Jetzt einrichten":
+        "现在设置",
+    "Nicht mehr zeigen":
+        "不再显示",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "此提示不会再出现。指南在“帮助”里。",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "此提示不会再出现。介绍在“帮助”里。",
+    "Einführung fortsetzen?":
+        "继续介绍？",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "从上次停下的地方继续。",
+    "Weitermachen":
+        "继续",
+    "Zeigt die nächste Station der Einführung.":
+        "显示介绍的下一站。",
+    "Neu: kurze Einführung":
+        "新功能：简短介绍",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "大约两分钟了解最重要的内容。你的设置不会改变。",
+    "Zeigen":
+        "显示",
+    "Startet die Einführung.":
+        "开始介绍。",
+    "Zieh es, wohin du willst":
+        "拖到你想要的位置",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "点击“排列”，然后在这里的预览中或直接在游戏里拖动元素。方向键可以精确微调所选元素。",
+    "Schneller Platz, passende Grösse":
+        "快速定位，大小合适",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "在“快速位置”中点一下，所选元素就会到位。大小和不透明度也在那里设置。",
+    "Jedes Element, wie du es magst":
+        "每个元素都随你心意",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "在列表中选择一个元素，这里就会显示它自己的设置。例如系统数值要显示哪些行。",
+    "Alles auf einmal, ohne Risiko":
+        "一次排好，毫无风险",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "预设会重新排列所有元素。如果不喜欢，“撤销”会恢复原来的样子。",
+    "Schnell zur richtigen Karte":
+        "快速找到正确的地图",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "输入几个字母就够了，按 Enter 会在游戏中显示第一个结果。旁边可以只看收藏、最近玩过的地图或某个领域。",
+    "Deine Notiz spielt mit":
+        "你的笔记陪你一起玩",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "打开一张地图，写下想记住的内容。下次在那里对局时，它会显示在游戏中的地图下方。",
+    "Karten nach deinem Geschmack":
+        "地图样式随你挑",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "在这里选择所有地图的样式。用页面底部的“添加地图图片…”可以使用你自己的图片。",
+    "Nach der ersten Runde geht es los":
+        "第一局之后就开始",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "到时在这里一眼就能看出战况。“详情”会打开更多内容。",
+    "Vom Überblick ins Detail":
+        "从概览到详情",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "“详情”会打开图表的更多内容，“概览”带你返回。点击一张地图或一名杀手，只显示那些对局。",
+    "Nur die Runden, die du meinst":
+        "只看你想看的对局",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "时间范围和角色可以直接选择。“筛选”里还有更多，例如杀手、地图和区域。",
+    "Deine Rekorde":
+        "你的记录",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "“记录”里有你最长的连胜、最好的一周和最长的一局。",
+    "Noch mehr mit Match-Daten":
+        "有了比赛数据，内容更多",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "这样还能看到技能和血点。“帮助”→“设置比赛数据”会一步步带你完成。",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "“悬浮窗”“地图”和“统计”在第一次打开时会简短介绍自己。",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "“悬浮窗”“地图”和“统计”在那里各有一段简短介绍。",
+    "„{page}“ kurz vorstellen?":
+        "简单介绍一下“{page}”？",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "一分钟了解本页最重要的内容。以后也可以在“帮助”中找到。",
+    "Nicht jetzt":
+        "现在不用",
+    "Nie mehr fragen":
+        "不再询问",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "在本页不再询问。介绍可以在“帮助”中找到。",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "在任何页面都不再询问。所有介绍都可以在“帮助”中找到。",
+    "Einführung: {page}":
+        "介绍：{page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "简短介绍“{page}”页面。",
+    "Schneiden auf der Zeitleiste":
+        "在时间轴上剪辑",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "拖动片段的开头或结尾即可缩短。“分割”在播放头处切开片段，“删除”移除标记的片段。",
+    "Klick ins Bild":
+        "点击画面",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "点击空白处会打开菜单。打码框、文字、箭头或方框会正好放在那里。",
+    "Abspielen, Anfang und Ende":
+        "播放、开头和结尾",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "空格键用于播放和暂停。旁边可以设定片段从哪里开始、到哪里结束，还可以观看整个剪辑。",
+    "Alles Weitere unter „Mehr“":
+        "其他功能都在“更多”",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "右侧栏有“打码”“文字和缩放”和“声音”。其他功能都在“更多”中，用搜索（Ctrl+F）最快。",
+    "Fertig? Dann exportieren":
+        "完成了？那就导出",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "选择片段的用途，例如 Discord 或 YouTube，Fog Scout 会生成合适的视频。“保存”只保存项目，方便以后继续。",
+    "Stellt den Editor in einer Minute vor.":
+        "一分钟介绍编辑器。",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "一分钟了解最重要的内容。以后也可以在“键盘快捷键”（? 键）中找到。",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "在编辑器中不再询问。介绍可以在“键盘快捷键”（? 键）中找到。",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "任何地方都不再询问。这个介绍可以在“键盘快捷键”（? 键）中找到，其他介绍在主窗口的“帮助”中。",
     # FSC-0100: Fog Scout's own profile and scene collection in OBS
     "Einrichtung in OBS":
         "OBS 中的配置",
@@ -8502,8 +8733,8 @@ T = {
         "OBS 正在使用配置文件“Fog Scout”，DBD 结束后会切回来。",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS 使用配置文件“Fog Scout”。",
-    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
-        "OBS 正在录制、直播或保留最后几秒。此时 Fog Scout 不会切换配置文件。",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS 正在录制、直播或保留最后几秒。此时 Fog Scout 不会切换配置文件。之后请再次点击“设置 OBS”。",
     "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
         "你在 OBS 中自行切换了，因此保持不变。“设置 OBS”可重新启用独立配置文件。",
     "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
@@ -8514,8 +8745,8 @@ T = {
         "无法设置独立配置文件。你在 OBS 中的配置没有变化。",
     "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
         "Fog Scout 无法记住你的配置，因此 OBS 保持原样。",
-    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
-        "无法连接 OBS。未进行任何设置。",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "无法连接 OBS。请打开 OBS，然后再次点击“设置 OBS”。",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS 已恢复使用你的配置。配置文件“Fog Scout”保留在 OBS 中。",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":

@@ -218,10 +218,10 @@ def test_a_round_that_is_not_uploaded_says_so_in_the_window():
     assert len(logged) == 2 and len(said) == 1 and "round.mkv" in said[0] and "nicht trennen" in said[0]
 
 
-def test_the_youtube_card_says_it_on_the_settings_and_in_the_assistant():
+def test_the_youtube_card_says_it_on_the_settings():
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from fogscout import qt_pages, qt_window
-    assert "'st.more.yt_voices'" in repr(qt_window.SPECS["settings"]) and "'st.more.yt_voices'" in repr(qt_pages.SETUP)
+    from fogscout import qt_window
+    assert "'st.more.yt_voices'" in repr(qt_window.SPECS["settings"])
 
 
 # ---------------------------------------------------------------- what the note promises about Discord

@@ -1217,7 +1217,6 @@ EN = {
     "aufgegeben": "abandoned",
     "verlassen": "left",
     "Stats-Seite öffnen, wenn DBD beendet wird": "Open the stats page when DBD is closed",
-    "Userscript kopieren": "Copy userscript",
     "Stats-Seite öffnen": "Open stats page",
     "⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).":
         "⚠ Unknown status on the stats page: {list} – not counted. Please report (\"Copy diagnostics\").",
@@ -1227,10 +1226,8 @@ EN = {
         "more often.",
     "⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.":
         "⚠ {n}× a different map than detected, last {when}: detected {ours}, the page says {theirs}.",
-    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey "
-    "ersetzen.":
-        "⚠ The userscript is outdated (version {old}, current {new}) – \"Copy userscript\" and replace it in "
-        "Tampermonkey.",
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ The userscript is outdated (version {old}, current {new}) – under \"Set up in the browser\" click \"Install script\" and confirm it in Tampermonkey.",
     "Stats-Seite konnte nicht geöffnet werden: {error}": "Could not open the stats page: {error}",
     "DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.":
         "DBD closed – stats page opened; the userscript saves the matches.",
@@ -1311,21 +1308,15 @@ EN = {
     "Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.":
         "Hides the card \"New since …\" until the next new version arrives.",
     "Offizielle Match-Daten": "Official match data",
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. Install Tampermonkey in the browser (Chrome/Edge: switch on "Allow User Scripts" in the extension\'s details).\n2. "Copy userscript", paste it there as a new script and save it.\n3. Sign in on stats.deadbydaylight.com.\nWhen the page opens, new matches are added by themselves (the last 30).',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. Install Tampermonkey in the browser (Chrome/Edge: switch on \"Allow User Scripts\" in the extension's details).\n2. Click \"Install script\" and confirm it in Tampermonkey. Or \"Copy script\", paste it there as a new script and save it.\n3. Sign in on stats.deadbydaylight.com.\nWhen the page opens, new matches are added by themselves (the last 30).",
     "Alle Matches neu speichern": "Save all matches again",
     "Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines "
     "neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.":
         "Opens the stats page so that the userscript saves its last 30 matches once more although none is new – "
         "after a new install or when the file got lost.",
-    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch "
-    "einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine "
-    "Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript "
-    "kopieren“ und in Tampermonkey ersetzen.":
-        "The stats page opens in the browser. The userscript (version {n} or newer) saves its last 30 matches once "
-        "more although none is new; the program takes them right away – known ones count once. If no file comes: the "
-        "browser's console (F12) says whether the script runs. Older userscripts: \"Copy userscript\" first and "
-        "replace it in Tampermonkey.",
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "The stats page opens in the browser. The userscript (version {n} or newer) saves its last 30 matches once more although none is new; the program takes them right away – known ones count once. If no file comes: the browser's console (F12) says whether the script runs. Older userscripts: click \"Install script\" first.",
     # statistics: trend page, today line (1.37)
     "Verlauf": "Trend",
     "Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl "
@@ -2239,10 +2230,6 @@ EN = {
     'Stats-Seite': 'Stats page',
     'nicht eingerichtet': 'not set up',
     'Match-Daten': 'Match data',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem '
-    'Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'Kills, escapes and bloodpoints of your rounds come from stats.deadbydaylight.com – loaded by your browser, '
-        'not by the program. Can be set up later too (Settings → Match data → Official match data).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, '
     'Entkommen und Bloodpoints in der Statistik.': 'To Settings → Match data → Official match data: the userscript into '
                                                    'the browser once, then kills, escapes and bloodpoints count in '
@@ -2973,8 +2960,8 @@ EN = {
     'Aufbau der Match-Daten speichern': 'Save the structure of the match data',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         'Opens the stats page so that the userscript saves the structure of its match data once in the download folder: field names and types only, no values. That shows which further data the program could use.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        'The stats page opens in the browser. The userscript (version {n} or newer) then puts "{file}" into the download folder: only the names and kinds of the fields the page sends – no values, no names, no IDs. The program does not read this file; you can pass it on to decide which further fields should be taken. Older userscripts: first "Copy userscript" and replace it in Tampermonkey.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "The stats page opens in the browser. The userscript (version {n} or newer) then puts \"{file}\" into the download folder: only the names and kinds of the fields the page sends – no values, no names, no IDs. The program does not read this file; you can pass it on to decide which further fields should be taken. Older userscripts: click \"Install script\" first.",
     'Gegner': 'Opponents',
     'Charakter': 'Character',
     'Begegnungen': 'Encounters',
@@ -3022,8 +3009,8 @@ EN = {
     'Ø Punkte': 'Ø points',
     'voll': 'full',
     'Killer-Wertung: {list}': 'Killer rating: {list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'No matches with a loadout in this selection yet – the stats page sends it from userscript version 3 (Settings → Match data → Official match data → "Copy userscript").',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "No matches with a loadout in this selection yet – the stats page sends it from userscript version 3 (Settings → Match data → Official match data → \"Install script\").",
     # 1.8.49
     'Alle Modi': 'All modes',
     # 1.8.73: farming partners by character (right click in "Gegner")
@@ -4141,7 +4128,6 @@ EN = {
         "Restores the OBS values from before “Set in OBS”.",
     # 1.29.1 (user: "unübersichtlich, Gemeinsamkeiten zusammentun"): the settings tabs regrouped
     "Clips und Editor": "Clips and editor",
-    "Erklärung": "Explanation",
     "Sicherung und Ordner": "Backup and folders",
     "Wann aufgenommen wird": "When to record",
     # review F-03: the advanced mode's steps per encoder family (recquality.encoder_family)
@@ -4168,22 +4154,6 @@ EN = {
     "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.":
         "Fog Scout can start with Windows and wait quietly in the notification area (next to the clock) until DBD "
         "runs. The lobby notification tells you with a sound when a match was found.",
-    "1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.":
-        "1. In OBS: Tools → WebSocket Server Settings → tick “Enable WebSocket server”; “Show Connect Info” shows "
-        "port and password.",
-    "2. Port und Passwort hier eintragen und „Verbindung testen“.":
-        "2. Enter port and password here and click “Test connection”.",
-    "3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.":
-        "3. Choose a folder for the recordings and switch recording on.",
-    "Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.":
-        "How sharp OBS records is shown afterwards by the card “Recording” on the Recordings page – with “Improve "
-        "quality …” there too.",
-    "Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.":
-        "Everything here is optional and can be set up later under Settings → Connections. Each connection needs an "
-        "app ID or key of your own – “Explanation” says where to get it.",
-    "Serverregionen auswählen …": "Choose server regions …",
-    "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.":
-        "Ends the setup and opens the Server page – select the regions there in which DBD should look for matches.",
     "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.":
         "Opens the folder with the settings, rounds, log and backups in Explorer.",
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -4563,8 +4533,8 @@ EN = {
         'Round {n}',
     'ab der {n}. Runde':
         'Round {n} and later',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'No survivor matches with a total length in this selection yet – the stats page gives it from userscript version 3 on (Settings → Match data → Official match data → "Copy userscript").',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "No survivor matches with a total length in this selection yet – the stats page gives it from userscript version 3 on (Settings → Match data → Official match data → \"Install script\").",
     '{share} des Matches':
         '{share} of the match',
     '{n} Survivor-Matches':
@@ -5288,8 +5258,6 @@ EN = {
         "Don't introduce this feature any more – the next one follows.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "The card \"Tried this yet?\" won't come any more. Every feature stays where it is.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "More features such as loadouts, timers or recordings are introduced afterwards on the overview – one after the other, until you try them or hide them.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "Shows the other survivors' perks, items and add-ons beside their row in the HUD – read from the pause menu, without Fog Scout pressing a key.",
     "Timer und Haken-Stufen":
@@ -5586,8 +5554,6 @@ EN = {
         'YouTube: removed from the queue – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'The data folder {folder} is a link to another folder. Fog Scout runs with administrator rights and therefore does not write into it.\n\nPlease remove the link and put the files into a normal folder in its place.',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'On the Server page you can choose in which regions DBD looks for matches. That is optional; Windows asks for administrator rights only for this.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         'Only the setup or an administrator can remove the old autostart task.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -5986,10 +5952,6 @@ EN = {
         'Fog Scout starts the recording at the loading screen or the map banner and stops it when the end of the round is detected. It does not need OBS for that.',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         'The beginning of a round gets into the recording even if that starts only at the map banner. For this Fog Scout keeps writing to the recordings folder while DBD runs, and deletes what is not needed by itself.',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        'Optional: every round is recorded automatically – by OBS Studio, which Fog Scout only tells when, or by Fog Scout itself. If you do not need that, just click “Next”.',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        'Choose a folder for the recordings and switch recording on.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         'With every recording: the keys held during the round go into a small file next to the recording – the clip editor shows them as a track and can burn the card into the video. The file is moved and deleted with the recording.',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -6237,8 +6199,6 @@ EN = {
         "Copy address",
     "Adresse kopiert.":
         "Address copied.",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "Replace everything: Ctrl+A, then Ctrl+V. Save with Ctrl+S.",
     "Anderer":
         "Other",
     "Anleitung öffnen":
@@ -6261,8 +6221,8 @@ EN = {
         "The script only reads what the stats page loads itself. It asks for nothing more and saves no names of other players.",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "Your login stays in the browser, Fog Scout never sees it.",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "Your script is out of date. Copy it again and replace the old one in Tampermonkey with it.",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "Your script is out of date. Click \"Install script\" and confirm it in Tampermonkey.",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "Switch on \"Allow User Scripts\" or \"Developer mode\".",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -6301,8 +6261,6 @@ EN = {
         "If there is no such switch: turn on \"Developer mode\" on the extensions page.",
     "Hilfe von Tampermonkey":
         "Tampermonkey's help",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "Click the Tampermonkey icon in the browser and choose \"Create a new script\".",
     "In welchen Ordner speichert dein Browser?":
         "Which folder does your browser save to?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -6315,8 +6273,8 @@ EN = {
         "Copies the script to the clipboard.",
     "Kopiert die Adresse in die Zwischenablage.":
         "Copies the address to the clipboard.",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "Copied. Now paste it in Tampermonkey.",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "Copied. In Tampermonkey choose \"Create a new script\", replace everything (Ctrl+A, Ctrl+V) and save with Ctrl+S.",
     "Match-Daten einrichten":
         "Set up match data",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -6343,8 +6301,8 @@ EN = {
         "Could not open the page: {error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "Fog Scout counts streaks without this data too. The exact numbers are on the stats page of Dead by Daylight. Your browser saves them to a file, and Fog Scout reads it.",
-    "Skript einfügen":
-        "Paste the script",
+    "Skript installieren":
+        "Install script",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "As soon as the file is there, it goes on by itself here. Fog Scout looks every few seconds.",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -6391,8 +6349,8 @@ EN = {
         "Click \"Open stats page\" and sign in there.",
     "„Tampermonkey öffnen“ klicken.":
         "Click \"Open Tampermonkey\".",
-    "„Userscript kopieren“ klicken.":
-        "Click \"Copy userscript\".",
+    "„Skript installieren“ klicken.":
+        "Click \"Install script\".",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "Goes through setting up the match data step by step. It remembers where you are.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -6963,6 +6921,269 @@ EN = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "One moment …",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "A Tampermonkey tab opens in the browser. Click \"Install\" there.",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "Does the browser only show text? Then Tampermonkey is missing or the switch is off. Go back to step 3 or 4.",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "Does that not work, or does another browser than yours open? Then use \"Copy script\".",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "Then delete the old script \"DbD Map Scout – match export\" in Tampermonkey, otherwise both save.",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "The page could not be opened. Use \"Copy script\".",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Opens the script in your browser, from Fog Scout's page on GitHub.",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "A Tampermonkey tab opens in the browser. Click \"Install\" there. If the browser only shows text, Tampermonkey is missing or the switch for user scripts is off. The guide under Settings → Match data helps.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Opens the script in your browser, from Fog Scout's page on GitHub. Tampermonkey then asks whether you want to install it. Fog Scout never downloads it itself. Nothing opens while DBD is running.",
+    "Eine Station zurück (Pfeil nach links).":
+        "One stop back (left arrow).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "Next (Enter or right arrow).",
+    "Beendet die Einführung (Esc).":
+        "Ends the introduction (Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "Introduction closed: error at the stop {name}",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "Introduction: target of the stop {name} not found – the card is in the middle.",
+    "Willkommen bei Fog Scout":
+        "Welcome to Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "In about two minutes you see what the program does for you. None of your settings change.",
+    "Los geht’s":
+        "Let's go",
+    "Das meiste passiert von selbst":
+        "Most of it happens by itself",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "Just start DBD. Fog Scout recognises the map, shows you its callout map in the game and hides it again after the round. Here you see what is going on.",
+    "Du bestimmst, was im Spiel erscheint":
+        "You decide what appears in the game",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "In this list you turn the elements on and off. With \"Arrange\" you move them to where you want them.",
+    "Alle Karten zum Nachschauen":
+        "All maps to look up",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "A click on a map opens the large view. You can set favourites, write notes and add map pictures of your own.",
+    "Starke Szene? Drück {key}":
+        "Great moment? Press {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} marks the spot in the recording and, if you like, saves the last seconds as a clip right away. {recording}",
+    "Starke Szene? Merk sie dir":
+        "Great moment? Mark it",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "One key marks the spot in the recording and, if you like, saves the last seconds as a clip right away. None is chosen yet, you do that under Settings → Hotkeys. {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "Recording is still off, you can turn it on under Settings → Recordings.",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout records your rounds itself.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "OBS records your rounds, Fog Scout tells it when.",
+    "Clips schnell teilen":
+        "Share clips quickly",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "With \"Quick share\" you trim a clip, cover the names and save it. You do not need the large editor for that.",
+    "Sieh, wie es läuft":
+        "See how it is going",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "Fog Scout counts rounds, maps, waiting times and streaks itself. For exact kills and escapes you can add your match data. You set that up later under \"Help\".",
+    "Nicht gefunden? Such danach":
+        "Can't find it? Search for it",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F finds every setting, every page and every map.",
+    "Das war’s schon":
+        "That's it",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the guide for the match data and the manual there. {pages}",
+    "Kurze Einführung":
+        "Short introduction",
+    "Hilfe":
+        "Help",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "Introduction, manual, setup and contact.",
+    "Einführung starten":
+        "Start the introduction",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "The most important things in about two minutes.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "For exact kills, escapes and bloodpoints.",
+    "Einrichtung nochmals starten":
+        "Start the setup again",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "Language, overlay, hotkeys and more.",
+    "Handbuch":
+        "Manual",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "Everything in detail, on GitHub in the browser.",
+    "Fragen, Fehler und Ideen.":
+        "Questions, bugs and ideas.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "The page could not be opened. You find it here: {url}",
+    "Bewegung im Fenster":
+        "Movement in the window",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "For the small pictures of the introduction. With \"Off\" they stand still.",
+    "Wie Windows":
+        "Like Windows",
+    "An":
+        "On",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "Set up more",
+    "Alles hier ist freiwillig und geht auch später.":
+        "Everything here is optional and can wait.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "For exact kills, escapes and bloodpoints. A guide takes you there.",
+    "Anleitung öffnen …":
+        "Open the guide …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "Opens the guide for the match data.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "Record every round by itself, with OBS or with Fog Scout alone.",
+    "Auswählen …":
+        "Choose …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "To the settings for recordings: with what, where to and how much.",
+    "Mit OBS verbinden …":
+        "Connect to OBS …",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "To the row OBS in the settings. There \"Set up OBS\" connects the two with one click.",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube and an AI service.",
+    "Ansehen …":
+        "View …",
+    "Zu den Diensten in den Einstellungen.":
+        "To the services in the settings.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "In which regions DBD looks for matches. Only for this Windows asks for administrator rights.",
+    "Regionen wählen …":
+        "Choose regions …",
+    "Öffnet die Seite Server.":
+        "Opens the page Server.",
+    "Genaue Kills und Escapes":
+        "Exact kills and escapes",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "The numbers come from the stats page. A guide takes you there step by step, that takes a few minutes.",
+    "Jetzt einrichten":
+        "Set up now",
+    "Nicht mehr zeigen":
+        "Don't show again",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "The hint does not come back. You find the guide under \"Help\".",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "The hint does not come back. You find the introduction under \"Help\".",
+    "Einführung fortsetzen?":
+        "Continue the introduction?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "It goes on where you stopped.",
+    "Weitermachen":
+        "Go on",
+    "Zeigt die nächste Station der Einführung.":
+        "Shows the next stop of the introduction.",
+    "Neu: kurze Einführung":
+        "New: a short introduction",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "The most important things in about two minutes. Nothing changes in your settings.",
+    "Zeigen":
+        "Show",
+    "Startet die Einführung.":
+        "Starts the introduction.",
+    "Zieh es, wohin du willst":
+        "Drag it where you want it",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "Click \"Arrange\", then drag the elements here in the preview or right in the game. The arrow keys move the chosen element bit by bit.",
+    "Schneller Platz, passende Grösse":
+        "Quick place, right size",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "Under \"Quick place\" one click puts the chosen element in its spot. You set size and opacity right there too.",
+    "Jedes Element, wie du es magst":
+        "Every element the way you like it",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Pick an element in the list and its own settings appear here. For the system values, for example, which lines you see.",
+    "Alles auf einmal, ohne Risiko":
+        "Everything at once, no risk",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "A preset arranges all elements anew. If you do not like it, \"Undo\" brings back what you had.",
+    "Schnell zur richtigen Karte":
+        "Quickly to the right map",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "A few letters are enough, Enter shows the first match in the game. Next to it you can show only your favourites, the maps played last or one realm.",
+    "Deine Notiz spielt mit":
+        "Your note plays along",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "Open a map and write down what you want to remember. In your next round there it stands below the map in the game.",
+    "Karten nach deinem Geschmack":
+        "Maps to your taste",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "Here you choose the style of all maps. With \"Add map picture …\" at the bottom of the page you use a picture of your own.",
+    "Nach der ersten Runde geht es los":
+        "It starts after your first round",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "Then you see here at a glance how it is going. \"Details\" opens more about each part.",
+    "Vom Überblick ins Detail":
+        "From the overview to the details",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "\"Details\" opens more about a chart, \"Overview\" brings you back. A click on a map or a killer shows only those rounds.",
+    "Nur die Runden, die du meinst":
+        "Only the rounds you mean",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "You choose time range and role directly. \"Filters\" has more, for example killer, map and region.",
+    "Deine Rekorde":
+        "Your records",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "Under \"Records\" you find your longest streaks, your best week and your longest round.",
+    "Noch mehr mit Match-Daten":
+        "Even more with match data",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "They also show you perks and bloodpoints. \"Help\" → \"Set up match data\" guides you step by step.",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "Overlay, Maps and Statistics introduce themselves briefly when you first open them.",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "Overlay, Maps and Statistics each have a short introduction of their own there.",
+    "„{page}“ kurz vorstellen?":
+        "A quick look at \"{page}\"?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "The most important things on this page in one minute. You also find it later under \"Help\".",
+    "Nicht jetzt":
+        "Not now",
+    "Nie mehr fragen":
+        "Never ask again",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "Does not ask again on this page. You find the introduction under \"Help\".",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "Does not ask on any page any more. You find all introductions under \"Help\".",
+    "Einführung: {page}":
+        "Introduction: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "Gives a quick look at the page \"{page}\".",
+    "Schneiden auf der Zeitleiste":
+        "Cut on the timeline",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "Drag the start or the end of a clip to shorten it. \"Split\" cuts it at the playhead, \"Delete\" removes the marked clip.",
+    "Klick ins Bild":
+        "Click the picture",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "A click on a free spot opens a menu. A censor box, text, an arrow or a box lands exactly there.",
+    "Abspielen, Anfang und Ende":
+        "Play, start and end",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "The space bar plays and pauses. Beside it you set where the clip starts and where it ends, and you watch the whole cut.",
+    "Alles Weitere unter „Mehr“":
+        "Everything else under \"More\"",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "The column on the right has \"Censor\", \"Text & zoom\" and \"Sound\". Everything else is under \"More\", quickest with the search (Ctrl+F).",
+    "Fertig? Dann exportieren":
+        "Finished? Then export",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Choose what the clip is for, for example Discord or YouTube. Fog Scout makes the right video from it. \"Save\" only keeps the project so you can go on later.",
+    "Stellt den Editor in einer Minute vor.":
+        "Introduces the editor in one minute.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "The most important things in one minute. You also find it later under \"Keyboard shortcuts\" (key ?).",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "Does not ask again in the editor. You find the introduction under \"Keyboard shortcuts\" (key ?).",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "Does not ask anywhere any more. You find this introduction under \"Keyboard shortcuts\" (key ?), all others in the main window under \"Help\".",
     # FSC-0100: Fog Scout's own profile and scene collection in OBS
     "Einrichtung in OBS":
         "Setup in OBS",
@@ -6992,8 +7213,8 @@ EN = {
         "OBS is using the profile “Fog Scout” and switches back after DBD.",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS uses the profile “Fog Scout”.",
-    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
-        "OBS is recording, streaming or keeping the last seconds ready. Fog Scout does not switch the profile then.",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS is recording, streaming or keeping the last seconds ready. Fog Scout does not switch the profile then. Click \"Set up OBS\" again afterwards.",
     "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
         "You switched in OBS yourself, and it stays that way. “Set up OBS” turns the separate profile on again.",
     "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
@@ -7004,8 +7225,8 @@ EN = {
         "The separate profile could not be set up. Your setup in OBS is unchanged.",
     "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
         "Fog Scout cannot remember your setup, so OBS stays as it is.",
-    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
-        "OBS cannot be reached. Nothing was set up.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "OBS cannot be reached. Open OBS and click \"Set up OBS\" again.",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS uses your setup again. The profile “Fog Scout” stays in OBS.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":

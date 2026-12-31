@@ -501,8 +501,6 @@ TIPS = {
                              "Anfrage setzen kann (Ausgabeauflösung, Bildrate, einfache Aufnahmequalität), stellt "
                              "„In OBS einstellen“ ein, die alten Werte werden gemerkt.",
     "OBS-Werte zurücksetzen": "Stellt die OBS-Werte von vor „In OBS einstellen“ wieder her.",
-    "Serverregionen auswählen …": "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in "
-                                  "denen DBD Matches suchen soll.",
     "Verbindung prüfen …": "Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.",
     "Farming-Runden im Unterordner „Farming“ ablegen": "Runden, die das Programm als Farming erkennt (Crossplay aus "
                                                         "oder die Farming-Region), landen im Unterordner „Farming“ "
@@ -693,9 +691,12 @@ TIPS = {
         "Userscript speichert dann die letzten 30 Matches, das Programm liest sie ein und löscht die Datei. Nie "
         "während DBD läuft.",
     "Anleitung öffnen": "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.",
-    "Userscript kopieren": "Kopiert das Userscript in die Zwischenablage. In Tampermonkey „Neues Skript erstellen“, "
-                           "alles ersetzen und speichern. Es liest nur die Match-Liste, die die Seite selbst lädt – "
-                           "keine Konto- oder Login-Daten – und schickt nichts irgendwohin.",
+    "Skript installieren": "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt "
+                           "dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet "
+                           "sich nichts.",
+    "Skript kopieren": "Kopiert das Userscript in die Zwischenablage. In Tampermonkey „Neues Skript erstellen“, "
+                       "alles ersetzen und speichern. Es liest nur die Match-Liste, die die Seite selbst lädt – "
+                       "keine Konto- oder Login-Daten – und schickt nichts irgendwohin.",
     "Alle Matches neu speichern":                                                                   # 1.8.52
         "Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn "
         "keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.",

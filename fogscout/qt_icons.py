@@ -451,6 +451,18 @@ def _info(p, c):
     p.drawEllipse(QPointF(12, 8), 1.2, 1.2)
 
 
+def _help(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawEllipse(QRectF(3.5, 3.5, 17, 17))
+    q = QPainterPath(QPointF(9.4, 9.8))
+    q.cubicTo(QPointF(9.4, 6.4), QPointF(14.6, 6.4), QPointF(14.6, 9.6))
+    q.cubicTo(QPointF(14.6, 11.7), QPointF(12, 11.8), QPointF(12, 14))
+    p.drawPath(q)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(c))
+    p.drawEllipse(QPointF(12, 16.8), 1.15, 1.15)
+
+
 def _compass(p, c):
     """The program's own sign: the compass star of the icon."""
     p.setPen(Qt.NoPen)
@@ -836,7 +848,7 @@ def _globe(p, c):
 
 GLYPHS = {
     "scan": _scan, "bell": _bell, "video": _video, "download": _download, "link": _link, "keyboard": _keyboard, "youtube": _youtube,
-    "spark": _spark, "globe": _globe,
+    "spark": _spark, "globe": _globe, "help": _help,
     "sliders": _sliders, "filter": _filter, "share": _share, "upload": _upload, "tiles": _tiles, "list": _list,        # FSC-0111
     "star": _star, "warning": _warning, "chevron_right": _chevron_right, "chevron_down": _chevron_down,
     "chevron_left": _chevron_left, "chevron_up": _chevron_up, "rotate": _rotate, "record": _record, "back": _back, "external": _external,

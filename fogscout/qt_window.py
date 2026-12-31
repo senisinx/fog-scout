@@ -15,7 +15,7 @@ import time
 
 from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QApplication,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout,
                                QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QPushButton,
                                QScrollArea, QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
 
@@ -270,15 +270,10 @@ def _spec_keys(items):
         if kind == "card":
             yield it[1]
             yield from _spec_keys(it[2])
-        elif kind == "only":                        # FSC-0099: (only, key, items)
-            yield it[1]
-            yield from _spec_keys(it[2])
         elif kind in ("row", "panel", "side", "indent"):
             yield from _spec_keys(it[1])
         elif kind == "chips":                       # 1.57.187: (chips, keys)
             yield from it[1]
-        elif kind == "fold":                        # 1.29.1: (fold, title, items)
-            yield from _spec_keys(it[2])
         elif kind in ("split", "editor"):           # 1.11.14: columns of items; 1.46: the overlay editor's parts
             for items in it[1:]:
                 yield from _spec_keys(items)
@@ -594,10 +589,11 @@ class NavFoot(QFrame):
     """Under the state (1.57.80, draft D "Einklappbar"; 1.57.92, the user picked draft C "Liste mit Beschriftung"
     for the foot): an entry each for OBS and the server like the state above them – the dot in the level's colour
     on the icons' column, a small heading, the state in words below it – then "Log" and the arrow that folds the
-    navigation to its icons or opens it again. Folded: only the dots (the words as hover text) and the arrow."""
+    navigation to its icons or opens it again. Folded: only the dots (the words as hover text), "Hilfe" as its sign
+    (FSC-0094) and the arrow below it."""
     KEYS = ("rec", "server")                      # what the entries are about, whatever their headings say
 
-    def __init__(self, on_log, on_fold, on_row=None):
+    def __init__(self, on_log, on_fold, on_row=None, on_help=None):
         super().__init__()
         self.setObjectName("navfoot")
         self._on_row = on_row                     # 1.57.96: a click on an entry leads to where it is set up
@@ -632,8 +628,15 @@ class NavFoot(QFrame):
             self.rows.append((row, dot, name, words))
         outer.addWidget(self.rows_box)
         foot = QWidget()
-        self._foot = QHBoxLayout(foot)
+        self._foot = QBoxLayout(QBoxLayout.LeftToRight, foot)
         self._foot.setSpacing(4)
+        self.help_btn = QPushButton(_("Hilfe"))
+        self.help_btn.setObjectName("navfootbtn")
+        self.help_btn.setToolTip(_("Einführung, Handbuch, Einrichtung und Kontakt."))
+        self.help_btn.setAccessibleName(_("Hilfe"))
+        self.help_btn.setFocusPolicy(Qt.TabFocus)
+        if on_help is not None:
+            self.help_btn.clicked.connect(on_help)
         self.log_btn = QPushButton(_("Log"))
         self.log_btn.setObjectName("navfootbtn")
         self.log_btn.setToolTip(_("Öffnet das Log."))
@@ -643,6 +646,7 @@ class NavFoot(QFrame):
         self.fold_btn.setObjectName("navfootbtn")
         self.fold_btn.setFocusPolicy(Qt.TabFocus)
         self.fold_btn.clicked.connect(on_fold)
+        self._foot.addWidget(self.help_btn)
         self._foot.addWidget(self.log_btn)
         self._foot.addStretch(1)
         self._foot.addWidget(self.fold_btn)
@@ -697,6 +701,10 @@ class NavFoot(QFrame):
             row.setToolTip(f"{title}: {text}")
             row.setAccessibleName(f"{title}: {text}")
         self.log_btn.setVisible(not compact)
+        _set(self.help_btn, "" if compact else _("Hilfe"))
+        set_glyph(self.help_btn, "help" if compact else "", tone="dim")
+        self._foot.setDirection(QBoxLayout.TopToBottom if compact else QBoxLayout.LeftToRight)
+        self._foot.setSpacing(4 if compact else 0)            # side by side their own padding is enough: Russian is long
         _set(self.fold_btn, "»" if compact else "«")
         self.fold_btn.setToolTip(_("Navigation ausklappen") if folded else _("Navigation einklappen (nur Symbole)"))
         self.fold_btn.setAccessibleName(self.fold_btn.toolTip())
@@ -840,7 +848,7 @@ class MainWindow(QMainWindow):
         sl.addWidget(self.status_btn)
         self._nav_user = False                    # 1.57.80: folded by the user (setting nav_collapsed)
         self._status_rows = []
-        self.nav_foot = NavFoot(lambda: self.show_page("log"), self._fold_clicked, self._foot_row_clicked)
+        self.nav_foot = NavFoot(lambda: self.show_page("log"), self._fold_clicked, self._foot_row_clicked, self._help_clicked)
         self.nav_foot.setFixedWidth(nav_w())
         sl.addWidget(self.nav_foot)
         self._found = {}                  # search entry text -> (page key, widget, folded)
@@ -849,7 +857,8 @@ class MainWindow(QMainWindow):
         from PySide6.QtGui import QKeySequence, QShortcut
         QShortcut(QKeySequence.Find, self, activated=self.focus_search)
         # 1.65: undo of place/size on the overlay page (a text field keeps its own Ctrl+Z)
-        QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and self._post("undo"))
+        QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and not self.tour.running()
+                  and self._post("undo"))
         for n in range(1, NAV_KEYS + 1):        # 1.17: Ctrl+1 … Ctrl+9 = the n-th page of the navigation (its order)
             QShortcut(QKeySequence(f"Ctrl+{n}"), self, activated=lambda n=n: self.nav_jump(n - 1))
         # FSC-0012: keys of this window only (no global hotkey). A field that knows the combination itself keeps it:
@@ -870,6 +879,9 @@ class MainWindow(QMainWindow):
         # 1.26: the command palette over the whole content (Ctrl+F, the navigation's field)
         from .qt_palette import CommandPalette
         self.palette = CommandPalette(central, post)
+        from .qt_tour import ChapterCard, TourLayer
+        self.chapter_card = ChapterCard(self, central, post)     # below the introduction, over the page
+        self.tour = TourLayer(self, central, post)        # FSC-0094: the introduction, over the same content
         self._palette_entries, self._palette_recent, self._palette_claude = [], [], False
         self.resize(1100, 760)
         self._min_size()
@@ -959,6 +971,8 @@ class MainWindow(QMainWindow):
         self._setup_on = False                                     # the navigation leaves the assistant
         if row < 0:
             return
+        self.tour.page_left()                                      # FSC-0094: not opened by it – it gives way
+        self.chapter_card.close_card()
         key = self.nav.item(row).data(Qt.UserRole)
         # 1.57.112: before the "page" event, so in none of its times
         t0 = time.perf_counter()
@@ -1027,6 +1041,23 @@ class MainWindow(QMainWindow):
                     self.history.visit(place)
         self._history_buttons()
 
+    def hold_places(self):
+        """FSC-0094: the introduction walks through the pages – none of that is a place until ``release_places``."""
+        self._hist_hold += 1
+
+    def release_places(self, places, page: str = ""):
+        """The introduction is over: the sections of the pages it visited as they were (``places``), ``page`` on display again
+        ("": the one that is there now stays, a place like any other)."""
+        try:
+            for place in places:
+                for tw, body in self._way(place):
+                    tw.setCurrentWidget(body)
+            if page and page != self.current_key():
+                self.nav.setCurrentRow(self._nav_row(page))
+        finally:
+            self._hist_hold -= 1
+            self._note_place(correct=True)
+
     def _page_opened(self):
         self._came += 1
         self._came_new = self._unread = True
@@ -1078,8 +1109,8 @@ class MainWindow(QMainWindow):
                 tw.setCurrentWidget(body)
 
     def _go_by_hand(self, step: int):
-        """The keys and the mouse's side buttons: not behind the open search."""
-        if not self.palette.isVisible():
+        """The keys and the mouse's side buttons: not behind the open search or the introduction."""
+        if not self.palette.isVisible() and not self.tour.running():
             self.go(step)
 
     def _history_buttons(self):
@@ -1128,6 +1159,13 @@ class MainWindow(QMainWindow):
             b.style().unpolish(b)
             b.style().polish(b)
 
+    def _help_clicked(self):
+        """FSC-0094: "Hilfe" at the foot – the introduction, the guide, the setup, the manual, whom to write to."""
+        from .qt_tour import HelpPanel
+        b = self.nav_foot.help_btn
+        self._help = HelpPanel(self, self._post)               # it goes when it is closed
+        self._help.open_at(b, self._nav_compact, b.hasFocus())
+
     def _foot_row_clicked(self, key: str):
         """A click on "OBS" or "Server" at the foot: the OBS connection in the settings (FSC-0099: the recordings, when Fog Scout
         records by itself), the server page."""
@@ -1155,6 +1193,7 @@ class MainWindow(QMainWindow):
         click)."""
         shown = self.nav_shown()
         if 0 <= row < len(shown):
+            self.tour.end("skipped")
             with self._one_move():
                 if self._setup_on:
                     self.show_setup(False)
@@ -1206,6 +1245,9 @@ class MainWindow(QMainWindow):
         (user: "wenn man beim Einrichtungsassistent den Tab wechselt, kommt man nicht mehr zurück"): left that way,
         it is only put aside – "Einrichtung fortsetzen" above the navigation brings it back at the step it was on
         (``resume``), until it is finished or skipped (``done``)."""
+        if on:
+            self.tour.page_left()
+            self.chapter_card.close_card()
         self._setup_on = bool(on)
         if on:
             self._setup_open = True
@@ -1222,7 +1264,8 @@ class MainWindow(QMainWindow):
             self.nav.blockSignals(False)
         else:
             if self.nav.currentRow() < 0:
-                self.nav.setCurrentRow(0)              # posts "page" → the App fills the overview
+                # by its key: the first row may be another page (nav_order), and "server" pings when it opens
+                self.nav.setCurrentRow(self._nav_row("overview"))      # posts "page" → the App fills the overview
             page = self._page(self.current_key()) or self.stack.widget(0)
             self._style_page(page)
             self.stack.setCurrentWidget(page)
@@ -1312,6 +1355,7 @@ class MainWindow(QMainWindow):
     def focus_search(self):
         """1.26: Ctrl+F, the navigation's field or its button – the palette over the window, at once with what it
         knew last; the App fills the pages and sends the entries (``palette_open`` → ``palette.update_entries``)."""
+        self.tour.end("skipped")                          # FSC-0094: before the focus is asked for
         back = QApplication.focusWidget()                 # 1.28: Esc gives the focus back here
         self.search.clearFocus()
         if not self.palette.isVisible():
@@ -1596,6 +1640,8 @@ class MainWindow(QMainWindow):
                 rezoom(w, float(zoom))
         self._dark = bool(dark)
         self._signs_paint()                               # 1.24: navigation icons, compass, state dot, drawn signs
+        self.tour.look_changed()
+        self.chapter_card.look_changed()
         try:
             hints = QApplication.styleHints()
             hints.setColorScheme(Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light)   # title bar (Qt 6.8+)
@@ -1609,7 +1655,7 @@ class MainWindow(QMainWindow):
         if qss == self._qss:
             return
         self._qss = qss
-        for w in (self._side, self.message, self.palette, *self.dialogs.values()):   # 1.55.7: open dialogs too
+        for w in (self._side, self.message, self.palette, self.tour, self.chapter_card, *self.dialogs.values()):   # 1.55.7: open dialogs too
             w.setStyleSheet(qss)
         current = self.stack.currentWidget()
         self._stale = [self.stack.widget(i) for i in range(self.stack.count())]

@@ -100,6 +100,7 @@ def quick(monkeypatch):
     monkeypatch.setattr(obssetup, "POLL_S", 0.0)
     monkeypatch.setattr(obssetup, "LOOK_S", 0.0)
     monkeypatch.setattr(fsops, "REPLACE_WAIT_S", 0.0)
+    monkeypatch.setattr(app_settings, "is_admin", lambda: False)            # the runners of GitHub are administrators
 
 
 # ------------------------------------------------------------------ the table of the order
@@ -256,7 +257,7 @@ def test_a_portable_obs_is_set_up_by_hand(tmp_path, name):
 def test_without_obs_there_is_its_address(tmp_path):
     pc = Pc(tmp_path)
     pc.setup.exe = lambda: None
-    assert pc.run().why == NO_OBS and pc.read() == FULL and "obsproject.com" in obssetup.text(NO_OBS)
+    assert pc.run().why == NO_OBS and pc.read() == FULL and obssetup.text(NO_OBS).split()[-1] == "obsproject.com."
 
 
 # ------------------------------------------------------------------ somebody else at the same time

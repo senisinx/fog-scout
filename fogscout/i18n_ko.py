@@ -1638,8 +1638,6 @@ T = {
         '나감',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         'DBD를 닫으면 통계 페이지 열기',
-    'Userscript kopieren':
-        '유저스크립트 복사',
     'Stats-Seite öffnen':
         '통계 페이지 열기',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1648,8 +1646,8 @@ T = {
         '⚠ 빈틈: {start}에서 {end} 사이의 매치가 빠졌을 수 있습니다 – 페이지는 최근 30개만 보여 줍니다. 페이지를 더 자주 여세요.',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         '⚠ 인식과 다른 맵 {n}회, 마지막 {when}: 인식 {ours}, 페이지 {theirs}.',
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '⚠ 유저스크립트가 오래되었습니다(버전 {old}, 최신 {new}) – ‘유저스크립트 복사’를 누르고 Tampermonkey에서 교체하세요.',
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ 유저스크립트가 오래되었습니다(버전 {old}, 최신 {new}) – ‘브라우저에서 설정’에서 ‘스크립트 설치’를 클릭하고 Tampermonkey에서 확인하세요.",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         '통계 페이지를 열 수 없습니다: {error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1742,14 +1740,14 @@ T = {
         '다음 새 버전이 나올 때까지 ‘… 이후 새로운 기능’ 카드를 숨깁니다.',
     'Offizielle Match-Daten':
         '공식 매치 데이터',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. 브라우저에 Tampermonkey를 설치합니다(Chrome/Edge: 확장 프로그램 세부정보에서 ‘Allow User Scripts’ 켜기).\n2. ‘유저스크립트 복사’를 누르고 새 스크립트로 붙여 넣어 저장합니다.\n3. stats.deadbydaylight.com에 로그인합니다.\n페이지를 열면 새 매치(최근 30개)가 자동으로 추가됩니다.',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. 브라우저에 Tampermonkey를 설치합니다(Chrome/Edge: 확장 프로그램 세부정보에서 ‘Allow User Scripts’ 켜기).\n2. ‘스크립트 설치’를 클릭하고 Tampermonkey에서 확인합니다. 또는 ‘스크립트 복사’를 누르고 그곳에 새 스크립트로 붙여 넣어 저장합니다.\n3. stats.deadbydaylight.com에 로그인합니다.\n페이지를 열면 새 매치(최근 30개)가 자동으로 추가됩니다.",
     'Alle Matches neu speichern':
         '모든 매치 다시 저장',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         '새 매치가 없어도 유저스크립트가 최근 30개 매치를 한 번 더 저장하도록 통계 페이지를 엽니다 – 새로 설치한 후나 파일을 잃어버렸을 때.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '브라우저에서 통계 페이지가 열립니다. 유저스크립트(버전 {n} 이상)는 새 매치가 없어도 최근 30개 매치를 한 번 더 저장하고, 프로그램이 바로 가져옵니다 – 이미 아는 매치는 한 번만 집계됩니다. 파일이 오지 않으면: 브라우저 콘솔(F12)에서 스크립트가 실행되는지 알 수 있습니다. 이전 유저스크립트: 먼저 ‘유저스크립트 복사’를 누르고 Tampermonkey에서 교체하세요.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "브라우저에서 통계 페이지가 열립니다. 유저스크립트(버전 {n} 이상)는 새 매치가 없어도 최근 30개 매치를 한 번 더 저장하고, 프로그램이 바로 가져옵니다 – 이미 아는 매치는 한 번만 집계됩니다. 파일이 오지 않으면: 브라우저 콘솔(F12)에서 스크립트가 실행되는지 알 수 있습니다. 이전 유저스크립트: 먼저 ‘스크립트 설치’를 클릭하세요.",
     'Verlauf':
         '추세',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -2877,8 +2875,6 @@ T = {
         '설정 안 됨',
     'Match-Daten':
         '매치 데이터',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        '라운드의 처치, 탈출, 블러드포인트는 stats.deadbydaylight.com에서 가져옵니다 – 프로그램이 아니라 브라우저가 불러옵니다. 나중에 설정할 수도 있습니다(설정 → 매치 데이터 → 공식 매치 데이터).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '설정 → 매치 데이터 → 공식 매치 데이터로: 유저스크립트를 브라우저에 한 번 넣으면 처치, 탈출, 블러드포인트가 통계에 집계됩니다.',
     'CPU DROSSELT (TEMP.)':
@@ -4071,8 +4067,8 @@ T = {
         '매치 데이터 구조 저장',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         '유저스크립트가 매치 데이터의 구조를 다운로드 폴더에 한 번 저장하도록 통계 페이지를 엽니다: 필드 이름과 형식만, 값은 없음. 이를 통해 프로그램이 어떤 데이터를 더 쓸 수 있는지 알 수 있습니다.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '브라우저에서 통계 페이지가 열립니다. 그러면 유저스크립트(버전 {n} 이상)가 ‘{file}’을(를) 다운로드 폴더에 저장합니다: 페이지가 보내는 필드의 이름과 종류만 – 값, 이름, ID는 없음. 프로그램은 이 파일을 읽지 않습니다. 어떤 필드를 더 가져올지 결정하도록 이 파일을 전달할 수 있습니다. 이전 유저스크립트: 먼저 ‘유저스크립트 복사’를 누르고 Tampermonkey에서 교체하세요.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "브라우저에서 통계 페이지가 열립니다. 그러면 유저스크립트(버전 {n} 이상)가 ‘{file}’을(를) 다운로드 폴더에 저장합니다: 페이지가 보내는 필드의 이름과 종류만 – 값, 이름, ID는 없음. 프로그램은 이 파일을 읽지 않습니다. 어떤 필드를 더 가져올지 결정하도록 이 파일을 전달할 수 있습니다. 이전 유저스크립트: 먼저 ‘스크립트 설치’를 클릭하세요.",
     'Gegner':
         '상대',
     'Charakter':
@@ -4151,8 +4147,8 @@ T = {
         '가득',
     'Killer-Wertung: {list}':
         '살인마 평가: {list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '이 선택에는 아직 로드아웃이 있는 매치가 없습니다 – 통계 페이지는 유저스크립트 버전 3부터 이를 보냅니다(설정 → 매치 데이터 → 공식 매치 데이터 → ‘유저스크립트 복사’).',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "이 선택에는 아직 로드아웃이 있는 매치가 없습니다 – 통계 페이지는 유저스크립트 버전 3부터 이를 보냅니다(설정 → 매치 데이터 → 공식 매치 데이터 → ‘스크립트 설치’).",
     'Alle Modi':
         '모든 모드',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -5550,8 +5546,6 @@ T = {
         '‘OBS에 설정’ 이전의 OBS 값을 복원합니다.',
     'Clips und Editor':
         '클립 및 편집기',
-    'Erklärung':
-        '설명',
     'Sicherung und Ordner':
         '백업 및 폴더',
     'Wann aufgenommen wird':
@@ -5580,20 +5574,6 @@ T = {
         '시작 및 알림',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout는 Windows와 함께 시작해 DBD가 실행될 때까지 알림 영역(시계 옆)에서 조용히 기다릴 수 있습니다. 로비 알림은 매치를 찾으면 소리로 알려 줍니다.',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. OBS에서: 도구 → WebSocket 서버 설정 → ‘WebSocket 서버 사용’ 체크. ‘연결 정보 표시’에서 포트와 비밀번호를 볼 수 있습니다.',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. 여기에 포트와 비밀번호를 입력하고 ‘연결 테스트’를 클릭하세요.',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. 녹화 폴더를 선택하고 녹화를 켜세요.',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        'OBS가 얼마나 선명하게 녹화하는지는 나중에 녹화 페이지의 ‘녹화’ 카드에 표시됩니다 – 거기에 ‘품질 개선 …’도 있습니다.',
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        '여기 있는 것은 모두 선택 사항이며 나중에 설정 → 연결에서 설정할 수 있습니다. 각 연결에는 직접 받은 앱 ID나 키가 필요합니다 – 어디서 받는지는 ‘설명’에 있습니다.',
-    'Serverregionen auswählen …':
-        '서버 지역 선택 …',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        '설정을 마치고 서버 페이지를 엽니다 – 거기서 DBD가 매치를 찾을 지역을 선택하세요.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '설정, 라운드, 로그, 백업이 있는 폴더를 탐색기에서 엽니다.',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6112,8 +6092,8 @@ T = {
         '{n}번째 라운드',
     'ab der {n}. Runde':
         '{n}번째 라운드부터',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '이 선택에는 아직 전체 길이가 있는 생존자 매치가 없습니다 – 통계 페이지는 유저스크립트 버전 3부터 제공합니다(설정 → 매치 데이터 → 공식 매치 데이터 → ‘유저스크립트 복사’).',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "이 선택에는 아직 전체 길이가 있는 생존자 매치가 없습니다 – 통계 페이지는 유저스크립트 버전 3부터 제공합니다(설정 → 매치 데이터 → 공식 매치 데이터 → ‘스크립트 설치’).",
     '{share} des Matches':
         '매치의 {share}',
     '{n} Survivor-Matches':
@@ -6837,8 +6817,6 @@ T = {
         "이 기능은 더 이상 소개하지 않습니다 – 다음 기능이 나옵니다.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "'써 보셨나요?' 카드는 더 이상 나오지 않습니다. 모든 기능은 그대로 있습니다.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "로드아웃, 타이머, 녹화 같은 다른 기능은 이후 개요에서 하나씩 소개합니다. 써 보거나 숨길 때까지 이어집니다.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "다른 생존자의 퍽, 아이템, 애드온을 HUD의 각 줄 옆에 보여 줍니다. 일시 정지 메뉴에서 읽으며 Fog Scout가 키를 누르지 않습니다.",
     "Timer und Haken-Stufen":
@@ -7135,8 +7113,6 @@ T = {
         'YouTube: 대기열에서 제거함 – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         '데이터 폴더 {folder}은(는) 다른 폴더로 연결되는 링크입니다. Fog Scout는 관리자 권한으로 실행되므로 그 폴더에 쓰지 않습니다.\n\n링크를 제거하고 같은 위치에 일반 폴더를 만들어 파일을 넣어 주세요.',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        '서버 페이지에서 DBD가 매치를 찾을 지역을 정할 수 있습니다. 선택 사항이며, 이 작업에만 Windows가 관리자 권한을 요청합니다.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         '이전 자동 시작 작업은 설치 프로그램이나 관리자만 제거할 수 있습니다.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7531,10 +7507,6 @@ T = {
         'Fog Scout가 로딩 화면이나 맵 배너에서 녹화를 시작하고 라운드 종료가 감지되면 멈춥니다. OBS는 필요 없습니다.',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         '녹화가 맵 배너에서야 시작되더라도 라운드의 시작 부분이 함께 담깁니다. 이를 위해 DBD가 실행되는 동안 Fog Scout가 녹화 폴더에 계속 기록하고 필요 없는 부분은 스스로 삭제합니다.',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        '선택 사항: 모든 라운드가 자동으로 녹화됩니다. OBS Studio가 녹화하고 Fog Scout는 시점만 알려 주거나, Fog Scout가 직접 녹화합니다. 필요 없다면 ‘다음’을 누르세요.',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '녹화 폴더를 선택하고 녹화를 켜세요.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         '녹화할 때마다: 라운드 중 누른 키가 녹화 옆의 작은 파일에 저장됩니다 – 클립 편집기는 이를 트랙으로 보여 주고 카드를 동영상에 넣을 수 있습니다. 파일은 녹화와 함께 이동하고 삭제됩니다.',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -7782,8 +7754,6 @@ T = {
         "주소 복사",
     "Adresse kopiert.":
         "주소를 복사했습니다.",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "모두 교체: Ctrl+A, 그다음 Ctrl+V. Ctrl+S로 저장합니다.",
     "Anderer":
         "기타",
     "Anleitung öffnen":
@@ -7806,8 +7776,8 @@ T = {
         "스크립트는 통계 페이지가 직접 불러오는 내용만 읽습니다. 추가로 요청하는 것은 없으며 다른 플레이어의 이름도 저장하지 않습니다.",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "로그인 정보는 브라우저에만 남고 Fog Scout는 절대 볼 수 없습니다.",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "스크립트가 오래되었습니다. 다시 복사해서 Tampermonkey의 기존 스크립트를 교체하세요.",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "스크립트가 오래되었습니다. ‘스크립트 설치’를 클릭하고 Tampermonkey에서 확인하세요.",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "사용자 스크립트 스위치(‘Allow User Scripts’)나 개발자 모드(‘Developer mode’)를 켭니다.",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -7846,8 +7816,6 @@ T = {
         "이 스위치가 없으면: 확장 프로그램 페이지에서 개발자 모드(영어로 ‘Developer mode’)를 켭니다.",
     "Hilfe von Tampermonkey":
         "Tampermonkey 도움말",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "브라우저에서 Tampermonkey 아이콘을 클릭하고 ‘새 스크립트 만들기’를 선택합니다.",
     "In welchen Ordner speichert dein Browser?":
         "브라우저가 어느 폴더에 저장하나요?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -7860,8 +7828,8 @@ T = {
         "스크립트를 클립보드에 복사합니다.",
     "Kopiert die Adresse in die Zwischenablage.":
         "주소를 클립보드에 복사합니다.",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "복사했습니다. 이제 Tampermonkey에 붙여 넣으세요.",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "복사했습니다. Tampermonkey에서 ‘새 스크립트 만들기’를 선택하고 모두 바꾼(Ctrl+A, Ctrl+V) 뒤 Ctrl+S로 저장하세요.",
     "Match-Daten einrichten":
         "매치 데이터 설정",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -7888,8 +7856,8 @@ T = {
         "페이지를 열 수 없습니다: {error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "연속 기록은 이 데이터 없이도 Fog Scout가 셉니다. 정확한 숫자는 Dead by Daylight 통계 페이지에 있습니다. 브라우저가 이를 파일로 저장하면 Fog Scout가 읽습니다.",
-    "Skript einfügen":
-        "스크립트 붙여 넣기",
+    "Skript installieren":
+        "스크립트 설치",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "파일이 도착하면 여기서 자동으로 이어집니다. Fog Scout가 몇 초마다 확인합니다.",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -7936,8 +7904,8 @@ T = {
         "‘통계 페이지 열기’를 클릭하고 로그인합니다.",
     "„Tampermonkey öffnen“ klicken.":
         "‘Tampermonkey 열기’를 클릭합니다.",
-    "„Userscript kopieren“ klicken.":
-        "‘유저스크립트 복사’를 클릭합니다.",
+    "„Skript installieren“ klicken.":
+        "‘스크립트 설치’를 클릭합니다.",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "매치 데이터 설정을 단계별로 안내합니다. 어디까지 했는지 기억합니다.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -8476,6 +8444,269 @@ T = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "잠시만 기다려 주세요 …",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "브라우저에 Tampermonkey 탭이 열립니다. 거기서 ‘설치’를 클릭합니다.",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "브라우저에 글자만 보이나요? Tampermonkey가 없거나 스위치가 꺼져 있습니다. 3단계나 4단계로 돌아가세요.",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "잘 안 되거나 다른 브라우저가 열리나요? 그러면 ‘스크립트 복사’를 사용하세요.",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "그런 다음 Tampermonkey에서 이전 스크립트 “DbD Map Scout – match export”를 삭제하세요. 그대로 두면 둘 다 저장합니다.",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "페이지를 열 수 없습니다. ‘스크립트 복사’를 사용하세요.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Fog Scout의 GitHub 페이지에 있는 스크립트를 브라우저에서 엽니다.",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "브라우저에 Tampermonkey 탭이 열립니다. 거기서 ‘설치’를 클릭합니다. 글자만 보이면 Tampermonkey가 없거나 사용자 스크립트 스위치가 꺼져 있습니다. 설정 → 매치 데이터의 안내를 참고하세요.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Fog Scout의 GitHub 페이지에 있는 스크립트를 브라우저에서 엽니다. 그러면 Tampermonkey가 설치할지 묻습니다. Fog Scout가 직접 다운로드하지는 않습니다. DBD가 실행 중일 때는 아무것도 열리지 않습니다.",
+    "Eine Station zurück (Pfeil nach links).":
+        "한 단계 뒤로 갑니다(왼쪽 화살표).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "다음(Enter 또는 오른쪽 화살표).",
+    "Beendet die Einführung (Esc).":
+        "소개를 끝냅니다(Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "소개를 닫았습니다: {name} 단계에서 오류",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "소개: {name} 단계의 대상을 찾지 못했습니다. 카드는 가운데에 표시됩니다.",
+    "Willkommen bei Fog Scout":
+        "Fog Scout에 오신 것을 환영합니다",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "약 2분 동안 이 프로그램이 해 주는 일을 보여 드립니다. 설정은 바뀌지 않습니다.",
+    "Los geht’s":
+        "시작하기",
+    "Das meiste passiert von selbst":
+        "대부분 저절로 됩니다",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "DBD를 시작하기만 하면 됩니다. Fog Scout가 맵을 인식해 게임 속에 맵 이미지를 보여 주고, 라운드가 끝나면 숨깁니다. 지금 상태는 여기에서 볼 수 있습니다.",
+    "Du bestimmst, was im Spiel erscheint":
+        "게임에 무엇을 보일지 직접 정합니다",
+    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "이 목록에서 요소를 켜고 끕니다. ‘배치’를 누르면 원하는 곳으로 옮길 수 있습니다.",
+    "Alle Karten zum Nachschauen":
+        "모든 맵을 언제든 확인",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "맵을 클릭하면 크게 열립니다. 즐겨찾기에 넣고, 메모를 쓰고, 직접 만든 맵 이미지를 추가할 수 있습니다.",
+    "Starke Szene? Drück {key}":
+        "멋진 장면인가요? {key} 키를 누르세요",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} 키는 녹화에서 그 위치를 표시하고, 원하면 마지막 몇 초를 바로 클립으로 저장합니다. {recording}",
+    "Starke Szene? Merk sie dir":
+        "멋진 장면인가요? 표시해 두세요",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "키 하나로 녹화에서 그 위치를 표시하고, 원하면 마지막 몇 초를 바로 클립으로 저장합니다. 아직 고른 키가 없으며 설정 → 단축키에서 고를 수 있습니다. {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "녹화는 아직 꺼져 있으며 설정 → 녹화에서 켤 수 있습니다.",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "라운드는 Fog Scout가 직접 녹화합니다.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "라운드는 OBS가 녹화하고, Fog Scout가 그 시점을 알려 줍니다.",
+    "Clips schnell teilen":
+        "클립을 빠르게 공유",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "‘빠른 공유’로 클립을 자르고, 이름을 가리고, 저장합니다. 큰 편집기는 필요 없습니다.",
+    "Sieh, wie es läuft":
+        "성적을 확인하세요",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "라운드, 맵, 대기 시간, 연속 기록은 Fog Scout가 직접 셉니다. 정확한 킬과 탈출은 매치 데이터를 추가하면 됩니다. 나중에 ‘도움말’에서 설정하세요.",
+    "Nicht gefunden? Such danach":
+        "못 찾겠나요? 검색하세요",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F로 모든 설정, 페이지, 맵을 찾을 수 있습니다.",
+    "Das war’s schon":
+        "이게 전부입니다",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "왼쪽 아래 ‘도움말’에서 이 소개를 언제든 다시 시작할 수 있습니다. 매치 데이터 안내와 설명서도 그곳에 있습니다. {pages}",
+    "Kurze Einführung":
+        "짧은 소개",
+    "Hilfe":
+        "도움말",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "소개, 설명서, 설정 도우미, 연락처.",
+    "Einführung starten":
+        "소개 시작",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "약 2분 만에 가장 중요한 것만.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "정확한 킬, 탈출, 블러드포인트를 위해.",
+    "Einrichtung nochmals starten":
+        "설정 다시 시작",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "언어, 오버레이, 단축키 등.",
+    "Handbuch":
+        "설명서",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "모든 내용을 자세히, 브라우저에서 GitHub로 (영어).",
+    "Fragen, Fehler und Ideen.":
+        "질문, 오류, 아이디어.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "페이지를 열 수 없습니다. 주소: {url}",
+    "Bewegung im Fenster":
+        "창 안의 움직임",
+    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
+        "소개의 작은 그림에 적용됩니다. ‘끄기’를 고르면 움직이지 않습니다.",
+    "Wie Windows":
+        "Windows와 같게",
+    "An":
+        "켜기",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "더 설정하기",
+    "Alles hier ist freiwillig und geht auch später.":
+        "여기는 모두 선택 사항이며 나중에 해도 됩니다.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "정확한 킬, 탈출, 블러드포인트를 위해. 안내가 차례로 도와줍니다.",
+    "Anleitung öffnen …":
+        "안내 열기 …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "매치 데이터 안내를 엽니다.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "모든 라운드를 자동으로 녹화합니다. OBS로도, Fog Scout만으로도 됩니다.",
+    "Auswählen …":
+        "선택 …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "녹화 설정으로: 무엇으로, 어디에, 얼마나.",
+    "Mit OBS verbinden …":
+        "OBS와 연결 …",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "설정의 OBS 줄로 갑니다. 거기서 ‘OBS 설정’을 한 번 누르면 둘이 연결됩니다.",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube, AI 서비스.",
+    "Ansehen …":
+        "보기 …",
+    "Zu den Diensten in den Einstellungen.":
+        "설정의 서비스로 갑니다.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "DBD가 어느 지역에서 매치를 찾을지 정합니다. 이때만 Windows가 관리자 권한을 요청합니다.",
+    "Regionen wählen …":
+        "지역 선택 …",
+    "Öffnet die Seite Server.":
+        "‘서버’ 페이지를 엽니다.",
+    "Genaue Kills und Escapes":
+        "정확한 킬과 탈출",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "수치는 통계 페이지에서 옵니다. 안내가 한 단계씩 도와주며 몇 분이면 됩니다.",
+    "Jetzt einrichten":
+        "지금 설정",
+    "Nicht mehr zeigen":
+        "다시 표시하지 않음",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "이 알림은 다시 나오지 않습니다. 안내는 ‘도움말’에 있습니다.",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "이 알림은 다시 나오지 않습니다. 소개는 ‘도움말’에 있습니다.",
+    "Einführung fortsetzen?":
+        "소개를 계속할까요?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "멈췄던 곳에서 이어집니다.",
+    "Weitermachen":
+        "이어서 하기",
+    "Zeigt die nächste Station der Einführung.":
+        "소개의 다음 단계를 보여 줍니다.",
+    "Neu: kurze Einführung":
+        "새 기능: 짧은 소개",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "약 2분 만에 가장 중요한 것만. 설정은 바뀌지 않습니다.",
+    "Zeigen":
+        "보기",
+    "Startet die Einführung.":
+        "소개를 시작합니다.",
+    "Zieh es, wohin du willst":
+        "원하는 곳으로 끌어다 놓기",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "‘배치’를 누르면 여기 미리보기나 게임 안에서 요소를 끌 수 있습니다. 화살표 키로 선택한 요소를 세밀하게 옮깁니다.",
+    "Schneller Platz, passende Grösse":
+        "빠른 위치, 알맞은 크기",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "‘빠른 위치’에서 한 번 클릭하면 선택한 요소가 자리를 잡습니다. 크기와 불투명도도 바로 그곳에서 정합니다.",
+    "Jedes Element, wie du es magst":
+        "모든 요소를 취향대로",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "목록에서 요소를 고르면 그 요소의 설정이 여기에 나타납니다. 예를 들어 시스템 값에서는 어떤 줄을 볼지 정합니다.",
+    "Alles auf einmal, ohne Risiko":
+        "한 번에 모두, 걱정 없이",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "프리셋은 모든 요소를 새로 배치합니다. 마음에 들지 않으면 ‘실행 취소’로 이전 상태로 돌아갑니다.",
+    "Schnell zur richtigen Karte":
+        "맞는 맵을 빠르게",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "몇 글자면 충분하고, Enter를 누르면 첫 결과가 게임에 표시됩니다. 옆에서는 즐겨찾기, 최근 플레이한 맵 또는 한 렐름만 볼 수 있습니다.",
+    "Deine Notiz spielt mit":
+        "메모도 함께 플레이",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "맵을 열고 기억하고 싶은 것을 적어 두세요. 다음에 그곳에서 플레이하면 게임 안 맵 아래에 표시됩니다.",
+    "Karten nach deinem Geschmack":
+        "취향에 맞는 맵",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "여기서 모든 맵의 스타일을 고릅니다. 페이지 아래의 ‘맵 이미지 추가 …’로 내 이미지를 쓸 수 있습니다.",
+    "Nach der ersten Runde geht es los":
+        "첫 라운드가 끝나면 시작됩니다",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "그러면 여기서 어떻게 되고 있는지 한눈에 볼 수 있습니다. ‘자세히’를 누르면 항목별로 더 볼 수 있습니다.",
+    "Vom Überblick ins Detail":
+        "개요에서 자세히",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "‘자세히’는 차트를 더 자세히 열고 ‘개요’는 되돌아갑니다. 맵이나 살인마를 클릭하면 그 라운드만 표시됩니다.",
+    "Nur die Runden, die du meinst":
+        "원하는 라운드만",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "기간과 역할은 바로 고릅니다. ‘필터’에는 살인마, 맵, 지역 등 더 많은 항목이 있습니다.",
+    "Deine Rekorde":
+        "나의 기록",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "‘기록’에는 가장 긴 연속 기록, 최고의 한 주, 가장 긴 라운드가 있습니다.",
+    "Noch mehr mit Match-Daten":
+        "매치 데이터로 더 많이",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "퍽과 블러드포인트도 볼 수 있습니다. ‘도움말’ → ‘매치 데이터 설정’이 단계별로 안내합니다.",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "‘오버레이’, ‘맵’, ‘통계’는 처음 열 때 짧게 소개됩니다.",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "‘오버레이’, ‘맵’, ‘통계’에는 그곳에 각각 짧은 소개가 있습니다.",
+    "„{page}“ kurz vorstellen?":
+        "‘{page}’을(를) 짧게 소개할까요?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "이 페이지의 핵심을 1분 만에 보여 줍니다. 나중에 ‘도움말’에서도 볼 수 있습니다.",
+    "Nicht jetzt":
+        "나중에",
+    "Nie mehr fragen":
+        "다시 묻지 않기",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "이 페이지에서는 다시 묻지 않습니다. 소개는 ‘도움말’에 있습니다.",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "어느 페이지에서도 다시 묻지 않습니다. 모든 소개는 ‘도움말’에 있습니다.",
+    "Einführung: {page}":
+        "소개: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "‘{page}’ 페이지를 짧게 소개합니다.",
+    "Schneiden auf der Zeitleiste":
+        "타임라인에서 자르기",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "클립의 시작이나 끝을 끌면 짧아집니다. ‘분할’은 재생 헤드에서 클립을 나누고, ‘삭제’는 선택한 클립을 제거합니다.",
+    "Klick ins Bild":
+        "화면을 클릭하세요",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "빈 곳을 클릭하면 메뉴가 열립니다. 가리기 상자, 텍스트, 화살표, 상자가 바로 그 자리에 들어갑니다.",
+    "Abspielen, Anfang und Ende":
+        "재생, 시작과 끝",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "스페이스 바로 재생하고 멈춥니다. 그 옆에서 클립의 시작과 끝을 정하고 편집 전체를 볼 수 있습니다.",
+    "Alles Weitere unter „Mehr“":
+        "나머지는 모두 ‘더보기’에",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "오른쪽 열에는 ‘가리기’, ‘텍스트·확대’, ‘소리’가 있습니다. 나머지는 모두 ‘더보기’에 있으며, 검색(Ctrl+F)이 가장 빠릅니다.",
+    "Fertig? Dann exportieren":
+        "다 됐나요? 내보내세요",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Discord나 YouTube처럼 클립의 용도를 고르면 Fog Scout가 알맞은 동영상을 만듭니다. ‘저장’은 나중에 이어서 할 수 있게 프로젝트만 저장합니다.",
+    "Stellt den Editor in einer Minute vor.":
+        "편집기를 1분 만에 소개합니다.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "핵심을 1분 만에 보여 줍니다. 나중에 ‘단축키’(? 키)에서도 볼 수 있습니다.",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "편집기에서는 다시 묻지 않습니다. 소개는 ‘단축키’(? 키)에 있습니다.",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "이제 어디에서도 묻지 않습니다. 이 소개는 ‘단축키’(? 키)에, 나머지는 기본 창의 ‘도움말’에 있습니다.",
     # FSC-0100: Fog Scout's own profile and scene collection in OBS
     "Einrichtung in OBS":
         "OBS 구성",
@@ -8505,8 +8736,8 @@ T = {
         "OBS가 프로필 ‘Fog Scout’를 사용 중이며 DBD가 끝나면 되돌아갑니다.",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS가 프로필 ‘Fog Scout’를 사용합니다.",
-    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
-        "OBS가 녹화 중이거나 방송 중이거나 마지막 몇 초를 보관 중입니다. 이때 Fog Scout는 프로필을 전환하지 않습니다.",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS가 녹화 중이거나 방송 중이거나 마지막 몇 초를 보관 중입니다. 이때 Fog Scout는 프로필을 전환하지 않습니다. 그 후 ‘OBS 설정’을 다시 클릭하세요.",
     "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
         "OBS에서 직접 전환했으므로 그대로 둡니다. ‘OBS 설정’을 누르면 별도 프로필이 다시 켜집니다.",
     "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
@@ -8517,8 +8748,8 @@ T = {
         "별도 프로필을 설정할 수 없었습니다. OBS의 내 구성은 변경되지 않았습니다.",
     "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
         "Fog Scout가 내 구성을 기억할 수 없어 OBS를 그대로 둡니다.",
-    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
-        "OBS에 연결할 수 없습니다. 아무것도 설정하지 않았습니다.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "OBS에 연결할 수 없습니다. OBS를 열고 ‘OBS 설정’을 다시 클릭하세요.",
     "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
         "OBS가 다시 내 구성을 사용합니다. 프로필 ‘Fog Scout’는 OBS에 남습니다.",
     "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":

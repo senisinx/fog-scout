@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsown, obsrec, obssetup, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -27,6 +27,8 @@ STORED_FORMS = ("dpapi:", "plain:")      # spotify.protect's encrypted form and 
 DISCORD_NAME = "senisin"
 DISCORD_PROFILE = "https://discord.com/users/1179512486270095392"
 ISSUES = "https://github.com/senisinx/fog-scout/issues"
+MANUAL = "https://github.com/senisinx/fog-scout/blob/main/docs/{file}"       # FSC-0094: German or English, as the README has it
+MOTIONS = (("auto", N_("Wie Windows")), ("on", N_("An")), ("off", N_("Aus")))       # FSC-0094: ui_motion
 MAX_LOAD_S = 900.0               # lobby found → end of the loading screen: longer is no loading time (a lobby is kept 15 min)
 
 
@@ -139,6 +141,11 @@ def VOICES_NOTE(own: bool = False) -> str:          # noqa: N802 – a text, tra
           "Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → "
           "Verbindungen → YouTube."),
         _("Ändern: Einstellungen → Aufnahmen.")))
+
+
+def _locked(settings) -> bool:
+    """Another program held settings.json at the start: what is in ``settings`` are the defaults."""
+    return bool(getattr(settings, "locked", False))
 
 
 class SettingsTab:
@@ -262,6 +269,15 @@ class SettingsTab:
                                                 state="readonly", width=8))
         zcb.pack(side="left", padx=8)
         zcb.bind("<<ComboboxSelected>>", lambda e: self._zoom_changed())
+        mr = ui.Frame(look)
+        mr.pack(fill="x", pady=(6, 0))
+        self._reg("st.motion.label", ui.Label(mr, text=_("Bewegung im Fenster"))).pack(side="left")
+        self._motions = [(k, _(label)) for k, label in MOTIONS]
+        self.motion_var = ui.StringVar(value=dict(self._motions).get(self.settings.get("ui_motion"), self._motions[0][1]))
+        mcb = self._reg("st.motion", ui.Combobox(mr, textvariable=self.motion_var, values=[lbl for _k, lbl in self._motions],
+                                                  state="readonly", width=12))
+        mcb.pack(side="left", padx=8)
+        mcb.bind("<<ComboboxSelected>>", lambda e: self._motion_changed())
         ar = ui.Frame(look)
         ar.pack(fill="x", pady=(6, 0))
         self._reg("st.card_reset", ui.Button(ar, text=_("Anordnung zurücksetzen"),
@@ -375,7 +391,9 @@ class SettingsTab:
             command=self._official_setting)).pack(anchor="w")
         self._reg("st.more.off_guide", ui.Button(om, text=_("Anleitung öffnen"),                       # FSC-0095
                                                  command=self._match_guide_open)).pack(anchor="w", pady=(6, 0))
-        self._reg("st.more.script", ui.Button(om, text=_("Userscript kopieren"),
+        self._reg("st.more.install", ui.Button(om, text=_("Skript installieren"),                      # FSC-0094
+                                                command=self._official_install_script)).pack(anchor="w", pady=(6, 0))
+        self._reg("st.more.script", ui.Button(om, text=_("Skript kopieren"),
                                                command=self._official_copy_script)).pack(anchor="w", pady=(6, 0))
         self._reg("st.more.structure", ui.Button(om, text=_("Aufbau der Match-Daten speichern"),       # 1.8.46
                                                   command=self._official_structure)).pack(anchor="w", pady=(6, 0))
@@ -384,8 +402,9 @@ class SettingsTab:
         self._reg("st.more.off_text", ui.Label(om, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
                                                           "in den Details der Erweiterung „Allow User Scripts“ "
                                                           "einschalten).\n"
-                                                          "2. „Userscript kopieren“, dort als neues Skript "
-                                                          "einfügen und speichern.\n"
+                                                          "2. „Skript installieren“ klicken und in Tampermonkey "
+                                                          "bestätigen. Oder „Skript kopieren“ und dort als neues "
+                                                          "Skript einfügen und speichern.\n"
                                                           "3. Auf stats.deadbydaylight.com anmelden.\n"
                                                           "Beim Öffnen der Seite kommen neue Matches von selbst "
                                                           "dazu (die letzten 30)."),
@@ -721,34 +740,6 @@ class SettingsTab:
         self._youtube_init()
         self._claude_card(more)                       # 1.26: the search may ask Claude
 
-        # 1.2.15: the same controls once more for the setup assistant's step "Match-Daten" – the originals sit
-        # under "Mehr" and count as hidden while it is folded (the settings page itself draws only SPECS keys)
-        sx = ui.Frame(f)
-        sx.pack(fill="x")
-        self._reg("setup.script", ui.Button(sx, text=_("Userscript kopieren"),
-                                             command=self._official_copy_script)).pack(side="left")
-        self._reg("setup.open_site", ui.Button(sx, text=_("Stats-Seite öffnen"),
-                                                command=lambda: self._official_open(False))).pack(side="left")
-        self._reg("setup.off_notify", ui.Checkbutton(
-            sx, text=_("Meldung, wenn Match-Daten eingelesen und gelöscht wurden"), variable=self.off_notify_var,
-            command=self._official_setting)).pack(anchor="w")
-        self._reg("setup.off_open", ui.Checkbutton(sx, text=_("Stats-Seite öffnen, wenn DBD beendet wird"),
-                                                    variable=self.off_open_var,
-                                                    command=self._official_setting)).pack(anchor="w")
-        # 1.30 (user: "bei erstmaliger Installation soll man angewiesen werden, alles einzurichten"): the last step
-        # of the assistant leads to the server page – the regions are a table there, not a single switch
-        self._reg("setup.server", ui.Button(sx, text=_("Serverregionen auswählen …"),
-                                             command=self._setup_to_server)).pack(side="left")
-        self._reg("setup.off_text", ui.Label(sx, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
-                                                        "in den Details der Erweiterung „Allow User Scripts“ "
-                                                        "einschalten).\n"
-                                                        "2. „Userscript kopieren“, dort als neues Skript "
-                                                        "einfügen und speichern.\n"
-                                                        "3. Auf stats.deadbydaylight.com anmelden.\n"
-                                                        "Beim Öffnen der Seite kommen neue Matches von selbst "
-                                                        "dazu (die letzten 30)."),
-                  style="Dim.TLabel", wraplength=420)).pack(anchor="w")
-
         bk = self._reg("st.more.backup", ui.LabelFrame(more, text=_("Sicherung und Ordner"), padding=8))
         bk.pack(fill="x", pady=(8, 0))
         self._reg("st.more.export", ui.Button(bk, text=_("Einstellungen exportieren …"),
@@ -791,14 +782,6 @@ class SettingsTab:
                   style="Dim.TLabel", wraplength=430))
         self.version_label.pack(anchor="w", pady=(10, 0))
         return outer
-
-    def _setup_to_server(self):
-        """1.30: the assistant's "Serverregionen auswählen …" – the assistant counts as done, the server page opens."""
-        self.settings.set("welcome_seen", True)
-        self._save_soon()
-        if self.qt is not None:
-            self.qt.show_setup(False, done=True)
-            self.qt.show_page("server")
 
     def _export_settings(self, path=None):
         if path is None:                            # the window asks for the file and calls again
@@ -1070,7 +1053,7 @@ class SettingsTab:
             return
         if not self._quit_phase1(lambda: self._import_settings_go(path, data)):
             return
-        from .config import keep_local, save_before_reset
+        from .config import keep_local, keep_tour, save_before_reset
         try:                    # 1.57.193: the import replaces the notes and templates too (KEPT_CONTENT) – a copy first
             kept = save_before_reset(self.settings.data, os.path.join(self.data_dir, "backup"))
         except OSError as e:
@@ -1081,6 +1064,7 @@ class SettingsTab:
         from . import askai
         askai.book(self.settings.data)                      # FSC-0036: before this PC's values are taken over
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
+        keep_tour(data, self.settings.data)
         hint = ytupload.keep_sound(data, self.settings.data, getattr(self, "youtube", None))
         if hint:                                            # FSC-0032: queued since the question
             self._log(hint, "System")
@@ -1257,6 +1241,19 @@ class SettingsTab:
                      _("{done} von {total} Schritten erledigt", done=sum(done), total=len(done)))
         ui.level(head, "ok" if nxt < 0 else "")
 
+    def _manual_open(self):
+        """FSC-0094: the manual on GitHub in the browser – shut while DBD runs, like every page."""
+        if self._match_guide_shut():
+            return self._inform(_("Handbuch"), _(matchguide.AFTER_GAME))
+        url = MANUAL.format(file="HANDBUCH.de.md" if i18n.current() == "de" else "MANUAL.md")
+        try:
+            opened = launch.open_url(url) is not False
+        except Exception as e:
+            self._log(_("Seite konnte nicht geöffnet werden: {error}", error=e), "Fehler")
+            opened = False
+        if not opened:
+            self._inform(_("Handbuch"), _("Die Seite liess sich nicht öffnen. Hier findest du sie: {url}", url=url))
+
     def _contact_copy(self):
         self.root.clipboard_set(DISCORD_NAME)
         self.contact_said.set(_("Kopiert: {name}", name=DISCORD_NAME))
@@ -1335,6 +1332,11 @@ class SettingsTab:
         self.settings.set("ui_zoom", zoom)
         self._save_soon()
         self._qt_theme()
+
+    def _motion_changed(self):
+        """FSC-0094: the introduction asks for it anew at every step (app_tour)."""
+        self.settings.set("ui_motion", next((k for k, lbl in self._motions if lbl == self.motion_var.get()), "auto"))
+        self._save_soon()
 
     def _ui_lang_changed(self):
         code = next((c for c, lbl in self._ui_langs if lbl == self.ui_lang_var.get()), "auto")
@@ -2226,7 +2228,8 @@ class SettingsTab:
         (a task of before started this copy) the old tasks are replaced (autostart.ensure)."""
         # 1.57.174 (audit): tools/bench*.py and screenshots.py start the program in a throw-away folder – the real
         # shortcuts pointed there after. 1.57.196: nor with a data folder of its own (tests) or an unpacked .exe
-        if self.simulate or os.environ.get("DBDMS_DATA_DIR") or (frozen() and not installed()):
+        # nor while the settings cannot be read: "autostart" is then the default and not what the user chose
+        if self.simulate or os.environ.get("DBDMS_DATA_DIR") or (frozen() and not installed()) or _locked(self.settings):
             self._read_autostart()
             return
         if IS_WIN:
@@ -2575,7 +2578,7 @@ class SettingsTab:
         if self._upd_look is not None:            # 1.57.188: it runs already
             self.upd_btn.state(["disabled"])
             self.upd_status.set(_("Suche nach Updates …"))
-        elif frozen() and self.settings.get("auto_update", True):
+        elif frozen() and self.settings.get("auto_update", True) and not _locked(self.settings):
             self.root.after(self.RELEASE_CHECK_DELAY_MS, lambda: self.check_update(quiet=True))
 
     RELEASE_CHECK_DELAY_MS = 20000
@@ -2881,7 +2884,7 @@ class SettingsTab:
                          _("Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht "
                            "mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im "
                            "Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.", when=when),
-                         lambda: self._crash_ask(when), ok_text=_("Diagnose kopieren")):
+                         lambda: self._crash_ask(when), ok_text=_("Diagnose kopieren"), unasked=True):
             return
         self.show_diagnose()
 

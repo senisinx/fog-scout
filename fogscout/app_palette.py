@@ -11,7 +11,7 @@ from __future__ import annotations
 import threading
 import time
 
-from . import askai, i18n, launch, overview, palette, spotify, statsclaude
+from . import askai, i18n, launch, overview, palette, spotify, statsclaude, tour
 from . import uimodel as ui
 from .i18n import N_, _
 
@@ -82,7 +82,8 @@ class PaletteMixin:
             out.append(("record", _("Aufnahme stoppen") if rec is not None and rec.recording else _("Aufnahme starten")))
             out.append(("clip", _("Clip speichern")))
         out += [("update", _("Jetzt nach Updates suchen")), ("diagnose", _("Diagnose kopieren")),
-                ("setup", _("Einrichtung starten"))]
+                ("setup", _("Einrichtung starten")), ("tour", _("Einführung starten"))]
+        out += [("tour." + c.id, _("Einführung: {page}", page=_(c.title))) for c in tour.CHAPTERS if c.page]     # FSC-0094
         if self._claude_stats_ready():                 # 1.36: fixed statistics questions (claude_stats on)
             out += [("claude_week", _("{ki}: Woche zusammenfassen")),
                     ("claude_build", _("{ki}: Welcher Build läuft am besten?"))]
@@ -223,6 +224,8 @@ class PaletteMixin:
                 self._show_round_recording(e.arg)
             else:
                 self._show_round(e.arg)
+        elif e.action.startswith("tour."):
+            self._help_open(e.action)
         else:
             if e.action == "record":                  # 1.57.174: what the line says – a round started meanwhile, and
                 rec = getattr(self, "recorder", None)                        # "Aufnahme starten" stopped its recording
@@ -233,6 +236,7 @@ class PaletteMixin:
              "layout": self.next_variant, "floor": self.next_floor, "choose": lambda: q.show_page("maps"),
              "test": self.test_overlay, "edit": self.toggle_edit, "record": self.record_toggle,
              "clip": self.mark_clip, "diagnose": self.show_diagnose, "setup": lambda: q.show_setup(True),
+             "tour": lambda: self._help_open("tour"),
              "update": self._palette_update, "claude_week": lambda: self._palette_ask_fixed("week", permit),
              "claude_build": lambda: self._palette_ask_fixed("build", permit),
              "back": lambda: q.go(-1), "forward": lambda: q.go(1)}.get(e.action, lambda: None)()

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 from . import builds, dashboard, history, launch, mapnotes, matchguide, official, overview, pace, recindex, records, regions, roundreport, roundresult, sysinfo
 from . import scoreview
 from . import uimodel as ui
-from .capture import foreground_root, is_game_window
+from .capture import find_game_window, foreground_root, is_game_window
 from .catalog import round_map as shown
 from .diagnose import last_line
 from .i18n import N_, _
@@ -114,7 +114,7 @@ class StatsTab:
         f = self._stats_head = ui.Frame(page)    # FSC-0116: everything above the parts – the two links stand beside the
         f._dbdms_head = True                     # filters, in a narrow window beside "‹ Übersicht" (qt_layouts.HeadRows)
         f.pack(fill="x", pady=(0, 6))
-        fr = ui.Frame(f)
+        fr = self.stats_bar = ui.Frame(f)
         fr.pack(fill="x")
         links = self._stats_links = ui.Frame(f)
         links.pack(fill="x")
@@ -737,6 +737,8 @@ class StatsTab:
                 b = ui.Button(row, text=title, command=lambda p=path: self._stats_select(p))
                 b.pack(side="left", padx=(0, 6))
                 self.stats_part_btns.append(b)
+                if title == _("Rekorde"):
+                    self.stats_records_btn = b
         return outer
 
     def _stats_filters_shown(self, hidden_set: int, shown_set: bool):
@@ -1482,7 +1484,7 @@ class StatsTab:
                      "Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.", n=total)
         else:
             hint = _("Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript "
-                     "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).") \
+                     "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).") \
                 + self._official_behind_text()
         rated = builds.ratings(c.pairs)
         rows = {
@@ -1673,7 +1675,7 @@ class StatsTab:
         n, mean = s["all"]
         self.stats_surv_var.set("" if n else _(
             "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript "
-            "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).")
+            "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).")
             + self._official_behind_text())
         self.stats_surv_tiles.data = [Tile(_("Ø überlebt"), _("{share} des Matches", share=f"{mean:.0%}"),
                                            _("{n} Survivor-Matches", n=n), frac=mean)] if n else []
@@ -3433,8 +3435,10 @@ class StatsTab:
                            ours=shown(j.fixed.get(id(r), r.map)), theirs=shown(m.map)))
         bundled = official.script_version(os.path.join(os.path.dirname(official.__file__), official.SCRIPT))
         if 0 < getattr(self, "_off_script", 0) < bundled:
-            top.append(_("⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und "
-                           "in Tampermonkey ersetzen.", old=self._off_script, new=bundled))
+            top.append(_("⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf "
+                         "„Skript installieren“ klicken und in Tampermonkey bestätigen.", old=self._off_script, new=bundled))
+            if self._off_script < official.NAME_SCRIPT:
+                top.append(_(matchguide.OLD_NAME))
         self.off_sum_var.set("\n".join(top))
         self.off_check_var.set("\n".join(lines) or _("Keine weiteren Einzelheiten."))
 
@@ -3484,7 +3488,7 @@ class StatsTab:
 
     def _official_game_runs(self) -> bool:
         """The stats page never opens while DBD runs (hard rule) – 1.57.174: asked by every way to it."""
-        if self.game is not None and not self.simulate:
+        if StatsTab._match_guide_shut(self):
             self._inform(_("Abgleichen"), _("Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach "
                                             "dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in "
                                             "Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet "
@@ -3520,7 +3524,7 @@ class StatsTab:
                        "„{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – "
                        "keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie "
                        "weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere "
-                       "Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.",
+                       "Userscripts: vorher auf „Skript installieren“ klicken.",
                        n=official.STRUCTURE_SCRIPT, file=official.STRUCTURE_FILE))
 
     def _official_resave(self):
@@ -3538,8 +3542,8 @@ class StatsTab:
                      _("Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre "
                        "letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – "
                        "bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob "
-                       "das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey "
-                       "ersetzen.", n=official.RESAVE_SCRIPT))
+                       "das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.",
+                       n=official.RESAVE_SCRIPT))
 
     # ---- FSC-0095: the guide that sets the match data up (matchguide, qt_matchguide)
     def _match_guide_open(self):
@@ -3559,6 +3563,10 @@ class StatsTab:
 
     def _match_guide_playing(self) -> bool:
         return self.game is not None and not self.simulate
+
+    def _match_guide_shut(self) -> bool:
+        """Asked right before a page is opened: ``game`` is up to a second old."""
+        return not self.simulate and (self.game is not None or find_game_window() is not None)
 
     def _match_guide_show(self):
         g, folder = self._mguide, self._official_folder()
@@ -3607,7 +3615,7 @@ class StatsTab:
             self._match_guide_link(value)
         elif what == "copy":
             self.root.clipboard_set(matchguide.SWITCH[g.browser][0] if value == "switch" else matchguide.LINKS[value])
-            g.address = True
+            g.address, g.copied = True, None                  # the script is not in the clipboard any more
         elif what == "script":
             g.copied = self._official_script_copied()
         elif what == "folder" and value is None:
@@ -3620,17 +3628,22 @@ class StatsTab:
 
     def _match_guide_link(self, key):
         """Every page the guide opens goes through here: never while DBD runs (hard rule for the stats page)."""
-        if self._match_guide_playing():
+        if self._match_guide_shut():
             return
-        try:
-            ok = launch.open_url(matchguide.LINKS[key]) is not False
-        except Exception as e:
-            self._log(_("Seite konnte nicht geöffnet werden: {error}", error=e), "Fehler")
-            ok = False
+        ok = self._match_guide_page(key)
+        if key == "script":
+            self._mguide.no_script_page, self._mguide.copied = not ok, None
         if key in ("stats", "resave"):
             self._mguide.page_opened(ok)
             if ok:
                 self._off_fast_until = time.time() + 300
+
+    def _match_guide_page(self, key) -> bool:
+        try:
+            return launch.open_url(matchguide.LINKS[key]) is not False
+        except Exception as e:
+            self._log(_("Seite konnte nicht geöffnet werden: {error}", error=e), "Fehler")
+            return False
 
     def _match_guide_folder(self, path):
         """Where the browser saves; "" or the download folder itself = Windows' own setting counts again."""
@@ -3655,13 +3668,25 @@ class StatsTab:
             return False
         return True
 
+    def _official_install_script(self):
+        """FSC-0094: the script's page in the browser, where Tampermonkey asks – shut while DBD runs, as in the guide."""
+        if self._match_guide_shut():
+            text = _(matchguide.AFTER_GAME)
+        elif self._match_guide_page("script"):
+            text = _("Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur "
+                     "Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter "
+                     "Einstellungen → Match-Daten hilft weiter.")
+        else:
+            text = _(matchguide.NOT_OPENED)
+        self._inform(_("Skript installieren"), text)
+
     def _official_copy_script(self):
         if not self._official_script_copied():
             return
         msg = _("Userscript in die Zwischenablage kopiert. In Tampermonkey: „Neues Skript erstellen“ → alles ersetzen "
                 "(Strg+A, Strg+V) → Speichern. Danach stats.deadbydaylight.com öffnen und anmelden.")
         self._log(msg, "System")
-        self._inform(_("Userscript kopieren"), msg)
+        self._inform(_("Skript kopieren"), msg)
 
     def _session_summary(self, now: float):
         """1.38.27 (F1): once DBD is closed after at least one round – the session as one line: notification (sound
@@ -3711,6 +3736,9 @@ class StatsTab:
             self._match_guide_keep()
         if res.files:
             self._off_script = res.script
+            if self.settings.get("official_hint", True):     # FSC-0094: set up – the overview does not offer it any more
+                self.settings.set("official_hint", False)
+                self._save_soon()
         if done:
             self._log(_("Offizielle Match-Daten: {n} Matches gelesen, {new} neu – Datei gelöscht.", n=res.matches,
                         new=res.new), "System")

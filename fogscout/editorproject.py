@@ -49,6 +49,7 @@ class NoticeBar(QFrame):
         self.setObjectName("noticebar")
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.on_choice = on_choice
+        self.on_show = None              # told when a question comes up
         self.key = None
         self.last = None                 # the last show_notice, to say it again after a question took its place
         self.buttons = {}
@@ -87,6 +88,8 @@ class NoticeBar(QFrame):
             self._row.addWidget(btn)
             self.buttons[ident] = btn
         self.setVisible(True)
+        if self.on_show is not None:
+            self.on_show()
 
     def clear(self, key: str | None = None):
         if key is None or key == self.key:

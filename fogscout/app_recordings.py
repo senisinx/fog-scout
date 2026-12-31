@@ -282,6 +282,7 @@ class RecordingsTab:
         self.rec_rounds_tab = rp
         cp = ui.Frame(self.rec_nb, padding=6)
         self.rec_nb.add(cp, text=_("Clips"))
+        self.rec_clips_tab = cp
         f = rp
         fr = ui.Frame(f)
         fr.pack(fill="x", pady=(0, 6))
@@ -2509,6 +2510,8 @@ class RecordingsTab:
         if replacing is win:
             replacing = None
         self._rec_preview_stop()        # 1.57.167: the player above the tiles stops – not two players on one file
+        for w in self._editors():       # FSC-0094: a clip was opened – that goes before an introduction
+            w.tour_stop()
         if replacing is not None:
             try:
                 win.setGeometry(replacing.geometry())
@@ -2689,6 +2692,7 @@ class RecordingsTab:
                                         "Videodatei."))
         if not getattr(win, "compact", True):                                 # FSC-0080: the previews of its recording
             win.colour_row.set_free(self.settings.get("clip_draw_colour"))
+            self._tour_editor(win)                                            # FSC-0094
             win.previews_now = lambda: [w for w in self._previews() if os.path.normcase(os.path.abspath(w.path))
                                         == os.path.normcase(os.path.abspath(path))]
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“

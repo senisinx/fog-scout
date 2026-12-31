@@ -386,6 +386,11 @@ class AnchorGrid(QWidget):
 class OverlayEditor(QWidget):
     """The page "Overlay" as an editor (see the module's text). ``item`` = ("editor", toolbar, rail, canvas,
     inspector): lists of spec items, built through the FormPage ``page`` (so every control is in page.controls)."""
+    # FSC-0094: what the introduction can point at here (tour.Station, kind "part")
+    PARTS = {"bar": "bar", "place": "element_box", "own": "own_box"}
+
+    def part(self, name: str):
+        return getattr(self, self.PARTS.get(name, ""), None)
 
     def __init__(self, page, item, page_key):
         super().__init__()

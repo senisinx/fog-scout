@@ -368,6 +368,7 @@ class QtShell:
                                           os.path.join(self.data_dir, THUMB_CACHE))
         self.qt.on_slow = self.root.note
         self.qt.palette.permit_of = self._palette_permit_of       # FSC-0028 (Codex 04): the key is the one of the click
+        self._tour_init()
         self.qt.setWindowTitle(f"Fog Scout {__version__}")
         if IS_WIN:                        # 1.9.1: the taskbar's icon, name and pin command without a shortcut
             from . import appid, autostart
@@ -375,7 +376,10 @@ class QtShell:
                                       ico if os.path.exists(ico) else "", "Fog Scout")
         self._qt_theme()
         # first start: the setup assistant (language, overlay, keys) instead of the overview
-        first = not self.settings.get("welcome_seen") and not self.settings.get("qt_geometry")
+        # FSC-0094: closed half-way it comes again (setup_open) – the size of the window alone does not say it was seen
+        first = not self.settings.get("welcome_seen") and (not self.settings.get("qt_geometry") or bool(self.settings.get("setup_open")))
+        self.settings.set("setup_open", first)
+        self._setup_wait = first and (start_in_tray or updating)
         self.qt.restore_b64(self.settings.get("qt_geometry") or "")
         if first:
             self.qt.show_setup(True)
@@ -615,6 +619,12 @@ class QtShell:
             entry = self._qt_dialogs.get(arg)
             if entry is not None:
                 entry[0].destroy()
+        elif action == "tour":                       # FSC-0094: a station came on display, the introduction ended
+            self._tour_event(*arg)
+        elif action == "chapter":                    # FSC-0094: an answer to "… kurz vorstellen?"
+            self._chapter_answer(*arg)
+        elif action == "help":                       # FSC-0094: a line of "Hilfe" at the foot of the navigation
+            self._help_open(arg)
         elif action == "mguide":                     # FSC-0095: a click in the guide for the match data
             self._match_guide_act(*arg)
         elif action == "file":
@@ -628,6 +638,7 @@ class QtShell:
                 self._rec_preview_stop()             # "shown": the clip played on, the page was drawn and OBS asked
             if tab is not None and self.nb.select() != str(tab):
                 self.nb.select(tab)                  # its "opened" work runs (statistics computed, pings …)
+            self._chapter_page = arg                 # FSC-0094: _tour_tick may offer its chapter
             if arg == "log":
                 self._log_alert = False
             if arg != "overlay" and getattr(self, "_editor_focus", False):
@@ -651,10 +662,14 @@ class QtShell:
         elif action in ("palette_open", "palette_pick", "palette_ask", "palette_ask_stats"):     # 1.26 (CR-004)
             self._palette_event(action, arg)
         elif action == "setup_done":                 # assistant finished or skipped: not again on the next start
-            self.settings.set("welcome_seen", True)
-            self._save_soon()
+            self._setup_seen()
             self.qt.show_setup(False, done=True)
             self._qt_refresh(force=True)
+            self._tour_after_setup()
+        elif action == "setup_go":                   # FSC-0094: a line of its last page
+            self._setup_go(arg)
+        elif action == "hint":                       # FSC-0094: the overview's line about the match data / the introduction
+            self._hint_answer(*arg)
         elif action == "table_cols":                 # 1.3.6: columns hidden by a right-click on a table's heading
             key, cols = arg
             hidden = dict(self.settings.get("hidden_columns") or {})
@@ -774,8 +789,11 @@ class QtShell:
 
     def _show_main(self):
         """Tray "Öffnen"."""
-        if self.qt is not None:
-            self.qt.bring_to_front()
+        q = self.qt
+        if q is not None:
+            if self.__dict__.get("_setup_wait") and (q.isMinimized() or not q.isVisible()):
+                self._setup_waits(False, now=True)
+            q.bring_to_front()
 
     def _qt_theme(self):
         if self.qt is not None:
@@ -807,6 +825,8 @@ class QtShell:
             if text != self.settings.get("qt_geometry"):
                 self.settings.set("qt_geometry", text)
                 self._save_soon()
+        if self.__dict__.get("_setup_wait"):
+            self._setup_waits(visible)
         if not (visible or force):
             return
         st = self._user_state()                       # 1.24: the state at the foot of the navigation, every page
@@ -839,6 +859,7 @@ class QtShell:
             front = getattr(self, "game", None) is not None and not getattr(self, "simulate", False) \
                 and is_game_window(foreground_root())
             q.show_question((qq[0], qq[1], qq[2] is not None) + tuple(qq[3:7]), activate=not front)
+        self._tour_tick()                            # FSC-0094: DBD in front, a question open – the introduction waits
 
     def _qt_preview(self, sel):
         """(map_id, variant, name, realm, picture, own note, map profile) of the map selected on the maps page (the

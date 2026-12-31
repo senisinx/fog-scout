@@ -372,6 +372,18 @@ def test_a_match_link_misses_does_not_count_beside_its_own_round(desk, late, map
     assert len(lines) == 1 and "1" in lines[0]
 
 
+def test_an_old_script_is_told_with_the_link_first_and_a_newer_one_never(desk):
+    """FSC-0094: the script on "main" may be newer than the program."""
+    d = desk((), [match(T0)])
+    path = os.path.join(os.path.dirname(official.__file__), official.SCRIPT)
+    bundled = official.script_version(path)
+    for version, told in ((bundled - 1, True), (bundled, False), (bundled + 1, False), (0, False)):
+        d._off_script = version
+        d._official_check_render()
+        lines = [x for x in d.off_sum_var.text.splitlines() if "veraltet" in x]
+        assert bool(lines) is told and all("Skript installieren" in x for x in lines), version
+
+
 def test_only_a_real_overlap_counts_as_one(desk):
     """End and start on the same second do not overlap; a long round is seen behind a later short one."""
     d = desk([rnd(T0, 1000, SQUARE), rnd(T0 + 3000, 4000, SQUARE), rnd(T0 + 3500, 100, SQUARE)],

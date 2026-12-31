@@ -37,7 +37,8 @@ CHECKS = {
 }
 # a choice -> (its setting, the App's list of (value, words))
 COMBOS = {
-    "st.lang": ("ui_language", "_ui_langs"), "st.zoom": ("ui_zoom", "_zooms"), "st.more.farm_region": ("farming_region", "_farm_regions"),
+    "st.lang": ("ui_language", "_ui_langs"), "st.zoom": ("ui_zoom", "_zooms"), "st.motion": ("ui_motion", "_motions"),
+    "st.more.farm_region": ("farming_region", "_farm_regions"),
     "st.more.rec_limit": ("rec_limit_gb", "_rec_limits"), "st.more.rec_tail": ("rec_tail_s", "_rec_tails"),
     "st.more.rec_clip": ("rec_clip_s", "_rec_clips"), "st.more.rec_farming_days": ("rec_farming_days", "_rec_farming_days"),
     "st.more.yt_privacy": ("youtube_privacy", "_yt_privacies"),
