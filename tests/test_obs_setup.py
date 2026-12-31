@@ -100,6 +100,7 @@ def quick(monkeypatch):
     monkeypatch.setattr(obssetup, "POLL_S", 0.0)
     monkeypatch.setattr(obssetup, "LOOK_S", 0.0)
     monkeypatch.setattr(fsops, "REPLACE_WAIT_S", 0.0)
+    monkeypatch.setattr(app_settings, "is_admin", lambda: False)            # the runners of GitHub are administrators
 
 
 # ------------------------------------------------------------------ the table of the order
