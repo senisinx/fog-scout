@@ -1277,6 +1277,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._hotkey(ev[1])
         elif isinstance(ev, tuple) and ev[0] == "hotkey_failed":
             self._hotkey_failed(*ev[1:])
+        elif isinstance(ev, tuple) and ev[0] == "calc":
+            self._calc_advised(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "srv_ping":
             self._srv_ping_done(ev[1])
         elif isinstance(ev, tuple) and ev[0] == "srv_fw":

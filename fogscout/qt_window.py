@@ -433,8 +433,8 @@ def _folds_of(w):
 def _open_folds(w):
     for body in _folds_of(w):
         if not body.isVisibleTo(body.parentWidget()):
-            btn = next((b for b in body.parentWidget().findChildren(QPushButton, "fold")
-                        if b.__dict__.get("_dbdms_fold") is body), None)
+            btn = body.__dict__.get("_dbdms_opener") or next(       # (FSC-0125: a card of the calculator and its button)
+                (b for b in body.parentWidget().findChildren(QPushButton, "fold") if b.__dict__.get("_dbdms_fold") is body), None)
             if btn is not None:
                 btn.click()
             else:
