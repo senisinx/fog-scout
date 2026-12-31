@@ -8,6 +8,8 @@ What counts (docs/regeln/obs.md):
 * OBS is never moved while it records, streams, keeps the last seconds or runs its virtual camera – asked before every move.
 * Moved is only between ours and the two the user came from, and only from where we left OBS. When it is somewhere else, the user
   chose that: it stays, and nothing moves by itself until the next click.
+* From the click that chose ours to the one that takes it back (``State.wanted``) nothing is set up in the user's own scenes,
+  wherever OBS is and whatever went wrong (``hands_off``): recorded is what they show by themselves.
 * Before the first request of anything that takes more than one, the file says where OBS belongs (``State.half``). What broke off –
   OBS closed, Fog Scout ended – is put back at the next connection (``settle``).
 
@@ -47,8 +49,9 @@ MAX_SIDE = 4096                             # obs-websocket takes no larger outp
 ENCODERS = (("nvidia", "nvenc"), ("amd", "amd"), ("radeon", "amd"), ("intel", "qsv"))     # OBS's words in the simple mode
 
 # how it ended, or stands
-WORKING, READY, INSIDE, STAYS, BUSY, CHOSEN, GONE, MISSING, FAILED, DISK, AWAY, BACK, LATER, OTHER = (
-    "working", "ready", "inside", "stays", "busy", "chosen", "gone", "missing", "failed", "disk", "away", "back", "later", "other")
+WORKING, READY, INSIDE, STAYS, BUSY, CHOSEN, GONE, MISSING, FAILED, DISK, AWAY, BACK, LATER, OTHER, OUTSIDE = (
+    "working", "ready", "inside", "stays", "busy", "chosen", "gone", "missing", "failed", "disk", "away", "back", "later", "other",
+    "outside")
 TEXTS = {
     WORKING: N_("Richte das eigene Profil in OBS ein …"),
     READY: N_("Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück."),
@@ -64,8 +67,12 @@ TEXTS = {
     BACK: N_("OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen."),
     LATER: N_("OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist."),
     OTHER: N_("Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“."),
+    OUTSIDE: N_("OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein."),
 }
+AS_IT_IS = N_("Aufgenommen wird, was du in OBS selbst eingerichtet hast.")      # … while it is not in ours
 GOOD = frozenset({READY, INSIDE, STAYS, BACK})
+
+IN, OUT = "in", "out"                       # whose set-up OBS is in for the recorder (Own.enter); "" = as if there were no ours
 
 
 def text(what: str) -> str:
@@ -90,6 +97,7 @@ class State:
     made: bool = False           # ours are complete
     place: str = ""              # where OBS was left: "in" ours or "out"; "" = nothing moves by itself
     half: bool = False           # OBS may be anywhere between the two: it belongs back to ``before``
+    wanted: bool = False         # the user chose ours and has not taken it back since
 
     @property
     def ours(self) -> tuple:
@@ -103,7 +111,7 @@ def read_state(raw: bytes) -> State:
         raise ValueError("no object")
     s = State(**{k: tuple(d[k]) if k == "before" else d[k] for k in State.__dataclass_fields__})
     if (not all(isinstance(v, str) for v in (s.profile, s.collection, s.mark, s.place, *s.before)) or len(s.before) != 2
-            or not all(isinstance(v, bool) for v in (s.only, s.made, s.half)) or s.place not in ("", "in", "out")):
+            or not all(isinstance(v, bool) for v in (s.only, s.made, s.half, s.wanted)) or s.place not in ("", "in", "out")):
         raise ValueError("not as written")
     return s
 
@@ -186,7 +194,7 @@ class Own:
         if s.half:
             return LATER
         if not s.made or not s.place:
-            return ""
+            return OUTSIDE if s.wanted else ""
         return READY if s.place == "out" else STAYS if s.only else INSIDE
 
     # ---- asking OBS
@@ -229,6 +237,11 @@ class Own:
     def _mine(self, c) -> bool:
         """The profile on air is the one we made: it carries our mark."""
         return bool(self.state.mark) and self._value(c, SECTION, MARK) == self.state.mark
+
+    def hands_off(self, c) -> bool:
+        """Nothing may be set up in what is on air: the user chose ours, and that is not it. Asks nothing when there is none."""
+        s = self.state
+        return (s.wanted or s.half) and (not s.profile or self._where(c)[0] != s.ours)
 
     def on_air(self, c) -> bool:
         """OBS is in our profile. Asks nothing when there is none."""
@@ -333,43 +346,41 @@ class Own:
             return self._put_back(c)
         return self._run(c, work) if self.state.half else ""
 
-    def enter(self, c, clip_s: float) -> tuple:
-        """DBD runs: (OBS is in our set-up now, what to tell or ""). Asks nothing when there is none."""
+    def enter(self, c, clip_s: float, move: bool = True) -> tuple:
+        """DBD runs: (IN, OUT or "", what to tell or ""). Asks nothing when there is none. ``move`` False: OBS stays where it is, only
+        looked at."""
         if not self.state.profile:
-            return False, ""
-        told = self.settle(c)
-        if told:
-            return False, told
-        inside = False
+            return (OUT, OUTSIDE) if self.state.wanted else ("", "")
+        told = (self.settle(c) or self._run(c, lambda: self._enter(c, clip_s))) if move else ""
+        s = self.state
+        if s.made and self._where(c)[0] == s.ours and self._mine(c):
+            return IN, ""
+        if s.wanted or s.half:
+            return OUT, told or (LATER if s.half else OUTSIDE if move else BUSY)
+        return "", told
 
-        def work():
-            nonlocal inside
-            s = self.state
-            if not s.made:
-                return ""
-            at, have = self._where(c)
-            if at != s.ours:
-                if not s.place:
-                    return ""
-                if s.place == "in" or at != s.before:
-                    raise Stopped(CHOSEN)
-                if any(name not in names for name, names in zip(s.ours, have)):
-                    self._settled(place="")
-                    return MISSING
-                self._save(half=True)
-                self._go(c, at, s.ours)
-            if not self._mine(c):
-                self._settled(place="")
-                raise Stopped(MISSING)
-            if self.state.half:
-                self._save(half=False, place="in")
-            self._longer(c, clip_s)
-            if self._where(c)[0] != s.ours:             # last: from here on sources are set up in what is on air
-                raise Stopped(CHOSEN)
-            inside = True
+    def _enter(self, c, clip_s) -> str:
+        s = self.state
+        if not s.made:
             return ""
-        told = self._run(c, work)
-        return inside, told
+        at, have = self._where(c)
+        if at != s.ours:
+            if not s.place:
+                return ""
+            if s.place == "in" or at != s.before:
+                raise Stopped(CHOSEN)
+            if any(name not in names for name, names in zip(s.ours, have)):
+                self._settled(place="")
+                return MISSING
+            self._save(half=True)
+            self._go(c, at, s.ours)
+        if not self._mine(c):
+            self._settled(place="")
+            raise Stopped(MISSING)
+        if self.state.half:
+            self._save(half=False, place="in")
+        self._longer(c, clip_s)
+        return ""
 
     def leave(self, c) -> str:
         """DBD is gone. BUSY: once more later. "" = nothing to do."""
@@ -388,7 +399,7 @@ class Own:
     def want_back(self) -> bool:
         """The user's click on the way back: from now on OBS belongs to the user's own set-up. False: it cannot be kept."""
         try:
-            self._save(half=bool(self.state.profile), place="")
+            self._save(half=bool(self.state.profile), place="", wanted=False)
         except Stopped:
             return False
         return True
@@ -399,6 +410,10 @@ class Own:
         return {"": BACK, BUSY: LATER, FAILED: LATER, CHOSEN: BACK}.get(why, why)
 
     # ---- making them
+    def want(self):
+        """The user's click on ours, before anything else: from now on theirs is left alone, also when it goes wrong."""
+        self._settled(wanted=True)
+
     def make(self, c, clip_s: float, cards, own_inputs=()) -> str:
         """The user's click: our profile and collection are there, complete and tried out. OBS stays in them only when it has nothing
         else (``State.only``); DBD's start brings it there otherwise."""

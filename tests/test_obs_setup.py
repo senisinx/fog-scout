@@ -790,12 +790,14 @@ def test_the_choice_and_the_way_back_in_the_whole_program(app_root, monkeypatch)
         assert "eigene Szenensammlung" in choice._dbdms_tip() and tooltip.missing(app.ui_root) == []
         sent = []
         monkeypatch.setattr(app.recorder, "own_back", lambda: sent.append("back"))
-        app._rec_event("obs_own", {"what": obsown.READY})
+        app._rec_event("obs_own", {"what": obsown.READY, "wanted": True})
         assert choice.get() == "Eigenes Profil anlegen" and back.winfo_manager()
         assert app._qt_reg["st.more.obs_own_state"].cget("textvariable").get() == obsown.TEXTS[obsown.READY]
+        app._rec_event("obs_own", {"what": obsown.CHOSEN, "wanted": True})      # the way back stays, and so does the choice
+        assert choice.get() == "Eigenes Profil anlegen" and back.winfo_manager()
         back.invoke()
         assert sent == ["back"]
-        app._rec_event("obs_own", {"what": obsown.BACK})
+        app._rec_event("obs_own", {"what": obsown.BACK, "wanted": False})
         assert choice.get() == "Meine Einrichtung behalten" and not back.winfo_manager()
     finally:
         app.quit()
@@ -886,7 +888,7 @@ def test_the_choice_alone_does_nothing_and_the_click_does(chooser, obs):
     assert chooser.recorder.asked == ["make"] and chooser._obs_own_busy
     chooser.obs_setup_click()                                   # they are being made: no second one
     assert chooser._obs_setup is None
-    chooser._obs_own_said(obsown.READY)
+    chooser._obs_own_said(obsown.READY, True)
     assert not chooser._obs_own_busy and chooser._obs_own_used and chooser._obs_own_picked()
 
 
@@ -909,7 +911,7 @@ def test_a_set_up_that_fails_makes_nothing(chooser, monkeypatch):
 
 
 def test_back_by_the_button_and_by_the_choice(chooser, obs):
-    chooser._obs_own_said(obsown.STAYS)
+    chooser._obs_own_said(obsown.STAYS, True)
     chooser.obs_own_back()
     assert chooser.recorder.asked == ["back"]
     server_is_on(chooser, obs)
@@ -919,11 +921,11 @@ def test_back_by_the_button_and_by_the_choice(chooser, obs):
     assert chooser.recorder.asked == ["back", "back"]
 
 
-@pytest.mark.parametrize("what", sorted(obsown.TEXTS))
-def test_what_the_settings_say_of_it(chooser, what):
-    chooser._obs_own_said(what)
-    chooser._obs_own_said(what)
+@pytest.mark.parametrize("used", [True, False])
+@pytest.mark.parametrize("what", sorted(set(obsown.TEXTS) - {obsown.WORKING}))
+def test_what_the_settings_say_of_it(chooser, what, used):
+    chooser._obs_own_said(what, used)
+    chooser._obs_own_said(what, used)
     assert chooser.obs_own_state_var.get() == obsown.TEXTS[what]
     assert len([1 for _c, line in chooser.logs if line == obsown.TEXTS[what]]) == 1
-    used = what in (obsown.READY, obsown.INSIDE, obsown.STAYS)
     assert chooser._obs_own_used == used and chooser._obs_own_picked() == used

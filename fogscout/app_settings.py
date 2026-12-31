@@ -1892,7 +1892,7 @@ class SettingsTab:
     # ---- FSC-0100: Fog Scout's own profile and scene collection in OBS (obsown, Recorder.own_make)
     obs_own_var = None
     _obs_own_busy = False                   # they are being made
-    _obs_own_used = False                   # OBS goes into them with DBD, or is in them
+    _obs_own_used = False                   # the user chose them and has not taken that back (obsown.State.wanted)
 
     def _obs_own_picked(self) -> bool:
         return self.obs_own_var is not None and self.obs_own_var.get() == self._obs_owns["own"]
@@ -1907,13 +1907,11 @@ class SettingsTab:
         """"Zurück zu meiner OBS-Einrichtung": at once, or as soon as OBS is free."""
         self.recorder.own_back()
 
-    def _obs_own_said(self, what):
-        """How it stands (obsown.TEXTS). The choice shows what counts, the way back is there while there is one."""
+    def _obs_own_said(self, what, wanted=None):
+        """How it stands (obsown.TEXTS). The choice shows what counts, the way back is there as long as ours is chosen."""
         said, self._obs_own_busy = obsown.text(what), what == obsown.WORKING
-        if what in (obsown.READY, obsown.INSIDE, obsown.STAYS):
-            self._obs_own_used = True
-        elif what in (obsown.BACK, obsown.LATER, obsown.CHOSEN, obsown.GONE, obsown.MISSING):
-            self._obs_own_used = False
+        if wanted is not None:
+            self._obs_own_used = wanted
         if not self._obs_own_busy:
             self.obs_own_var.set(self._obs_owns["own" if self._obs_own_used else "keep"])
         if self._obs_own_used:
@@ -2043,7 +2041,7 @@ class SettingsTab:
         elif kind == "obs_quality":             # 1.29: "In OBS einstellen" / "Zurücksetzen"
             self._rec_quality_event(d)
         elif kind == "obs_own":                 # FSC-0100
-            self._obs_own_said(d.get("what", ""))
+            self._obs_own_said(d.get("what", ""), d.get("wanted", False))
         elif kind == "unindexed":               # "Aufnahmen nachtragen …": what the folder holds beside the index
             self._rec_unindexed(d)
 

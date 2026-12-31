@@ -8522,4 +8522,9 @@ T = {
         "OBS 不再录制且可连接后，会立即切回你的配置。",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
         "只有用 OBS 录制时才有独立配置文件。请先选择“录制方式：OBS”。",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS 当前不在配置文件“Fog Scout”中。“设置 OBS”可重新启用它。",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "录制的是你在 OBS 中自行设置的内容。",
 }

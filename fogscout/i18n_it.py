@@ -8564,4 +8564,9 @@ T = {
         "OBS torna alla tua configurazione appena non registra più ed è raggiungibile.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
         "Il profilo separato esiste solo quando registra OBS. Scegli prima «Registra con: OBS».",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS non è nel profilo «Fog Scout». «Configura OBS» lo riattiva.",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "Viene registrato ciò che hai impostato tu in OBS.",
 }

@@ -8525,4 +8525,9 @@ T = {
         "OBS가 녹화를 마치고 연결되면 바로 내 구성으로 되돌아갑니다.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
         "별도 프로필은 OBS로 녹화할 때만 쓸 수 있습니다. 먼저 ‘녹화 도구: OBS’를 선택하세요.",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS가 프로필 ‘Fog Scout’를 사용하고 있지 않습니다. ‘OBS 설정’을 누르면 다시 켜집니다.",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "OBS에서 직접 설정한 내용이 녹화됩니다.",
 }

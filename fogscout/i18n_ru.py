@@ -8556,4 +8556,9 @@ T = {
         "OBS вернётся к твоей настройке, как только закончит запись и будет доступен.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
         "Отдельный профиль доступен, только когда записывает OBS. Сначала выбери «Записывать с помощью: OBS».",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "В OBS выбран не профиль «Fog Scout». «Настроить OBS» снова включит его.",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "Записывается то, что настроено в самом OBS.",
 }

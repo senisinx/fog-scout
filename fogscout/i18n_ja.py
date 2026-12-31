@@ -8525,4 +8525,9 @@ T = {
         "OBS は録画が終わり接続できるようになりしだい、自分の構成に戻ります。",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
         "専用プロファイルは OBS で録画するときだけ使えます。先に「録画に使うもの: OBS」を選んでください。",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS はプロファイル「Fog Scout」になっていません。「OBS を設定」で再び有効にできます。",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "OBS で自分で設定した内容が録画されます。",
 }

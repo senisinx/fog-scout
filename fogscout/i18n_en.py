@@ -7012,4 +7012,9 @@ EN = {
         "OBS switches back to your setup as soon as it no longer records and can be reached.",
     "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
         "The separate profile exists only when OBS records. First choose “Record with: OBS”.",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS is not in the profile “Fog Scout”. “Set up OBS” turns it on again.",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "OBS records what you have set up in it yourself.",
 }

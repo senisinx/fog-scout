@@ -139,6 +139,8 @@ OVERLAY_SOURCE = "Fog Scout – Overlay"
 # 1.9: the program was "DbD Map Scout" until 1.8.91 – a source OBS still holds under that name is ours and is renamed
 # once (SetInputName: only these four names, the scene items follow the input; the user's sources are never touched)
 OLD_SOURCE_NAME = "DbD Map Scout"
+SCENE_WRITES = frozenset({"CreateInput", "CreateSceneItem", "SetCurrentProgramScene", "SetInputAudioTracks", "SetInputMute", "SetInputName",
+                          "SetInputSettings", "SetSceneItemEnabled", "SetSceneItemIndex", "SetSceneItemTransform"})
 OWN_SOURCES = (AUDIO_APPS["dbd"][0], AUDIO_APPS["discord"][0], WINDOW_SOURCE, OVERLAY_SOURCE, GAME_SOURCE)
 
 
@@ -403,6 +405,7 @@ class ObsClient:
     # 1.38.57 (security review): whatever listens on the port is a local peer – an answer is waited for through at
     # most MAX_SKIPPED other messages and DEADLINE × timeout, the events kept meanwhile are capped, its texts are
     # clipped and on one line before they reach the status/log
+    look = None                  # FSC-0100: look(client) before every request that changes a source or a scene (Recorder._look_first)
     MAX_EVENTS = 100
     MAX_SKIPPED = 200
     MAX_FRAMES = 1000                  # CR-003: frames (pings, pieces) read for one message at most
@@ -579,6 +582,8 @@ class ObsClient:
         return self
 
     def request(self, kind: str, data: dict | None = None) -> dict:
+        if self.look is not None and kind in SCENE_WRITES:
+            self.look(self)
         rid = uuid.uuid4().hex
         self._send({"op": 6, "d": {"requestType": kind, "requestId": rid, "requestData": data or {}}})
         deadline = time.monotonic() + self.DEADLINE * self.timeout
@@ -1527,6 +1532,7 @@ class Recorder(threading.Thread):
         self._leaving = threading.Event()   # … it was sent: known at once, also while the thread is at another command
         self.own = obsown.Own(own, self._leaving.is_set)     # FSC-0100: our own profile and scene collection in OBS
         self._plain = None           # … the settings as they are, while ``cfg`` is what counts in there (_own_enter)
+        self._own_where = ""         # … whose set-up OBS is in (obsown.IN, OUT, "" = there is no ours)
         self._own_next = 0.0         # … next look whether OBS has to go back
         self._own_ended = False      # … DBD ended and nobody looked since
         self._left_at = 0.0                 # … and when (time.monotonic)
@@ -2040,7 +2046,7 @@ class Recorder(threading.Thread):
             if cmd == "config":
                 changed = arg != (self._plain or self.cfg)
                 if changed or self._plain is None:
-                    self.cfg, self._plain = arg, None
+                    self._own_rules(self._own_where, arg)
                 self._look_at_space(force=True)    # the tile follows a new folder/switch at once
                 if changed and self._game:         # 1.8.42 (user: "Fenster wurde nicht hinterlegt"): a setting
                     self._ready = False            # changed while DBD runs – OBS is set up again within seconds,
@@ -2162,6 +2168,7 @@ class Recorder(threading.Thread):
     def _client(self) -> ObsClient:
         try:
             c = ObsClient(self.cfg.port, self.cfg.password).connect()
+            c.look = self._look_first
         except ObsError:
             if not by_itself(self):
                 self._reachable = False          # 1.24.6: every connection says whether OBS is there (obs_ready)
@@ -2810,6 +2817,8 @@ class Recorder(threading.Thread):
             self._own_plain()
             self._own_ended, self._own_next = True, 0.0
             return
+        if self.own.state.wanted or self.own.state.half:
+            self._own_rules(obsown.OUT, self.cfg)       # until _own_enter saw where OBS is
         self._next_check = time.time() + RECHECK_S
         self._setup(quiet=False)
 
@@ -2979,8 +2988,12 @@ class Recorder(threading.Thread):
             if not self.cfg.audio:
                 self._routed, self._split, self._steady = None, False, None      # the user's own: nothing is known
             sound = self._audio(c) if self.cfg.audio else ""     # 1.8.7: a sound problem must stay in the status
-            picture = self._video(c)                              # 1.8.41
-            picture = " ".join(t for t in (picture, self._overlay_video(c)) if t)   # 1.8.89
+            if self._own_where == obsown.OUT:                     # FSC-0100: not even hidden is anything there
+                self._overlay_item = self._picture_scene = None
+                picture = ""
+            else:
+                picture = self._video(c)                          # 1.8.41
+                picture = " ".join(t for t in (picture, self._overlay_video(c)) if t)   # 1.8.89
             sound = " ".join(t for t in (own, sound, picture) if t)
             if self._wants_buffer():
                 try:
@@ -3004,27 +3017,33 @@ class Recorder(threading.Thread):
     # ---- FSC-0100: our own profile and scene collection (obsown)
     def _own_say(self, what: str):
         if what:
-            self._post("obs_own", what=what)
+            self._post("obs_own", what=what, wanted=self.own.state.wanted)
+
+    def _own_rules(self, where: str, cfg):
+        """What counts of the user's settings ``cfg``. IN ours the picture is always our window capture – never the game capture –, the
+        sources of sound are ours, and the user's scenes are not there; what is heard stays the user's choice. OUT of it, although
+        the user chose ours: nothing is set up."""
+        self._own_where, self._plain = where, cfg if where else None
+        self.cfg = {obsown.IN: lambda: replace(cfg, window=True, capture="window", audio=True, scenes=False),
+                    obsown.OUT: lambda: replace(cfg, window=False, audio=False, overlay=False, scenes=False)}.get(where, lambda: cfg)()
 
     def _own_plain(self):
         """The user's settings count as they are."""
-        if self._plain is not None:
-            self.cfg, self._plain = self._plain, None
+        self._own_rules("", self._plain or self.cfg)
+
+    def _look_first(self, c):
+        """Before every change of a source or a scene, whoever asks for it: not in the user's own ones while ours is chosen."""
+        if self.own.hands_off(c):
+            raise ObsError(obsown.text(obsown.OUTSIDE), 0)
 
     def _own_enter(self, c) -> str:
-        """DBD runs: OBS into our set-up when there is one and nobody else needs OBS. In there the picture is always our window
-        capture – never the game capture –, the sources of sound are ours, and the user's scenes are not there; what is heard stays
-        the user's choice. Returns a problem for the status line, else ""."""
-        self._own_plain()
-        if self.active is not None:                     # nothing is moved under a recording
-            return ""
-        inside, told = self.own.enter(c, self.cfg.clip_s)
-        if inside:
-            self._plain = self.cfg
-            self.cfg = replace(self.cfg, window=True, capture="window", audio=True, scenes=False)
-            self._own_say(self.own.words())
-        self._own_say(told)
-        return obsown.text(told)
+        """DBD runs: OBS into our set-up when there is one and nobody else needs OBS – under a recording it is only looked where it is.
+        Returns a problem for the status line, else ""."""
+        cfg = self._plain or self.cfg
+        where, told = self.own.enter(c, cfg.clip_s, self.active is None)
+        self._own_rules(where, cfg)
+        self._own_say(self.own.words() if where == obsown.IN else told)
+        return obsown.text(told) + (" " + _(obsown.AS_IT_IS) if where == obsown.OUT else "")
 
     def _own_due(self):
         """OBS goes back after DBD, and what broke off half way is ended – as soon as OBS is there and free. It is asked only when
@@ -3058,8 +3077,12 @@ class Recorder(threading.Thread):
         self._ready, self._next_check = False, 0.0      # while DBD runs: set up again where OBS is now
 
     def _own_make(self):
-        if by_itself(self) or self.active is not None:
-            self._own_say(obsown.OTHER if by_itself(self) else obsown.BUSY)
+        if by_itself(self):
+            self._own_say(obsown.OTHER)
+            return
+        self.own.want()
+        if self.active is not None:
+            self._own_moved(obsown.BUSY)
             return
         told = obsown.FAILED                            # whatever happens: the page hears that it is over
         try:
@@ -3092,7 +3115,8 @@ class Recorder(threading.Thread):
         self._own_moved(told)
 
     def _own_moved(self, told):
-        self._own_plain()
+        if not self._game:                              # else _own_enter says what counts, in a moment
+            self._own_plain()
         self._own_next = self._slow_t = self._next_check = 0.0
         self._ready = False
         self._own_say(told)
@@ -3319,7 +3343,7 @@ class Recorder(threading.Thread):
     def _sound_first(self, c):
         """FSC-0099: OBS took over from Fog Scout's own recording and records before the next look set it up: what is switched off for it
         is muted before it begins."""
-        if self._sound_due and not by_itself(self) and self.cfg.audio:
+        if self._sound_due and not by_itself(self) and self.cfg.audio and not self.own.hands_off(c):
             self._audio(c)
 
     def _start_record(self, c: ObsClient):
@@ -4301,7 +4325,8 @@ class Recorder(threading.Thread):
             log.info("OBS: Ton nicht eingestellt (%s)", e)
             return
         try:
-            self._audio(c)
+            if not self.own.hands_off(c):
+                self._audio(c)
         finally:
             c.close()
 
@@ -4409,6 +4434,8 @@ class Recorder(threading.Thread):
         self._picture_scene, self._picture_hint = None, ""
         want = self._capture() if self.cfg.window else None
         try:
+            if want == "game" and self.own.on_air(c):    # FSC-0100: never in our profile, whatever the settings say
+                want = "window"
             names = self._input_names(c)
             ours = [k for k in CAPTURES if video_source(k)[0] in names or k == want]
             if not ours:
