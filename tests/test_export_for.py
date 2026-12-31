@@ -129,10 +129,11 @@ def _done(qapp, win):
 def _menu(win):
     win._export_menu()
     menu = win._menu
-    top = [(a.text().split("\t")[0], a.isEnabled(), a) for a in menu.actions() if a.text()]
+    words = lambda a: re.sub("\t(?!.* MB$).*", "", a.text()).replace("\t", ", ")      # noqa: E731 – the size stands in a column of its own
+    top = [(words(a), a.isEnabled(), a) for a in menu.actions() if a.text()]
     if hasattr(win, "page_bar"):                                               # the big editor
         assert top.pop()[0] == "Vorher prüfen lassen: KI und Vorlagen …"       # FSC-0080: only the way there
-    files = [(a.text(), a.isEnabled(), a) for a in next(a for _t, _e, a in top if a.menu()).menu().actions() if a.text()]
+    files = [(words(a), a.isEnabled(), a) for a in next(a for _t, _e, a in top if a.menu()).menu().actions() if a.text()]
     menu.hide()
     return top, files
 

@@ -1003,6 +1003,19 @@ def test_the_trial_at_the_end_of_the_window(app_root, tmp_path_factory, monkeypa
         app.quit()
 
 
+def test_it_says_when_it_opened_obs_and_in_what_profile():
+    from types import SimpleNamespace
+    from fogscout import toast
+    from fogscout.app_settings import SettingsTab
+    said = []
+    app = SimpleNamespace(_note=lambda title, text, over_game=False: said.append((title, text, over_game)))
+    SettingsTab._rec_event(app, "opened", {"ours": True, "problem": ""})
+    SettingsTab._rec_event(app, "opened", {"ours": False, "problem": "Etwas fehlt."})
+    assert said == [("Fog Scout hat OBS geöffnet", "OBS nutzt das Profil „Fog Scout“. Deine Runden werden aufgenommen.", True),
+                    ("Fog Scout hat OBS geöffnet", "Deine Runden werden aufgenommen. Etwas fehlt.", True)]
+    assert toast.kind_of(said[0][0]) == ("ok", "video")
+
+
 def test_the_choice_and_the_way_back_in_the_whole_program(app_root, monkeypatch):
     from fogscout import tooltip
     from fogscout.app import App

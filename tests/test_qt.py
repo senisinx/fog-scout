@@ -3811,12 +3811,12 @@ def test_the_navigation_folds_to_its_icons_on_the_arrow_and_shows_obs_and_the_se
     assert long[3].fontMetrics().horizontalAdvance(long[3].text()) <= qt_window.nav_w()
     win.show_status_rows([("OBS", "nimmt auf", "err"), ("Server", "Frankfurt · 28 ms", "ok")])
     assert foot.rows[0][1].pixmap().toImage() != foot.rows[1][1].pixmap().toImage()      # red and green
-    assert foot.fold_btn.text() == "«" and foot.log_btn.isVisible() and not win._nav_compact
+    assert foot.fold_btn.property("glyph") == "nav_in" and foot.log_btn.isVisible() and not win._nav_compact
     foot.log_btn.click()
     assert win.current_key() == "log"
     foot.fold_btn.click()
     assert win._nav_compact and win._nav_user and posted[-1] == ("nav_collapse", True)
-    assert foot.width() == win.nav.width() == qt_window.nav_compact_w() and foot.fold_btn.text() == "»"
+    assert foot.width() == win.nav.width() == qt_window.nav_compact_w() and foot.fold_btn.property("glyph") == "nav_out"
     assert foot.log_btn.isHidden() and all(n.isHidden() and w.isHidden() for _r, _d, n, w in foot.rows)
     assert foot.rows[1][0].toolTip() == "Server: Frankfurt · 28 ms"
     win.resize(1500, 800)                                   # a wide window does not open it again
