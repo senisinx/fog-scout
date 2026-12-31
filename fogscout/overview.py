@@ -12,7 +12,7 @@ import types
 from collections import namedtuple
 from dataclasses import dataclass, field
 
-from . import askai, dashboard, history, obsrec, official, records, regions, roundresult, sysinfo, sysview, theme, tour
+from . import askai, dashboard, history, obsrec, official, records, regions, roundresult, sysview, theme, tour
 from .catalog import round_map as shown
 from .i18n import N_, _
 from .lobby import killer_label
