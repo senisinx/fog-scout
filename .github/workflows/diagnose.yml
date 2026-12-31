@@ -1,0 +1,23 @@
+name: Diagnose
+on:
+  push:
+    branches: [chore/diagnose-title-height]
+permissions:
+  contents: read
+jobs:
+  one:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.13"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0
+          python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
+          python -m pip install -r requirements-dev.txt
+      - env:
+          QT_QPA_PLATFORM: offscreen
+          DBDMS_LANG: de
+        run: python -m pytest -q -s -p no:cacheprovider tests/test_calcpage.py -k "read_to_its_end" 2>&1 | grep -a "LOW\|passed\|failed" | awk '!s[$2" "$3" "$4" "$7" "$9" "$10]++' | head -80
