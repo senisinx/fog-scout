@@ -2476,11 +2476,16 @@ class SettingsTab:
 
     def _update_quiet(self) -> bool:
         """Nothing the pop-up or the restart would interrupt: no DBD, round, recording or clip being saved, no editor
-        or dialog open, no other question waiting."""
+        or dialog open, no other question waiting, nothing over the page."""
         self._game_rect()                         # looks for the DBD window (at most once a second)
         self._clip_windows_prune()
         return not (self.game is not None or self._update_blocked() or self._clip_windows or self._qt_dialogs
-                    or self._qt_question is not None or getattr(self, "_release_busy", False))
+                    or self._qt_question is not None or getattr(self, "_release_busy", False) or self._over_page())
+
+    def _over_page(self) -> bool:
+        """The setup, the introduction, "Was ist neu" or the match data's guide is on display: a question that comes by itself waits."""
+        q = getattr(self, "qt", None)
+        return q is not None and q.isVisible() and (bool(q._setup_on) or q._covered())
 
     def _update_wait(self):
         if self._upd_job is None:
@@ -2992,7 +2997,13 @@ class SettingsTab:
         self.settings.set("crash_seen", found[0])
         self._save_soon()
         when = time.strftime("%d.%m.%Y %H:%M", time.localtime(found[0]))
-        self.root.after(self.CRASH_ASK_DELAY_MS, lambda: self._crash_ask(when))
+        self.root.after(self.CRASH_ASK_DELAY_MS, lambda: self._crash_wait(when))
+
+    def _crash_wait(self, when):
+        if self._over_page():
+            self.root.after(self.CRASH_ASK_DELAY_MS, lambda: self._crash_wait(when))
+        else:
+            self._crash_ask(when)
 
     def _crash_ask(self, when):
         if not self._ask(_("Fog Scout ist abgestürzt"),

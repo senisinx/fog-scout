@@ -2942,7 +2942,7 @@ class StatsTab:
         if not history.should_record(seconds):
             self.bloodpoints.round_ended(t, counts=False)
             return
-        rnd = history.Round(seconds=seconds, asks=True, **rec)       # FSC-0097: an unclear result is asked for
+        rnd = history.Round(seconds=seconds, asks=bool(self.settings.get("hud_result", True)), **rec)    # FSC-0097: an unclear one is asked for
         if not self._hist_write(rnd.t, False, lambda: history.append(self._hist_path(), rnd)):
             self.bloodpoints.round_ended(t, counts=False)
             return

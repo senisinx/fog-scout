@@ -72,7 +72,8 @@ def test_the_killers_penalties_multiply_and_rank_among_themselves():
     assert ln.mult == pytest.approx(1.5 * (1 - 0.30) * (1 - 0.23 * 0.5))
     assert [p.weight for p in ln.parts] == [1.0, 1.0, 0.5]                      # the bonus is ranked on its own
     assert line("heal", "heal_other", [S()], K(("Hex: Pentimento",), {"Hex: Pentimento": 0})).mult == 1.0
-    assert line("heal", "heal_other", [S()], K(("Hex: Pentimento",))).mult == pytest.approx(1 - 0.32)   # 5 Tokens
+    assert line("heal", "heal_other", [S()], K(("Hex: Pentimento",), {"Hex: Pentimento": 5})).mult == pytest.approx(1 - 0.32)
+    assert line("heal", "heal_other", [S()], K(("Hex: Pentimento",))).mult == pytest.approx(1 - 0.20)   # not said: its usual one
     # Thanatophobia: 2 % per Survivor, 20 % with all four (the wiki's secondary effect)
     assert line("objects", "cleanse", [S()], K(("Thanatophobia",), {"Thanatophobia": 2})).mult == \
         pytest.approx(0.96)
