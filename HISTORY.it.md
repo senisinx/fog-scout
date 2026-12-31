@@ -5,6 +5,8 @@
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
 - **Registrare senza OBS e un inizio più facile 1.65** – Se vuoi, Fog Scout registra da solo i tuoi round. Configurazione, impostazioni, registrazioni e calcolatore sono riordinate, e una breve introduzione ti mostra l'essenziale.
+- **Piccole correzioni in più pagine 1.64.14** – 1v1 e Timer sfruttano meglio uno schermo largo. Nell'editor delle clip il testo più grande non sposta più i pulsanti.
+- **Un profilo separato in OBS 1.64.13** – Se vuoi, Fog Scout crea in OBS un profilo e una raccolta di scene propri, e i tuoi restano come sono. Durante una registrazione non puoi passare da OBS a Fog Scout o viceversa.
 - **Un avvio più breve e un'introduzione 1.64.12** – La configurazione ha ora solo quattro passaggi. Poi una breve introduzione ti mostra l'essenziale, anche per overlay, mappe, statistiche ed editor delle clip. Puoi sempre saltarla e ripeterla da «Aiuto».
 - **Collega OBS con un clic 1.64.11** – «Configura OBS» attiva da solo la connessione in OBS e ne prende porta e password. Devi solo chiudere e riaprire OBS una volta.
 - **Impostazioni riordinate 1.64.10** – Le impostazioni sono divise in otto aree con una ricerca propria. Vedi cosa hai cambiato e lo ripristini voce per voce.
