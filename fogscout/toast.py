@@ -161,6 +161,7 @@ class Toast:
         self.win = None
         self.title = ""
         self._job = None
+        self.clear_of = None          # () -> (x, y, w, h) on screen that no note may cover, or None (App: DBD's lobby button)
         self.on_rect = None               # 1.8.13: told (x, y, w, h) in screen pixels / None – the worker blacks it out
 
     @property
@@ -185,6 +186,12 @@ class Toast:
         if screen is not None:
             area, w = screen.availableGeometry(), self.win        # without the taskbar
             w.move(area.right() + 1 - w.width(), area.bottom() + 1 - w.height())
+            keep = self.clear_of() if self.clear_of is not None else None
+            if keep:                                              # above it: a click on the note does not reach the game
+                ratio = screen.devicePixelRatio() or 1.0
+                keep = QRectF(*(v / ratio for v in keep))
+                if keep.intersects(QRectF(w.geometry())):
+                    w.move(w.x(), max(area.top(), int(keep.top()) - w.height()))
 
     def _tell(self):
         """Where it is, its shadow included."""

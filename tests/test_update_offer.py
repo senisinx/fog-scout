@@ -9,6 +9,7 @@ import urllib.error
 import pytest
 
 from fogscout import app_settings, config, relupdate
+from fogscout.capture import GameWindow
 
 import test_audit_app
 
@@ -30,6 +31,10 @@ def offer(app, monkeypatch):
     app.qt.show()
     app.game = None
     return app
+
+
+def _dbd():
+    return GameWindow(1, "DeadByDaylight", 0, 0, 2560, 1440)
 
 
 def _found(app, rel=None, quiet=True):
@@ -92,7 +97,7 @@ def test_automatic_asks_when_the_try_cannot_be_kept_on_disk(offer, monkeypatch):
 @pytest.mark.parametrize("auto", [False, True])
 def test_nothing_happens_while_dbd_runs_and_it_follows_after_two_quiet_looks(offer, auto):
     offer.settings.set("update_auto", auto)
-    offer.game = object()
+    offer.game = _dbd()
     _found(offer)
     offer._update_due()
     assert offer._qt_question is None and offer.loads == []
@@ -173,7 +178,7 @@ def test_the_update_window_says_that_it_waits_and_hides_no_tray_start(offer, mon
     from fogscout import restart
     _found(offer)
     offer._qt_answer(True)
-    offer.game = object()
+    offer.game = _dbd()
     _ready(offer)
     assert offer.installs == [] and "sobald DBD" in offer._upd_win.line.text()
     started = []

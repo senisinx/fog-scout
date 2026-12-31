@@ -284,7 +284,7 @@ Since 1.8.8 choice boxes and tick boxes have their own style like buttons and fi
 
 **Maps: realm chips and the map on the right** (since 1.57.82): the realms are chips above the tiles (instead of a list on the left). A click on a map shows it **beside the tiles** – big, with your numbers (rounds, Ø kills), your own note and "Show"; "Close" or Esc closes it. In a narrow window it takes the tiles' place as before.
 
-**Six pages** (since 1.57.81): the navigation shows Overview, Maps, Overlay, Statistics, Recordings and Settings. The **server** opens from "Server ›" in the settings, the **calculator** from the button "Calculator" in the statistics, the **log** from "Log" at the foot of the navigation; server and calculator have a way back on top. Ctrl+1…6 jump to the six pages, the search (Ctrl+F) still finds everything.
+**Pages in groups** (since 1.65): the navigation shows the overview at the top and below it, parted by thin lines, what you need in a match (Maps, Overlay, 1v1, Timers), what comes after it (Statistics, Recordings, Calculator) and last Server and Settings. Rows you put into an order of your own keep it, without lines. The **log** opens from "Log" at the foot of the navigation. Ctrl+1…9 and Ctrl+0 jump to the ten pages, the search (Ctrl+F) still finds everything.
 
 **Back and forward** (since 1.60): ‹ and › above the navigation, Alt+Left/Right or the mouse's side buttons lead to the page and section before, and forward again (only in this window, only until the program ends).
 

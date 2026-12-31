@@ -9,7 +9,7 @@ import time
 from . import bloodpoints, history, tray
 from .capture import IS_WIN, foreground_root, is_game_window
 from .i18n import _
-from .lobby import killer_label, resolve_killer
+from .lobby import keep_free, killer_label, resolve_killer
 from .textnorm import fmt_duration
 
 log = logging.getLogger("fogscout")
@@ -44,6 +44,14 @@ class LobbyInfo:
         except Exception:
             log.debug("notify sound", exc_info=True)
         self.toast.show(title, text)
+
+    def _note_clear_of(self):
+        """FSC-0121: a note stands above the lobby's button, never over it – where DBD is open."""
+        g = self.game
+        if g is None or g.minimized or g.width <= 100:
+            return None
+        x, y, w, h = keep_free(g.width, g.height)
+        return g.left + x, g.top + y, w, h
 
     def _windows_note(self, title, text) -> bool:
         """1.57.185 (Saru: "Kann man die Meldungen nicht die von Windows machen?"): a Windows notification, only
