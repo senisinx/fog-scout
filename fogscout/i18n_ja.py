@@ -4159,8 +4159,6 @@ T = {
         '「{name}」をファーミング仲間として数えるようになりました – {n} ラウンドがファーミングとして数えられます（過去のものも。録画はそのままの場所にあります）。',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '「{name}」をファーミング仲間として数えなくなりました。',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'ファーミング仲間（「対戦相手」タブでキャラクターを右クリック）：{names}',
     'Gegner & Builds':
         '対戦相手とビルド',
     'Maps, Server & PC':
@@ -8544,8 +8542,8 @@ T = {
         "ページを開けませんでした。こちらにあります：{url}",
     "Bewegung im Fenster":
         "ウィンドウ内の動き",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "紹介の小さな絵のための設定です。「オフ」では止まったままになります。",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "紹介の小さな絵と、検索のフェードインのための設定です。「オフ」ではすべて止まったままになります。",
     "Wie Windows":
         "Windows と同じ",
     "An":

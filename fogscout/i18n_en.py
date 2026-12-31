@@ -3022,8 +3022,6 @@ EN = {
         '"{name}" now counts as a farming partner – {n} rounds count as farming (older ones too; recordings stay '
         'where they are).',
     '„{name}“ gilt nicht mehr als Farming-Gegner.': '"{name}" no longer counts as a farming partner.',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'Farming partners (right click on a character on the "Opponents" tab): {names}',
     # 1.8.76: the statistics' groups
     'Gegner & Builds': 'Opponents & builds',
     'Maps, Server & PC': 'Maps, servers & PC',
@@ -7021,8 +7019,8 @@ EN = {
         "The page could not be opened. You find it here: {url}",
     "Bewegung im Fenster":
         "Movement in the window",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "For the small pictures of the introduction. With \"Off\" they stand still.",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "For the small pictures of the introduction and the search fading in. With \"Off\" everything stands still.",
     "Wie Windows":
         "Like Windows",
     "An":

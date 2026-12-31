@@ -4159,8 +4159,6 @@ T = {
         '“{name}”现在计为刷分伙伴，{n} 局计为刷分（较早的也一样；录像保留在原位置）。',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '“{name}”不再计为刷分伙伴。',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        '刷分伙伴（在“对手”选项卡中右键单击人物）：{names}',
     'Gegner & Builds':
         '对手和配装',
     'Maps, Server & PC':
@@ -8541,8 +8539,8 @@ T = {
         "无法打开页面。地址：{url}",
     "Bewegung im Fenster":
         "窗口中的动画",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "用于介绍中的小图。选“关”时它们静止不动。",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "用于介绍中的小图和搜索的淡入。选“关”时一切静止不动。",
     "Wie Windows":
         "跟随 Windows",
     "An":

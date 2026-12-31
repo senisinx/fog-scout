@@ -989,4 +989,6 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
         if repr(e) not in _cards_failed:
             _cards_failed.add(repr(e))
             log.exception("Übersicht: Karte")
+    if o.hint is not None and o.hint.key == "match":      # the line at the top offers the same: one of the two at a time
+        o.today = [f for f in o.today if f.action != "official_setup"]
     return o
