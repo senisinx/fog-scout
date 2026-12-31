@@ -638,6 +638,7 @@ def read_backup(path: str, current: dict) -> dict:
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
         raise ValueError(f"{type(e).__name__}: {e}") from e
     keep_local(data, current)                    # FSC-0099: what _load does to an older file is not for this PC's own values
+    data["tour_state"] = raw["tour_state"]       # nor for this one: keep_tour has settled it
     return data
 
 
@@ -649,6 +650,10 @@ def keep_local(data: dict, current: dict) -> None:
             data[k] = copy.deepcopy(current[k])
     if current.get("rec_source") == "own" and not current.get("rec_on"):       # FSC-0099: switched off here, whatever the file says
         data["rec_on"] = False
+    if current.get("setup_open"):                # FSC-0094: the setup is not finished here, whatever another PC says
+        data["welcome_seen"] = False
+    elif current.get("welcome_seen"):
+        data["welcome_seen"] = True
 
 
 LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked

@@ -1264,7 +1264,8 @@ class MainWindow(QMainWindow):
             self.nav.blockSignals(False)
         else:
             if self.nav.currentRow() < 0:
-                self.nav.setCurrentRow(0)              # posts "page" → the App fills the overview
+                # by its key: the first row may be another page (nav_order), and "server" pings when it opens
+                self.nav.setCurrentRow(self._nav_row("overview"))      # posts "page" → the App fills the overview
             page = self._page(self.current_key()) or self.stack.widget(0)
             self._style_page(page)
             self.stack.setCurrentWidget(page)

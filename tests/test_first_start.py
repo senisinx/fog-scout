@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fogscout import config, official, overview, tour  # noqa: E402
+from fogscout import app_tour, config, official, overview, tour  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = config.SETTINGS_VERSION
@@ -223,6 +223,34 @@ def test_started_in_the_tray_the_setup_waits_for_the_window(app_root):
         app.quit()
 
 
+def test_opened_in_the_moment_the_game_is_found_the_overview_is_there(app_root, monkeypatch):
+    """The window is asked for before the next look at the setup, or before the next look for the game at all."""
+    app = _start(app_root, tray=True)
+    try:
+        _turn(app)
+        app.simulate = None                                     # ``game`` still says: none
+        monkeypatch.setattr(app_tour, "find_game_window", lambda *_a: types.SimpleNamespace(minimized=False))
+        app._show_main()
+        assert app.qt.isVisible() and app.qt.current_key() == "overview"
+    finally:
+        app.quit()
+
+
+def test_put_aside_in_the_tray_the_setup_never_opens_the_server_page(app_root, monkeypatch):
+    """The first row of the navigation is what the user put there – opening "server" pings, and nobody clicked."""
+    from fogscout.app import App
+    measured = []
+    monkeypatch.setattr(App, "srv_measure", lambda self, *a, **k: measured.append(1))
+    app = _start(app_root, tray=True, settings_version=NOW, setup_open=True, qt_geometry="x", nav_order=["server", "maps"])
+    try:
+        _turn(app)
+        _playing(app, True)
+        _turn(app)
+        assert app.qt.current_key() == "overview" and not measured
+    finally:
+        app.quit()
+
+
 def test_closed_in_the_tray_without_a_look_the_setup_is_still_due(app_root):
     _start(app_root, tray=True).quit()
     app = _start(app_root)
@@ -232,12 +260,15 @@ def test_closed_in_the_tray_without_a_look_the_setup_is_still_due(app_root):
         app.quit()
 
 
-@pytest.mark.parametrize("what", ("game", "round"))
-def test_while_playing_the_introduction_is_only_offered(app_root, what):
+@pytest.mark.parametrize("what", ("game", "game just now", "round"))
+def test_while_playing_the_introduction_is_only_offered(app_root, monkeypatch, what):
     app = _start(app_root)
     try:
         if what == "game":
             _playing(app, True)
+        elif what == "game just now":                           # ``game`` does not know it yet
+            app.simulate = None
+            monkeypatch.setattr(app_tour, "find_game_window", lambda *_a: types.SimpleNamespace(minimized=False))
         else:
             app._hist = {"t": time.time()}
         app.qt.setup.skip.click()
@@ -346,9 +377,20 @@ def test_a_backup_never_takes_the_introduction_back(tmp_path):
     assert imported({}, **new) == ("done", ["intro", "maps"], False, False)
     assert imported({"tour_seen": ["stats"]}, **new)[1] == ["stats", "intro", "maps"]
     assert imported({}, **dict(new, tour_state="running"))[0] == "offer"                 # its station is not in the backup
+    # an old one in the middle of the first setup: this PC's window size does not make it one who was here before
+    assert imported({"qt_geometry": "x", "setup_open": True}, settings_version=12)[0] == "new"
+    assert imported({"qt_geometry": "x", "setup_open": True}, settings_version=12, welcome_seen=True)[0] == "new"
     f.write_text(json.dumps(dict(whole, **new, setup_open=True, tour_at="x")), encoding="utf-8")
     got = config.read_backup(str(f), dict(config.DEFAULTS, tour_at="y"))
     assert got["setup_open"] is False and got["tour_at"] == "y"                         # this PC's own
+
+
+def test_a_backup_neither_ends_nor_repeats_the_setup_here(tmp_path):
+    f = tmp_path / "backup.json"
+    for here, there, want in (({"setup_open": True}, True, False), ({"welcome_seen": True}, False, True), ({}, True, True), ({}, False, False)):
+        f.write_text(json.dumps({"overlay": {}, "hotkeys": {}, "settings_version": NOW, "welcome_seen": there}), encoding="utf-8")
+        got = config.read_backup(str(f), dict(config.DEFAULTS, **here))
+        assert (got["welcome_seen"], got["setup_open"]) == (want, bool(here.get("setup_open"))), (here, there)
 
 
 def test_a_reset_leaves_the_introduction_and_the_hint():
@@ -404,6 +446,24 @@ def test_the_overview_shows_one_card_and_the_next_when_it_is_clicked_away(app_ro
         app._qt_event("discover_off", None)
         _turn(app)
         assert _shown(app) == []
+    finally:
+        app.quit()
+
+
+def test_a_button_held_down_while_the_card_changes_answers_nothing(app_root):
+    app = _start(app_root, settings_version=NOW, welcome_seen=True, tour_state="offer")
+    try:
+        assert _shown(app) == ["match"]
+        app.qt.overview.hint.no.pressed.emit()
+        app.settings.set("official_hint", False)                # a file of matches came
+        _turn(app)
+        assert _shown(app) == ["tour"]
+        app.qt.overview.hint._since = 0.0
+        app.qt.overview.hint.no.clicked.emit()
+        _turn(app)
+        assert _shown(app) == ["tour"] and app.settings.get("tour_state") == "offer"
+        _click(app, app.qt.overview.hint.no)
+        assert app.settings.get("tour_state") == "skipped"
     finally:
         app.quit()
 

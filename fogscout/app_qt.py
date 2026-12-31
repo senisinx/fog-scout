@@ -789,8 +789,11 @@ class QtShell:
 
     def _show_main(self):
         """Tray "Öffnen"."""
-        if self.qt is not None:
-            self.qt.bring_to_front()
+        q = self.qt
+        if q is not None:
+            if self.__dict__.get("_setup_wait") and (q.isMinimized() or not q.isVisible()):
+                self._setup_waits(False, now=True)
+            q.bring_to_front()
 
     def _qt_theme(self):
         if self.qt is not None:
