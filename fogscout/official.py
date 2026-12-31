@@ -48,6 +48,9 @@ STRUCTURE_SCRIPT = 5                    # 1.9: the hash carries the new name
 RESAVE_HASH = "#fogscout-resave"
 RESAVE_SCRIPT = 5                       # 1.9: the hash carries the new name
 SCRIPT = "matchexport.user.js"          # next to this module
+# FSC-0094: the same file as the last release has it (branch main – a release's tag is deleted once a newer one is out).
+# Only ever opened in the user's browser on a click, never loaded by the program (docs/regeln/offizielle-matchdaten.md)
+SCRIPT_URL = "https://raw.githubusercontent.com/senisinx/fog-scout/main/fogscout/matchexport.user.js"
 MAX_FILE = 5_000_000                    # bytes; the page's 30 matches are ~20 kB
 MAX_MATCHES = 500                       # per file
 KEEP = 5000                             # newest matches kept in official.jsonl

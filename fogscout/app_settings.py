@@ -373,7 +373,9 @@ class SettingsTab:
             command=self._official_setting)).pack(anchor="w")
         self._reg("st.more.off_guide", ui.Button(om, text=_("Anleitung öffnen"),                       # FSC-0095
                                                  command=self._match_guide_open)).pack(anchor="w", pady=(6, 0))
-        self._reg("st.more.script", ui.Button(om, text=_("Userscript kopieren"),
+        self._reg("st.more.install", ui.Button(om, text=_("Skript installieren"),                      # FSC-0094
+                                                command=self._official_install_script)).pack(anchor="w", pady=(6, 0))
+        self._reg("st.more.script", ui.Button(om, text=_("Skript kopieren"),
                                                command=self._official_copy_script)).pack(anchor="w", pady=(6, 0))
         self._reg("st.more.structure", ui.Button(om, text=_("Aufbau der Match-Daten speichern"),       # 1.8.46
                                                   command=self._official_structure)).pack(anchor="w", pady=(6, 0))
@@ -382,8 +384,9 @@ class SettingsTab:
         self._reg("st.more.off_text", ui.Label(om, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
                                                           "in den Details der Erweiterung „Allow User Scripts“ "
                                                           "einschalten).\n"
-                                                          "2. „Userscript kopieren“, dort als neues Skript "
-                                                          "einfügen und speichern.\n"
+                                                          "2. „Skript installieren“ klicken und in Tampermonkey "
+                                                          "bestätigen. Oder „Skript kopieren“ und dort als neues "
+                                                          "Skript einfügen und speichern.\n"
                                                           "3. Auf stats.deadbydaylight.com anmelden.\n"
                                                           "Beim Öffnen der Seite kommen neue Matches von selbst "
                                                           "dazu (die letzten 30)."),
@@ -697,7 +700,9 @@ class SettingsTab:
         # under "Mehr" and count as hidden while it is folded (the settings page itself draws only SPECS keys)
         sx = ui.Frame(f)
         sx.pack(fill="x")
-        self._reg("setup.script", ui.Button(sx, text=_("Userscript kopieren"),
+        self._reg("setup.install", ui.Button(sx, text=_("Skript installieren"),
+                                              command=self._official_install_script)).pack(side="left")
+        self._reg("setup.script", ui.Button(sx, text=_("Skript kopieren"),
                                              command=self._official_copy_script)).pack(side="left")
         self._reg("setup.open_site", ui.Button(sx, text=_("Stats-Seite öffnen"),
                                                 command=lambda: self._official_open(False))).pack(side="left")
@@ -714,8 +719,9 @@ class SettingsTab:
         self._reg("setup.off_text", ui.Label(sx, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
                                                         "in den Details der Erweiterung „Allow User Scripts“ "
                                                         "einschalten).\n"
-                                                        "2. „Userscript kopieren“, dort als neues Skript "
-                                                        "einfügen und speichern.\n"
+                                                        "2. „Skript installieren“ klicken und in Tampermonkey "
+                                                        "bestätigen. Oder „Skript kopieren“ und dort als neues "
+                                                        "Skript einfügen und speichern.\n"
                                                         "3. Auf stats.deadbydaylight.com anmelden.\n"
                                                         "Beim Öffnen der Seite kommen neue Matches von selbst "
                                                         "dazu (die letzten 30)."),

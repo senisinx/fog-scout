@@ -1638,8 +1638,6 @@ T = {
         '离开',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         '关闭 DBD 时打开统计页面',
-    'Userscript kopieren':
-        '复制用户脚本',
     'Stats-Seite öffnen':
         '打开统计页面',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1648,8 +1646,8 @@ T = {
         '⚠ 存在缺口：{start} 到 {end} 之间的比赛可能缺失，该页面只显示最近 30 场。请更频繁地打开该页面。',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         '⚠ {n} 次与识别结果不同的地图，最近一次 {when}：识别为 {ours}，页面显示 {theirs}。',
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '⚠ 用户脚本已过时（版本 {old}，当前 {new}），请点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ 用户脚本已过时（版本 {old}，当前 {new}），请在“在浏览器中设置”处点击“安装脚本”，并在 Tampermonkey 中确认。",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         '无法打开统计页面：{error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1742,14 +1740,14 @@ T = {
         '隐藏“…以来的新内容”卡片，直到下一个新版本发布。',
     'Offizielle Match-Daten':
         '官方比赛数据',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. 在浏览器中安装 Tampermonkey（Chrome/Edge：在扩展详情中开启“Allow User Scripts”）。\n2. 点击“复制用户脚本”，在那里粘贴为新脚本并保存。\n3. 登录 stats.deadbydaylight.com。\n打开页面时会自动添加新的比赛（最近 30 场）。',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. 在浏览器中安装 Tampermonkey（Chrome/Edge：在扩展详情中开启“Allow User Scripts”）。\n2. 点击“安装脚本”，并在 Tampermonkey 中确认。或者点击“复制脚本”，在那里粘贴为新脚本并保存。\n3. 登录 stats.deadbydaylight.com。\n打开页面时会自动添加新的比赛（最近 30 场）。",
     'Alle Matches neu speichern':
         '重新保存所有比赛',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         '打开统计页面，让用户脚本再次保存最近 30 场比赛，即使没有新比赛，适用于重新安装后或文件丢失时。',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）会再次保存最近 30 场比赛，即使没有新比赛；程序会立即读取，已知的比赛只计一次。如果没有生成文件：浏览器的控制台（F12）会显示脚本是否在运行。较旧的用户脚本：请先点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）会再次保存最近 30 场比赛，即使没有新比赛；程序会立即读取，已知的比赛只计一次。如果没有生成文件：浏览器的控制台（F12）会显示脚本是否在运行。较旧的用户脚本：请先点击“安装脚本”。",
     'Verlauf':
         '趋势',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -4071,8 +4069,8 @@ T = {
         '保存比赛数据的结构',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         '打开统计页面，让用户脚本将其比赛数据的结构在下载文件夹中保存一次：只有字段名和类型，没有数值。这能显示程序还可以使用哪些数据。',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）随后会将“{file}”放入下载文件夹：只有页面所发送字段的名称和类型，没有数值、名称或 ID。程序不读取此文件；你可以把它提供出去，以决定还应采用哪些字段。较旧的用户脚本：请先点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）随后会将“{file}”放入下载文件夹：只有页面所发送字段的名称和类型，没有数值、名称或 ID。程序不读取此文件；你可以把它提供出去，以决定还应采用哪些字段。较旧的用户脚本：请先点击“安装脚本”。",
     'Gegner':
         '对手',
     'Charakter':
@@ -4151,8 +4149,8 @@ T = {
         '满',
     'Killer-Wertung: {list}':
         '杀手评分：{list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '此筛选范围内还没有带配装的比赛。统计页面从用户脚本版本 3 起会发送配装（设置 → 比赛数据 → 官方比赛数据 → “复制用户脚本”）。',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "此筛选范围内还没有带配装的比赛。统计页面从用户脚本版本 3 起会发送配装（设置 → 比赛数据 → 官方比赛数据 → “安装脚本”）。",
     'Alle Modi':
         '所有模式',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -6112,8 +6110,8 @@ T = {
         '第 {n} 局',
     'ab der {n}. Runde':
         '第 {n} 局及以后',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '此筛选中还没有带总时长的逃生者比赛——统计页面从用户脚本版本 3 起提供（设置 → 比赛数据 → 官方比赛数据 → “复制用户脚本”）。',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "此筛选中还没有带总时长的逃生者比赛——统计页面从用户脚本版本 3 起提供（设置 → 比赛数据 → 官方比赛数据 → “安装脚本”）。",
     '{share} des Matches':
         '比赛的 {share}',
     '{n} Survivor-Matches':
@@ -7784,8 +7782,6 @@ T = {
         "复制地址",
     "Adresse kopiert.":
         "地址已复制。",
-    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
-        "替换全部内容：先按 Ctrl+A，再按 Ctrl+V。用 Ctrl+S 保存。",
     "Anderer":
         "其他",
     "Anleitung öffnen":
@@ -7808,8 +7804,8 @@ T = {
         "脚本只读取统计页面自己加载的内容，不会额外请求任何数据，也不保存其他玩家的名字。",
     "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
         "你的登录信息留在浏览器中，Fog Scout 永远看不到。",
-    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
-        "你的脚本已过时。请重新复制，并在 Tampermonkey 中替换旧脚本。",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "你的脚本已过时。请点击“安装脚本”，并在 Tampermonkey 中确认。",
     "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
         "开启用户脚本开关（“Allow User Scripts”）或开发者模式（“Developer mode”）。",
     "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
@@ -7848,8 +7844,6 @@ T = {
         "如果没有这个开关：在扩展页面开启开发者模式，英文为“Developer mode”。",
     "Hilfe von Tampermonkey":
         "Tampermonkey 帮助",
-    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
-        "在浏览器中点击 Tampermonkey 图标，选择“添加新脚本”。",
     "In welchen Ordner speichert dein Browser?":
         "你的浏览器保存到哪个文件夹？",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
@@ -7862,8 +7856,8 @@ T = {
         "将脚本复制到剪贴板。",
     "Kopiert die Adresse in die Zwischenablage.":
         "将地址复制到剪贴板。",
-    "Kopiert. Jetzt in Tampermonkey einfügen.":
-        "已复制。现在粘贴到 Tampermonkey 中。",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "已复制。在 Tampermonkey 中选择“添加新脚本”，全部替换（Ctrl+A、Ctrl+V），再按 Ctrl+S 保存。",
     "Match-Daten einrichten":
         "设置比赛数据",
     "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
@@ -7890,8 +7884,8 @@ T = {
         "无法打开页面：{error}",
     "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
         "没有这些数据，Fog Scout 也能统计连胜。准确的数字在 Dead by Daylight 的统计页面上。浏览器会把它们保存到文件，由 Fog Scout 读取。",
-    "Skript einfügen":
-        "粘贴脚本",
+    "Skript installieren":
+        "安装脚本",
     "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
         "文件一到，这里就会自动继续。Fog Scout 每隔几秒查看一次。",
     "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
@@ -7938,8 +7932,8 @@ T = {
         "点击“打开统计页面”并在那里登录。",
     "„Tampermonkey öffnen“ klicken.":
         "点击“打开 Tampermonkey”。",
-    "„Userscript kopieren“ klicken.":
-        "点击“复制用户脚本”。",
+    "„Skript installieren“ klicken.":
+        "点击“安装脚本”。",
     "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
         "一步一步引导你设置比赛数据，并记住你进行到哪一步。",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
@@ -8428,4 +8422,18 @@ T = {
         "失败",
     "noch {n} offen":
         "还有 {n} 局未定",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
+        "浏览器只显示文字？说明没有安装 Tampermonkey，或开关未打开。请返回第 3 步或第 4 步。",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "不成功，或者打开的不是你用的浏览器？那就用“复制脚本”。",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "无法打开页面。请使用“复制脚本”。",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "在浏览器中打开脚本，来自 Fog Scout 的 GitHub 页面。",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。如果浏览器只显示文字，说明没有安装 Tampermonkey，或用户脚本的开关未打开。设置 → 比赛数据中的指南可以帮助你。",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "在浏览器中打开脚本，来自 Fog Scout 的 GitHub 页面。随后 Tampermonkey 会询问你是否安装。Fog Scout 从不自行下载脚本。DBD 运行期间不会打开任何页面。",
 }
