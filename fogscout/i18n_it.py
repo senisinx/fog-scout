@@ -3872,8 +3872,8 @@ T = {
         "Recupera da YouTube l'elenco delle tue playlist (1 unità) nelle due scelte. Le nuove playlist le crei su YouTube, poi carichi di nuovo l'elenco.",
     'YouTube: Fehler – {error}':
         'YouTube: errore – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Google consente 100 caricamenti al giorno, il tuo canale può avere un proprio limite giornaliero; il resto aspetta il giorno dopo. Il file resta sul disco.",
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Google consente 100 caricamenti al giorno, il tuo canale può avere un proprio limite giornaliero; il resto aspetta il giorno dopo. Il file resta sul disco. Con «Nascondi nomi» attivo viene caricata solo una copia in cui sono coperti la lista dei sopravvissuti, il nome in alto al centro e i tuoi riquadri. Viene creata mentre DBD è chiuso.",
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Apre nel browser la pagina delle credenziali della console Google Cloud: crea un progetto, attiva «YouTube Data API v3», crea un client OAuth «App desktop», incolla qui client ID e secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -9019,4 +9019,42 @@ T = {
         "Apre sotto l'estrazione: un Killer casuale o perk casuali. Un altro clic la chiude.",
     "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
         "Apre sotto la provenienza dei valori e le regole del calcolo. Un altro clic lo chiude.",
+    'ein gemerkter Kasten ist nicht lesbar':
+        'un riquadro memorizzato non è leggibile',
+    'die Bildgrösse ist nicht bekannt':
+        "la dimensione dell'immagine non è nota",
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        "nelle immagini si vede troppo poco per trovare l'area di gioco",
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        "l'area di gioco non è al centro dell'immagine",
+    'die Spielfläche ist sehr klein':
+        "l'area di gioco è molto piccola",
+    'ffmpeg konnte das Bild nicht lesen':
+        "ffmpeg non è riuscito a leggere l'immagine",
+    'ffmpeg konnte das Bild nicht verdecken':
+        "ffmpeg non è riuscito a coprire l'immagine",
+    'die Festplatte ist voll':
+        'il disco è pieno',
+    'Namen liessen sich nicht verdecken: {why}':
+        'impossibile nascondere i nomi: {why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        "impossibile nascondere i nomi: {why}. Esporta il video nell'editor di clip con riquadri tuoi",
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        'in attesa che DBD sia chiuso (nascondere i nomi)',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        'spazio insufficiente su {drive} per la copia con i nomi nascosti',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube: prepara il caricamento (nascondere i nomi)',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        'Finché ci sono caricamenti su YouTube in attesa, anche "Nascondi nomi" e i riquadri memorizzati restano come sono adesso.',
+    '{a} bis {b}':
+        '{a}-{b}',
+    'Verdeckt hochladen':
+        'Carica con nomi nascosti',
+    'Runde auf YouTube hochladen':
+        'Carica round su YouTube',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        'Vale anche per i caricamenti su YouTube: lista dei sopravvissuti, nome in alto al centro e i tuoi riquadri.',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '«Nascondi nomi» è attivo. Prima del caricamento Fog Scout crea una copia in cui sono coperti la lista dei sopravvissuti, il nome in alto al centro e i tuoi riquadri.\n\nCi vogliono circa {minutes} minuti, solo mentre DBD è chiuso. La copia occupa circa {size} GB e viene eliminata dopo il caricamento.\n\nI nomi nella schermata dei risultati e nella lobby restano leggibili. Taglia prima quelle parti se non devono essere visibili.',
 }

@@ -101,6 +101,7 @@ def test_the_names_are_hidden_from_the_first_picture_to_the_last(shared, setting
     assert length == pytest.approx(cut[1] - cut[0], abs=0.15)
     for img in _frames(win._last_out, 0.0, length / 2, length - 0.1):
         assert _black(img, NAMES) and zoom._where(img, zoom.GREEN) is None
+    assert win.saved_edited == {win._last_out: True}                               # FSC-0126: not covered once more for YouTube
 
 
 @needs_ffmpeg
@@ -126,6 +127,7 @@ def test_off_exports_the_picture_as_it_is_and_on_again_adds_no_second_box(shared
     _done(qapp, win)
     img, = _frames(win._last_out, 1.0)
     assert not _black(img, NAMES) and zoom._where(img, zoom.GREEN)
+    assert win.saved_edited == {win._last_out: True}                               # FSC-0126: on purpose without
 
 
 @needs_ffmpeg

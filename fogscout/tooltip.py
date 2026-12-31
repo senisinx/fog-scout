@@ -384,7 +384,9 @@ TIPS = {
                                                 "geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit "
                                                 "rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick "
                                                 "unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes "
-                                                "Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.",
+                                                "Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. "
+                                                "Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben "
+                                                "in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.",
     "Nur den hörbaren Ton hochladen":                              # FSC-0021
         "Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen "
         "Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den "

@@ -3872,8 +3872,8 @@ T = {
         '从 YouTube 获取你的播放列表（1 个单位）并填入两个选项。在 YouTube 上创建新播放列表后，请重新加载列表。',
     'YouTube: Fehler – {error}':
         'YouTube：错误 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Google 每天允许上传 100 次，你的频道可能另有每日上限；其余的等到第二天。文件保留在磁盘上。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Google 每天允许上传 100 次，你的频道可能另有每日上限；其余的等到第二天。文件保留在磁盘上。“遮住名称”开启时，只会上传一份遮住了幸存者列表、顶部中间的名称以及你的框的副本。该副本在 DBD 关闭时制作。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '在浏览器中打开 Google Cloud 控制台的凭据页面：创建项目，启用“YouTube Data API v3”，创建“Desktop app”类型的 OAuth 客户端，将客户端 ID 和密钥粘贴到这里。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -8973,4 +8973,42 @@ T = {
         "在下方打开随机功能：随机杀手或随机技能。再次点击即可关闭。",
     "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
         "在下方显示数值来源和计算规则。再次点击即可关闭。",
+    'ein gemerkter Kasten ist nicht lesbar':
+        '有一个记住的框无法读取',
+    'die Bildgrösse ist nicht bekannt':
+        '画面尺寸未知',
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        '画面中可见内容太少，无法找到游戏区域',
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        '游戏区域不在画面正中',
+    'die Spielfläche ist sehr klein':
+        '游戏区域非常小',
+    'ffmpeg konnte das Bild nicht lesen':
+        'ffmpeg 无法读取画面',
+    'ffmpeg konnte das Bild nicht verdecken':
+        'ffmpeg 无法遮住画面',
+    'die Festplatte ist voll':
+        '磁盘已满',
+    'Namen liessen sich nicht verdecken: {why}':
+        '无法遮住名称：{why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        '无法遮住名称：{why}。请在片段编辑器中用自己的框导出该视频',
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        '等待 DBD 关闭（遮住名称）',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        '{drive} 空间不足，无法存放遮住名称的副本',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube：正在准备上传（遮住名称）',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        '只要还有 YouTube 上传在等待，“遮住名称”和记住的框也保持现在的设置。',
+    '{a} bis {b}':
+        '{a} 至 {b}',
+    'Verdeckt hochladen':
+        '遮住名称后上传',
+    'Runde auf YouTube hochladen':
+        '将对局上传到 YouTube',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        '也适用于 YouTube 上传：幸存者列表、顶部中间的名称以及你的框。',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '“遮住名称”已开启。上传前，Fog Scout 会制作一份副本，遮住幸存者列表、顶部中间的名称以及你的框。\n\n大约需要 {minutes} 分钟，仅在 DBD 关闭时进行。副本大约 {size} GB，上传后会删除。\n\n结算界面和大厅中的名称仍然可读。如果不想让人看到，请先剪掉这些部分。',
 }

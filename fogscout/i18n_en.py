@@ -2825,8 +2825,8 @@ EN = {
         'Fetches the list of your playlists from YouTube (1 unit) into the two choices. New playlists you create on YouTube, then load the list again.',
     'YouTube: Fehler – {error}': 'YouTube: error – {error}',
     # tooltips
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        'Every new clip (F8 and from the editor) joins the queue and goes to your channel as soon as you are in neither a lobby nor a round – with the visibility on the right, private by default. Rounds are uploaded only on request (right click under Recordings). Google allows 100 uploads a day, your channel can have a daily limit of its own; the rest waits until the next day. The file stays on the disk.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        'Every new clip (F8 and from the editor) joins the queue and goes to your channel as soon as you are in neither a lobby nor a round – with the visibility on the right, private by default. Rounds are uploaded only on request (right click under Recordings). Google allows 100 uploads a day, your channel can have a daily limit of its own; the rest waits until the next day. The file stays on the disk. With “Hide names” on, only a copy goes up in which the survivor list, the name at the top centre and your boxes are covered. It is made while DBD is closed.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Opens the credentials page of the Google Cloud console in the browser: create a project, enable "YouTube Data API v3", create an OAuth client "Desktop app", paste client ID and secret here.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -7461,4 +7461,43 @@ EN = {
         "Opens the shuffle below: a random Killer or random perks. Another click closes it.",
     "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
         "Opens below where the values come from and the rules of the calculation. Another click closes it.",
+    # FSC-0126: YouTube uploads with hidden names
+    'ein gemerkter Kasten ist nicht lesbar':
+        'a remembered box cannot be read',
+    'die Bildgrösse ist nicht bekannt':
+        'the picture size is not known',
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        'too little can be seen in the pictures to find the game area',
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        'the game area is not in the middle of the picture',
+    'die Spielfläche ist sehr klein':
+        'the game area is very small',
+    'ffmpeg konnte das Bild nicht lesen':
+        'ffmpeg could not read the picture',
+    'ffmpeg konnte das Bild nicht verdecken':
+        'ffmpeg could not cover the picture',
+    'die Festplatte ist voll':
+        'the disk is full',
+    'Namen liessen sich nicht verdecken: {why}':
+        'names could not be hidden: {why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        'names could not be hidden: {why}. Export the video in the clip editor with boxes of your own instead',
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        'waiting until DBD is closed (hiding names)',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        'not enough room on {drive} for the copy with hidden names',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube: preparing the upload (hiding names)',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        'As long as YouTube uploads are waiting, "Hide names" and the remembered boxes stay as they are now, too.',
+    '{a} bis {b}':
+        '{a} to {b}',
+    'Verdeckt hochladen':
+        'Upload with hidden names',
+    'Runde auf YouTube hochladen':
+        'Upload round to YouTube',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        'Also applies to YouTube uploads: survivor list, name at the top centre and your boxes.',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '“Hide names” is on. Before the upload Fog Scout makes a copy in which the survivor list, the name at the top centre and your boxes are covered.\n\nThis takes about {minutes} minutes, only while DBD is closed. The copy gets about {size} GB large and is deleted after the upload.\n\nNames on the results screen and in the lobby stay readable. Cut those parts off first if they should not be seen.',
 }

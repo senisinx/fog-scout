@@ -13,6 +13,7 @@ from .qt_common import TitleRow, _label, drop_sign
 from .qt_layouts import FlowRow
 
 
+COVERS_UPLOADS = N_("Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.")      # FSC-0126
 ONE_TRACK = N_("Eine Tonspur – zum Mischen nimmt OBS mit Spur 1–4 auf (Einstellungen → Aufnahmen).")
 
 
@@ -38,7 +39,7 @@ class ShareStrip(QFrame):
         row = FlowRow(spacing=14)
         self.censor = self._check(row, _("Namen zensieren"),
                                   _("Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. "
-                                    "Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt."))
+                                    "Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.") + " " + _(COVERS_UPLOADS))
         self.censor.setChecked(win._censor_on)
         self.censor.toggled.connect(win.share_censor)
         self.sources = {}

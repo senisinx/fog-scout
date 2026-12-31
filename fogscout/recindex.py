@@ -537,6 +537,7 @@ class Clip:
     tracks: int = 0              # FSC-0076: the OBS tracks its audio tracks are, the first one its own mix (obsrec.clip_tracks), 0 = not known
     quiet: bool = False          # … it plays silent: the first track is, those of ``tracks`` are behind it (obsrec.Behind)
     own: list | None = None      # FSC-0099: made of a recording without OBS: its audio tracks by name (obsrec.Named)
+    edited: bool = False         # FSC-0126: exported in an editor: its picture is as the user wanted it (ytupload.Job.edited)
     within: list | None = None   # … made in the editor: the sources of such recordings that are in its sound (obsrec.own_within)
 
 

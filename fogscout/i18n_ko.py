@@ -3872,8 +3872,8 @@ T = {
         'YouTube에서 재생목록 목록을 가져와(1단위) 두 선택 상자에 넣습니다. 새 재생목록은 YouTube에서 만든 후 목록을 다시 불러오세요.',
     'YouTube: Fehler – {error}':
         'YouTube: 오류 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '새 클립(F8과 편집기에서)은 모두 대기열에 들어가며, 로비나 라운드 중이 아닐 때 바로 채널에 올라갑니다 – 공개 범위는 오른쪽 설정, 기본값은 비공개. 라운드는 요청할 때만 업로드됩니다(녹화에서 오른쪽 클릭). Google은 하루 100개의 업로드를 허용하며, 채널에 자체 일일 한도가 있을 수 있습니다. 나머지는 다음 날까지 기다립니다. 파일은 디스크에 남습니다.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        '새 클립(F8과 편집기에서)은 모두 대기열에 들어가며, 로비나 라운드 중이 아닐 때 바로 채널에 올라갑니다 – 공개 범위는 오른쪽 설정, 기본값은 비공개. 라운드는 요청할 때만 업로드됩니다(녹화에서 오른쪽 클릭). Google은 하루 100개의 업로드를 허용하며, 채널에 자체 일일 한도가 있을 수 있습니다. 나머지는 다음 날까지 기다립니다. 파일은 디스크에 남습니다. ‘이름 가리기’가 켜져 있으면 생존자 목록, 위쪽 가운데의 이름, 내 상자를 가린 사본만 업로드됩니다. 사본은 DBD가 종료되어 있는 동안 만들어집니다.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '브라우저에서 Google Cloud 콘솔의 사용자 인증 정보 페이지를 엽니다: 프로젝트를 만들고, ‘YouTube Data API v3’를 사용 설정하고, OAuth 클라이언트 ‘데스크톱 앱’을 만든 후 클라이언트 ID와 보안 비밀을 여기에 붙여 넣으세요.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -8976,4 +8976,42 @@ T = {
         "아래에 뽑기를 엽니다: 무작위 살인마 또는 무작위 퍽. 다시 클릭하면 닫힙니다.",
     "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
         "아래에 값의 출처와 계산 규칙을 엽니다. 다시 클릭하면 닫힙니다.",
+    'ein gemerkter Kasten ist nicht lesbar':
+        '기억된 상자 하나를 읽을 수 없습니다',
+    'die Bildgrösse ist nicht bekannt':
+        '화면 크기를 알 수 없습니다',
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        '화면에 보이는 내용이 너무 적어 게임 영역을 찾을 수 없습니다',
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        '게임 영역이 화면 가운데에 있지 않습니다',
+    'die Spielfläche ist sehr klein':
+        '게임 영역이 매우 작습니다',
+    'ffmpeg konnte das Bild nicht lesen':
+        'ffmpeg가 화면을 읽지 못했습니다',
+    'ffmpeg konnte das Bild nicht verdecken':
+        'ffmpeg가 화면을 가리지 못했습니다',
+    'die Festplatte ist voll':
+        '디스크가 가득 찼습니다',
+    'Namen liessen sich nicht verdecken: {why}':
+        '이름을 가리지 못했습니다: {why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        '이름을 가리지 못했습니다: {why}. 클립 편집기에서 직접 상자를 놓고 동영상을 내보내세요',
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        'DBD가 종료될 때까지 대기 (이름 가리기)',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        '{drive}에 이름을 가린 사본을 만들 공간이 부족합니다',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube: 업로드 준비 중 (이름 가리기)',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        'YouTube 업로드가 대기 중인 동안에는 ‘이름 가리기’와 기억된 상자도 지금 그대로 유지됩니다.',
+    '{a} bis {b}':
+        '{a}~{b}',
+    'Verdeckt hochladen':
+        '이름을 가리고 업로드',
+    'Runde auf YouTube hochladen':
+        '라운드를 YouTube에 업로드',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        'YouTube 업로드에도 적용됩니다: 생존자 목록, 위쪽 가운데의 이름, 내 상자.',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '‘이름 가리기’가 켜져 있습니다. 업로드 전에 Fog Scout는 생존자 목록, 위쪽 가운데의 이름, 내 상자를 가린 사본을 만듭니다.\n\n약 {minutes}분이 걸리며 DBD가 종료되어 있는 동안에만 진행됩니다. 사본은 약 {size} GB이며 업로드 후 삭제됩니다.\n\n결과 화면과 로비의 이름은 그대로 읽을 수 있습니다. 보이지 않게 하려면 먼저 그 부분을 잘라내세요.',
 }

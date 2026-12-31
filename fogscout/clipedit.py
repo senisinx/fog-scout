@@ -25,6 +25,7 @@ from . import filekey, fsops
 from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
+from .imageedit import pixel_cells
 from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, Named, PART_EXT, PARTS_WRITING, TRACK_TITLE, audio_graph,
                      ffmpeg_exe, media_input, part_key)
 from .pictures import open_picture
@@ -689,15 +690,9 @@ def _sides(lit) -> tuple:
     return on[0] / len(lit), 1.0 - (on[-1] + 1) / len(lit)
 
 
-def content_box(images, dark: int = CONTENT_DARK, share: float = CONTENT_SHARE, margin: float = CONTENT_MARGIN,
-                skew: float = CONTENT_SKEW, frames: int = CONTENT_FRAMES):
-    """1.12.6 (user's screenshot: the round small in a big black box, the strip in slivers): the part of the
-    recording that holds the game when it has black borders, as fractions (x, y, w, h) – None without borders.
-    From the strip's pictures together: a row or column belongs to the game when it holds picture in any of
-    them (a dark corner of one moment is lit in another). Borders count only in pairs: both sides of an axis at
-    least ``margin`` and alike within ``skew`` – a source centred in a bigger canvas (or DBD's 16:9 in a 21:9
-    window) has even bars, a dark ceiling over a whole round would be one side only. Needs ``frames`` pictures
-    with anything in them; pictures of another size are left out. Pure."""
+def lit_sides(images, dark: int = CONTENT_DARK, share: float = CONTENT_SHARE) -> tuple | None:
+    """What stays black on all of ``images`` together: (how many hold a picture at all, (top, bottom), (left, right)) as fractions
+    of their size; None when nothing is lit. Pictures of another size than the first are left out. Pure."""
     rows = cols = None
     seen = 0
     shape = None
@@ -714,14 +709,29 @@ def content_box(images, dark: int = CONTENT_DARK, share: float = CONTENT_SHARE, 
         seen += 1
         rows = lit[0] if rows is None else rows | lit[0]
         cols = lit[1] if cols is None else cols | lit[1]
-    if seen < frames or rows is None or not rows.any() or not cols.any():
+    if rows is None or not rows.any() or not cols.any():
+        return None
+    return seen, _sides(rows), _sides(cols)
+
+
+def content_box(images, dark: int = CONTENT_DARK, share: float = CONTENT_SHARE, margin: float = CONTENT_MARGIN,
+                skew: float = CONTENT_SKEW, frames: int = CONTENT_FRAMES):
+    """1.12.6 (user's screenshot: the round small in a big black box, the strip in slivers): the part of the
+    recording that holds the game when it has black borders, as fractions (x, y, w, h) – None without borders.
+    From the strip's pictures together: a row or column belongs to the game when it holds picture in any of
+    them (a dark corner of one moment is lit in another). Borders count only in pairs: both sides of an axis at
+    least ``margin`` and alike within ``skew`` – a source centred in a bigger canvas (or DBD's 16:9 in a 21:9
+    window) has even bars, a dark ceiling over a whole round would be one side only. Needs ``frames`` pictures
+    with anything in them; pictures of another size are left out. Pure."""
+    sides = lit_sides(images, dark, share)
+    if sides is None or sides[0] < frames:
         return None
 
     def pair(a, b):
         return (a, b) if min(a, b) >= margin and abs(a - b) <= skew else (0.0, 0.0)
 
-    top, bottom = pair(*_sides(rows))
-    left, right = pair(*_sides(cols))
+    top, bottom = pair(*sides[1])
+    left, right = pair(*sides[2])
     w, h = 1.0 - left - right, 1.0 - top - bottom
     if not (left or top) or w < CONTENT_MIN or h < CONTENT_MIN:
         return None
@@ -1230,8 +1240,8 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
                 r = max(2, min(w, h) // 6)
                 inner = f"boxblur=luma_radius={r}:luma_power=3:chroma_radius={max(1, r // 2)}:chroma_power=3"
             else:
-                p = max(4, min(w, h) // 8)
-                inner = f"scale={max(1, w // p)}:{max(1, h // p)}:flags=area,scale={w}:{h}:flags=neighbor"
+                across, down = pixel_cells(w, h, height)
+                inner = f"scale={across}:{down}:flags=area,scale={w}:{h}:flags=neighbor"
             a, b, pix = f"[a{i}{tag}]", f"[b{i}{tag}]", f"[p{i}{tag}]"
             parts.append(f"{cur}split{a}{b};{b}crop={w}:{h}:{x}:{y},{inner}{pix};{a}{pix}overlay={x}:{y}{when}{nxt}")
         cur = nxt

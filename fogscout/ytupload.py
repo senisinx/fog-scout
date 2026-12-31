@@ -28,6 +28,10 @@ these requests. Only files from the recordings folder (``Job.rel``) are uploaded
   track of its own behind the audible one. What goes up is then a copy with the picture as it is and one audio track
   (``obsrec.one_sound``), made by ffmpeg in ``Uploader.cache`` while nothing is played, deleted after the upload. The
   file on the disk stays as it is.
+- **Hidden names** (FSC-0126, ``clip_censor_on``): while the switch „Namen zensieren“ is on – at any moment while the upload
+  waits, ``Job.hide`` – what goes up is a copy whose picture uploadcover has covered, made in the same ffmpeg run as the one
+  sound, and only while DBD is closed. A clip the user exported in an editor (``Job.edited``) is as he wanted it. Whatever
+  goes wrong: nothing is sent, the job waits. A session that was opened for something else gets no byte more (``_fits``).
 - Only the standard library (urllib, json, secrets). Everything but the thread is pure; ``ENDPOINTS`` and
   ``OPENER`` let the tests point it at a fake Google on 127.0.0.1.
 """
@@ -46,6 +50,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -53,7 +58,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
 
-from . import filekey, fsops, launch, obsrec, spotify
+from . import encoders, filekey, fsops, launch, obsrec, spotify, uploadcover
 from .diagnose import home_masked
 from .i18n import N_, _
 from .textnorm import fmt_duration
@@ -98,6 +103,8 @@ PLAIN = "-"                        # Job.copy: the file itself, it has no track 
 COPY_RE = re.compile(r"[0-9a-f]{16}\.(?:mp4|mkv|mov)")
 COPY_EXTS = (".mp4", ".mkv", ".mov")   # a copy keeps these, anything else becomes .mkv
 COPY_RESERVE = 2 << 30            # bytes that must stay free beside a copy
+COVER_TIMES = 4                   # FSC-0126: the room a copy with its picture encoded anew may take, in sizes of the file
+LOOK_MAX_S = 60                   # … one picture of the video, to find the game in it
 COPY_POLL_S = 0.2                 # how often the running ffmpeg looks whether it must stop
 COPY_MAX_S = 3600                 # … and after this long it hangs
 KILL_S = 2.0                      # an ffmpeg that was ended is waited for this long
@@ -132,7 +139,8 @@ def known_reason(text) -> str:
 class YouTubeError(Exception):
     """``kind``: auth (login needed / refused), expired (401: refresh first), quota (the day's units are used up),
     limit (the channel's upload limit), forbidden (403 otherwise), gone (the upload session is no more), rate
-    (429), net (everything else)."""
+    (429), file (it cannot be read), wait (until it works, however long), game (FSC-0126: until DBD is closed), net
+    (everything else)."""
 
     def __init__(self, msg: str, kind: str = "net", reason: str = ""):
         super().__init__(msg)
@@ -399,8 +407,12 @@ class Job:
     ended: bool = False              # FSC-0032: the last bytes went out – without Google's answer it may be up
     held: bool = False               # … waits for the user's yes (queued by an older version, Uploader.held)
     look: bool = False               # FSC-0066: queued by a version that did not notice a clip it could not cut (_length_fits)
+    hide: bool = False               # FSC-0126: the names in it are hidden: the switch was on while it waited; never false again
+    edited: bool = False             # … not in this clip: it was exported in an editor (Clip.edited), its picture is as wanted
+    copy_cover: str = ""             # … what the copy hides (uploadcover.Wish.key), "" = nothing
     folder: str = ""                 # FSC-0087: the recordings folder ``rel`` is in (filekey.place_of); "" = not known: an older version's
     known = True                     # FSC-0073 (no field, never stored): queued in this session, from the index; else _proof
+    proved = True                    # FSC-0126 (as ``known``): so was ``edited``; else _proof_edited
 
     @classmethod
     def from_dict(cls, d) -> "Job | None":
@@ -418,14 +430,17 @@ class Job:
             return None
         if os.path.splitext(d["rel"])[1].lower() not in VIDEO_EXTS:      # 1.57.174: only what the page would queue
             return None
-        for key in ("kind", "title", "description", "session", "video", "ident", "copy", "copy_ident", "copy_mix", "folder"):
+        for key in ("kind", "title", "description", "session", "video", "ident", "copy", "copy_ident", "copy_mix",
+                    "copy_cover", "folder"):
             if key in fields and not isinstance(fields[key], str):
                 del fields[key]
         if fields.get("copy") and not COPY_RE.fullmatch(fields["copy"]):
             del fields["copy"]                             # a hand-edited name never leaves the cache folder; "needs no
         if fields.get("mix") is not True:                  # copy" is looked at again, not believed
             fields.pop("mix", None)
-        for key in ("ended", "held"):                      # anything but a clear no: the careful side
+        if fields.get("edited") is not True:
+            fields.pop("edited", None)
+        for key in ("ended", "held", "hide"):                      # anything but a clear no: the careful side
             if key in fields:
                 fields[key] = fields[key] is not False
         for key in ("size", "attempts", "tracks"):
@@ -442,7 +457,7 @@ class Job:
         if fields.get("kind") not in ("clip", "round"):
             fields["kind"] = "round"                       # the stricter one: needs the tracks of its index entry
         job = cls(**fields)
-        job.known = False                                 # read from the file
+        job.known = job.proved = False                    # read from the file
         return job
 
 
@@ -524,8 +539,9 @@ class Interrupted(Exception):
     """The copy was not finished: a round began, the job was taken out, the program ends."""
 
 
-def _ffmpeg(args: list, stop, limit=COPY_MAX_S) -> tuple:
-    """(exit code, stderr) of an ffmpeg run that ``stop()`` ends (Interrupted); after ``limit`` seconds it hangs."""
+def _ffmpeg(args: list, stop, limit=COPY_MAX_S, picture: list | None = None) -> tuple:
+    """(exit code, stderr) of an ffmpeg run that ``stop()`` ends (Interrupted); after ``limit`` seconds it hangs. FSC-0126:
+    ``picture`` = it works on the picture: below every other program, what it writes to its output is put into that list."""
     exe = obsrec.ffmpeg_exe()
     if not exe:
         raise YouTubeError(_("ffmpeg fehlt"), "wait")
@@ -533,8 +549,9 @@ def _ffmpeg(args: list, stop, limit=COPY_MAX_S) -> tuple:
         if stop():
             raise Interrupted()
         p = subprocess.Popen([exe, "-hide_banner", "-nostdin", *args], stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                             stdout=subprocess.DEVNULL if picture is None else subprocess.PIPE, stderr=subprocess.PIPE,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                             | (0 if picture is None else getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)))
         _RUNNING.append(p)
     end = time.monotonic() + limit
     try:
@@ -542,15 +559,18 @@ def _ffmpeg(args: list, stop, limit=COPY_MAX_S) -> tuple:
             raise Interrupted()
         while True:
             try:
-                _out, err = p.communicate(timeout=COPY_POLL_S)
+                out, err = p.communicate(timeout=COPY_POLL_S)
             except subprocess.TimeoutExpired:
                 if stop():
                     raise Interrupted() from None
                 if time.monotonic() > end:
-                    raise YouTubeError(_("die Kopie mit nur einer Tonspur ist nicht gelungen"), "file") from None
+                    raise YouTubeError(_("die Kopie mit nur einer Tonspur ist nicht gelungen") if picture is None else
+                                       _("ffmpeg konnte das Bild nicht verdecken"), "file") from None
                 continue
             if p.returncode and stop():                    # ended by Uploader.quit
                 raise Interrupted()
+            if picture is not None:
+                picture.append(out or b"")
             return p.returncode, err or b""
     finally:
         try:
@@ -577,22 +597,60 @@ def sound_tracks(path: str, stop=lambda: False, *limit) -> tuple:
             videos == 1 and streams == 1 + n)
 
 
-def write_copy(src: str, dst: str, sound: tuple, seconds: float, stop=lambda: False, hold=None) -> str:
+EVERY = "0:a?"                     # ``sound`` of write_copy, its map: every audio track as it is
+
+
+def write_copy(src: str, dst: str, sound: tuple, seconds: float, stop=lambda: False, hold=None, cover=None, tracks: int = 0) -> str:
     """``src`` with its picture and the one ``sound`` (obsrec.one_sound; or none) as ``dst``; only a mix is encoded, never
     the picture. The result must have as many tracks and be as long as the original – what is heard in it is not
     checked. ``hold``: opens ``dst`` so that nobody changes it while it is looked at; its ``identity`` is returned (""
-    without)."""
+    without). FSC-0126: ``cover`` (uploadcover.Cover) = the picture is encoded with these places hidden, in the same run; the
+    sound may then be EVERY one of the ``tracks`` there are."""
     flt, amap = sound
-    args = ["-loglevel", "error", "-y", *obsrec.media_input(src)]
-    args += (["-filter_complex", flt] if flt else []) + ["-map", "0:v:0"] + (["-map", amap] if amap else ["-an"])
-    args += ["-c", "copy"] + (["-c:a", "aac", "-b:a", "160k"] if flt else [])
-    rc, err = _ffmpeg([*args, dst], stop)
+    want = tracks if amap == EVERY else 1 if amap else 0
+    if cover is not None:
+        rc, err = _covered(src, dst, sound, seconds, stop, cover)
+    else:
+        args = ["-loglevel", "error", "-y", *obsrec.media_input(src)]
+        args += (["-filter_complex", flt] if flt else []) + ["-map", "0:v:0"] + (["-map", amap] if amap else ["-an"])
+        args += ["-c", "copy"] + (["-c:a", "aac", "-b:a", "160k"] if flt else [])
+        rc, err = _ffmpeg([*args, dst], stop)
     with (hold() if hold is not None else contextlib.nullcontext()) as fh:
         n, length, _only = sound_tracks(dst, stop) if rc == 0 else (-1, 0.0, False)
-        if n != (1 if amap else 0) or length < seconds - max(obsrec.JOIN_SLACK_S, seconds * obsrec.JOIN_SLACK):
+        if cover is not None and (rc or n != want or not length or uploadcover.size_of(dst) != cover.size):
+            log.info("YouTube: covered copy failed (%s, %s of %s tracks, %.1f of %.1f s)", rc, n, want, length, seconds)
+            raise YouTubeError(_("die Festplatte ist voll") if b"No space left" in err else _("ffmpeg konnte das Bild nicht verdecken"), "file")
+        if n != want or length < seconds - max(obsrec.JOIN_SLACK_S, seconds * obsrec.JOIN_SLACK):
             log.info("YouTube: copy failed (%s, %s tracks, %.1f of %.1f s, %s bytes of messages)", rc, n, length, seconds, len(err))
             raise YouTubeError(_("die Kopie mit nur einer Tonspur ist nicht gelungen"), "file")
         return identity(os.fstat(fh.fileno())) if fh is not None else ""
+
+
+def _covered(src: str, dst: str, sound: tuple, seconds: float, stop, cover) -> tuple:
+    """The one run that hides ``cover`` in the picture and takes the ``sound`` along: (exit code, stderr). A graphics-card
+    encoder that gives up is followed by the CPU, once (encoders.gave_up)."""
+    flt, amap = sound
+    graph, folder = cover.graph + (";" + flt if flt else ""), ""
+    rest = ["-map", "[vout]"] + (["-map", amap] if amap else ["-an"])
+    ext = os.path.splitext(dst)[1].lower()
+
+    def run(how):
+        args = ["-loglevel", "error", "-y", *obsrec.media_input(src), *graph_args, *rest, *how.video_args(ext)]
+        args += ["-c:a", "aac", "-b:a", "160k"] if flt else ["-c:a", "copy"]
+        rc, err = _ffmpeg([*args, dst], stop, uploadcover.limit(seconds), [])
+        return args, rc, err
+    try:
+        graph_args = ["-filter_complex", graph]
+        if uploadcover.long_graph(graph, [src, dst]):         # many kept boxes: a command line ends at 32767 characters
+            folder = tempfile.mkdtemp(prefix="fogscout-")
+            graph_args = uploadcover.graph_file(folder, graph)
+        args, rc, err = run(cover)
+        if encoders.gave_up(args, rc, err.decode("utf-8", "replace")):
+            log.info("YouTube: the graphics card gave up on a covered copy (%s), the CPU does it", rc)
+            _args, rc, err = run(cover.on_cpu())
+        return rc, err
+    finally:
+        uploadcover.drop_graph(folder)
 
 
 def sound_unknown_text(why: str) -> str:
@@ -721,13 +779,21 @@ def resume_point(access: str, session: str, size: int) -> tuple:
 
 def keep_sound(data: dict, current: dict, up) -> str:
     """FSC-0032 (user): an import of settings changes nothing about whose voices the waiting uploads carry – ``data`` keeps
-    this PC's choice as long as ``up`` has some. The hint for the user, "" = nothing of the file was left out."""
+    this PC's choice as long as ``up`` has some. The hint for the user, "" = nothing of the file was left out. FSC-0126: nor
+    does it show a name that is hidden in them: the boxes stay, and the switch stays on; the file may switch it on."""
     if up is None or (up.ready and not up.unsaved and all(j.video for j in up.jobs)):    # unsaved: the file may name more
         return ""
     other = [k for k in ("rec_clip_sources", "youtube_one_sound") if k in current and data.get(k) != current[k]]
-    data.update({k: copy.deepcopy(current[k]) for k in other})
-    return _("Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton "
-             "hochladen“ so, wie sie jetzt sind.") if other else ""
+    hides, names = uploadcover.wanted(current), []
+    if hides or not up.ready or up.unsaved or any(j.hide and not j.video for j in up.jobs):
+        names = [k for k in ("clip_censor_boxes", "clip_censor_formats", "clip_censor_style") if k in current and data.get(k) != current[k]]
+        names += ["clip_censor_on"] if hides and not uploadcover.wanted(data) else []
+    data.update({k: copy.deepcopy(current[k]) for k in other + names})
+    hints = [_("Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton "
+               "hochladen“ so, wie sie jetzt sind.")] if other else []
+    if names:
+        hints.append(_("Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind."))
+    return " ".join(hints)
 
 
 def video_url(video_id: str) -> str:
@@ -794,6 +860,9 @@ class Uploader(threading.Thread):
         self.hold_back = lambda: False    # FSC-0073: the app's word whether a lobby or a round has begun, asked on this thread …
         #                                   … right before anything goes out: ``paused`` is told only with the window's next tick
         self.awaited = lambda rel, ident, place: False    # FSC-0087: … and whether the file's entry still waits for its index
+        self.choice = dict                # FSC-0126: the settings of uploadcover.KEYS as they are now, asked on this thread …
+        self.game_open = lambda: False    # … and whether DBD's window is there: no picture is worked on then
+        self._unsure = {}                 # … (name, which file) -> why its game picture was not found: not looked for again
         self.jobs: list = []
         self.quota = Quota()
         self.store = store                # FSC-0032: the file of both ("" = only in memory, for the tests) …
@@ -1237,6 +1306,7 @@ class Uploader(threading.Thread):
                 f"(anderer Ordner={len(self.elsewhere())}) "
                 f"({'unbekannt' if not self.ready else 'nicht gespeichert' if self.unsaved else 'gespeichert'}, "
                 f"wartet auf Antwort={len(self.held())}), "
+                f"Namen verdeckt={sum(j.hide and not j.edited for j in list(self.jobs))}, "
                 f"Playlists={self.manage}, Rechte={len(self._scopes)}, "
                 f"Uploads heute={self.quota.uploads}/{UPLOADS_DAY}, Einheiten={self.quota.used}/{QUOTA_DAY} "
                 f"({self.quota.day}), abgelehnt={self.quota.refused or self.quota.units_refused}, hochgeladen={self.uploaded}, "
@@ -1607,6 +1677,7 @@ class Uploader(threading.Thread):
     def _tick(self):
         now = time.time()
         self._active = False
+        self.latch()
         self._say(*self._said)                            # FSC-0087: another number of those that wait for their folder
         if (self._trash or self.sweeping) and now >= self._trash_at:
             self._empty_trash()
@@ -1758,6 +1829,7 @@ class Uploader(threading.Thread):
         with open_source(self.folder, path, job.ident, hold=True) as fh:
             self._bind(job, "ident", fh)
             self._proof(job)
+            self._proof_edited(job)
             if job.look:
                 if not self._length_fits(job, path):
                     raise YouTubeError(_("der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen"), "file")
@@ -1830,6 +1902,19 @@ class Uploader(threading.Thread):
             job.tracks = of[0] if sure else 0
         job.known = True
 
+    def _proof_edited(self, job: Job):
+        """FSC-0126: nor is it believed that the user exported a clip in an editor, where that decides whether names are hidden
+        in it: the index says so. The caller holds the file."""
+        if job.proved or not job.edited or not (job.hide or uploadcover.wanted(self.choice())):
+            return
+        clip = os.path.normcase(os.path.dirname(job.rel)) == os.path.normcase(obsrec.CLIPS_DIR)
+        if clip:
+            self._entry_there(job)
+            name = os.path.basename(job.rel)
+            of = [c for c in self._index(True) if c.file == name]
+            clip = bool(of) and all(c.edited for c in of)
+        job.edited, job.proved = clip, True
+
     def _length_fits(self, job: Job, path: str) -> bool:
         """FSC-0066: an instant clip that was not cut is OBS's whole buffer, and its entry says the length it should have
         had. False: much longer than that, or nothing to go by – no length, no entry (looked at again, MAX_ATTEMPTS
@@ -1868,13 +1953,15 @@ class Uploader(threading.Thread):
         if not self._allowed(job, time.time()):              # a session was dropped: a new one is an upload more (the
             return                                           # next tick waits); asked now – a copy can take past midnight
         access = self._access()
+        if not self._fits(job):                              # FSC-0126: the switch, or a box, since the copy was looked at
+            raise Interrupted()
         if not job.session:
             if self._must_stop():
                 raise Interrupted()
             job.size = size
             before = asdict(self.quota)
             self._count(1)
-            if not self._has(job) or self._must_stop():      # taken out, or a round began, while that was written
+            if not self._has(job) or self._must_stop() or not self._fits(job):     # taken out, or a round began, while that was written
                 self._not_sent(before)
                 raise Interrupted()
             job.session = start_upload(access, size, metadata(job, self.privacy))
@@ -1888,6 +1975,8 @@ class Uploader(threading.Thread):
             return contextlib.nullcontext(fh)
         deadline = time.perf_counter() + TICK_BUDGET_S       # perf_counter: time.time()/monotonic() step 15 ms on Windows (3.12)
         while not self.paused and self.cmds.empty() and not self.hold_back():
+            if not self._fits(job):
+                raise Interrupted()
             start = self._sent[job.rel]
             if start + CHUNK >= size and not job.ended:
                 job.ended = True
@@ -1896,7 +1985,8 @@ class Uploader(threading.Thread):
                     raise NotStored()
             self._asked_at = time.time()
             try:
-                how, at = send_chunk(access, job.session, "", start, size, source=source, stop=self._must_stop)
+                how, at = send_chunk(access, job.session, "", start, size, source=source,
+                                     stop=lambda: self._must_stop() or not self._fits(job))
             except (Interrupted, OtherFile, OSError):     # before it went out, for certain: stopped, or the file not read
                 # (FSC-0071 – what fails on the way is a YouTubeError, _call); FSC-0073: in the file as well, for the next start
                 if job.ended:
@@ -1952,31 +2042,103 @@ class Uploader(threading.Thread):
         a, b = (os.path.normcase(os.path.realpath(p)).rstrip(os.sep) + os.sep if p else "" for p in (self.cache, self.folder))
         return not b or not (a.startswith(b) or b.startswith(a))
 
+    # ---- hidden names (FSC-0126)
+    def latch(self):
+        """The switch is on: from now on the names are hidden in everything that waits, also when it is switched off again.
+        Asked by the window too: this thread may be busy with a chunk. The lock only when there is something to do."""
+        if any(not (j.hide or j.video) for j in self.jobs) and uploadcover.wanted(self.choice()):
+            with self._lock:
+                for j in self.jobs:
+                    j.hide = j.hide or not j.video
+                self._queue_changed()
+
+    def _wish(self, job: Job):
+        """What has to be hidden in ``job`` as the settings are now (uploadcover.Wish), None = nothing. CoverError: they do not
+        say it."""
+        values = self.choice()
+        if not job.hide and uploadcover.wanted(values):
+            job.hide = True
+            self._queue_changed()
+        return uploadcover.wish(values) if job.hide and not (job.edited and job.proved) else None
+
+    def _fits(self, job: Job) -> bool:
+        """What the job's session sends has the names hidden that are to be hidden now. Asked before every byte."""
+        try:
+            want = self._wish(job)
+        except uploadcover.CoverError:
+            return False
+        return want is None or job.copy not in ("", PLAIN) and job.copy_cover == want.key
+
     def _sound_copy(self, job: Job, path: str, size: int) -> bool:
         """What goes up of ``job``, whose file the caller holds: True = the copy ``job.copy``, made now if need be,
-        False = the file itself. A session that sends something else than wanted now is dropped. With the box ticked
-        the file itself goes up only when it has one track and nothing else; which sound that is, the index says
-        (Job.mix, Job.tracks), not the file."""
-        if not self.one_sound:
+        False = the file itself. FSC-0126: with names to be hidden only ever the copy; whatever keeps it from being made, the
+        job waits and says why."""
+        try:
+            want = self._wish(job)
+            return self._copy_of(job, path, size, want)
+        except uploadcover.CoverError as e:
+            text = (_("Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen", why=e)
+                    if isinstance(e, uploadcover.Unsure) else _("Namen liessen sich nicht verdecken: {why}", why=e))
+            raise YouTubeError(text, "wait") from e
+        except (OtherFile, fsops.NotInside, obsrec.SoundUnknown, NotStored, Interrupted):
+            raise
+        except Exception as e:
+            if self._fits(job) or isinstance(e, YouTubeError) and e.kind != "file" or not self._folder_answers():
+                raise                                     # nothing to hide, or not a matter of hiding
+            raise YouTubeError(_("Namen liessen sich nicht verdecken: {why}",
+                                 why=e if isinstance(e, YouTubeError) else e.__class__.__name__), "wait") from e
+
+    def _cover(self, job: Job, path: str, want, seconds: float, stop):
+        """How the picture of ``job`` is covered (uploadcover.Cover). Where the game is in it is looked for once."""
+        exe, which = obsrec.ffmpeg_exe(), (self._id(job), job.ident)
+        if not exe:
+            raise YouTubeError(_("ffmpeg fehlt"), "wait")
+        if which in self._unsure:
+            raise uploadcover.Unsure(self._unsure[which])
+
+        def run(args):                                    # clipedit.frame_at gives the program's name along
+            out = []
+            rc, _err = _ffmpeg(args[1:], stop, LOOK_MAX_S, out)
+            return out[0] if rc == 0 else None
+        try:
+            size, found = uploadcover.look(path, seconds, exe, run)
+        except uploadcover.Unsure as e:
+            self._unsure[which] = str(e)
+            raise
+        return uploadcover.cover(want, *size, found, encoders.detect(exe))
+
+    def _copy_of(self, job: Job, path: str, size: int, want) -> bool:
+        """_sound_copy; ``want``: what is hidden (_wish). A session that sends something else than wanted now is dropped. With the
+        box ticked and nothing to hide the file itself goes up only when it has one track and nothing else; which sound that is,
+        the index says (Job.mix, Job.tracks), not the file."""
+        if not self.one_sound and want is None:
             if job.copy not in ("", PLAIN):
                 self._drop_copy(job)
                 self._queue_changed()
             return False
         chosen = obsrec.chosen_for(self.sources, isinstance(job.tracks, obsrec.Named))
-        mix = "" if job.kind == "clip" else ",".join(sorted(chosen))
-        if job.copy and job.copy_mix != mix:              # another choice meanwhile: Discord may be out of it now
+        mix = EVERY if not self.one_sound else "" if job.kind == "clip" else ",".join(sorted(chosen))
+        cover = "" if want is None else want.key
+        if want is not None and job.copy in ("", PLAIN) and (job.copy or job.session):
+            self._drop_session(job)                       # it sent the file itself
+            job.copy = ""
+            if not self._queue_changed():
+                raise NotStored()
+        if job.copy and (job.copy_mix, job.copy_cover) != (mix, cover):    # another choice meanwhile: Discord may be out of it now
             self._drop_copy(job)
             job.copy = ""
         if job.copy == PLAIN:
             return False
 
         def key():
-            return job.copy, job.rel, job.kind, job.mix, job.tracks, mix
+            return job.copy, job.rel, job.kind, job.mix, job.tracks, mix, cover
 
         def original():                                   # what is made of it (SoundUnknown: nothing)
             n, seconds, only = sound_tracks(path, self._must_stop)
-            return seconds, only, obsrec.one_sound(job.kind, n, chosen, job.tracks, job.mix)
-        looked = None if job.copy and key() in self._checked else original()    # a stored copy: could it be made today?
+            if not self.one_sound:
+                return seconds, only, ("", EVERY if n else None), n
+            return seconds, only, obsrec.one_sound(job.kind, n, chosen, job.tracks, job.mix), n
+        looked = original() if job.copy and key() not in self._checked else None       # a stored copy: could it be made today?
         if job.copy:
             copy = os.path.join(self.cache, job.copy)
             try:
@@ -1984,16 +2146,19 @@ class Uploader(threading.Thread):
                     self._bind(job, "copy_ident", fh)     # FSC-0087: what is looked at here is what goes out
                     if looked:                            # its name and identity came from the file
                         sound = looked[2]
-                        if sound_tracks(copy, self._must_stop)[0] == (0 if sound and sound[1] is None else 1):
+                        if sound_tracks(copy, self._must_stop)[0] == (0 if sound and sound[1] is None else
+                                                                      looked[3] if sound and sound[1] == EVERY else 1):
                             self._checked.add(key())
                 if key() in self._checked:
                     return True
             except (OSError, YouTubeError):               # gone, another file, not a video: made again
                 pass
             self._drop_copy(job)
-        seconds, only, sound = looked or original()
-        if sound is None and only:                        # a session open for it sends this very file: it goes on
-            job.copy, job.copy_mix = PLAIN, mix
+        if want is not None and self.game_open():         # before ffmpeg is started for it at all
+            raise YouTubeError(_("wartet, bis DBD geschlossen ist (Namen verdecken)"), "game")
+        seconds, only, sound, tracks = looked or original()
+        if sound is None and only and want is None:       # a session open for it sends this very file: it goes on
+            job.copy, job.copy_mix, job.copy_cover = PLAIN, mix, ""
             if not self._queue_changed():
                 raise NotStored()
             return False
@@ -2001,17 +2166,30 @@ class Uploader(threading.Thread):
         self._drop_session(job)                           # of the whole file
         if not self._cache_ok() or not fsops.plain_dir(self.cache, 2):
             raise YouTubeError(_("der Ordner für die Kopie ist nicht benutzbar"), "wait")
-        if shutil.disk_usage(self.cache).free < size + COPY_RESERVE:
-            raise YouTubeError(_("zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur",
-                                 drive=os.path.splitdrive(os.path.abspath(self.cache))[0] or self.cache), "wait")
-        self._say(_("YouTube: bereitet den Upload vor (nur eine Tonspur)"), True)
+        drive = os.path.splitdrive(os.path.abspath(self.cache))[0] or self.cache
+        if shutil.disk_usage(self.cache).free < size * (1 if want is None else COVER_TIMES) + COPY_RESERVE:
+            raise YouTubeError(_("zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur", drive=drive) if want is None else
+                               _("zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen", drive=drive), "wait")
+        self._say(_("YouTube: bereitet den Upload vor (nur eine Tonspur)") if want is None else
+                  _("YouTube: bereitet den Upload vor (Namen verdecken)"), True)
+
+        def stop():
+            return self._must_stop() or want is not None and (self.game_open() or not still())
+
+        def still() -> bool:                              # what is being made is what is wanted
+            try:
+                now = self._wish(job)
+            except uploadcover.CoverError:
+                return False
+            return now is not None and now.key == want.key
+        more = {} if want is None else {"cover": self._cover(job, path, want, seconds, stop), "tracks": tracks}
         ext = os.path.splitext(path)[1].lower()
         name = secrets.token_hex(8) + (ext if ext in COPY_EXTS else ".mkv")
         copy = os.path.join(self.cache, name)
         try:
             with fsops.pin_new(self.cache, name, 2):      # ffmpeg writes into this file, whatever happens to the folder
-                ident = write_copy(path, copy, sound, seconds, self._must_stop,
-                                   hold=lambda: fsops.open_inside(self.cache, copy, hold=True))
+                ident = write_copy(path, copy, sound, seconds, stop,
+                                   hold=lambda: fsops.open_inside(self.cache, copy, hold=True), **more)
             with open_source(self.folder, path, job.ident):          # still the file that was queued
                 pass
         except fsops.NotInside as e:
@@ -2020,7 +2198,7 @@ class Uploader(threading.Thread):
         except BaseException:
             self._delete_copy(name)
             raise
-        job.copy, job.copy_ident, job.copy_mix = name, ident, mix
+        job.copy, job.copy_ident, job.copy_mix, job.copy_cover = name, ident, mix, cover
         self._checked.add(key())
         if not self._queue_changed():
             raise NotStored()
@@ -2030,7 +2208,7 @@ class Uploader(threading.Thread):
         """The job's copy is no longer needed; a session that sent it is of no use then."""
         if job.copy not in ("", PLAIN):
             self._delete_copy(job.copy)
-            job.copy, job.copy_ident = "", ""
+            job.copy, job.copy_ident, job.copy_cover = "", "", ""
             self._drop_session(job)
 
     def _empty_trash(self):
@@ -2112,8 +2290,8 @@ class Uploader(threading.Thread):
             self.state = "login_needed"
             self._say(_("YouTube: Anmeldung abgelaufen – noch einmal „Mit YouTube verbinden“ klicken."), False)
             return
-        if e.kind == "wait":                              # no room, no ffmpeg: until there is, however long
-            self._hold(job, str(e), False)
+        if e.kind in ("wait", "game"):                    # no room, no ffmpeg, DBD is open: until there is, however long
+            self._hold(job, str(e), e.kind == "game")
             return
         if e.kind == "file" and not self._folder_answers():       # FSC-0021: the drive, not the file
             self._give_up(job, _("Aufnahmeordner nicht da"), final=False)
