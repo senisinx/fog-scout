@@ -228,7 +228,7 @@ def test_the_menu_stops_the_playback_at_the_picture_seen(win, qapp):
     lines = _menu(win, _middle(win), close=False)
     assert not win.playing
     win._menu.setAttribute(Qt.WA_DeleteOnClose, False)               # a window of another program closes an open menu
-    zoom._still(qapp, win)
+    zoom._pump(qapp, lambda: False, 0.7)                             # (a stopped playback wishes for no picture: nothing to wait for)
     lines["Gilt ab hier"].trigger()
     begins = clipedit.box_window(win.preview.boxes[0])[0]
     assert begins == pytest.approx(win.pos, abs=0.1) and begins > 0.7

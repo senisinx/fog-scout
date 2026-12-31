@@ -685,6 +685,7 @@ TIPS = {
         "Schliesst du DBD nach mindestens einer Runde, öffnet das Programm stats.deadbydaylight.com im Browser. Das "
         "Userscript speichert dann die letzten 30 Matches, das Programm liest sie ein und löscht die Datei. Nie "
         "während DBD läuft.",
+    "Anleitung öffnen": "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.",
     "Userscript kopieren": "Kopiert das Userscript in die Zwischenablage. In Tampermonkey „Neues Skript erstellen“, "
                            "alles ersetzen und speichern. Es liest nur die Match-Liste, die die Seite selbst lädt – "
                            "keine Konto- oder Login-Daten – und schickt nichts irgendwohin.",

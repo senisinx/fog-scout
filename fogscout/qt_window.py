@@ -322,7 +322,8 @@ SPECS = {
             ("st.tab.data", N_("Match-Daten"), (
                 ("card", "st.more.official", (("check", "st.more.off_open"), ("check", "st.more.off_notify"),
                                               ("label", "st.more.off_check.label"), ("hint", "st.more.off_sum"),
-                                              ("row", (("button", "st.more.script"), ("stretch",))),
+                                              ("row", (("button", "st.more.off_guide"), ("button", "st.more.script"),
+                                                       ("stretch",))),
                                               ("fold", N_("Einzelheiten"), (("hint", "st.more.off_check"),)),
                                               ("fold", N_("Weitere Optionen"), (
                                                   ("row", (("button", "st.more.resave"), ("button", "st.more.structure"),
@@ -1576,7 +1577,10 @@ class MainWindow(QMainWindow):
 
     def open_dialog(self, key, title, node):
         self.close_dialog(key)
-        dlg = DialogWindow(self, self._post, key, title, node)
+        self.show_dialog(key, DialogWindow(self, self._post, key, title, node))
+
+    def show_dialog(self, key, dlg):
+        """A window of its own beside this one, in its theme and text size (they follow while it is open)."""
         dlg.setStyleSheet(self._qss)
         self.dialogs[key] = dlg
         dlg.show()

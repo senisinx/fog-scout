@@ -7791,6 +7791,171 @@ T = {
     "länger als der Gegner": "дольше соперника",
     "s": "с",
     "weiter darunter": "меньше более чем на 10 с",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "Теперь достаточно открывать страницу статистики после игры. В разделе «Настройки → Данные матчей» это можно поручить Fog Scout.",
+    "Adresse kopieren":
+        "Копировать адрес",
+    "Adresse kopiert.":
+        "Адрес скопирован.",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "Замените всё: Ctrl+A, затем Ctrl+V. Сохраните: Ctrl+S.",
+    "Anderer":
+        "Другой",
+    "Anleitung öffnen":
+        "Открыть инструкцию",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Нажмите на Tampermonkey и откройте «Разрешения».",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "На странице выберите свой браузер и добавьте расширение.",
+    "Auf der Stats-Seite anmelden":
+        "Войти на странице статистики",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "У Tampermonkey нажмите «Подробнее».",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "Вы вошли на странице статистики, и на ней видны матчи?",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "Настройка занимает несколько минут и нужна только один раз.",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "Не удалось скопировать скрипт. Подробности в журнале.",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "Скрипт читает только то, что страница статистики загружает сама. Он ничего не запрашивает дополнительно и не сохраняет имена других игроков.",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "Ваш вход остаётся в браузере, Fog Scout его никогда не видит.",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "Ваш скрипт устарел. Скопируйте его заново и замените им старый в Tampermonkey.",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "Включите переключатель пользовательских скриптов («Allow User Scripts») или режим разработчика («Developer mode»).",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "Папка, куда браузер сохраняет загрузки. Fog Scout читает там только свои файлы матчей и затем удаляет их.",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "Скопируйте адрес и вставьте его в адресную строку браузера: {address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "Инструкция покажет шаги для этого браузера.",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "Не удалось удалить файл. Вы можете удалить его сами.",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "Откройте страницу расширений и найдите Tampermonkey.",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "Не удалось открыть страницу. Скопируйте адрес в свой браузер.",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "Связь работает. Но на странице статистики пока нет матчей.",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "Этой папки сейчас нет: {folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "Не удаётся прочитать эту папку: {folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "Это окно может оставаться открытым рядом с браузером. Если закрыть его, позже вы продолжите с того же шага.",
+    "Einen Schritt zurück.":
+        "На шаг назад.",
+    "Erledigt, weiter":
+        "Готово, далее",
+    "Es kommt nichts an?":
+        "Ничего не приходит?",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "Матчей уже сохранено: {n}. Вы всё равно можете пройти шаги.",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "Точные убийства, побеги и очки крови",
+    "Geschafft":
+        "Готово",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "Если такого переключателя нет: на странице расширений включите режим разработчика, по-английски «Developer mode».",
+    "Hilfe von Tampermonkey":
+        "Справка Tampermonkey",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "В браузере нажмите на значок Tampermonkey и выберите «Создать новый скрипт».",
+    "In welchen Ordner speichert dein Browser?":
+        "В какую папку сохраняет ваш браузер?",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "Есть ли скрипт в Tampermonkey, включён ли он и вставлен ли целиком?",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "Включён ли переключатель из шага 4? Затем обновите страницу статистики.",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "В разных версиях браузера переключатели называются немного по-разному.",
+    "Kopiert das Skript in die Zwischenablage.":
+        "Копирует скрипт в буфер обмена.",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "Копирует адрес в буфер обмена.",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "Скопировано. Теперь вставьте в Tampermonkey.",
+    "Match-Daten einrichten":
+        "Настроить данные матчей",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "Ничего из этого нет? Справка Tampermonkey покажет путь.",
+    "Nimm das Konto, mit dem du spielst.":
+        "Используйте аккаунт, с которым играете.",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "Выберите тот, в котором вы входите на страницу статистики. Следующие шаги будут для него.",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "Разрешите пользовательские скрипты. Если Firefox спросит об этом при добавлении: согласитесь.",
+    "Ohne diesen Schalter passiert nichts.":
+        "Без этого переключателя ничего не произойдёт.",
+    "Ordner wählen …":
+        "Выбрать папку …",
+    "Schalter im Browser umlegen":
+        "Включить переключатель в браузере",
+    "Schalter zeigen":
+        "Показать переключатель",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "Снова смотрит в папку загрузок Windows.",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "Уже настраивали раньше? Тогда скрипт сохраняет только новые матчи. «Сохранить все матчи заново» получит их все ещё раз.",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "Не удалось открыть страницу: {error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "Серии Fog Scout считает и без этих данных. Точные цифры есть на странице статистики Dead by Daylight. Браузер сохраняет их в файл, а Fog Scout его читает.",
+    "Skript einfügen":
+        "Вставить скрипт",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "Как только файл появится, всё продолжится само. Fog Scout проверяет каждые несколько секунд.",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "Браузер сохраняет в другое место? Fog Scout смотрит в эту папку: {folder}",
+    "Tampermonkey hinzufügen":
+        "Добавить Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey — это расширение для браузера. Оно запускает небольшой скрипт, который сохраняет ваши матчи.",
+    "Tampermonkey öffnen":
+        "Открыть Tampermonkey",
+    "Warten auf deine Matches":
+        "Ожидание ваших матчей",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "Подождите, пока появятся ваши матчи. Затем скрипт сохранит их сам.",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "Продолжите после игры: пока запущен Dead by Daylight, Fog Scout не открывает страниц.",
+    "Welchen Browser benutzt du?":
+        "Какой браузер вы используете?",
+    "Wieder der Download-Ordner":
+        "Снова папка загрузок",
+    "Zum nächsten Schritt.":
+        "К следующему шагу.",
+    "Zurück zu Schritt 4.":
+        "Назад к шагу 4.",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} уже есть, но пока не читается.",
+    "{n} Matches gelesen, davon {new} neu.":
+        "Прочитано матчей: {n}, из них новых: {new}.",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "Прочитано матчей: {n}. Все они уже были известны.",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "Открывает справку на tampermonkey.net в вашем браузере.",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "Открывает страницу статистики. Скрипт ещё раз сохранит последние 30 матчей.",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "Если открылся не ваш браузер, скопируйте адрес в свой.",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "Открывает stats.deadbydaylight.com в вашем браузере.",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "Открывает tampermonkey.net в вашем браузере.",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "Включите переключатель пользовательских скриптов, по-английски «Allow User Scripts».",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "Нажмите «Открыть страницу статистики» и войдите там.",
+    "„Tampermonkey öffnen“ klicken.":
+        "Нажмите «Открыть Tampermonkey».",
+    "„Userscript kopieren“ klicken.":
+        "Нажмите «Копировать юзерскрипт».",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "Проводит по настройке данных матчей шаг за шагом. Запоминает, где вы остановились.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
         'Улучшения: все у выбранного убийцы. Рассчитываются те, что дают Haste, Hindered, Mangled или скорость действий; сама сила учитывается только там, где её усиливает выбранное улучшение.',
     # FSC-0115: the calculator's page

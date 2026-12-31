@@ -7789,6 +7789,171 @@ T = {
     "länger als der Gegner": "比对手更长",
     "s": "秒",
     "weiter darunter": "少得更多",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "以后只需在玩完后打开统计页面。也可以在“设置 → 比赛数据”中让 Fog Scout 代劳。",
+    "Adresse kopieren":
+        "复制地址",
+    "Adresse kopiert.":
+        "地址已复制。",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "替换全部内容：先按 Ctrl+A，再按 Ctrl+V。用 Ctrl+S 保存。",
+    "Anderer":
+        "其他",
+    "Anleitung öffnen":
+        "打开指南",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "点击 Tampermonkey，打开“权限”。",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "在页面上选择你的浏览器并添加扩展。",
+    "Auf der Stats-Seite anmelden":
+        "登录统计页面",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "在 Tampermonkey 处点击“详情”。",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "你是否已登录统计页面，页面上是否显示比赛？",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "设置需要几分钟，只需做一次。",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "无法复制脚本。详情见日志。",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "脚本只读取统计页面自己加载的内容，不会额外请求任何数据，也不保存其他玩家的名字。",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "你的登录信息留在浏览器中，Fog Scout 永远看不到。",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "你的脚本已过时。请重新复制，并在 Tampermonkey 中替换旧脚本。",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "开启用户脚本开关（“Allow User Scripts”）或开发者模式（“Developer mode”）。",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "浏览器保存下载内容的文件夹。Fog Scout 只读取其中自己的比赛文件，读取后将其删除。",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "复制地址并粘贴到浏览器顶部的地址栏：{address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "指南会显示适用于此浏览器的步骤。",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "无法删除该文件。你可以自行删除。",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "打开扩展页面，找到 Tampermonkey。",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "无法打开页面。请将地址复制到浏览器中。",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "连接正常，但统计页面上还没有比赛。",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "此文件夹当前不存在：{folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "无法读取此文件夹：{folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "此窗口可以一直开在浏览器旁边。关闭后，下次会从同一步继续。",
+    "Einen Schritt zurück.":
+        "返回上一步。",
+    "Erledigt, weiter":
+        "已完成，下一步",
+    "Es kommt nichts an?":
+        "什么都没收到？",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "已保存 {n} 场比赛。你仍可以按步骤操作。",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "准确的击杀、逃脱和血点",
+    "Geschafft":
+        "完成",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "如果没有这个开关：在扩展页面开启开发者模式，英文为“Developer mode”。",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey 帮助",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "在浏览器中点击 Tampermonkey 图标，选择“添加新脚本”。",
+    "In welchen Ordner speichert dein Browser?":
+        "你的浏览器保存到哪个文件夹？",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "脚本是否已在 Tampermonkey 中、已启用并完整粘贴？",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "第 4 步的开关是否已开启？然后重新加载统计页面。",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "不同版本的浏览器中，开关名称可能略有不同。",
+    "Kopiert das Skript in die Zwischenablage.":
+        "将脚本复制到剪贴板。",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "将地址复制到剪贴板。",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "已复制。现在粘贴到 Tampermonkey 中。",
+    "Match-Daten einrichten":
+        "设置比赛数据",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "都找不到？Tampermonkey 的帮助会告诉你怎么做。",
+    "Nimm das Konto, mit dem du spielst.":
+        "请使用你玩游戏的账号。",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "请选择你用来登录统计页面的浏览器，后续步骤会与之对应。",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "允许用户脚本。如果 Firefox 在添加时就询问：请同意。",
+    "Ohne diesen Schalter passiert nichts.":
+        "不开启这个开关，什么都不会发生。",
+    "Ordner wählen …":
+        "选择文件夹 …",
+    "Schalter im Browser umlegen":
+        "打开浏览器中的开关",
+    "Schalter zeigen":
+        "显示开关",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "重新查看 Windows 的下载文件夹。",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "以前设置过？那么脚本只保存新的比赛。“重新保存所有比赛”会再次获取全部。",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "无法打开页面：{error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "没有这些数据，Fog Scout 也能统计连胜。准确的数字在 Dead by Daylight 的统计页面上。浏览器会把它们保存到文件，由 Fog Scout 读取。",
+    "Skript einfügen":
+        "粘贴脚本",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "文件一到，这里就会自动继续。Fog Scout 每隔几秒查看一次。",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "浏览器保存到了别处？Fog Scout 查看的是这个文件夹：{folder}",
+    "Tampermonkey hinzufügen":
+        "添加 Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey 是一个浏览器扩展。它运行保存比赛的小脚本。",
+    "Tampermonkey öffnen":
+        "打开 Tampermonkey",
+    "Warten auf deine Matches":
+        "正在等待你的比赛",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "等待页面显示你的比赛，脚本随后会自动保存。",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "请在游戏结束后继续：Dead by Daylight 运行期间，Fog Scout 不会打开任何页面。",
+    "Welchen Browser benutzt du?":
+        "你用哪个浏览器？",
+    "Wieder der Download-Ordner":
+        "改回下载文件夹",
+    "Zum nächsten Schritt.":
+        "前往下一步。",
+    "Zurück zu Schritt 4.":
+        "返回第 4 步。",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} 已到达，但暂时无法读取。",
+    "{n} Matches gelesen, davon {new} neu.":
+        "已读取 {n} 场比赛，其中 {new} 场为新比赛。",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "已读取 {n} 场比赛，全部为已有比赛。",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "在浏览器中打开 tampermonkey.net 上的帮助。",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "打开统计页面。脚本会再次保存最近 30 场比赛。",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "如果打开的不是你用的浏览器，请把地址复制过去。",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "在浏览器中打开 stats.deadbydaylight.com。",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "在浏览器中打开 tampermonkey.net。",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "开启允许用户脚本的开关，英文为“Allow User Scripts”。",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "点击“打开统计页面”并在那里登录。",
+    "„Tampermonkey öffnen“ klicken.":
+        "点击“打开 Tampermonkey”。",
+    "„Userscript kopieren“ klicken.":
+        "点击“复制用户脚本”。",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "一步一步引导你设置比赛数据，并记住你进行到哪一步。",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
         '附加品：所选杀手的全部附加品。计算其中带有 Haste、Hindered、Mangled 或动作速度效果的；能力本身只在所选附加品强化它时才计入。',
     # FSC-0115: the calculator's page
