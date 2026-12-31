@@ -17,13 +17,14 @@ from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout,
                                QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QPushButton,
-                               QScrollArea, QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
+                               QScrollArea, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem, QTabWidget,
+                               QVBoxLayout, QWidget)
 
 from . import i18n, qt_icons, qt_theme, settingspec
 from .status import DOT_STYLE
 from .i18n import N_, _
 from .qt_app import FIRA, application          # 1.14.2: made before the heavy imports (splash)
-from .qt_common import NAV_HIDDEN, NAV_PARENT                # 1.57.81: pages off the navigation
+from .qt_common import NAV_HIDDEN                            # 1.57.81: pages off the navigation
 from .qt_common import (SLIDER_MAX, PageHistory, WheelGuard, guard_wheel, pixmap_from_pil, rezoom, set_glyph, _label, _tip,
                         _card, _set, _scroll_page)
 from .qt_views import (FactBox, CHECKS, _check, Table, LogView, HotkeyButton, Chart, HEAT_RAMP,
@@ -97,13 +98,16 @@ __all__ = (
 )
 
 # key, label (the navigation's icons are drawn by nav_icon: same size and place for all)
-NAV_KEYS = 9                      # 1.17: Ctrl+1 … Ctrl+9 jump to the pages of the navigation
-PAGES = (("overview", N_("Übersicht")), ("maps", N_("Maps")), ("overlay", N_("Overlay")), ("stats", N_("Statistik")),
-         ("recordings", N_("Aufnahmen")), ("calc", N_("Rechner")), ("duel", N_("1v1")),      # 1.57.126: 1v1
-         ("timers", N_("Timer")),                                                            # 1.57.127
-         ("server", N_("Server")),
-         ("settings", N_("Einstellungen")),
+NAV_KEYS = 10                     # 1.17: Ctrl+1 … Ctrl+9 and Ctrl+0 (the tenth) jump to the pages of the navigation
+# FSC-0120 (Saru: "server hochnehmen", draft B): the server has its row again, and the rows stand in groups – in the match,
+# after it, the program; a thin line before the first of each (NAV_GROUPS)
+PAGES = (("overview", N_("Übersicht")),
+         ("maps", N_("Maps")), ("overlay", N_("Overlay")), ("duel", N_("1v1")), ("timers", N_("Timer")),
+         ("stats", N_("Statistik")), ("recordings", N_("Aufnahmen")), ("calc", N_("Rechner")),
+         ("server", N_("Server")), ("settings", N_("Einstellungen")),
          ("log", N_("Log")))          # 1.8.78: "Erkennung" went into the settings (cards) and the log ("Erweitert")
+NAV_GROUPS = ("maps", "stats", "server")
+NAV_GAP = 15                      # px (logical) such a row is higher: room for the line above it
 
 
 NAV_ICON = 18                     # px (logical): every icon of the navigation in the same box
@@ -722,6 +726,35 @@ class _NavList(QListWidget):
             return
         super().focusInEvent(e)
 
+    groups = ()                       # page keys with a line above their row (MainWindow._nav_hide)
+
+    def gap(self, key) -> int:
+        """How much higher the row of ``key`` is, for the line above it (px)."""
+        return qt_theme.icon_px(NAV_GAP) if key in self.groups else 0
+
+    def row_rect(self, item):
+        """Where the row itself is, without the line above it."""
+        return self.visualItemRect(item).adjusted(0, self.gap(item.data(Qt.UserRole)), 0, 0)
+
+
+class _NavRows(QStyledItemDelegate):
+    """FSC-0120: the rows of the navigation, with a thin line above the first of a group."""
+
+    def sizeHint(self, option, index):
+        size = super().sizeHint(option, index)
+        return QSize(size.width(), size.height() + self.parent().gap(index.data(Qt.UserRole)))
+
+    def paint(self, painter, option, index):
+        gap = self.parent().gap(index.data(Qt.UserRole))
+        if gap:
+            option = QStyleOptionViewItem(option)
+            r = option.rect
+            side = qt_theme.icon_px(12)
+            painter.fillRect(r.left() + side, r.top() + gap // 2, r.width() - 2 * side, 1,
+                             QColor(qt_theme.colours(qt_theme.current_dark())["border"]))
+            option.rect = r.adjusted(0, gap, 0, 0)
+        super().paint(painter, option, index)
+
 
 class MainWindow(QMainWindow):
     def __init__(self, post, icon_path: str | None = None, layouts: dict | None = None, thumb_cache: str | None = None):
@@ -740,6 +773,7 @@ class MainWindow(QMainWindow):
         lay.setSpacing(0)
         self.nav = _NavList()
         self.nav.setObjectName("nav")
+        self.nav.setItemDelegate(_NavRows(self.nav))
         self.nav.setFixedWidth(nav_w())
         self._nav_compact = False
         self._nav_kept = False
@@ -859,8 +893,8 @@ class MainWindow(QMainWindow):
         # 1.65: undo of place/size on the overlay page (a text field keeps its own Ctrl+Z)
         QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and not self.tour.running()
                   and self._post("undo"))
-        for n in range(1, NAV_KEYS + 1):        # 1.17: Ctrl+1 … Ctrl+9 = the n-th page of the navigation (its order)
-            QShortcut(QKeySequence(f"Ctrl+{n}"), self, activated=lambda n=n: self.nav_jump(n - 1))
+        for n in range(1, NAV_KEYS + 1):        # 1.17: Ctrl+1 … Ctrl+9, Ctrl+0 = the n-th page of the navigation (its order)
+            QShortcut(QKeySequence(f"Ctrl+{n % 10}"), self, activated=lambda n=n: self.nav_jump(n - 1))
         # FSC-0012: keys of this window only (no global hotkey). A field that knows the combination itself keeps it:
         # Qt asks the focused widget first (ShortcutOverride). Not QKeySequence.Back: that is Backspace, too
         for keys, step in (("Alt+Left", -1), ("Alt+Right", 1)):
@@ -1141,18 +1175,7 @@ class MainWindow(QMainWindow):
             b.setVisible(want)
 
     def _nav_mark(self, key):
-        """1.57.96: a page without a row of its own (the calculator, the server, the log) marks where it belongs –
-        the row it is reached from gets the accent icon and bold text, "Log" at the foot its accent."""
-        parent = NAV_PARENT.get(key, (None,))[0]
-        if parent == getattr(self, "_nav_marked", None) and (key == "log") == bool(self.nav_foot.log_btn.property("on")):
-            return
-        self._nav_marked = parent
-        for r in range(self.nav.count()):
-            item = self.nav.item(r)
-            f = item.font()
-            f.setBold(item.data(Qt.UserRole) == parent)
-            item.setFont(f)
-        self._nav_icons()
+        """1.57.96: the page without a row of its own, the log, marks where it is opened: "Log" at the foot gets its accent."""
         b = self.nav_foot.log_btn
         if bool(b.property("on")) != (key == "log"):
             b.setProperty("on", key == "log")
@@ -1180,7 +1203,10 @@ class MainWindow(QMainWindow):
 
     def _nav_hide(self):
         """1.57.81: the pages off the navigation (NAV_HIDDEN) keep their row – hidden; a hidden row is a row of the
-        view, so this runs again after the rows were put into another order."""
+        view, so this runs again after the rows were put into another order. In an order of the user's own the groups say nothing:
+        no lines."""
+        self.nav.groups = NAV_GROUPS if self.nav_shown() == [k for k, _l in PAGES if k not in NAV_HIDDEN] else ()
+        self.nav.scheduleDelayedItemsLayout()                  # rows get higher or lower with it
         for row in range(self.nav.count()):
             self.nav.setRowHidden(row, self.nav.item(row).data(Qt.UserRole) in NAV_HIDDEN)
 
@@ -1692,8 +1718,7 @@ class MainWindow(QMainWindow):
             key = self.nav.item(row).data(Qt.UserRole)
             alert = key == "log" and self._log_alert
             icon = QIcon()
-            icon.addPixmap(nav_icon(key, c["accent" if key == getattr(self, "_nav_marked", None) else "dim"], ratio,
-                                    alert), QIcon.Normal)
+            icon.addPixmap(nav_icon(key, c["dim"], ratio, alert), QIcon.Normal)
             icon.addPixmap(nav_icon(key, c["accent"], ratio, alert), QIcon.Selected)
             icon.addPixmap(nav_icon(key, c["fg"], ratio, alert), QIcon.Active)
             self.nav.item(row).setIcon(icon)
@@ -1913,5 +1938,5 @@ class MainWindow(QMainWindow):
             label = labels.get(item.data(Qt.UserRole), "")
             item.setText("" if on else _(label))
             n = shown.index(item.data(Qt.UserRole)) if item.data(Qt.UserRole) in shown else NAV_KEYS
-            key = _("Strg+{n}", n=n + 1) if n < NAV_KEYS else ""          # 1.17: Ctrl+1 … Ctrl+9
+            key = _("Strg+{n}", n=(n + 1) % 10) if n < NAV_KEYS else ""   # 1.17: Ctrl+1 … Ctrl+9, Ctrl+0
             item.setToolTip((_(label) + " · " + key if key else _(label)) if on else key)

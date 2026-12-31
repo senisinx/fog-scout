@@ -669,7 +669,7 @@ def test_a_missing_target_puts_the_card_in_the_middle_and_says_so_once(win, qapp
 def test_an_unknown_target_or_page_never_keeps_the_user(win, qapp):
     odd = tour.Chapter("odd", "x", tuple(tour.Station(f"odd.{i}", "x", "y", page, targets) for i, (page, targets) in enumerate((
         ("stats", (("model", "gone"),)), ("settings", (("key", "st.gone"),)), ("overview", (("part", "gone"),)),
-        ("timers", (("part", "x"),)), ("", (("nav", "gone"),)), ("", (("nav", "server"),)), ("", ()), ("gone", (("key", "x"),))))))
+        ("timers", (("part", "x"),)), ("", (("nav", "gone"),)), ("", ()), ("gone", (("key", "x"),))))))
     assert win.tour.begin(odd)
     for s in odd.stations:
         _settle(qapp)
@@ -678,6 +678,18 @@ def test_an_unknown_target_or_page_never_keeps_the_user(win, qapp):
         assert win.tour.walk.station is s and win.tour.place.hole is None, s.id
         win.tour.go(1)
     assert not win.tour.running() and win.current_key() == "overview" and win._hist_hold == 0
+
+
+def test_a_row_of_the_navigation_is_shown_without_the_line_above_it(win, qapp):
+    """FSC-0120: "Server" is the first of its group – the light is on the row, as large as on any other."""
+    rows = tour.Chapter("rows", "x", tuple(tour.Station(f"rows.{k}", "x", "y", "", (("nav", k),)) for k in ("overview", "server")))
+    assert win.tour.begin(rows)
+    holes = []
+    for _s in rows.stations:
+        _settle(qapp)
+        holes.append(win.tour.place.hole)
+        win.tour.go(1)
+    assert None not in holes and holes[0][2:] == holes[1][2:] and holes[0][1] < holes[1][1]
 
 
 def test_an_error_closes_the_layer_and_nothing_else(win, qapp, caplog, monkeypatch):

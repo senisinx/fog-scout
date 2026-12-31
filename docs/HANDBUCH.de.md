@@ -284,7 +284,7 @@ Seit 1.8.8 haben Auswahllisten und Häkchen einen eigenen Stil wie Knöpfe und F
 
 **Maps: Realm-Chips und Detail rechts** (seit 1.57.82): Die Realms stehen als Chips über den Kacheln (statt als Liste links). Ein Klick auf eine Map zeigt sie **rechts neben den Kacheln** – gross, mit deinen Zahlen dazu (Runden, Ø Kills), der eigenen Notiz und „Anzeigen“; „Schliessen“ oder Esc schliesst sie. In einem schmalen Fenster steht sie wie bisher an Stelle der Kacheln.
 
-**Sechs Seiten** (seit 1.57.81): Die Navigation zeigt Übersicht, Maps, Overlay, Statistik, Aufnahmen und Einstellungen. Der **Server** öffnet sich über „Server ›“ in den Einstellungen, der **Rechner** über den Knopf „Rechner“ in der Statistik, das **Log** über „Log“ unten in der Navigation; Server und Rechner haben oben einen Weg zurück („‹ Einstellungen“, „‹ Statistik“). Strg+1…6 springen auf die sechs Seiten, die Suche (Strg+F) findet weiter alles.
+**Seiten in Gruppen** (seit 1.65): Die Navigation zeigt zuoberst die Übersicht, darunter durch feine Linien getrennt, was du im Match brauchst (Maps, Overlay, 1v1, Timer), was danach kommt (Statistik, Aufnahmen, Rechner) und zuletzt Server und Einstellungen. Wer die Zeilen selbst umordnet, behält seine Reihenfolge ohne Linien. Das **Log** öffnet sich über „Log“ unten in der Navigation. Strg+1…9 und Strg+0 springen auf die zehn Seiten, die Suche (Strg+F) findet weiter alles.
 
 **Zurück und Vorwärts** (seit 1.60): ‹ und › über der Navigation, Alt+Links/Rechts oder die seitlichen Maustasten führen zur Seite und zum Bereich davor und wieder vorwärts (nur in diesem Fenster, nur bis zum Beenden).
 

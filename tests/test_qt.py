@@ -2241,10 +2241,12 @@ def test_a_theme_change_styles_the_page_on_display_first(qapp, keep):
     win.apply_theme(False, 1.0)
     light = qt_theme.stylesheet(False, 1.0)
     assert win.styleSheet() == "" and win.stack.currentWidget().styleSheet() == light
-    assert win.stack.widget(3) in win._stale and win.stack.widget(3).styleSheet() != light
+    stats = win._pages["stats"]
+    assert stats in win._stale and stats.styleSheet() != light
     assert not win._style_timer.isActive()                       # hidden window: nothing restyled while idle
     win.show_page("stats")
-    assert win.stack.widget(3).styleSheet() == light and win.stack.widget(3) not in win._stale
+    stats = win._pages["stats"]                                   # built by the visit
+    assert stats.styleSheet() == light and stats not in win._stale
     while win._stale:
         win._style_next()
     assert all(win.stack.widget(i).styleSheet() == light for i in range(win.stack.count()))
@@ -3530,11 +3532,19 @@ def test_a_disabled_primary_button_does_not_look_active_and_shows_the_focus(qapp
 
 def test_ctrl_and_a_number_opens_the_page_in_that_row_of_the_navigation(qapp):
     """1.17: Ctrl+1 … Ctrl+9 = the n-th row of the navigation – its own order, also out of the setup assistant;
-    the rows say their key on hover. 1.57.81: the n-th row it shows (calculator, server and log have none)."""
+    the rows say their key on hover. 1.57.81: the n-th row it shows (the log has none). FSC-0120: Ctrl+0 = the tenth."""
     from fogscout import qt_window
     win = qt_window.MainWindow(lambda a, arg=None: None)
     try:
         keys = win.nav_shown()
+        win._nav_texts()
+        assert len(keys) == qt_window.NAV_KEYS and win.nav.item(8).toolTip() == "Strg+9" and win.nav.item(9).toolTip() == "Strg+0"
+        from PySide6.QtGui import QShortcut
+        ways = {s.key().toString(): s for s in win.findChildren(QShortcut)}
+        ways["Ctrl+0"].activated.emit()
+        assert win.current_key() == keys[9] == "settings"
+        ways["Ctrl+9"].activated.emit()
+        assert win.current_key() == keys[8] == "server"
         win.nav_jump(3)
         assert win.current_key() == keys[3]
         win.set_nav_order(["log", "settings"] + [k for k in win.nav_keys() if k not in ("log", "settings")])
@@ -3552,22 +3562,33 @@ def test_ctrl_and_a_number_opens_the_page_in_that_row_of_the_navigation(qapp):
         win.close()
 
 
-def test_the_navigation_shows_six_pages_and_the_others_are_reached_from_their_place(qapp, keep):
-    """1.57.81 (user: "sechs Seiten"): calculator, server and log have no row in the navigation – they stay pages:
-    the server opens from the settings' list, the calculator from the statistics, the log from the foot; server and
-    calculator have the way back above their title. The rows stay hidden in another order and after a drag."""
-    from PySide6.QtWidgets import QPushButton
+def test_the_navigation_shows_every_page_but_the_log_in_groups(qapp, keep):
+    """1.57.81: the log has no row in the navigation, it opens from the foot – also in another order and after a drag.
+    FSC-0120 (Saru: "server hochnehmen", draft B): the server has its row again and still opens from the settings too; a line parts
+    the groups, as long as the order is the built-in one."""
+    from PySide6.QtCore import QModelIndex
     from fogscout import qt_window
     win = keep(qt_window.MainWindow(lambda a, arg=None: None))
     win.resize(1280, 800)
     win.show()
     hidden = lambda: [win.nav.item(r).data(0x0100) for r in range(win.nav.count()) if win.nav.isRowHidden(r)]  # noqa: E731
-    # 1.57.101 (user: "wieder in die Seitenleiste"): the calculator has its row again
-    assert win.nav_shown() == ["overview", "maps", "overlay", "stats", "recordings", "calc", "duel", "timers",
-                               "settings"]
-    assert sorted(hidden()) == ["log", "server"] and len(win.nav_keys()) == 11       # 1.57.126/127: "1v1", "Timer"
+    assert win.nav_shown() == ["overview", "maps", "overlay", "duel", "timers", "stats", "recordings", "calc", "server", "settings"]
+    assert hidden() == ["log"] and len(win.nav_keys()) == 11
+
+    def high():
+        qapp.processEvents()
+        rows = [win.nav.item(win._nav_row(k)) for k in win.nav_shown()]
+        plain = min(win.nav.visualItemRect(i).height() for i in rows)
+        assert {win.nav.row_rect(i).height() for i in rows} == {plain}          # the row itself is as high as any other
+        return [i.data(0x0100) for i in rows if win.nav.visualItemRect(i).height() > plain]
+    groups = list(qt_window.NAV_GROUPS)
+    assert high() == groups == ["maps", "stats", "server"]
+    assert win.nav.model().moveRow(QModelIndex(), 1, QModelIndex(), 4)          # what a drag does
+    assert high() == [] and hidden() == ["log"]
+    win.set_nav_order([])
+    assert high() == groups
     win.set_nav_order(["server", "settings", "calc"])
-    assert sorted(hidden()) == ["log", "server"] and win.nav_shown()[:2] == ["settings", "calc"]
+    assert hidden() == ["log"] and win.nav_shown()[:3] == ["server", "settings", "calc"] and high() == []
     win.show_page("settings")
     link = win.forms["settings"].tab_links["server"]
     assert link.accessibleName().startswith("Spielserver") and "Server" in link.toolTip()
@@ -3577,23 +3598,11 @@ def test_the_navigation_shows_six_pages_and_the_others_are_reached_from_their_pl
         time.sleep(0.03)
     assert link.isVisible()
     link.click()
-    assert win.current_key() == "server"
-    from PySide6.QtWidgets import QWidget
-    from fogscout import qt_common
-
-    def head(title, key):                                   # a page's head as its page builds it, inside the window
-        box = QWidget(win)
-        box.setLayout(qt_common.page_head(title, key))
-        return [b for b in box.findChildren(QPushButton) if b.objectName() == "pageback"]
-    back = head("Server", "server")
-    assert len(back) == 1 and back[0].text() == "‹ Einstellungen"
-    back[0].click()
-    assert win.current_key() == "settings"
-    assert not head("Rechner", "calc")                      # a row of its own: no way back above its title
+    assert win.current_key() == "server" and win.nav.currentItem().data(0x0100) == "server"
     win.nav_foot.log_btn.click()
-    assert win.current_key() == "log"
-    assert not head("Log", "log") and not head("Maps", "maps")
-    assert qt_window.NAV_HIDDEN == ("server", "log")
+    assert win.current_key() == "log" and win.nav_foot.log_btn.property("on")
+    win.show_page("maps")
+    assert not win.nav_foot.log_btn.property("on")
 
 
 def test_the_name_column_is_never_squeezed_below_its_contents(qapp, keep):
@@ -4476,9 +4485,9 @@ def test_a_place_of_a_build_opens_a_list_with_a_search(qapp, keep):
     assert picked == [4, 0] and combo.empty()
 
 
-def test_the_foot_entries_lead_to_their_page_and_a_page_without_a_row_marks_its_parent(qapp, keep):
+def test_the_foot_entries_lead_to_their_page_and_the_log_marks_its_button(qapp, keep):
     """1.57.96: a click on "OBS" at the foot of the navigation asks for the OBS connection in the settings, one on
-    "Server" opens the server page; the calculator (no row of its own) marks "Statistik", the log its button."""
+    "Server" opens the server page (FSC-0120: a row of its own again); the log has none and marks its button."""
     from PySide6.QtCore import QEvent, QPointF, Qt
     from PySide6.QtGui import QMouseEvent
     from fogscout import qt_window
@@ -4496,16 +4505,11 @@ def test_the_foot_entries_lead_to_their_page_and_a_page_without_a_row_marks_its_
     assert ("rec_setup_obs", None) in posted
     click(win.nav_foot.rows[1][0])
     assert win.stack.currentWidget() is win._page("server")
-    stats = win.nav.item(win._nav_row("stats"))
-    settings = win.nav.item(win._nav_row("settings"))
-    assert settings.font().bold() and not stats.font().bold()             # the server belongs to the settings
-    win.show_page("calc")                                                 # 1.57.101: its own row again
-    assert not stats.font().bold() and win._nav_marked is None
-    assert win.nav.currentItem() is win.nav.item(win._nav_row("calc"))
+    assert win.nav.currentItem() is win.nav.item(win._nav_row("server")) and not win.nav.currentItem().isHidden()
     win.show_page("log")
-    assert not stats.font().bold() and win.nav_foot.log_btn.property("on") is True
+    assert win.nav_foot.log_btn.property("on") is True
     win.show_page("maps")
-    assert win._nav_marked is None and not win.nav_foot.log_btn.property("on")
+    assert not win.nav_foot.log_btn.property("on")
 
 
 def test_the_setup_assistant_put_aside_can_be_continued(qapp, keep):

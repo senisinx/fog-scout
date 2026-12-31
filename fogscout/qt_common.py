@@ -10,7 +10,7 @@ from PIL import Image
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout,
-                               QLabel, QScrollArea, QVBoxLayout, QWidget, QPushButton, QSizePolicy)
+                               QLabel, QScrollArea, QVBoxLayout, QWidget)
 
 from . import qt_layouts
 from . import qt_theme           # 1.24.6: at module level – an import statement in set_glyph cost ~1.9 µs per call
@@ -411,11 +411,9 @@ def steady_scroll(sa):
     return sa
 
 
-# 1.57.81 (user picked "sechs Seiten"): pages that are no row of the navigation any more – page key -> (the page
-# they are reached from, its name); the log has none (the button at the navigation's foot opens it). 1.57.101
-# (user: "wo ist calculator hin?" → "wieder in die Seitenleiste"): the calculator has its row again
-NAV_PARENT = {"server": ("settings", N_("Einstellungen"))}
-NAV_HIDDEN = ("server", "log")
+# 1.57.81 (user picked "sechs Seiten"): pages that are no row of the navigation – the log (the button at the navigation's
+# foot opens it). The calculator (1.57.101) and the server (FSC-0120) have their row again
+NAV_HIDDEN = ("log",)
 
 
 HISTORY_MAX = 50                   # places the window's back/forward keeps
@@ -468,20 +466,10 @@ class PageHistory:
 
 
 def page_head(title: str, page_key: str = "") -> QVBoxLayout:
-    """1.24: a page's title and the line under it (PAGE_SUBTITLES) – close together, apart from the page. 1.57.81:
-    a page reached from another one (NAV_PARENT) has the way back above its title."""
+    """1.24: a page's title and the line under it (PAGE_SUBTITLES) – close together, apart from the page."""
     head = QVBoxLayout()
     head.setContentsMargins(0, 0, 0, 0)
     head.setSpacing(2)
-    parent = NAV_PARENT.get(page_key)
-    if parent:
-        back = QPushButton("‹ " + _(parent[1]))
-        back.setObjectName("pageback")
-        back.setCursor(Qt.PointingHandCursor)
-        back.setToolTip(_("Zurück zu {page}", page=_(parent[1])))
-        back.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        back.clicked.connect(lambda _c=False, b=back, k=parent[0]: getattr(b.window(), "show_page", lambda _k: None)(k))
-        head.addWidget(back, 0, Qt.AlignLeft)
     head.addWidget(_label(title, "h1", wrap=True))       # FSC-0061: "Einrichtung: Aufnahmen mit OBS" in a small window
     sub = PAGE_SUBTITLES.get(page_key)
     if sub:

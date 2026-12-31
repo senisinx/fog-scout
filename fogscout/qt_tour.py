@@ -1255,7 +1255,7 @@ class TourLayer(QWidget):
             if item is None or item.isHidden():
                 return None
             win.nav.scrollToItem(item)
-            return win.nav.viewport(), lambda: win.nav.visualItemRect(item)
+            return win.nav.viewport(), lambda: win.nav.row_rect(item)
         if kind == "nav":
             w = {"search": win.search_btn if win.search.isHidden() else win.search, "status": win.status_btn, "help": win.nav_foot.help_btn,
                  "log": win.nav_foot if win.nav_foot.log_btn.isHidden() else win.nav_foot.log_btn}[name]
