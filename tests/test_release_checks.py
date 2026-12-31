@@ -375,7 +375,7 @@ def test_the_expected_jobs_are_those_of_tests_yml():
         pythons = re.findall(r'"(3\.\d+)"', re.search(r"python: \[([^\]]+)\]", part).group(1))
         expected += [job if p == "3.12" else f"{job} ({p})" for p in pythons]
     assert sorted(rc.JOBS) == sorted(expected) == sorted(JOBS)
-    assert re.findall(r"^  ([\w-]+):$", tests[tests.index("\njobs:\n"):], re.M) == ["pytest-part", "pytest", "windows-part", "windows"]   # no job left out
+    assert re.findall(r"^  ([\w-]+):$", tests[tests.index("\njobs:\n"):], re.M) == ["already", "pytest-part", "pytest", "windows-part", "windows"]   # no job left out
     limits = [int(n) for n in re.findall(r"timeout-minutes: (\d+)", tests)]
     assert max(limits) * 60 < rc.LIMIT <= (max(limits) + 15) * 60         # the longest job plus a while in the queue
 
