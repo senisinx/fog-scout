@@ -278,3 +278,54 @@ def test_a_click_on_an_event_goes_there_in_the_video(shown, monkeypatch):
     events.show_lines([(2.0, "hit", "Treffer", "")])
     QTest.mouseClick(events.viewport(), Qt.LeftButton, Qt.NoModifier, events.visualItemRect(events.item(0)).center())
     assert went == [12.0 - roundreport.LEAD_S, 0.0]           # never before the beginning
+
+
+@needs_ffmpeg
+def test_a_new_player_stands_where_the_old_one_stood_from_its_first_moment_on(shown, tmp_path):
+    """Another recording builds another player: it was laid out once without what is known of its round, so the picture was
+    higher for a moment and the strip and the buttons lower. ``qt_pages.HostView`` is the App's way."""
+    from PySide6.QtCore import QEvent, QObject, QPoint, Qt
+    from PySide6.QtWidgets import QApplication
+    from fogscout import qt_clip, qt_theme
+    from fogscout.qt_pages import HostView
+    from fogscout.qt_recpage import PlayerSplit
+    _part, first = shown()
+    part, seen, stood = PlayerSplit(), [], None
+    part.setAttribute(Qt.WA_DontShowOnScreen)
+    part.setStyleSheet(qt_theme.stylesheet(True, 1.0))
+    for _i in range(2):
+        part.add(HostView())
+    part.resize(1440, 1130)
+    part.show()
+
+    def places(win):
+        return [(w.mapTo(part, QPoint(0, 0)).y(), w.height()) for w in (win.preview, win.timeline, win.play_btn)]
+
+    class See(QObject):
+        def eventFilter(self, _w, e):
+            if e.type() in (QEvent.Resize, QEvent.Move) and self.win.isVisible():
+                seen.append((self.win.preview.height(), self.win.timeline.mapTo(part, QPoint(0, 0)).y()))
+            return False
+    try:
+        for i in range(3):
+            win = qt_clip.ClipWindow(first.path, [], str(tmp_path), player_only=True, on_step=lambda d: None, on_close=lambda: None,
+                                     facts={**first.look.facts, "title": f"Runde {i}"}, parent=part.cards[1])
+            see = See(win)
+            see.win = win
+            seen.clear()
+            if i:
+                win.preview.installEventFilter(see)
+                win.timeline.installEventFilter(see)
+            part.cards[1].set_content(win)
+            if i:
+                assert win.look.known.isVisible() and places(win) == stood                     # before anything can be painted
+            end = time.monotonic() + 40
+            while time.monotonic() < end and not win.timeline.duration > 50:
+                QApplication.processEvents()
+            for _i in range(6):
+                QApplication.processEvents()
+            stood = places(win)
+            assert set(seen) <= {(stood[0][1], stood[1][0])}, i
+    finally:
+        part.cards[1].set_content(None)
+        part.close()

@@ -3,6 +3,7 @@ the areas above the shelf, the card "Vorschläge", the assumptions beside the sh
 that changes with the numbers has a room of its own size, so nothing below it moves."""
 from __future__ import annotations
 
+import math
 import time
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
@@ -11,10 +12,10 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame,
                                QWidget)
 
 from . import qt_pages, qt_theme
+from .i18n import _
 from .qt_boards import _c, _font, px
 from .qt_common import _label, _set, on_zoom, plain_tip
 from .qt_layouts import _height, _Layout, _natural
-from .qt_views import ElideLabel
 
 
 def _growing(w: QWidget):
@@ -118,14 +119,14 @@ class FiguresView(QWidget):
 
     def __init__(self, _key, _post):
         super().__init__()
-        self._data, self.two = {"figures": []}, False        # two: at the right end of the card, two and two
+        self._data, self.two = {"figures": [], "most": 0, "names": []}, False    # two: at the right end of the card, two and two
         _growing(self)
         on_zoom(self, lambda _z: self.updateGeometry())
 
     def show_state(self, st):
         data = st.get("data") or self._data
         if data is not self._data:
-            other = [f[0] for f in data["figures"]] != [f[0] for f in self._data["figures"]]
+            other = (data["most"], data["names"]) != (self._data["most"], self._data["names"])
             self._data = data
             self.setAccessibleName("; ".join(f"{label}: {text}" for label, text, _s in data["figures"]))
             if other:
@@ -133,23 +134,22 @@ class FiguresView(QWidget):
             self.update()
 
     def cell(self) -> int:
-        """The width of one: its name and any value it can have."""
+        """The width of one: any name and any value it can have, in every area."""
         label, value = QFontMetrics(_font(self, qt_theme.TYPE["small"])), QFontMetrics(_font(self, 22, True))
-        return max([px(96), value.horizontalAdvance("+88:88")] + [label.horizontalAdvance(f[0]) for f in self._data["figures"]] + [
-            value.horizontalAdvance("+88.88 m/s") for f in self._data["figures"] if "m/s" in f[1]]) + px(4)
+        return max([px(96), value.horizontalAdvance("+88.88 m/s")] + [label.horizontalAdvance(t) for t in self._data["names"]]) + px(4)
 
     def natural_width(self) -> int:
-        n = len(self._data["figures"])
+        n = self._data["most"]
         columns = (n + 1) // 2 if n > 2 else n
         return columns * self.cell() + max(0, columns - 1) * px(26)
 
     def _columns(self, width: int, two: bool) -> int:
-        n = max(1, len(self._data["figures"]))
+        n = max(1, self._data["most"])
         fit = max(1, (width + px(26)) // (self.cell() + px(26)))
         return n if fit >= n and not (two and n > 2) else min(fit, (n + 1) // 2)       # two and two, never three and one
 
     def high(self, width: int, two: bool) -> int:
-        return -(-len(self._data["figures"]) // self._columns(width, two)) * px(self.HIGH)
+        return -(-self._data["most"] // self._columns(width, two)) * px(self.HIGH)
 
     def hasHeightForWidth(self) -> bool:         # noqa: N802
         return True
@@ -164,11 +164,14 @@ class FiguresView(QWidget):
         return QSize(px(96), 0)
 
     def paintEvent(self, _e):                    # noqa: N802
-        c, p = _c(), QPainter(self)
+        c, p, n = _c(), QPainter(self), len(self._data["figures"])
         columns = self._columns(self.width(), self.two)
         wide = min(self.cell() + px(26), (self.width() + px(26)) // columns)
+        if n > columns:
+            columns = min(columns, (n + 1) // 2)
+        top = (self.height() - -(-n // columns) * px(self.HIGH)) // 2                # fewer than there is room for: in its middle
         for i, (label, text, state) in enumerate(self._data["figures"]):
-            x, y, w = (i % columns) * wide, (i // columns) * px(self.HIGH), wide - px(26)
+            x, y, w = (i % columns) * wide, top + (i // columns) * px(self.HIGH), wide - px(26)
             p.setFont(_font(self, qt_theme.TYPE["small"]))
             p.setPen(QColor(c["dim"]))
             p.drawText(QRectF(x, y, w, px(18)), Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(label, Qt.ElideRight, w))
@@ -229,6 +232,7 @@ class AnswerLayout(_Layout):
         if len(self._items) < 5:
             return 0
         pick, big, says, figures, buttons = self._items
+        self._even(buttons.widget())
         gap, wide = self._gap, rect.width()
         three, two = wide >= px(self.THREE_FROM), wide >= px(self.TWO_FROM)
         row = figures.widget()
@@ -262,6 +266,18 @@ class AnswerLayout(_Layout):
             put(figures, wide - right, (tall - h) // 2, right, h)
             return tall
         return tall + gap + put(figures, 0, tall + gap, wide)
+
+    @staticmethod
+    def _even(row):
+        """The button for the steps speaks of the time or of the speed: room for the longer one, or the row of buttons wraps in some
+        areas only and everything below it moves."""
+        b = next(iter(row.findChildren(QPushButton)), None)
+        if b is not None:
+            fm = b.fontMetrics()
+            longest = max(fm.horizontalAdvance(t) for t in (_("So kommt die Zeit zustande"), _("So kommt das Tempo zustande")))
+            want = b.sizeHint().width() + max(0, longest - fm.horizontalAdvance(b.text()))
+            if b.minimumWidth() != want:
+                b.setMinimumWidth(want)
 
     def minimumSize(self):
         return QSize(max((it.minimumSize().width() for it in self._items), default=0), 0)      # the height: heightForWidth
@@ -450,6 +466,11 @@ class AreaBar(QWidget):
 
 
 # ------------------------------------------------------------------ the proposals
+def in_one_piece(text: str) -> str:
+    """A speed as it is drawn: Qt breaks a line after a slash („6.00 m/“, „s“)."""
+    return text.replace(" m/s", "\u00a0m/\u2060s")
+
+
 class AdviceWords(QWidget):
     """What a proposal brings, its number in colour; below it the condition of its perks."""
 
@@ -490,10 +511,11 @@ class AdviceWords(QWidget):
         c, p, w = _c(), QPainter(self), self.width()
         words, _last = self.heights(w)
         body, small = _font(self, qt_theme.TYPE["body"]), _font(self, qt_theme.TYPE["small"])
-        whole = draw_words(p, body, QPointF(0, 0), w, self._lines(w), self.says, c["fg"], c[self.strong])
+        says = tuple(map(in_one_piece, self.says))
+        whole = draw_words(p, body, QPointF(0, 0), w, self._lines(w), says, c["fg"], c[self.strong])
         fm = QFontMetrics(small)
         if self.when:
-            used = p.boundingRect(QRectF(0, 0, w, words), Qt.TextWordWrap, "".join(self.says)).height()
+            used = p.boundingRect(QRectF(0, 0, w, words), Qt.TextWordWrap, "".join(says)).height()
             y = min(words, used + px(2))                     # a short sentence leaves it more lines
             lines = max(1, int((self.height() - y) // fm.height()))
             whole = draw_words(p, small, QPointF(0, y), w, lines, (self.when, "", ""), c["dim"], c["dim"]) and whole
@@ -502,13 +524,16 @@ class AdviceWords(QWidget):
 
 
 class AdviceRow(QWidget):
-    """One proposal: its title and its button in a line, below them what it brings."""
+    """One proposal: its title and its button beside each other, below them what it brings. The title is read to its end; the row
+    has room for the longest one, so nothing below it moves."""
+
+    TITLE = 59                                   # letters
 
     def __init__(self, card):
         super().__init__()
         self.kind, self._since = "", 0.0
-        self.title, self.words, self.button = ElideLabel(), AdviceWords(), QPushButton()
-        self.title.setProperty("class", "strong")
+        self.title, self.words, self.button = _label(cls="strong", wrap=True), AdviceWords(), QPushButton()
+        self.title.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self.title.setParent(self)
         self.words.setParent(self)
         self.button.setParent(self)
@@ -525,7 +550,7 @@ class AdviceRow(QWidget):
         kind = row["kind"] if row else ""
         if kind != self.kind:
             self.kind, self._since = kind, time.monotonic() if self.kind else 0.0
-        self.title.set_full_text(row["title"] if row else "")
+        _set(self.title, row["title"] if row else "")
         self.words.show_words(row["says"] if row else ("", "", ""), row["when"] if row else "", "ok" if kind != "show" else "head")
         self.button.setVisible(bool(kind))
         if kind:
@@ -538,15 +563,24 @@ class AdviceRow(QWidget):
 
     _wide = 0
 
-    def _head(self) -> int:
+    def _line(self) -> int:
         return max(self.button.sizeHint().height(), px(28))
 
+    def _head(self, width: int) -> int:
+        """The room for a title of any length beside the button."""
+        fm, name = self.title.fontMetrics(), "Scourge Hook: Hangman's Trick"
+        text = self.TITLE * fm.horizontalAdvance(name) / len(name)                    # bold: wider than averageCharWidth says
+        lines = min(4, math.ceil(text / max(1, (width - self._wide - px(10)) * 0.8)))         # what words leave free at the ends
+        return max(self._line(), lines * (max(fm.height(), fm.lineSpacing()) + 1))    # a line drawn can be 1 px higher than fm says
+
     def _arrange(self):
-        head, w = self._head(), self.width()
-        room = self._wide + px(10) if self.kind else 0
-        self.title.setGeometry(0, 0, max(1, w - room), head)
-        self.button.setGeometry(w - self._wide, 0, self._wide, head)
-        self.words.setGeometry(0, head + px(2) if self.title.full_text() else 0, w, max(1, self.height() - head - px(2)))
+        w, high = self.width(), 0
+        beside = max(1, w - self._wide - px(10))
+        if self.title.text():
+            high = max(self._line(), self.title.heightForWidth(beside))
+        self.title.setGeometry(0, 0, beside, high)
+        self.button.setGeometry(w - self._wide, 0, self._wide, self._line())
+        self.words.setGeometry(0, high + px(2) if high else 0, w, max(1, self.height() - high - px(2)))
 
     def resizeEvent(self, e):                    # noqa: N802
         super().resizeEvent(e)
@@ -556,7 +590,7 @@ class AdviceRow(QWidget):
         return True
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802
-        return self._head() + px(2) + self.words.heightForWidth(width)
+        return self._head(width) + px(2) + self.words.heightForWidth(width)
 
     def sizeHint(self):                          # noqa: N802
         return QSize(px(260), self.heightForWidth(max(self.width(), px(220))))
@@ -597,11 +631,30 @@ class AdviceView(QFrame):
     def _show(self):
         if self._data is None:
             return
+        rows = [self._data["rows"][i] if i < len(self._data["rows"]) else None for i in range(self.ROWS)]
+        keys = self._keys(rows)
+        if keys is not None:                                 # first: Qt hands the keys of a button that goes to the next one of
+            self.setFocus(Qt.OtherFocusReason)               # the page, and the page scrolls there
         _set(self.title, self._data["title"])
         fm = self.rows[0].button.fontMetrics()
         wide = max(fm.horizontalAdvance(t) for t in self._data["buttons"]) + px(30)       # all alike, whatever they say
         for i, row in enumerate(self.rows):
-            row.show_row(self._data["rows"][i] if i < len(self._data["rows"]) else None, self._data["busy"], wide)
+            row.show_row(rows[i], self._data["busy"], wide)
+        if keys is not None:
+            keys.setFocus(Qt.OtherFocusReason)
+
+    def _keys(self, rows: list) -> QWidget | None:
+        """FSC-0125: who has the keys once ``rows`` are shown, None = nothing changes. What was just done can be taken back; else
+        the next proposal; while they are being counted the card itself keeps them."""
+        at, kinds = self.window().focusWidget(), [r["kind"] if r else "" for r in rows]
+        i = next((i for i, row in enumerate(self.rows) if row.button is at), -1)
+        if i < 0 and at is not self:
+            return None
+        live = [bool(k) and (k == "undo" or not self._data["busy"]) for k in kinds]
+        fresh = kinds[0] == "undo" and (rows[0]["title"], rows[0]["says"]) != (self.rows[0].title.text(), self.rows[0].words.says)
+        if i >= 0 and live[i] and kinds[i] == self.rows[i].kind and not fresh:
+            return None
+        return next((row.button for row, on in zip(self.rows, live) if on), self)
 
 
 # ------------------------------------------------------------------ the assumptions beside the shelf
@@ -630,6 +683,7 @@ class LeverLayout(_Layout):
                 for k, it in enumerate(line):
                     it.setGeometry(QRect(rect.x() + k * (w + gap), rect.y() + y, w, h))
             y += h + self._gap
+        y += (-(-n // columns) - -(-len(cells) // columns)) * (first + self._gap)     # … and their lines: nothing below moves
         bh = button.sizeHint().height()
         if beside:
             if apply:
@@ -656,6 +710,7 @@ def levers(cells: list, button) -> QWidget:
             cell.layout().setAlignment(box, Qt.Alignment())
             box.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             box.setMinimumWidth(0)
+            box.setSizeAdjustPolicy(QComboBox.AdjustToContentsOnFirstShow)      # else Qt narrows it, 20 ms after new contents
         hint = cell.findChildren(QLabel)[-1]                 # what its next value would do: room for two lines, always
         on_zoom(hint, lambda _z, hint=hint: hint.setMinimumHeight(2 * hint.fontMetrics().height()))
         hint.setAlignment(Qt.AlignLeft | Qt.AlignTop)

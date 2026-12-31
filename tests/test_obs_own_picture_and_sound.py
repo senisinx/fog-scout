@@ -440,6 +440,23 @@ def test_nothing_is_made_in_the_users_collection_after_they_left_ours_by_hand(ma
     assert MIC not in obs.inputs
 
 
+@pytest.mark.parametrize("sound", [False, True])
+def test_after_leaving_ours_by_hand_the_users_switch_for_the_sound_counts(make_obs, tmp_path, sound):
+    """In ours the sound is always set. Back in their own, with that switched off, a click on the microphone opened the muted one
+    of OBS and made two sources there."""
+    obs, r = made(make_obs, tmp_path, audio=sound)
+    r._command("own_back", None)
+    obs.inputs["Mic/Aux"]["muted"] = True
+    in_ours(obs)
+    r._command("game", True)
+    assert r._own_where == obsown.IN and r.cfg.audio
+    obs.at[:] = HOME
+    before = obs.users()
+    (r._plain or r.cfg).audio_mic = r.cfg.audio_mic = True
+    r._command("audio", None)
+    assert obs.inputs["Mic/Aux"]["muted"] is not sound and (obs.users() == before) is not sound
+
+
 @pytest.mark.parametrize("own", [True, False])
 def test_switched_off_during_a_recording_by_hand_it_is_not_heard_any_more(make_obs, tmp_path, own):
     """Without DBD, too: OBS may stay in ours, and the microphone was on."""

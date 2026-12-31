@@ -13,7 +13,8 @@ from fogscout import uimodel as ui
 from fogscout.gencalc import KILLER
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtCore import QRect, Qt  # noqa: E402
+from PySide6.QtGui import QFontMetrics  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QAbstractScrollArea, QWidget  # noqa: E402
 
@@ -810,3 +811,118 @@ def test_the_search_leads_to_what_is_in_a_closed_card(tmp_path, show):
 @pytest.mark.parametrize("dark", [True, False])
 def test_the_share_on_a_place_can_be_read_in_both_modes(dark):
     assert qt_theme.contrast(qt_boards.BADGE_INK[dark], qt_theme.colours(dark)["warn"]) >= 4.5
+
+
+# ------------------------------------------------------------------ FSC-0125: what the check at the laptop found
+@pytest.mark.parametrize("lang, zoom", [("de", 1.0), ("ru", 1.0), ("de", 1.5), ("ru", 1.5)])
+def test_another_area_moves_nothing_below_the_result(tmp_path, show, lang, zoom):
+    """„Bewegung“ had five numbers beside the large one, the others four or two: its card grew by a line, and the button just
+    clicked was not under the mouse any more."""
+    i18n.set_language(lang)
+    desk = Desk(tmp_path, GAPS)
+    page = show(desk, zoom, 1240, 860)
+    cards = page.findChild(qt_boards.Desk)
+    for steps in (False, True):
+        if steps:
+            desk._calc_steps_flip()
+            desk._calc_keep()                                                            # … and with the two numbers of Build A
+        for width in (506, 820, 1100, 1240, 1508, 3240):
+            if width < 500 * zoom:
+                continue
+            page.resize(width, 860)
+            seen = {}
+            for area in desk.calc_area_ids:
+                desk._calc_area_pick(area)
+                page.refresh()
+                page.settle()
+                seen[area] = [cards.mapTo(page, cards.rect().topLeft()).y(), *(cards.cards[k].geometry().getRect() for k in FIRST)]
+                row = page.view("figures")
+                assert row.height() >= row.heightForWidth(row.width()) and cut_on(page) == [], (area, width)
+            assert not {a: v for a, v in seen.items() if v != seen["repair"]}, (width, steps)
+
+
+def test_no_number_stands_twice_on_the_page(tmp_path):
+    """What the others of the team take or run stands on their cards."""
+    desk = Desk(tmp_path, GAPS)
+    for area in desk.calc_area_ids:
+        desk._calc_area_pick(area)
+        view = desk._calc_view()
+        assert len(view["figures"]["figures"]) <= view["figures"]["most"] == 4, area
+        assert set(f[0] for f in view["figures"]["figures"]) <= set(view["figures"]["names"]), area
+        if desk._calc_data().areas[area]["side"] == "S":
+            assert all(c["right"] for c in view["builds"]["cards"][:4]), area
+
+
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+@pytest.mark.parametrize("lang", ["de", "en", "it", "ru", "zh", "ja", "ko"])
+def test_every_title_of_a_proposal_is_read_to_its_end(tmp_path, show, lang, zoom):
+    """„Freie Survivor-Plätze füllen (…“ had lost its number, „Freie Plätze von Survivor 1 fü…“ its verb."""
+    i18n.set_language(lang)
+    _ = i18n._
+    desk = Desk(tmp_path, GAPS)
+    page = show(desk, zoom, 1240, 900)
+    desk.advised()
+    page.refresh()
+    names = [*perkinfo.names("S"), *perkinfo.names("K")]
+    titles = [t for n in names for t in (_("{name} bringt hier wenig", name=n), _("{name} zählt nur halb", name=n),
+                                         _("{name} zählt nur zu {p} %", name=n, p="12.5"), _("{name} wirkt hier nicht", name=n))]
+    titles += [_("Freie Plätze des Killers füllen ({n})", n=4), _("Freie Survivor-Plätze füllen ({n})", n=16),
+               _("Freie Plätze von Survivor {i} füllen ({n})", i=4, n=4), _("Eingesetzt ({n})", n=16), _("Getauscht")]
+    view, cards = page.view("advice"), page.findChild(qt_boards.Desk)
+    edge = page.width() - cards.width()
+    for width in (qt_boards.px(cards.MID_FROM) + edge, qt_boards.px(cards.WIDE_FROM) + edge, round(506 * zoom)):
+        page.resize(width, 900)
+        page.settle()
+        row, high = view.rows[0], view.height()
+        assert row.kind and row.title.width() + row.button.width() < row.width()
+        for t in titles:
+            row.show_row({**view._data["rows"][0], "title": t}, False, row._wide)
+            assert row.words.height() >= row.words.heightForWidth(row.words.width()), (width, t)
+            wraps = Qt.TextWordWrap if getattr(row.title, "wordWrap", bool)() else 0
+            needs = QFontMetrics(row.title.font()).boundingRect(QRect(0, 0, row.title.width(), 999), wraps, t)
+            assert row.title.rect().contains(QRect(0, 0, needs.width(), needs.height())), (width, t)
+        assert view.height() == high and row.title.geometry().bottom() < row.words.geometry().top()
+
+
+def test_an_area_takes_the_place_of_its_side_along(tmp_path):
+    """„Aktionen“ said four free places at the Killer and proposed nothing: the place picked was a Survivor's."""
+    desk = Desk(tmp_path, GAPS)
+    desk._calc_place_act(("place", 2, "addon", 1))
+    desk._calc_shelf_act(("area", "k_action"))
+    assert desk._calc_place == (KILLER, "perk", 1)                                       # his first free one
+    rows = desk.advised()
+    assert kinds(rows)[0] == "fill" and desk._calc_view()["shelf"]["red"]
+    desk._calc_place_act(("place", KILLER, "perk", 3))
+    desk._calc_shelf_act(("area", "k_attack"))
+    assert desk._calc_place == (KILLER, "perk", 3)                                       # the Killer's already: it stays
+    desk._calc_shelf_act(("area", "heal"))
+    assert desk._calc_place == (2, "addon", 1) and desk._calc_subject == 2               # the Survivor's picked last
+    for slot, name in enumerate(("Pop Goes the Weasel", "Undone", "Bitter Murmur", "Whispers")):
+        desk.calc_kill[slot][0].set(name)
+    desk._calc_shelf_act(("area", "k_action"))
+    assert desk._calc_place == (KILLER, "perk", 0)                                       # none is free: his first
+    desk.calc_n_var.set("2")
+    desk._calc_shelf_act(("area", "repair"))
+    assert desk._calc_place == (0, "perk", 0)                                            # that Survivor is not in the team any more
+
+
+def test_the_proposals_never_contradict_the_free_places(tmp_path):
+    """The sentence beside the number and the card „Vorschläge“ speak of the same places."""
+    nothing = "Für diese Builds gibt es hier nichts vorzuschlagen."
+    desk = Desk(tmp_path, {"area": "repair", "n": 4})
+    for area in desk.calc_area_ids:
+        for place in ((0, "perk", 0), (KILLER, "perk", 0)):
+            desk._calc_area_pick(area)
+            desk._calc_place_act(("place", *place))
+            for metric in calcadvice.g.metrics(desk._calc_data(), area, desk._calc_now[3]):
+                desk._calc_metrics[area] = metric
+                desk._calc_render()
+                assert "Freie Perk-Plätze" in desk._calc_view()["says"]["text"]
+                assert kinds(desk.advised())[0] == "fill", (area, place, metric)
+    desk = Desk(tmp_path, {"area": "vault", "n": 2, "metric": {"vault": "pallet_slow"}, "survivors": [
+        [["Kindred", "Bond", "Alert", "Empathy"], "", [], 100], [[], "", [], 100]]})
+    assert "Survivor 1" in "".join(desk.advised()[0]["says"]) and nothing not in desk.advised()[0]["says"]
+    best = [n for n in calcadvice.g.perk_names(desk._calc_data(), "S", "vault")]
+    desk = Desk(tmp_path, {"area": "vault", "n": 1, "metric": {"vault": "pallet_slow"}, "survivors": [[best[:3], "", [], 100]]})
+    if kinds(desk.advised()) == [""]:
+        assert "freien Plätze" in desk.advised()[0]["says"][0]

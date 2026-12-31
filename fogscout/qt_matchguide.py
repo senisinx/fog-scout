@@ -409,7 +409,8 @@ class MatchGuideLayer(QWidget):
         self.back.setEnabled(g.index > 0)
         self._last = g.step == matchguide.STEPS[-1]
         self.on.setText(_("Schliessen") if self._last else _("Weiter") if g.index < 2 else _("Erledigt, weiter"))
-        self.on.setToolTip(_("Schliesst die Anleitung. Sie merkt sich, wo du bist.") if self._last else _("Zum nächsten Schritt."))
+        self.on.setToolTip(_("Schliesst die Anleitung. Sie merkt sich, wo du bist.") if self._last else
+                           _("Zum nächsten Schritt.") if g.can_go_on() else _(matchguide.CHOOSE))
         self.on.setEnabled(self._last or g.can_go_on())
         focus = next((k for k, b in self.acts.items() if b is self._win.focusWidget()), None)
         at = self.area.verticalScrollBar().value()
@@ -499,7 +500,7 @@ class MatchGuideLayer(QWidget):
             if act[0] == "browser":
                 b.setCheckable(True)
                 b.setAutoExclusive(True)      # a second click on the chosen one leaves it chosen
-                b.setProperty("class", "seg")
+                b.setProperty("class", "toggle")                         # FSC-0125: buttons, before one is chosen too
                 b.setChecked(sign == "check")
                 sign = ""
             if act[0] == "open" or act == ("copy", "stats"):         # no page, and no way to it, while DBD runs

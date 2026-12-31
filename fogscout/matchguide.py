@@ -43,6 +43,7 @@ LEADS = {
     "login": N_("Nimm das Konto, mit dem du spielst."),
     "wait": "",
 }
+CHOOSE = N_("Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.")
 OTHER_BROWSER = N_("Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.")
 POINTS = {
     "why": (N_("Das Einrichten dauert ein paar Minuten und ist nur einmal nötig."),
@@ -231,6 +232,8 @@ def news(g: Guide, playing: bool = False) -> list:
     out = []
     if g.step == "why" and g.stored:
         out.append(("", _("Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.", n=g.stored)))
+    if g.step == "browser" and not g.browser:                 # why „Weiter“ cannot be pressed
+        out.append(("", _(CHOOSE)))
     if g.step == "switch":
         out.append(("", _(SWITCH_NOTE)))
     if g.step == "script":

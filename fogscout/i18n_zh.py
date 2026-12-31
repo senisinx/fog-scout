@@ -7903,6 +7903,10 @@ T = {
         "改回下载文件夹",
     "Zum nächsten Schritt.":
         "前往下一步。",
+    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
+        "请先选择浏览器，然后点击“下一步”继续。",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "打开指南：一步一步让击杀、逃脱和血点计入统计。",
     "Zurück zu Schritt 4.":
         "返回第 4 步。",
     "{name} ist da, lässt sich aber noch nicht lesen.":
@@ -8961,6 +8965,9 @@ T = {
     "Es wirkt bei „{area}“: {row} {b} statt {a}.": "它对“{area}”有效：{row} {b}，而非 {a}。",
     "Rechnet …": "正在计算……",
     "Für diese Builds gibt es hier nichts vorzuschlagen.": "对这些配置没有可建议的内容。",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "这里没有对空格有帮助的技能。",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who} 已没有空格。请选择另一名逃生者的空格。",
     "{name} stattdessen: {a} wird {b}.": "换成 {name}：{a} 变为 {b}。",
     "Setzt diese Perks ein:": "放入以下技能：",
     "Nur was hier wirkt": "仅显示此处有效的",

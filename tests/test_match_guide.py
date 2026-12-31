@@ -770,6 +770,31 @@ def test_the_pictures_take_the_colours_of_the_theme_and_only_a_read_file_is_gree
         qt_theme.set_dark(*old)
 
 
+def test_the_browsers_look_like_a_choice_and_it_says_that_one_is_needed(app):
+    """They were grey words without a frame, and „Weiter“ was dead without a word why."""
+    from PySide6.QtWidgets import QLabel
+    app._mguide.go_to("browser")
+    app._match_guide_show()
+    win, says = app.win, i18n._("Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.")
+    words = lambda: [w.text() for w in win.area.widget().findChildren(QLabel)]          # noqa: E731
+    offers = [b for (what, _v), b in win.acts.items() if what == "browser"]
+    assert len(offers) == 4 and not any(b.isChecked() for b in offers) and not win.on.isEnabled()
+    assert says in words() and says in win.on.toolTip()
+
+    def frame(b):                                             # the colour of its left edge and of its ground, on the card's
+        img = b.grab().toImage()
+        return img.pixelColor(0, img.height() // 2), img.pixelColor(4, img.height() // 2)
+    ground = win.area.widget().grab().toImage().pixelColor(1, win.area.widget().height() - 2)
+    for b in offers:
+        edge, inside = frame(b)
+        assert edge != ground and inside != ground, b.text()
+    offers[1].click()
+    app._match_guide_show()
+    offers = [b for (what, _v), b in app.win.acts.items() if what == "browser"]
+    assert [b.isChecked() for b in offers] == [False, True, False, False] and win.on.isEnabled()
+    assert says not in words() and says not in win.on.toolTip() and frame(offers[1]) != frame(offers[0])
+
+
 def test_every_button_says_what_it_does(app):
     app._mguide.page_opened(False)
     for browser, _name in matchguide.BROWSERS:

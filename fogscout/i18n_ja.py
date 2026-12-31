@@ -7903,6 +7903,10 @@ T = {
         "ダウンロードフォルダーに戻す",
     "Zum nächsten Schritt.":
         "次のステップへ進みます。",
+    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
+        "まずブラウザーを選んでください。その後「次へ」で次のステップに進みます。",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "ガイドを開きます：キル、脱出、ブラッドポイントが統計に出るまで、手順を一つずつ案内します。",
     "Zurück zu Schritt 4.":
         "ステップ 4 に戻ります。",
     "{name} ist da, lässt sich aber noch nicht lesen.":
@@ -8964,6 +8968,9 @@ T = {
     "Es wirkt bei „{area}“: {row} {b} statt {a}.": "「{area}」で効きます：{row} {b}（なしでは {a}）。",
     "Rechnet …": "計算中…",
     "Für diese Builds gibt es hier nichts vorzuschlagen.": "このビルドについて、ここでの候補はありません。",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "ここでは、空き枠に入れて役立つパークはありません。",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who}に空き枠はもうありません。別のサバイバーの空き枠を選んでください。",
     "{name} stattdessen: {a} wird {b}.": "代わりに {name}：{a} が {b} になります。",
     "Setzt diese Perks ein:": "次のパークを入れます：",
     "Nur was hier wirkt": "ここで効くものだけ",
