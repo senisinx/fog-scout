@@ -29,6 +29,7 @@ LOOKS = 24                       # pictures of the video looked at, spread over 
 LOOK_H = 270                     # … this tall
 NEAR = 0.05                      # a side that stays black no further than this from where the game ends is a dark corner of it
 TINY = 0.005                     # an edge this close is the same one
+_WHOLE = (0.0, 0.0, 1.0, 1.0)
 PAD = 0.015                      # a place in an area that was measured is this much larger on every side
 # hudnames.ZONES are measured at DBD's usual HUD size. Set smaller it shrinks towards the bottom left corner (loadouts.HUD_SIZES,
 # list_grid): down to 70 % the last name lies below the list of the usual size, and at 80, 75 and 70 % the others begin further
@@ -189,6 +190,28 @@ def _in(box, other) -> bool:
     e = 1e-6
     return (box[0] >= other[0] - e and box[1] >= other[1] - e and box[0] + box[2] <= other[0] + other[2] + e
             and box[1] + box[3] <= other[1] + other[3] + e)
+
+
+# ------------------------------------------------------------------ an export of the editor
+def as_recorded(edit, size, content=None) -> bool:
+    """FSC-0131: an export (clipedit.Edit) shows its one recording of this ``size`` as it is, black borders cut off or not
+    (``content``: the game part between them): the names lie where the upload hides them. Cut otherwise, zoomed or put together
+    from several they lie elsewhere: only the export knows where (export_places)."""
+    if edit.montage() or any(p.zoom for p in edit.parts):
+        return False
+    game = tuple(content or _WHOLE)
+    w, h = max(1.0, game[2] * size[0]), max(1.0, game[3] * size[1])
+    x, y, gw, gh = hudnames.game_rect(w, h)
+    hud = _inside(game, (x / w, y / h, gw / w, gh / h))
+    return any(all(abs(a - b) <= TINY for a, b in zip(edit.crop or _WHOLE, known)) for known in (_WHOLE, game, hud))
+
+
+def export_places(path: str, seconds: float, ffmpeg: str, run) -> list:
+    """… every place of a name on the recording ``path``, for an export that is not (user, 31.12.2026: "A: selbst verdecken / Fog
+    Scout legt beim Export selbst Kästen auf alle festen Namensstellen"). They are hidden before the picture is cut or zoomed.
+    CoverError: not known where the game is in it. ``run`` as in look."""
+    size, found = look(path, seconds, ffmpeg, run)
+    return places((), *size, found)
 
 
 # ------------------------------------------------------------------ what ffmpeg is told

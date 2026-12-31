@@ -180,6 +180,7 @@ class _SaveJob:
         self.stopped = False
         self.timeout = SAVE_TIMEOUT_S                     # 1.50.6: longer for a long result (clipedit.export_timeout)
         self._at = ""                                     # FSC-0087: clip_place(out) right before it is written
+        self.hid = False                                  # FSC-0131: it hides every place of a name itself (_name_places)
         self.copies = False                               # FSC-0080: its file goes onto the clipboard once it is there
         self.seconds, self.on_progress = 0.0, None        # … (percent) of a result this long, called from a thread
         self.gave_up = False                              # FSC-0085: the last run ended for its graphics-card encoder …
@@ -1909,6 +1910,8 @@ class ClipBase(QWidget):
         self.saved_within = {}            # FSC-0099: out path -> Clip.within
         self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
         self.saved_edited = {}            # FSC-0126: out path -> Clip.edited
+        self.saved_open = {}              # FSC-0131: … whether names may be readable in it where no upload would hide them
+        self._places = {}                 # … recording -> the places of names on its picture (_name_places)
         self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
         self._save_failed = None                         # what the status said of the last export that failed
@@ -2644,12 +2647,26 @@ class ClipBase(QWidget):
         """No box lies on the survivor list: what is called "hide names" would leave them readable."""
         return clipedit.names_share(self.preview.boxes, self.info.width, self.info.height) < NAMES_TOUCHED
 
-    def _hidden_here(self, edit, mode, censor) -> bool:
-        """FSC-0126: this export hides the names itself. Test round 1.65: a single box somewhere else counted, and the clip went to
-        YouTube with the survivor list readable. A box on the list is no proof either: DBD's HUD can be smaller, and then the
-        last name lies below it. Where the picture stays as it was recorded the upload hides every place a name can be
-        (uploadcover); cut or zoomed it lies where only the user sees it: their boxes count as they are."""
-        return bool(censor) and (mode in ("shorts", "gif") or bool(edit.crop) or any(getattr(p, "zoom", None) for p in edit.parts))
+    def _names_moved(self, edit, mode) -> bool:
+        """FSC-0131: the names lie elsewhere in this export than in the recording. With hidden names it hides every place of a name
+        itself then (_name_places). Else only the boxes are in it, and the upload hides the places in a copy: a box on the list alone
+        is no proof (FSC-0126), the name at the top is seen while watching, and with a smaller HUD the last name lies below the list."""
+        from . import uploadcover
+        return mode != "gif" and (mode == "shorts" or not uploadcover.as_recorded(
+            edit, (self.info.width or 16, self.info.height or 9), self._content))
+
+    def _name_places(self, paths, job) -> dict | None:
+        """{recording: its places} for that export (its thread; every recording is looked at once), None = they were not found."""
+        from . import uploadcover
+        for path in paths:
+            if path in self._places:
+                continue
+            try:
+                self._places[path] = uploadcover.export_places(path, clipedit.probe(path, self.ffmpeg).duration, self.ffmpeg, job.run_out)
+            except (uploadcover.CoverError, OSError, ValueError) as e:
+                log.info("Namensstellen für den Export nicht gefunden: %s", e if isinstance(e, uploadcover.CoverError) else type(e).__name__)
+                return None
+        return {p: self._places[p] for p in paths}
 
     def _labels_boxes(self) -> bool:
         """FSC-0080: remembered boxes carry a label here."""
@@ -3696,8 +3713,13 @@ class ClipBase(QWidget):
         censor = self._censor_args()
         # FSC-0126: hidden here, or on purpose not: the switch is off in the settings too, not only in this window (a project
         # brings its own). Else nothing was hidden: the upload does it
-        self.saved_edited[out] = self._hidden_here(edit, mode, censor) or not (
-            self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
+        hide = bool(self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
+        moved = hide and self._names_moved(edit, mode)
+        read = list(dict.fromkeys(map(self._src_path, edit.parts))) if moved and self._censor_on else []
+        if read:                                                  # with no box of the user's too
+            censor = {**censor, "censor_style": self._censor_style}
+        self.saved_open[out] = moved                              # … until its thread has the places
+        self.saved_edited[out] = not hide
         masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}
         if masks:                                                 # FSC-0076: which tracks the recordings have
             censor = {**censor, "masks": masks}
@@ -3724,10 +3746,12 @@ class ClipBase(QWidget):
             self.status.setText(_("{file} wartet – {n} Export(e) davor.", file=os.path.basename(out), n=ahead))
         self._save_line = self.status.text()
 
+        more = {}
+
         def write(enc):
             job.begins()
             return clipedit.export(path, edit, out, mode, ffmpeg, run=job.run, target_mb=target,
-                                   info=info, mix=mix, gif_h=gif_h, encoding=enc, **censor)
+                                   info=info, mix=mix, gif_h=gif_h, encoding=enc, **censor, **more)
 
         def work():
             try:
@@ -3739,7 +3763,11 @@ class ClipBase(QWidget):
                 else:
                     if ahead:
                         bridge.save_turn.emit(out)
-                    ok, why = write(encoding)
+                    if read and (found := self._name_places(read, job)) is not None:
+                        more["places"] = found
+                        self.saved_open[out], self.saved_edited[out] = False, True
+                        job.hid = True
+                    ok, why = (False, "") if job.stopped else write(encoding)
                     if not ok and job.gave_up and not job.stopped:      # FSC-0085: once more, by the CPU
                         job.card_why = why or "ffmpeg"
                         if still():
@@ -3885,6 +3913,9 @@ class ClipBase(QWidget):
                 if job is not None and job.card_why:
                     line += ("" if line.endswith((".", "。")) else ".") + " " + \
                         _("Der Prozessor hat übernommen.")
+                if job is not None and job.hid:
+                    line += ("" if line.endswith((".", "。")) else ".") + " " + \
+                        _("Die Survivor-Liste und der Name oben sind darin verdeckt.")
                 self.status.setText(line)
             else:
                 self._save_failed = _("Clip nicht gespeichert: {why}", why=home_masked(why) or "ffmpeg")

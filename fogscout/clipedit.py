@@ -2040,7 +2040,7 @@ def trim_end(start: float, end: float) -> str:
 def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = DEFAULT_TARGET_MB, censor=None,
                censor_style: str = "pixel", mix=None, shape_inputs=(), gif_h: int = DEFAULT_GIF_H,
                palette: int | None = None, encoding: Encoding | None = None, text_inputs=(),
-               music_input: int | None = None, infos=None, card_input=None, most: int | None = None):
+               music_input: int | None = None, infos=None, card_input=None, most: int | None = None, places=None):
     """The filter graph of ``edit`` (graph, video label, audio label or None, encoder arguments). The first inputs
     are the recording as part_inputs reads it (each seeked to its first part); an input that holds several parts is
     split and cut (trim) per part – the gaps are dropped right there, censor, drawings and crop work on the part
@@ -2053,7 +2053,8 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
     picture, then ``fit_filter`` makes it the first one's – a single recording keeps exactly the old graph.
     ``card_input`` (1.39.1) = (input index, x, y) of the input card (a concat list of its pictures in output time),
     laid over the finished cut – after the shorts canvas, before frame rate, scaling and fades. ``most``: as in
-    source_inputs, the same as for the inputs. Pure – tested without ffmpeg."""
+    source_inputs, the same as for the inputs. ``places`` (FSC-0131) = {source: boxes on its own picture} hidden besides
+    ``censor``. Pure – tested without ffmpeg."""
     w, h = info.width, info.height
     infos = list(infos) if infos else [info]
     multi = edit.montage() if hasattr(edit, "montage") else False
@@ -2098,6 +2099,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
         own_fps = src_info(p.src).fps if multi else fps
         mine = keptboxes.on_picture(censor or (), info, src_info(p.src)) if multi else censor or ()
+        mine = [*mine, *(places or {}).get(getattr(p, "src", 0), ())]
         mine = boxes_in(mine, p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if shared:                                       # this part of the input (its times stay those of the input)
             # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
@@ -2311,7 +2313,7 @@ def cannot_start(e) -> str:
 def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | None = None, run=None,
            target_mb: float = DEFAULT_TARGET_MB, info: Info | None = None, censor=None, censor_style: str = "pixel",
            mix=None, gif_h: int = DEFAULT_GIF_H, retry: bool = True,
-           encoding: Encoding | None = None, limit_mb: float | None = None, masks=None) -> tuple[bool, str]:
+           encoding: Encoding | None = None, limit_mb: float | None = None, masks=None, places=None) -> tuple[bool, str]:
     """1.12: write ``edit`` of ``path`` to ``out`` (mp4, or gif in mode "gif"). A simple edit (one part, nothing
     else) goes through cut() – stream copy stays possible; anything else re-encodes (mode "copy" becomes "exact").
     The recording is read as part_inputs says (input seeking: overlapping parts from inputs of their own, the gaps
@@ -2321,7 +2323,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
     drawing (measured: 10 s 1080p60, four drawings, 5.5 s → 4.2 s). A GIF is made in two runs (palette, then the
     GIF – memory stays flat) and is at most GIF_MAX_S long. ffmpeg writes ``out`` + PART_EXT, renamed to ``out``
     once it succeeded. 1.62: when the command would be too long for Windows, the scenes of a recording share inputs across
-    longer gaps (decoded too: slower, the same pictures). FSC-0076: ``masks`` = {recording: Info.mask}. Returns (ok, ffmpeg's last words or the reason on failure)."""
+    longer gaps (decoded too: slower, the same pictures). FSC-0076: ``masks`` = {recording: Info.mask}. FSC-0131:
+    ``places`` = {recording: boxes on its own picture} hidden besides ``censor``. Returns (ok, ffmpeg's last words or the reason on failure)."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return False, "ffmpeg fehlt"
@@ -2351,6 +2354,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
                 edit.music.copy() if getattr(edit.music, "copy", None) else None, list(paths) if len(paths) > 1 else [],
                 (card[0].copy(), dict(card[1])) if card else None)
     if edit.simple() and mode not in ("gif", "shorts"):
+        censor = [*(censor or ()), *(places or {}).get(path, ())]
         extra = {"censor": censor, "censor_style": censor_style} if censor else {}
         if mode == "copy" and not edit.copies(info.duration if info.ok else 0.0):
             mode = "exact"
@@ -2449,7 +2453,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
         def graph(palette=None):
             return edit_graph(edit, info, mode, target_mb, censor, censor_style, mix, shape_inputs, gif_h, palette,
                               encoding=encoding, text_inputs=text_inputs, music_input=music_input, infos=infos,
-                              card_input=card_input, most=most)
+                              card_input=card_input, most=most,
+                              places={k: (places or {}).get(f, ()) for k, f in enumerate(paths)})
         if mode == "gif":
             pal = os.path.join(tmpdir, "palette.png")              # "-update 1": a file name, not a pattern
             rc, err = call(args, graph()[0], ["-map", "[vout]", "-frames:v", "1", "-update", "1", "-f", "image2", pal])
@@ -2472,5 +2477,5 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
             return False, _over_size(tmp, limit_mb)
         _remove(tmp)
         return export(path, edit, out, mode, ffmpeg, run, target_mb * 0.8, info, censor, censor_style, mix, gif_h,
-                      retry=False, encoding=encoding, limit_mb=limit_mb, masks=masks)
+                      retry=False, encoding=encoding, limit_mb=limit_mb, masks=masks, places=places)
     return _publish(tmp, out)
