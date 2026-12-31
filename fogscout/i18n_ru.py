@@ -7809,8 +7809,22 @@ T = {
         "Этой папки сейчас нет: {folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "Не удаётся прочитать эту папку: {folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "Это окно может оставаться открытым рядом с браузером. Если закрыть его, позже вы продолжите с того же шага.",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Оставьте Fog Scout открытым рядом с браузером. Если закрыть инструкцию, позже вы продолжите с того же шага.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "Закрывает инструкцию. Она помнит, где вы остановились.",
+    "Ereignisse":
+        "События",
+    "Notiz":
+        "Заметка",
+    "Datum":
+        "Дата",
+    "Punkte":
+        "Очки",
+    "Angaben zur Runde":
+        "Сведения о раунде",
+    "Ein Klick springt kurz davor ins Video.":
+        "Щелчок переходит в видео чуть раньше этого момента.",
     "Einen Schritt zurück.":
         "На шаг назад.",
     "Erledigt, weiter":
@@ -8056,8 +8070,6 @@ T = {
         "Без рассчитываемого эффекта.",
     "sortiert nach Wirkung auf dein Ergebnis":
         "по влиянию на ваш результат",
-    "Wirkt hier":
-        "Действует здесь",
     "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
         "Вкл.: только то, что меняет результат. Выкл.: всё, включая то, что здесь не действует или не рассчитывается.",
     "Auswahl":
@@ -8915,4 +8927,88 @@ T = {
     "Frühere Versionen": "Прежние версии",
     "Fog Scout {version} ist installiert": "Fog Scout {version} установлен",
     "Später findest du das unter „Hilfe“.": "Позже вы найдёте это в разделе «Справка».",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "только с другими Выжившими у того же генератора",
+    "nach der Performance, solange sie wirkt": "после выступления, пока оно действует",
+    "nach einem Kick": "после удара по генератору",
+    "an den drei Generatoren, die am nächsten beieinander stehen":
+        "у трёх генераторов, стоящих ближе всего друг к другу",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung":
+        "после очищенного или освящённого тотема, до следующего ранения",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung":
+        "после очищенного или освящённого Hex-тотема, до следующего ранения",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "{s} с после генератора, починенного вместе",
+    "nur mit Great Skill Checks in Folge": "только при отличных проверках подряд",
+    "nach der Invocation im Keller": "после призыва в подвале",
+    "mit allen Tokens aus Truhen": "со всеми жетонами из сундуков",
+    "mit allen Tokens aus Befreiungen": "со всеми жетонами за снятие с крюка",
+    "nur bei verfehlten Skill Checks": "только при проваленных проверках",
+    "nach der Performance, nur bei den anderen": "после выступления, только для остальных",
+    "Bedingung: {what}": "Условие: {what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "Выберите, с чем это должно помочь. Число показывает, сколько выбранных навыков там действует.",
+    "Gilt immer.": "Действует всегда.",
+    "Was die Perks tun": "Что делают навыки",
+    "Quellen und Regeln": "Источники и правила",
+    "Füllen": "Заполнить",
+    "Tauschen": "Заменить",
+    "Eingesetzt ({n})": "Вставлено ({n})",
+    "Getauscht": "Заменено",
+    "{new} statt {old}": "{new} вместо {old}",
+    "Alle Annahmen": "Все допущения",
+    "{name} spart am meisten: {t}.": "Больше всего экономит {name}: {t}.",
+    "{name} hilft am meisten: {t}.": "Больше всего помогает {name}: {t}.",
+    "Keiner der gewählten Perks hilft hier.": "Ни один из выбранных навыков здесь не помогает.",
+    "Der Killer kostet {t}, das meiste durch {what}.": "Убийца отнимает {t}, главная причина: {what}.",
+    "Der Killer kostet {t}.": "Убийца отнимает {t}.",
+    "{name} bremst am meisten: {t}.": "Больше всего мешает {name}: {t}.",
+    "Freie Perk-Plätze beim Killer: {n}.": "Свободных мест для навыков у Убийцы: {n}.",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "Свободных мест для навыков у Выживших: {n}.",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "Допущения, сильнее всего меняющие этот результат",
+    "So viele Builds zählen mit.": "Столько сборок учитывается.",
+    "Setzt die Builds zurück auf den Stand davor.": "Возвращает сборки к прежнему состоянию.",
+    "Freie Plätze des Killers füllen ({n})": "Заполнить места Убийцы ({n})",
+    "{name} bringt hier wenig": "{name} здесь почти не помогает",
+    "gerechnet mit {n} ({what})": "в расчёте: {n} ({what})",
+    "den Kick an jedem Generator": "удар по каждому генератору",
+    "die {n} Kicks an jedem Generator": "удары по каждому генератору ({n})",
+    "Ohne Wirkung auf „{area}“": "Не влияет: «{area}»",
+    "Sie wirken anderswo.": "Они действуют в других областях.",
+    "Nicht berechnet": "Не рассчитано",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.":
+        "Не влияют на скорость или время, либо нет подтверждённого числа.",
+    "ändert hier nichts": "здесь ничего не меняет",
+    "Freie Survivor-Plätze füllen ({n})": "Заполнить места Выживших ({n})",
+    "Freie Plätze von Survivor {i} füllen ({n})": "Заполнить места Выжившего {i} ({n})",
+    "{name} zählt nur halb": "{name} считается наполовину",
+    "{name} zählt nur zu {p} %": "{name} считается лишь на {p} %",
+    "{name} ist der größere Bonus.": "{name} даёт больший бонус.",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "Ставит {new} вместо {old}: {who}.",
+    "{name} wirkt hier nicht": "{name} здесь не действует",
+    "Öffnet den Bereich „{area}“.": "Открывает область «{area}».",
+    "zählt hier nur zu {p} %": "здесь считается лишь на {p} %",
+    "So viele der gewählten Perks wirken hier: {n}": "Выбранных навыков, действующих здесь: {n}",
+    "Mit {v}: {t} schneller": "При {v}: быстрее на {t}",
+    "Mit {v}: {t} langsamer": "При {v}: медленнее на {t}",
+    "Gute Perks für „{area}“: {a} wird {b}.": "Хорошие навыки, «{area}»: {a} станет {b}.",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "Действует в области «{area}»: {row} {b} вместо {a}.",
+    "Rechnet …": "Идёт расчёт …",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "Для этих сборок здесь нечего предложить.",
+    "{name} stattdessen: {a} wird {b}.": "{name} вместо него: {a} станет {b}.",
+    "Setzt diese Perks ein:": "Вставляет эти навыки:",
+    "Nur was hier wirkt": "Только то, что действует здесь",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+        "Открывает внизу все допущения: проверки, удары, путь, убывающую отдачу и пример. Ещё один щелчок закрывает их.",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+        "Открывает внизу таблицу со всеми результатами и сохранённым сравнением рядом. Ещё один щелчок закрывает её.",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+        "Открывает внизу, из чего складывается каждое число: источник, значение, вес и условие. Ещё один щелчок закрывает.",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+        "Открывает внизу описания выбранных навыков, действующих на генераторы. Ещё один щелчок закрывает их.",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+        "Открывает внизу, какой один навык следующим поможет каждой стороне больше всего. Ещё один щелчок закрывает.",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+        "Открывает внизу случайный выбор: случайный Убийца или случайные навыки. Ещё один щелчок закрывает его.",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+        "Открывает внизу, откуда взяты значения и по каким правилам ведётся расчёт. Ещё один щелчок закрывает.",
 }

@@ -1,5 +1,5 @@
 """FSC-0095: the guide that sets up the match data – one step at a time, green only for a file that was read, no page while
-DBD runs, help when nothing arrives, and a window that fits in every size and language."""
+DBD runs, help when nothing arrives, and a card in the main window (FSC-0124) that fits in every size and language."""
 import json
 import os
 import sys
@@ -234,28 +234,23 @@ def qapp(monkeypatch):
 @pytest.fixture
 def app(qapp, tmp_path, monkeypatch):
     """The program's part of it, without the program: its window is the real one."""
-    from PySide6.QtWidgets import QWidget
-    from fogscout import app_stats, launch
+    import shiboken6
+    from PySide6.QtCore import Qt
+    from fogscout import app_stats, launch, qt_theme, qt_window
     from fogscout.official import FolderWatch, OpenAfterGame
-
-    class Window(QWidget):
-        def __init__(self):
-            super().__init__()
-            self.dialogs = {}
-
-        def show_dialog(self, key, dlg):
-            self.dialogs[key] = dlg
-            dlg.show()
-
-        def close_dialog(self, key):
-            dlg = self.dialogs.pop(key)
-            dlg.closing_from_app = True
-            dlg.close()
+    monkeypatch.setattr(qt_theme, "_zoom", qt_theme.current_zoom())
+    monkeypatch.setattr(qt_theme, "_dark", qt_theme.current_dark())
+    palette = qapp.palette()
 
     class App(app_stats.StatsTab):
         def __init__(self):
             self.settings = config.Settings(str(tmp_path / "settings.json"))
-            self.data_dir, self.root, self.qt = str(tmp_path), _Board(), Window()
+            self.data_dir, self.root = str(tmp_path), _Board()
+            self.qt = qt_window.MainWindow(self._qt_post)
+            self.qt.setAttribute(Qt.WA_DontShowOnScreen)              # it may be larger than the screen
+            self.qt.apply_theme(True, 1.0)
+            self.qt.resize(1100, 760)
+            self.qt.show()
             self.game, self.simulate, self._mguide = None, False, None
             self._off_open = self._session_end = self._off_remind = OpenAfterGame()
             self._off_watch, self._off_next, self._off_fast_until = FolderWatch(), 0.0, 0.0
@@ -265,8 +260,8 @@ def app(qapp, tmp_path, monkeypatch):
             self.tab_stats = self.tab_settings = "x"
 
         def _qt_post(self, action, arg=None):
-            assert action == "mguide"
-            self._match_guide_act(*arg)
+            if action == "mguide":
+                self._match_guide_act(*arg)
 
         def _save_soon(self):
             pass
@@ -285,7 +280,7 @@ def app(qapp, tmp_path, monkeypatch):
 
         @property
         def win(self):
-            return self.qt.dialogs["matchguide"]
+            return self.qt.match_guide
 
         def at(self, step, browser="chrome"):
             self._mguide.choose(browser)
@@ -297,8 +292,11 @@ def app(qapp, tmp_path, monkeypatch):
     monkeypatch.setattr(launch, "open_url", lambda url, *x, **k: a.opened.append(url) or True)
     a._match_guide_open()
     yield a
-    if "matchguide" in a.qt.dialogs:
-        a._match_guide_act("close")
+    a.qt.close_match_guide()
+    a.qt.hide()
+    shiboken6.delete(a.qt)
+    qapp.processEvents()
+    qapp.setPalette(palette)
 
 
 def test_while_dbd_runs_no_button_of_the_guide_opens_a_page(app):
@@ -357,17 +355,17 @@ def test_the_last_step_looks_every_three_seconds_only_while_it_is_seen_and_no_ga
     app.game = SimpleNamespace()
     assert looked() <= 4
     app.game = None
-    app.win.hide()
+    app.qt.hide()                                             # in the notification area
     looked(20)
     assert looked() <= 3
-    app.win.show()
+    app.qt.show()
     assert looked() >= 18
     app._mguide.took(_taken(files=1, matches=1, new=1))
     looked(20)
     assert looked() <= 3
 
 
-def test_a_file_in_the_folder_makes_the_open_window_green(app):
+def test_a_file_in_the_folder_makes_the_open_guide_green(app):
     app.at("switch")
     _write(app._official_folder(), _data(5))
     app._off_next = 0.0
@@ -485,8 +483,8 @@ def test_a_page_that_does_not_open_brings_the_help(app, monkeypatch):
 
 def test_closing_keeps_the_step_and_opening_again_goes_on_there(app):
     app.at("script", "edge")
-    app.win.close()
-    assert app._mguide is None and "matchguide" not in app.qt.dialogs and app._match_guide_tick() is False
+    app.win.close_btn.click()
+    assert app._mguide is None and app.win is None and app._match_guide_tick() is False
     app._match_guide_open()
     assert (app._mguide.step, app._mguide.browser) == ("script", "edge")
     first = app.win
@@ -498,18 +496,176 @@ def test_the_keyboard_goes_through_it(app, qapp):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     win = app.win
-    for _i in range(3):
-        qapp.processEvents()
-    QTest.keyClick(win, Qt.Key_Return)
-    assert app._mguide.step == "browser" and not win.on.isEnabled()
+    _settle(qapp)
+    assert app.qt.focusWidget() is win.on
+    QTest.keyClick(win.on, Qt.Key_Return)
+    assert app._mguide.step == "browser" and not win.on.isEnabled() and app.qt.focusWidget() is win.back
     win.acts["browser", "edge"].click()
     win.acts["browser", "edge"].click()                       # once more: still the chosen one
     assert win.on.isEnabled() and win.acts["browser", "edge"].isChecked()
     win.acts["browser", "edge"].setFocus()
-    QTest.keyClick(win, Qt.Key_Return)                        # Enter goes on, wherever the focus is
+    QTest.keyClick(win.acts["browser", "edge"], Qt.Key_Return)                 # Enter goes on, wherever the focus is
     assert app._mguide.step == "tampermonkey"
-    QTest.keyClick(win, Qt.Key_Escape)
+    QTest.keyClick(app.qt.focusWidget(), Qt.Key_Escape)
     assert app._mguide is None and app.settings.get("official_guide") == {"browser": "edge", "step": "tampermonkey"}
+
+
+# ---------------------------------------------------------------------------- in the main window (FSC-0124)
+def _settle(qapp):
+    for _i in range(6):
+        qapp.processEvents()
+
+
+def test_it_is_a_card_over_the_page_and_no_window(app, qapp):
+    """The page stays below it, darkened; no other window opens, and a click beside the card does nothing."""
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    app.win.leave()
+    _settle(qapp)
+    before = {id(w) for w in qapp.topLevelWidgets() if w.isVisible()}            # what other tests left behind
+    page = app.qt.current_key()
+    app._match_guide_open()
+    win = app.win
+    _settle(qapp)
+    tops = [w for w in qapp.topLevelWidgets() if w.isVisible() and id(w) not in before]
+    assert not win.isWindow() and win.window() is app.qt and not app.qt.dialogs and tops == []
+    assert win.geometry() == app.qt.centralWidget().rect() and app.qt.current_key() == page
+    left, top = win.card.x(), win.card.y()
+    assert left == win.width() - win.card.geometry().right() - 1 and abs(top - (win.height() - win.card.geometry().bottom() - 1)) <= 1
+    below = app.qt.centralWidget().childAt(QPoint(20, 300))
+    assert below is win                                       # the mouse does not reach the page
+    QTest.mouseClick(win, Qt.LeftButton, Qt.NoModifier, QPoint(5, 5))
+    assert win.isVisible() and app._mguide.step == STEPS[0]
+
+
+def test_all_steps_have_one_size(app, qapp):
+    """The card does not jump from step to step where there is room."""
+    app.qt.resize(1708, 1389)
+    _settle(qapp)
+    seen = set()
+    for step in STEPS:
+        app.at(step)
+        _settle(qapp)
+        seen.add((app.win.card.geometry().getRect(), app.win.foot.geometry().getRect()))
+        assert app.win.pic.isVisible() and app.win.area.verticalScrollBar().maximum() == 0
+    assert len(seen) == 1
+
+
+def test_going_to_the_browser_and_back_changes_nothing(app, qapp):
+    """Another program in front, minimised, in the notification area, DBD in front: the same step, the same card."""
+    from PySide6.QtCore import QEvent
+    from PySide6.QtWidgets import QApplication
+    app.at("switch", "edge")
+    win = app.win
+    win.acts["copy", "switch"].setFocus()
+    for away, back in ((lambda: QApplication.sendEvent(app.qt, QEvent(QEvent.WindowDeactivate)),
+                        lambda: QApplication.sendEvent(app.qt, QEvent(QEvent.WindowActivate))),
+                       (app.qt.showMinimized, app.qt.showNormal), (app.qt.hide, app.qt.show),
+                       (lambda: setattr(app, "game", SimpleNamespace(rect=(0, 0, 10, 10))), lambda: setattr(app, "game", None))):
+        away()
+        _settle(qapp)
+        app._match_guide_tick()
+        back()
+        _settle(qapp)
+        app._match_guide_tick()
+        assert app.win is win and win.isVisible() and (app._mguide.step, app._mguide.browser) == ("switch", "edge")
+        assert app.qt.focusWidget() is win.acts["copy", "switch"]
+
+
+def test_the_keys_stay_in_the_guide(app, qapp):
+    """Tab goes round in its buttons, down and up scroll; the focus goes back to where it was."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    app.win.leave()
+    app.qt.show_page("maps")
+    _settle(qapp)
+    app.qt.maps.search.setFocus()
+    app._match_guide_open()
+    win = app.win
+    app._mguide.page_opened(False)
+    app.at("wait")
+    app.qt.resize(560, 480)
+    _settle(qapp)
+    seen = []
+    for _i in range(len(win.acts) + 4):
+        QTest.keyClick(app.qt.focusWidget(), Qt.Key_Tab)
+        seen.append(app.qt.focusWidget())
+    stops = [*win.acts.values(), win.back, win.on, win.close_btn]
+    assert set(seen) == set(stops) and seen[0] is seen[len(stops)]
+    QTest.keyClick(app.qt.focusWidget(), Qt.Key_Backtab)
+    assert app.qt.focusWidget() is seen[-2]
+    page = app.qt.current_key()
+    app.qt._go_by_hand(-1)                                    # back in the history: it belongs to the page below
+    assert app.qt.current_key() == page and win.isVisible()
+    bar = win.area.verticalScrollBar()
+    win.acts["step", "switch"].setFocus()
+    if bar.maximum():
+        bar.setValue(0)
+        QTest.keyClick(win.acts["step", "switch"], Qt.Key_Down)
+        assert bar.value() > 0 and app.qt.focusWidget() is win.acts["step", "switch"]
+    win.close_btn.setFocus()
+    QTest.keyClick(win.close_btn, Qt.Key_Return)              # on the cross Enter closes
+    assert app.win is None and app.qt.focusWidget() is app.qt.maps.search
+
+
+def test_a_button_that_goes_leaves_the_keys_with_the_guide(app, qapp):
+    """The step changes by itself when the file arrives: Esc has to work all the same."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    app.at("switch")["copy", "switch"].setFocus()
+    _write(app._official_folder(), _data(5))
+    app._off_next = 0.0
+    app._official_tick()
+    _settle(qapp)
+    assert app._mguide.step == "wait" and app.win.isAncestorOf(app.qt.focusWidget())
+    QTest.keyClick(app.qt.focusWidget(), Qt.Key_Escape)
+    assert app.win is None and app._mguide is None
+
+
+def test_another_page_or_the_search_puts_it_away_with_its_step(app, qapp):
+    for what in (lambda: app.qt.nav_jump(1), app.qt.focus_search, lambda: app.qt.show_setup(True)):
+        app.at("login", "firefox")
+        what()
+        assert app.win is None and app._mguide is None
+        assert app.settings.get("official_guide") == {"browser": "firefox", "step": "login"}
+        app.qt.palette.hide()
+        app.qt.show_setup(False)
+        app.qt.show_page("overview")
+        _settle(qapp)
+        app._match_guide_open()
+        assert app._mguide.step == "login"
+
+
+def test_it_and_the_other_cards_are_never_on_top_of_each_other(app, qapp):
+    from fogscout import tour, whatsnew
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    app.win.leave()
+    app.qt.news.open(whatsnew.newest(root, "de", "1.65"), lambda: [])
+    app._match_guide_open()
+    assert app.qt.news.release is None and app.win.isVisible()
+    app.win.leave()
+    assert app.qt.tour.begin(tour.CHAPTERS[0])
+    app._match_guide_open()
+    assert not app.qt.tour.running() and app.win.isVisible()
+
+
+def test_a_question_lies_over_it_and_it_stays(app, qapp):
+    """MessageBox is a card in the window too: it comes on top, and afterwards the guide is as it was."""
+    win = app.win
+    box = app.qt.message
+    box.ask("Titel", "Frage?", True)
+    _settle(qapp)
+    assert box.isVisible() and win.isVisible() and app.qt.childAt(box.mapTo(app.qt, box.rect().center())) is not win
+    box.hide()
+    assert win.isVisible() and app._mguide.step == STEPS[0]
+
+
+def test_a_new_look_keeps_it_open(app, qapp):
+    app.at("switch")
+    was = app.win.card.width()
+    app.qt.apply_theme(False, 1.5)
+    _settle(qapp)
+    assert app.win.isVisible() and app.win.card.width() > was and app._mguide.step == "switch"
 
 
 # ---------------------------------------------------------------------------- the window
@@ -531,8 +687,9 @@ def _states():
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
 @pytest.mark.parametrize("lang", LANGS)
 def test_every_step_fits_from_the_smallest_window_on(qapp, lang, zoom, monkeypatch):
-    from PySide6.QtCore import QPoint, QRect
+    from PySide6.QtCore import QPoint, QRect, Qt
     from PySide6.QtGui import QFontDatabase
+    from PySide6.QtWidgets import QWidget
     from layoutfit import cut_on, misfits
     from fogscout import qt_matchguide, qt_theme
     fonts = os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts")
@@ -543,37 +700,42 @@ def test_every_step_fits_from_the_smallest_window_on(qapp, lang, zoom, monkeypat
     try:
         i18n.set_language(lang)
         qt_theme.set_dark(True, zoom)
-        win = qt_matchguide.MatchGuideWindow(None, lambda *a: None)
+        host = QWidget()
+        host.setAttribute(Qt.WA_DontShowOnScreen)
+        host.show()
+        win = qt_matchguide.MatchGuideLayer(host, host, lambda *a: None)
         win.setStyleSheet(qt_theme.stylesheet(True, zoom))
-        least = win.minimumSize()
-        assert least.width() <= 560 * zoom and least.height() <= 420 * zoom       # beside the smallest main window
-        win.show()
+        win.open()
         for name, step, browser, playing, prepare in _states():
             g = Guide({"browser": browser, "step": step}, stored=3, script=7)
             if prepare:
                 prepare(g)
-            win.show_guide(g, playing, "C:/Users/Beispiel/Downloads", "", True)
-            for w, h in ((0, 0), (450, 420), (560, 600), (700, 500), (1000, 900), (1700, 1300)):
-                win.resize(max(least.width(), round(w * zoom)), max(least.height(), round(h * zoom)))
+            win.show_guide(g, playing, "C:\\Users\\Beispiel\\Ein ziemlich langer Ordnername\\" + "Unterordner" * 5, "", True)
+            for w, h in ((560, 480), (640, 900), (1000, 560), (1250, 708), (1708, 1389), (3440, 1440)):
+                host.resize(w, h)
                 for _i in range(3):
                     qapp.processEvents()
-                bad = misfits(win.area.widget()) + cut_on(win)
-                for b in (win.back, win.on):                  # always in sight, whatever the step says
-                    if not win.rect().contains(QRect(b.mapTo(win, QPoint(0, 0)), b.size())) or not b.isVisible():
+                bad = misfits(win.area.widget()) + cut_on(win.card)
+                if not win.rect().contains(win.card.geometry()):
+                    bad.append("the card is not in the window")
+                for b in (win.back, win.on, win.close_btn):   # always in sight, whatever the step says
+                    if not win.card.rect().contains(QRect(b.mapTo(win.card, QPoint(0, 0)), b.size())) or not b.isVisible():
                         bad.append(f"{b.text()} is not in sight")
                 body = win.area.widget()
                 if body.height() < body.layout().totalHeightForWidth(body.width()) - 1:
                     bad.append("the text is cut at the foot")
+                if win.title.height() < win.title.heightForWidth(win.title.width()) - 1:
+                    bad.append("the title is cut")
                 scrolls = win.area.verticalScrollBar().maximum() > 0
                 if scrolls and win.pic.isVisible():
                     bad.append("the picture takes the room the words need")
-                if scrolls and ((w, h) == (560, 600) or name != "help"):       # only the long help may, in a small window
+                if scrolls and h >= 700 and (w >= 1000 or name != "help"):        # only in a small window
                     bad.append("scrolls")
-                if (w, h) == (1000, 900) and not win.pic.isVisible():
+                if h > 1000 and not win.pic.isVisible():
                     bad.append("no picture although there is room")
                 faults += [f"{name} {w}x{h}: {b}" for b in bad]
-        win.closing_from_app = True
-        win.close()
+        win.shut()
+        host.close()
     finally:
         i18n.set_language(was)
         qt_theme.set_dark(*old)
@@ -612,8 +774,8 @@ def test_every_button_says_what_it_does(app):
     app._mguide.page_opened(False)
     for browser, _name in matchguide.BROWSERS:
         for step in STEPS:
-            for b in [*app.at(step, browser).values(), app.win.back, app.win.on]:
-                assert b.text() and b.toolTip(), (step, b.text())
+            for b in [*app.at(step, browser).values(), app.win.back, app.win.on, app.win.close_btn]:
+                assert (b.text() or b.accessibleName()) and b.toolTip(), (step, b.text())
 
 
 @pytest.fixture
@@ -640,20 +802,20 @@ def test_the_settings_open_it_and_the_old_ways_stay(app_root):
                     "st.more.off_open", "st.more.off_notify"):
             assert key in reg, key
         reg["st.more.off_guide"].invoke()
-        win = app.qt.dialogs["matchguide"]
+        win = app.qt.match_guide
         assert win.isVisible() and app._mguide.step == STEPS[0] and tooltip.missing(app.ui_root) == []
         win.on.click()
 
     def look():
-        win = app.qt.dialogs["matchguide"]
+        win = app.qt.match_guide
         assert app._mguide.step == "browser" and ("browser", "edge") in win.acts
-        least = win.minimumWidth()
+        width = win.card.width()
         app.qt.apply_theme(False, 1.5)                        # it follows the text size while it is open
-        assert win.minimumWidth() > least
-        win.close()
+        assert win.card.width() > width or win.card.width() == win.width() - 20
+        win.leave()
 
     def closed():
-        assert app._mguide is None and "matchguide" not in app.qt.dialogs
+        assert app._mguide is None and app.qt.match_guide is None
         assert app.settings.get("official_guide")["step"] == "browser"
         seen.append(1)
 

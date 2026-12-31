@@ -6256,8 +6256,22 @@ EN = {
         "This folder is not there right now: {folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "This folder cannot be read: {folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "This window can stay open beside the browser. If you close it, you continue at the same step later.",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Leave Fog Scout open beside the browser. If you close the guide, you continue at the same step later.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "Closes the guide. It remembers where you are.",
+    "Ereignisse":
+        "Events",
+    "Notiz":
+        "Note",
+    "Datum":
+        "Date",
+    "Punkte":
+        "Points",
+    "Angaben zur Runde":
+        "About the round",
+    "Ein Klick springt kurz davor ins Video.":
+        "A click jumps to just before it in the video.",
     "Einen Schritt zurück.":
         "One step back.",
     "Erledigt, weiter":
@@ -6503,8 +6517,6 @@ EN = {
         "Without a calculable effect.",
     "sortiert nach Wirkung auf dein Ergebnis":
         "sorted by effect on your result",
-    "Wirkt hier":
-        "Works here",
     "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
         "On: only what changes the result. Off: everything, also what has no effect here or is not calculated.",
     "Auswahl":
@@ -7366,4 +7378,87 @@ EN = {
     "Frühere Versionen": "Earlier versions",
     "Fog Scout {version} ist installiert": "Fog Scout {version} is installed",
     "Später findest du das unter „Hilfe“.": "You find this later under “Help”.",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "only with other Survivors on the same generator",
+    "nach der Performance, solange sie wirkt": "after the performance, while it lasts",
+    "nach einem Kick": "after a kick",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "on the three generators closest to each other",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung":
+        "after cleansing or blessing a totem, until the next injury",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung":
+        "after cleansing or blessing a Hex totem, until the next injury",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "for {s} s after a generator finished together",
+    "nur mit Great Skill Checks in Folge": "only with great skill checks in a row",
+    "nach der Invocation im Keller": "after the invocation in the basement",
+    "mit allen Tokens aus Truhen": "with all tokens from chests",
+    "mit allen Tokens aus Befreiungen": "with all tokens from unhooks",
+    "nur bei verfehlten Skill Checks": "only on missed skill checks",
+    "nach der Performance, nur bei den anderen": "after the performance, for the others only",
+    "Bedingung: {what}": "Condition: {what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "Choose what it should help with. The number says how many of the chosen perks work there.",
+    "Gilt immer.": "Always applies.",
+    "Was die Perks tun": "What the perks do",
+    "Quellen und Regeln": "Sources and rules",
+    "Füllen": "Fill",
+    "Tauschen": "Swap",
+    "Eingesetzt ({n})": "Put in ({n})",
+    "Getauscht": "Swapped",
+    "{new} statt {old}": "{new} instead of {old}",
+    "Alle Annahmen": "All assumptions",
+    "{name} spart am meisten: {t}.": "{name} saves the most: {t}.",
+    "{name} hilft am meisten: {t}.": "{name} helps the most: {t}.",
+    "Keiner der gewählten Perks hilft hier.": "None of the chosen perks helps here.",
+    "Der Killer kostet {t}, das meiste durch {what}.": "The killer costs {t}, most of it through {what}.",
+    "Der Killer kostet {t}.": "The killer costs {t}.",
+    "{name} bremst am meisten: {t}.": "{name} hinders the most: {t}.",
+    "Freie Perk-Plätze beim Killer: {n}.": "Free perk slots on the Killer: {n}.",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "Free perk slots on the Survivors: {n}.",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "Assumptions that change this result the most",
+    "So viele Builds zählen mit.": "That many builds count.",
+    "Setzt die Builds zurück auf den Stand davor.": "Puts the builds back to how they were before.",
+    "Freie Plätze des Killers füllen ({n})": "Fill the Killer's free slots ({n})",
+    "{name} bringt hier wenig": "{name} does little here",
+    "gerechnet mit {n} ({what})": "counted with {n} ({what})",
+    "den Kick an jedem Generator": "the kick on every generator",
+    "die {n} Kicks an jedem Generator": "the {n} kicks on every generator",
+    "Ohne Wirkung auf „{area}“": "No effect on “{area}”",
+    "Sie wirken anderswo.": "They work somewhere else.",
+    "Nicht berechnet": "Not calculated",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.":
+        "No influence on a speed or a time, or no documented number.",
+    "ändert hier nichts": "changes nothing here",
+    "Freie Survivor-Plätze füllen ({n})": "Fill the free Survivor slots ({n})",
+    "Freie Plätze von Survivor {i} füllen ({n})": "Fill Survivor {i}'s free slots ({n})",
+    "{name} zählt nur halb": "{name} counts only half",
+    "{name} zählt nur zu {p} %": "{name} counts only {p} %",
+    "{name} ist der größere Bonus.": "{name} is the larger bonus.",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "Puts {new} in the place of {old} on {who}.",
+    "{name} wirkt hier nicht": "{name} has no effect here",
+    "Öffnet den Bereich „{area}“.": "Opens the area “{area}”.",
+    "zählt hier nur zu {p} %": "counts only {p} % here",
+    "So viele der gewählten Perks wirken hier: {n}": "Chosen perks that work here: {n}",
+    "Mit {v}: {t} schneller": "With {v}: {t} faster",
+    "Mit {v}: {t} langsamer": "With {v}: {t} slower",
+    "Gute Perks für „{area}“: {a} wird {b}.": "Good perks for “{area}”: {a} becomes {b}.",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "It works on “{area}”: {row} {b} instead of {a}.",
+    "Rechnet …": "Calculating …",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "There is nothing to suggest for these builds here.",
+    "{name} stattdessen: {a} wird {b}.": "{name} instead: {a} becomes {b}.",
+    "Setzt diese Perks ein:": "Puts in these perks:",
+    "Nur was hier wirkt": "Only what works here",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+        "Opens all assumptions below: skill checks, kicks, walking, diminishing returns and the example. Another click closes them.",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+        "Opens the table with all results below, with a kept comparison beside them. Another click closes it.",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+        "Opens below what goes into each number: source, value, weight and condition. Another click closes it.",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+        "Opens below the sentences about the chosen perks that work on generators. Another click closes them.",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+        "Opens below which single perk helps each side the most next. Another click closes it.",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+        "Opens the shuffle below: a random Killer or random perks. Another click closes it.",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+        "Opens below where the values come from and the rules of the calculation. Another click closes it.",
 }

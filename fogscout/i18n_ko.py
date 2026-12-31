@@ -7807,8 +7807,22 @@ T = {
         "이 폴더는 지금 없습니다: {folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "이 폴더를 읽을 수 없습니다: {folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "이 창은 브라우저 옆에 열어 둘 수 있습니다. 닫아도 나중에 같은 단계에서 이어집니다.",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Fog Scout를 브라우저 옆에 열어 두세요. 안내를 닫아도 나중에 같은 단계에서 이어집니다.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "안내를 닫습니다. 어디까지 했는지 기억합니다.",
+    "Ereignisse":
+        "이벤트",
+    "Notiz":
+        "메모",
+    "Datum":
+        "날짜",
+    "Punkte":
+        "점수",
+    "Angaben zur Runde":
+        "라운드 정보",
+    "Ein Klick springt kurz davor ins Video.":
+        "클릭하면 영상에서 그 직전으로 이동합니다.",
     "Einen Schritt zurück.":
         "한 단계 뒤로 갑니다.",
     "Erledigt, weiter":
@@ -8054,8 +8068,6 @@ T = {
         "계산할 수 있는 효과가 없습니다.",
     "sortiert nach Wirkung auf dein Ergebnis":
         "결과에 미치는 효과 순",
-    "Wirkt hier":
-        "여기서 유효",
     "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
         "켬: 결과를 바꾸는 것만. 끔: 여기서 효과가 없거나 계산하지 않는 것까지 모두.",
     "Auswahl":
@@ -8884,4 +8896,84 @@ T = {
     "Frühere Versionen": "이전 버전",
     "Fog Scout {version} ist installiert": "Fog Scout {version} 설치 완료",
     "Später findest du das unter „Hilfe“.": "나중에 ‘도움말’에서 다시 볼 수 있습니다.",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "같은 발전기에 다른 생존자가 있을 때만",
+    "nach der Performance, solange sie wirkt": "연주 후, 효과가 이어지는 동안",
+    "nach einem Kick": "걷어차기 후",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "서로 가장 가까운 발전기 세 대에서",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung": "토템을 정화하거나 축복한 후, 다음 부상 전까지",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung": "Hex 토템을 정화하거나 축복한 후, 다음 부상 전까지",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "함께 발전기를 완료한 후 {s}초 동안",
+    "nur mit Great Skill Checks in Folge": "대성공 스킬 체크가 이어질 때만",
+    "nach der Invocation im Keller": "지하실에서 소환 의식 후",
+    "mit allen Tokens aus Truhen": "상자에서 토큰을 모두 얻었을 때",
+    "mit allen Tokens aus Befreiungen": "갈고리 구출로 토큰을 모두 얻었을 때",
+    "nur bei verfehlten Skill Checks": "스킬 체크에 실패했을 때만",
+    "nach der Performance, nur bei den anderen": "연주 후, 다른 생존자에게만",
+    "Bedingung: {what}": "조건: {what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "무엇에 도움이 될지 고르세요. 숫자는 선택한 퍽 중 몇 개가 그곳에서 작동하는지를 나타냅니다.",
+    "Gilt immer.": "항상 적용됩니다.",
+    "Was die Perks tun": "퍽의 효과",
+    "Quellen und Regeln": "출처와 규칙",
+    "Füllen": "채우기",
+    "Tauschen": "교체",
+    "Eingesetzt ({n})": "넣음 ({n})",
+    "Getauscht": "교체됨",
+    "{new} statt {old}": "{old} 대신 {new}",
+    "Alle Annahmen": "모든 가정",
+    "{name} spart am meisten: {t}.": "가장 많이 줄여 주는 것은 {name}: {t}.",
+    "{name} hilft am meisten: {t}.": "가장 도움이 되는 것은 {name}: {t}.",
+    "Keiner der gewählten Perks hilft hier.": "선택한 퍽 중 여기서 도움이 되는 것이 없습니다.",
+    "Der Killer kostet {t}, das meiste durch {what}.": "살인마로 인한 손실은 {t}, 가장 큰 원인은 {what}입니다.",
+    "Der Killer kostet {t}.": "살인마로 인한 손실은 {t}입니다.",
+    "{name} bremst am meisten: {t}.": "가장 방해가 되는 것은 {name}: {t}.",
+    "Freie Perk-Plätze beim Killer: {n}.": "살인마의 빈 퍽 칸: {n}개.",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "생존자의 빈 퍽 칸: {n}개.",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "이 결과를 가장 많이 바꾸는 가정",
+    "So viele Builds zählen mit.": "이만큼의 빌드를 계산에 넣습니다.",
+    "Setzt die Builds zurück auf den Stand davor.": "빌드를 이전 상태로 되돌립니다.",
+    "Freie Plätze des Killers füllen ({n})": "살인마의 빈 칸 채우기 ({n})",
+    "{name} bringt hier wenig": "{name}: 여기서는 효과가 작음",
+    "gerechnet mit {n} ({what})": "{n}(으)로 계산 ({what})",
+    "den Kick an jedem Generator": "발전기마다 한 번의 걷어차기",
+    "die {n} Kicks an jedem Generator": "발전기마다 {n}번의 걷어차기",
+    "Ohne Wirkung auf „{area}“": "“{area}”에 효과 없음",
+    "Sie wirken anderswo.": "다른 곳에서 작동합니다.",
+    "Nicht berechnet": "계산 안 함",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.": "속도나 시간에 영향이 없거나 확인된 수치가 없습니다.",
+    "ändert hier nichts": "여기서는 변화 없음",
+    "Freie Survivor-Plätze füllen ({n})": "생존자의 빈 칸 채우기 ({n})",
+    "Freie Plätze von Survivor {i} füllen ({n})": "생존자 {i}의 빈 칸 채우기 ({n})",
+    "{name} zählt nur halb": "{name}: 절반만 적용",
+    "{name} zählt nur zu {p} %": "{name}: {p} %만 적용",
+    "{name} ist der größere Bonus.": "{name} 쪽이 더 큰 보너스입니다.",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "{who}의 {old} 자리에 {new}을(를) 넣습니다.",
+    "{name} wirkt hier nicht": "{name}: 여기서는 효과 없음",
+    "Öffnet den Bereich „{area}“.": "“{area}” 영역을 엽니다.",
+    "zählt hier nur zu {p} %": "여기서는 {p} %만 적용",
+    "So viele der gewählten Perks wirken hier: {n}": "여기서 작동하는 선택한 퍽: {n}개",
+    "Mit {v}: {t} schneller": "{v}일 때: {t} 빠름",
+    "Mit {v}: {t} langsamer": "{v}일 때: {t} 느림",
+    "Gute Perks für „{area}“: {a} wird {b}.": "“{area}”에 좋은 퍽: {a} → {b}.",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "“{area}”에서 작동: {row} {b} (없으면 {a}).",
+    "Rechnet …": "계산 중…",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "이 빌드에는 여기서 제안할 것이 없습니다.",
+    "{name} stattdessen: {a} wird {b}.": "대신 {name}: {a} → {b}.",
+    "Setzt diese Perks ein:": "다음 퍽을 넣습니다:",
+    "Nur was hier wirkt": "여기서 작동하는 것만",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+        "아래에 모든 가정을 엽니다: 스킬 체크, 걷어차기, 이동, 효과 감쇠, 예시. 다시 클릭하면 닫힙니다.",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+        "아래에 모든 결과 표를 엽니다. 기억해 둔 비교가 있으면 옆에 표시됩니다. 다시 클릭하면 닫힙니다.",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+        "아래에 각 수치의 구성을 엽니다: 출처, 값, 비중, 조건. 다시 클릭하면 닫힙니다.",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+        "아래에 선택한 퍽 중 발전기에 작동하는 것의 설명을 엽니다. 다시 클릭하면 닫힙니다.",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+        "아래에 각 진영에 다음으로 가장 도움이 되는 퍽 하나를 보여 줍니다. 다시 클릭하면 닫힙니다.",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+        "아래에 뽑기를 엽니다: 무작위 살인마 또는 무작위 퍽. 다시 클릭하면 닫힙니다.",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+        "아래에 값의 출처와 계산 규칙을 엽니다. 다시 클릭하면 닫힙니다.",
 }

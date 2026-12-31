@@ -7807,8 +7807,22 @@ T = {
         "このフォルダーは現在ありません：{folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "このフォルダーを読み取れません：{folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "このウィンドウはブラウザーの横に開いたままにできます。閉じても、後で同じステップから続けられます。",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Fog Scout はブラウザーの横に開いたままにしてください。ガイドを閉じても、後で同じステップから続けられます。",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "ガイドを閉じます。どこまで進んだかは記憶されます。",
+    "Ereignisse":
+        "イベント",
+    "Notiz":
+        "メモ",
+    "Datum":
+        "日付",
+    "Punkte":
+        "ポイント",
+    "Angaben zur Runde":
+        "ラウンドの情報",
+    "Ein Klick springt kurz davor ins Video.":
+        "クリックすると、動画のその少し前に移動します。",
     "Einen Schritt zurück.":
         "1 つ前のステップに戻ります。",
     "Erledigt, weiter":
@@ -8054,8 +8068,6 @@ T = {
         "計算できる効果はありません。",
     "sortiert nach Wirkung auf dein Ergebnis":
         "結果への効果順",
-    "Wirkt hier":
-        "ここで有効",
     "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
         "オン：結果を変えるものだけ。オフ：ここで効果がないものや計算対象外のものも含めてすべて。",
     "Auswahl":
@@ -8884,4 +8896,84 @@ T = {
     "Frühere Versionen": "以前のバージョン",
     "Fog Scout {version} ist installiert": "Fog Scout {version} をインストールしました",
     "Später findest du das unter „Hilfe“.": "あとで「ヘルプ」から見られます。",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "同じ発電機にほかのサバイバーがいるときだけ",
+    "nach der Performance, solange sie wirkt": "演奏のあと、効果が続く間",
+    "nach einem Kick": "キックのあと",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "互いに最も近い3台の発電機で",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung": "トーテムを浄化または祝福したあと、次に負傷するまで",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung": "Hexトーテムを浄化または祝福したあと、次に負傷するまで",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "一緒に発電機を修理し終えてから{s}秒間",
+    "nur mit Great Skill Checks in Folge": "グレートのスキルチェックが続くときだけ",
+    "nach der Invocation im Keller": "地下室での召喚のあと",
+    "mit allen Tokens aus Truhen": "チェストのトークンがすべてあるとき",
+    "mit allen Tokens aus Befreiungen": "救助のトークンがすべてあるとき",
+    "nur bei verfehlten Skill Checks": "スキルチェックに失敗したときだけ",
+    "nach der Performance, nur bei den anderen": "演奏のあと、ほかの人だけ",
+    "Bedingung: {what}": "条件：{what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "何に役立てたいかを選びます。数字は、選んだパークのうちいくつがそこで効くかを示します。",
+    "Gilt immer.": "常に有効です。",
+    "Was die Perks tun": "パークの効果",
+    "Quellen und Regeln": "出典とルール",
+    "Füllen": "埋める",
+    "Tauschen": "入れ替え",
+    "Eingesetzt ({n})": "入れました（{n}）",
+    "Getauscht": "入れ替えました",
+    "{new} statt {old}": "{old} の代わりに {new}",
+    "Alle Annahmen": "すべての前提",
+    "{name} spart am meisten: {t}.": "最も短縮しているのは {name}：{t}。",
+    "{name} hilft am meisten: {t}.": "最も役立っているのは {name}：{t}。",
+    "Keiner der gewählten Perks hilft hier.": "選んだパークはどれもここでは役立ちません。",
+    "Der Killer kostet {t}, das meiste durch {what}.": "キラーによる損失は{t}、主な原因は{what}です。",
+    "Der Killer kostet {t}.": "キラーによる損失は{t}です。",
+    "{name} bremst am meisten: {t}.": "最も妨げているのは {name}：{t}。",
+    "Freie Perk-Plätze beim Killer: {n}.": "キラーの空きパーク枠：{n}。",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "サバイバーの空きパーク枠：{n}。",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "この結果を最も変える前提",
+    "So viele Builds zählen mit.": "この数のビルドを計算に入れます。",
+    "Setzt die Builds zurück auf den Stand davor.": "ビルドを変更前の状態に戻します。",
+    "Freie Plätze des Killers füllen ({n})": "キラーの空き枠を埋める（{n}）",
+    "{name} bringt hier wenig": "{name} はここではあまり効きません",
+    "gerechnet mit {n} ({what})": "{n}で計算（{what}）",
+    "den Kick an jedem Generator": "各発電機へのキック",
+    "die {n} Kicks an jedem Generator": "各発電機への{n}回のキック",
+    "Ohne Wirkung auf „{area}“": "「{area}」には効果なし",
+    "Sie wirken anderswo.": "ほかの場面で効きます。",
+    "Nicht berechnet": "計算対象外",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.": "速度や時間に影響しないか、確かな数値がありません。",
+    "ändert hier nichts": "ここでは変化なし",
+    "Freie Survivor-Plätze füllen ({n})": "サバイバーの空き枠を埋める（{n}）",
+    "Freie Plätze von Survivor {i} füllen ({n})": "サバイバー{i}の空き枠を埋める（{n}）",
+    "{name} zählt nur halb": "{name} は半分だけ有効",
+    "{name} zählt nur zu {p} %": "{name} は{p} %だけ有効",
+    "{name} ist der größere Bonus.": "{name} のほうが大きいボーナスです。",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "{who}の {old} を {new} に入れ替えます。",
+    "{name} wirkt hier nicht": "{name} はここでは効果なし",
+    "Öffnet den Bereich „{area}“.": "「{area}」を開きます。",
+    "zählt hier nur zu {p} %": "ここでは{p} %だけ有効",
+    "So viele der gewählten Perks wirken hier: {n}": "ここで効く選択中のパーク：{n}",
+    "Mit {v}: {t} schneller": "{v}の場合：{t}速い",
+    "Mit {v}: {t} langsamer": "{v}の場合：{t}遅い",
+    "Gute Perks für „{area}“: {a} wird {b}.": "「{area}」に良いパーク：{a} が {b} になります。",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "「{area}」で効きます：{row} {b}（なしでは {a}）。",
+    "Rechnet …": "計算中…",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "このビルドについて、ここでの候補はありません。",
+    "{name} stattdessen: {a} wird {b}.": "代わりに {name}：{a} が {b} になります。",
+    "Setzt diese Perks ein:": "次のパークを入れます：",
+    "Nur was hier wirkt": "ここで効くものだけ",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+        "下にすべての前提を開きます：スキルチェック、キック、移動、効果逓減、例。もう一度クリックすると閉じます。",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+        "下にすべての結果の表を開きます。記憶した比較があれば横に並びます。もう一度クリックすると閉じます。",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+        "下に各数値の内訳を開きます：出どころ、値、重み、条件。もう一度クリックすると閉じます。",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+        "下に、選んだパークのうち発電機に効くものの説明を開きます。もう一度クリックすると閉じます。",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+        "下に、それぞれの側で次に最も役立つパークを1つずつ開きます。もう一度クリックすると閉じます。",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+        "下にシャッフルを開きます：ランダムなキラーまたはパーク。もう一度クリックすると閉じます。",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+        "下に、値の出典と計算のルールを開きます。もう一度クリックすると閉じます。",
 }

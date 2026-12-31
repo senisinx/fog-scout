@@ -15,7 +15,7 @@ import time
 import weakref
 from types import SimpleNamespace
 
-from . import encoders, history, launch, obsrec, project, recindex, recquality, steamshots, uimodel as ui
+from . import encoders, history, launch, mapnotes, obsrec, official, project, recindex, recquality, roundreport, steamshots, uimodel as ui
 from .catalog import shown as map_shown
 from .medialib import montage_items
 from .appconst import STATS_PERIODS
@@ -1591,7 +1591,8 @@ class RecordingsTab:
         return {"title": map_shown(c.label) if named else kind, "sub": " · ".join(b for b in bits if b and b != "–"),
                 "keep": None, "can_youtube": can, "youtube_why": "" if can else self._yt_why(self._clip_rel(c), c.yt),
                 "part": bool(self.settings.get("player_part", True)), "volume": int(self.settings.get("player_volume", 100)),
-                "on_menu": lambda: self._context_menu(self._clip_menu_items(), None, self._clip_menu_act), "on_youtube": self._clip_youtube}
+                "on_menu": lambda: self._context_menu(self._clip_menu_items(), None, self._clip_menu_act), "on_youtube": self._clip_youtube,
+                "info": self._round_info(c, c.source)}
 
     def _sel_row(self, tab: str, marked: bool, n: int, tiles: bool):
         """The buttons of the marked one: beside the table, and above the tiles where no player can have them (a still, no
@@ -2063,6 +2064,35 @@ class RecordingsTab:
         elif not some and reset.winfo_manager():
             reset.pack_forget()
 
+    def _round_info(self, x, t: float) -> dict:
+        """FSC-0124: what stands under the player: ``x`` = the recording or the clip, ``t`` = the start of its round. Read from what
+        is loaded already; the events come from the player, which has them for its strip."""
+        j = self._joined()
+        rnd = next((r for r in j.rounds if r.t == t), None) if t else None
+        m = j.off.get(id(rnd)) if rnd is not None else None
+        role, killer = self._who_played(x, rnd)
+        clip = isinstance(x, recindex.Clip)
+        rows = [(_("Ergebnis"), self._official_result(m, rnd) if rnd is not None else "")]
+        extra = [_("Custom Game") if rnd is not None and rnd.custom else "", _("Farming") if x.farming else ""]
+        if role == "killer":
+            rows.append((_("Killer") if killer else _("Rolle"), " · ".join(b for b in (
+                killer_label(killer) if killer else self._role_name(role), *extra) if b)))
+        else:
+            who = m.character if m is not None and role == "survivor" else ""
+            rows.append((_("Rolle"), " · ".join(b for b in (self._role_name(role), who, *extra) if b)))
+            met = next((o.name for o in official.opponents([(rnd, m)]) if o.role == "killer"), "") if who or m is not None else ""
+            rows.append((_("Killer"), killer_label(self._killer_of(met)) if met else ""))
+        place = self.catalog.maps.get(x.map_id)
+        realm = getattr(place, "realm_title", "") or ""
+        rows.append((_("Map"), " · ".join(b for b in (map_shown(x.label) if place is not None or not clip else "", realm) if b)))
+        seconds = x.seconds if clip else rnd.seconds if rnd is not None and rnd.seconds > 0 else max(0.0, x.end - x.t)
+        rows.append((_("Dauer"), fmt_duration(seconds) if seconds > 0 else ""))
+        rows += roundreport.facts(rnd, m)
+        rows.append((_("Notiz"), mapnotes.get(self.settings.get("map_notes"), x.map_id).replace("\n", " · ")))
+        rows += [(_("Grösse"), fmt_bytes(x.size) if x.size > 0 else ""),
+                 (_("Datum"), time.strftime("%d.%m.%Y %H:%M", time.localtime(x.t)))]
+        return {"head": _("Clip") if clip else _("Runde"), "rows": [(a, b) for a, b in rows if b and b not in ("–", "?")], "role": role}
+
     def _rec_facts(self, r) -> dict:
         """What the player says about its round and can do with it."""
         iid = next((i for i, x in self._rec_rows.items() if x is r), None)
@@ -2073,7 +2103,7 @@ class RecordingsTab:
                 "youtube_why": "" if can else self._yt_why(r.file, r.yt),
                 "part": bool(self.settings.get("player_part", True)), "volume": int(self.settings.get("player_volume", 100)),
                 "on_keep": self._rec_keep, "on_menu": lambda: self._context_menu(self._rec_menu_items(), None, self._rec_menu_act),
-                "on_youtube": self._rec_youtube}
+                "on_youtube": self._rec_youtube, "info": self._round_info(r, r.t)}
 
     def _rec_buttons(self):
         r, n, tiles = self._rec_selected(), len(self._recs_selected()), self._recs_as_tiles()

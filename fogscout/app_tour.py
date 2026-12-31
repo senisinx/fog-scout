@@ -71,7 +71,7 @@ class TourMixin:
 
     def _help_open(self, what: str):
         """A line of "Hilfe" (qt_tour.HELP): each only opens what is there anyway."""
-        self.qt.news.leave()
+        self.qt.leave_layers(guide=what != "match")
         if what == "news":
             self._news_open()
         elif what == "tour" or what.startswith("tour."):    # "tour.maps": the chapter of a page
@@ -98,6 +98,7 @@ class TourMixin:
             chapter = tour.chapter(chapter)
         if chapter is None or self.qt is None or (by_itself and self._playing(now=True)):
             return False
+        self.qt.leave_layers()
         self.qt.tour.set_state(self._tour_front(), self.qt.message.isVisible())
         started = self.qt.tour.begin(chapter, at)
         if started and chapter.id == tour.INTRO:
@@ -129,9 +130,9 @@ class TourMixin:
         """A line of the setup's last page: to where that is set up. "Einrichtung fortsetzen" leads back."""
         self._setup_seen()
         if what == "match":
-            self._match_guide_open()                          # a window of its own: the setup stays
+            self._match_guide_open()                          # over the setup, which stays
         elif what == "obs":
-            self._guide_open("obs")                           # … and so is this one (FSC-0100)
+            self._guide_open("obs")                           # a window of its own (FSC-0100): it stays too
         elif what == "server":
             self.qt.show_page("server")
         else:
@@ -180,7 +181,7 @@ class TourMixin:
         q = self.qt
         return not (self._playing() or self.settings.get("setup_open") or q._setup_open or self._qt_question is not None
                     or q.message.isVisible() or q.palette.isVisible() or q.tour.running() or q.news.release is not None
-                    or self.overlay.editing or self._guide_shown())
+                    or q.match_guide is not None or self.overlay.editing or self._guide_shown())
 
     def _chapter_new(self) -> bool:
         """Not for somebody who had rounds before the introduction came: that user knows the pages."""
