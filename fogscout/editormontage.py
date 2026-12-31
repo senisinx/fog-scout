@@ -145,7 +145,7 @@ class MontageMixin:
 
     def _ask_hiding(self, again):
         self._hide_again = again
-        self._ask("no_box", _("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert."),
+        self._ask("no_box", _("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads."),
                   [("names_box", _("Kasten auf die Namen setzen")), ("unhidden", _("Ohne Zensur exportieren")),
                    ("ignore", _("Abbrechen"))])
 

@@ -38,6 +38,7 @@ from .qt_clip import (CENSOR_LABELS, CENSOR_SIGNS, CONTENT_LABEL, CROP_LABELS, D
 from .qt_common import Menu, drop_sign, guard_wheel
 from .qt_layouts import FlowRow, WrapCheck
 from .qt_library import MediaLibrary
+from .qt_share import COVERS_UPLOADS
 from .qt_timeline import MARK_KINDS, MarkLegend, SequenceTimeline
 
 log = logging.getLogger(__name__)
@@ -1558,7 +1559,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
     def _section_censor(self, sec, mode):
         self.censor_box = self._switch(sec, _("Beim Speichern anwenden"),
                                        _("Die Kästen werden im gespeicherten Clip unkenntlich gemacht (dafür wird das "
-                                         "Bild neu kodiert, auch im Format „Schnell“)."))
+                                         "Bild neu kodiert, auch im Format „Schnell“).") + " " + _(COVERS_UPLOADS))
         self.censor_box.setChecked(self._censor_on)
         self.censor_box.toggled.connect(self._censor_toggled)
         self.censor_off = QLabel(_("Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin."))

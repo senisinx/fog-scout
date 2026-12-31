@@ -394,7 +394,8 @@ class PlayerSplit(QWidget):
         self._owed = False                       # the user scrolls
 
     def _at_rest(self):
-        self._owed = self._owed and self.player() is not None and not self._beside and not self._reached()
+        # what „Teilen“ opened stays owed: a line that comes above it later must not push it out of view
+        self._owed = self._owed and self.player() is not None and (bool(self._more) or not self._beside and not self._reached())
 
     def _reached(self) -> bool:
         """The lower end of the player is in view, or its upper one where it is higher than the window."""

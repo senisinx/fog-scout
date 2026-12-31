@@ -3872,8 +3872,8 @@ T = {
         'YouTube から再生リストの一覧を取得し（1 ユニット）、2 つの選択肢に入れます。新しい再生リストは YouTube で作成してから、一覧を再度読み込んでください。',
     'YouTube: Fehler – {error}':
         'YouTube：エラー – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '新しいクリップ（F8 とエディターから）はすべてキューに入り、ロビーにもラウンドにもいないときにチャンネルへアップロードされます – 公開設定は右の設定どおりで、既定は非公開です。ラウンドはリクエストした場合のみアップロードされます（「録画」で右クリック）。Google が認めるアップロードは 1 日 100 件までで、チャンネル独自の 1 日の上限がある場合もあります。残りは翌日まで待機します。ファイルはディスクに残ります。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        '新しいクリップ（F8 とエディターから）はすべてキューに入り、ロビーにもラウンドにもいないときにチャンネルへアップロードされます – 公開設定は右の設定どおりで、既定は非公開です。ラウンドはリクエストした場合のみアップロードされます（「録画」で右クリック）。Google が認めるアップロードは 1 日 100 件までで、チャンネル独自の 1 日の上限がある場合もあります。残りは翌日まで待機します。ファイルはディスクに残ります。「名前を隠す」がオンの場合、サバイバーリスト、上部中央の名前、自分の枠を隠したコピーだけがアップロードされます。コピーは DBD が終了している間に作られます。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'ブラウザーで Google Cloud コンソールの認証情報ページを開きます：プロジェクトを作成し、「YouTube Data API v3」を有効にし、OAuth クライアント「デスクトップ アプリ」を作成して、クライアント ID とシークレットをここに貼り付けてください。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -4862,8 +4862,8 @@ T = {
         'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、端のドラッグでサイズ変更、Del で削除します。',
     'Aus = der Clip hat keinen Ton.':
         'オフ = クリップに音声は入りません。',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '「名前を隠す」がオンですが、このクリップには枠がありません。何もエクスポートされていません。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '「名前を隠す」がオンですが、このクリップには枠がありません。何もエクスポートされていません。「隠さずにエクスポート」を選ぶとオフになり、YouTube へのアップロードにも適用されます。',
     'Kasten auf die Namen setzen':
         '名前に枠を置く',
     'Ohne Zensur exportieren':
@@ -8988,4 +8988,44 @@ T = {
         "下にシャッフルを開きます：ランダムなキラーまたはパーク。もう一度クリックすると閉じます。",
     "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
         "下に、値の出典と計算のルールを開きます。もう一度クリックすると閉じます。",
+    'ein gemerkter Kasten ist nicht lesbar':
+        '記憶された枠の一つを読み取れません',
+    'die Bildgrösse ist nicht bekannt':
+        '画面サイズが不明です',
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        '映像が暗すぎてゲーム画面の範囲を見つけられません',
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        'ゲーム画面が映像の中央にありません',
+    'die Spielfläche ist sehr klein':
+        'ゲーム画面の範囲がとても小さいです',
+    'ffmpeg konnte das Bild nicht lesen':
+        'ffmpeg が映像を読み取れませんでした',
+    'ffmpeg konnte das Bild nicht verdecken':
+        'ffmpeg が映像を隠せませんでした',
+    'die Festplatte ist voll':
+        'ディスクがいっぱいです',
+    'Namen liessen sich nicht verdecken: {why}':
+        '名前を隠せませんでした：{why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        '名前を隠せませんでした：{why}。クリップエディターで自分の枠を付けて動画を書き出してください',
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        'DBD が終了するまで待機（名前を隠す）',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        '{drive} に名前を隠したコピーを作る空き容量がありません',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube：アップロードを準備しています（名前を隠す）',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        'YouTube へのアップロードが待機している間、「名前を隠す」と記憶された枠も今の設定のままです。',
+    '{a} bis {b}':
+        '{a}～{b}',
+    'Verdeckt hochladen':
+        '名前を隠してアップロード',
+    'Runde auf YouTube hochladen':
+        'ラウンドを YouTube にアップロード',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        'YouTube へのアップロードにも適用されます：サバイバーリスト、上部中央の名前、自分の枠。',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        'ラウンドは名前を隠した状態でアップロードされます。リザルト画面とロビーの名前は読めるままです。',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '「名前を隠す」がオンです。アップロードの前に、Fog Scout はサバイバーリスト、上部中央の名前、自分の枠を隠したコピーを作ります。\n\n約 {minutes} 分かかり、DBD が終了している間だけ行われます。コピーは約 {size} GB になり、アップロード後に削除されます。\n\nリザルト画面とロビーの名前は読めるままです。見せたくない場合は、先にその部分を切り取ってください。',
 }
