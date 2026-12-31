@@ -620,7 +620,7 @@ def test_after_a_restart_too(sticks, monkeypatch):
 @pytest.mark.parametrize("again", [False, True])
 def test_no_cleaning_up_takes_the_copy_before_its_original_is_gone(sticks, monkeypatch, again):
     monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
-    _round(sticks["D"])
+    save_index(sticks["D"], [dataclasses.replace(_round(sticks["D"]), marks=[])])   # (one with a mark never goes)
     r = _start(sticks, farming_days=1)
     _go(r)
     _file(os.path.join(sticks["E"], "old.mkv"))
