@@ -354,7 +354,7 @@ class Moves:
         """The recording is in use, its link is on its way to the entry here, or another entry has the same video."""
         r = self.rec
         mine = {os.path.normcase(os.path.abspath(p)) for n in (x.file, x.pre) if n and (p := fsops.rel_path(folder, n))}
-        return r._protected is None or r._unsettled(folder, at) or r.link_due(x.file, at) or bool(mine & shared_files(folder, recs, [x])) \
+        return r._unsettled(folder, at) or r.link_due(x.file, at) or bool(mine & shared_files(folder, recs, [x])) \
             or _used_now(folder, r._used(folder, at=at))(x)
 
     def step(self):
@@ -589,8 +589,7 @@ class Moves:
                     fsops.delete_inside(job.dst, path, ident)
                 except OSError:
                     pass
-            self._forget(job)
-            self._failed(job.key)
+            self._failed(job.key)                                   # the next look finds no copy (_anew)
             return
         self._sure[job.key] = time.monotonic()
         self._enter(job)
@@ -627,7 +626,7 @@ class Moves:
             self.mover.start(key, lambda stop: self._compare(job.dst, files, lambda: stop() or not self._rest()))
             return
         self._enter(job)
-        if time.monotonic() < self._sure[key] + SETTLE_S or self._blocked(job.src, job.at, job.recs, job.hit):
+        if self._blocked(job.src, job.at, job.recs, job.hit):
             self._wait(key)
             return
         ours = {n for n, own in own_files(job.hit) if own}

@@ -348,6 +348,123 @@ def test_a_copy_that_is_done_as_a_round_begins_gets_its_name_after_it(sticks, mo
     assert runs == [1]
 
 
+def test_nothing_is_tried_for_an_entry_without_its_video(sticks):
+    _round(sticks["D"])
+    os.remove(os.path.join(sticks["D"], "a.mkv"))
+    r = _start(sticks)
+    _go(r)
+    assert _files(sticks["E"]) == [] and [v for _k, v in r.moves._later.items()] == [float("inf")]
+
+
+@pytest.mark.parametrize("name, what", [(n, w) for n in NAMES.values() for w in ("gone", "shorter")])
+def test_a_copy_that_somebody_was_at_in_between_is_made_again_before_the_original_goes(sticks, monkeypatch, name, what):
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"])
+    r = _start(sticks)
+    _go(r)
+    path = os.path.join(sticks["E"], name)
+    os.remove(path) if what == "gone" else _file(path, 5)
+    _later(r, monkeypatch)
+    r.moves._sure = {k: 0.0 for k in r.moves._sure}
+    r.moves.poke()
+    r.moves.step()
+    _work(r)
+    assert all(_whole(os.path.join(sticks["D"], n)) for n in NAMES.values())
+    _go(r)
+    [x] = load_index(sticks["E"])
+    assert _files(sticks["D"]) == [] and {k: open(os.path.join(sticks["E"], getattr(x, k)), "rb").read() for k in NAMES} == {
+        k: FULL[n] for k, n in NAMES.items()}
+
+
+@pytest.mark.parametrize("copy", ["whole", "altered", "gone"])
+def test_with_the_original_gone_the_copy_is_all_there_is(sticks, monkeypatch, copy):
+    """Whatever became of it, it is never deleted, and an entry says where it is."""
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"])
+    _go(_start(sticks))
+    os.remove(os.path.join(sticks["D"], "a.mkv"))
+    path = os.path.join(sticks["E"], "a.mkv")
+    if copy == "altered":
+        _file(path, 7, b"x")
+    elif copy == "gone":
+        os.remove(path)
+    monkeypatch.setattr(farmmove, "SETTLE_S", 0.0)
+    r = _start(sticks)
+    _go(r)
+    assert os.path.exists(path) is (copy != "gone") and [x.file for x in load_index(sticks["E"])] == ["a.mkv"]
+    assert [x.file for x in load_index(sticks["D"])] == (["a.mkv"] if copy == "gone" else [])
+
+
+def test_a_companion_that_is_only_there_as_a_copy_stays(sticks, monkeypatch):
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"])
+    _go(_start(sticks))
+    os.remove(os.path.join(sticks["D"], "a.mkv.events.json"))
+    _file(os.path.join(sticks["E"], "a.mkv"), len(FULL["a.mkv"]), b"x")
+    monkeypatch.setattr(farmmove, "SETTLE_S", 0.0)
+    _go(_start(sticks))
+    assert _whole(os.path.join(sticks["E"], "a.mkv.events.json"))
+
+
+@pytest.mark.parametrize("renamed", [False, True])
+def test_the_video_is_the_last_to_go(sticks, monkeypatch, renamed):
+    """Its entry leads to the others: with a video there no cleaning up forgets them."""
+    monkeypatch.setattr(recroots, "one_drive", lambda *_a: renamed)
+    said = []
+    for name, at in (("create_exclusive", 1), ("delete_inside", 1)):
+        monkeypatch.setattr(fsops, name, lambda *a, real=getattr(fsops, name), at=at, name=name: (said.append((name, os.path.basename(a[at]))), real(*a))[1])
+    _round(sticks["D"])
+    _go(_start(sticks))
+    named, gone = ([n for k, n in said if k == what] for what in ("create_exclusive", "delete_inside"))
+    assert len(named) == 4 and named[-1] == "a.mkv" and (gone == [] if renamed else len(gone) == 4 and gone[-1] == "a.mkv")
+
+
+def test_each_name_is_on_the_drive_before_its_entry(sticks, monkeypatch):
+    said, sync, name, write = [], os.fsync, fsops.create_exclusive, farmmove.save_index
+    monkeypatch.setattr(os, "fsync", lambda fd: (said.append("sync"), sync(fd))[1])
+    monkeypatch.setattr(fsops, "create_exclusive", lambda a, b: (name(a, b), said.append("name"))[0])
+    monkeypatch.setattr(farmmove, "save_index", lambda folder, recs: (said.append("entry"), write(folder, recs))[1])
+    _round(sticks["D"])
+    _go(_start(sticks))
+    first = said.index("name")
+    assert said[first:first + 9] == ["name", "sync"] * 4 + ["entry"]
+
+
+# ------------------------------------------------------------------ on one drive
+def _held_by(monkeypatch, error, times):
+    real, left = fsops.create_exclusive, [times]
+
+    def name(src, dst):
+        if os.path.basename(src) == "a.mkv" and left[0] > 0:
+            left[0] -= 1
+            raise error
+        real(src, dst)
+    monkeypatch.setattr(fsops, "create_exclusive", name)
+
+
+@pytest.mark.parametrize("error", [PermissionError(13, "x"), OSError(errno.EIO, "x")])
+def test_a_video_that_cannot_be_renamed_keeps_what_belongs_to_it(sticks, monkeypatch, error):
+    monkeypatch.setattr(recroots, "one_drive", lambda *_a: True)
+    _round(sticks["D"])
+    r = _start(sticks)
+    _held_by(monkeypatch, error, 1)
+    r.moves.step()
+    _work(r)
+    assert _files(sticks["D"]) == sorted(NAMES.values()) and _files(sticks["E"]) == [] and _listed(r) == [(T, os.path.join(sticks["D"], "a.mkv"))]
+    _go(r)
+    _arrived(r, sticks["D"], sticks["E"])
+
+
+@pytest.mark.parametrize("error, waits", [(PermissionError(13, "x"), True), (OSError(errno.EIO, "x"), False)])
+def test_somebody_who_has_it_open_is_no_failure(sticks, monkeypatch, error, waits):
+    monkeypatch.setattr(recroots, "one_drive", lambda *_a: True)
+    _round(sticks["D"])
+    r = _start(sticks)
+    _held_by(monkeypatch, error, 6)
+    _go(r)
+    assert (_files(sticks["D"]) == []) is waits and len([1 for k, _d in r.said if k == "warn"]) == (not waits)
+
+
 # ------------------------------------------------------------------ the user changes something
 def test_what_is_done_to_the_original_in_between_reaches_the_copy(sticks, monkeypatch):
     monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
@@ -386,6 +503,17 @@ def test_marked_the_other_way_while_both_are_there_it_goes_back(sticks, monkeypa
     _go(r, 24)
     _arrived(r, sticks["E"], sticks["D"])
     assert not load_index(sticks["D"])[0].farming
+
+
+def test_the_copy_goes_back_only_when_its_original_is_gone(sticks, monkeypatch):
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"])
+    r = _start(sticks)
+    _go(r)
+    r.set_farming(T, False, "a.mkv", "e|rec")
+    _work(r)
+    _go(r)
+    assert _files(sticks["D"]) == _files(sticks["E"]) == sorted(NAMES.values()) and len(_listed(r)) == 1
 
 
 def test_marking_a_round_sends_it_there_and_back(sticks):
@@ -462,19 +590,33 @@ def test_the_copy_that_is_deleted_takes_its_original_along(sticks, monkeypatch):
     assert _files(sticks["D"]) == _files(sticks["E"]) == [] and _listed(r) == []
 
 
+def test_after_a_restart_too(sticks, monkeypatch):
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"])
+    _go(_start(sticks))
+    r = _start(sticks)
+    r.moves.scan()
+    r.delete(T, "a.mkv", r.meant("a.mkv", "e|rec"), "e|rec")
+    _work(r)
+    _work(r)
+    assert _files(sticks["D"]) == _files(sticks["E"]) == [] and _listed(r) == []
+
+
 @pytest.mark.parametrize("again", [False, True])
 def test_no_cleaning_up_takes_the_copy_before_its_original_is_gone(sticks, monkeypatch, again):
     monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
     _round(sticks["D"])
     r = _start(sticks, farming_days=1)
     _go(r)
+    _file(os.path.join(sticks["E"], "old.mkv"))
+    save_index(sticks["E"], load_index(sticks["E"]) + [obsrec.Recording(t=T - 9, end=T, file="old.mkv", size=100, farming=True)])
     r = _start(sticks, farming_days=1) if again else r
     monkeypatch.setattr(recindex.time, "time", lambda: T + 9 * 86400)
     r._others_t = None
     r._others_clean = True
     r._look_others()
     _work(r)
-    assert len(_files(sticks["E"])) == 4
+    assert _files(sticks["E"]) == sorted(NAMES.values())                           # the old one went
 
 
 # ------------------------------------------------------------------ its drive
