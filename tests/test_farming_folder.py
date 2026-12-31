@@ -87,6 +87,9 @@ def test_damaged_settings_name_no_wrong_folder(was):
 def test_a_former_folder_that_is_the_normal_one_now_is_read_once(sticks):
     values = {"rec_volume": "D", "rec_rel": "Rec", "rec_folder": "D:\\Rec", "rec_farming_was": [["D", "Rec", "D:\\Rec"], ["E", "Rec", ""], ["e", "rec", ""]]}
     assert [s.place for s in recroots.former(values)] == ["e|rec"]
+    r = _recorder(sticks, "D", "DE")
+    assert [x.place for x in r.roots()] == ["d|rec", "e|rec"]
+    sticks["D"] = None
     assert [x.place for x in _recorder(sticks, "D", "DE").roots()] == ["d|rec", "e|rec"]
 
 
@@ -150,10 +153,13 @@ def test_a_link_into_the_normal_folder_is_seen(tmp_path):
     assert recroots.verdict(Spot("", str(link), str(link)), Spot("", str(main), str(main))) == INSIDE
 
 
-def test_a_path_from_before_says_nothing_of_a_drive_that_is_away(tmp_path):
+def test_a_path_from_before_says_nothing_of_a_drive_that_is_away(tmp_path, monkeypatch):
     """The normal folder was E:\\Rec, now another drive is E: – a folder on that one is not in the normal one."""
-    os.makedirs(tmp_path / "Rec" / "Farm")
-    assert recroots.verdict(Spot("NEW", "Rec\\Farm", str(tmp_path / "Rec" / "Farm")), Spot("OLD", "Rec", str(tmp_path / "gone"))) == ""
+    main, farm = str(tmp_path / "Rec"), str(tmp_path / "Rec" / "Farm")
+    os.makedirs(farm)
+    monkeypatch.setattr(filekey, "volume_of", lambda p: ("NEW", os.path.relpath(p, tmp_path)))
+    assert recroots.verdict(recroots.spot(farm), Spot("OLD", "Rec", main)) == ""
+    assert recroots.verdict(recroots.spot(farm), Spot("NEW", "Rec", main)) == INSIDE
 
 
 @pytest.mark.parametrize("new, says", [("Rec", SUB), ("Rec/Sub", AROUND), (".", INSIDE), ("Other", "")])
@@ -499,6 +505,26 @@ def test_a_recording_open_in_an_editor_is_not_deleted_there_either(page, sticks)
         r.delete(T, "a.mkv", r.meant("a.mkv", "e|rec"), "e|rec")
         _work(r)
         assert os.path.exists(os.path.join(sticks["E"], "a.mkv")) is stays
+
+
+def test_it_is_still_open_when_its_drive_has_another_letter(page, sticks, tmp_path):
+    r = page.recorder
+    r.roots()
+    r.protect({os.path.join(sticks["E"], "a.mkv")})
+    os.rename(sticks["E"], tmp_path / "G")
+    sticks["E"] = str(tmp_path / "G")
+    r.delete(T, "a.mkv", r.meant("a.mkv", "e|rec"), "e|rec")
+    _work(r)
+    assert os.path.exists(tmp_path / "G" / "a.mkv") and len(_index(str(tmp_path / "G"))) == 2
+
+
+def test_a_round_of_another_folder_is_marked_where_it_is(page, sticks):
+    r = page.recorder
+    r.protect(())
+    for on in (False, True):
+        r.set_farming(T + 200, on, "e.mkv", "e|rec")
+        _work(r)
+        assert _index(sticks["E"])["e.mkv"].farming is on and sorted(os.listdir(sticks["E"])) == ["a.mkv", "e.mkv", recindex.INDEX]
 
 
 def test_the_statistics_reach_the_round_in_whichever_folder(page, sticks):

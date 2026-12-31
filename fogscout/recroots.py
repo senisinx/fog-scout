@@ -80,11 +80,14 @@ def chosen(values, new: Spot | None) -> dict:
 # ------------------------------------------------------------------ which folders go together
 def _below(a: Spot, b: Spot):
     """The names that lead from ``b`` to ``a``, () = the same folder, None = ``a`` is not in there. By the volume, and where both are
-    there also by the path and by where it really leads: a link or a second letter is no way around."""
+    there also by the path and by where it really leads: a link or a second letter is no way around. A last path that is another
+    drive's by now says nothing."""
+    def there(s):
+        return bool(s.folder) and os.path.isdir(s.folder) and (not s.volume or filekey.place_at(s.folder) == s.place)
     ways = []
     if a.volume and a.volume.lower() == b.volume.lower():
         ways.append((a.rel, b.rel))
-    if a.folder and b.folder and os.path.isdir(a.folder) and os.path.isdir(b.folder):
+    if there(a) and there(b):
         ways += [(os.path.abspath(a.folder), os.path.abspath(b.folder)), (os.path.realpath(a.folder), os.path.realpath(b.folder))]
     for one, other in ways:
         mine, its = ([p for p in os.path.normcase(os.path.normpath(x or ".")).replace("\\", "/").split("/") if p not in ("", ".")]
@@ -163,11 +166,11 @@ def moved(srcs, source, recs, folder: str | None) -> dict:
     items = source.get("items") if isinstance(source, dict) else None
     base, out = (lambda p: os.path.normcase(os.path.basename(p))), {}
     for src, item in zip(srcs, items if isinstance(items, list) else ()):
-        if not isinstance(item, dict) or not item.get("size") or not item.get("qfp") or os.path.exists(src):
+        if not isinstance(item, dict) or os.path.exists(src):
             continue
         for path in {p for r in recs if base(r.file) == base(src) for p in [path_of(r, folder)] if p}:
             try:
-                if local_media_path(path, MEDIA_EXTS) and os.path.getsize(path) == item["size"] and filehash.qfp(path) == item["qfp"]:
+                if local_media_path(path, MEDIA_EXTS) and os.path.getsize(path) == item.get("size") and filehash.qfp(path) == item.get("qfp"):
                     out[src] = path
                     break
             except OSError:
