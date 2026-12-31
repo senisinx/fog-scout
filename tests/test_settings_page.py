@@ -3,9 +3,11 @@ import time
 
 import pytest
 
+import test_qt
+import test_uimodel
 from fogscout import config, qt_theme, recindex, settingspec, settingstate
-from test_qt import keep, qapp                                  # noqa: F401 – fixtures
-from test_uimodel import app_root                               # noqa: F401 – fixture
+
+keep, qapp, app_root = test_qt.keep, test_qt.qapp, test_uimodel.app_root       # their fixtures
 
 # every key the page showed before it was made anew: none of them may get lost
 BEFORE = {
@@ -46,7 +48,7 @@ BEFORE = {
 SETS = ("check", "combo", "slider", "entry", "button", "hotkey", "swatches")
 
 
-def _page(keep, posted=None):                                   # noqa: F811
+def _page(keep, posted=None):                         
     from fogscout import qt_window
     return keep(qt_window.FormPage(lambda a, arg=None: posted.append((a, arg)) if posted is not None else None, "Einstellungen",
                                    qt_window.SPECS["settings"], "settings"))
@@ -60,7 +62,7 @@ def test_every_setting_of_before_is_on_the_page():
     assert before - qt_window.page_keys("settings") == set()
 
 
-def test_every_setting_is_two_clicks_away(qapp, keep):          # noqa: F811
+def test_every_setting_is_two_clicks_away(qapp, keep):
     """One click for the area, at most one for what is folded below a row."""
     from fogscout import qt_window
     page = _page(keep)
@@ -126,7 +128,7 @@ def _facts(**more):
     return {"words": {}, "last": {}, "areas": {}, "changed": [], "disk": None, "board": {}, **more}
 
 
-def test_back_to_the_default_sends_what_a_click_sends(qapp, keep):          # noqa: F811
+def test_back_to_the_default_sends_what_a_click_sends(qapp, keep):
     posted = []
     page = _page(keep, posted)
     page.show_states({"st.tray": {"text": "Beim Minimieren in den Infobereich", "value": True, "visible": True}})
@@ -146,7 +148,7 @@ def test_back_to_the_default_sends_what_a_click_sends(qapp, keep):          # no
     assert not row.back.isVisibleTo(row)
 
 
-def test_its_own_search_shows_the_rows_that_fit_and_what_leads_elsewhere_ends_it(qapp, keep):          # noqa: F811
+def test_its_own_search_shows_the_rows_that_fit_and_what_leads_elsewhere_ends_it(qapp, keep):
     page = _page(keep)
     page.resize(1300, 900)
     page.show()
@@ -173,7 +175,7 @@ def test_its_own_search_shows_the_rows_that_fit_and_what_leads_elsewhere_ends_it
 
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
-def test_the_board_stands_only_where_there_is_room(qapp, keep, zoom):          # noqa: F811
+def test_the_board_stands_only_where_there_is_room(qapp, keep, zoom):
     """Only beside "Aufnahmen" and "Hotkeys"; the rows keep their full width, at every width of the window."""
     from fogscout import qt_common, qt_settings, qt_window
     old = qt_theme.current_dark(), qt_theme.current_zoom()
@@ -227,7 +229,7 @@ def test_the_words_of_the_rows_can_be_read_in_every_theme(dark, oled, theme, own
 
 # ---------------------------------------------------------------- the whole program
 @pytest.fixture
-def program(app_root):                                          # noqa: F811
+def program(app_root):                                
     from fogscout.app import App
     app = App(str(app_root), simulate=str(app_root / "sim"))
     app.qt.show_page("settings")
