@@ -1886,10 +1886,6 @@ T = {
         '中央値 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '統計ページの結果があるキラーのラウンドはまだありません。',
-    'keine Killer-Runden mit Stats-Daten':
-        '統計データのあるキラーのラウンドなし',
-    'keine Survivor-Runden mit Stats-Daten':
-        '統計データのあるサバイバーのラウンドなし',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}：平均 {kills} キル（{n} ラウンド）',
     '{n} Matches':
@@ -7959,4 +7955,21 @@ T = {
         "選んだ枠を空にします。枠の右クリックまたは Del でも同じです。",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "選んだカードのビルド（パーク、アイテム、アドオン）をチームのサバイバー全員に適用します。",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "連勝 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "画面または手動 {n}",
+    "{n} offen":
+        "未確定 {n}",
+    "keine Killer-Runden mit Ergebnis":
+        "結果のあるキラーのラウンドなし",
+    "keine Survivor-Runden mit Ergebnis":
+        "結果のあるサバイバーのラウンドなし",
+    "zählt nicht (von Hand)":
+        "数えない（手動）",
+    "wahrscheinlich {result}":
+        "おそらく{result}",
+    "{result} (laut Ergebnis)":
+        "{result}（結果画面より）",
 }

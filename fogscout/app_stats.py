@@ -12,7 +12,7 @@ import time
 import traceback
 from types import SimpleNamespace
 
-from . import builds, dashboard, history, launch, mapnotes, official, pace, overview, recindex, records, regions, roundreport, sysinfo
+from . import builds, dashboard, history, launch, mapnotes, official, pace, overview, recindex, records, regions, roundreport, roundresult, sysinfo
 from . import scoreview
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
@@ -2840,7 +2840,7 @@ class StatsTab:
     def _hud_event(self, d):
         """1.57.134: the survivor list's last confirmed states when the round ended (just before "match_end") – kept
         with the round as counts and states only, measured against the stats page in the diagnosis; 1.57.146: the
-        round's result while the page has none (official.hud_result)."""
+        round's result while the page has none (roundresult.screen)."""
         rec = self._hist
         # 1.57.143 (user: Dead Dawg played as survivor, filed as killer – queued as killer meanwhile, left through
         # SPECTATE so no result screen): the role the strokes' place told (hookstate.Tracker.role) beats the lobby's;
@@ -2857,7 +2857,7 @@ class StatsTab:
             return
         rec["hud"] = {"dead": states.count("dead"), "escaped": states.count("escaped"), "own": states[0],
                       "looks": int(d.get("looks") or 0)}
-        if len(states) == 4:                       # 1.57.147: every row's end, for the killer's result (hud_result)
+        if len(states) == 4:                       # 1.57.147: every row's end, for the killer's result (roundresult)
             rec["hud"]["rows"] = states
 
     def _hist_follow(self, map_id, label):
@@ -3051,7 +3051,7 @@ class StatsTab:
 
     def _streak_text(self, role, killer) -> str:
         """1.57.118: "Nurse: Serie 3 · Rekord 7" – the streak of the killer / as survivor over the normal rounds
-        (records.streak_text: official result, else the own verdict)."""
+        (records.streak_text)."""
         j = self._joined()
         return records.streak_text([r for r in j.rounds if history.normal(r)], j.off, role or "", killer or "",
                                    killer_label)
@@ -3256,17 +3256,21 @@ class StatsTab:
 
     def _official_result(self, m, r=None):
         """Column "Ergebnis" in "Letzte Runden": 3K / escaped / died / – (no official match); 1.57.131: without one
-        the own result of round ``r`` (hotkey or button) – marked as by hand; 1.57.146: else the survivor list's
-        end (``official.hud_result``), marked as from the list – the stats page replaces it once it is read."""
+        the own result of round ``r`` (hotkey or button) – marked as by hand; 1.57.146: else what the screen said
+        (``roundresult.own``): marked as such when it counts, FSC-0097: "wahrscheinlich …" when it only may be – the
+        stats page replaces it once it is read. A farming round shows it too, though no streak counts it."""
         if m is None:
-            v = getattr(r, "verdict", None)
-            if v in ("W", "L"):
-                return _("Sieg (von Hand)") if v == "W" else _("Niederlage (von Hand)")
-            res = None if r is None or r.custom else official.hud_result(r.role, r.hud)
-            if res is None:
+            call = None if r is None else roundresult.own(r)
+            if call is not None and call.source == roundresult.HAND:
+                return _("Sieg (von Hand)") if call.win else _("Niederlage (von Hand)")
+            if call is not None and call.source == roundresult.SKIPPED:
+                return _("zählt nicht (von Hand)")
+            if call is None or call.win is None or r.custom:
                 return "–"
-            what = f"{res[1]}K" if res[0] == "killer" else _(RESULTS["escaped" if res[1] else "dead"])
-            return _("{result} (laut Liste)", result=what)
+            what = f"{official.hud_kills(r.hud)}K" if r.role == "killer" else _(RESULTS["escaped" if call.win else "dead"])
+            return (_("wahrscheinlich {result}", result=what) if call.source == roundresult.LIKELY else
+                    _("{result} (laut Ergebnis)", result=what) if call.sign == "word" else
+                    _("{result} (laut Liste)", result=what))
         if m.role == "killer":
             k = official.kills(m)
             return "?" if k is None else f"{k}K"
@@ -3648,9 +3652,10 @@ class StatsTab:
             f"{name} {right}/{n}" for name, (right, n) in (("Map", acc["maps"]), ("Rolle", acc["roles"]),
                                                            ("Killer", acc["killers"])))
             + f", ohne Rolle {acc['no_role']}")
-        hud = official.hud_check(rounds, tied)                                              # 1.57.134
-        lines.append(f"  HUD-Ergebnis laut Seite: Killer {hud['killer'][0]}/{hud['killer'][1]} gleich, "
-                     f"Survivor {hud['survivor'][0]}/{hud['survivor'][1]} gleich, "
-                     f"Runden mit Lesung {sum(1 for r in rounds if r.hud)}")
+        hud = roundresult.check(rounds, tied)                                    # 1.57.134, FSC-0097: by how sure it is
+        lines.append("  HUD-Ergebnis laut Seite (gleich/geprüft): " + "; ".join(
+            f"{name} sicher {h['sure'][0]}/{h['sure'][1]}, wahrscheinlich {h['likely'][0]}/{h['likely'][1]}, "
+            f"offen {h['open']}" for name, h in (("Killer", hud["killer"]), ("Survivor", hud["survivor"])))
+            + f"; Runden mit Lesung {sum(1 for r in rounds if r.hud)}")
         lines.extend(f"  Status {k}: {n}×" for k, n in sorted(statuses.items(), key=lambda x: -x[1])[:20])
         return lines

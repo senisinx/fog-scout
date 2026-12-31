@@ -1886,10 +1886,6 @@ T = {
         'медиана {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         'Пока нет раундов за убийцу с результатом со страницы статистики.',
-    'keine Killer-Runden mit Stats-Daten':
-        'нет раундов за убийцу с данными статистики',
-    'keine Survivor-Runden mit Stats-Daten':
-        'нет раундов за выжившего с данными статистики',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: ср. {kills} убийств (раунды: {n})',
     '{n} Matches':
@@ -7961,4 +7957,21 @@ T = {
         "Освобождает выбранное место. То же делает щелчок правой кнопкой по месту или Del.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Применяет билд выбранной карточки – навыки, предмет, улучшения – ко всем выжившим команды.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Серия {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} с экрана или вручную",
+    "{n} offen":
+        "{n} без результата",
+    "keine Killer-Runden mit Ergebnis":
+        "нет раундов за убийцу с результатом",
+    "keine Survivor-Runden mit Ergebnis":
+        "нет раундов за выжившего с результатом",
+    "zählt nicht (von Hand)":
+        "не считается (вручную)",
+    "wahrscheinlich {result}":
+        "вероятно, {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (по экрану итогов)",
 }

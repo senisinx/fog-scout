@@ -1414,8 +1414,6 @@ EN = {
     'Maps – am häufigsten gespielt': 'Maps – most played',
     'Median {time}': 'median {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.': 'No killer round with a result from the stats page yet.',
-    'keine Killer-Runden mit Stats-Daten': 'no killer rounds with stats data',
-    'keine Survivor-Runden mit Stats-Daten': 'no survivor rounds with stats data',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)': '{map} · {killer}: avg. {kills} kills ({n} rounds)',
     '{n} Matches': '{n} matches',
     '{time} gespielt': '{time} played',
@@ -6412,4 +6410,21 @@ EN = {
         "Empties the chosen slot. A right click on the slot or Del does the same.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Uses the build of the chosen card – perks, item, add-ons – for every survivor of the team.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Streak {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} from the screen or by hand",
+    "{n} offen":
+        "{n} open",
+    "keine Killer-Runden mit Ergebnis":
+        "no killer rounds with a result",
+    "keine Survivor-Runden mit Ergebnis":
+        "no survivor rounds with a result",
+    "zählt nicht (von Hand)":
+        "not counted (by hand)",
+    "wahrscheinlich {result}":
+        "probably {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (per the result screen)",
 }

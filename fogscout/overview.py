@@ -810,7 +810,7 @@ def last_rounds(app, n: int = LAST_ROUNDS) -> list:
             who = (who + " · " if who else "") + _("Farming")
         if r.match_only:
             who = (who + " · " if who else "") + _("nur Match-Daten")
-        res = app._official_result(j.off.get(id(r)))
+        res = app._official_result(j.off.get(id(r)), r)      # FSC-0097: the same word as under „Letzte Runden“
         parts = [p for p in (who, res if res != "–" else "", fmt_duration(r.seconds)) if p]
         out.append(RoundRow(shown(r.map), " · ".join(parts), r.t, find(r.t) if find else None, r.map))
     return out

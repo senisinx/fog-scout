@@ -187,10 +187,10 @@ def test_a_round_without_it_or_with_a_broken_value_loads_as_not_read(tmp_path):
     assert history.load(path)[-1].end == "escaped"
 
 
-def test_nothing_counts_with_it_yet():
+def test_the_streaks_count_with_it():
     from fogscout import records
     r = history.Round(1.0, 600, "coal", "Coal Tower", role="survivor", end="escaped")
-    assert records.result(r, None) is None
+    assert records.result(r, None) is True
 
 
 # ------------------------------------------------------------------ the round's end is seen as before

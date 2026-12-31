@@ -1886,10 +1886,6 @@ T = {
         '中位数 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '尚无带统计页面结果的杀手对局。',
-    'keine Killer-Runden mit Stats-Daten':
-        '没有带统计数据的杀手对局',
-    'keine Survivor-Runden mit Stats-Daten':
-        '没有带统计数据的幸存者对局',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}：平均 {kills} 击杀（{n} 局）',
     '{n} Matches':
@@ -7959,4 +7955,21 @@ T = {
         "清空所选格子。右键点击格子或按 Del 也可以。",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "将所选卡片的配装（技能、道具、附加品）应用到队伍中的所有逃生者。",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "连胜 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} 局来自屏幕或手动",
+    "{n} offen":
+        "{n} 局未定",
+    "keine Killer-Runden mit Ergebnis":
+        "没有带结果的杀手对局",
+    "keine Survivor-Runden mit Ergebnis":
+        "没有带结果的幸存者对局",
+    "zählt nicht (von Hand)":
+        "不计入（手动）",
+    "wahrscheinlich {result}":
+        "可能{result}",
+    "{result} (laut Ergebnis)":
+        "{result}（据结果画面）",
 }

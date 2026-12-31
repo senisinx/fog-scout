@@ -1886,10 +1886,6 @@ T = {
         'mediana {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         'Ancora nessun round da Killer con un risultato dalla pagina statistiche.',
-    'keine Killer-Runden mit Stats-Daten':
-        'nessun round da Killer con dati statistici',
-    'keine Survivor-Runden mit Stats-Daten':
-        'nessun round da Sopravvissuto con dati statistici',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: Ø {kills} uccisioni ({n} round)',
     '{n} Matches':
@@ -7962,4 +7958,21 @@ T = {
         "Svuota il posto scelto. Funziona anche con un clic destro sul posto o con Canc.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Usa la build della scheda scelta – perk, oggetto, accessori – per tutti i sopravvissuti della squadra.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Serie {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} dallo schermo o a mano",
+    "{n} offen":
+        "{n} senza risultato",
+    "keine Killer-Runden mit Ergebnis":
+        "nessun round da Killer con risultato",
+    "keine Survivor-Runden mit Ergebnis":
+        "nessun round da Sopravvissuto con risultato",
+    "zählt nicht (von Hand)":
+        "non conta (a mano)",
+    "wahrscheinlich {result}":
+        "probabilmente {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (secondo la schermata)",
 }

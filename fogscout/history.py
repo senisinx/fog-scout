@@ -72,7 +72,7 @@ class Round:
     est: float | None = None        # DBD's queue estimate ("EST.") when the search began, seconds (None: not read)
     score: dict | None = None       # 1.57.56: points per category counted from the score events ({category: points})
     chases: list | None = None      # 1.57.117: the 1v1 chases timed by hotkey, [[side, seconds]] (0 = own, 1 = opponent)
-    verdict: str | None = None      # 1.57.118: the user's own win/loss by hotkey ("W" / "L") – official data wins over it
+    verdict: str | None = None      # 1.57.118: the user's own word (VERDICTS) – official data wins over it
     # 1.57.134: the survivor list's last confirmed states at the round's end (hookstate) – only measured against the
     # stats page so far, shown nowhere: {"dead": n, "escaped": n, "own": state of row 0 | None, "looks": n}
     hud: dict | None = None
@@ -450,7 +450,7 @@ def _hud(v) -> dict | None:
     return out
 
 
-VERDICTS = ("W", "L")         # 1.57.118: Round.verdict
+VERDICTS = ("W", "L", "X")    # 1.57.118: Round.verdict; FSC-0097: "X" = the user does not want the round counted
 ENDS = ("escaped", "dead")    # FSC-0097: Round.end
 MAX_CHASES = 50               # 1.57.117: chases kept per round – more is a broken line
 
@@ -856,7 +856,7 @@ def set_role(path: str, t: float, role: str):
 
 
 def set_verdict(path: str, t: float, verdict: str | None):
-    """1.57.118: the user's own win/loss ("W" / "L", None = none) of the round that started at ``t``. Returns the
+    """1.57.118: the user's own word (VERDICTS, None = none) on the round that started at ``t``. Returns the
     changed round, or None (no such round / already so)."""
     if verdict is not None and verdict not in VERDICTS:
         raise ValueError(verdict)

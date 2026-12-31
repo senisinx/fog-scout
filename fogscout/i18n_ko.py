@@ -1886,10 +1886,6 @@ T = {
         '중앙값 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '아직 통계 페이지 결과가 있는 살인마 라운드가 없습니다.',
-    'keine Killer-Runden mit Stats-Daten':
-        '통계 데이터가 있는 살인마 라운드 없음',
-    'keine Survivor-Runden mit Stats-Daten':
-        '통계 데이터가 있는 생존자 라운드 없음',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: 평균 {kills}처치({n}라운드)',
     '{n} Matches':
@@ -7959,4 +7955,21 @@ T = {
         "선택한 칸을 비웁니다. 칸을 오른쪽 클릭하거나 Del 키를 눌러도 됩니다.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "선택한 카드의 빌드(퍽, 아이템, 애드온)를 팀의 모든 생존자에게 적용합니다.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "연승 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "화면 또는 직접 {n}",
+    "{n} offen":
+        "미정 {n}",
+    "keine Killer-Runden mit Ergebnis":
+        "결과가 있는 살인마 라운드 없음",
+    "keine Survivor-Runden mit Ergebnis":
+        "결과가 있는 생존자 라운드 없음",
+    "zählt nicht (von Hand)":
+        "집계 안 함(직접)",
+    "wahrscheinlich {result}":
+        "아마 {result}",
+    "{result} (laut Ergebnis)":
+        "{result}(결과 화면 기준)",
 }
