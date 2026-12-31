@@ -594,6 +594,34 @@ def test_another_recording_folder_is_looked_at_too(sticks):
     _arrived(r, sticks["F"], sticks["E"])
 
 
+@pytest.mark.parametrize("other", ["F", ""])
+def test_another_choice_while_it_is_copied(sticks, monkeypatch, other):
+    """The round goes where they go now, or stays; nothing is left in the folder it was on its way to, and it is no failure."""
+    real, copy = fsops.create_exclusive, farmmove.copy
+
+    def within(src, dst):                                                         # no name leads from one drive to another
+        if src.startswith(sticks["E"]) != dst.startswith(sticks["E"]):
+            raise OSError(errno.EXDEV, "x")
+        real(src, dst)
+    monkeypatch.setattr(fsops, "create_exclusive", within)
+    _round(sticks["D"])
+    r, once = _start(sticks), []
+
+    def meanwhile(*args):
+        parts = copy(*args)
+        if not once:
+            once.append(r._command("config", dataclasses.replace(r.cfg, farming=test_farming_folder._spot(other) if other else recroots.Spot(),
+                                                                 former=(test_farming_folder._spot("E"),))))
+        return parts
+    monkeypatch.setattr(farmmove, "copy", meanwhile)
+    _go(r)
+    assert _files(sticks["E"]) == [] and r.moves._tries == 0
+    if other:
+        _arrived(r, sticks["D"], sticks["F"])
+    else:
+        assert _files(sticks["D"]) == sorted(NAMES.values()) and "move" not in load_index(sticks["D"])[0].extra
+
+
 def test_the_copy_that_is_deleted_takes_its_original_along(sticks, monkeypatch):
     monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
     _round(sticks["D"])

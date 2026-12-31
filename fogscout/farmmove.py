@@ -377,7 +377,7 @@ class Moves:
         parts, self._ready = self._ready and self._ready[1], None
         try:
             job = self._job(key)
-            if job is None:
+            if job is None or parts and job.to != self._to:           # (another folder was chosen meanwhile)
                 self._drop(parts)
                 self._wait(key)
             elif parts is not None:
