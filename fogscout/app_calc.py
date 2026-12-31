@@ -579,6 +579,8 @@ class CalcTab:
             self._calc_choice(r, sv, labels).pack(side="left", padx=(6, 0))
             r.pack(fill="x")
             self.calc_tokens.append((r, sv, ui.StringVar(value="")))
+        solo = st.get("solo") if isinstance(st.get("solo"), list) else []
+        self.calc_solo = [ui.BooleanVar(value=(solo + [False] * 4)[i] is True) for i in range(gencalc.MAX_SURVIVORS)]
         self._calc_count_rows = []
         for _i in range(SLOTS):
             r = ui.Frame(opts)
@@ -946,7 +948,7 @@ class CalcTab:
                 "killer_name": self.calc_killer_var.get() if self.calc_killer_var.get() != NONE else "",
                 "killer_addons": [av.get() for av in self.calc_killer_addons if av.get() != NONE],
                 "counts": {v.get(): nv.get() for v, nv, _mv in self.calc_kill if v.get() != NONE},
-                **opts, "diminishing": bool(self.calc_dr_var.get()), "metric": dict(self._calc_metrics)}
+                **opts, "solo": [bool(v.get()) for v in self.calc_solo], "diminishing": bool(self.calc_dr_var.get()), "metric": dict(self._calc_metrics)}
 
     @staticmethod
     def _calc_token_choice(var) -> int:
@@ -961,14 +963,15 @@ class CalcTab:
         except (TypeError, ValueError):
             n = 4
         team = []
-        for entry in (list(st.get("survivors") or []) + [[[], ""]] * 4)[:n]:
+        solo = (list(st["solo"]) if isinstance(st.get("solo"), list) else []) + [False] * 4
+        for i, entry in enumerate((list(st.get("survivors") or []) + [[[], ""]] * 4)[:n]):
             perks, item, addons = self._calc_entry(entry)
             perks = tuple(gencalc.calc_name(d, p) for p in perks if self._calc_known(p, "S"))
             kind = gencalc.item_kind(d, item)
             team.append(gencalc.Survivor(perks, item if kind == "toolbox" else "",
                                          medkit=item if kind == "medkit" else "", addons=tuple(addons),
                                          item=item if kind not in ("", "toolbox", "medkit") else "",
-                                         stacks=self._calc_tokens(entry, st.get("stacks")) / 100))
+                                         stacks=self._calc_tokens(entry, st.get("stacks")) / 100, solo=n > 1 and solo[i] is True))
         names = tuple(gencalc.calc_name(d, p) for p in st.get("killer") or [] if self._calc_known(p, "K"))
         counts = {}
         for name, value in (st.get("counts") or {}).items():
@@ -1015,6 +1018,11 @@ class CalcTab:
             return
         if what == "clear":
             self._calc_put((who, kind, slot), NONE)
+            return
+        if what == "solo":                                   # the user: „per rechtsklick makieren das man den gen solo macht“
+            if 0 <= who < len(self.calc_solo):
+                self.calc_solo[who].set(not self.calc_solo[who].get())
+                self._calc_changed()
             return
         if what in ("copy", "copyall"):
             self._calc_copy(who, None if what == "copyall" else (kind, slot))
@@ -1326,7 +1334,7 @@ class CalcTab:
 
     def _calc_clear(self):
         """„Rechner zurücksetzen“, which the card "Vorschläge" takes back: builds, assumptions and what was kept for comparison."""
-        rest = [self.calc_n_var, self.calc_dr_var, *(sv for _tr, sv, _nv in self.calc_tokens), *(v for v, _c, _l in self.calc_opts.values())]
+        rest = [self.calc_n_var, self.calc_dr_var, *self.calc_solo, *(sv for _tr, sv, _nv in self.calc_tokens), *(v for v, _c, _l in self.calc_opts.values())]
         before, rest = self._calc_snapshot(), [(v, v.get()) for v in rest]
         kept = (self.settings.get("calc") or {}).get("compare")
         self._calc_reset()
@@ -1355,6 +1363,8 @@ class CalcTab:
         for key, (v, choices, labels) in self.calc_opts.items():
             v.set(labels[choices.index(CALC_DEFAULTS[key])])
         self.calc_dr_var.set(True)
+        for v in self.calc_solo:
+            v.set(False)
         self._calc_tidy()
         self.settings.set("calc", {**self._calc_read(), "compare": None})
         self._save_soon()
@@ -1633,12 +1643,13 @@ class CalcTab:
                            on=gencalc.fmt(sizes[-1][1].seconds if scen.diminishing else alt),
                            off=gencalc.fmt(alt if scen.diminishing else sizes[-1][1].seconds)))
         self.calc_note_var.set(" ".join(notes))
-        coop = max(0.0, 1.0 - d.mech["coop_penalty"] * (len(team) - 1))
         groups = []
         for i in range(len(team)):
+            here = next(len(g) for g in gencalc.parties(team) if i in g)
+            coop = max(0.0, 1.0 - d.mech["coop_penalty"] * (here - 1))
             parts = gencalc.repair_parts(d, team, i, killer, scen)
-            head = _("Survivor {n}", n=i + 1) + (" · " + _("zu {k}. am Generator: ×{c}", k=len(team),
-                                                           c=f"{coop:.2f}") if len(team) > 1 else "")
+            head = _("Survivor {n}", n=i + 1) + (" · " + _("zu {k}. am Generator: ×{c}", k=here,
+                                                           c=f"{coop:.2f}") if here > 1 else " · " + _("allein") if len(team) > 1 else "")
             groups.append((head, gencalc.factor(parts) * coop, parts, None))
         self._calc_part_rows(self.calc_parts_tree, groups)
         self.calc_source_var.set(_("Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach "
@@ -1841,12 +1852,17 @@ class CalcTab:
 
     def _calc_cards(self, d, area, metric, team, killer, scen) -> dict:
         """The cards of the builds: [{"who", "title", "right", "red", "places": [(kind, slot, name, picture, words)]}]."""
-        rates = gencalc.one_generator(d, team, killer, scen).rates if area == gencalc.REPAIR else []
+        rates = {}
+        for group in gencalc.parties(team) if area == gencalc.REPAIR else []:
+            rates.update(zip(group, gencalc.one_generator(d, [team[i] for i in group], killer, scen, everyone=team).rates))
         killer_area = d.areas[area]["side"] == "K"
         cards = []
         for who in (gencalc.KILLER, *range(len(team))):
             perks, item, addons = self._calc_places(who)
-            title = _("Survivor {n}", n=who + 1) if who != gencalc.KILLER else _("Killer")
+            title, short = _("Survivor {n}", n=who + 1) if who != gencalc.KILLER else _("Killer"), f"S{who + 1}"
+            solo = bool(rates) and who != gencalc.KILLER and team[who].solo
+            if solo:
+                title, short = (f"{t} · {_('allein')}" for t in (title, short))
             places = [("perk", i, v, _("Perk {n}", n=i + 1)) for i, v in enumerate(perks)]
             places += [("item", 0, item, _("Item") if who != gencalc.KILLER else _("Killer wählen"))]
             places += [("addon", i, v, _("Add-on {n}", n=i + 1)) for i, v in enumerate(addons)]
@@ -1856,7 +1872,7 @@ class CalcTab:
             elif not rates and (who == gencalc.KILLER) == killer_area:
                 right = self._calc_number_text(area, metric, gencalc.number(d, area, metric, team, killer, scen, who))
             clip, survivor = self._calc_clip, who != gencalc.KILLER
-            cards.append({"who": who, "title": title, "right": right, "clip": "" if clip is None else clip[1 if clip[0] == "build" else 2],
+            cards.append({"who": who, "title": title, "short": short, "solo": solo if rates and survivor and len(team) > 1 else None, "right": right, "clip": "" if clip is None else clip[1 if clip[0] == "build" else 2],
                           "copy": survivor and any(v.get() != NONE for v in (*perks, item, *addons)), "paste": self._calc_clip_to(who) is not None,
                           "pastes": {p[:2] for p in places if self._calc_clip_to(who, p[:2]) is not None}, "places": [
                 (kind, i, "" if v.get() == NONE else v.get(),
@@ -2081,6 +2097,9 @@ class CalcTab:
                 says.append(_("Der Killer kostet {t}.", t=gencalc.fmt(x.cost)))
         elif not repair and x.worst:
             says.append(_("{name} bremst am meisten: {t}.", name=x.worst[0], t=size(x.worst[1])))
+        alone = [_("Survivor {n}", n=i + 1) for i, s in enumerate(team) if repair and s.solo and metric != "split"]
+        if alone:
+            says.append(_("Allein an einem eigenen Generator: {names}.", names=", ".join(alone)))
         if x.free:
             says.append(_("Freie Perk-Plätze beim Killer: {n}.", n=x.free) if d.areas[area]["side"] == "K" else
                         _("Freie Perk-Plätze bei den Survivorn: {n}.", n=x.free))

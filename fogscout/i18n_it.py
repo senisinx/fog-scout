@@ -9139,8 +9139,11 @@ T = {
     "Ganzen Build kopieren":
         "Copia l'intera build",
     "Build von Survivor {n}":
-        "build del Survivor {n}",
+        "build del Sopravvissuto {n}",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Copia l'intera build. Singoli perk: clic destro o Ctrl+C, incolla con Ctrl+V.",
     "Reihenfolge – das Stärkste zählt ganz:": "Ordine – il più forte conta per intero:",
+    "allein": "da solo",
+    "Repariert allein": "Ripara da solo",
+    "Allein an einem eigenen Generator: {names}.": "Da soli a un altro generatore: {names}.",
 }

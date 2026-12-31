@@ -9093,8 +9093,11 @@ T = {
     "Ganzen Build kopieren":
         "复制整套配装",
     "Build von Survivor {n}":
-        "幸存者 {n} 的配装",
+        "逃生者 {n} 的配装",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "复制整套配装。单个技能：右键或 Ctrl+C，用 Ctrl+V 粘贴。",
     "Reihenfolge – das Stärkste zählt ganz:": "顺序 – 最强的全额计入：",
+    "allein": "单独",
+    "Repariert allein": "单独修理",
+    "Allein an einem eigenen Generator: {names}.": "单独修理另一台发电机：{names}。",
 }

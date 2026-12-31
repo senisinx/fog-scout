@@ -403,3 +403,14 @@ def test_hyperfocus_also_raises_the_trigger_odds_per_token():
     # on the Generator, all Great, alone: 1 c/s + 0.32 · 0.9 c · 2.8 (bonus +30 % × 6 Tokens) = 1.8064 c/s → 49.82 s
     assert g.one_generator(D, [hyper], None, Sc(great=1.0, miss=0, kicks=0)).seconds == \
         pytest.approx(90 / 1.8064, abs=0.01)
+
+
+def test_who_repairs_alone_has_no_penalty_and_nothing_from_the_others():
+    team = [S(("Prove Thyself",)), S(("Resilience",), solo=True), S(())]
+    assert g.parties(team) == [[0, 2], [1]] and g.parties([S(()), S(())]) == [[0, 1]]
+    assert [p.source for p in g.repair_parts(D, team, 1)] == ["Resilience"]
+    assert [round(p.value, 2) for p in g.repair_parts(D, team, 0)] == [0.1]              # two are there, not three
+    assert g.one_time(D, team, K(), Sc(kicks=0)) == g.one_generator(D, [team[0], team[2]], K(), Sc(kicks=0)).seconds
+    everyone = [S(("Resilience",), solo=True), S((), solo=True)]
+    assert g.five_together(D, everyone, K(), Sc()) == g.five_split(D, everyone, K(), Sc())
+    assert g.one_time(D, everyone, K(), Sc(kicks=0)) == g.one_generator(D, everyone[:1], K(), Sc(kicks=0)).seconds

@@ -9100,4 +9100,7 @@ T = {
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "ビルド全体をコピーします。パーク単体は右クリックか Ctrl+C、貼り付けは Ctrl+V。",
     "Reihenfolge – das Stärkste zählt ganz:": "順番 – 最も強いものが全部有効:",
+    "allein": "単独",
+    "Repariert allein": "単独で修理",
+    "Allein an einem eigenen Generator: {names}.": "別の発電機を単独で修理: {names}。",
 }

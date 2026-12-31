@@ -1171,6 +1171,7 @@ class BuildCard(QWidget):
     def __init__(self, view):
         super().__init__(view)
         self.view, self.who, self.right, self.title, self.picked = view, 0, "", "", False
+        self.short, self.solo = "", None                     # its name where there is no room, whether it repairs alone (None: not asked)
         self.killer = WhoButton(self)
         self.places = [Place(self) for _i in range(7)]
         self.copy, self.paste, self._clip = CardSign(), CardSign(), ""
@@ -1187,21 +1188,34 @@ class BuildCard(QWidget):
     def tell(self, what, place):
         self.view.post((what, self.who, place.kind, place.slot))
 
+    def contextMenuEvent(self, e):               # noqa: N802 – beside the places: what holds for the whole build
+        menu = self.menu(None)
+        if menu is not None:
+            menu.popup(e.globalPos())
+
     def menu(self, place) -> Menu | None:
-        """The right button on ``place``: what can be done with what is in it, and with what was copied."""
-        def add(text, what, on=True):
+        """The right button on ``place`` (None = beside them): what can be done with what is in it, with what was copied and with
+        the build."""
+        def add(text, what, on=True, tick=None):
             a = menu.addAction(text.replace("&", "&&"))
             a.setEnabled(on)
-            a.triggered.connect(lambda _c=False: self.tell(what, place))
+            if tick is not None:
+                a.setCheckable(True)
+                a.setChecked(tick)
+            a.triggered.connect(lambda _c=False: self.tell(what, place or self.places[0]))
         menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         if not self.killer_card:
-            if place.name:
+            if place is not None and place.name:
                 add(_("{name} kopieren", name=place.name), "copy")
             if not self.copy.isHidden():
                 add(_("Ganzen Build kopieren"), "copyall")
-            add(_("{name} einfügen", name=self._clip) if self._clip else _("Einfügen"), "paste", place.pastes)
-        if place.name:
+            pastes = place.pastes if place is not None else not self.paste.isHidden()
+            add(_("{name} einfügen", name=self._clip) if self._clip else _("Einfügen"), "paste" if place is not None else "pasteall", pastes)
+            if self.solo is not None:
+                menu.addSeparator()
+                add(_("Repariert allein"), "solo", tick=self.solo)
+        if place is not None and place.name:
             if menu.actions():
                 menu.addSeparator()
             add(_("Herausnehmen"), "clear")
@@ -1219,6 +1233,7 @@ class BuildCard(QWidget):
         self.picked = picked[0] == self.who
         if (card["title"], card["right"]) != (self.title, self.right):
             self.title, self.right = card["title"], card["right"]
+        self.short, self.solo = card["short"], card["solo"]
         things = card["places"]
         if self.killer_card:
             name = next(t for t in things if t[0] == "item")
@@ -1242,7 +1257,7 @@ class BuildCard(QWidget):
 
     def heading(self, fm, room: int) -> str:
         """The build's name – where it does not fit "S2": cut off, all four would read the same."""
-        return self.title if fm.horizontalAdvance(self.title) <= room else f"S{self.who + 1}"
+        return self.title if fm.horizontalAdvance(self.title) <= room else self.short
 
     def resizeEvent(self, e):                    # noqa: N802
         super().resizeEvent(e)

@@ -9135,4 +9135,7 @@ T = {
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Копирует весь билд. Отдельные навыки: правый щелчок или Ctrl+C, вставка: Ctrl+V.",
     "Reihenfolge – das Stärkste zählt ganz:": "Порядок – сильнейшее считается полностью:",
+    "allein": "в одиночку",
+    "Repariert allein": "Чинит в одиночку",
+    "Allein an einem eigenen Generator: {names}.": "В одиночку у своего генератора: {names}.",
 }

@@ -7586,4 +7586,7 @@ EN = {
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Copies the whole build. Single perks: right-click or Ctrl+C, paste with Ctrl+V.",
     "Reihenfolge – das Stärkste zählt ganz:": "Order – the strongest counts in full:",
+    "allein": "alone",
+    "Repariert allein": "Repairs alone",
+    "Allein an einem eigenen Generator: {names}.": "Alone at a generator of their own: {names}.",
 }
