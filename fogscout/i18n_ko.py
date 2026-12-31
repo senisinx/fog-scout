@@ -4898,16 +4898,13 @@ T = {
         '켜기: 편집기가 Discord용으로 내보낸 클립을 목록에서 뺍니다. ‘공유됨’ 표시가 붙으며 파일은 ‘Clips’ 폴더에 남습니다.',
     'vom letzten Mal':
         '지난번 상자',
-    'Nicht mehr merken':
-        '더 이상 기억하지 않기',
-    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
-        '이 클립에서만 제거합니다. 다음 클립에는 상자가 다시 나타납니다.',
+    "Nur in diesem Clip löschen": "이 클립에서만 삭제",
+    "Entfernen, auch für die nächsten Clips.": "제거합니다. 다음 클립에도 나타나지 않습니다.",
     'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
         '기억된 상자 하나가 이전 버전에서 만들어졌습니다. 여기서 위치가 맞는지 확인하세요. 한 번 옮기면 모든 화면 비율에 적용됩니다.',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         '이 클립에서만 상자를 제거했습니다. 다음 클립에는 다시 나타납니다.',
-    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
-        '상자를 더 이상 기억하지 않습니다. ‘실행 취소’로 되돌릴 수 있습니다.',
+    "Kasten entfernt, auch für die nächsten Clips.": "상자를 제거했습니다. 다음 클립에도 나타나지 않습니다.",
     'Art (alle Kästen)':
         '종류(모든 상자)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
@@ -8736,6 +8733,8 @@ T = {
         "프로필 ‘Fog Scout’가 설정되었습니다. DBD가 시작되면 OBS가 전환하고 이후 되돌아갑니다.",
     "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
         "OBS가 프로필 ‘Fog Scout’를 사용 중이며 DBD가 끝나면 되돌아갑니다.",
+    "Fog Scout hat OBS geöffnet": "Fog Scout가 OBS를 열었습니다",
+    "Deine Runden werden aufgenommen.": "라운드가 녹화됩니다.",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS가 프로필 ‘Fog Scout’를 사용합니다.",
     "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":

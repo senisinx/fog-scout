@@ -20,9 +20,10 @@ import time
 from types import SimpleNamespace
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton
 
 from . import editorparts, clipedit, filehash, keptboxes, project, projectsave, sequence
+from .qt_common import Menu
 from .editormontage import QUESTIONS
 from .projectsave import source_meta
 from .diagnose import home_masked
@@ -79,7 +80,7 @@ class NoticeBar(QFrame):
             if len(spec) > 2 and isinstance(spec[2], str):
                 btn.setToolTip(spec[2])
             if len(spec) > 2 and not isinstance(spec[2], str):
-                menu = QMenu(btn)
+                menu = Menu(btn)
                 for sub, sub_label in spec[2]:
                     menu.addAction(sub_label).triggered.connect(lambda _c=False, s=sub: self.choose(s))
                 btn.setMenu(menu)

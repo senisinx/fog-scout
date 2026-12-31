@@ -109,7 +109,7 @@ class LastRecording(Figure):
             p.setPen(QColor(t["dim"]))
             p.drawText(QRectF(x0, y, w, px(14)), Qt.AlignLeft | Qt.AlignVCenter, name)
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor(t["switch"]))
+            p.setBrush(QColor(t["handle"]))
             p.drawRoundedRect(QRectF(x0, y + px(17), w, max(3, px(4))), 2, 2)
             y += px(28)
         foot = top + tall + px(3)                         # the marks stay in the picture: below stand names

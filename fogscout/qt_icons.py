@@ -528,6 +528,16 @@ def _chevron_right(p, c):
     _lines(p, [(9.5, 6), (15.5, 12), (9.5, 18)])
 
 
+def _nav_in(p, c):                             # 1.65: the navigation gets narrow …
+    _lines(p, [(12, 6), (6, 12), (12, 18)])
+    _lines(p, [(18.5, 6), (12.5, 12), (18.5, 18)])
+
+
+def _nav_out(p, c):                            # … and wide again
+    _lines(p, [(5.5, 6), (11.5, 12), (5.5, 18)])
+    _lines(p, [(12, 6), (18, 12), (12, 18)])
+
+
 def _chevron_left(p, c):                       # FSC-0012: back between the pages
     _lines(p, [(14.5, 6), (8.5, 12), (14.5, 18)])
 
@@ -855,7 +865,7 @@ GLYPHS = {
     "spark": _spark, "globe": _globe, "help": _help,
     "sliders": _sliders, "filter": _filter, "share": _share, "upload": _upload, "tiles": _tiles, "list": _list,        # FSC-0111
     "star": _star, "warning": _warning, "chevron_right": _chevron_right, "chevron_down": _chevron_down,
-    "chevron_left": _chevron_left, "chevron_up": _chevron_up, "rotate": _rotate, "record": _record, "back": _back, "external": _external,
+    "nav_in": _nav_in, "nav_out": _nav_out, "chevron_left": _chevron_left, "chevron_up": _chevron_up, "rotate": _rotate, "record": _record, "back": _back, "external": _external,
     "play": _play, "pause": _pause, "to_start": _to_start, "to_end": _to_end, "rewind": _rewind, "forward": _forward,
     "frame_prev": _frame_prev, "frame_next": _frame_next, "mark_in": _mark_in, "mark_out": _mark_out,
     "volume": _volume, "mute": _mute, "fullscreen": _fullscreen, "fullscreen_exit": _fullscreen_exit,

@@ -17,7 +17,7 @@ from dataclasses import replace
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QFrame, QGridLayout,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
+                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
                                QToolButton, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, editorparts, hudnames, imageedit, keptboxes, launch, medialib, obsrec, project, qt_icons, qt_theme
@@ -35,7 +35,7 @@ from .editorparts import parts_qss
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CENSOR_SIGNS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
                       SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
-from .qt_common import guard_wheel
+from .qt_common import Menu, drop_sign, guard_wheel
 from .qt_layouts import FlowRow, WrapCheck
 from .qt_library import MediaLibrary
 from .qt_timeline import MARK_KINDS, MarkLegend, SequenceTimeline
@@ -242,15 +242,8 @@ QFrame#panel {{ background: {c['panel']}; border: none; }}
 QFrame#panel QScrollArea, QFrame#panel QScrollArea > QWidget > QWidget {{ background: {c['panel']}; }}
 QFrame#viewer {{ background: {c['bg']}; border: none; }}
 QFrame#statusbar {{ background: {c['panel']}; border-top: 1px solid {c['border']}; }}
-QMenu {{ background: {c['panel']}; border: 1px solid {c['border']}; padding: 4px; }}   /* FSC-0080: a line that is off looks off */
-QMenu::item {{ color: {c['fg']}; background: transparent; padding: 6px 22px 6px 30px; border-radius: {RADIUS['s']}px; }}
 QMenu#insert::item {{ padding-left: 10px; }}
 QMenu#insert::icon {{ padding-left: 12px; }}
-QMenu::item:selected {{ background: {c['hover']}; color: {c['head']}; }}
-QMenu::item:disabled {{ color: {c['fg_dis']}; background: transparent; }}
-QMenu::separator {{ height: 1px; background: {c['border']}; margin: 4px 8px; }}
-QMenu::indicator {{ width: 14px; height: 14px; left: 8px; }}
-QMenu::indicator:checked {{ image: url("{qt_theme.ui_icon('check', c['head'])}"); }}
 QFrame#tlbar, QFrame#legend {{ background: {c['panel']}; border-bottom: 1px solid {c['border']}; }}
 QLabel[class="section"] {{ color: {c['dim']}; font-size: {px(TYPE['label'])}; font-weight: 700; letter-spacing: 1px; }}
 QLabel[class="title"] {{ color: {c['head']}; font-size: {px(TYPE['body'])}; font-weight: 700; }}
@@ -270,7 +263,9 @@ QToolButton#toolbtn:hover {{ background: {c['hover']}; }}
 QToolButton#toolbtn:pressed {{ background: {c['press']}; }}
 QToolButton#toolbtn:checked {{ background: {c['btn']}; border-color: {c['accent']}; }}
 QToolButton#toolbtn:disabled {{ background: transparent; color: {c['fg_dis']}; }}
-QToolButton#toolbtn::menu-indicator {{ image: none; }}
+QToolButton#toolbtn[popupMode="2"] {{ padding-right: 18px; }}
+QToolButton#toolbtn::menu-indicator {{ image: url("{qt_theme.ui_icon('arrow', c['dim'])}"); width: 10px; height: 10px;
+    subcontrol-origin: padding; subcontrol-position: center right; right: 4px; }}
 QToolButton#quietbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; }}
 QToolButton#quietbtn:hover {{ background: {c['hover']}; }}
 QToolButton#quietbtn:checked {{ background: {c['field']}; border-color: {c['border']}; }}
@@ -650,9 +645,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.project_btn.setFocusPolicy(Qt.NoFocus)
         self.project_btn.clicked.connect(self.save_project)
         lay.addWidget(self.project_btn)
-        self.save_btn = QPushButton(_("Exportieren") + " ▾")
+        self.save_btn = QPushButton(_("Exportieren"))
         self.save_btn.setObjectName("primary")
-        self.save_btn.setIcon(qt_icons.icon("export", c["on_accent"], size=16, ratio=self.ratio))
+        drop_sign(self.save_btn, primary=True)
         self.save_btn.setToolTip(_("Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. "
                                    "Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen."))
         self.save_btn.setFocusPolicy(Qt.NoFocus)
@@ -1694,11 +1689,11 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.tl_delete_btn = self._tool("trash", _("Entfernt den markierten Clip von der Zeitleiste (Entf) – die "
                                                    "Aufnahme bleibt."), self.delete_selected)
         self.tl_speed_btn = self._tool("speed", _("Zeitlupe oder Zeitraffer für den markierten Clip. Der Ton läuft mit."))
-        menu = QMenu(self.tl_speed_btn)
+        menu = Menu(self.tl_speed_btn)
         menu.aboutToShow.connect(self._speed_menu)
         self.tl_speed_btn.setMenu(menu)
         self.tl_speed_btn.setPopupMode(QToolButton.InstantPopup)
-        for b, word in ((self.tl_split_btn, _("Teilen")), (self.tl_delete_btn, _("Löschen")), (self.tl_speed_btn, _("Tempo") + " ▾"),
+        for b, word in ((self.tl_split_btn, _("Teilen")), (self.tl_delete_btn, _("Löschen")), (self.tl_speed_btn, _("Tempo")),
                         (self._range_button(), _("Bereich|Zeitleiste").split("|")[0])):     # „Bereich“ alone is the calculator's
             b.setText(word)
             b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -3020,15 +3015,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.preview.selected = i
             self.preview.remove_selected()
 
-    def _forget_box(self):
-        """FSC-0080: gone here and for the clips after this one; undo brings back both."""
-        self._forgets = True
+    def _remove_box_here(self):
+        """FSC-0080: gone in this clip, and there again in the next one."""
+        self._this_clip_only = True
         try:
-            gone = self.preview.remove_selected()
+            self.preview.remove_selected()
         finally:
-            self._forgets = False
-        if gone:
-            self.status.setText(_("Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück."))
+            self._this_clip_only = False
 
     def _clear_boxes(self):
         self.preview.clear_boxes()
@@ -3149,7 +3142,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         here = self._box_now() is not None
         entry(_("Löschen"), self._remove_box)
         if self._keep.near(self._keep.known, box[:4]) and self._keep.near(self._kept_list(), box[:4]):
-            entry(_("Nicht mehr merken"), self._forget_box)
+            entry(_("Nur in diesem Clip löschen"), self._remove_box_here)
         menu.addSeparator()
         entry(_("Gilt ab hier"), self.box_from_here, here)
         entry(_("Gilt bis hier"), self.box_until_here, here)

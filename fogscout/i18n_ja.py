@@ -4898,16 +4898,13 @@ T = {
         'オン：エディターが Discord 用にエクスポートしたクリップを一覧に表示しません。「共有済み」の印が付き、ファイルは「Clips」フォルダーに残ります。',
     'vom letzten Mal':
         '前回の枠',
-    'Nicht mehr merken':
-        '記憶しない',
-    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
-        'このクリップだけで削除します。次のクリップではまた表示されます。',
+    "Nur in diesem Clip löschen": "このクリップだけで削除",
+    "Entfernen, auch für die nächsten Clips.": "削除します。次のクリップにも表示されません。",
     'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
         '記憶された枠の一つは以前のバージョンのものです。ここで正しい位置にあるか確認してください。一度動かすと、どの画面比率でも使えます。',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         'このクリップだけで枠を削除しました。次のクリップではまた表示されます。',
-    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
-        '枠の記憶をやめました。「元に戻す」で戻せます。',
+    "Kasten entfernt, auch für die nächsten Clips.": "枠を削除しました。次のクリップにも表示されません。",
     'Art (alle Kästen)':
         '種類（すべての枠）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
@@ -8736,6 +8733,8 @@ T = {
         "プロファイル「Fog Scout」を設定しました。OBS は DBD の起動時に切り替わり、終了後に戻ります。",
     "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
         "OBS はプロファイル「Fog Scout」を使用中で、DBD の終了後に戻ります。",
+    "Fog Scout hat OBS geöffnet": "Fog Scout が OBS を起動しました",
+    "Deine Runden werden aufgenommen.": "ラウンドは録画されます。",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS はプロファイル「Fog Scout」を使用しています。",
     "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":

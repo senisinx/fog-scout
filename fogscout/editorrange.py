@@ -7,9 +7,10 @@ from __future__ import annotations
 import os
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QMenu, QWidgetAction
+from PySide6.QtWidgets import QLabel, QWidgetAction
 
 from . import clipedit, keptboxes, qt_icons, sequence
+from .qt_common import Menu
 from .i18n import _
 
 
@@ -63,7 +64,7 @@ class RangeMixin:
         self.tl_range_btn.setChecked(False)
         if span is None or self._edit_locked():
             return
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         menu.setObjectName("insert")
         head = QLabel(f"{clipedit.fmt_pos(span[0])} – {clipedit.fmt_pos(span[1])}")

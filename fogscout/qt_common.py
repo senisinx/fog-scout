@@ -9,7 +9,7 @@ import threading
 from PIL import Image
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout, QMenu,
                                QLabel, QScrollArea, QVBoxLayout, QWidget)
 
 from . import qt_layouts
@@ -337,6 +337,47 @@ def refresh_glyphs(root):
         args = w.__dict__.get("_glyph_args")
         if args and args[0]:
             set_glyph(w, *args)
+
+
+class Menu(QMenu):
+    """The program's popup menu (1.65, user: "die context action darunter auch nicht"): one look everywhere (QMenu in
+    qt_theme.stylesheet), round corners – they need a window without a frame that lets the background through."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.setWindowFlags(self.windowFlags() | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.aboutToShow.connect(self._room)
+
+    def _room(self):
+        """Room left of the words only where a line has a tick or a picture there."""
+        signs = any(a.isCheckable() or not a.icon().isNull() for a in self.actions())
+        if bool(self.property("signs")) != signs:
+            self.setProperty("signs", signs)
+            self.style().unpolish(self)
+            self.style().polish(self)
+
+    def sizeHint(self):
+        self._room()
+        return super().sizeHint()
+
+    def popup(self, *args):
+        self._room()
+        super().popup(*args)
+
+    def addMenu(self, *what):
+        """A submenu by its title, or its icon and title: one made by Qt would be a plain QMenu."""
+        sub = Menu(what[-1], self)
+        if len(what) > 1:
+            sub.setIcon(what[0])
+        super().addMenu(sub)
+        return sub
+
+
+def drop_sign(b, up=False, primary=False):
+    """The button ``b`` opens something: a drawn chevron right of its words, not the sign ▾ of some font."""
+    b.setLayoutDirection(Qt.RightToLeft)                      # Qt draws a button's picture on the leading side
+    set_glyph(b, "chevron_up" if up else "chevron_down", primary)
 
 
 def _tip(label: str) -> str:

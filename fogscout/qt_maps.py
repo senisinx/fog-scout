@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QImage, QPalette, QPixmap
-from PySide6.QtWidgets import (QApplication, QBoxLayout, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu,
+from PySide6.QtWidgets import (QApplication, QBoxLayout, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem,
                                QPlainTextEdit, QPushButton, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QScrollArea,
                                QGridLayout, QSizePolicy, QVBoxLayout, QWidget)
 
@@ -17,7 +17,7 @@ from .qt_layouts import FlowRow, TileGroups, forget_items
 from .i18n import N_, _
 from .mapnotes import MAX_CHARS as NOTE_CHARS
 from .qt_views import ElideButton, ElideLabel, FactBox
-from .qt_common import guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph, TitleRow
+from .qt_common import Menu, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph, TitleRow
 
 
 # px (logical) of a map tile on the maps page (1.2.18: + info line). 1.57.103 (user picked draft B "grosse Kacheln"):
@@ -807,7 +807,7 @@ class MapsPage(QWidget):
 
     def open_menu(self, key, pos):
         """A popup (no exec: no second event loop); every entry posts ("map_action", (action, key))."""
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         post = lambda _c=False, a="", k=tuple(key): self._post("map_action", (a, k))    # noqa: E731
         for action, label, enabled in self.menu_entries(key):

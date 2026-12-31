@@ -11,12 +11,12 @@ from PySide6.QtCore import QAbstractListModel, QEvent, QModelIndex, QObject, QPo
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QTextCharFormat,
                            QTextLayout)
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
-                               QPushButton, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
+                               QPushButton, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QToolTip, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme
 from .editorparts import ShortLine
 from .i18n import _
-from .qt_common import _label, _set, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll
+from .qt_common import _label, _set, guard_wheel, on_zoom, pixmap_from_pil, plain_tip, steady_scroll
 from .qt_layouts import FlowRow, TileGrid, forget_items
 from .qt_views import ElideLabel, HotkeyButton
 from .textnorm import fold_any
@@ -905,6 +905,20 @@ PERK_BACK = {False: ("#46285f", "#8460b4"), True: ("#5a2023", "#a94c4c")}      #
                                                                               # the game, behind its white symbols in either mode
 SHELF_LEAST = 430                    # px: the shelf's height at least
 FADED = 0.45                         # a perk that does nothing here
+TIP_W = 400                          # px: a tooltip's lines at most
+
+
+def tip_lines(text: str, widget) -> str:
+    """A tooltip in lines of a width one can read, always as plain words (Qt breaks only HTML by itself)."""
+    out = []
+    for part in text.split("\n"):
+        lay = QTextLayout(part, widget.font())
+        lay.beginLayout()
+        while (line := lay.createLine()).isValid():
+            line.setLineWidth(px(TIP_W))
+            out.append(part[line.textStart():line.textStart() + line.textLength()].rstrip())
+        lay.endLayout()
+    return plain_tip("\n".join(out))
 
 
 class Pictures(QObject):
@@ -1036,19 +1050,29 @@ class Place(QAbstractButton):
         super().__init__(card)
         self.card = card
         self.kind, self.slot, self.name, self.path, self.what, self.red, self.picked = "perk", 0, "", None, "", False, False
+        self.tip = ""
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.TabFocus)
         self.setAttribute(Qt.WA_Hover)
         self.clicked.connect(lambda _c=False: self.card.tell("place", self))
 
-    def show_place(self, kind, slot, name, path, what, red, picked, whose):
+    def show_place(self, kind, slot, name, path, what, red, picked, whose, tip=""):
+        """``tip``: what the thing in it is and does ("" = its place is said)."""
+        if tip != self.tip:
+            self.tip = tip
+            self.setAccessibleDescription(" ".join(tip.split("\n")[1:]))
         new = (kind, slot, name, path, what, red, picked)
         if new != (self.kind, self.slot, self.name, self.path, self.what, self.red, self.picked) or not self.accessibleName():
             self.kind, self.slot, self.name, self.path, self.what, self.red, self.picked = new
             says = f"{whose} · {what}: " + (name or _("leer"))
             self.setAccessibleName(says)
-            self.setToolTip(name or what)
             self.update()
+
+    def event(self, e):
+        if e.type() == QEvent.ToolTip:                       # broken into lines only when it is asked for
+            QToolTip.showText(e.globalPos(), tip_lines(self.tip or self.name or self.what, self), self)
+            return True
+        return super().event(e)
 
     def keyPressEvent(self, e):                  # noqa: N802
         if e.key() in (Qt.Key_Delete, Qt.Key_Backspace) and self.name:
@@ -1114,7 +1138,7 @@ class BuildCard(QWidget):
     def minimumSizeHint(self):                   # noqa: N802
         return QSize(px(150), px(self.HIGH))
 
-    def show_card(self, card, picked):
+    def show_card(self, card, picked, tips):
         from .gencalc import KILLER
         self.who, self.killer_card = card["who"], card["who"] == KILLER
         self.picked = picked[0] == self.who
@@ -1124,10 +1148,10 @@ class BuildCard(QWidget):
         if self.killer_card:
             name = next(t for t in things if t[0] == "item")
             things = [t for t in things if t is not name]
-            self.killer.show_place(*name, True, picked == (self.who, "item", 0), self.title)
+            self.killer.show_place(*name, True, picked == (self.who, "item", 0), self.title, tips.get((self.who, "item", 0), ""))
         self.killer.setVisible(self.killer_card)
         for w, t in zip(self.places, things):
-            w.show_place(*t, self.killer_card, picked == (self.who, t[0], t[1]), self.title)
+            w.show_place(*t, self.killer_card, picked == (self.who, t[0], t[1]), self.title, tips.get((self.who, t[0], t[1]), ""))
         for i, w in enumerate(self.places):
             w.setVisible(i < len(things))
         self._place()
@@ -1206,7 +1230,7 @@ class BuildsView(QWidget):
             self.grid.addWidget(card)
         for i, w in enumerate(self.cards):
             if i < len(data["cards"]):
-                w.show_card(data["cards"][i], tuple(data["place"]))
+                w.show_card(data["cards"][i], tuple(data["place"]), data["tips"])
             if w.isHidden() == (i < len(data["cards"])):
                 w.setVisible(i < len(data["cards"]))
 
@@ -1493,12 +1517,8 @@ class ShelfView(QFrame):
         name, local, _path, _state, _share, value, _level, word = row
         return ", ".join(x for x in (name, local, word, value) if x)
 
-    @staticmethod
-    def _tip(row) -> str:
-        from . import i18n, perkinfo
-        name, local = row[:2]
-        does = perkinfo.effect(name.split(" (")[0], i18n.current())
-        return "\n".join(x for x in (f"{name} – {local}" if local else name, does) if x)
+    def _tip(self, row) -> str:
+        return tip_lines(self._data["tips"][row[0]], self.list)
 
     def shown(self) -> list:
         """The names on display, in their order."""
@@ -1630,13 +1650,16 @@ class GainsView(QFrame):
         lay.setSpacing(6)
         self.title = _label(cls="h2", wrap=True)
         lay.addWidget(self.title)
-        self.list = _list(self, lambda r: f"{r[1]}, {r[2]}: {r[4]}", lambda r: f"{r[1]} · {r[2]}", self._paint)
+        self.list = _list(self, lambda r: f"{r[1]}, {r[2]}: {r[4]}", self._tip, self._paint)
         self.list.viewport().installEventFilter(self)
         self.list.clicked.connect(self._go)
         self.list.activated.connect(self._go)
         lay.addWidget(self.list, 1)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         on_zoom(self, lambda _z: self._grid())
+
+    def _tip(self, row) -> str:
+        return tip_lines("\n".join([f"{row[1]} · {row[2]}"] + self._data["tips"][tuple(row[0])].split("\n")[1:]), self.list)
 
     def _go(self, i):
         self._post("act", (self._key, ("place", *i.data(Qt.UserRole)[0])))
