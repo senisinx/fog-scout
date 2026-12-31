@@ -1543,6 +1543,7 @@ class Recorder(threading.Thread):
         self._trial = None           # FSC-0100: the trial recording OBS makes now (obstrial.Trial) – never ``active`` …
         self._judged = None          # … and the one whose file is looked at
         self._own_was = None         # … whether it was chosen before the click that is under way (_own_want)
+        self._own_hold = threading.Event()  # … that click, until this thread has heard of it: it may be in the middle of a command
         self._own_stay = False       # … OBS was busy when DBD started: it is not moved in any more during this game
         self._own_held = 0           # … looks in a row at which a replay buffer that is not ours kept OBS from going back
         self._left_at = 0.0                 # … and when (time.monotonic)
@@ -1620,6 +1621,8 @@ class Recorder(threading.Thread):
 
     def own_want(self, on: bool):
         """FSC-0100: the click on "OBS einrichten" with ours chosen, before OBS is even reached – ``on`` False: that came to nothing."""
+        if on and not self.own.state.wanted:            # (chosen already: _look_first knows)
+            self._own_hold.set()
         self.cmds.put(("own_want", on))
 
     def own_make(self):
@@ -2192,6 +2195,8 @@ class Recorder(threading.Thread):
         state = self._source.buffer(c)
         if state and by_itself(self):
             self._buffer_ours = True                    # nobody else has one; it outlives a window that was gone for a while
+        elif not state and self._buffer_over:
+            self._buffer_ours = self._buffer_over = False       # it has ended after all: one that runs later is the user's
         return state
 
     def state(self) -> str:
@@ -2255,7 +2260,7 @@ class Recorder(threading.Thread):
         that one is not ours. Only a connection that was cut is opened again right away: nobody starts another OBS and a buffer in it
         meanwhile."""
         self._buffer_over = False
-        again = self.own.state.place == "in" and not self._leaving.is_set()
+        again = (self.own.state.place == "in" or self.own.state.half) and not self._leaving.is_set()      # half: "Zurück" was clicked
         if not self._buffer_ours:
             return
         if by_itself(self):                             # FSC-0099: also without the game's window – it would begin again by itself
@@ -2865,7 +2870,7 @@ class Recorder(threading.Thread):
         self._overlay_item = self._overlay_placed = self._picture_scene = None
         self._buffer_tried = self._buffer_check = self._obs_tried = self._fresh = False
         self._obs_started = self._obs_late = False
-        self._own_stay, self._own_held, self._buffer_over = False, 0, False
+        self._own_stay, self._own_held, self._buffer_over = on and self.active is not None and not by_itself(self), 0, False
         self._no_window = 0.0
         self._hinted.clear()
         if not on:
@@ -3010,6 +3015,9 @@ class Recorder(threading.Thread):
         """StartReplayBuffer at most once per DBD start and OBS session (1.8.42): when OBS cannot start the output
         (encoder, driver), every request opens an error dialog in OBS – 1.8.41 asked again every RECHECK_S."""
         if self._buffer_tried:
+            return
+        if self._loud(c):                               # OBS may have come into ours since it was set up (the user went there)
+            self._next_check = time.time() + OBS_START_POLL_S
             return
         self._buffer_tried = self._buffer_check = True
         self._source.start_buffer(c)
@@ -3158,7 +3166,7 @@ class Recorder(threading.Thread):
 
     def _look_first(self, c):
         """Before every change of a source or a scene, whoever asks for it: not in the user's own ones while ours is chosen."""
-        if self.own.hands_off(c):
+        if self.own.hands_off(c) or self._own_hold.is_set():
             raise ObsError(obsown.text(obsown.OUTSIDE), obsown.ELSEWHERE)
 
     def _own_enter(self, c) -> str:
@@ -3166,7 +3174,14 @@ class Recorder(threading.Thread):
         Returns a problem for the status line, else ""."""
         cfg = self._plain or self.cfg
         move = self.active is None and not self._own_stay
-        where, told = self.own.enter(c, cfg.clip_s, move)
+        try:
+            where, told = self.own.enter(c, cfg.clip_s, move)
+        except ObsError:
+            if self._own_where and not (self.own.state.wanted or self.own.state.half):
+                self._own_left()                        # OBS went back, and only then the connection broke
+            raise
+        if self._own_where == obsown.IN != where:
+            self._own_left()
         self._own_stay = self._own_stay or move and told == obsown.BUSY
         self._own_rules(where, cfg)
         self._own_say(self.own.words() if where == obsown.IN else told)
@@ -3205,6 +3220,8 @@ class Recorder(threading.Thread):
                 self._own_say(obsown.HELD)
             return
         self._own_held = 0
+        if told in ("", obsown.READY, obsown.OUTSIDE) and not by_itself(self):
+            self._buffer_ours = self._buffer_over = False       # OBS moved, so none ran: one that runs later is the user's
         if told not in (obsown.STAYS, obsown.GONE) and not (self._game and self.own.state.wanted):
             self._own_left()
         self._own_say(told or obsown.BACK)
@@ -3215,11 +3232,13 @@ class Recorder(threading.Thread):
         or OBS was not reached. Nothing was done in there, so what counted before the click counts again."""
         if on:
             if by_itself(self):                         # _own_make says why there is none
+                self._own_hold.clear()
                 return
             self._own_was = self.own.state.wanted
         elif self._own_was is None:
             return
         self.own.want(on or self._own_was)
+        self._own_hold.clear()                          # from here on the choice itself says it
         s = self.own.state
         if self._game and self._own_where != obsown.IN and not by_itself(self):
             self._own_rules(obsown.OUT if s.wanted or s.half else "", self._plain or self.cfg)
@@ -3237,16 +3256,14 @@ class Recorder(threading.Thread):
         was, self._own_was = self.own.state.wanted if self._own_was is None else self._own_was, None
         self._own_stay = False
         self.own.want()
+        self._own_hold.clear()
+        asked = self.own.state
         if self.active is not None:
             self._own_moved(obsown.BUSY)
             return
         told = obsown.FAILED                            # whatever happens: the page hears that it is over
         try:
-            try:
-                c = self._client()
-            except ObsError:
-                self.own.want(was)                      # as in _own_want
-                raise
+            c = self._client()
             try:
                 from .sysinfo import card_names
                 told = self.own.make(c, (self._plain or self.cfg).clip_s, card_names(), OWN_SOURCES)
@@ -3254,6 +3271,8 @@ class Recorder(threading.Thread):
                 c.close()
         except ObsError as e:
             log.info("OBS: eigenes Profil nicht eingerichtet (%s)", e)
+            if self.own.state == asked:                 # every change in OBS is noted before it is asked for: there was none
+                self.own.want(was)                      # as in _own_want
             told = obsown.LATER if self.own.state.half else obsown.AWAY
         finally:
             self._own_moved(told)

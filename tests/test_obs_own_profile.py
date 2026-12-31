@@ -1132,6 +1132,24 @@ def test_the_users_scenes_are_left_alone_from_the_click_on(shared, tmp_path):
     assert "SetInputMute" in writes(shared.requests[n:]) and r.cfg.capture == "game"
 
 
+@pytest.mark.parametrize("before", [False, True])
+@pytest.mark.parametrize("asked", ["GetProfileList", "GetSceneCollectionList"])
+def test_a_connection_cut_before_the_first_change_leaves_the_choice_before_it(shared, tmp_path, asked, before):
+    r = with_sources(shared, tmp_path)
+    if before:
+        r.own.want()
+
+    def cut(_n, kind):
+        if kind == asked:
+            raise OSError("gone")
+    shared.at_request = cut
+    r._command("own_want", True)
+    r._command("own_make", None)
+    assert said(r) == [AWAY] and not moves(shared) and stored(tmp_path) == State(wanted=before)
+    shared.at_request = None
+    assert ("SetInputMute" in writes(played(r, shared))) is not before
+
+
 def test_a_click_that_came_to_nothing_leaves_the_choice_before_it(shared, tmp_path):
     r = with_sources(shared, tmp_path)
     r._command("own_make", None)
@@ -1412,6 +1430,35 @@ def test_a_buffer_obs_did_not_stop_is_asked_again(shared, tmp_path):
     assert not shared.replay and tuple(shared.at) == HOME and said(r) == [READY]
 
 
+def test_one_the_user_started_while_ours_was_still_to_be_stopped_goes_on(shared, tmp_path):
+    """The recordings page asked meanwhile and heard that ours had ended."""
+    r = in_game(shared, tmp_path)
+    refuses(shared, "StopReplayBuffer")
+    r._command("game", False)
+    assert r._buffer_over
+    shared.at_request, shared.replay = None, False              # the user stopped it
+    c = r._client()
+    try:
+        assert r._buffer_state(c) is False
+    finally:
+        c.close()
+    shared.replay, n = True, len(shared.requests)               # … and starts one of their own
+    r._idle_work()
+    assert shared.replay is True and "StopReplayBuffer" not in [k for k, _d in shared.requests[n:]]
+
+
+def test_a_buffer_obs_did_not_stop_is_asked_again_after_the_click_on_the_way_back(shared, tmp_path):
+    r = in_game(shared, tmp_path)
+    r._command("own_back", None)
+    assert said(r) == [LATER] and shared.replay is True
+    refuses(shared, "StopReplayBuffer")
+    r._command("game", False)
+    shared.at_request = None
+    r._own_next = 0.0
+    r._idle_work()
+    assert not shared.replay and tuple(shared.at) == HOME and said(r)[-1] == BACK
+
+
 def test_a_connection_cut_at_the_stop_is_opened_again(shared, tmp_path):
     r = in_game(shared, tmp_path)
 
@@ -1492,6 +1539,111 @@ def test_a_recording_that_kept_obs_where_it_is_does_not_count_for_the_whole_game
     r.active, r._ready, r._next_check = None, False, 0.0
     r._recheck()
     assert tuple(shared.at) == OURS
+
+
+def test_a_recording_that_ran_when_dbd_started_keeps_obs_there_for_this_game(shared, tmp_path):
+    r = recorder(shared, tmp_path, buffer_auto=False)
+    r._command("own_make", None)
+    r._command("rec_start", {"t": 1.0})
+    assert r.active and shared.recording
+    r._command("game", True)
+    r._command("rec_stop", None)
+    r._finish({})
+    assert r.active is None and not shared.recording
+    r._command("config", obsrec.replace(r._plain, clip_s=99))
+    r._recheck()
+    assert r._ready and tuple(shared.at) == HOME
+    r._command("game", False)
+    r._command("game", True)
+    assert tuple(shared.at) == OURS
+
+
+# ------------------------------------------------------------------ in the middle of something
+def test_a_command_under_way_at_the_click_writes_nothing_more(shared, tmp_path):
+    """The recorder's thread hears of the click only after the command it is at."""
+    r = with_sources(shared, tmp_path)
+    r._command("game", True)
+    shared.inputs["Mic/Aux"]["muted"] = True
+    clicked = []
+
+    def click(_n, kind):
+        if kind == "GetInputList" and not clicked:
+            clicked.append(len(shared.requests))
+            r.own_want(True)
+    shared.at_request = click
+    r._command("audio", None)
+    assert clicked and writes(shared.requests[clicked[0]:]) == []
+    shared.at_request = None
+    while not r.cmds.empty():
+        r._command(*r.cmds.get())
+    assert stored(tmp_path) == State(wanted=True) and not r._own_hold.is_set()
+    r._command("own_want", False)
+    r._recheck()
+    assert "SetInputMute" in writes(shared.requests[clicked[0]:])
+
+
+def test_a_connection_cut_after_the_way_back_leaves_nothing_of_ours_behind(shared, tmp_path):
+    r = recorder(shared, tmp_path, audio=False, window=False, buffer_auto=False)
+    plain = r.cfg
+    r._command("own_make", None)
+    r._command("game", True)
+    assert r.cfg.audio
+    shared.stream = True
+    r._command("own_back", None)
+    shared.stream = False
+
+    def cut(_n, kind):                                          # the first question after OBS is there
+        if tuple(shared.at) == HOME and not stored(tmp_path).half:
+            raise OSError("gone")
+    shared.at_request = cut
+    r._next_check = 0.0
+    r._recheck()
+    assert tuple(shared.at) == HOME and r.cfg == plain and r._routed is None
+    shared.at_request, users, n = None, shared.users(), len(shared.requests)
+    r._command("config", obsrec.replace(plain, tracks=not plain.tracks))
+    r._command("audio", None)
+    r._recheck()
+    assert writes(shared.requests[n:]) == [] and shared.users() == users
+
+
+@pytest.mark.parametrize("name", ["Mic/Aux", obsrec.AUDIO_APPS["discord"][0]])
+def test_a_buffer_begun_after_the_user_went_into_ours_has_nothing_that_is_off(shared, tmp_path, name):
+    r, ours = loud_in_ours(shared, tmp_path)
+    shared.stream, shared.replay = True, None
+    r._command("game", True)
+    assert r._ready and tuple(shared.at) == HOME and not r._buffer_tried
+    shared.stream = False
+    shared.at[1] = "Fog Scout"                                  # the user, in OBS
+    shared.come_into("Fog Scout")
+    refuses(shared, "SetInputMute", only=lambda d: d["inputName"] == name)
+    r._next_check = 0.0
+    r._recheck()
+    assert not shared.replay and "Ton in OBS" in r.status
+    shared.at_request, r._next_check = None, 0.0
+    r._recheck()
+    assert shared.replay is True and all(ours[k]["muted"] for k in ("Mic/Aux", obsrec.AUDIO_APPS["discord"][0]))
+
+
+def test_a_choice_while_obs_answers_not_ready_before_a_move_counts(near, tmp_path):
+    """The last question before a move is asked again: where OBS is was seen before that."""
+    obs = near(inputs=CAMERA)
+    obs.collections["Stream"] = {"inputs": {}, "scenes": {}}
+    r = quiet(obs, tmp_path)
+    r._command("own_make", None)
+    said(r)
+    seen = []
+
+    def not_ready(_n, kind):
+        if obs.at[0] == OURS[0] and kind == "GetRecordStatus":          # before the second move
+            seen.append(kind)
+            if len(seen) == 2:
+                obs.at[1] = "Stream"
+            if len(seen) <= 2:
+                return 207
+    obs.at_request = not_ready
+    r._command("game", True)
+    assert len(seen) >= 2 and obs.at[1] == "Stream" and moves(obs)[-1] == ("SetCurrentProfile", "Fog Scout")
+    assert said(r)[-1] == CHOSEN
 
 
 # ------------------------------------------------------------------ everybody else

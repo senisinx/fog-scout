@@ -207,9 +207,10 @@ class Own:
 
     # ---- asking OBS
     @staticmethod
-    def _ask(c, kind: str, data: dict | None = None) -> dict:
-        """``c.request``, once more while OBS changes its collection. Only for what changes nothing: see _step."""
-        end = time.monotonic() + READY_S
+    def _ask(c, kind: str, data: dict | None = None, wait: bool = True) -> dict:
+        """``c.request``, once more while OBS changes its collection. Only for what changes nothing, and not right before a move
+        (``wait`` False): there what was seen before would be old by then, see _step."""
+        end = time.monotonic() + (READY_S if wait else 0)
         while True:
             try:
                 return c.request(kind, data)
@@ -218,17 +219,17 @@ class Own:
                     raise
             time.sleep(POLL_S)
 
-    def _where(self, c) -> tuple:
+    def _where(self, c, wait: bool = True) -> tuple:
         """((profile, collection) on air, ([profiles], [collections]))."""
-        got = [self._ask(c, kind) for kind, _now, _all in LISTS]
+        got = [self._ask(c, kind, wait=wait) for kind, _now, _all in LISTS]
         return (tuple(str(d.get(now) or "") for d, (_k, now, _a) in zip(got, LISTS)),
                 tuple([str(n) for n in d.get(names) or ()] for d, (_k, _n, names) in zip(got, LISTS)))
 
-    def _free(self, c, kinds=OUTPUTS):
+    def _free(self, c, kinds=OUTPUTS, wait: bool = True):
         """Nothing runs in OBS that a move would disturb; what it has not got does not run."""
         for kind in kinds:
             try:
-                on = self._ask(c, kind).get("outputActive")
+                on = self._ask(c, kind, wait=wait).get("outputActive")
             except ObsError as e:
                 if kind in ("GetVirtualCamStatus", "GetReplayBufferStatus") and e.code is not None and buffer_missing(e):
                     continue
@@ -278,11 +279,11 @@ class Own:
         kind, field = how[i]
         end = time.monotonic() + READY_S
         while True:                             # OBS was not ready: everything is looked at again before it is asked once more
-            self._free(c, OUTPUTS[:-1])
-            if self._where(c)[0] != at:
-                raise Stopped(CHOSEN)
-            self._free(c, OUTPUTS[-1:])         # last: between this and the move there is nothing any more
             try:
+                self._free(c, OUTPUTS[:-1], wait=False)
+                if self._where(c, wait=False)[0] != at:
+                    raise Stopped(CHOSEN)
+                self._free(c, OUTPUTS[-1:], wait=False)     # last: between this and the move there is nothing any more
                 c.request(kind, {field: name})
                 break
             except ObsError as e:
