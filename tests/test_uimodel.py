@@ -3400,8 +3400,8 @@ def test_the_recording_card_and_its_hotkeys_drive_the_recorder(app_root):
         assert app.rec_state_label._dbdms_level == "err" and app.rec_obs_btn.winfo_manager()   # 1.24.3: next step
         assert app.rec_obs_btn._dbdms_tip()
         app.rec_obs_btn.invoke()
-        assert app.qt.current_key() == "settings"
-        app.nb.select(str(app.tab_recordings))
+        assert app._guide[0] == "obs" and app._guide[1].winfo_exists()      # FSC-0100: the window that leads through it
+        app._guide[1].destroy()
         # F8 clip saved: the card names it
         app._rec_event("obs_status", {"connected": True, "recording": False, "ours": False, "buffer": True})
         app._rec_event("clip", {"ok": True, "file": "c.mp4", "seconds": 30})
@@ -3676,7 +3676,8 @@ def test_a_tray_start_builds_the_pages_only_once_the_window_is_opened(app_root):
 def test_check_connection_opens_the_obs_card_on_connections_and_shows_the_test_there(app_root):
     """1.28 (user: "warum ist OBS auf einer separaten Seite und nicht in Verbindungen"): port, password and
     „Verbindung testen“ are the card „OBS-Verbindung“ on the tab "Verbindungen"; „Verbindung prüfen …“ of the
-    recording card opens that tab, and the test's result shows there as well as under "Aufnahmen"."""
+    recording card opens the window "Einrichten" (FSC-0100), and "Alle Einstellungen zeigen" in it that tab; the test's
+    result shows there as well as under "Aufnahmen"."""
     import json
     import time
     from fogscout import qt_window
@@ -3690,6 +3691,7 @@ def test_check_connection_opens_the_obs_card_on_connections_and_shows_the_test_t
         assert app.obs_status_label.cget("textvariable") is app.rec_status_label.cget("textvariable")
         assert app.rec_status_var.get() == "Verbinde mit OBS …"
         app.rec_obs_btn.invoke()
+        next(w for w in _walk(app._guide[1]) if isinstance(w, ui.Button) and w.cget("text") == "Alle Einstellungen zeigen").invoke()
         for _i in range(5):
             app.qapp.processEvents()
             time.sleep(0.03)
@@ -4403,15 +4405,15 @@ def test_the_obs_guide_counts_only_a_test_with_this_port_and_password(app_root):
     app.recorder.test = asked.append
     try:
         app._rec_event("status", {"text": "gut", "ok": True})
-        assert not app._guide_done("obs", "test")
+        assert not app._guide_done("obs", "values")
         app._rec_test()
         app._rec_event("tested", {"number": asked[-1]})
-        assert app._guide_done("obs", "test")
+        assert app._guide_done("obs", "values")
         app.rec_port_var.set("4460")
-        assert not app._guide_done("obs", "test")
+        assert not app._guide_done("obs", "values")
         app._rec_test()
         app._rec_event("tested", {"number": asked[-1] - 1})                    # the one before, late
-        assert not app._guide_done("obs", "test")
+        assert not app._guide_done("obs", "values")
     finally:
         app.quit()
 

@@ -457,6 +457,23 @@ def test_the_start_of_a_recording_moves_nothing_on_the_page(opened, lang):
 
 
 # ---- every function is there
+@needs_ffmpeg
+def test_every_button_of_the_line_says_what_it_is_also_with_obs_away(opened):
+    """Where the words have no room there is a sign – never an empty button."""
+    app = opened()
+    for obs in (dict(connected=False, error="x"), {}, dict(recording=True, ours=True)):
+        for w in (560, 900, 1280, 1920):
+            app.obs(**obs)
+            _size(app, w, 900)
+            app.obs(**obs)
+            seen = {n: app.qt.forms["recordings"].controls[str(getattr(app, n))][1] for n in (
+                "rec_obs_btn", "rec_start_btn", "rec_pause_btn", "rec_mark_btn", "rec_f8_btn", "rec_values_btn")}
+            shown = {n: b for n, b in seen.items() if b.isVisible()}
+            assert ("rec_obs_btn" in shown) == (obs.get("connected") is False)
+            for n, b in shown.items():
+                assert (b.text() or not b.icon().isNull()) and b.accessibleName(), (n, w)
+
+
 def _menu(app, open_it):
     """The entries of the menu ``open_it`` opens: {id: (label, enabled)}, and how one is chosen."""
     got = []
@@ -508,7 +525,7 @@ def test_the_signs_of_the_page_open_what_was_a_button_before(opened, monkeypatch
     for name in ("_rec_adopt_find", "rec_quality_open", "rec_quality_restore"):
         monkeypatch.setattr(app, name, lambda *a, n=name: did.append(n))
     monkeypatch.setattr(app, "_open", lambda path: did.append(path))
-    monkeypatch.setattr(app, "_reveal_rec", lambda card="": did.append(card))
+    monkeypatch.setattr(app, "_guide_open", did.append)
     entries, act = _menu(app, app.rec_page_menu.invoke)
     act("adopt")
     app.rec_folder_btn.invoke()
@@ -518,7 +535,7 @@ def test_the_signs_of_the_page_open_what_was_a_button_before(opened, monkeypatch
     assert values["better"][1] and any("2560×1440" in v[0] for v in values.values()) or "2560×1440" in app._rec_values_text
     for i in ("better", "undo", "obs"):
         act(i)
-    assert did == ["_rec_adopt_find", app.recorder.folder(), "rec_quality_open", "rec_quality_restore", "st.more.obs"]
+    assert did == ["_rec_adopt_find", app.recorder.folder(), "rec_quality_open", "rec_quality_restore", "obs"]
     assert app.recorder.folder() in app.rec_folder_btn._dbdms_tip()
 
 
