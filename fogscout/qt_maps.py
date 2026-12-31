@@ -969,8 +969,9 @@ class MapsPage(QWidget):
             self.p_tiles.append(box)
         sl.addLayout(tiles)
 
-        def rows(title, count, columns, stretch):
-            stretch = (stretch,) if isinstance(stretch, int) else stretch
+        def rows(title, count, columns, stretch, below=None):
+            """``below``: this one stands under the others of its row, with their width (test round 1.65: beside them "probably
+            escaped" was cut off)."""
             head = _label(title, "dim")
             sl.addSpacing(6)
             sl.addWidget(head)
@@ -983,18 +984,22 @@ class MapsPage(QWidget):
                 line = []
                 for c in range(columns):
                     w = ElideLabel()
-                    if c not in stretch:
+                    if c not in (stretch, below):
                         w.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
-                    grid.addWidget(w, r, c)
+                    if c == below:
+                        w.setProperty("class", "dim")
+                        w.setContentsMargins(0, 0, 0, 4)
+                        grid.addWidget(w, 2 * r + 1, stretch, 1, columns - stretch)
+                    else:
+                        grid.addWidget(w, 2 * r, c)
                     line.append(w)
                 out.append(line)
-            for c in stretch:
-                grid.setColumnStretch(c, 1)
+            grid.setColumnStretch(stretch, 1)
             sl.addLayout(grid)
             return head, out
 
         self.p_killers_head, self.p_killers = rows(_("Killer auf dieser Map"), mapprofile.KILLERS_KEPT, 3, 0)
-        self.p_recent_head, self.p_recent = rows(_("Letzte Runden"), mapprofile.RECENT_KEPT, 4, (1, 2))
+        self.p_recent_head, self.p_recent = rows(_("Letzte Runden"), mapprofile.RECENT_KEPT, 4, 1, below=2)
         lay.addWidget(self.p_stats)
         lay.addStretch(1)
         self._profile = None

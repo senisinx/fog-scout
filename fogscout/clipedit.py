@@ -1055,6 +1055,14 @@ def names_box(width: int, height: int) -> tuple:
     return (off + x * gw / width, y, w * gw / width, h)
 
 
+def names_share(boxes, width: int, height: int) -> float:
+    """How much of ``names_box`` lies under ``boxes`` that are there for the whole recording, 0 to 1."""
+    x, y, w, h = names_box(width, height)
+    whole = [b for b in boxes if box_window(b) is None]
+    grid = [((i + 0.5) / 24 * w + x, (j + 0.5) / 24 * h + y) for i in range(24) for j in range(24)]
+    return sum(any(b[0] <= px <= b[0] + b[2] and b[1] <= py <= b[1] + b[3] for b in whole) for px, py in grid) / len(grid)
+
+
 def game_part(width: int, height: int) -> float | None:
     """FSC-0086: the share of a picture's width the 16:9 game picture in it takes (detector.viewport): 1 up to 16:9, 0.7442 at
     3440x1440. None = the size is not known."""

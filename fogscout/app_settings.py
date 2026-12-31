@@ -668,8 +668,15 @@ class SettingsTab:
         self._reg("st.more.rec_own_discord", own_box("discord", _("Discord"), lambda: _(
             "Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))).pack(anchor="w")
         self._reg("st.more.rec_own_mic", own_box("mic", _("Mikrofon"), lambda: _(
-            "Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))).pack(anchor="w")
-        self._reg("st.more.rec_own_hint", ui.Label(rc, text=_("Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme."),
+            "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))).pack(anchor="w")
+        self._mics, self._rec_mics = [], self._mic_choices([])               # test round 1.65: which microphone
+        self.rec_mic_var = ui.StringVar(value=self._mic_words())
+        mic = self._reg("st.more.rec_own_device", ui.Combobox(rc, textvariable=self.rec_mic_var, state="readonly", width=30,
+                                                               values=[lbl for _i, lbl in self._rec_mics]))
+        mic.pack(anchor="w")
+        mic.bind("<<ComboboxSelected>>", lambda e: self._rec_mic_picked())
+        self._reg("st.more.rec_own_hint", ui.Label(rc, text=_("Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. "
+                                                               "Der PC-Ton kommt von allen Ausgabegeräten."),
                                                     style="Dim.TLabel", wraplength=420)).pack(anchor="w")
         self._reg("st.more.rec_own_picture", ui.Label(rc, text=_("Nur das DBD-Fenster, ohne Overlay."), style="Dim.TLabel",
                                                        wraplength=420)).pack(anchor="w")
@@ -1417,6 +1424,7 @@ class SettingsTab:
                                                               "rec_clip_sources": [k for k, v in self.rec_clip_src_vars.items() if v.get()]}),
                              own_told=self.settings.get("rec_own_told") is True,                       # FSC-0099
                              **{"own_" + t: self.settings.get("rec_own_" + t, t == "pc") is True for t in obsrec.NAMED_SOURCES},
+                             own_mic_id=str(self.settings.get("rec_own_mic_id") or ""),
                              farming_days=next((d for d, lbl in self._rec_farming_days
                                                 if lbl == self.rec_farming_days_var.get()), 0))
 
@@ -1463,6 +1471,55 @@ class SettingsTab:
         self._rec_setting()
         if key in VOICE_SOURCES and self.rec_own_vars[key].get():
             self._voices_tell()
+
+    # ---- test round 1.65 (user): which microphone Fog Scout records
+    MICS_EVERY_S = 5.0
+    _mics_at = float("-inf")
+    _mics_found = None                                    # the thread's answer, taken by the next beat
+
+    def _mic_choices(self, found) -> list:
+        """[(id, words)]: Windows' default first, then ``found`` (ownproc.microphones); the chosen one also while it is not there."""
+        out, chosen = [("", _("Standard von Windows"))], str(self.settings.get("rec_own_mic_id") or "")
+        for ident, name in found:
+            words, n = name or _("Mikrofon"), 1
+            while (label := words if n == 1 else f"{words} ({n})") in [lbl for _i, lbl in out]:
+                n += 1
+            out.append((ident, label))
+        if chosen and chosen not in dict(out):
+            out.append((chosen, _("{name} (nicht angeschlossen)", name=str(self.settings.get("rec_own_mic_name") or "") or _("Mikrofon"))))
+        return out
+
+    def _mic_words(self) -> str:
+        choices = dict(self._rec_mics)
+        return choices.get(str(self.settings.get("rec_own_mic_id") or ""), choices[""])
+
+    def _mics_look(self):
+        """While the settings are open: which microphones are there now?"""
+        found, self._mics_found = self._mics_found, None
+        if found is not None and found != self._mics:
+            self._mics, self._rec_mics = found, self._mic_choices(found)
+            self._qt_reg["st.more.rec_own_device"].configure(values=[lbl for _i, lbl in self._rec_mics])
+            self.rec_mic_var.set(self._mic_words())
+        q, now = self.qt, time.monotonic()
+        if (IS_WIN and not self.simulate and now - self._mics_at >= self.MICS_EVERY_S and obsrec.own_wanted(self.settings)
+                and q is not None and q.isVisible() and q.current_key() == "settings"):
+            self._mics_at = now
+
+            def ask():
+                from .ownproc import ask_microphones
+                self._mics_found = ask_microphones()
+            threading.Thread(target=ask, name="microphones", daemon=True).start()
+
+    def _rec_mic_picked(self):
+        """It counts at once, in a recording that runs too (OwnSource.wish)."""
+        ident = next((i for i, lbl in self._rec_mics if lbl == self.rec_mic_var.get()), "")
+        if ident != self.settings.get("rec_own_mic_id"):
+            name = next((n for i, n in self._mics if i == ident), "" if not ident else self.settings.get("rec_own_mic_name"))
+            self.settings.set("rec_own_mic_id", ident)
+            self.settings.set("rec_own_mic_name", name)
+            self._rec_mics = self._mic_choices(self._mics)
+            self._qt_reg["st.more.rec_own_device"].configure(values=[lbl for _i, lbl in self._rec_mics])
+            self._rec_setting()
 
     def _rec_own_clip_changed(self):
         self.settings.set("rec_own_clip_pc", bool(self.rec_own_clip_var.get()))
@@ -1638,6 +1695,7 @@ class SettingsTab:
         states.append((self.rec_window_var.get() and self.rec_overlay_var.get(),                 # 1.57.178
                        tuple("st.more.rec_ov_" + name for name, _a, _r in self.OVERLAY_FEED)))
         # FSC-0099: also where Fog Scout does not record that sound any more – an older recording still has it, and may be uploaded
+        states.append((self.rec_own_vars["mic"].get(), ("st.more.rec_own_device",)))
         states.append((self.rec_instant_var.get(), ("st.more.rec_own_clip_pc", "st.more.rec_clip_discord", "st.more.rec_clip_mic")))
         for on, keys in states:
             for key in keys:
@@ -2253,6 +2311,7 @@ class SettingsTab:
         """1.4.1: the recorder learns whether DBD runs (replay buffer, checks); the overlay shows a REC dot."""
         self.recorder.set_game(self.game is not None and not self.simulate)
         self._rec_source_seen()
+        self._mics_look()
         self._rec_tab_tick()
         # 1.8.31 (user: "das Rekord-Zeichen finde ich nicht mehr"): it shows only while OBS records a round – with
         # recordings switched on, "Overlay testen" shows it too, so one sees where it sits

@@ -5943,10 +5943,10 @@ EN = {
         'For clips you had chosen only the game sound. That does not exist on its own here. With PC sound: tick under “Clips”.',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'The sound of the Discord app, on an audio track of its own. Everyone in the call must agree to the recording.',
-    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
-        'The default microphone of Windows, on an audio track of its own. Everyone in the call must agree to the recording.',
-    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
-        'Switching off counts at once, switching on from the next recording.',
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Your microphone, on an audio track of its own. Everyone in the call must agree to the recording.",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "Switching off counts at once, switching on from the next recording. The PC sound is taken from all output devices.",
     'Nur das DBD-Fenster, ohne Overlay.':
         'Only the DBD window, without the overlay.',
     'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
@@ -6274,8 +6274,6 @@ EN = {
         "A click jumps to just before it in the video.",
     "Einen Schritt zurück.":
         "One step back.",
-    "Erledigt, weiter":
-        "Done, next",
     "Es kommt nichts an?":
         "Nothing arrives?",
     "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
@@ -6292,8 +6290,8 @@ EN = {
         "Which folder does your browser save to?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
         "Is the script in Tampermonkey, switched on and pasted completely?",
-    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
-        "Is the switch from step 4 on? Then reload the stats page.",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "Is the switch from step 3 on? Then reload the stats page.",
     "Je nach Version des Browsers heissen die Schalter etwas anders.":
         "The names of the switches differ a little between browser versions.",
     "Kopiert das Skript in die Zwischenablage.":
@@ -6352,12 +6350,12 @@ EN = {
         "Back to the download folder",
     "Zum nächsten Schritt.":
         "To the next step.",
-    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
-        "Choose a browser first. Then “Next” takes you to the next step.",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "Choose a browser first. Then you see here how to go on.",
     "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
         "Opens the guide: step by step to kills, escapes and Bloodpoints in the statistics.",
-    "Zurück zu Schritt 4.":
-        "Back to step 4.",
+    "Zurück zu Schritt 3.":
+        "Back to step 3.",
     "{name} ist da, lässt sich aber noch nicht lesen.":
         "{name} is there but cannot be read yet.",
     "{n} Matches gelesen, davon {new} neu.":
@@ -6948,8 +6946,8 @@ EN = {
         "One moment …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "A Tampermonkey tab opens in the browser. Click \"Install\" there.",
-    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
-        "Does the browser only show text? Then Tampermonkey is missing or the switch is off. Go back to step 3 or 4.",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "Does the browser only show text? Then Tampermonkey is missing or the switch is off. Go back to step 2 or 3.",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "Does that not work, or does another browser than yours open? Then use \"Copy script\".",
     "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
@@ -7517,4 +7515,22 @@ EN = {
     # FSC-0130: a preview slower than real time
     "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
         "Too slow for real time: the picture goes on more slowly and without sound, the export is not affected by this.",
+    "Standard von Windows":
+        "Windows default",
+    "{name} (nicht angeschlossen)":
+        "{name} (not connected)",
+    "Welches Mikrofon":
+        "Which microphone",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "A change counts at once, even in the middle of a recording.",
+    "{what} (nach dem Spiel)":
+        "{what} (after the game)",
+    "wartet auf YouTube":
+        "waiting for YouTube",
+    "lädt hoch, {pct} %":
+        "uploading, {pct}%",
+    "{n} Videos warten":
+        "{n} videos waiting",
+    "1 Video wartet":
+        "1 video waiting",
 }

@@ -1861,6 +1861,7 @@ CONTENT_SETTINGS = frozenset(("clip_mode", "clip_target_mb", "clip_mix_on", "cli
                               "clip_height", "clip_hw", "clip_censor_on", "clip_censor_style", "clip_censor_boxes"))
 
 
+NAMES_TOUCHED = 0.25              # less of the survivor list's place than this under boxes: none is meant for the names
 _HELD_WAVS = set()                # 1.55.8: played WAVs Windows did not let go of yet (removed with the next one)
 
 
@@ -2638,6 +2639,17 @@ class ClipBase(QWidget):
         if self._censor_on and self.preview.boxes:
             return {"censor": [tuple(b) for b in self.preview.boxes], "censor_style": self._censor_style}
         return {}
+
+    def _names_free(self) -> bool:
+        """No box lies on the survivor list: what is called "hide names" would leave them readable."""
+        return clipedit.names_share(self.preview.boxes, self.info.width, self.info.height) < NAMES_TOUCHED
+
+    def _hidden_here(self, edit, mode, censor) -> bool:
+        """FSC-0126: this export hides the names itself. Test round 1.65: a single box somewhere else counted, and the clip went to
+        YouTube with the survivor list readable. A box on the list is no proof either: DBD's HUD can be smaller, and then the
+        last name lies below it. Where the picture stays as it was recorded the upload hides every place a name can be
+        (uploadcover); cut or zoomed it lies where only the user sees it: their boxes count as they are."""
+        return bool(censor) and (mode in ("shorts", "gif") or bool(edit.crop) or any(getattr(p, "zoom", None) for p in edit.parts))
 
     def _labels_boxes(self) -> bool:
         """FSC-0080: remembered boxes carry a label here."""
@@ -3684,7 +3696,8 @@ class ClipBase(QWidget):
         censor = self._censor_args()
         # FSC-0126: hidden here, or on purpose not: the switch is off in the settings too, not only in this window (a project
         # brings its own). Else nothing was hidden: the upload does it
-        self.saved_edited[out] = bool(censor) or not (self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
+        self.saved_edited[out] = self._hidden_here(edit, mode, censor) or not (
+            self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
         masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}
         if masks:                                                 # FSC-0076: which tracks the recordings have
             censor = {**censor, "masks": masks}
@@ -4267,12 +4280,12 @@ class ClipWindow(ClipBase):
         self.preview.set_editing(self.sharing and self._censor_on)
 
     def share_censor(self, on: bool):
-        """„Namen zensieren“: the setting of the big editor; without a box there comes one, so that on hides something."""
+        """„Namen zensieren“: the setting of the big editor; without a box on the names there comes one, so that on hides them."""
         self._censor_on = bool(on)
         self._censor_set += self._censor_on
         self._setting("clip_censor_on", self._censor_on)
         self.strip.answered()
-        if on and not self.preview.boxes:
+        if on and self._names_free():
             self.share_names_box()
         self._share_look()
         self._show_size()

@@ -7494,10 +7494,10 @@ T = {
         'クリップにはゲームの音だけを選んでいましたが、ここでは単独では使えません。PC の音声を入れるには「クリップ」でチェックしてください。',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'Discord アプリの音声を専用のトラックに入れます。通話の参加者全員が録画に同意している必要があります。',
-    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
-        'Windows の既定のマイクを専用のトラックに入れます。通話の参加者全員が録画に同意している必要があります。',
-    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
-        'オフはすぐに、オンは次の録画から有効になります。',
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "自分のマイクを専用のトラックに入れます。通話の参加者全員が録画に同意している必要があります。",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "オフはすぐに、オンは次の録画から有効になります。PC の音はすべての出力デバイスから録音されます。",
     'Nur das DBD-Fenster, ohne Overlay.':
         'DBD のウィンドウのみ。オーバーレイは入りません。',
     'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
@@ -7825,8 +7825,6 @@ T = {
         "クリックすると、動画のその少し前に移動します。",
     "Einen Schritt zurück.":
         "1 つ前のステップに戻ります。",
-    "Erledigt, weiter":
-        "完了、次へ",
     "Es kommt nichts an?":
         "何も届きませんか？",
     "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
@@ -7843,8 +7841,8 @@ T = {
         "ブラウザーの保存先フォルダーはどこですか？",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
         "スクリプトは Tampermonkey にあり、有効で、全体が貼り付けられていますか？",
-    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
-        "ステップ 4 のスイッチはオンですか？その後、統計ページを再読み込みしてください。",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "ステップ 3 のスイッチはオンですか？その後、統計ページを再読み込みしてください。",
     "Je nach Version des Browsers heissen die Schalter etwas anders.":
         "ブラウザーのバージョンによって、スイッチの名前は少し異なります。",
     "Kopiert das Skript in die Zwischenablage.":
@@ -7903,12 +7901,12 @@ T = {
         "ダウンロードフォルダーに戻す",
     "Zum nächsten Schritt.":
         "次のステップへ進みます。",
-    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
-        "まずブラウザーを選んでください。その後「次へ」で次のステップに進みます。",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "まずブラウザーを選んでください。続きの手順がここに表示されます。",
     "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
         "ガイドを開きます：キル、脱出、ブラッドポイントが統計に出るまで、手順を一つずつ案内します。",
-    "Zurück zu Schritt 4.":
-        "ステップ 4 に戻ります。",
+    "Zurück zu Schritt 3.":
+        "ステップ 3 に戻ります。",
     "{name} ist da, lässt sich aber noch nicht lesen.":
         "{name} はありますが、まだ読み取れません。",
     "{n} Matches gelesen, davon {new} neu.":
@@ -8467,8 +8465,8 @@ T = {
         "少々お待ちください …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "ブラウザーに Tampermonkey のタブが開きます。そこで「インストール」をクリックします。",
-    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
-        "ブラウザーに文字だけが表示されますか？Tampermonkey がないか、スイッチがオフです。手順 3 か 4 に戻ってください。",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "ブラウザーに文字だけが表示されますか？Tampermonkey がないか、スイッチがオフです。手順 2 か 3 に戻ってください。",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "うまくいかない、または別のブラウザーが開く場合は「スクリプトをコピー」を使ってください。",
     "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
@@ -9031,4 +9029,22 @@ T = {
     # FSC-0130: a preview slower than real time
     "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
         "リアルタイム再生に追いつきません。映像は音声なしでゆっくり再生され、エクスポートには影響しません。",
+    "Standard von Windows":
+        "Windows の既定",
+    "{name} (nicht angeschlossen)":
+        "{name}（未接続）",
+    "Welches Mikrofon":
+        "使うマイク",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "変更は録画中でもすぐに反映されます。",
+    "{what} (nach dem Spiel)":
+        "{what}（ゲーム終了後）",
+    "wartet auf YouTube":
+        "YouTube 待ち",
+    "lädt hoch, {pct} %":
+        "アップロード中 {pct}%",
+    "{n} Videos warten":
+        "{n} 本が待機中",
+    "1 Video wartet":
+        "1 本が待機中",
 }

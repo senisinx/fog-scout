@@ -2,7 +2,7 @@
 qt_matchguide shows it, app_stats connects it).
 
 The program sees neither the browser nor Tampermonkey, the switch in the browser or the login: the steps before the last
-one are the user's word („Erledigt, weiter“) and never look checked. Only a file the program has read makes the last
+one are the user's word („Weiter“) and never look checked. Only a file the program has read makes the last
 step green. It never goes online itself; its links open in the user's browser, and none of them while DBD runs."""
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ from dataclasses import dataclass
 from . import official
 from .i18n import N_, _
 
-STEPS = ("why", "browser", "tampermonkey", "switch", "script", "login", "wait")
+STEPS = ("why", "browser", "switch", "script", "login", "wait")
+JOINED = {"tampermonkey": "browser"}      # a step of 1.64 that is part of another one now
 BROWSERS = (("chrome", "Chrome"), ("edge", "Edge"), ("firefox", "Firefox"), ("other", N_("Anderer")))
 SITE = "https://www.tampermonkey.net/"
 # what the guide's buttons open (app_stats._match_guide_link: one way for all of them, shut while DBD runs)
@@ -25,7 +26,6 @@ UNREADABLE_LOOKS = 2              # a file still being written is unreadable onc
 TITLES = {
     "why": N_("Genaue Kills, Escapes und Bloodpoints"),
     "browser": N_("Welchen Browser benutzt du?"),
-    "tampermonkey": N_("Tampermonkey hinzufügen"),
     "switch": N_("Schalter im Browser umlegen"),
     "script": N_("Skript installieren"),
     "login": N_("Auf der Stats-Seite anmelden"),
@@ -35,28 +35,28 @@ LEADS = {
     "why": N_("Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by "
               "Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie."),
     "browser": N_("Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu."),
-    "tampermonkey": N_("Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine "
-                       "Matches speichert."),
     "switch": N_("Ohne diesen Schalter passiert nichts."),
     "script": N_("Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert "
                  "keine Namen anderer Spieler."),
     "login": N_("Nimm das Konto, mit dem du spielst."),
     "wait": "",
 }
-CHOOSE = N_("Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.")
+CHOOSE = N_("Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.")
+# below the browsers, as soon as one is chosen (test round 1.65: not on a page of its own)
+ADD = (N_("Tampermonkey hinzufügen"), N_("Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine "
+                                        "Matches speichert."))
 OTHER_BROWSER = N_("Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.")
 POINTS = {
     "why": (N_("Das Einrichten dauert ein paar Minuten und ist nur einmal nötig."),
             N_("Dein Login bleibt im Browser, Fog Scout sieht ihn nie."),
             N_("Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt "
                "weiter.")),
-    "browser": (),
-    "tampermonkey": (N_("„Tampermonkey öffnen“ klicken."), OTHER_BROWSER,
-                     N_("Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.")),
+    "browser": (N_("„Tampermonkey öffnen“ klicken."), OTHER_BROWSER,
+                N_("Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.")),
     "script": (N_("„Skript installieren“ klicken."),
                N_("Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken."),
-               N_("Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 "
-                  "oder 4.")),
+               N_("Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 "
+                  "oder 3.")),
     "login": (N_("„Stats-Seite öffnen“ klicken und dich dort anmelden."), OTHER_BROWSER,
               N_("Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.")),
     "wait": (),
@@ -85,7 +85,7 @@ OLD_NAME = N_("Lösch danach in Tampermonkey das alte Skript „DbD Map Scout �
 NOT_OPENED = N_("Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.")
 SWITCH_NOTE = N_("Je nach Version des Browsers heissen die Schalter etwas anders.")
 # „Es kommt nichts an?“, the likeliest cause first; the last one names the folder
-HELP = (N_("Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden."),
+HELP = (N_("Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden."),
         N_("Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?"),
         N_("Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?"),
         N_("Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt "
@@ -122,6 +122,7 @@ class Guide:
     def __init__(self, saved=None, stored: int = 0, script: int = 0):
         saved = saved if isinstance(saved, dict) else {}
         browser, step = saved.get("browser"), saved.get("step")
+        step = JOINED.get(step, step) if isinstance(step, str) else step
         self.browser = browser if isinstance(browser, str) and browser in SWITCH else ""
         self.step = step if isinstance(step, str) and step in STEPS else STEPS[0]
         if not self.browser and self.index > 1:              # the steps after the choice need it
@@ -217,6 +218,8 @@ def points(g: Guide) -> list:
     if g.step == "switch":
         address, lines = SWITCH[g.browser]
         return [_(t, address=address) if "{address}" in t else _(t) for t in lines]
+    if g.step == "browser" and not g.browser:
+        return []
     return [_(t) for t in POINTS[g.step]]
 
 
@@ -263,7 +266,7 @@ def news(g: Guide, playing: bool = False) -> list:
             out.append(("warn", _("{name} ist da, lässt sich aber noch nicht lesen.", name=g.unreadable)))
         if g.foreign:
             out.append(("warn", _("{name} ist keine Match-Datei von Fog Scout – bleibt liegen.", name=g.foreign)))
-    if playing and g.step in ("tampermonkey", "switch", "script", "login", "wait") and (g.result is None or g.result.old_script):
+    if playing and (g.step != "browser" or g.browser) and g.step in ("browser", "switch", "script", "login", "wait") and (g.result is None or g.result.old_script):
         out.append(("warn", _(AFTER_GAME)))
     return out
 

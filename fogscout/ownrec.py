@@ -22,7 +22,7 @@ import time
 
 from . import fsops, obsrec, owncut, ownproc
 from .launch import elevated
-from .obsrec import BUFFER, PAUSE, TRACK_TITLE, Later, Named, NotThere, Refused
+from .obsrec import BUFFER, MIX, PAUSE, TRACK_TITLE, Later, Named, NotThere, Refused
 from .paths import frozen
 
 log = logging.getLogger(__name__)
@@ -66,6 +66,7 @@ class Process:
         self.about: dict = {}                       # width, height, fps, encoder
         self.sounds: dict = {}                      # track -> (whether it hears something, what Windows said when not)
         self.tracks = Named(ownproc.chosen(order))
+        self.microphone = str(order.get("mic_id") or "")       # which one it listens to, "" = Windows' default
         self.unwanted = False                       # it is thrown away (throw_away): nothing is taken from it any more
         self.zero = 0.0                             # when the first picture was (time.monotonic), later by every pause
         self.began = False                          # it has said "running" once: there is a recording, whatever comes after
@@ -167,6 +168,12 @@ class Process:
             if track not in wanted:
                 self.tell({"do": "mute", "track": track})
 
+    def pick(self, microphone: str):
+        """Another microphone from now on, "" = Windows' default."""
+        if microphone != self.microphone:
+            self.microphone = microphone
+            self.tell({"do": "microphone", "id": microphone})
+
     def throw_away(self):
         """It ends now and its files go – beside whatever the recorder's thread is at, that may take minutes (join)."""
         self.unwanted = True
@@ -210,6 +217,7 @@ class OwnSource:
     def __init__(self, find, discord: bool = False, microphone: bool = False, args: list | None = None, folder=None, seconds=None,
                  pc: bool = True):
         self._find, self._tracks, self._args = find, {"pc": pc, "discord": discord, "mic": microphone}, args
+        self._microphone = ""                       # which one (ownproc.microphones), "" = Windows' default
         self._allowed = True                        # the seconds before may be kept (wish)
         self._folder, self._seconds = folder, seconds or (lambda: BEFORE_S)
         self.can = frozenset({PAUSE} | ({BUFFER} if folder else set()))
@@ -223,11 +231,12 @@ class OwnSource:
         self._note: tuple | None = None             # (its path, what it says)
 
     # ---- what the user wants
-    def wish(self, tracks, keep: bool):
+    def wish(self, tracks, keep: bool, microphone: str = ""):
         """From any thread, and at once whatever the recorder's thread is at: ``tracks`` (names) are recorded from the next recording
         on – what is not among them is not heard from now on, in the running one either –, and ``keep``: whether the seconds before one
-        may be kept. Those that have another sound than wanted, or are not wanted, are thrown away; new ones begin with ``buffer``."""
-        was = self._chosen()
+        may be kept. Those that have another sound than wanted, or are not wanted, are thrown away; new ones begin with ``buffer``.
+        ``microphone``: another one is listened to at once."""
+        was, self._microphone = self._chosen(), microphone
         self._tracks, self._allowed = {t: t in tracks for t in ownproc.TRACKS}, bool(keep)       # before the look at what runs: _begun
         if self._chosen() != was:
             self._again = 0.0
@@ -241,6 +250,7 @@ class OwnSource:
 
     def _begun(self, p: Process, leg: bool):
         """What was asked for before ``wish`` said something else – looked at by both, whoever comes second."""
+        p.pick(self._microphone)
         if not leg:
             p.mute(self._chosen())
         elif not p.unwanted and not (self._allowed and p.tracks == self._chosen()):
@@ -272,7 +282,7 @@ class OwnSource:
         if not c.window:
             raise NotThere("window")
         self._note = None
-        order = {"window": c.window, "base": free_base(folder), **self._tracks}
+        order = {"window": c.window, "base": free_base(folder), "mic_id": self._microphone, **self._tracks}
         for _ in range(READY_TRIES):
             self._running = p = self._process(order)
             self._begun(p, False)
@@ -374,7 +384,7 @@ class OwnSource:
             return ""
         if not p.over():
             p.let_go(STOP_S)
-        self._running, self._written = None, sounding(p.base)
+        self._running, self._written = None, with_mix(sounding(p.base))
         if self._keep and not self._kept():         # the seconds before go on while this is made one file
             try:
                 self._new_leg()
@@ -382,7 +392,10 @@ class OwnSource:
                 pass                                # buffer() tries again
         self._jot_pictures(p)
         try:
-            return join(p.base, p.numbers.get("pictures") if p.whole else None)
+            told: list = []
+            path = join(p.base, p.numbers.get("pictures") if p.whole else None, told=told)
+            self._written = Named(told)
+            return path
         except Refused as e:
             return Later(str(e))
 
@@ -484,7 +497,7 @@ class OwnSource:
         window, folder = self._find(), self._folder()
         if not self._allowed or not window or not folder or not room(folder, obsrec.MIN_FREE):
             return
-        p = self._process({"window": window.hwnd, "base": free_base(folder, BEFORE), **self._tracks})
+        p = self._process({"window": window.hwnd, "base": free_base(folder, BEFORE), "mic_id": self._microphone, **self._tracks})
         p.tell({"do": "start"})                     # as soon as it can
         self._legs.append(p)
         self._begun(p, True)
@@ -524,7 +537,7 @@ class OwnSource:
         p = chain[0]
         base = free_base(folder or os.path.dirname(p.base), BEFORE)
         if self._running and self._running.state == READY:
-            self._before, self._saved = (p, base), self._heard(p)
+            self._before, self._saved = (p, base), with_mix(self._heard(p))
             return base + ".mkv"
         return self._cut(p, base)
 
@@ -544,8 +557,10 @@ class OwnSource:
             pictures, begin = film.write(ownproc.part_path(base, ownproc.PICTURE), max(0.0, end - self._seconds()), end)
             for track in self._heard(p) if pictures else ():
                 owncut.write_sound(ownproc.part_path(p.base, track), ownproc.part_path(base, track), begin, end)
-            self._saved = sounding(base)
-            return join(base, pictures) if pictures else ""
+            told: list = []
+            path = join(base, pictures, told=told) if pictures else ""
+            self._saved = Named(told)
+            return path
         except (OSError, ValueError) as e:
             log.info("Eigene Aufnahme: die letzten Sekunden nicht gespeichert (%s)", type(e).__name__)
             raise Refused("buffer") from e
@@ -565,7 +580,7 @@ def encoder_words(name: str) -> str:
 # ------------------------------------------------------------------ one file of all of it
 NOTE = "note"
 READ = re.compile(rb"Input stream #(\d+):\d+ \(\w+\): (\d+) packets read")
-WRITTEN = re.compile(rb"Output stream #0:(\d+) \(\w+\): (\d+) packets muxed")
+WRITTEN = re.compile(rb"Output stream #0:(\d+) \(\w+\): (?:\d+ frames encoded \([^)]*\); )?(\d+) packets muxed")
 
 
 _given: set = set()                     # every name given: its files come only when the process has begun
@@ -589,8 +604,13 @@ def room(folder: str, needed: int) -> bool:
         return False
 
 
+def with_mix(tracks) -> Named:
+    """The tracks of a file of ``tracks``: several have their mix before them."""
+    return Named((MIX, *tracks) if len(tracks) > 1 else tracks)
+
+
 def sounding(base: str) -> Named:
-    """The sound tracks ``join`` puts into the file of ``base``, in their order."""
+    """The sound tracks there are of ``base``, in their order."""
     return Named(t for t in ownproc.TRACKS if (path := ownproc.part_path(base, t)) in parts(base) and os.path.getsize(path))
 
 
@@ -612,10 +632,12 @@ def _packets(pattern, said: bytes) -> list:
     return [int(n) for _, n in sorted((int(i), n) for i, n in pattern.findall(said))]
 
 
-def join(base: str, pictures: int | None = None, stop=None) -> str:
-    """The parts of ``base`` become one .mkv beside them, nothing is encoded again; its path, "" without a picture. The parts go
+def join(base: str, pictures: int | None = None, stop=None, told: list | None = None) -> str:
+    """The parts of ``base`` become one .mkv beside them, none is encoded again; its path, "" without a picture. The parts go
     only when every packet of theirs is in it – read back from the finished file – and with ``pictures`` as many pictures.
-    ``stop()``: asked meanwhile, True breaks it off (Refused, the parts stay)."""
+    Several sound tracks get their mix before them: the one track other players play. One that cannot be mixed costs the mix,
+    not the recording. ``told`` gets the names of the tracks. ``stop()``: asked meanwhile, True breaks it off (Refused, the parts
+    stay)."""
     there = parts(base)
     found = [p for p in there if os.path.getsize(p)]
     if not found or found[0] != ownproc.part_path(base, ownproc.PICTURE):
@@ -625,23 +647,19 @@ def join(base: str, pictures: int | None = None, stop=None) -> str:
         raise Refused("join")
     if not room(os.path.dirname(base), sum(map(os.path.getsize, found)) + ownproc.MIN_FREE):
         raise Refused("full")
-    inputs, streams = [], ["-map", "0:v"]
+    inputs = []
     for i, path in enumerate(found):
         inputs += obsrec.media_input(path, kind="aac" if i else "mp4")
-        if i:
-            streams += ["-map", f"{i}:a", f"-metadata:s:a:{i - 1}", f"title={TRACK_TITLE}{path.split('.')[-2]}"]
+    sounds = [path.split(".")[-2] for path in found[1:]]
     tmp = fsops.tmp_name(base + ".mkv")
     try:
-        code, said = obsrec._run([ffmpeg, "-hide_banner", "-v", "verbose", "-n", *inputs, *streams, "-c", "copy", "-f", "matroska", tmp], stop=stop)
-        read = _packets(READ, said)
-        whole = code == 0 and len(read) == len(found) and min(read) > 0 and read == _packets(WRITTEN, said) and pictures in (None, read[0])
-        if whole:
-            code, said = obsrec._run([ffmpeg, "-hide_banner", "-v", "verbose", *obsrec.media_input(tmp, kind="matroska"),
-                                      "-map", "0", "-c", "copy", "-f", "null", "-"], stop=stop)
-            whole = code == 0 and _packets(WRITTEN, said) == read
-        if not whole:
-            log.info("Eigene Aufnahme: nicht zusammengefügt (%s, %s)", code, read)
-            raise Refused("join")
+        for names in dict.fromkeys((with_mix(sounds), Named(sounds))):
+            mixed = names[:1] == (MIX,)
+            if _joined(ffmpeg, inputs, names, mixed, tmp, len(found), pictures, stop):
+                break
+            fsops.discard_tmp(tmp)
+            if not mixed or stop is not None and stop():
+                raise Refused("join")
         out, n = base + ".mkv", 2
         while True:
             try:
@@ -656,7 +674,35 @@ def join(base: str, pictures: int | None = None, stop=None) -> str:
         fsops.discard_tmp(tmp)
     for path in there:                              # not what came meanwhile: nobody has looked at that
         _delete(path)
+    if told is not None:
+        told[:] = names
     return out
+
+
+def _joined(ffmpeg: str, inputs: list, names: Named, mixed: bool, tmp: str, count: int, pictures: int | None, stop) -> bool:
+    """The parts ``inputs`` (``count``, the picture first) as the file ``tmp`` with the sound tracks ``names``; ``mixed``: the first of them is made
+    of the others. True: it is whole."""
+    behind = len(names) - (count - 1)               # 1 with the mix before the others
+    streams, codec = ["-map", "0:v"], ["-c", "copy"]
+    if mixed:
+        streams = ["-filter_complex", "".join(f"[{i}:a]" for i in range(1, count)) + f"amix=inputs={count - 1}:normalize=0[mix]",
+                   *streams, "-map", "[mix]"]
+        codec += ["-c:a:0", "aac", "-b:a:0", "192k", "-disposition:a", "0", "-disposition:a:0", "default"]
+    for i in range(1, count):
+        streams += ["-map", f"{i}:a"]
+    for k, name in enumerate(names):
+        codec += [f"-metadata:s:a:{k}", f"title={TRACK_TITLE}{name}"]
+    code, said = obsrec._run([ffmpeg, "-hide_banner", "-v", "verbose", "-n", *inputs, *streams, *codec, "-f", "matroska", tmp], stop=stop)
+    read, written = _packets(READ, said), _packets(WRITTEN, said)
+    whole = (code == 0 and len(read) == count and min(read) > 0 and written[:1] + written[1 + behind:] == read
+             and min(written) > 0 and pictures in (None, read[0]))
+    if whole:
+        code, said = obsrec._run([ffmpeg, "-hide_banner", "-v", "verbose", *obsrec.media_input(tmp, kind="matroska"),
+                                  "-map", "0", "-c", "copy", "-f", "null", "-"], stop=stop)
+        whole = code == 0 and _packets(WRITTEN, said) == written
+    if not whole:
+        log.info("Eigene Aufnahme: nicht zusammengefügt (%s, %s, %s)", code, read, written)
+    return whole
 
 
 # ------------------------------------------------------------------ what an earlier start left
@@ -742,8 +788,10 @@ def finish_left(base: str, stop=None) -> tuple | None:
             except (OSError, ValueError):
                 seen = True
         if seen:
-            rec["tracks"], rec["end"] = sounding(base), os.path.getmtime(picture)
-            whole = join(base, pictures, stop=stop)
+            told: list = []
+            rec["end"] = os.path.getmtime(picture)
+            whole = join(base, pictures, stop=stop, told=told)
+            rec["tracks"] = Named(told)
         elif sum(map(os.path.getsize, there)) > LITTLE:
             raise Refused("join")                   # there is sound of it, so there was a picture: nothing is thrown away
         else:

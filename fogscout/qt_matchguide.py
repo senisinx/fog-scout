@@ -17,7 +17,7 @@ from .qt_layouts import FlowRow
 from .qt_palette import DIM
 
 PIC_W, PIC_H = 340, 130           # px at 100 %: the picture of a step
-WIDTH, HEIGHT, MARGIN = 660, 600, 24      # px at 100 %: the card (higher only where the words need it), the least room around it
+WIDTH, HEIGHT, MARGIN = 660, 660, 24      # px at 100 %: the card (higher only where the words need it), the least room around it
 NARROW, LOW = 640, 560            # … a smaller window: the card fills it, with small margins
 COPY_TIP = N_("Kopiert die Adresse in die Zwischenablage.")
 
@@ -139,11 +139,6 @@ class Picture(QWidget):
         self._window(p, c, 100, 14, 140, 96)
         self._lines(p, c, 118, 50, (70, 96, 52, 84))
         self._glyph(p, "pointer", c["fg"], 196, 74, 32)
-
-    def _tampermonkey(self, p, c):
-        self._window(p, c, 70, 12, 200, 106)
-        self._piece(p, c, 134, 44, 56)
-        self._glyph(p, "plus", c["fg"], 206, 58, 32)
 
     def _switch(self, p, c):
         self._window(p, c, 50, 8, 240, 114)
@@ -408,7 +403,7 @@ class MatchGuideLayer(QWidget):
         self.pic.show_step(g.step, g.result is not None)
         self.back.setEnabled(g.index > 0)
         self._last = g.step == matchguide.STEPS[-1]
-        self.on.setText(_("Schliessen") if self._last else _("Weiter") if g.index < 2 else _("Erledigt, weiter"))
+        self.on.setText(_("Schliessen") if self._last else _("Weiter"))
         self.on.setToolTip(_("Schliesst die Anleitung. Sie merkt sich, wo du bist.") if self._last else
                            _("Zum nächsten Schritt.") if g.can_go_on() else _(matchguide.CHOOSE))
         self.on.setEnabled(self._last or g.can_go_on())
@@ -437,9 +432,15 @@ class MatchGuideLayer(QWidget):
                 self._said(lay, level, text)
         if lead:
             lay.addWidget(_label(lead, "note" if g.step == "switch" else None, True))
+        self.acts = {}
+        if g.step == "browser":
+            self._row(lay, self._browsers(g), playing)
+            if g.browser:
+                lay.addSpacing(6)
+                lay.addWidget(_label(_(matchguide.ADD[0]), "h2", True))
+                lay.addWidget(_label(_(matchguide.ADD[1]), None, True))
         for i, text in enumerate(points, 1):
             self._point(lay, f"{i}." if g.step != "why" else "•", text)
-        self.acts = {}
         self._row(lay, self._offers(g), playing)
         for level, text in news if g.step != "wait" else ():
             self._said(lay, level, text)
@@ -453,7 +454,7 @@ class MatchGuideLayer(QWidget):
                 else:
                     n += 1
                     self._point(lay, f"{n}.", text)
-            offers = [(("step", "switch"), _("Schalter zeigen"), "", _("Zurück zu Schritt 4.")),
+            offers = [(("step", "switch"), _("Schalter zeigen"), "", _("Zurück zu Schritt 3.")),
                       (("open", "resave"), _("Alle Matches neu speichern"), "external",
                        _("Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.")),
                       (("folder", None), _("Ordner wählen …"), "folder",
@@ -466,14 +467,16 @@ class MatchGuideLayer(QWidget):
         lay.addStretch(1)
         return page
 
+    @staticmethod
+    def _browsers(g):
+        return [(("browser", k), _(name), "check" if k == g.browser else "", _("Die Anleitung zeigt die Schritte für "
+                 "diesen Browser.")) for k, name in matchguide.BROWSERS]
+
     def _offers(self, g):
         """[(action, text, sign, tooltip)] of the step."""
         copy = lambda what: (("copy", what), _("Adresse kopieren"), "", _(COPY_TIP))     # noqa: E731
         if g.step == "browser":
-            return [(("browser", k), _(name), "check" if k == g.browser else "", _("Die Anleitung zeigt die Schritte für "
-                     "diesen Browser.")) for k, name in matchguide.BROWSERS]
-        if g.step == "tampermonkey":
-            return [(("open", "tampermonkey"), _("Tampermonkey öffnen"), "external",
+            return [] if not g.browser else [(("open", "tampermonkey"), _("Tampermonkey öffnen"), "external",
                      _("Öffnet tampermonkey.net in deinem Browser.")), copy("tampermonkey")]
         if g.step == "switch":
             if g.browser == "other":
@@ -495,6 +498,8 @@ class MatchGuideLayer(QWidget):
         lay.addSpacing(4)
         row = FlowRow()
         for act, text, sign, tip in offers:
+            if act[0] == "open" and playing:      # test round 1.65: a grey button alone was not seen as the one the text names
+                text = _("{what} (nach dem Spiel)", what=text)
             b = self.acts[act] = self._button(text, lambda a=act: self._post("mguide", a), tip)
             b.installEventFilter(self)        # up and down (eventFilter)
             if act[0] == "browser":

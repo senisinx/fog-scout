@@ -7494,10 +7494,10 @@ T = {
         '你之前为片段只选择了游戏声音，这里无法单独提供。如需电脑声音，请在“片段”下勾选。',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'Discord 应用的声音，位于单独的音轨。通话中的所有人都必须同意录制。',
-    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
-        'Windows 的默认麦克风，位于单独的音轨。通话中的所有人都必须同意录制。',
-    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
-        '关闭立即生效，开启从下一次录制起生效。',
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "你的麦克风，位于单独的音轨。通话中的所有人都必须同意录制。",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "关闭立即生效，开启从下一次录制起生效。电脑声音取自所有输出设备。",
     'Nur das DBD-Fenster, ohne Overlay.':
         '仅 DBD 窗口，不含覆盖层。',
     'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
@@ -7825,8 +7825,6 @@ T = {
         "点击即可跳到视频中该事件稍前的位置。",
     "Einen Schritt zurück.":
         "返回上一步。",
-    "Erledigt, weiter":
-        "已完成，下一步",
     "Es kommt nichts an?":
         "什么都没收到？",
     "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
@@ -7843,8 +7841,8 @@ T = {
         "你的浏览器保存到哪个文件夹？",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
         "脚本是否已在 Tampermonkey 中、已启用并完整粘贴？",
-    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
-        "第 4 步的开关是否已开启？然后重新加载统计页面。",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "第 3 步的开关是否已开启？然后重新加载统计页面。",
     "Je nach Version des Browsers heissen die Schalter etwas anders.":
         "不同版本的浏览器中，开关名称可能略有不同。",
     "Kopiert das Skript in die Zwischenablage.":
@@ -7903,12 +7901,12 @@ T = {
         "改回下载文件夹",
     "Zum nächsten Schritt.":
         "前往下一步。",
-    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
-        "请先选择浏览器，然后点击“下一步”继续。",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "请先选择浏览器，然后这里会显示下一步操作。",
     "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
         "打开指南：一步一步让击杀、逃脱和血点计入统计。",
-    "Zurück zu Schritt 4.":
-        "返回第 4 步。",
+    "Zurück zu Schritt 3.":
+        "返回第 3 步。",
     "{name} ist da, lässt sich aber noch nicht lesen.":
         "{name} 已到达，但暂时无法读取。",
     "{n} Matches gelesen, davon {new} neu.":
@@ -8464,8 +8462,8 @@ T = {
         "请稍候 …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。",
-    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
-        "浏览器只显示文字？说明没有安装 Tampermonkey，或开关未打开。请返回第 3 步或第 4 步。",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "浏览器只显示文字？说明没有安装 Tampermonkey，或开关未打开。请返回第 2 步或第 3 步。",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "不成功，或者打开的不是你用的浏览器？那就用“复制脚本”。",
     "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
@@ -9028,4 +9026,22 @@ T = {
     # FSC-0130: a preview slower than real time
     "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
         "速度跟不上实时播放：画面会以较慢的速度无声继续，导出不受影响。",
+    "Standard von Windows":
+        "Windows 默认",
+    "{name} (nicht angeschlossen)":
+        "{name}（未连接）",
+    "Welches Mikrofon":
+        "使用哪个麦克风",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "更改立即生效，录制过程中也一样。",
+    "{what} (nach dem Spiel)":
+        "{what}（游戏结束后）",
+    "wartet auf YouTube":
+        "等待上传 YouTube",
+    "lädt hoch, {pct} %":
+        "正在上传，{pct}%",
+    "{n} Videos warten":
+        "{n} 个视频等待中",
+    "1 Video wartet":
+        "1 个视频等待中",
 }

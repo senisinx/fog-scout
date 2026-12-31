@@ -3,7 +3,8 @@
 ``ownrec`` starts Fog Scout itself in this role (``--own-recording``, __main__) and tells it by its standard input what to do,
 one JSON object per line: first what to record, then ``{"do": "start"}``, ``"pause"``, ``"resume"`` and ``"stop"`` – a "stop"
 without a "start" before it ends it with nothing recorded. ``{"do": "mute", "track": …}`` counts at any time and at once: nothing is
-listened to for that track any more, it is silent to its end. The answers go to the standard output the same way (``say``):
+listened to for that track any more, it is silent to its end. ``{"do": "microphone", "id": …}`` likewise: another microphone
+from now on, "" = the one Windows has as its default, also when that changes. The answers go to the standard output the same way (``say``):
 
     step        a step of the preparation begins ("name") – the last one named is where it hangs when it hangs
     ready       the encoder is there, "start" begins at once: "width", "height", "fps", "encoder" (its name)
@@ -121,6 +122,7 @@ class Orders(threading.Thread):
         super().__init__(daemon=True)
         self._lines: queue.SimpleQueue = queue.SimpleQueue()
         self.muted: set = set()                     # never waits in the line behind the others: it counts at once
+        self.microphone = ""                        # … nor does this (Track.wanted)
 
     def run(self):
         try:
@@ -129,7 +131,10 @@ class Orders(threading.Thread):
                     said = json.loads(line)
                     if said.get("do") == "mute":
                         self.muted.add(said.get("track"))
+                    elif said.get("do") == "microphone":
+                        self.microphone = str(said.get("id") or "")
                     else:
+                        self.microphone = str(said.get("mic_id") or "") if "base" in said else self.microphone
                         self._lines.put(said)
         finally:
             self._lines.put(None)
@@ -202,6 +207,7 @@ _set_priority_class = com.function("kernel32", "SetPriorityClass", c_void_p, c_u
 _next_thread = com.function("ntdll", "NtGetNextThread", c_void_p, c_void_p, c_uint32, c_uint32, c_uint32, c_void_p, restype=c_uint32)
 _card_priority = com.function("gdi32", "D3DKMTSetProcessSchedulingPriorityClass", c_void_p, c_int32, restype=c_uint32)
 _ro_initialize = com.function("combase", "RoInitialize", c_int32)
+_ro_uninitialize = com.function("combase", "RoUninitialize", restype=None)
 _is_window = com.function("user32", "IsWindow", c_void_p, restype=c_uint32)
 _next_window = com.function("user32", "FindWindowExW", c_void_p, c_void_p, c_wchar_p, c_wchar_p, restype=c_void_p)
 _window_text = com.function("user32", "GetWindowTextW", c_void_p, c_wchar_p, c_int32, restype=c_uint32)
@@ -552,7 +558,16 @@ class BlobVariant(ctypes.Structure):                                  # PROPVARI
 
 _create_object = com.function("ole32", "CoCreateInstance", c_void_p, c_void_p, c_uint32, c_void_p, c_void_p)
 _default_device = com.method("IMMDeviceEnumerator", "GetDefaultAudioEndpoint", c_uint32, c_uint32, c_void_p)
+_list_devices = com.method("IMMDeviceEnumerator", "EnumAudioEndpoints", c_uint32, c_uint32, c_void_p)
+_find_device = com.method("IMMDeviceEnumerator", "GetDevice", c_wchar_p, c_void_p)
+_count_devices = com.method("IMMDeviceCollection", "GetCount", c_void_p)
+_nth_device = com.method("IMMDeviceCollection", "Item", c_uint32, c_void_p)
 _open_device = com.method("IMMDevice", "Activate", c_void_p, c_uint32, c_void_p, c_void_p)
+_device_values = com.method("IMMDevice", "OpenPropertyStore", c_uint32, c_void_p)
+_device_id = com.method("IMMDevice", "GetId", c_void_p)
+_device_value = com.method("IPropertyStore", "GetValue", c_void_p, c_void_p)
+_clear_value = com.function("ole32", "PropVariantClear", c_void_p)
+_free_text = com.function("ole32", "CoTaskMemFree", c_void_p, restype=None)
 _open_loopback = com.function("mmdevapi", "ActivateAudioInterfaceAsync", c_wchar_p, c_void_p, c_void_p, c_void_p, c_void_p)
 _open_result = com.method("IActivateAudioInterfaceAsyncOperation", "GetActivateResult", c_void_p, c_void_p)
 _sound_begin = com.method("IAudioClient", "Initialize", c_uint32, c_uint32, c_int64, c_int64, c_void_p, c_void_p)
@@ -571,6 +586,8 @@ _unlock = com.method("IMFMediaBuffer", "Unlock")
 MM_DEVICE_ENUMERATOR = com.guid("bcde0395-e52f-467c-8e3d-c4579291692e")
 IN_PROCESS = 1                                                         # CLSCTX_INPROC_SERVER
 RECORDING_DEVICE, DEFAULT_ROLE = 1, 0                                  # eCapture, eConsole
+PLUGGED_IN = 1                                                         # DEVICE_STATE_ACTIVE
+MIC_LOOK_S = 1.0                                                       # how often is asked which one is Windows' default
 LOOPBACK_DEVICE = "VAD\\Process_Loopback"
 ONLY_PROCESS, ALL_BUT_PROCESS = 0, 1                                   # … each with the programs it started
 FLAG_EVENT, FLAG_LOOPBACK, FLAG_CONVERT = 0x40000, 0x20000, 0x80000000 | 0x08000000      # convert: any device to our format
@@ -610,23 +627,103 @@ def loopback_client(process: int, mode: int) -> c_void_p:
     return client
 
 
-def microphone_client() -> c_void_p:
-    """Windows' default recording device."""
-    devices = com.new(_create_object, byref(MM_DEVICE_ENUMERATOR), None, IN_PROCESS, byref(com.iid("IMMDeviceEnumerator")))
-    device = None
+class PropertyKey(ctypes.Structure):                                  # PROPERTYKEY
+    _fields_ = [("group", com.GUID), ("number", c_uint32)]
+
+
+DEVICE_NAME = PropertyKey(com.guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 14)      # as Windows' sound settings show it
+TEXT = 31                                                              # VT_LPWSTR
+
+
+class TextVariant(ctypes.Structure):                                  # PROPVARIANT holding a text
+    _fields_ = [("kind", ctypes.c_uint16), ("reserved", ctypes.c_uint16 * 3), ("text", c_void_p), ("more", c_void_p)]
+
+
+def _devices() -> c_void_p:
+    return com.new(_create_object, byref(MM_DEVICE_ENUMERATOR), None, IN_PROCESS, byref(com.iid("IMMDeviceEnumerator")))
+
+
+def _id_of(device) -> str:
+    text = com.new(_device_id, device)
+    try:
+        return ctypes.wstring_at(text)
+    finally:
+        _free_text(text)
+
+
+def _name_of(device) -> str:
+    values, value = com.new(_device_values, device, 0), TextVariant()      # STGM_READ
+    try:
+        _device_value(values, byref(DEVICE_NAME), byref(value))
+        return ctypes.wstring_at(value.text) if value.kind == TEXT and value.text else ""
+    finally:
+        _clear_value(byref(value))
+        com.release(values)
+
+
+def microphones() -> list:
+    """[(id, name)] of the recording devices that are plugged in and switched on. Nothing is opened, nothing listened to. The thread
+    has to be one that may use COM."""
+    devices, found, out = _devices(), None, []
+    try:
+        found, count = com.new(_list_devices, devices, RECORDING_DEVICE, PLUGGED_IN), c_uint32()
+        _count_devices(found, byref(count))
+        for i in range(count.value):
+            device = com.new(_nth_device, found, i)
+            try:
+                out.append((_id_of(device), _name_of(device)))
+            finally:
+                com.release(device)
+    finally:
+        com.release(found, devices)
+    return out
+
+
+def ask_microphones() -> list | None:
+    """``microphones`` for Fog Scout itself, on a thread of its own: a sound service that hangs holds nothing up. None: Windows did
+    not say."""
+    try:
+        _ro_initialize(MULTITHREADED)
+    except (com.ComError, OSError):
+        return None
+    try:
+        return microphones()
+    except com.ComError:
+        return None
+    finally:
+        _ro_uninitialize()
+
+
+def default_microphone() -> str:
+    """The id of Windows' default recording device, "" without one. ComError: Windows' list of devices does not answer."""
+    devices, device = _devices(), None
     try:
         device = com.new(_default_device, devices, RECORDING_DEVICE, DEFAULT_ROLE)
+        return _id_of(device)
+    except com.ComError:
+        return ""
+    finally:
+        com.release(device, devices)
+
+
+def microphone_client(which: str = "") -> c_void_p:
+    """The recording device with the id ``which``, "" = Windows' default."""
+    devices = _devices()
+    device = None
+    try:
+        device = com.new(_find_device, devices, which) if which else com.new(_default_device, devices, RECORDING_DEVICE, DEFAULT_ROLE)
         return com.new(_open_device, device, byref(com.iid("IAudioClient")), IN_PROCESS, None)
     finally:
         com.release(device, devices)
 
 
 class Source:
-    """One open sound source: MIC, or (mode, process id)."""
+    """One open sound source: (MIC, the device's id or ""), or (mode, process id)."""
 
     def __init__(self, what, event: int):
-        self._client, self._packets = microphone_client() if what == MIC else loopback_client(what[1], what[0]), None
-        flags = FLAG_EVENT | (FLAG_CONVERT if what == MIC else FLAG_LOOPBACK)
+        mic = what[0] == MIC
+        self._client, self._packets = microphone_client(what[1]) if mic else loopback_client(what[1], what[0]), None
+        flags = FLAG_EVENT | (FLAG_CONVERT if mic else FLAG_LOOPBACK)
         form = WaveFormat(1, 2, SOUND_RATE, SOUND_RATE * SAMPLE, SAMPLE, 16, 0)
         try:
             _sound_begin(self._client, 0, flags, BUFFER_TICKS, 0, byref(form), None)
@@ -705,6 +802,7 @@ class Clock:
         self.paused = 0.0                                              # since when it is paused; 0: it is not
         self.discord, self.two_discords = 0, False
         self.muted: set = set()                                        # the tracks that listen to nothing any more (Orders.muted)
+        self.microphone = str                                          # () -> the id of the one chosen, "" = Windows' default
 
     def note_discord(self, found: list):
         """``found``: discord_pid()'s answer. When Discord is gone its id stays: nothing is switched before there is another."""
@@ -728,13 +826,25 @@ class Track(threading.Thread):
         self.moved = time.perf_counter()
         self.silence = self.cut = 0                                    # samples put in and left out, for the report
         self.seconds = 0.0
+        self._default, self._looked = "", float("-inf")
+
+    def _windows_default(self) -> str:
+        """Windows' default microphone of now. Test round 1.65: changed under a recording, the one before went on being recorded."""
+        now = time.perf_counter()
+        if now - self._looked >= MIC_LOOK_S:
+            self._looked = now
+            try:
+                self._default = default_microphone()
+            except com.ComError:                                       # Windows did not answer: the one before goes on
+                pass
+        return self._default
 
     def wanted(self):
         """What to listen to now; None: nothing (Discord is not open, or twice, or the track was switched off)."""
         if self.track in self._clock.muted:
             return None
         if self.track == "mic":
-            return MIC
+            return MIC, self._clock.microphone() or self._windows_default()
         if self.track == "discord":
             return (ONLY_PROCESS, self._clock.discord) if self._clock.discord else None
         if self._clock.two_discords:
@@ -860,7 +970,7 @@ class Recording:
         """Records until something ends it; returns what."""
         step("recording")
         self._clock.note_discord(discord_pid())
-        self._clock.muted = orders.muted
+        self._clock.muted, self._clock.microphone = orders.muted, lambda: orders.microphone
         self._tracks = [Track(n, part_path(self._base, n), self._clock) for n in self._names]
         for t in self._tracks:
             t.start()

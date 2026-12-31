@@ -7497,10 +7497,10 @@ T = {
         "Per le clip avevi scelto solo l'audio del gioco. Qui non esiste da solo. Con l'audio del PC: spunta in «Clip».",
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         "L'audio dell'app Discord, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
-    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
-        'Il microfono predefinito di Windows, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
-    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
-        "La disattivazione vale subito, l'attivazione dalla prossima registrazione.",
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Il tuo microfono, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "La disattivazione vale subito, l'attivazione dalla prossima registrazione. L'audio del PC viene preso da tutti i dispositivi di uscita.",
     'Nur das DBD-Fenster, ohne Overlay.':
         'Solo la finestra di DBD, senza overlay.',
     'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
@@ -7828,8 +7828,6 @@ T = {
         "Un clic porta nel video poco prima.",
     "Einen Schritt zurück.":
         "Un passo indietro.",
-    "Erledigt, weiter":
-        "Fatto, avanti",
     "Es kommt nichts an?":
         "Non arriva nulla?",
     "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
@@ -7846,8 +7844,8 @@ T = {
         "In quale cartella salva il tuo browser?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
         "Lo script è presente in Tampermonkey, attivo e incollato per intero?",
-    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
-        "L'interruttore del passo 4 è attivo? Poi ricarica la pagina statistiche.",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "L'interruttore del passo 3 è attivo? Poi ricarica la pagina statistiche.",
     "Je nach Version des Browsers heissen die Schalter etwas anders.":
         "I nomi degli interruttori cambiano un po' secondo la versione del browser.",
     "Kopiert das Skript in die Zwischenablage.":
@@ -7906,12 +7904,12 @@ T = {
         "Di nuovo la cartella Download",
     "Zum nächsten Schritt.":
         "Al passo successivo.",
-    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
-        "Scegli prima un browser. Poi «Avanti» ti porta al passo successivo.",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "Scegli prima un browser. Poi qui vedi come continuare.",
     "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
         "Apre la guida: passo dopo passo fino a uccisioni, fughe e Punti Sangue nelle statistiche.",
-    "Zurück zu Schritt 4.":
-        "Torna al passo 4.",
+    "Zurück zu Schritt 3.":
+        "Torna al passo 3.",
     "{name} ist da, lässt sich aber noch nicht lesen.":
         "{name} è arrivato, ma non si può ancora leggere.",
     "{n} Matches gelesen, davon {new} neu.":
@@ -8506,8 +8504,8 @@ T = {
         "Un momento …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "Nel browser si apre una scheda di Tampermonkey. Lì fai clic su «Installa».",
-    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
-        "Il browser mostra solo testo? Allora manca Tampermonkey o l'interruttore è spento. Torna al passo 3 o 4.",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "Il browser mostra solo testo? Allora manca Tampermonkey o l'interruttore è spento. Torna al passo 2 o 3.",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "Non funziona, o si apre un browser diverso dal tuo? Allora usa «Copia script».",
     "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
@@ -9074,4 +9072,22 @@ T = {
     # FSC-0130: a preview slower than real time
     "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
         "Troppo lento per il tempo reale: l'immagine continua più lentamente e senza audio, l'esportazione non ne risente.",
+    "Standard von Windows":
+        "Predefinito di Windows",
+    "{name} (nicht angeschlossen)":
+        "{name} (non collegato)",
+    "Welches Mikrofon":
+        "Quale microfono",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "Il cambio vale subito, anche durante la registrazione.",
+    "{what} (nach dem Spiel)":
+        "{what} (dopo il gioco)",
+    "wartet auf YouTube":
+        "in attesa di YouTube",
+    "lädt hoch, {pct} %":
+        "caricamento, {pct}%",
+    "{n} Videos warten":
+        "{n} video in attesa",
+    "1 Video wartet":
+        "1 video in attesa",
 }

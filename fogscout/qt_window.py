@@ -595,7 +595,7 @@ class NavFoot(QFrame):
     on the icons' column, a small heading, the state in words below it – then "Log" and the arrow that folds the
     navigation to its icons or opens it again. Folded: only the dots (the words as hover text), "Hilfe" as its sign
     (FSC-0094) and the arrow below it."""
-    KEYS = ("rec", "server")                      # what the entries are about, whatever their headings say
+    KEYS = ("rec", "server", "youtube")           # what the entries are about, whatever their headings say
 
     def __init__(self, on_log, on_fold, on_row=None, on_help=None):
         super().__init__()
@@ -610,7 +610,7 @@ class NavFoot(QFrame):
         v.setSpacing(7)
         self._lay = v
         self.rows = []
-        for _i in range(2):
+        for _i in self.KEYS:
             row = QWidget()
             h = QHBoxLayout(row)
             h.setContentsMargins(0, 0, 0, 0)
@@ -678,7 +678,7 @@ class NavFoot(QFrame):
         self._shown = None
 
     def show_rows(self, rows, compact: bool, folded: bool, dark: bool, ratio: float = 1.0):
-        """``rows``: [(title, words, level)]; ``compact``: only icons now; ``folded``: the user folded it."""
+        """``rows``: [(title, words, level[, more for the tooltip])]; ``compact``: only icons now; ``folded``: the user folded it."""
         key = (tuple(rows), compact, folded, dark, ratio)
         if key == self._shown:
             return
@@ -689,7 +689,7 @@ class NavFoot(QFrame):
             row.setVisible(data is not None)
             if data is None:
                 continue
-            title, text, level = data
+            title, text, level, *more = data
             style = level if level in ("ok", "warn", "err") else "idle"
             dot.setPixmap(qt_icons.pixmap("record", qt_theme.dot_colour(style, dark), side, ratio))
             _set(name, title)
@@ -702,7 +702,7 @@ class NavFoot(QFrame):
             name.setVisible(not compact)
             words.setVisible(not compact)
             dot.setFixedHeight(side if compact else name.sizeHint().height() + side)
-            row.setToolTip(f"{title}: {text}")
+            row.setToolTip("\n".join([f"{title}: {text}", *filter(None, more)]))
             row.setAccessibleName(f"{title}: {text}")
         self.log_btn.setVisible(not compact)
         _set(self.help_btn, "" if compact else _("Hilfe"))
@@ -1255,6 +1255,8 @@ class MainWindow(QMainWindow):
         records by itself), the server page."""
         if key == "rec":
             self._post("rec_setup_obs")
+        elif key == "youtube":                    # its state in words, and what can be done about it
+            self.reveal("settings", "st.more.yt_status")
         else:
             self.show_page("server")
 

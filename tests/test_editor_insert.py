@@ -96,6 +96,7 @@ def test_a_drag_or_a_click_beside_the_picture_opens_none(win, qapp):
 def test_the_box_lies_where_the_click_was_and_can_be_moved(win, tmp_path):
     win.censor_box.setChecked(True)
     win.censor_box.setChecked(False)
+    win.preview.clear_boxes()                                                              # on brought the one on the names
     before = win._state()
     _insert(win, "Zensurkasten")
     box, = win.preview.boxes
