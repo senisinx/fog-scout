@@ -1463,7 +1463,7 @@ class Uploader(threading.Thread):
 
         def of_now(folder, rel, ident):
             """The identity of the file here, None = nothing to settle, or not known."""
-            if not self.folder or folder in self._names or self._beside(folder) or not filekey.may_be(folder, self.place):
+            if not self.folder or folder in self._names or not filekey.may_be(folder, self.place):
                 return None
             if "|" in folder and any("|" in n for n in self._names):          # both name their volume: another one
                 return None

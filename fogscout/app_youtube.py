@@ -37,6 +37,7 @@ class YouTubeUpload:
                                          store=os.path.join(self.data_dir, ytupload.QUEUE_FILE))
         self._yt_sent = None                 # (paused, sources, (folder, place)) last given to the thread
         self._yt_folder, self._yt_folder_at = (None, ""), 0.0
+        self._yt_others = ()                 # FSC-0132: … and those beside it (_beside)
         self._yt_queued = set()              # rels waiting (mirror of the thread's queue, for the tables)
         self.youtube.hold_back = self._yt_round_runs
         self.youtube.awaited = lambda *file: self.recorder.awaited(*file)
@@ -292,8 +293,8 @@ class YouTubeUpload:
         # 1.38.23 (PERF-7): off, nothing queued, no copy left over and no link to tell – no drive lookup
         if (yt.on or yt.jobs or yt.sweeping or yt.told) and (now - self._yt_folder_at >= FOLDER_EVERY_S
                                                               or self._yt_folder[1] != self.recorder.place):      # FSC-0087: at once
-            self._yt_folder, self._yt_folder_at = self.recorder.where(), now
-        state = (pause, sound_sources(self.settings), self._yt_folder, *filter(None, [_beside(self)]))
+            self._yt_folder, self._yt_folder_at, self._yt_others = self.recorder.where(), now, _beside(self)
+        state = (pause, sound_sources(self.settings), self._yt_folder, *filter(None, [getattr(self, "_yt_others", ())]))
         if state != self._yt_sent:
             self._yt_sent = state
             yt.set_state(*state[:2], *state[2], *state[3:])           # FSC-0021: at once, never half of it

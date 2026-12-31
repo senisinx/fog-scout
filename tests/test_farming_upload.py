@@ -1,7 +1,6 @@
 """FSC-0132: rounds in a folder of their own go up like the others, and each link goes into the index of its folder. Google is the fake one of
 test_ytupload, nothing is ever sent; no thread runs, the steps are driven by hand."""
 import os
-import shutil
 import time
 
 import pytest
@@ -107,15 +106,17 @@ def test_a_round_that_is_being_deleted_there_is_not_queued(sticks, two):
     assert not _queue(app, E) and app._yt_queued == set() and _queue(app)
 
 
-def test_an_upload_of_a_folder_that_is_away_is_not_taken_for_a_copy_here(tmp_path, sticks, two):
-    """The normal folder is known by its path only: which drive that is nobody can say."""
+def test_no_folder_is_asked_for_with_every_tick(sticks, two):
     d, app = two()
     _queue(app, E)
-    own = tmp_path / "own"
-    shutil.copytree(sticks["E"], own)                                                    # with its times: the very same file
-    sticks["E"] = None
-    app.choose(obsrec.Config(on=True, folder=str(own), farming=_spot("E")))
-    assert [j.folder for j in d.up.jobs] == [E]
+    app._youtube_tick()
+    asked, seen = [], app.recorder.others.seen
+    app.recorder.others.seen = lambda: asked.append(1) or seen()
+    app.recorder.folder = lambda: asked.append(2)
+    app._yt_folder_at = time.time()
+    for _ in range(3):
+        app._youtube_tick()
+    assert asked == [] and app._yt_sent[3] == ((sticks["E"], E),)
 
 
 def test_a_round_that_is_open_or_queued_there_is_kept_there_only(sticks, two):
@@ -253,11 +254,12 @@ def test_the_recorder_asks_no_other_drive_for_a_link_and_none_in_a_round(sticks,
     r.in_round = lambda: False
     app.pump()
     woken.pop()[1]()
-    looks = []
+    looks, posts, post = [], [], r._post
+    r._post = lambda kind, **k: posts.append(k) or post(kind, **k)
     r.others.look = lambda: looks.append(1)
     r.others.wake = lambda places, then: pytest.fail("it is awake")
     app.pump()
-    assert _yt(sticks, "E") == "v1" and _yt(sticks, "D") == "" and looks == [1]          # the list has it then
+    assert _yt(sticks, "E") == "v1" and _yt(sticks, "D") == "" and looks == [1] and posts[0]["place"] == E
     assert set(asked) == {sticks["E"]}                                                   # its folder, and no letter after letter
 
 
