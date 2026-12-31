@@ -846,7 +846,7 @@ def test_the_recordings_tab_lists_the_index_and_acts_on_the_marked_row(app_root)
                          size=2048, marks=[12.0, 100.5]),
         obsrec.Recording(t=t2, file="two.mkv", label="Gas Heaven", role="survivor", end=t2 + 50, size=2048,
                          farming=True)])
-    (app_root / "settings.json").write_text(json.dumps({"rec_on": True, "rec_folder": str(folder),
+    (app_root / "settings.json").write_text(json.dumps({"rec_on": True, "rec_folder": str(folder), "rounds_view": "list",
                                                         "welcome_seen": True}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
@@ -856,7 +856,7 @@ def test_the_recordings_tab_lists_the_index_and_acts_on_the_marked_row(app_root)
         assert [r[1] for r in rows] == ["Sprithimmel", "Kohlelager"]                     # newest first
         assert rows[1][2] == "Krankenschwester" and rows[1][4] == "10:00" and rows[1][6] == "⚑2" and rows[0][2].endswith("Farming")
         assert rows[0][5] == "2 KB"                                                        # size column
-        assert "2 Aufnahmen" in app.rec_summary_var.get() and app.rec_hint_var.get() == str(folder)
+        assert "2 Aufnahmen" in app.rec_summary_var.get() and str(folder) in app.rec_folder_btn._dbdms_tip()
         assert app.rec_play_btn.cget("state") == "disabled"
         assert not app.rec_sel_row.winfo_manager() and app.rec_sel_hint.winfo_manager()   # 1.11.14: hint, no buttons
         t.selection_set(repr(t1))
@@ -923,7 +923,7 @@ def test_farming_rounds_have_a_tab_of_their_own_whatever_the_role_filter(app_roo
         app._stats_select(str(app.stats_last.master.master))
         app._stats_render()
         assert list(app.stats_last.get_children()) == [repr(t3), repr(t2), repr(t1)]   # 1.11.5: all of them
-        assert len(app._farming_vars) == 4      # statistics, recordings, clips, scenes (1.57.177)
+        assert len(app._farming_vars) == 3      # statistics, clips, scenes (1.57.177); the recordings have it under „Mehr“
         assert not any(v.get() for v in app._farming_vars)
         app._farming_vars[0].set(True)
         app._farming_switch(app._farming_vars[0])
@@ -2550,16 +2550,17 @@ def test_one_box_hides_farming_rounds_in_statistics_recordings_and_clips(app_roo
         assert app.rec_role_var.get() == "Alle Rollen" and app._rec_filters()[2] is None
         app.rec_role_var.set("Killer")
         assert app._rec_filters()[2] == "killer" and app.clip_role_var.get() == "Alle Rollen"
-        stats_box, rec_box, clip_box, scene_box = app._farming_vars
+        stats_box, clip_box, scene_box = app._farming_vars
         assert not app._farming_hidden()
-        rec_box.set(True)
-        app._farming_switch(rec_box)
+        app._context_menu = lambda items, pos, act: act("farming")     # FSC-0111: the recordings have it under „Mehr“
+        app.rec_more_btn.invoke()
+        assert app.rec_more_btn.cget("text") == "Mehr · 1"
         assert app._farming_hidden() and stats_box.get() and clip_box.get() and scene_box.get()
         app.settings.save()
         assert json.loads((app_root / "settings.json").read_text(encoding="utf-8"))["hide_farming"] is True
         clip_box.set(False)
         app._farming_switch(clip_box)
-        assert not app._farming_hidden() and not stats_box.get() and not rec_box.get()
+        assert not app._farming_hidden() and not stats_box.get() and not scene_box.get()
     finally:
         app.quit()
 
@@ -3400,7 +3401,7 @@ def test_the_recording_card_and_its_hotkeys_drive_the_recorder(app_root):
         # F8 clip saved: the card names it
         app._rec_event("obs_status", {"connected": True, "recording": False, "ours": False, "buffer": True})
         app._rec_event("clip", {"ok": True, "file": "c.mp4", "seconds": 30})
-        assert "letzter Clip c.mp4" in app.rec_live_var.get()
+        assert "letzter Clip c.mp4" in app._rec_values_text      # FSC-0111: behind the sliders
         assert not app.rec_obs_btn.winfo_manager() and app.rec_state_label._dbdms_level == ""
         # no folder and recordings off: the card says so instead of polling
         app.rec_on_var.set(False)

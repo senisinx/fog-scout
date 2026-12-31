@@ -644,6 +644,16 @@ class YouTubeUpload:
         """The file is still to be sent (not: its video is up and only the playlist is missing)."""
         return rel in self._yt_queued and rel not in self._yt_up
 
+    def _yt_why(self, rel: str, video_id: str) -> str:
+        """FSC-0111: why „YouTube“ of the player cannot be pressed."""
+        if not self._yt_ready():
+            return _("Auf YouTube hochladen: zuerst in den Einstellungen unter Verbindungen mit YouTube verbinden.")
+        if self._yt_linking(rel) or (rel in self._yt_queued and not self._yt_waits(rel)):
+            return _("Das Video ist auf YouTube, sein Link kommt gleich.")
+        if self._yt_waits(rel):
+            return _("Wartet schon auf das Hochladen zu YouTube.")
+        return _("Schon auf YouTube. Link und erneutes Hochladen stehen unter „…“.") if video_id else ""
+
     def _yt_menu(self, rel: str, video_id: str, uploadable: bool, again: bool) -> list:
         """The YouTube entries of a clip's or a recording's right-click menu. ``uploadable``/``again``: a first upload,
         one more of a file that has a video, can be asked for now. FSC-0057: a video deleted on YouTube is never noticed

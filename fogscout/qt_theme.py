@@ -405,6 +405,8 @@ QPushButton#regionhead {{ background: transparent; border: 1px solid transparent
 QPushButton#regionhead:hover {{ background: {c['hover']}; text-decoration: underline; }}
 QPushButton#regionhead:focus {{ border-color: {c['accent']}; }}
 QFrame[class="card"] QLabel {{ background: transparent; }}
+QWidget#playercard {{ background: {c['card']}; border: 1px solid {card_edge}; border-radius: {RADIUS['xl']}px; }}  /* FSC-0111 */
+QWidget#playercard QLabel {{ background: transparent; }}
 QScrollArea#maprecord, QScrollArea#maprecord > QWidget, QScrollArea#maprecord > QWidget > QWidget {{ background: transparent; }}
 QFrame[class="card"][dragging="true"], QFrame[class="card"][found="true"] {{ border: 1px solid {c['accent']}; }}
 QFrame[class="card"][link="true"]:hover {{ border: 1px solid {c['accent']}; }}
@@ -554,10 +556,15 @@ QPushButton[class="chip"]:hover {{ background: {c['hover']}; color: {c['fg']}; }
 QPushButton[class="chip"]:checked {{ background: {c['btn_hover']}; color: {c['head']}; border-color: {c['btn_hover']}; }}
 QPushButton[class="chip"]:focus {{ border-color: {c['accent']}; }}
 QPushButton[class="chip"]:disabled {{ background: transparent; color: {c['fg_dis']}; border-color: {c['border']}; }}
+QPushButton[bare="true"] {{ min-width: 0; padding: 6px 8px; }}
+QPushButton[bare="true"][quiet="true"] {{ background: transparent; border-color: transparent; }}
+QPushButton[bare="true"][quiet="true"]:hover {{ background: {c['btn_hover']}; }}
 QPushButton[class="toggle"]:checked {{ background: {c['accent']}; color: {c['on_accent']}; border-color: {c['accent']}; }}
     /* 1.46: ui.pressed – "Anordnen" while moving is on; 1.57.200: no bolder text when checked (seg too) – Qt keeps
     the width of the plain one, "Üblicher Platz" lost its first and last letter */
 QPushButton[class="toggle"]:checked:hover {{ background: {c['accent_hover']}; }}
+QPushButton[bare="true"]:checked, QPushButton[bare="true"][class="toggle"]:checked {{ background: {c['btn_hover']}; color: {c['head']};
+    border-color: {c['accent']}; }}
 QFrame#ovbar {{ background: {c['panel']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; }}
 QFrame#ovrail, QFrame#ovinspector {{ background: {c['panel']}; border: 1px solid {c['border']};
     border-radius: {RADIUS['l']}px; }}  /* 1.46: the overlay editor's side panels */

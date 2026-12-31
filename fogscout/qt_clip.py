@@ -385,6 +385,7 @@ class Timeline(QWidget):
         self.pos = 0.0
         self.start, self.end = 0.0, 1.0
         self.marks, self.game = [], []    # … game: [(second, kind, row)] (moments.load_game)
+        self.below = 0                    # FSC-0111: px of their row under the strip, 0 = it is above it
         self.parts = []                   # 1.12: [(start, end)] of the parts kept – bands above the strip
         self.thumbs = {}
         self.n_thumbs = clipedit.THUMBS
@@ -406,9 +407,16 @@ class Timeline(QWidget):
     def set_signs(self, marks, game):
         """FSC-0080: the F8 marks and what the game showed, a row above the strip while there are any."""
         self.marks, self.game = list(marks), list(game)
+        if self.below:
+            return self.update()
         self.TOP = self.SIGN_H + 5 if self.marks or self.game else type(self).TOP
         self.setMinimumHeight(clipedit.THUMB_H + self.TOP + 4)
         self.update()
+
+    def set_signs_below(self):
+        """FSC-0111: their row is under the strip, and there without any too: another round is not another height."""
+        self.below = self.SIGN_H
+        self.setMinimumHeight(clipedit.THUMB_H + self.TOP + 4 + self.below)
 
     def signs(self) -> list:
         """[(x, [(second, kind, row)])] from left to right; kind "mark" = an F8 mark. Those that would touch are one."""
@@ -425,6 +433,7 @@ class Timeline(QWidget):
 
     def sign_at(self, x: float, y: float):
         """The events of the sign under (x, y), or None."""
+        y -= self._sign_top()
         near = [(abs(at - x), hits) for at, hits in self.signs() if abs(at - x) <= self.SIGN_W / 2] if 0 <= y < self.SIGN_H else []
         return min(near, key=lambda n: n[0])[1] if near else None
 
@@ -482,7 +491,10 @@ class Timeline(QWidget):
 
     # ---- geometry
     def _strip(self) -> QRectF:
-        return QRectF(self.HANDLE, self.TOP, self.width() - 2 * self.HANDLE, self.height() - self.TOP - 2)
+        return QRectF(self.HANDLE, self.TOP, self.width() - 2 * self.HANDLE, self.height() - self.TOP - 2 - self.below)
+
+    def _sign_top(self) -> int:
+        return self.height() - self.below if self.below else 0
 
     def _x(self, t: float) -> float:
         r = self._strip()
@@ -534,7 +546,7 @@ class Timeline(QWidget):
     def _paint_signs(self, p, c):
         """FSC-0080: the shapes and colours of the big editor's ruler; a number for those too close to each other."""
         from .qt_timeline import paint_game, paint_mark
-        middle, font = self.SIGN_H / 2, QFont(self.font())
+        middle, font = self._sign_top() + self.SIGN_H / 2, QFont(self.font())
         font.setPixelSize(10)
         font.setBold(True)
         for x, hits in self.signs():
@@ -706,6 +718,7 @@ class PreviewView(QWidget):
         self._free = None                 # (press point, spot) of a press on free picture, until the button is let go
         self._layer = None                # (key, QImage) of the drawings at the drawn size
         self.source_size = None           # (w, h) of the real picture when the frame is a smaller copy of it
+        self.bare = False                 # FSC-0111: no frame around the picture (the recordings page's player)
         self.plain = False                # 1.16: the editor's viewer – a flat dark area instead of the card frame
         self.setMinimumSize(*PREVIEW_MIN)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -1183,7 +1196,7 @@ class PreviewView(QWidget):
         # big black box (user's screenshot of the big editor at 0:00 of a round)
         if self.plain:
             p.fillRect(self.rect(), QColor(VIEWER_BG))
-        else:
+        elif not self.bare:
             p.setPen(QPen(QColor(c["border"]), 1))
             p.setBrush(QColor(c["card"]))
             p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 8, 8)
@@ -3916,8 +3929,9 @@ class ClipWindow(ClipBase):
 
     def __init__(self, path: str, marks: list, clips_dir: str, mode: str = "copy", sound: bool = True,
                  compact: bool = True, parent=None, on_expand=None, autoplay: bool = False, player_only: bool = False,
-                 on_step=None, on_close=None, start_at=None, **kw):
+                 on_step=None, on_close=None, start_at=None, facts=None, **kw):
         self.on_expand = on_expand
+        self.facts, self.look = facts, None   # FSC-0111: what the page's player says about its round, and can do with it
         self.start_at = start_at              # 1.57.176: a moment of the round report – shown first, not the F8 mark
         self.on_step, self.on_close = on_step, on_close      # 1.57.96: the player's ‹ › and × (the page's tiles)
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
@@ -4047,7 +4061,32 @@ class ClipWindow(ClipBase):
                 self.player_next = self._btn(row, "›", lambda: self.on_step(1), _("Die nächste Kachel abspielen."))
             if self.on_close is not None:
                 self.player_close = self._btn(row, "×", self.on_close, _("Schliesst den Spieler."))
+        if self.facts is not None:
+            from .qt_recpage import PlayerLook
+            self.look = PlayerLook(self, lay, row, self.facts)
+            self.bridge.strip_done.connect(self._strip_read)
         self._mode_changed(self.mode_box.currentIndex(), save=False)
+
+    # ---- FSC-0111: the player of the recordings page (qt_recpage.PlayerLook)
+    def _content_found(self, box):
+        super()._content_found(box)
+        if self.look is not None:
+            self.look.content_found(box)
+
+    def _strip_read(self):
+        """The whole strip is there: a recording without black borders has none from now on."""
+        if self.look is not None and self._content is None:
+            self.look.content_none()
+
+    def set_facts(self, facts: dict):
+        if self.look is not None:
+            self.look.set_facts(facts)
+
+    def _show_playing(self, on: bool):
+        if self.look is not None:
+            self.look.playing(on)
+        else:
+            super()._show_playing(on)
 
     def _transport_row(self):
         """Position left, playback in the middle."""
@@ -4146,7 +4185,8 @@ class ClipWindow(ClipBase):
         self.strip.as_card &= self.sharing
         self.strip.sync()
         self.share_btn.setChecked(self.sharing)
-        self.share_btn.setText(_("Schnell teilen") + (" ▴" if self.sharing else " ▾"))
+        if self.look is None:
+            self.share_btn.setText(_("Schnell teilen") + (" ▴" if self.sharing else " ▾"))
         self.strip.answered()
         self.strip.setVisible(self.sharing)
         if not self.player_only:                              # the strip has what the two cards have, but for the format
@@ -4289,7 +4329,7 @@ class ClipWindow(ClipBase):
 
     # ---- 1.57.109: playback through QtMultimedia (the player above the tiles; qt_media)
     def _media_ok(self) -> bool:
-        return self.media is not None and self.info.ok and not self.sharing
+        return self.media is not None and self.info.ok and not self.sharing and not (self.look is not None and self.look.only_part())
 
     def toggle_play(self):
         if not self._media_ok():
