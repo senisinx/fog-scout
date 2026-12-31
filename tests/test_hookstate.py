@@ -647,13 +647,16 @@ def test_the_result_alone_asks_for_a_slow_look_and_the_round_keeps_the_end_of_th
                                     _chase_on=lambda: False, _hook_role=lambda: "killer")
         app_timers.TimersCard._hooks_want(app)
         assert (w.hook_wanted, w.hook_slow, w.hook_killer) == (wanted, slow, True), settings
-    app = types.SimpleNamespace(_hist={"t": 1.0})
+    app = types.SimpleNamespace(_hist={"t": 1.0}, settings={})
     app_stats.StatsTab._hud_event(app, {"states": ["escaped", DEAD, "bogus", HOOKED], "looks": 40})
     assert app._hist["hud"] == {"dead": 1, "escaped": 1, "own": "escaped", "looks": 40,
                                 "rows": ["escaped", DEAD, None, HOOKED]}                  # 1.57.147: every row's end
     closed = types.SimpleNamespace(_hist=None)
     app_stats.StatsTab._hud_event(closed, {"states": [DEAD] * 4, "looks": 3})     # no round open: nothing kept
     assert closed._hist is None
+    off = types.SimpleNamespace(_hist={"t": 1.0}, settings={"hud_result": False})          # FSC-0097: read for the hooks
+    app_stats.StatsTab._hud_event(off, {"states": [DEAD] * 4, "looks": 40})                # only: no result is kept
+    assert "hud" not in off._hist
 
 
 def test_oneself_on_the_ground_with_the_timers_needle_above_reads_downed():

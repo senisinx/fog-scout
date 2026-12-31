@@ -1886,10 +1886,6 @@ T = {
         '中央値 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '統計ページの結果があるキラーのラウンドはまだありません。',
-    'keine Killer-Runden mit Stats-Daten':
-        '統計データのあるキラーのラウンドなし',
-    'keine Survivor-Runden mit Stats-Daten':
-        '統計データのあるサバイバーのラウンドなし',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}：平均 {kills} キル（{n} ラウンド）',
     '{n} Matches':
@@ -8123,4 +8119,62 @@ T = {
         "選んだ枠を空にします。枠の右クリックまたは Del でも同じです。",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "選んだカードのビルド（パーク、アイテム、アドオン）をチームのサバイバー全員に適用します。",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "連勝 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "画面または手動 {n}",
+    "{n} offen":
+        "未確定 {n}",
+    "keine Killer-Runden mit Ergebnis":
+        "結果のあるキラーのラウンドなし",
+    "keine Survivor-Runden mit Ergebnis":
+        "結果のあるサバイバーのラウンドなし",
+    "zählt nicht (von Hand)":
+        "数えない（手動）",
+    "wahrscheinlich {result}":
+        "おそらく{result}",
+    "{result} (laut Ergebnis)":
+        "{result}（結果画面より）",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 ラウンドの結果を教えてください",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} ラウンドの結果を教えてください",
+    "Alle ansehen":
+        "すべて表示",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "このラウンドはどの連勝にも数えません。統計 → 最近のラウンドで変更できます。",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "結果を保存できませんでした。ファイルがロックされています。もう一度クリックしてください。",
+    "Ergebnis unbekannt":
+        "結果不明",
+    "Letzte Antwort zurückgenommen.":
+        "前の回答を取り消しました。",
+    "Nein, gewonnen":
+        "いいえ、勝ち",
+    "Nein, verloren":
+        "いいえ、負け",
+    "Nicht zählen":
+        "数えない",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "前の回答を取り消します：{round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "未確定のラウンドをすべて、統計 → 最近のラウンドで選択して表示します。",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "統計ページに載るまで、連勝では勝ちとして数えます。",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "統計ページに載るまで、連勝では負けとして数えます。",
+    "als gewonnen gezählt":
+        "勝ちとして記録",
+    "als verloren gezählt":
+        "負けとして記録",
+    "wird nicht gezählt":
+        "数えません",
+    "gewonnen":
+        "勝ち",
+    "verloren":
+        "負け",
+    "noch {n} offen":
+        "未確定：あと {n}",
 }

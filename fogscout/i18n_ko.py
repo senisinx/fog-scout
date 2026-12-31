@@ -1886,10 +1886,6 @@ T = {
         '중앙값 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '아직 통계 페이지 결과가 있는 살인마 라운드가 없습니다.',
-    'keine Killer-Runden mit Stats-Daten':
-        '통계 데이터가 있는 살인마 라운드 없음',
-    'keine Survivor-Runden mit Stats-Daten':
-        '통계 데이터가 있는 생존자 라운드 없음',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: 평균 {kills}처치({n}라운드)',
     '{n} Matches':
@@ -8123,4 +8119,62 @@ T = {
         "선택한 칸을 비웁니다. 칸을 오른쪽 클릭하거나 Del 키를 눌러도 됩니다.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "선택한 카드의 빌드(퍽, 아이템, 애드온)를 팀의 모든 생존자에게 적용합니다.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "연승 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "화면 또는 직접 {n}",
+    "{n} offen":
+        "미정 {n}",
+    "keine Killer-Runden mit Ergebnis":
+        "결과가 있는 살인마 라운드 없음",
+    "keine Survivor-Runden mit Ergebnis":
+        "결과가 있는 생존자 라운드 없음",
+    "zählt nicht (von Hand)":
+        "집계 안 함(직접)",
+    "wahrscheinlich {result}":
+        "아마 {result}",
+    "{result} (laut Ergebnis)":
+        "{result}(결과 화면 기준)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1라운드의 결과를 알려 주세요",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n}라운드의 결과를 알려 주세요",
+    "Alle ansehen":
+        "모두 보기",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "이 라운드는 어떤 연승에도 집계되지 않습니다. 통계 → 최근 라운드에서 바꿀 수 있습니다.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "결과를 저장하지 못했습니다. 파일이 잠겨 있습니다. 다시 클릭하세요.",
+    "Ergebnis unbekannt":
+        "결과 알 수 없음",
+    "Letzte Antwort zurückgenommen.":
+        "마지막 답변을 취소했습니다.",
+    "Nein, gewonnen":
+        "아니요, 승리",
+    "Nein, verloren":
+        "아니요, 패배",
+    "Nicht zählen":
+        "집계 안 함",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "마지막 답변을 취소합니다: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "미정인 라운드를 모두 통계 → 최근 라운드에서 선택해 보여 줍니다.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "통계 페이지에 나올 때까지 연승에서 승리로 집계합니다.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "통계 페이지에 나올 때까지 연승에서 패배로 집계합니다.",
+    "als gewonnen gezählt":
+        "승리로 집계됨",
+    "als verloren gezählt":
+        "패배로 집계됨",
+    "wird nicht gezählt":
+        "집계 안 함",
+    "gewonnen":
+        "승리",
+    "verloren":
+        "패배",
+    "noch {n} offen":
+        "미정 {n}개 더",
 }

@@ -1886,10 +1886,6 @@ T = {
         'mediana {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         'Ancora nessun round da Killer con un risultato dalla pagina statistiche.',
-    'keine Killer-Runden mit Stats-Daten':
-        'nessun round da Killer con dati statistici',
-    'keine Survivor-Runden mit Stats-Daten':
-        'nessun round da Sopravvissuto con dati statistici',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: Ø {kills} uccisioni ({n} round)',
     '{n} Matches':
@@ -8126,4 +8122,62 @@ T = {
         "Svuota il posto scelto. Funziona anche con un clic destro sul posto o con Canc.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Usa la build della scheda scelta – perk, oggetto, accessori – per tutti i sopravvissuti della squadra.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Serie {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} dallo schermo o a mano",
+    "{n} offen":
+        "{n} senza risultato",
+    "keine Killer-Runden mit Ergebnis":
+        "nessun round da Killer con risultato",
+    "keine Survivor-Runden mit Ergebnis":
+        "nessun round da Sopravvissuto con risultato",
+    "zählt nicht (von Hand)":
+        "non conta (a mano)",
+    "wahrscheinlich {result}":
+        "probabilmente {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (secondo la schermata)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 round aspetta il tuo risultato",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} round aspettano il tuo risultato",
+    "Alle ansehen":
+        "Mostra tutti",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "Il round non conta in nessuna serie. Puoi cambiarlo in Statistiche → Ultimi round.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "Risultato non salvato, il file è bloccato in questo momento. Fai clic di nuovo.",
+    "Ergebnis unbekannt":
+        "risultato sconosciuto",
+    "Letzte Antwort zurückgenommen.":
+        "Ultima risposta annullata.",
+    "Nein, gewonnen":
+        "No, vinto",
+    "Nein, verloren":
+        "No, perso",
+    "Nicht zählen":
+        "Non contare",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "Annulla la tua ultima risposta: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "Mostra tutti i round senza risultato, evidenziati in Statistiche → Ultimi round.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "Conta il round come vinto nelle serie finché la pagina statistiche non lo conosce.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "Conta il round come perso nelle serie finché la pagina statistiche non lo conosce.",
+    "als gewonnen gezählt":
+        "contato come vinto",
+    "als verloren gezählt":
+        "contato come perso",
+    "wird nicht gezählt":
+        "non conta",
+    "gewonnen":
+        "vinto",
+    "verloren":
+        "perso",
+    "noch {n} offen":
+        "altri {n} senza risultato",
 }

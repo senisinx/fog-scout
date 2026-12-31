@@ -1886,10 +1886,6 @@ T = {
         'медиана {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         'Пока нет раундов за убийцу с результатом со страницы статистики.',
-    'keine Killer-Runden mit Stats-Daten':
-        'нет раундов за убийцу с данными статистики',
-    'keine Survivor-Runden mit Stats-Daten':
-        'нет раундов за выжившего с данными статистики',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: ср. {kills} убийств (раунды: {n})',
     '{n} Matches':
@@ -8125,4 +8121,62 @@ T = {
         "Освобождает выбранное место. То же делает щелчок правой кнопкой по месту или Del.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "Применяет билд выбранной карточки – навыки, предмет, улучшения – ко всем выжившим команды.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Серия {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} с экрана или вручную",
+    "{n} offen":
+        "{n} без результата",
+    "keine Killer-Runden mit Ergebnis":
+        "нет раундов за убийцу с результатом",
+    "keine Survivor-Runden mit Ergebnis":
+        "нет раундов за выжившего с результатом",
+    "zählt nicht (von Hand)":
+        "не считается (вручную)",
+    "wahrscheinlich {result}":
+        "вероятно, {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (по экрану итогов)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 раунд ждёт твоего результата",
+    "{n} Runden brauchen dein Ergebnis":
+        "Раунды без результата: {n}",
+    "Alle ansehen":
+        "Показать все",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "Раунд не входит ни в одну серию. Изменить это можно в разделе «Статистика → Последние раунды».",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "Результат не сохранён: файл сейчас занят. Нажми ещё раз.",
+    "Ergebnis unbekannt":
+        "результат неизвестен",
+    "Letzte Antwort zurückgenommen.":
+        "Последний ответ отменён.",
+    "Nein, gewonnen":
+        "Нет, победа",
+    "Nein, verloren":
+        "Нет, поражение",
+    "Nicht zählen":
+        "Не считать",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "Отменяет твой последний ответ: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "Показывает все раунды без результата, выделенные в разделе «Статистика → Последние раунды».",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "Засчитывает раунд в сериях как победу, пока его нет на странице статистики.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "Засчитывает раунд в сериях как поражение, пока его нет на странице статистики.",
+    "als gewonnen gezählt":
+        "засчитан как победа",
+    "als verloren gezählt":
+        "засчитан как поражение",
+    "wird nicht gezählt":
+        "не считается",
+    "gewonnen":
+        "победа",
+    "verloren":
+        "поражение",
+    "noch {n} offen":
+        "ещё без результата: {n}",
 }

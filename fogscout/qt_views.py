@@ -153,16 +153,17 @@ class FactBox(QWidget):
         lay.addStretch(1)                        # 1.8.8: top-aligned – tiles of one row keep their titles level
         self._colour = None
         self._open = ""                          # 1.38.53: a click on the tile shows what it counts
+        self._note = ""                          # FSC-0097: Tile.tip
 
-    def _set_open(self, key: str):
+    def _set_open(self, key: str, note: str = ""):
         """1.38.53 (user: "auf Rounds 8 heute klicken soll mir diese zeigen"): a tile with a target – pointing hand,
         tooltip, Tab focus, the card lights its border on hover (qt_theme: [link="true"]); a click or Enter posts
-        ("tile_open", key)."""
-        if key == self._open:
+        ("tile_open", key). ``note``: a line of its own above it in the tooltip."""
+        if (key, note) == (self._open, self._note):
             return
-        self._open = key
+        self._open, self._note = key, note
         self.setCursor(Qt.PointingHandCursor if key else Qt.ArrowCursor)
-        self.setToolTip(_("Zeigt, was diese Kachel zählt") if key else "")
+        self.setToolTip("\n".join(x for x in (note, _("Zeigt, was diese Kachel zählt") if key else "") if x))
         self.setFocusPolicy(Qt.TabFocus if key else Qt.NoFocus)
         card = self.parentWidget()
         if card is not None and card.property("class") == "card":
@@ -194,7 +195,7 @@ class FactBox(QWidget):
             self.link.set_full_text(f.action_label if action else "")
             self.link.setToolTip(_tip(f.action_label) if action else "")
             self.link.setVisible(bool(action))
-        self._set_open(getattr(f, "open", "") if self._post else "")
+        self._set_open(getattr(f, "open", "") if self._post else "", getattr(f, "tip", ""))
         colour = qt_theme.readable(f.colour) if f.colour is not None else None    # 1.22.3: readable on light
         if colour != self._colour:
             self._colour = colour
