@@ -8191,8 +8191,6 @@ T = {
     "heute": "сегодня",
     "nichts": "ничего",
     "gestern": "вчера",
-    "Jede Runde wird mit {name} aufgenommen": "Каждый раунд записывается с помощью {name}",
-    "Runden werden nicht aufgenommen": "Раунды не записываются",
     "{n} von {total} Meldungen sind ein.": "Включено уведомлений: {n} из {total}.",
     "Kostenlos und offen, ein Fan-Projekt.": "Бесплатно и открыто, фанатский проект.",
     "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.":
@@ -8211,8 +8209,6 @@ T = {
     "{n} von {total} Hotkeys belegt, {double} doppelt.": "Назначено клавиш: {n} из {total}, повторов: {double}.",
     "Letzte Aufnahme": "Последняя запись",
     "alles abgeglichen": "всё сверено",
-    "letzte Sicherung {day}.": "последняя копия: {day}.",
-    "noch keine Sicherung.": "копий пока нет.",
     "{n} Runden seit dem letzten Abgleich.": "Раундов после последней сверки: {n}.",
     "Alle Runden sind abgeglichen.": "Все раунды сверены.",
     "Ohne": "Нет",
@@ -8240,4 +8236,12 @@ T = {
     "Stand": "Сводка",
     "Anders als beim ersten Start": "Отличия от первого запуска",
     "Runde": "Раунд",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "Запуск",
+    "Runden werden nicht aufgenommen.": "Раунды не записываются.",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.":
+        "Каждый раунд записывается с помощью {name}, свободно {size}.",
+    "Jede Runde wird mit {name} aufgenommen.": "Каждый раунд записывается с помощью {name}.",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}, последняя копия: {day}.",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}, копий пока нет.",
 }

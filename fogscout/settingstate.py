@@ -282,17 +282,17 @@ def facts(app, states, version, links, regions, backup, behind, recs, is_win=Tru
         "server": regions,
     }
     on = value("st.more.rec_on")
-    rec_words = [_("Jede Runde wird mit {name} aufgenommen", name=who) if on else _("Runden werden nicht aufgenommen")]
-    if space.total:
-        rec_words.append(_("{size} frei", size=size_words(space.free)))
+    rec_words = (_("Runden werden nicht aufgenommen.") if not on else
+                 _("Jede Runde wird mit {name} aufgenommen, {size} frei.", name=who, size=size_words(space.free)) if space.total else
+                 _("Jede Runde wird mit {name} aufgenommen.", name=who))
     areas = {
-        "st.tab.general": ("", "", f"Fog Scout {version}, " + (_("letzte Sicherung {day}.", day=copy) if copy
-                                                                else _("noch keine Sicherung."))),
+        "st.tab.general": ("", "", _("Fog Scout {version}, letzte Sicherung {day}.", version=version, day=copy) if copy else
+                           _("Fog Scout {version}, noch keine Sicherung.", version=version)),
         "st.tab.detect": (_("ein") if value("st.det_auto") else _("aus"), "" if value("st.det_auto") else "warn",
                           _("Maps werden von selbst erkannt.") if value("st.det_auto") else _("Maps werden nicht von selbst erkannt.")),
         "st.tab.notify": (_("{n} von {total}", n=sum(notes), total=len(notes)), "",
                           _("{n} von {total} Meldungen sind ein.", n=sum(notes), total=len(notes))),
-        "st.tab.rec": (who if on else _("aus"), "", ", ".join(rec_words) + "."),
+        "st.tab.rec": (who if on else _("aus"), "", rec_words),
         "st.tab.data": (_("{n} offen", n=behind) if behind else "", "warn" if behind else "",
                         _("Noch keine offiziellen Match-Daten.") if behind is None else
                         _("{n} Runden seit dem letzten Abgleich.", n=behind) if behind else _("Alle Runden sind abgeglichen.")),

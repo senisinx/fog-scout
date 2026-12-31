@@ -6646,8 +6646,6 @@ EN = {
     "heute": "today",
     "nichts": "nothing",
     "gestern": "yesterday",
-    "Jede Runde wird mit {name} aufgenommen": "Every round is recorded with {name}",
-    "Runden werden nicht aufgenommen": "Rounds are not recorded",
     "{n} von {total} Meldungen sind ein.": "{n} of {total} messages are on.",
     "Kostenlos und offen, ein Fan-Projekt.": "Free and open, a fan project.",
     "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.":
@@ -6666,8 +6664,6 @@ EN = {
     "{n} von {total} Hotkeys belegt, {double} doppelt.": "{n} of {total} hotkeys set, {double} twice.",
     "Letzte Aufnahme": "Last recording",
     "alles abgeglichen": "all synced",
-    "letzte Sicherung {day}.": "last backup {day}.",
-    "noch keine Sicherung.": "no backup yet.",
     "{n} Runden seit dem letzten Abgleich.": "{n} rounds since the last sync.",
     "Alle Runden sind abgeglichen.": "All rounds are synced.",
     "Ohne": "None",
@@ -6695,4 +6691,11 @@ EN = {
     "Stand": "State of things",
     "Anders als beim ersten Start": "Different from the first start",
     "Runde": "Round",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "Start-up",
+    "Runden werden nicht aufgenommen.": "Rounds are not recorded.",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.": "Every round is recorded with {name}, {size} free.",
+    "Jede Runde wird mit {name} aufgenommen.": "Every round is recorded with {name}.",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}, last backup {day}.",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}, no backup yet.",
 }

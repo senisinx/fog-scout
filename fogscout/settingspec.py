@@ -79,7 +79,7 @@ GENERAL = (
           label="st.zoom.label"),
        _i(N_("Anordnung"), N_("Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge."),
           ("button", "st.card_reset", N_("Zurücksetzen")), tips=("st.card_hint",))),
-    _g("st.start", N_("Start"), N_("Was beim Anmelden und Minimieren geschieht."),
+    _g("st.start", N_("Programmstart"), N_("Was beim Anmelden und Minimieren geschieht."),
        _i(N_("Mit Windows starten"), N_("Startet nach der Anmeldung und wartet unten rechts bei der Uhr."),
           ("check", "st.autostart"), more=("st.autostart_info",)),
        _i(N_("Beim Minimieren zur Uhr"), N_("Das Fenster verschwindet aus der Taskleiste. Doppelklick auf das Symbol holt es "

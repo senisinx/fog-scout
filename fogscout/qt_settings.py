@@ -299,6 +299,7 @@ class SettingRow(Row):
         self.rid, self.kids, self.parts = rid, [], []
         self.only = None                       # (frame key) the recording source it is for
         self.only_ok = self.model_ok = self.match = True
+        self.deep = False                      # a search found it only by what its fold holds
         self.mains = []                        # its own controls: without any of them on show it is not there either
         self.tips = {}                         # hint key -> its text (the row's tooltip)
         self.words = None                      # a value in words before the controls
@@ -307,9 +308,9 @@ class SettingRow(Row):
     def text(self):
         return self.name.text()
 
-    def hay(self) -> str:
+    def hay(self, below=True) -> str:
         words = [self.name.text(), self.note.text()] + [w.text() for w in self.lines[1:]] + list(self.tips.values())
-        for w in self.mains + [x for p in self.parts for x in p.finds]:
+        for w in self.mains + [x for p in self.parts for x in p.finds if below]:
             words += [str(w.__dict__.get("_dbdms_title") or ""), str(w.__dict__.get("_dbdms_alias") or "")]
             words.append(w.text() if hasattr(w, "text") and not isinstance(w, QLineEdit) else "")
         return " ".join(words)
@@ -776,8 +777,12 @@ class SettingsPage(QWidget):
             return False
         if not self._query or always:
             return True
-        hay = " ".join(row.hay().casefold().split()).replace("ß", "ss")
-        return all(word in hay for word in self._query)
+
+        def has(text):
+            text = " ".join(text.casefold().split()).replace("ß", "ss")
+            return all(word in text for word in self._query)
+        row.deep = not has(row.hay(below=False)) and has(row.hay())       # found by what its fold holds: opened
+        return row.deep or has(row.hay())
 
     def _refresh(self):
         """Which rows, folds, groups and areas are there now."""
@@ -788,6 +793,7 @@ class SettingsPage(QWidget):
                 whole = bool(self._query) and all(w in f"{area} {g.head.text()}".casefold() for w in self._query)
                 for row in g.all_rows():
                     row.model_ok = not row.mains or any(not w.isHidden() for w in row.mains)
+                    row.deep = False
                     row.match = self._matches(row, whole)
                     able = not row.mains or any(w.isEnabled() for w in row.mains)
                     for w in (row.name, row.note):
@@ -807,7 +813,7 @@ class SettingsPage(QWidget):
                         self._body(k, shown)
                     shown = row.there() and (row.match or kid)
                     self._see(row, shown)
-                    self._body(row, shown, on and kid and not row.match)
+                    self._body(row, shown, on and (kid and not row.match or row.deep))
                     some = some or shown
                 if g.more is not None:
                     self._force(g.more, on and some)
@@ -824,10 +830,8 @@ class SettingsPage(QWidget):
         if row.body is not None:
             self._see(row.arrow, any(not k.isHidden() for k in row.kids) or any(p.filled() for p in row.parts))
             self._force(row, force)
-            if not shown and not row.body.isHidden():
-                row.body.hide()
-            elif shown and row.__dict__.get("_open"):
-                row.body.show()
+            if row.body.isHidden() == (shown and row.opened):
+                row.body.setVisible(shown and row.opened)
         elif row.__dict__.get("open_body_w") is not None and row.open_body_w.isHidden() == shown:
             row.open_body_w.setVisible(shown)
 
@@ -839,7 +843,7 @@ class SettingsPage(QWidget):
     @staticmethod
     def _force(row, on):
         """A fold opened by the search shuts again with it – one the user opened stays."""
-        if on and row.body.isHidden():
+        if on and not row.opened:
             row._forced = True
             row.open_body(True)
         elif not on and row.__dict__.pop("_forced", False):

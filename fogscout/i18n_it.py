@@ -8200,8 +8200,6 @@ T = {
     "heute": "oggi",
     "nichts": "nulla",
     "gestern": "ieri",
-    "Jede Runde wird mit {name} aufgenommen": "Ogni round viene registrato con {name}",
-    "Runden werden nicht aufgenommen": "I round non vengono registrati",
     "{n} von {total} Meldungen sind ein.": "{n} notifiche su {total} sono attive.",
     "Kostenlos und offen, ein Fan-Projekt.": "Gratuito e aperto, un progetto di fan.",
     "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.":
@@ -8220,8 +8218,6 @@ T = {
     "{n} von {total} Hotkeys belegt, {double} doppelt.": "{n} hotkey su {total} assegnate, {double} doppie.",
     "Letzte Aufnahme": "Ultima registrazione",
     "alles abgeglichen": "tutto sincronizzato",
-    "letzte Sicherung {day}.": "ultimo backup {day}.",
-    "noch keine Sicherung.": "ancora nessun backup.",
     "{n} Runden seit dem letzten Abgleich.": "{n} round dall'ultima sincronizzazione.",
     "Alle Runden sind abgeglichen.": "Tutti i round sono sincronizzati.",
     "Ohne": "Nessuno",
@@ -8249,4 +8245,11 @@ T = {
     "Stand": "Situazione",
     "Anders als beim ersten Start": "Diverso dal primo avvio",
     "Runde": "Round di gioco",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "Avvio",
+    "Runden werden nicht aufgenommen.": "I round non vengono registrati.",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.": "Ogni round viene registrato con {name}, {size} liberi.",
+    "Jede Runde wird mit {name} aufgenommen.": "Ogni round viene registrato con {name}.",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}, ultimo backup {day}.",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}, ancora nessun backup.",
 }

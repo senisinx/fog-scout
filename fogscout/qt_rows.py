@@ -111,6 +111,13 @@ class QuietSwitch(SwitchButton):
         p.end()
 
 
+def _shown(w, on) -> bool:
+    """Shows or hides ``w`` while its place is worked out (nothing else depends on it); ``on``."""
+    if w.isHidden() == bool(on):
+        w.setVisible(bool(on))
+    return bool(on)
+
+
 class TickButton(QAbstractButton):
     """One of several choices side by side: a small box with a tick, its words beside it."""
 
@@ -142,7 +149,7 @@ class TickButton(QAbstractButton):
         return QSize(self.natural_width(), max(px(24), self.fontMetrics().height() + 4))
 
     def minimumSizeHint(self):
-        return QSize(px(60), self.sizeHint().height())
+        return QSize(min(px(60), self.natural_width()), self.sizeHint().height())
 
     def paintEvent(self, _e):
         t, s = tones(), px(14)
@@ -610,6 +617,7 @@ class Row(QWidget):
         self.state = self.last = None
         self.arrow = self.back = self.body = None
         self.on_flip = None
+        self.opened = False                       # the fold below it
         self.on_name = None                        # a click on the name (switches)
 
     def _new(self, w):
@@ -642,13 +650,19 @@ class Row(QWidget):
         self.arrow.clicked.connect(lambda _c=False: self.flip())
         body.hide()
 
+    def away(self) -> bool:
+        """Hidden on purpose (a widget nobody has shown yet counts as hidden for Qt too)."""
+        return self.isHidden() and self.testAttribute(Qt.WA_WState_ExplicitShowHide)
+
     def flip(self):
-        self.open_body(self.body.isHidden())
+        if not self.away():
+            self.open_body(not self.opened)
 
     def open_body(self, on):
-        if self.body is None or self.body.isHidden() != on:
+        if self.body is None or self.opened == on:
             return
-        self.body.setVisible(on)
+        self.opened = on                          # stays what it was while the row itself is hidden
+        self.body.setVisible(on and not self.away())
         self.arrow.sign("chevron_up" if on else "chevron_down")
         self.arrow.say(_("Zuklappen") if on else _("Mehr dazu"))
         if self.on_flip:
@@ -746,7 +760,8 @@ class Row(QWidget):
                 state.setGeometry(name_x, y + text_h - state_h + px(3), room, sh)
         if self.last is not None:
             lh = self.last.sizeHint().height()
-            self.last.setGeometry(*(last_x, (h - lh) // 2, px(112), lh) if wide and last is not None else (0, -lh - 1, 1, 1))
+            if _shown(self.last, wide and last is not None):
+                self.last.setGeometry(last_x, (h - lh) // 2, px(112), lh)
         cy = mid(ctl_h) + ctl_h // 2 if cw and not below else mid(sign_h) + sign_h // 2
         if cw:
             if below:
@@ -924,7 +939,11 @@ class TableHead(QWidget):
 
     def place(self, w, apply):
         x0, right = px(EDGE), w - px(EDGE)
-        if right - x0 < px(WIDE_FROM):
+        wide = right - x0 >= px(WIDE_FROM)
+        if apply:
+            for lab in self.labels:
+                _shown(lab, wide)
+        if not wide:
             return 0
         end = right - px(36)
         last = end - max(self._row.ctl.natural(), px(96)) - px(16 + 112)
