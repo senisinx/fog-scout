@@ -2280,6 +2280,10 @@ def test_obs_is_started_with_dbd_once_and_never_next_to_an_open_obs(tmp_path, mo
         r._next_check = 0
         r._recheck()
         assert r._ready and obs.replay and r.status.startswith("OBS bereit")
+        assert [d for k, d in _drain(posted) if k == "opened"] == [{"ours": False, "problem": ""}]      # 1.65: said once …
+        r._ready, r._next_check = False, 0
+        r._recheck()
+        assert not any(k == "opened" for k, _d in _drain(posted))                                       # … per start
         r._game_changed(False)                               # DBD closed: OBS stays (nothing asks it to quit)
         assert "Quit" not in str(obs.requests)
         # next DBD start, OBS window open but its WebSocket off: no second OBS, the usual warning

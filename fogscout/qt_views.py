@@ -16,7 +16,7 @@ from . import qt_icons, qt_theme
 from .catalog import round_map as shown
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import _
-from .qt_common import TitleRow, _label, _card, _set, _tip, on_zoom
+from .qt_common import Menu, TitleRow, _label, _card, _set, _tip, on_zoom
 from .textnorm import fmt_duration
 
 
@@ -471,8 +471,7 @@ class Table(QTreeWidget):
         """Right-click on the heading: tick the columns to show (one stays), or show all again. popup, not exec."""
         if not self._cols:
             return
-        from PySide6.QtWidgets import QMenu
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         shown = [c for c in self._cols if c not in self.hidden]
         for cid, title in zip(self._cols, self._titles):
@@ -807,8 +806,7 @@ class HotkeyButton(QPushButton):
 
     def contextMenuEvent(self, e):
         """1.2.19: right click – this one hotkey back to its default, or off."""
-        from PySide6.QtWidgets import QMenu
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         for action, label in (("default", _("Standard wiederherstellen")), ("off", _("Ausschalten"))):
             menu.addAction(label).triggered.connect(lambda _c=False, a=action: self._post("hk_menu", (self._key, a)))

@@ -32,7 +32,8 @@ INSPECTOR_W = 344            # px at text zoom 1.0: the settings of the element 
 BESIDE_FROM = 820            # px (× zoom): 1.57.128 from here quick place and size / opacity stand side by side
 MEDIUM_FROM = 720            # px (× zoom): from here the "stage" (1.57.87), below it all in one column
 STAGE_MIN_H = 200            # px: the stage's preview is at least this tall …
-STAGE_SETTINGS_H = 280       # … and leaves the settings below it at least this much of the editor's height
+STAGE_SETTINGS_H = 280       # … and leaves the settings below it at least this much of the editor's height –
+STAGE_SHARE = 0.6            # … but may take this share of what is seen of the page before it gets smaller than its column
 STAGE_COLS = 5               # elements per line under the stage (9 rows: two lines), from STAGE_COLS_FROM px on
 STAGE_COLS_FROM = 1000
 WIDE_FROM = 1560             # px (× zoom): FSC-0116 from here list | preview | settings side by side, nothing to scroll
@@ -404,6 +405,7 @@ class OverlayEditor(QWidget):
         self._wide = None
         self._arranging = False
         self._chips = 0
+        self._area = None
         self._screen = None                               # the screen (w, h) the canvas was last fitted to
         # its width is the page's: its parts' minimum must not widen it (each width picks its own arrangement)
         self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
@@ -572,6 +574,7 @@ class OverlayEditor(QWidget):
         if mode == self._wide:
             if self._chips:
                 self.rail_view.set_compact(True, self._chips)
+            self._fit_canvas()                            # resizeEvent left it to this
             return
         self._wide = mode
         z = qt_theme.current_zoom()
@@ -634,9 +637,11 @@ class OverlayEditor(QWidget):
 
     def _stage_canvas(self):
         """The stage: as tall as a 21:9 picture across the page – less where the settings below would not keep
-        STAGE_SETTINGS_H of the editor's height, never under STAGE_MIN_H."""
+        STAGE_SETTINGS_H of the editor's height and it takes more than STAGE_SHARE of the page on display (FSC-0123:
+        in a low window the picture shrank for them and left 110 px empty on each side; now the settings scroll with
+        the page), never under STAGE_MIN_H."""
         gap = self.body.spacing()
-        room = self._view_height() - self._bar_height() - 2 * gap - STAGE_SETTINGS_H
+        room = max(self._view_height() - self._bar_height() - 2 * gap - STAGE_SETTINGS_H, round(self._sight() * STAGE_SHARE))
         self._canvas_height(self.width() - self.rail.width() - gap, room)     # 1.57.106: the list stands beside it
 
     def _wide_canvas(self):
@@ -672,20 +677,34 @@ class OverlayEditor(QWidget):
         return h if h >= 0 else self.bar.sizeHint().height()
 
     def eventFilter(self, obj, e):
-        if (obj is self.bar and e.type() == QEvent.Resize and e.size().height() != e.oldSize().height()
-                and self._wide in ("stage", "wide")):
-            self._fit_canvas()                            # a line more or less of text (as in resizeEvent)
-        return super().eventFilter(obj, e)
+        if (e.type() == QEvent.Resize and e.size().height() != e.oldSize().height() and self._wide in ("stage", "wide")
+                and not self._arranging):
+            self._fit_canvas()                            # a line more or less of text (as in resizeEvent) – or the
+        return super().eventFilter(obj, e)                # window is lower and the page, which scrolls, stays as high
+
+    def _page_area(self):
+        """The scroll area the editor stands in (None: in none); its view is watched from the first look on."""
+        if self._area is None:
+            w = self.parentWidget()
+            while w is not None and not isinstance(w, QScrollArea):
+                w = w.parentWidget()
+            if w is not None:
+                self._area = w
+                w.viewport().installEventFilter(self)
+        return self._area
+
+    def _sight(self) -> int:
+        """The height of the page on display."""
+        area = self._page_area()
+        return area.viewport().height() if area is not None else self.height()
 
     def _view_height(self) -> int:
         """The height the editor has on display: the page scrolls, so its own height is what it asks for – the
         scroll area's view minus what stands above the editor."""
-        w = self.parentWidget()
-        while w is not None and not isinstance(w, QScrollArea):
-            w = w.parentWidget()
-        if w is None:
+        area = self._page_area()
+        if area is None:
             return self.height()
-        return max(0, w.viewport().height() - self.mapTo(w.widget(), self.rect().topLeft()).y())
+        return max(0, area.viewport().height() - self.mapTo(area.widget(), self.rect().topLeft()).y())
 
     def _narrow_canvas(self):
         self._canvas_height(self.width())

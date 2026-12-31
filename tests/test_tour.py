@@ -178,7 +178,13 @@ def _need(least, wanted, pic=140):
     return lambda w, with_pic, _docked: (least, round(wanted * 380 / w) + 60 + (pic if with_pic else 0))
 
 
-def test_the_card_never_covers_its_target_and_stays_in_the_window():
+def _hidden(card, hole):
+    """How much of the cut-out the card lies on, in px²."""
+    return max(0, min(card[0] + card[2], hole[0] + hole[2]) - max(card[0], hole[0])) * \
+        max(0, min(card[1] + card[3], hole[1] + hole[3]) - max(card[1], hole[1]))
+
+
+def test_the_card_covers_its_target_only_where_nothing_else_fits_and_stays_in_the_window():
     rnd = random.Random(94)
     for _i in range(6000):
         zoom = rnd.choice((.9, 1.0, 1.25, 1.5))
@@ -191,10 +197,32 @@ def test_the_card_never_covers_its_target_and_stays_in_the_window():
         what = (w, h, zoom, t, p)
         cx, cy, cw, ch = p.card
         assert cx >= 0 and cy >= 0 and cx + cw <= w and cy + ch <= h and ch >= min(150 * zoom, h - 40) - 1, what
-        assert p.hole is not None and _apart(p.card, p.hole) and p.hole[2] > 0 and p.hole[3] > 0, what
+        assert p.hole is not None and p.hole[2] > 0 and p.hole[3] > 0, what
         pad = round(tour.PAD * zoom)
+        if w < 960:
+            assert _apart(p.card, p.hole), what
+        else:                                                                               # FSC-0123: all of it, always
+            whole = (max(2, t[0] - pad), max(2, t[1] - pad), min(w - 2, t[0] + t[2] + pad), min(h - 2, t[1] + t[3] + pad))
+            assert (p.hole[0], p.hole[1], p.hole[0] + p.hole[2], p.hole[1] + p.hole[3]) == whole, what
+        if not _apart(p.card, p.hole):                                                      # no side of it has the room
+            m, gap = min(round(tour.MARGIN * zoom), w // 20, h // 20), round(tour.GAP * zoom)
+            assert max(whole[0], w - whole[2]) < cw + gap + m and max(whole[1], h - whole[3]) < ch + gap + m, what
+            assert not p.picture or _hidden(p.card, p.hole) <= tour.HIDES * p.hole[2] * p.hole[3], what
         assert p.hole[0] >= t[0] - pad and p.hole[1] >= t[1] - pad, what                    # only ever a part of the target
         assert p.hole[0] + p.hole[2] <= t[0] + t[2] + pad and p.hole[1] + p.hole[3] <= t[1] + t[3] + pad, what
+
+
+def test_a_target_as_large_as_the_page_has_the_frame_around_all_of_it():
+    """FSC-0123 (user: "der rote Rahmen bedeckt nicht alles"): the frame began right of the card, in the middle of the tiles."""
+    page = (230, 122, 1450, 1240)
+    p = tour.arrange((1718, 1391), page, _need(150, 150), 1.0)
+    assert p.hole == (224, 116, 1462, 1252) and p.picture
+    x, y, w, h = p.card
+    assert x == tour.MARGIN and y + h == 1391 - tour.MARGIN                                 # beside the navigation, at the foot
+    others = [(a, b, w, h) for a in (x, 1718 - tour.MARGIN - w) for b in (y, tour.MARGIN)]
+    assert _hidden(p.card, p.hole) < min(_hidden(c, p.hole) for c in others if c[1] == y and c[0] != x)
+    small = tour.arrange((960, 480), (20, 20, 920, 200), lambda w, pic, _d: (150, 440 if pic else 260), 1.0)              # the picture would hide too much
+    assert small.hole == (14, 14, 932, 212) and not small.picture
 
 
 def test_without_a_target_the_card_stands_in_the_middle_and_the_picture_goes_first():
@@ -364,7 +392,12 @@ def _fits(w, station):
     card = t.card.geometry()
     assert t.place is not None and (card.x(), card.y(), card.width(), card.height()) == t.place.card, station
     assert t.rect().contains(card), (station, card)
-    assert t.place.hole is not None and _apart(t.place.card, t.place.hole), (station, t.place)
+    assert t.place.hole is not None, (station, t.place)
+    if not _apart(t.place.card, t.place.hole):                                              # only on a target as large as the page
+        spot = t._spot(t.walk.station)
+        seen = t._shown(spot[0], spot[1]())
+        assert not t._narrow() and t.place.hole[2] >= seen[2] and t.place.hole[3] >= seen[3], (station, t.place, seen)
+        assert _hidden(t.place.card, t.place.hole) <= t.place.hole[2] * t.place.hole[3] / 2, (station, t.place)
     parts = [p for p in (t.picture, t.title, t.scroll, t.dots, t.back, t.next, t.skip) if not p.isHidden()]
     for i, p in enumerate(parts):
         assert t.card.rect().contains(p.geometry()), (station, p.objectName(), p.geometry(), card)

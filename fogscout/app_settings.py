@@ -2131,6 +2131,9 @@ class SettingsTab:
             self._rec_card_state(d)
         elif kind == "obs_quality":             # 1.29: "In OBS einstellen" / "Zurücksetzen"
             self._rec_quality_event(d)
+        elif kind == "opened":                  # 1.65 (the user's test round): OBS opened by itself – say so, and in what profile
+            words = (obsown.text(obsown.STAYS) if d.get("ours") else "", _("Deine Runden werden aufgenommen."), d.get("problem", ""))
+            self._note(_("Fog Scout hat OBS geöffnet"), " ".join(w for w in words if w), over_game=True)
         elif kind == "obs_own":                 # FSC-0100
             self._obs_own_said(d.get("what", ""), d.get("wanted", False))
         elif kind == "obs_trial":               # … its trial recording

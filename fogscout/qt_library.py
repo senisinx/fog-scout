@@ -14,11 +14,11 @@ import time
 from PySide6.QtCore import QAbstractListModel, QMimeData, QModelIndex, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QListView, QMenu, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout)
+                               QListView, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout)
 
 from . import clipedit, medialib, qt_icons, qt_theme
 from .i18n import _
-from .qt_common import guard_wheel
+from .qt_common import Menu, guard_wheel
 from .qt_timeline import MIME
 from .pictures import open_picture
 
@@ -487,7 +487,7 @@ class MediaLibrary(QFrame):
         it = idx.data(ITEM_ROLE) if idx.isValid() else None
         if it is None:
             return
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         menu.addAction(_("Auf der Zeitleiste öffnen")).triggered.connect(lambda _c=False: self.opened.emit(it))
         menu.addAction(_("Im Explorer zeigen")).triggered.connect(lambda _c=False: self.shown.emit(it))
