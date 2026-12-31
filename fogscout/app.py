@@ -194,7 +194,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._srv_busy = False
         self._srv_last_ping = 0.0
         self.recorder = obsrec.Recorder(lambda kind, **d: self.events.put(("obs", kind, d)),   # 1.4: OBS on this PC
-                                        os.path.join(self.data_dir, obsrec.WAITING))
+                                        os.path.join(self.data_dir, obsrec.WAITING),
+                                        os.path.join(self.data_dir, obsrec.obsown.FILE))
         self.recorder.protect(None)      # FSC-0032: nothing is cleaned up before the waiting uploads are known (_rec_protect)
         self.recorder.start()
         self._start_step("OBS")

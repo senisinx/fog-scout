@@ -7499,6 +7499,8 @@ T = {
         'Fog Scout 自行录制 DBD 窗口，并随每一局开始和停止，无需 OBS。\n仅 OBS 支持：切换场景、视频中的覆盖层、设置画质、单独的声音来源以及一同启动 OBS。',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         '仅录制 DBD 窗口。DBD 必须设为“窗口化全屏”。',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        '录制期间无法更改。',
     'Gilt ab der nächsten Aufnahme.':
         '从下一次录制起生效。',
     'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
@@ -8702,4 +8704,62 @@ T = {
         "在编辑器中不再询问。介绍可以在“键盘快捷键”（? 键）中找到。",
     "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
         "任何地方都不再询问。这个介绍可以在“键盘快捷键”（? 键）中找到，其他介绍在主窗口的“帮助”中。",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "OBS 中的配置",
+    "Einrichtung in OBS:":
+        "OBS 中的配置：",
+    "Meine Einrichtung behalten":
+        "保留我的配置",
+    "Eigenes Profil anlegen":
+        "创建独立的配置文件",
+    "Meine behalten":
+        "保留我的",
+    "Eigenes Profil":
+        "独立配置文件",
+    "Zurück zu meiner OBS-Einrichtung":
+        "恢复我的 OBS 配置",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "使用独立配置文件时，你的场景和设置保持不变。录制的是 DBD 窗口：请将 DBD 设为“窗口化全屏”，独占全屏下无法录制。",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "下次点击“设置 OBS”时生效。独立配置文件“Fog Scout”有自己的场景集合。DBD 启动时 OBS 切换过去，之后再切回来，录制或直播期间绝不切换。",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS 恢复使用之前的配置文件和场景集合。配置文件“Fog Scout”保留在 OBS 中，你可以在那里删除它。",
+    "Richte das eigene Profil in OBS ein …":
+        "正在 OBS 中设置独立配置文件…",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "配置文件“Fog Scout”已设置好。DBD 启动时 OBS 会切换过去，之后再切回来。",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS 正在使用配置文件“Fog Scout”，DBD 结束后会切回来。",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS 使用配置文件“Fog Scout”。",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS 正在录制、直播或保留最后几秒。此时 Fog Scout 不会切换配置文件。之后请再次点击“设置 OBS”。",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "你在 OBS 中自行切换了，因此保持不变。“设置 OBS”可重新启用独立配置文件。",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "OBS 中已没有你之前的配置文件或场景集合。请在 OBS 中自行选择。",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "OBS 中已没有配置文件“Fog Scout”。“设置 OBS”会重新创建它。",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "无法设置独立配置文件。你在 OBS 中的配置没有变化。",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout 无法记住你的配置，因此 OBS 保持原样。",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "无法连接 OBS。请打开 OBS，然后再次点击“设置 OBS”。",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS 已恢复使用你的配置。配置文件“Fog Scout”保留在 OBS 中。",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "OBS 中的回放缓存仍在运行。请在 OBS 中停止它，之后 OBS 会切回你的配置。",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "来源“{name}”不是窗口采集。请在 OBS 中将其重命名，之后 Fog Scout 会新建一个。",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS 不再录制且可连接后，会立即切回你的配置。",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "只有用 OBS 录制时才有独立配置文件。请先选择“录制方式：OBS”。",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS 当前不在配置文件“Fog Scout”中。“设置 OBS”可重新启用它。",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "录制的是你在 OBS 中自行设置的内容。",
 }

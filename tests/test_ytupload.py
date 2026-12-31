@@ -1038,7 +1038,8 @@ def test_what_the_one_sound_is():
                             (4, ALL, 0b11011)):
         with pytest.raises(obsrec.SoundUnknown):
             obsrec.one_sound("round", n, wanted, mask)
-    assert obsrec.rec_track_mask("Advanced", "31") == 31 and obsrec.rec_track_mask("Simple", "31") == 0
+    assert obsrec.rec_track_mask("Advanced", "31") == 31 and obsrec.rec_track_mask("Simple", "31") == 31
+    assert obsrec.rec_track_mask("Simple", "") == obsrec.rec_track_mask("", "31") == obsrec.rec_track_mask("Other", "31") == 0
     assert [obsrec.rec_track_mask("Advanced", v) for v in ("", None, "x", "-1", "0", "64")] == [0] * 6
 
 

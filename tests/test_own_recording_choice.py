@@ -388,6 +388,33 @@ def test_a_change_within_a_recording_counts_from_the_next(start):
     assert not _own(app) and app.rec_source_hint_var.get() == "" and app.rec_state_var.get() == "Warte auf OBS …"
 
 
+def test_who_records_is_locked_while_a_recording_runs(start):
+    """The user's wish: nobody switches between OBS and Fog Scout under a recording. It opens again when the recording's end has come,
+    also when OBS is gone and never answers the stop – just then one may want the other one."""
+    app = start()
+    app.qt.show_page("settings")
+    said = "Während einer Aufnahme lässt sich das nicht umstellen."
+    boxes = [app._qt_reg[k] for k in ("st.more.rec_source", "st.more.obs_own")]
+
+    def look(locked):
+        app._rec_source_seen()
+        app._qt_refresh(force=True)
+        assert [str(b.cget("state")) for b in boxes] == ["disabled" if locked else "readonly"] * 2
+        assert (said in app.rec_source_hint_var.get()) is locked
+        assert app.qt._page("settings").controls["st.more.rec_source"][1].isEnabled() is not locked
+    look(False)
+    app.recorder.active = {"since": 1.0, "marks": []}
+    look(True)
+    app.recorder._pending = ({}, float("inf"))                 # the round is over, its stop waits for OBS
+    look(False)
+    app.recorder._pending = None
+    look(True)
+    app.recorder.active["gone"] = True                         # OBS does not record any more
+    look(False)
+    app.recorder.active = None
+    look(False)
+
+
 def test_what_was_said_of_the_one_is_not_left_for_the_other(start):
     app = start()
     app._rec_event("status", {"text": "OBS nicht erreichbar", "ok": False, "err": True})

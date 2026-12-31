@@ -444,6 +444,10 @@ TIPS = {
                             "erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.",
     "OBS einrichten": "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal "
                       "geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.",
+    "Einrichtung in OBS:": "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene "
+                           "Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.",
+    "Zurück zu meiner OBS-Einrichtung": "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ "
+                                        "bleibt in OBS liegen, löschen kannst du es dort.",
     "obsproject.com öffnen": "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.",
     "Verbindung testen": "Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer "
                          "und ob der Aufnahmeordner erreichbar ist.",

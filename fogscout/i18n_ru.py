@@ -7501,6 +7501,8 @@ T = {
         'Fog Scout сам записывает окно DBD, начинает и останавливает запись в каждом раунде. OBS для этого не нужен.\nТолько с OBS: смена сцен, оверлей в видео, настройка качества, отдельные источники звука и запуск OBS вместе с игрой.',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'Записывает только окно DBD. В DBD должен быть выбран «Оконный полноэкранный».',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        'Во время записи это изменить нельзя.',
     'Gilt ab der nächsten Aufnahme.':
         'Действует со следующей записи.',
     'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
@@ -8736,4 +8738,62 @@ T = {
         "В редакторе больше не спросит. Знакомство есть в разделе «Сочетания клавиш» (клавиша ?).",
     "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
         "Больше нигде не спросит. Это знакомство есть в разделе «Сочетания клавиш» (клавиша ?), все остальные — в главном окне в «Справке».",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "Настройка в OBS",
+    "Einrichtung in OBS:":
+        "Настройка в OBS:",
+    "Meine Einrichtung behalten":
+        "Оставить мою настройку",
+    "Eigenes Profil anlegen":
+        "Создать отдельный профиль",
+    "Meine behalten":
+        "Оставить мою",
+    "Eigenes Profil":
+        "Отдельный профиль",
+    "Zurück zu meiner OBS-Einrichtung":
+        "Вернуться к моей настройке OBS",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "С отдельным профилем ваши сцены и настройки не меняются. Записывается окно DBD: выберите в DBD «Оконный полноэкранный», в обычном полноэкранном режиме запись не работает.",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "Действует со следующего нажатия «Настроить OBS». У отдельного профиля «Fog Scout» своя коллекция сцен. OBS переходит на него вместе с DBD и потом возвращается, но никогда во время записи или трансляции.",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS снова использует прежние профиль и коллекцию сцен. Профиль «Fog Scout» остаётся в OBS, удалить его можно там.",
+    "Richte das eigene Profil in OBS ein …":
+        "Настраиваю отдельный профиль в OBS …",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "Профиль «Fog Scout» настроен. OBS переходит на него при запуске DBD и потом возвращается.",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS сейчас использует профиль «Fog Scout» и вернётся обратно после DBD.",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS использует профиль «Fog Scout».",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS сейчас записывает, ведёт трансляцию или хранит последние секунды. В это время Fog Scout не меняет профиль. После этого снова нажмите «Настроить OBS».",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "В OBS вручную выбрано другое, так и останется. «Настроить OBS» снова включит отдельный профиль.",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "Вашего прежнего профиля или коллекции сцен в OBS больше нет. Выберите их в самом OBS.",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "Профиля «Fog Scout» в OBS больше нет. «Настроить OBS» создаст его заново.",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "Не удалось настроить отдельный профиль. Ваша настройка в OBS не изменилась.",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout не может запомнить вашу настройку, поэтому OBS остаётся как есть.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "OBS недоступен. Откройте OBS и снова нажмите «Настроить OBS».",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS снова использует вашу настройку. Профиль «Fog Scout» остаётся в OBS.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "В OBS ещё работает буфер повтора. Остановите его в OBS, тогда OBS вернётся к вашей настройке.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "Источник «{name}» — не захват окна. Переименуйте его в OBS, тогда Fog Scout создаст новый.",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS вернётся к вашей настройке, как только закончит запись и будет доступен.",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Отдельный профиль доступен, только когда записывает OBS. Сначала выберите «Записывать с помощью: OBS».",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "В OBS выбран не профиль «Fog Scout». «Настроить OBS» снова включит его.",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "Записывается то, что настроено в самом OBS.",
 }
