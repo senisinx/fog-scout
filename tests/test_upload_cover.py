@@ -927,9 +927,30 @@ def test_an_export_with_readable_names_is_not_sent_by_itself(tmp_path, takes):
                           _yt_auto_clip=lambda *a, **k: sent.append(a), _note=lambda *a: told.append(a))
     r = SimpleNamespace(t=1.0, map_id="", label="", role="", killer="", farming=False)
     win = SimpleNamespace(saved_mix={}, saved_seconds={out: 3.0}, saved_shared={}, saved_key={out: filekey.FileKey("V", "a.mp4", "4321-0")},
-                          saved_edited={out: False}, saved_open={out: True})
+                          saved_edited={out: False}, saved_open={out: True}, saved_moved={out: True})
     RecordingsTab._clip_saved(app, r, out, win)
-    assert not sent and added[0]["edited"] is False and len(told) == takes and all("a.mp4" in t[1] for t in told)
+    assert not sent and added[0]["edited"] is False and added[0]["moved"] is True and len(told) == takes and all("a.mp4" in t[1] for t in told)
+
+
+def test_the_index_says_which_clips_were_cut(tmp_path):
+    """FSC-0131: what is made of such a clip has its names where no upload hides them. One of before does not say."""
+    from types import SimpleNamespace
+    from fogscout.app_recordings import RecordingsTab
+    cdir = obsrec.clips_dir(str(tmp_path))
+    os.makedirs(cdir)
+    kinds = {"f8.mp4": ("instant", None), "old.mp4": ("clip", None), "as.mp4": ("clip", False), "zoom.mp4": ("clip", True)}
+    obsrec.save_clips(cdir, [obsrec.Clip(file=f, t=float(k), kind=kind, moved=m) for k, (f, (kind, m)) in enumerate(kinds.items())])
+    assert {c.file: c.moved for c in obsrec.load_clips(cdir)} == {f: m for f, (_k, m) in kinds.items()}
+    with open(os.path.join(cdir, obsrec.CLIPS_INDEX), encoding="utf-8") as fh:
+        assert ["moved" in line for line in fh] == [False, False, True, True]
+    app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path)))
+
+    def moved(*path):
+        return RecordingsTab._names_moved(app, os.path.join(*path))
+    assert [moved(cdir, f) for f in kinds] == [False, True, False, True] and moved(cdir, "not listed.mp4")
+    assert not moved(str(tmp_path), "zoom.mkv") and not moved(str(tmp_path), "elsewhere", "zoom.mp4")
+    app.recorder.folder = lambda: None
+    assert not moved(cdir, "zoom.mp4")
 
 
 @pytest.mark.parametrize("lang", ["de", "en", "it", "ru", "zh", "ja", "ko"])

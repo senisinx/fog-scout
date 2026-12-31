@@ -1911,6 +1911,8 @@ class ClipBase(QWidget):
         self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
         self.saved_edited = {}            # FSC-0126: out path -> Clip.edited
         self.saved_open = {}              # FSC-0131: … whether names may be readable in it where no upload would hide them
+        self.saved_moved = {}             # … out path -> Clip.moved
+        self.moved_now = None             # … (path) → names lie elsewhere in this clip already (Clip.moved)
         self._places = {}                 # … recording -> the places of names on its picture (_name_places)
         self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
@@ -3714,11 +3716,13 @@ class ClipBase(QWidget):
         # FSC-0126: hidden here, or on purpose not: the switch is off in the settings too, not only in this window (a project
         # brings its own). Else nothing was hidden: the upload does it
         hide = bool(self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
-        moved = hide and self._names_moved(edit, mode)
-        read = list(dict.fromkeys(map(self._src_path, edit.parts))) if moved and self._censor_on else []
+        made_of = list(dict.fromkeys(map(self._src_path, edit.parts)))
+        before = self.moved_now is not None and any(map(self.moved_now, made_of))      # a clip that was cut already: nobody knows where
+        moved = before or self._names_moved(edit, mode)
+        read = made_of if hide and moved and not before and self._censor_on else []
         if read:                                                  # with no box of the user's too
             censor = {**censor, "censor_style": self._censor_style}
-        self.saved_open[out] = moved                              # … until its thread has the places
+        self.saved_open[out], self.saved_moved[out] = hide and moved, moved            # … until its thread has the places
         self.saved_edited[out] = not hide
         masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}
         if masks:                                                 # FSC-0076: which tracks the recordings have
@@ -3765,9 +3769,12 @@ class ClipBase(QWidget):
                         bridge.save_turn.emit(out)
                     if read and (found := self._name_places(read, job)) is not None:
                         more["places"] = found
-                        self.saved_open[out], self.saved_edited[out] = False, True
+                        self.saved_open[out], self.saved_edited[out], self.saved_moved[out] = False, True, False
                         job.hid = True
-                    ok, why = (False, "") if job.stopped else write(encoding)
+                    if job.stopped:
+                        ok, why = False, ""
+                    else:                                 # the search takes a moment: asked once more
+                        ok, why = write(encoding) if not read or still() else (False, REPLACED)
                     if not ok and job.gave_up and not job.stopped:      # FSC-0085: once more, by the CPU
                         job.card_why = why or "ffmpeg"
                         if still():

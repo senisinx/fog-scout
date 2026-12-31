@@ -539,12 +539,18 @@ class Clip:
     own: list | None = None      # FSC-0099: made of a recording without OBS: its audio tracks by name (obsrec.Named)
     edited: bool = False         # FSC-0126: exported in an editor: its picture is as the user wanted it (ytupload.Job.edited) …
     edited_size: int = 0         # … the file of this many bytes was: another one that lies there by now is not (as_wanted)
+    moved: bool | None = None    # FSC-0131: names may be readable in it where no upload hides them: cut or zoomed. None = not known
     within: list | None = None   # … made in the editor: the sources of such recordings that are in its sound (obsrec.own_within)
 
 
 def as_wanted(c, size: int) -> bool:
     """FSC-0126: the file of ``size`` bytes at the place of clip ``c`` is what the user exported in an editor."""
     return c.edited is True and size > 0 and c.edited_size == size
+
+
+def names_moved(c) -> bool:
+    """FSC-0131: what is made of clip ``c`` may show names where no upload hides them. One of before does not say; F8 cuts nothing."""
+    return c.moved is not False and c.kind != "instant"
 
 
 def clips_dir(folder: str) -> str:
@@ -582,7 +588,7 @@ def save_clips(cdir: str, clips: list[Clip]):
         d = asdict(c)
         d.pop("adopted", None)
         d.pop("unread", None)
-        for key in ("own", "within"):
+        for key in ("own", "within", "moved"):
             if d[key] is None:
                 del d[key]
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
