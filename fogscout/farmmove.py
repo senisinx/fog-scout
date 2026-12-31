@@ -417,8 +417,8 @@ class Moves:
     def _begin(self, job):
         hit, back = job.hit, job.to == self.rec.place
         names = [n for n, ours in own_files(hit) if ours and (p := fsops.rel_path(job.src, n)) and os.path.isfile(p)]
-        if self._blocked(job.src, job.at, job.recs, hit) or hit.file not in names:
-            self._wait(job.key)
+        if hit.file not in names or self._blocked(job.src, job.at, job.recs, hit):
+            self._wait(job.key, None if hit.file in names else float("inf"))
             return
         sizes, name = [os.path.getsize(fsops.rel_path(job.src, n)) for n in names], os.path.basename(hit.file)
         most = fsops.biggest_file(job.dst)
