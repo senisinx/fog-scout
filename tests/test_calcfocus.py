@@ -1,0 +1,68 @@
+"""FSC-0125: who has the keys after a click in the card "Vorschläge" – and that the page stays where it is. A file of its own:
+it needs the desktop to itself (tests/one_at_a_time.txt), the rest of the calculator's page does not."""
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QAbstractScrollArea  # noqa: E402
+
+import test_calcpage  # noqa: E402
+from test_calcpage import GAPS, Desk  # noqa: E402
+
+show = test_calcpage.show                        # the page with its controls (a fixture)
+
+
+def _scroller(page, w):
+    return next(a for a in page.findChildren(QAbstractScrollArea) if a.isAncestorOf(w) and a.inherits("QScrollArea"))
+
+
+@pytest.mark.parametrize("width, height", [(1240, 860), (820, 700)])
+@pytest.mark.parametrize("kind, then", [("fill", "Rückgängig"), ("swap", "Rückgängig"), ("show", "Vorschlag")])
+def test_a_proposal_never_scrolls_the_page_and_keeps_the_keys(tmp_path, show, kind, then, width, height):
+    """The button just clicked goes, or waits for new proposals: Qt gave the focus to the next button of the page and scrolled
+    there – the number that had changed was out of sight, and the space bar would have pressed a stranger."""
+    desk = Desk(tmp_path, GAPS)
+    page = show(desk, 1.0, width, height)
+    desk.advised()
+    page.refresh()
+    page.settle()
+    view = page.view("advice")
+    bar, row = _scroller(page, view).verticalScrollBar(), next(r for r in view.rows if r.kind == kind)
+    _scroller(page, view).ensureWidgetVisible(row.button)
+    page.settle()
+    at, row._since = bar.value(), 0.0
+    QTest.mouseClick(row.button, Qt.LeftButton)
+    page.settle()
+    focus = page.window().focusWidget
+    assert bar.value() == at and (focus() is view or view.isAncestorOf(focus()))
+    if then == "Rückgängig":
+        assert focus().text() == then
+    desk.advised()                                                                       # what is proposed now has come
+    page.refresh()
+    page.settle()
+    first = next(r.button for r in view.rows if r.kind)
+    assert bar.value() == at and focus() is first and first.isEnabled()
+    if kind == "show":
+        return
+    view.rows[0]._since = 0.0
+    QTest.mouseClick(first, Qt.LeftButton)                                               # taken back: a proposal is next
+    page.settle()
+    assert bar.value() == at and (focus() is view or view.isAncestorOf(focus()) and focus().isEnabled())
+
+
+def test_the_keys_stay_on_a_proposal_while_nothing_was_clicked_and_elsewhere_when_they_are_there(tmp_path, show):
+    desk = Desk(tmp_path, GAPS)
+    page = show(desk)
+    desk.advised()
+    page.refresh()
+    view, search = page.view("advice"), page.view("shelf").search
+    view.rows[1].button.setFocus()
+    page.view("advice")._show()
+    assert page.window().focusWidget() is view.rows[1].button
+    search.setFocus()
+    desk._calc_advice_act(("swap",))
+    page.refresh()
+    desk.advised()
+    page.refresh()
+    assert page.window().focusWidget() is search

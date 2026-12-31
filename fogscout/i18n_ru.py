@@ -7905,6 +7905,10 @@ T = {
         "Снова папка загрузок",
     "Zum nächsten Schritt.":
         "К следующему шагу.",
+    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
+        "Сначала выберите браузер. Затем кнопка «Далее» откроет следующий шаг.",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "Открывает инструкцию: шаг за шагом к убийствам, побегам и очкам крови в статистике.",
     "Zurück zu Schritt 4.":
         "Назад к шагу 4.",
     "{name} ist da, lässt sich aber noch nicht lesen.":
@@ -8999,6 +9003,9 @@ T = {
     "Es wirkt bei „{area}“: {row} {b} statt {a}.": "Действует в области «{area}»: {row} {b} вместо {a}.",
     "Rechnet …": "Идёт расчёт …",
     "Für diese Builds gibt es hier nichts vorzuschlagen.": "Для этих сборок здесь нечего предложить.",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "Для свободных мест здесь нет навыка, который поможет.",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who}: свободных мест больше нет. Выберите свободное место у другого Выжившего.",
     "{name} stattdessen: {a} wird {b}.": "{name} вместо него: {a} станет {b}.",
     "Setzt diese Perks ein:": "Вставляет эти навыки:",
     "Nur was hier wirkt": "Только то, что действует здесь",

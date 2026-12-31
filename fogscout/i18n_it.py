@@ -7906,6 +7906,10 @@ T = {
         "Di nuovo la cartella Download",
     "Zum nächsten Schritt.":
         "Al passo successivo.",
+    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
+        "Scegli prima un browser. Poi «Avanti» ti porta al passo successivo.",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "Apre la guida: passo dopo passo fino a uccisioni, fughe e Punti Sangue nelle statistiche.",
     "Zurück zu Schritt 4.":
         "Torna al passo 4.",
     "{name} ist da, lässt sich aber noch nicht lesen.":
@@ -9007,6 +9011,9 @@ T = {
     "Es wirkt bei „{area}“: {row} {b} statt {a}.": "Ha effetto su «{area}»: {row} {b} invece di {a}.",
     "Rechnet …": "Calcolo …",
     "Für diese Builds gibt es hier nichts vorzuschlagen.": "Per queste build non c'è nulla da suggerire qui.",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "Per i posti liberi qui non c'è nessun perk che aiuta.",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who} non ha più posti liberi. Scegli un posto libero di un altro Sopravvissuto.",
     "{name} stattdessen: {a} wird {b}.": "{name} al suo posto: {a} diventa {b}.",
     "Setzt diese Perks ein:": "Inserisce questi perk:",
     "Nur was hier wirkt": "Solo ciò che ha effetto qui",

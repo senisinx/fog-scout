@@ -1090,6 +1090,8 @@ def test_the_statistics_say_once_what_the_stats_page_would_add_instead_of_tiles_
         assert app.stats_data_row.winfo_manager() and app.stats_data_btn.winfo_manager()
         assert app.stats_data_var.get().startswith("Kills, Entkommen und Bloodpoints kommen von der Stats-Seite")
         assert app.stats_data_btn._dbdms_tip()
+        for b in (app.stats_data_btn, app.stats_empty_btn):      # FSC-0125: the guide itself, not a card with its button
+            assert b.cget("command") == app._match_guide_open
         assert app.stats_lost_var.get().startswith("Nicht gezählt: 1 × Rundenende") and "⚠" not in app.stats_lost_var.get()
         assert app.stats_lost_label.winfo_manager() and app.stats_lost_label.cget("style") == "Note.TLabel"
         assert not app.stats_saved_label.winfo_manager()

@@ -172,6 +172,13 @@ def _with(team, killer, who: int, perks: tuple) -> tuple:
     return [replace(s, perks=perks) if i == who else s for i, s in enumerate(team)], killer
 
 
+def room(area: str, team, killer: g.Killer, who: int) -> tuple:
+    """The free perk places: (of the builds the proposals are for, of the others on that side)."""
+    free = {i: max(0, SLOTS - len(_perks(team, killer, i))) for i in ((g.KILLER,) if who == g.KILLER else range(len(team)))}
+    mine = sum(free[i] for i in _holders(area, team, who))
+    return mine, sum(free.values()) - mine
+
+
 def fill(data: g.Data, area: str, metric: str, team, killer: g.Killer, scen: g.Scenario, who: int, subject: int = 0,
          stop=None) -> Fill | None:
     """The free places of ``who``'s side filled: always the perk that helps most now, until none helps any more. None without
@@ -272,11 +279,16 @@ def elsewhere(data: g.Data, area: str, team, killer: g.Killer, scen: g.Scenario,
 def advise(data: g.Data, area: str, metric: str, team, killer: g.Killer, scen: g.Scenario, who: int, subject: int = 0,
            stop=None) -> Advice | None:
     """All proposals for the build picked (``who``; ``subject`` = whose number is on display), None when ``stop`` said
-    that nobody wants them any more."""
+    that nobody wants them any more. A build of the other side that has nothing to give here: those of the area's own."""
+    own = g.KILLER if data.areas[area]["side"] == "K" else subject
     try:
-        return Advice(fill(data, area, metric, team, killer, scen, who, subject, stop),
-                      swap(data, area, metric, team, killer, scen, who, subject, stop),
-                      elsewhere(data, area, team, killer, scen, who))
+        for one in (who, own):
+            out = Advice(fill(data, area, metric, team, killer, scen, one, subject, stop),
+                         swap(data, area, metric, team, killer, scen, one, subject, stop),
+                         elsewhere(data, area, team, killer, scen, one))
+            if out.fill or out.swap or (one == g.KILLER) == (own == g.KILLER):
+                break
+        return out
     except Stopped:
         return None
 

@@ -201,7 +201,7 @@ class StatsTab:
                                           "Stats-Seite – dafür einmal die Match-Daten einrichten."),
                  style="Dim.TLabel", wraplength=560).pack(anchor="w", pady=(4, 0))
         self.stats_empty_btn = ui.Button(self.stats_empty, text=_("Match-Daten einrichten …"),
-                                         command=self._reveal_official)
+                                         command=self._match_guide_open)
         self.stats_empty_btn.pack(anchor="w", pady=(8, 0))
         # 1.57.99 (draft H): no tab rows – the first page holds everything, the other parts open by "Details" or
         # "Weitere Auswertungen" there and lead back by "‹ Übersicht" above them
@@ -244,7 +244,7 @@ class StatsTab:
         ui.Label(self.stats_data_row, textvariable=self.stats_data_var, style="Dim.TLabel",       # 1.24.7: a hint,
                  wraplength=540).pack(anchor="w")                                                # like the others
         self.stats_data_btn = ui.Button(self.stats_data_row, text=_("Match-Daten einrichten …"),
-                                        command=self._reveal_official)
+                                        command=self._match_guide_open)
         self.stats_data_btn.pack(anchor="w", pady=(4, 0))
         self.stats_farm_row = ui.Frame(box_d)        # 1.6.1: old farming rounds saved as custom games
         self.stats_farm_var = ui.StringVar(value="")
