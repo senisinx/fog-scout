@@ -4055,6 +4055,14 @@ class Recorder(threading.Thread):
         if self._sound_due and not by_itself(self) and self.cfg.audio:
             self._audio(c)
 
+    def _sound_by_hand(self, c):
+        """A recording by hand may begin without DBD, or with the rounds' recordings off: nothing set the sound of the user's own set-up
+        since a switch was last changed. In ours _loud did."""
+        if self._game and self._ready:
+            self._sound_first(c)
+        elif self.cfg.audio and not by_itself(self) and not self.own.inside(c) and not self.own.hands_off(c):
+            self._audio(c)
+
     def _start_record(self, c: ObsClient):
         try:
             self._source.start(c)
@@ -4800,7 +4808,7 @@ class Recorder(threading.Thread):
                 return
             if self._loud(c):
                 return
-            self._sound_first(c)
+            self._sound_by_hand(c)
             tracks = self._written_tracks(c)
             steady = self._steady
             self._source.stay_open(c)

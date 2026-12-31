@@ -13,7 +13,7 @@ Fog Scout erkennt beim Match-Start die Map von Dead by Daylight und blendet die 
 - **Karte:** erscheint beim Match-Start und verschwindet nach der Runde. Deine Klicks gehen durch sie hindurch ins Spiel. Es kennt die Map-Namen in 14 Sprachfassungen des Spiels.
 - **Overlay:** Rundentimer, Systemwerte, die Runden von heute, Musik und mehr – jeder Teil lässt sich ausschalten, verschieben und in der Grösse ändern. CPU-Temperatur, CPU-Leistung und FPS gibt es nur, wenn das freiwillige Programm HWiNFO läuft.
 - **Statistik:** deine Runden nach Map, Rolle und Killer, gespeichert auf deinem PC.
-- **Rechner:** wie Perks, Items und Add-ons Reparatur- und Heilzeiten verändern.
+- **Rechner:** wie Perks, Items und Add-ons Reparatur- und Heilzeiten verändern, mit Vorschlägen für freie Plätze.
 - **Freiwillig:** Rundenaufnahmen mit OBS Studio oder ganz ohne (neu) samt Clip-Editor, Wahl der Serverregion, Verbindungen zu Spotify, YouTube und einem KI-Dienst.
 
 Das Programm spricht Deutsch, Englisch, Italienisch, Russisch, Chinesisch, Japanisch und Koreanisch.
