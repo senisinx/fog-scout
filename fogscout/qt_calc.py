@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame,
                                QWidget)
 
 from . import qt_pages, qt_theme
+from .i18n import _
 from .qt_boards import _c, _font, px
 from .qt_common import _label, _set, on_zoom, plain_tip
 from .qt_layouts import _height, _Layout, _natural
@@ -230,6 +231,7 @@ class AnswerLayout(_Layout):
         if len(self._items) < 5:
             return 0
         pick, big, says, figures, buttons = self._items
+        self._even(buttons.widget())
         gap, wide = self._gap, rect.width()
         three, two = wide >= px(self.THREE_FROM), wide >= px(self.TWO_FROM)
         row = figures.widget()
@@ -263,6 +265,18 @@ class AnswerLayout(_Layout):
             put(figures, wide - right, (tall - h) // 2, right, h)
             return tall
         return tall + gap + put(figures, 0, tall + gap, wide)
+
+    @staticmethod
+    def _even(row):
+        """The button for the steps speaks of the time or of the speed: room for the longer one, or the row of buttons wraps in some
+        areas only and everything below it moves."""
+        b = next(iter(row.findChildren(QPushButton)), None)
+        if b is not None:
+            fm = b.fontMetrics()
+            longest = max(fm.horizontalAdvance(t) for t in (_("So kommt die Zeit zustande"), _("So kommt das Tempo zustande")))
+            want = b.sizeHint().width() + max(0, longest - fm.horizontalAdvance(b.text()))
+            if b.minimumWidth() != want:
+                b.setMinimumWidth(want)
 
     def minimumSize(self):
         return QSize(max((it.minimumSize().width() for it in self._items), default=0), 0)      # the height: heightForWidth
@@ -451,6 +465,11 @@ class AreaBar(QWidget):
 
 
 # ------------------------------------------------------------------ the proposals
+def in_one_piece(text: str) -> str:
+    """A speed as it is drawn: Qt breaks a line after a slash („6.00 m/“, „s“)."""
+    return text.replace(" m/s", "\u00a0m/\u2060s")
+
+
 class AdviceWords(QWidget):
     """What a proposal brings, its number in colour; below it the condition of its perks."""
 
@@ -491,10 +510,11 @@ class AdviceWords(QWidget):
         c, p, w = _c(), QPainter(self), self.width()
         words, _last = self.heights(w)
         body, small = _font(self, qt_theme.TYPE["body"]), _font(self, qt_theme.TYPE["small"])
-        whole = draw_words(p, body, QPointF(0, 0), w, self._lines(w), self.says, c["fg"], c[self.strong])
+        says = tuple(map(in_one_piece, self.says))
+        whole = draw_words(p, body, QPointF(0, 0), w, self._lines(w), says, c["fg"], c[self.strong])
         fm = QFontMetrics(small)
         if self.when:
-            used = p.boundingRect(QRectF(0, 0, w, words), Qt.TextWordWrap, "".join(self.says)).height()
+            used = p.boundingRect(QRectF(0, 0, w, words), Qt.TextWordWrap, "".join(says)).height()
             y = min(words, used + px(2))                     # a short sentence leaves it more lines
             lines = max(1, int((self.height() - y) // fm.height()))
             whole = draw_words(p, small, QPointF(0, y), w, lines, (self.when, "", ""), c["dim"], c["dim"]) and whole
@@ -548,7 +568,7 @@ class AdviceRow(QWidget):
     def _head(self, width: int) -> int:
         """The room for a title of any length beside the button."""
         lines = lines_for(self.title.font(), self.TITLE, width - self._wide - px(10), 1, 4)
-        return max(self._line(), lines * self.title.fontMetrics().height())
+        return max(self._line(), lines * max(self.title.fontMetrics().height(), self.title.fontMetrics().lineSpacing()) + 1)
 
     def _arrange(self):
         w, high = self.width(), 0

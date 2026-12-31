@@ -66,3 +66,23 @@ def test_the_keys_stay_on_a_proposal_while_nothing_was_clicked_and_elsewhere_whe
     desk.advised()
     page.refresh()
     assert page.window().focusWidget() is search
+
+
+def test_a_speed_is_never_broken_at_its_slash():
+    from PySide6.QtGui import QFont, QTextLayout
+    from fogscout.qt_calc import in_one_piece
+    from fogscout.qt_window import application
+    application()
+
+    def lines(text):
+        font, out = QFont(), set()
+        for width in range(40, 260, 3):
+            lay = QTextLayout(text, font)
+            lay.beginLayout()
+            while (line := lay.createLine()).isValid():
+                line.setLineWidth(width)
+                out.add(text[line.textStart():line.textStart() + line.textLength()].strip())
+            lay.endLayout()
+        return out
+    text = "4.00 m/s wird 6.00 m/s."
+    assert not any(x.startswith(("s", "m/")) for x in lines(in_one_piece(text)))
