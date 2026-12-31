@@ -346,6 +346,8 @@ class SettingsTab:
         self._reg("st.more.off_notify", ui.Checkbutton(
             om, text=_("Meldung, wenn Match-Daten eingelesen und gelöscht wurden"), variable=self.off_notify_var,
             command=self._official_setting)).pack(anchor="w")
+        self._reg("st.more.off_guide", ui.Button(om, text=_("Anleitung öffnen"),                       # FSC-0095
+                                                 command=self._match_guide_open)).pack(anchor="w", pady=(6, 0))
         self._reg("st.more.script", ui.Button(om, text=_("Userscript kopieren"),
                                                command=self._official_copy_script)).pack(anchor="w", pady=(6, 0))
         self._reg("st.more.structure", ui.Button(om, text=_("Aufbau der Match-Daten speichern"),       # 1.8.46

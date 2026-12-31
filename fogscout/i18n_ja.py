@@ -7761,4 +7761,169 @@ T = {
     "länger als der Gegner": "相手より長い",
     "s": "秒",
     "weiter darunter": "それ以上の遅れ",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "これからはプレイ後に統計ページを開くだけです。設定 → マッチデータで Fog Scout に任せることもできます。",
+    "Adresse kopieren":
+        "アドレスをコピー",
+    "Adresse kopiert.":
+        "アドレスをコピーしました。",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "すべて置き換えます：Ctrl+A、続けて Ctrl+V。Ctrl+S で保存します。",
+    "Anderer":
+        "その他",
+    "Anleitung öffnen":
+        "ガイドを開く",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Tampermonkey をクリックして「権限」を開きます。",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "ページで自分のブラウザーを選び、拡張機能を追加します。",
+    "Auf der Stats-Seite anmelden":
+        "統計ページにログイン",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "Tampermonkey の「詳細」をクリックします。",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "統計ページにログインしていて、マッチが表示されていますか？",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "設定は数分で終わり、一度だけで済みます。",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "スクリプトをコピーできませんでした。詳しくはログをご覧ください。",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "スクリプトは統計ページ自身が読み込む内容だけを読みます。追加の要求はせず、他のプレイヤーの名前も保存しません。",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "ログイン情報はブラウザーに残り、Fog Scout が見ることはありません。",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "スクリプトが古くなっています。もう一度コピーして、Tampermonkey の古いものと置き換えてください。",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "ユーザースクリプトのスイッチ（「Allow User Scripts」）またはデベロッパーモード（「Developer mode」）をオンにします。",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "ブラウザーがダウンロードを保存するフォルダーです。Fog Scout はそこで自分のマッチファイルだけを読み、その後削除します。",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "アドレスをコピーして、ブラウザー上部に貼り付けます：{address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "ガイドにこのブラウザー用の手順が表示されます。",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "ファイルを削除できませんでした。ご自身で削除できます。",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "拡張機能のページを開き、Tampermonkey を探します。",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "ページを開けませんでした。アドレスをブラウザーにコピーしてください。",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "接続はできています。ただし、統計ページにはまだマッチがありません。",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "このフォルダーは現在ありません：{folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "このフォルダーを読み取れません：{folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "このウィンドウはブラウザーの横に開いたままにできます。閉じても、後で同じステップから続けられます。",
+    "Einen Schritt zurück.":
+        "1 つ前のステップに戻ります。",
+    "Erledigt, weiter":
+        "完了、次へ",
+    "Es kommt nichts an?":
+        "何も届きませんか？",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "すでに {n} 件のマッチが保存されています。それでも手順を進めることはできます。",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "正確なキル数、脱出、ブラッドポイント",
+    "Geschafft":
+        "完了しました",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "このスイッチがない場合：拡張機能のページでデベロッパーモード（英語では「Developer mode」）をオンにします。",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey のヘルプ",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "ブラウザーで Tampermonkey のアイコンをクリックし、「新規スクリプトを作成」を選びます。",
+    "In welchen Ordner speichert dein Browser?":
+        "ブラウザーの保存先フォルダーはどこですか？",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "スクリプトは Tampermonkey にあり、有効で、全体が貼り付けられていますか？",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "ステップ 4 のスイッチはオンですか？その後、統計ページを再読み込みしてください。",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "ブラウザーのバージョンによって、スイッチの名前は少し異なります。",
+    "Kopiert das Skript in die Zwischenablage.":
+        "スクリプトをクリップボードにコピーします。",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "アドレスをクリップボードにコピーします。",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "コピーしました。次に Tampermonkey に貼り付けてください。",
+    "Match-Daten einrichten":
+        "マッチデータの設定",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "どちらも見つかりませんか？Tampermonkey のヘルプに方法があります。",
+    "Nimm das Konto, mit dem du spielst.":
+        "プレイに使っているアカウントを使ってください。",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "統計ページへのログインに使うものを選んでください。次のステップがそれに合わせて表示されます。",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "ユーザースクリプトを許可します。追加時に Firefox から確認された場合は同意してください。",
+    "Ohne diesen Schalter passiert nichts.":
+        "このスイッチがオンでないと、何も起こりません。",
+    "Ordner wählen …":
+        "フォルダーを選択 …",
+    "Schalter im Browser umlegen":
+        "ブラウザーのスイッチをオンにする",
+    "Schalter zeigen":
+        "スイッチを表示",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "再び Windows のダウンロードフォルダーを確認します。",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "以前に設定したことがありますか？その場合、スクリプトは新しいマッチだけを保存します。「すべてのマッチを再保存」で全件をもう一度取得します。",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "ページを開けませんでした：{error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "連続記録はこのデータがなくても Fog Scout が数えます。正確な数字は Dead by Daylight の統計ページにあります。ブラウザーがそれをファイルに保存し、Fog Scout が読み取ります。",
+    "Skript einfügen":
+        "スクリプトを貼り付ける",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "ファイルが届くと、ここは自動で先へ進みます。Fog Scout は数秒ごとに確認します。",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "ブラウザーの保存先が別の場所ですか？Fog Scout が確認するフォルダー：{folder}",
+    "Tampermonkey hinzufügen":
+        "Tampermonkey を追加",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey はブラウザーの拡張機能です。マッチを保存する小さなスクリプトを実行します。",
+    "Tampermonkey öffnen":
+        "Tampermonkey を開く",
+    "Warten auf deine Matches":
+        "マッチを待っています",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "マッチが表示されるまで待ちます。その後、スクリプトが自動で保存します。",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "ゲーム終了後に続けてください：Dead by Daylight の実行中、Fog Scout はページを開きません。",
+    "Welchen Browser benutzt du?":
+        "どのブラウザーを使っていますか？",
+    "Wieder der Download-Ordner":
+        "ダウンロードフォルダーに戻す",
+    "Zum nächsten Schritt.":
+        "次のステップへ進みます。",
+    "Zurück zu Schritt 4.":
+        "ステップ 4 に戻ります。",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} はありますが、まだ読み取れません。",
+    "{n} Matches gelesen, davon {new} neu.":
+        "{n} 件のマッチを読み込みました（うち新規 {new} 件）。",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "{n} 件のマッチを読み込みました。すべて既知のものでした。",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "tampermonkey.net のヘルプをブラウザーで開きます。",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "統計ページを開きます。スクリプトが直近 30 件のマッチをもう一度保存します。",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "別のブラウザーが開いた場合は、アドレスを自分のブラウザーにコピーしてください。",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "stats.deadbydaylight.com をブラウザーで開きます。",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "tampermonkey.net をブラウザーで開きます。",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "ユーザースクリプトを許可するスイッチ（英語では「Allow User Scripts」）をオンにします。",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "「統計ページを開く」をクリックして、そこでログインします。",
+    "„Tampermonkey öffnen“ klicken.":
+        "「Tampermonkey を開く」をクリックします。",
+    "„Userscript kopieren“ klicken.":
+        "「ユーザースクリプトをコピー」をクリックします。",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "マッチデータの設定を 1 ステップずつ案内します。どこまで進んだかを覚えています。",
 }

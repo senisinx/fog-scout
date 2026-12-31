@@ -6207,4 +6207,169 @@ EN = {
     "länger als der Gegner": "longer than the opponent",
     "s": "s",
     "weiter darunter": "further below",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "From now on it is enough to open the stats page after playing. Under Settings → Match data, Fog Scout can do that for you.",
+    "Adresse kopieren":
+        "Copy address",
+    "Adresse kopiert.":
+        "Address copied.",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "Replace everything: Ctrl+A, then Ctrl+V. Save with Ctrl+S.",
+    "Anderer":
+        "Other",
+    "Anleitung öffnen":
+        "Open the guide",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Click Tampermonkey and open \"Permissions\".",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "Choose your browser on the page and add the extension.",
+    "Auf der Stats-Seite anmelden":
+        "Sign in on the stats page",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "Click \"Details\" at Tampermonkey.",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "Are you signed in on the stats page, and does it show matches?",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "Setting it up takes a few minutes and is needed only once.",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "The script could not be copied. The log says more.",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "The script only reads what the stats page loads itself. It asks for nothing more and saves no names of other players.",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "Your login stays in the browser, Fog Scout never sees it.",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "Your script is out of date. Copy it again and replace the old one in Tampermonkey with it.",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "Switch on \"Allow User Scripts\" or \"Developer mode\".",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "The folder your browser saves downloads to. Fog Scout reads only its own match files there and deletes them afterwards.",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "Copy the address and paste it at the top of the browser: {address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "The guide shows the steps for this browser.",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "The file could not be deleted. You can remove it yourself.",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "Open the extensions page and look for Tampermonkey.",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "The page could not be opened. Copy the address into your browser.",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "The connection works. But the stats page has no matches yet.",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "This folder is not there right now: {folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "This folder cannot be read: {folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "This window can stay open beside the browser. If you close it, you continue at the same step later.",
+    "Einen Schritt zurück.":
+        "One step back.",
+    "Erledigt, weiter":
+        "Done, next",
+    "Es kommt nichts an?":
+        "Nothing arrives?",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "{n} matches are already saved. You can go through the steps all the same.",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "Exact kills, escapes and bloodpoints",
+    "Geschafft":
+        "All done",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "If there is no such switch: turn on \"Developer mode\" on the extensions page.",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey's help",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "Click the Tampermonkey icon in the browser and choose \"Create a new script\".",
+    "In welchen Ordner speichert dein Browser?":
+        "Which folder does your browser save to?",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "Is the script in Tampermonkey, switched on and pasted completely?",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "Is the switch from step 4 on? Then reload the stats page.",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "The names of the switches differ a little between browser versions.",
+    "Kopiert das Skript in die Zwischenablage.":
+        "Copies the script to the clipboard.",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "Copies the address to the clipboard.",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "Copied. Now paste it in Tampermonkey.",
+    "Match-Daten einrichten":
+        "Set up match data",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "Can't find either? Tampermonkey's help shows the way.",
+    "Nimm das Konto, mit dem du spielst.":
+        "Use the account you play with.",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "Take the one you sign in on the stats page with. The next steps then match it.",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "Allow user scripts. If Firefox asks for it when you add the extension: agree.",
+    "Ohne diesen Schalter passiert nichts.":
+        "Nothing happens without this switch.",
+    "Ordner wählen …":
+        "Choose folder …",
+    "Schalter im Browser umlegen":
+        "Turn on the switch in the browser",
+    "Schalter zeigen":
+        "Show the switch",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "Looks in Windows' download folder again.",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "Set up once before? Then the script saves new matches only. \"Save all matches again\" gets all of them once more.",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "Could not open the page: {error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "Fog Scout counts streaks without this data too. The exact numbers are on the stats page of Dead by Daylight. Your browser saves them to a file, and Fog Scout reads it.",
+    "Skript einfügen":
+        "Paste the script",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "As soon as the file is there, it goes on by itself here. Fog Scout looks every few seconds.",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "Does your browser save elsewhere? Fog Scout looks in this folder: {folder}",
+    "Tampermonkey hinzufügen":
+        "Add Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey is an extension for the browser. It runs the small script that saves your matches.",
+    "Tampermonkey öffnen":
+        "Open Tampermonkey",
+    "Warten auf deine Matches":
+        "Waiting for your matches",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "Wait until your matches are shown. The script then saves them by itself.",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "Go on after the game: Fog Scout opens no page while Dead by Daylight is running.",
+    "Welchen Browser benutzt du?":
+        "Which browser do you use?",
+    "Wieder der Download-Ordner":
+        "Back to the download folder",
+    "Zum nächsten Schritt.":
+        "To the next step.",
+    "Zurück zu Schritt 4.":
+        "Back to step 4.",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} is there but cannot be read yet.",
+    "{n} Matches gelesen, davon {new} neu.":
+        "{n} matches read, {new} of them new.",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "{n} matches read. All of them were known already.",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "Opens the help on tampermonkey.net in your browser.",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "Opens the stats page. The script saves its last 30 matches once more.",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "If another browser than yours opens, copy the address into yours.",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "Opens stats.deadbydaylight.com in your browser.",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "Opens tampermonkey.net in your browser.",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "Switch on \"Allow User Scripts\".",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "Click \"Open stats page\" and sign in there.",
+    "„Tampermonkey öffnen“ klicken.":
+        "Click \"Open Tampermonkey\".",
+    "„Userscript kopieren“ klicken.":
+        "Click \"Copy userscript\".",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "Goes through setting up the match data step by step. It remembers where you are.",
 }

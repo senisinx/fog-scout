@@ -233,6 +233,7 @@ DEFAULTS = {
     "export_format": "csv",             # 1.8.91: csv | text
     "official_open_after_dbd": False,   # open stats.deadbydaylight.com once DBD was closed (userscript saves the matches)
     "official_dir": "",                 # where the userscript's files land ("" = the Windows download folder)
+    "official_guide": {},               # FSC-0095: browser and step of the guide (matchguide.Guide.state)
     "official_notify": True,
     "farming_crossplay": True,          # 1.2.20: a round whose lobby showed cross-play off is a farming round
     "farming_region": "ap-southeast-1",  # … and every round on this server region ("" = none)
@@ -476,7 +477,7 @@ def export_settings(data: dict, path: str) -> None:
 
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
-LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
+LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
               "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",

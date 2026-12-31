@@ -1,0 +1,609 @@
+"""FSC-0095: the guide that sets up the match data – one step at a time, green only for a file that was read, no page while
+DBD runs, help when nothing arrives, and a window that fits in every size and language."""
+import json
+import os
+import sys
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from fogscout import config, i18n, matchguide, official
+from fogscout.matchguide import STEPS, Guide
+
+T0 = 1_767_200_000.0
+LANGS = ("de", "en", "it", "ru", "zh", "ja", "ko")
+
+
+def _write(folder, data, name="fogscout-matches.json"):
+    path = os.path.join(str(folder), name)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(data if isinstance(data, str) else json.dumps(data))
+    return path
+
+
+def _taken(**kw):
+    return SimpleNamespace(**{**dict(files=0, matches=0, new=0, undeleted=[], script=7, foreign=[], unreadable=[]), **kw})
+
+
+def _greens(g, playing=False):
+    return [text for level, text in matchguide.news(g, playing) if level == "ok"]
+
+
+# ---------------------------------------------------------------------------- the steps
+def test_one_step_at_a_time_and_none_before_the_last_looks_checked():
+    g = Guide()
+    seen = []
+    for _i in range(20):
+        seen.append(g.step)
+        g.copied = g.address = g.opened = True
+        assert not _greens(g) and matchguide.title(g) == i18n._(matchguide.TITLES[g.step])
+        if g.step == "browser":
+            assert not g.can_go_on()                     # the steps after it depend on the choice
+            g.go_on()
+            assert g.step == "browser"
+            g.choose("edge")
+        g.go_on()
+    assert tuple(dict.fromkeys(seen)) == STEPS and g.step == "wait" and g.waits()
+    for _i in range(20):
+        g.go_back()
+    assert g.step == STEPS[0] and g.browser == "edge"
+
+
+@pytest.mark.parametrize("saved", [None, {}, [], "wait", {"browser": 3, "step": 99}, {"browser": "netscape", "step": "wait"},
+                                   {"step": "login"}, {"browser": ["chrome"], "step": ["wait"]}, {"browser": "edge", "step": "x"}])
+def test_a_broken_place_starts_at_the_front(saved):
+    g = Guide(saved)
+    assert g.step == STEPS[0] and matchguide.title(g)
+
+
+def test_it_goes_on_where_it_was_left_and_starts_anew_once_it_is_done():
+    g = Guide()
+    g.go_on()
+    g.choose("firefox")
+    g.go_on()
+    g.go_on()
+    again = Guide(json.loads(json.dumps(g.state())))
+    assert (again.step, again.browser) == ("switch", "firefox")
+    again.took(_taken(files=1, matches=3, new=3))
+    assert again.state() == {"browser": "firefox", "step": STEPS[0]}
+
+
+def test_the_switch_has_a_step_of_its_own_and_both_names_for_chrome_and_edge():
+    for browser, _name in matchguide.BROWSERS:
+        g = Guide({"browser": browser, "step": "switch"})
+        words = " ".join(matchguide.points(g))
+        if browser != "firefox":
+            assert "Allow User Scripts" in words and "Developer mode" in words
+        address = matchguide.SWITCH[browser][0]
+        assert address in words and bool(address) is (browser != "other")
+    assert "Schritt 4" in matchguide.HELP[0] and STEPS[3] == "switch"          # … and it is the first thing to look at
+
+
+def test_the_place_stays_on_this_pc_and_out_of_a_shared_backup(tmp_path):
+    data = {**config.DEFAULTS, "official_guide": {"browser": "edge", "step": "login"}, "official_dir": "D:/x"}
+    config.export_settings(data, str(tmp_path / "s.json"))
+    out = json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))
+    assert "official_guide" not in out and "official_dir" not in out
+
+
+# ---------------------------------------------------------------------------- what makes it green
+def _look(g, folder, store):
+    return g.took(official.take_downloads(str(folder), str(store), T0))
+
+
+@pytest.fixture
+def place(tmp_path):
+    (tmp_path / "dl").mkdir()
+    return tmp_path / "dl", tmp_path / "official.jsonl"
+
+
+def _data(n, script=7):
+    from test_official import entry, export
+    return export(*[entry(T0 - 5000 - 900 * i) for i in range(n)], script=script)
+
+
+def test_only_a_file_that_was_read_is_green(place):
+    folder, store = place
+    g = Guide({"browser": "chrome", "step": "wait"}, script=7)
+    g.page_opened(True)
+    g.copied = True
+    for i in range(100):
+        g.tick(i * 4.0, False)
+    assert not _look(g, folder, store) and not _greens(g)
+    foreign = _write(folder, {"format": "something"}, "fogscout-matches (1).json")
+    assert not _look(g, folder, store) and not _greens(g) and os.path.exists(foreign)
+    assert any("fogscout-matches (1).json" in t for level, t in matchguide.news(g) if level == "warn")
+    os.remove(foreign)
+    path = _write(folder, _data(12))
+    assert _look(g, folder, store) and not os.path.exists(path)
+    assert _greens(g) == [i18n._("{n} Matches gelesen, davon {new} neu.", n=12, new=12)] and not g.waits()
+    assert matchguide.title(g) == i18n._("Geschafft")
+
+
+def test_known_matches_and_an_empty_page_are_said_for_what_they_are(place):
+    folder, store = place
+    _write(folder, _data(3))
+    official.take_downloads(str(folder), str(store), T0)
+    _write(folder, _data(3))
+    g = Guide({"browser": "chrome", "step": "wait"})
+    assert _look(g, folder, store) and _greens(g) == [i18n._("{n} Matches gelesen. Alle waren schon bekannt.", n=3)]
+    _write(folder, _data(0))
+    g = Guide({"browser": "chrome", "step": "wait"})
+    assert _look(g, folder, store) and "0" not in _greens(g)[0]
+
+
+def test_a_half_written_file_waits_for_the_next_look(place):
+    folder, store = place
+    g = Guide({"browser": "chrome", "step": "wait"})
+    path = _write(folder, '{"format": "fogscout-mat')
+    assert not _look(g, folder, store) and matchguide.news(g) == []              # once is nothing to report
+    assert not _look(g, folder, store) and matchguide.news(g)[0][0] == "warn"
+    _write(folder, _data(2), os.path.basename(path))
+    assert _look(g, folder, store) and len(_greens(g)) == 1
+
+
+def test_a_file_that_cannot_be_deleted_is_told_once():
+    g = Guide({"browser": "chrome", "step": "wait"}, script=7)
+    stuck = dict(files=1, matches=4, undeleted=[("x", "locked")])
+    assert g.took(_taken(new=4, **stuck))
+    first = matchguide.news(g)
+    assert [level for level, _t in first] == ["ok", "warn"]
+    assert not g.took(_taken(new=0, **stuck)) and matchguide.news(g) == first     # read again: no other news
+
+
+def test_an_old_script_is_green_and_says_so():
+    g = Guide({"browser": "chrome", "step": "wait"}, script=7)
+    g.took(_taken(files=1, matches=4, new=4, script=3))
+    assert [level for level, _t in matchguide.news(g)] == ["ok", "warn"]
+
+
+def test_a_file_that_comes_early_leads_to_the_end():
+    g = Guide({"browser": "chrome", "step": "tampermonkey"})
+    assert g.took(_taken(files=1, matches=4, new=4)) and g.step == "wait" and _greens(g)
+
+
+# ---------------------------------------------------------------------------- nothing arrives
+def test_the_help_comes_after_two_minutes_outside_the_game():
+    g = Guide({"browser": "chrome", "step": "wait"})
+    g.page_opened(True)
+    clock = 0.0
+    g.tick(clock, False)
+
+    def wait(seconds, playing=False):
+        nonlocal clock
+        for _i in range(int(seconds)):
+            clock += 1.0
+            g.tick(clock, playing)
+    wait(100)
+    clock += 7200                                             # the PC slept
+    g.tick(clock, False)
+    g.tick(clock - 500, False)                                # a clock that goes back
+    g.tick(clock, False)
+    assert not g.help_due()
+    g.page_opened(True)                                       # opened again: it counts from there
+    wait(119)
+    assert not g.help_due()
+    wait(600, playing=True)
+    assert not g.help_due()
+    wait(1)
+    assert g.help_due()
+    g.took(_taken(files=1, matches=1, new=1))
+    assert not g.help_due()
+
+
+def test_the_help_comes_at_once_when_the_page_did_not_open():
+    g = Guide({"browser": "chrome", "step": "wait"})
+    g.page_opened(False)
+    assert g.help_due() and matchguide.news(g)[0][0] == "err"
+
+
+def test_the_help_names_the_folder_and_what_is_wrong_with_it(tmp_path):
+    lines = matchguide.help_points(str(tmp_path), matchguide.folder_problem(str(tmp_path)))
+    assert [level for level, _t in lines] == [""] * len(matchguide.HELP) and str(tmp_path) in lines[-1][1]
+    gone = str(tmp_path / "gone")
+    lines = matchguide.help_points(gone, matchguide.folder_problem(gone))
+    assert lines[0][0] == "err" and gone in lines[0][1]
+    file = tmp_path / "file"
+    file.write_text("x")
+    assert matchguide.folder_problem(str(file)) in ("gone", "closed")
+
+
+# ---------------------------------------------------------------------------- connected to the program
+class _Board:
+    text = ""
+
+    def clipboard_set(self, text):
+        self.text = text
+
+
+@pytest.fixture
+def qapp(monkeypatch):
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    monkeypatch.setenv("QT_QPA_PLATFORM", os.environ.get("QT_QPA_PLATFORM", "offscreen"))
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture
+def app(qapp, tmp_path, monkeypatch):
+    """The program's part of it, without the program: its window is the real one."""
+    from PySide6.QtWidgets import QWidget
+    from fogscout import app_stats, launch
+    from fogscout.official import FolderWatch, OpenAfterGame
+
+    class Window(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.dialogs = {}
+
+        def show_dialog(self, key, dlg):
+            self.dialogs[key] = dlg
+            dlg.show()
+
+        def close_dialog(self, key):
+            dlg = self.dialogs.pop(key)
+            dlg.closing_from_app = True
+            dlg.close()
+
+    class App(app_stats.StatsTab):
+        def __init__(self):
+            self.settings = config.Settings(str(tmp_path / "settings.json"))
+            self.data_dir, self.root, self.qt = str(tmp_path), _Board(), Window()
+            self.game, self.simulate, self._mguide = None, False, None
+            self._off_open = self._session_end = self._off_remind = OpenAfterGame()
+            self._off_watch, self._off_next, self._off_fast_until = FolderWatch(), 0.0, 0.0
+            self._off_script, self._off_told = 0, set()
+            self.opened, self.logs, self.asked, self.toasts = [], [], [], []
+            self.nb = SimpleNamespace(select=lambda: "")
+            self.tab_stats = self.tab_settings = "x"
+
+        def _qt_post(self, action, arg=None):
+            assert action == "mguide"
+            self._match_guide_act(*arg)
+
+        def _save_soon(self):
+            pass
+
+        def _log(self, text, kind=""):
+            self.logs.append((text, kind))
+
+        def _inform(self, *a):
+            pass
+
+        def _official_toast(self, text):
+            self.toasts.append(text)
+
+        def _qt_file(self, mode, title, initial, callback):
+            self.asked.append((mode, initial, callback))
+
+        @property
+        def win(self):
+            return self.qt.dialogs["matchguide"]
+
+        def at(self, step, browser="chrome"):
+            self._mguide.choose(browser)
+            self._mguide.go_to(step)
+            self._match_guide_show()
+            return self.win.acts
+    a = App()
+    monkeypatch.setattr(launch, "open_url", lambda url, *x, **k: a.opened.append(url) or True)
+    a._match_guide_open()
+    yield a
+    if "matchguide" in a.qt.dialogs:
+        a._match_guide_act("close")
+
+
+def test_while_dbd_runs_no_button_of_the_guide_opens_a_page(app):
+    """Every step, every browser, the help too: each button is pressed, whatever it is for."""
+    def press_all():
+        pressed = set()
+        for browser, _name in matchguide.BROWSERS:
+            for step in STEPS:
+                app._mguide.page_opened(False)                # the help is on display
+                for act in list(app.at(step, browser)):
+                    for press in (lambda: app._qt_post("mguide", act),         # on its way when the game started
+                                  lambda: app.win.acts[act].click()):
+                        app._mguide.page_opened(False)
+                        app.at(step, browser)
+                        if act in app.win.acts:
+                            press()
+                            pressed.add(act)
+        return {value for what, value in pressed if what == "open"}
+    app.game = SimpleNamespace(rect=(0, 0, 10, 10))
+    assert press_all() == set(matchguide.LINKS) and app.opened == []
+    app.at("login")
+    assert not app.win.acts["open", "stats"].isEnabled()
+    assert ("warn", i18n._(matchguide.AFTER_GAME)) in matchguide.news(app._mguide, True)
+    app.game = None
+    app._official_tick()                                      # the game ended: free again without a click
+    assert app.win.acts["open", "stats"].isEnabled()
+    press_all()
+    assert set(app.opened) == set(matchguide.LINKS.values())
+
+
+def test_the_simulation_is_no_game(app):
+    app.game, app.simulate = SimpleNamespace(), True
+    app.at("login")["open", "stats"].click()
+    assert app.opened == [official.URL]
+
+
+def test_the_last_step_looks_every_three_seconds_only_while_it_is_seen_and_no_game_runs(app, monkeypatch):
+    from fogscout import app_stats
+    now, looks = [T0], []
+    monkeypatch.setattr(app_stats.time, "time", lambda: now[0])
+    monkeypatch.setattr(app, "_official_take", lambda: looks.append(now[0]))
+
+    def looked(seconds=60):
+        looks.clear()
+        for _i in range(seconds * 4):
+            now[0] += 0.25
+            app._official_tick()
+        return len(looks)
+    app.at("login")
+    looked()
+    assert looked() <= 3
+    app._off_next = now[0] + 19
+    app.at("wait")
+    assert looked(4) == 1                                     # at once, not when the slow beat is over
+    assert 18 <= looked() <= 21
+    app.game = SimpleNamespace()
+    assert looked() <= 4
+    app.game = None
+    app.win.hide()
+    looked(20)
+    assert looked() <= 3
+    app.win.show()
+    assert looked() >= 18
+    app._mguide.took(_taken(files=1, matches=1, new=1))
+    looked(20)
+    assert looked() <= 3
+
+
+def test_a_file_in_the_folder_makes_the_open_window_green(app):
+    app.at("switch")
+    _write(app._official_folder(), _data(5))
+    app._off_next = 0.0
+    app._official_tick()
+    app._official_tick()
+    assert app._mguide.step == "wait" and _greens(app._mguide) and app.win.pic.done
+    assert app.settings.get("official_guide")["step"] == STEPS[0]
+    assert [t for t in app.toasts if "5" in t]                # the message as before
+
+
+def test_the_folder_is_chosen_in_the_help_and_given_back(app, tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    foreign = _write(other, '{"a": 1}', "mine.json")
+    _write(other, _data(4))
+    app._mguide.page_opened(False)
+    app.at("wait")["folder", None].click()
+    mode, _initial, chosen = app.asked[0]
+    assert mode == "dir" and app.settings.get("official_dir") == ""            # not answered (or cancelled): as it was
+    app._off_next = time.time() + 19
+    chosen(str(other))
+    assert app.settings.get("official_dir") == os.path.normpath(str(other)) and app._off_next == 0.0
+    assert ("folder", "") in app.win.acts
+    app._official_tick()
+    assert _greens(app._mguide) and open(foreign).read() == '{"a": 1}' and sorted(os.listdir(other)) == ["mine.json"]
+    app._match_guide_act("folder", "")
+    assert app.settings.get("official_dir") == ""
+    app._match_guide_folder(official.downloads_dir())                          # Windows' own one is no choice
+    assert app.settings.get("official_dir") == ""
+
+
+def test_a_chosen_folder_that_is_gone_is_said_at_once(app, tmp_path):
+    app.settings.set("official_dir", str(tmp_path / "stick"))
+    app.at("wait")
+    assert ("folder", None) in app.win.acts and ("folder", "") in app.win.acts
+    (tmp_path / "stick").mkdir()
+    app._mguide_look = 0.0
+    app._official_tick()
+    assert ("folder", None) not in app.win.acts
+
+
+def test_the_script_and_the_addresses_are_copied(app, monkeypatch):
+    app.at("script")["script", None].click()
+    assert "==UserScript==" in app.root.text and app._mguide.copied is True
+    for step, browser, text in (("tampermonkey", "edge", matchguide.SITE), ("switch", "edge", "edge://extensions"),
+                                ("switch", "firefox", "about:addons"), ("login", "edge", official.URL)):
+        next(b for a, b in app.at(step, browser).items() if a[0] == "copy").click()
+        assert app.root.text == text and app._mguide.address
+        app._mguide.go_back()
+        assert not app._mguide.address
+    monkeypatch.setattr(official, "SCRIPT", "missing.js")
+    app.at("script")["script", None].click()
+    assert app._mguide.copied is False and matchguide.news(app._mguide)[0][0] == "err" and app.logs
+
+
+def test_a_page_that_does_not_open_brings_the_help(app, monkeypatch):
+    from fogscout import launch
+    for broken in (lambda url: False, lambda url: 1 / 0):
+        monkeypatch.setattr(launch, "open_url", broken)
+        app.at("login")["open", "stats"].click()
+        assert app._mguide.opened is False
+        app.at("wait")
+        assert ("step", "switch") in app.win.acts
+
+
+def test_closing_keeps_the_step_and_opening_again_goes_on_there(app):
+    app.at("script", "edge")
+    app.win.close()
+    assert app._mguide is None and "matchguide" not in app.qt.dialogs and app._match_guide_tick() is False
+    app._match_guide_open()
+    assert (app._mguide.step, app._mguide.browser) == ("script", "edge")
+    first = app.win
+    app._match_guide_open()                                   # already open: the same one
+    assert app.win is first
+
+
+def test_the_keyboard_goes_through_it(app, qapp):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    win = app.win
+    for _i in range(3):
+        qapp.processEvents()
+    QTest.keyClick(win, Qt.Key_Return)
+    assert app._mguide.step == "browser" and not win.on.isEnabled()
+    win.acts["browser", "edge"].click()
+    win.acts["browser", "edge"].click()                       # once more: still the chosen one
+    assert win.on.isEnabled() and win.acts["browser", "edge"].isChecked()
+    win.acts["browser", "edge"].setFocus()
+    QTest.keyClick(win, Qt.Key_Return)                        # Enter goes on, wherever the focus is
+    assert app._mguide.step == "tampermonkey"
+    QTest.keyClick(win, Qt.Key_Escape)
+    assert app._mguide is None and app.settings.get("official_guide") == {"browser": "edge", "step": "tampermonkey"}
+
+
+# ---------------------------------------------------------------------------- the window
+def _states():
+    for step in STEPS:
+        for browser in ("chrome", "firefox", "other") if step == "switch" else ("chrome",):
+            yield f"{step} {browser}", step, browser, False, None
+    yield "login in the game", "login", "chrome", True, None
+    yield "help", "wait", "chrome", False, lambda g: g.page_opened(False)
+    yield "read", "wait", "chrome", False, lambda g: g.took(_taken(files=1, matches=30, new=12, script=3, undeleted=[("a", "b")]))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own fonts")
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+@pytest.mark.parametrize("lang", LANGS)
+def test_every_step_fits_from_the_smallest_window_on(qapp, lang, zoom, monkeypatch):
+    from PySide6.QtCore import QPoint, QRect
+    from PySide6.QtGui import QFontDatabase
+    from layoutfit import cut_on, misfits
+    from fogscout import qt_matchguide, qt_theme
+    fonts = os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts")
+    for name in ("segoeui.ttf", "seguisb.ttf", "segoeuib.ttf", "msyh.ttc", "YuGothM.ttc", "malgun.ttf"):
+        QFontDatabase.addApplicationFont(os.path.join(fonts, name))
+    was, old = i18n.current(), (qt_theme.current_dark(), qt_theme.current_zoom())
+    faults = []
+    try:
+        i18n.set_language(lang)
+        qt_theme.set_dark(True, zoom)
+        win = qt_matchguide.MatchGuideWindow(None, lambda *a: None)
+        win.setStyleSheet(qt_theme.stylesheet(True, zoom))
+        least = win.minimumSize()
+        assert least.width() <= 560 * zoom and least.height() <= 420 * zoom       # beside the smallest main window
+        win.show()
+        for name, step, browser, playing, prepare in _states():
+            g = Guide({"browser": browser, "step": step}, stored=3, script=7)
+            if prepare:
+                prepare(g)
+            win.show_guide(g, playing, "C:/Users/Beispiel/Downloads", "", True)
+            for w, h in ((0, 0), (450, 420), (560, 600), (700, 500), (1000, 900), (1700, 1300)):
+                win.resize(max(least.width(), round(w * zoom)), max(least.height(), round(h * zoom)))
+                for _i in range(3):
+                    qapp.processEvents()
+                bad = misfits(win.area.widget()) + cut_on(win)
+                for b in (win.back, win.on):                  # always in sight, whatever the step says
+                    if not win.rect().contains(QRect(b.mapTo(win, QPoint(0, 0)), b.size())) or not b.isVisible():
+                        bad.append(f"{b.text()} is not in sight")
+                body = win.area.widget()
+                if body.height() < body.layout().totalHeightForWidth(body.width()) - 1:
+                    bad.append("the text is cut at the foot")
+                scrolls = win.area.verticalScrollBar().maximum() > 0
+                if scrolls and win.pic.isVisible():
+                    bad.append("the picture takes the room the words need")
+                if scrolls and ((w, h) == (560, 600) or name != "help"):       # only the long help may, in a small window
+                    bad.append("scrolls")
+                if (w, h) == (1000, 900) and not win.pic.isVisible():
+                    bad.append("no picture although there is room")
+                faults += [f"{name} {w}x{h}: {b}" for b in bad]
+        win.closing_from_app = True
+        win.close()
+    finally:
+        i18n.set_language(was)
+        qt_theme.set_dark(*old)
+    assert faults == []
+
+
+@pytest.mark.parametrize("look", ["dark", "light", "oled"])
+def test_the_pictures_take_the_colours_of_the_theme_and_only_a_read_file_is_green(qapp, look, monkeypatch):
+    from PySide6.QtGui import QColor
+    from fogscout import qt_matchguide, qt_theme
+    old = (qt_theme.current_dark(), qt_theme.current_zoom())
+    try:
+        qt_theme.set_theme("gold", look == "oled")
+        qt_theme.set_dark(look != "light", 1.0)
+        c = qt_theme.colours(look != "light")
+        ok = QColor(c["ok"]).rgb()
+        signs, glyph = [], qt_matchguide.Picture._glyph
+        monkeypatch.setattr(qt_matchguide.Picture, "_glyph", lambda self, p, name, *a: (signs.append(name),
+                                                                                        glyph(self, p, name, *a)))
+        pic = qt_matchguide.Picture()
+        pic.resize(340, 130)
+        for step in STEPS:
+            for done in (False, True):
+                pic.show_step(step, done)
+                signs.clear()
+                img = pic.grab().toImage()
+                seen = {img.pixel(x, y) for x in range(0, img.width(), 2) for y in range(0, img.height(), 2)}
+                assert len(seen) > 5 and (ok in seen) is (step == "wait" and done), (step, done)
+                assert ("check" in signs) is (step == "wait" and done), (step, done)
+    finally:
+        qt_theme.set_theme("gold")
+        qt_theme.set_dark(*old)
+
+
+def test_every_button_says_what_it_does(app):
+    app._mguide.page_opened(False)
+    for browser, _name in matchguide.BROWSERS:
+        for step in STEPS:
+            for b in [*app.at(step, browser).values(), app.win.back, app.win.on]:
+                assert b.text() and b.toolTip(), (step, b.text())
+
+
+@pytest.fixture
+def app_root(tmp_path):
+    if sys.platform == "win32":
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system")
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    return tmp_path
+
+
+def test_the_settings_open_it_and_the_old_ways_stay(app_root):
+    from fogscout import tooltip
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    failed, seen = [], []
+
+    def open_it():
+        reg = app._qt_reg
+        for key in ("st.more.off_guide", "st.more.script", "st.more.resave", "st.more.structure", "st.more.off_open",
+                    "st.more.off_notify", "setup.script", "setup.open_site"):
+            assert key in reg, key
+        reg["st.more.off_guide"].invoke()
+        win = app.qt.dialogs["matchguide"]
+        assert win.isVisible() and app._mguide.step == STEPS[0] and tooltip.missing(app.ui_root) == []
+        win.on.click()
+
+    def look():
+        win = app.qt.dialogs["matchguide"]
+        assert app._mguide.step == "browser" and ("browser", "edge") in win.acts
+        least = win.minimumWidth()
+        app.qt.apply_theme(False, 1.5)                        # it follows the text size while it is open
+        assert win.minimumWidth() > least
+        win.close()
+
+    def closed():
+        assert app._mguide is None and "matchguide" not in app.qt.dialogs
+        assert app.settings.get("official_guide")["step"] == "browser"
+        seen.append(1)
+
+    def step(todo):
+        try:
+            todo[0]()
+            app.root.after(400, lambda: step(todo[1:])) if todo[1:] else app.quit()
+        except BaseException as e:                            # a failed check ends the program (else the loop runs on)
+            failed.append(e)
+            app.quit()
+    app.root.after(300, lambda: step([open_it, look, closed]))
+    app.run()
+    if failed:
+        raise failed[0]
+    assert seen == [1]
