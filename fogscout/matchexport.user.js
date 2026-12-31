@@ -7,6 +7,7 @@
 // @run-at       document-start
 // @grant        none
 // @noframes
+// @downloadURL  none
 // ==/UserScript==
 
 // Part of Fog Scout (fogscout/matchexport.user.js). The program reads the file, deletes it and
@@ -24,6 +25,9 @@
 // Version 5 (Fog Scout 1.9): the program was "DbD Map Scout" until 1.8.91 – file name, format marker, hashes and
 // storage keys carry the new name; the newest-saved time of the old script is read once so nothing is saved twice.
 // Remove the old script "DbD Map Scout – match export" in Tampermonkey: both would save a file otherwise.
+// Fog Scout 1.65: it can be installed from its address on GitHub, so "@downloadURL none" switches Tampermonkey's own
+// look for updates off (its documentation gives that value for @downloadURL only, not for @updateURL). The version
+// stays 6: the script does the same as before, and a higher number would call every installed copy outdated.
 (function () {
     'use strict';
 

@@ -1067,14 +1067,17 @@ class SettingsPage(QWidget):
         btn = self.changed_btn.sizeHint()
         bh = max(px(28), btn.height())
         fw = px(216 if g["w"] >= px(860) else 200 if g["col"] >= px(640) else 176) if find else 0
-        tools = btn.width() + (fw + px(8) if find else 0)
         head = self.head2 if not self.head2.isHidden() else self.head
+        width = g["col"] + 2 * px(EDGE) if g["two"] else whole
+        if find:                                  # a long title takes what it needs from the search field
+            room = width - 2 * px(EDGE) - px(24) - btn.width() - px(8) - head.title.sizeHint().width()
+            fw = max(min(fw, px(110)), min(fw, room))
+        tools = btn.width() + (fw + px(8) if find else 0)
         self.find.setVisible(find)
         for hd in (self.head, self.head2):
             hd.tools_w = tools + px(24) if hd is head else 0
             hd.words_full = hd is head and g["col"] < px(640)
             hd._lay.invalidate()
-        width = g["col"] + 2 * px(EDGE) if g["two"] else whole
         tall = max(hd.heightForWidth(width) for hd in (self.head, self.head2) if not hd.isHidden() or hd is self.head)
         self.bar.setGeometry(g["x"], g["y"], g["w"], tall)
         self.head.setGeometry(g["left"], 0, width, tall)

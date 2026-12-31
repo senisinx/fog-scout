@@ -3982,7 +3982,7 @@ def test_the_new_statistics_say_what_is_missing_and_how_to_get_it(app_root):
         assert app.stats_heat_k.data.rows == [] and app.stats_heat_k_var.get() == ""
         assert not any(v.isVisibleTo(v.parentWidget()) for v in app.qt.forms["stats"].findChildren(HeatmapView))
         _stats_part(app, "Überleben")
-        assert "Userscript kopieren" in app.stats_surv_var.get() and app.stats_surv_tiles.data == []
+        assert "Skript installieren" in app.stats_surv_var.get() and app.stats_surv_tiles.data == []
         assert not app.stats_surv_maps.get_children() and not app.stats_surv_killers.get_children()
         _stats_part(app, "Regionen")
         assert "Aussetzern" in app.stats_conn_var.get() and not app.stats_conn.get_children()

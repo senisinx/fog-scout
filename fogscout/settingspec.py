@@ -235,7 +235,7 @@ DATA = (
        _i(N_("Stats-Seite nach dem Spielen öffnen"),
           N_("Holt die letzten 30 Matches, sobald du DBD beendest. Nie während des Spiels."), ("check", "st.more.off_open")),
        _i(N_("Im Browser einrichten"), N_("Einmal nötig, damit die Seite deine Matches speichert."),
-          ("button", "st.more.off_guide"), ("button", "st.more.script", N_("Skript kopieren")),
+          ("button", "st.more.off_guide"), ("button", "st.more.install"), ("button", "st.more.script"),
           sub=(_part(None, ("steps", "st.more.off_text", {})),))),
     _g("st.more.farming", N_("Farming-Runden"), N_("Runden, die nicht als normale zählen."),
        _i(N_("Ohne Crossplay ist Farming"), N_("Runden, bei denen Crossplay in der Lobby aus war."), ("check", "st.more.farm_cross"),
