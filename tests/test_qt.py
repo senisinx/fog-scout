@@ -107,7 +107,9 @@ def test_overview_system_values():
     o = overview.overview_model(app, now, is_win=True)
     names = [r[0] for r in o.system]
     assert names == ["CPU", "GPU", "VRAM"] and o.system[1][1] == "88 °C · 97 % · 220 W"   # 1.7.5: HUD order
-    assert o.system[1][3] is not None and o.system[2][2] == 0.5 and "DROSSELT" in o.system_note
+    assert [r[3] for r in o.system] == ["", "err", ""] and o.system[2][2] == 0.5 and "DROSSELT" in o.system_note
+    snap.gpu_temp, snap.vram_used, snap.ram_used, snap.ram_total = 78, 10.5, 31, 32
+    assert [r[3] for r in overview.system(app, now, True)[0]] == ["", "warn", "warn", "err"]
     assert overview.overview_model(app, now, is_win=False).system == []          # not on Windows
 
 
@@ -131,6 +133,29 @@ def keep(qapp):
             w.hide()
             shiboken6.delete(w)
     qapp.processEvents()
+
+
+def test_the_bars_of_the_system_card_are_grey_until_something_is_hot_or_full(qapp, keep):
+    """1.65 (user: "farben machen keinen sinn hier"): the usual bars had the accent – red in a red theme, beside a
+    yellow one for the warm graphics card."""
+    from fogscout import qt_theme, qt_window
+    qt_theme.set_theme("red")
+    try:
+        win = keep(qt_window.MainWindow(lambda a, arg=None: None))
+        win.apply_theme(True, 1.0)
+        c, page = qt_theme.colours(True), win.overview
+        o = overview.overview_model(fake_app(), time.time(), is_win=True)
+        o.system = [("CPU", "31 %", .31, ""), ("GPU", "76 °C", .9, "warn"), ("RAM", "31 / 32 GB", .97, "err")]
+        win.show_model(o)
+        sheets = [bar.styleSheet() for _n, _v, bar, _c in page.sys_rows]
+        assert [k for s in sheets for k in ("handle", "warn", "err") if c[k] in s] == ["handle", "warn", "err"]
+        assert not any(c["accent"] in s for s in sheets)
+        assert [v.property("state") or "" for _n, v, _b, _c in page.sys_rows] == ["", "warn", "err"]
+        o.system = [("CPU", "31 %", .31, "")] * 3
+        win.show_model(o)                                            # it cooled down
+        assert all(c["handle"] in bar.styleSheet() and not v.property("state") for _n, v, bar, _c in page.sys_rows)
+    finally:
+        qt_theme.set_theme("gold")
 
 
 def test_window_shows_the_model_and_posts_clicks(qapp, keep):
@@ -3793,12 +3818,12 @@ def test_the_navigation_folds_to_its_icons_on_the_arrow_and_shows_obs_and_the_se
     assert long[3].fontMetrics().horizontalAdvance(long[3].text()) <= qt_window.nav_w()
     win.show_status_rows([("OBS", "nimmt auf", "err"), ("Server", "Frankfurt · 28 ms", "ok")])
     assert foot.rows[0][1].pixmap().toImage() != foot.rows[1][1].pixmap().toImage()      # red and green
-    assert foot.fold_btn.text() == "«" and foot.log_btn.isVisible() and not win._nav_compact
+    assert foot.fold_btn.property("glyph") == "nav_in" and foot.log_btn.isVisible() and not win._nav_compact
     foot.log_btn.click()
     assert win.current_key() == "log"
     foot.fold_btn.click()
     assert win._nav_compact and win._nav_user and posted[-1] == ("nav_collapse", True)
-    assert foot.width() == win.nav.width() == qt_window.nav_compact_w() and foot.fold_btn.text() == "»"
+    assert foot.width() == win.nav.width() == qt_window.nav_compact_w() and foot.fold_btn.property("glyph") == "nav_out"
     assert foot.log_btn.isHidden() and all(n.isHidden() and w.isHidden() for _r, _d, n, w in foot.rows)
     assert foot.rows[1][0].toolTip() == "Server: Frankfurt · 28 ms"
     win.resize(1500, 800)                                   # a wide window does not open it again

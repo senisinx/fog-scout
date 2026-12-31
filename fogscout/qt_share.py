@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QVBoxLayout, QWidg
 
 from . import obsrec
 from .i18n import N_, _
-from .qt_common import TitleRow, _label
+from .qt_common import TitleRow, _label, drop_sign
 from .qt_layouts import FlowRow
 
 
@@ -75,8 +75,9 @@ class ShareStrip(QFrame):
                                 "werden danach hochgeladen. Exporte für Discord und GIFs nicht."), wrap=True)
         lay.addWidget(self.uploads)
         row = self.last = QHBoxLayout()
-        self.export_btn = win._btn(row, _("Exportieren") + " ▾", win._export_menu, "")
+        self.export_btn = win._btn(row, _("Exportieren"), win._export_menu, "")
         self.export_btn.setObjectName("primary")
+        drop_sign(self.export_btn, primary=True)
         self.show_btn = win._btn(row, _("Im Explorer zeigen"), win._show_saved, _("Zeigt den zuletzt gespeicherten Clip im Explorer."))
         self.show_btn.setEnabled(False)
         lay.addLayout(row)

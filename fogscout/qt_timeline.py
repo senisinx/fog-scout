@@ -13,9 +13,10 @@ from functools import lru_cache
 
 from PySide6.QtCore import QMimeData, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QSizePolicy, QToolTip, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolTip, QWidget
 
 from . import clipedit, qt_theme, sequence
+from .qt_common import Menu
 from .i18n import _
 
 MIME = "application/x-fogscout-media"          # a library row dragged onto the timeline (its path as text)
@@ -1291,7 +1292,7 @@ class SequenceTimeline(QWidget):
         if self.range is not None and not kind.startswith("m_") and self.range[0] <= t <= self.range[1]:
             self.ranged.emit(e.globalPos())                      # FSC-0080: what can be done with it
             return
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)                   # 1.16.1: else every right click stays a child
         if kind.startswith("m_"):                                # 1.21: the own audio track A2
             if i is not None:

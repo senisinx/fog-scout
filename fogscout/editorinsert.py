@@ -7,9 +7,10 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QMenu, QWidgetAction
+from PySide6.QtWidgets import QLabel, QWidgetAction
 
 from . import annotate, qt_icons
+from .qt_common import Menu
 from .i18n import _
 
 BOX = (0.16, 0.12)                  # a new box, frame and arrow: shares of the picture seen
@@ -18,7 +19,7 @@ ARROW = (0.10, 0.14)
 NEAR_S = 0.25                       # a playback shows a picture up to this far beside the playhead's own
 
 
-class PictureMenu(QMenu):
+class PictureMenu(Menu):
     """A menu over the picture that a click beside it only closes. Windows hands that same press on to what lies under
     the menu, whatever WA_NoMouseReplay says: the picture is told which one it was (PreviewView.closing)."""
 

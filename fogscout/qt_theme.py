@@ -348,6 +348,8 @@ def ui_icon(name: str, colour: str) -> str:
             elif name == "sort":                               # up and down: one of several (qt_rows.quiet_combo)
                 for pts in ((5, 6.5, 8, 3.5, 11, 6.5), (5, 9.5, 8, 12.5, 11, 9.5)):
                     d.line([(x * u, y * u) for x, y in zip(pts[::2], pts[1::2])], fill=rgb + (255,), width=round(1.4 * u), joint="curve")
+            elif name == "next":                               # a chevron pointing right: a submenu (Menu)
+                d.line([(6 * u, 4 * u), (10 * u, 8 * u), (6 * u, 12 * u)], fill=rgb + (255,), width=round(1.6 * u), joint="curve")
             elif name == "dash":                               # 1.8.75: a group with some regions ticked
                 d.line([(4 * u, 8 * u), (12 * u, 8 * u)], fill=rgb + (255,), width=round(2.2 * u))
             else:                                              # arrow: a chevron pointing down
@@ -482,6 +484,9 @@ QPushButton#helprow {{ background: transparent; border: 1px solid transparent; b
 QPushButton#helprow:hover {{ background: {c['hover']}; }}
 QPushButton#helprow:focus {{ border-color: {c['accent']}; }}
 QLabel#helpname {{ color: {c['head']}; font-size: {px(TYPE['body'])}; background: transparent; }}
+QPushButton#navfoldbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 5px 9px; }}
+QPushButton#navfoldbtn:hover {{ background: {c['hover']}; }}
+QPushButton#navfoldbtn:focus {{ border-color: {c['accent']}; }}
 QPushButton#navfootbtn:hover {{ background: {c['hover']}; color: {c['fg']}; }}
 QPushButton#navfootbtn:focus {{ border-color: {c['accent']}; }}
 QPushButton#navfootbtn[on="true"] {{ color: {c['accent']}; font-weight: 700; }}  /* 1.57.96: the log is open */
@@ -728,6 +733,15 @@ QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center 
 QComboBox::down-arrow {{ image: url("{ui_icon('arrow', c['dim'])}"); width: 12px; height: 12px; }}
 QComboBox QAbstractItemView {{ background: {c['panel']}; border: 1px solid {c['border']}; padding: 4px; outline: 0;
     selection-background-color: {c['select']}; selection-color: {c['on_select']}; }}
+QMenu {{ background: {c['panel']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; padding: 5px; }}
+QMenu::item {{ color: {c['fg']}; background: transparent; padding: 7px 26px 7px 13px; border-radius: {RADIUS['m']}px; min-width: 110px; }}
+QMenu[signs="true"]::item {{ padding-left: 16px; }}
+QMenu::item:selected {{ background: {c['btn_hover']}; color: {c['head']}; }}
+QMenu::item:disabled {{ color: {c['fg_dis']}; background: transparent; }}
+QMenu::separator {{ height: 1px; background: {c['border']}; margin: 5px 9px; }}
+QMenu::indicator {{ width: 14px; height: 14px; left: 9px; }}
+QMenu::indicator:checked {{ image: url("{ui_icon('check', c['accent'])}"); }}
+QMenu::right-arrow {{ image: url("{ui_icon('next', c['dim'])}"); width: 12px; height: 12px; right: 8px; }}
 QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 16px; height: 16px; border: 1px solid {c['dim']}; border-radius: {RADIUS['s']}px;
     background: {c['field']}; }}

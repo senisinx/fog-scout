@@ -25,7 +25,7 @@ from .status import DOT_STYLE
 from .i18n import N_, _
 from .qt_app import FIRA, application          # 1.14.2: made before the heavy imports (splash)
 from .qt_common import NAV_HIDDEN                            # 1.57.81: pages off the navigation
-from .qt_common import (SLIDER_MAX, PageHistory, WheelGuard, guard_wheel, pixmap_from_pil, rezoom, set_glyph, _label, _tip,
+from .qt_common import (SLIDER_MAX, Menu, PageHistory, WheelGuard, guard_wheel, pixmap_from_pil, rezoom, set_glyph, _label, _tip,
                         _card, _set, _scroll_page)
 from .qt_views import (FactBox, CHECKS, _check, Table, LogView, HotkeyButton, Chart, HEAT_RAMP,
                        heat_colour, ink_on, MapBars, Heatmap, SwatchView, TilesView, DashboardView)
@@ -648,7 +648,7 @@ class NavFoot(QFrame):
         self.log_btn.setFocusPolicy(Qt.TabFocus)
         self.log_btn.clicked.connect(on_log)
         self.fold_btn = QPushButton()
-        self.fold_btn.setObjectName("navfootbtn")
+        self.fold_btn.setObjectName("navfoldbtn")
         self.fold_btn.setFocusPolicy(Qt.TabFocus)
         self.fold_btn.clicked.connect(on_fold)
         self._foot.addWidget(self.help_btn)
@@ -710,7 +710,7 @@ class NavFoot(QFrame):
         set_glyph(self.help_btn, "help" if compact else "", tone="dim")
         self._foot.setDirection(QBoxLayout.TopToBottom if compact else QBoxLayout.LeftToRight)
         self._foot.setSpacing(4 if compact else 0)            # side by side their own padding is enough: Russian is long
-        _set(self.fold_btn, "»" if compact else "«")
+        set_glyph(self.fold_btn, "nav_out" if compact else "nav_in", tone="dim")
         self.fold_btn.setToolTip(_("Navigation ausklappen") if folded else _("Navigation einklappen (nur Symbole)"))
         self.fold_btn.setAccessibleName(self.fold_btn.toolTip())
 
@@ -1641,8 +1641,7 @@ class MainWindow(QMainWindow):
         device pixels there, Qt places in its own units – the pointer is where the click was)."""
         from PySide6.QtCore import QPoint
         from PySide6.QtGui import QCursor
-        from PySide6.QtWidgets import QMenu
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         if self._qss:
             menu.setStyleSheet(self._qss)
