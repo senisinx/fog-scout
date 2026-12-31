@@ -436,8 +436,9 @@ def test_the_replay_buffer_becomes_the_pre_roll(tmp_path):
         r._begin({"t": 1.0, "label": "Gas Heaven", "role": "killer", "killer": "Hag"})
         assert ("SaveReplayBuffer", {}) in obs.requests
         r._finish({})
-        print("DIAG", list(posted.queue), os.listdir(tmp_path), obs.requests[-6:], r.active)
-        rec = obsrec.load_index(str(tmp_path))[0]
+        filed = obsrec.load_index(str(tmp_path))
+        assert filed, (r.active, list(posted.queue), os.listdir(tmp_path), obs.requests)      # empty once on GitHub, 31.12.2026
+        rec = filed[0]
         assert rec.pre.endswith("(Vorlauf).mkv") and os.path.exists(os.path.join(str(tmp_path), rec.pre))
         assert rec.size == len(ROUND_BYTES) + len(PRE_BYTES)      # round + pre-roll
     finally:
