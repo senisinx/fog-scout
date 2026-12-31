@@ -358,6 +358,23 @@ def test_a_round_begins_with_the_seconds_before_it(own, monkeypatch):
 
 
 @real
+def test_seconds_whose_sound_could_not_be_mixed_are_not_joined_to_a_round_with_a_mix(own, monkeypatch):
+    """What they were to hold counted: joined, the microphone of the round would have gone on in another track."""
+    t = own(pre=True)
+    t.after("game", True)
+    t.kept(1.0)
+    joined, fails = ownrec._joined, [1]
+    monkeypatch.setattr(ownrec, "_joined", lambda ff, inputs, names, mixed, *a: not (mixed and fails and fails.pop()) and joined(
+        ff, inputs, names, mixed, *a))
+    t.after("start", dict(ROUND, t=time.time()))
+    assert t.recorder.active["pre_tracks"] == Named(("pc", "mic")) and not fails
+    t.lasts(1.0)
+    t.after("stop", {})
+    [r] = t.index()
+    assert r.pre and r.extra["own"] == ["mix", "pc", "mic"] and len(t.files(".mkv")) == 2
+
+
+@real
 def test_a_round_whose_window_has_another_size_does_without_them(own):
     t = own(pre=True)
     t.after("game", True)

@@ -695,7 +695,7 @@ def ask_microphones() -> list | None:
 
 
 def default_microphone() -> str:
-    """The id of Windows' default recording device, "" without one."""
+    """The id of Windows' default recording device, "" without one. ComError: Windows' list of devices does not answer."""
     devices, device = _devices(), None
     try:
         device = com.new(_default_device, devices, RECORDING_DEVICE, DEFAULT_ROLE)
@@ -832,7 +832,11 @@ class Track(threading.Thread):
         """Windows' default microphone of now. Test round 1.65: changed under a recording, the one before went on being recorded."""
         now = time.perf_counter()
         if now - self._looked >= MIC_LOOK_S:
-            self._default, self._looked = default_microphone(), now
+            self._looked = now
+            try:
+                self._default = default_microphone()
+            except com.ComError:                                       # Windows did not answer: the one before goes on
+                pass
         return self._default
 
     def wanted(self):

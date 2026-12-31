@@ -282,26 +282,32 @@ def test_no_page_is_a_change_of_the_project(win):
     assert win._state() == before and win.history.can_undo() == steps and project.CURRENT == 8
 
 
+def _names(w):
+    from fogscout import clipedit
+    return [pytest.approx(v, abs=0.001) for v in clipedit.names_box(w.info.width, w.info.height)]
+
+
 def test_an_editor_that_is_open_goes_on_with_what_the_preview_has(page, settings):
     compact = page.beside(page.a)
     compact.preview.add_box(list(BOX))
     big = page.big(compact)
     assert big.preview.boxes == [BOX]
     page.app._editor_for = lambda _path: big
-    compact.share_censor(True)
+    names = _names(compact)
+    compact.share_censor(True)                                           # BOX leaves the names readable: theirs comes with it
     compact.preview.add_box(list(OTHER))
     compact._expand()
-    assert big.preview.boxes == [BOX, OTHER] and big._censor_on and big.history.can_undo()
+    assert big.preview.boxes == [BOX, names, OTHER] and big._censor_on and big.history.can_undo()
     kept = settings["clip_censor_boxes"]
-    assert len(kept) == 2                                                # remembered once
+    assert len(kept) == 3                                                # remembered once
     compact._expand()
-    assert big.preview.boxes == [BOX, OTHER] and settings["clip_censor_boxes"] == kept
-    big.preview.selected = 1
+    assert big.preview.boxes == [BOX, names, OTHER] and settings["clip_censor_boxes"] == kept
+    big.preview.selected = 2
     big.preview.remove_selected()                                        # taken away here on purpose
     compact._expand()
-    assert big.preview.boxes == [BOX]
+    assert big.preview.boxes == [BOX, names]
     big.undo()
-    assert big.preview.boxes == [BOX, OTHER]
+    assert big.preview.boxes == [BOX, names, OTHER]
 
 
 def test_what_the_preview_has_waits_until_the_project_is_known(page):
@@ -527,7 +533,7 @@ def test_what_was_switched_on_meanwhile_is_not_taken_for_said(page, settings):
     big._pstate = known
     big._take_sound()
     _switched_on(big)
-    assert big._censor_on and big.preview.boxes == [BOX]
+    assert big._censor_on and big.preview.boxes == [BOX, _names(compact)]  # the names box that came with it, once
 
 
 # ------------------------------------------------------------------ what a key or a button is about

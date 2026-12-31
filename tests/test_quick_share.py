@@ -101,7 +101,7 @@ def test_the_names_are_hidden_from_the_first_picture_to_the_last(shared, setting
     assert length == pytest.approx(cut[1] - cut[0], abs=0.15)
     for img in _frames(win._last_out, 0.0, length / 2, length - 0.1):
         assert _black(img, NAMES) and zoom._where(img, zoom.GREEN) is None
-    assert win.saved_edited == {win._last_out: True}                               # FSC-0126: not covered once more for YouTube
+    assert win.saved_edited == {win._last_out: False}      # FSC-0126: a box is no proof (a smaller HUD): the upload covers every place
 
 
 @needs_ffmpeg
@@ -146,7 +146,7 @@ def test_a_box_somewhere_else_does_not_hide_the_names(shared, settings, qapp):
     win._last_out = None
     win.export_for("youtube")
     _done(qapp, win)
-    assert win.saved_edited[win._last_out] is True and _black(_frames(win._last_out, 1.0)[0], NAMES)
+    assert win.saved_edited[win._last_out] is False and _black(_frames(win._last_out, 1.0)[0], NAMES)
 
 
 @needs_ffmpeg

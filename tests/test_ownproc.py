@@ -418,6 +418,21 @@ def test_the_microphone_follows_windows_and_the_choice_within_a_recording(sound)
     assert len([1 for did, *_x in log if did == "close"]) == 4 and sound.file.written == clock.samples()
 
 
+def test_windows_not_telling_its_microphone_costs_no_recording(sound, monkeypatch):
+    """The look once a second failed, and the thread of the microphone ended the whole recording."""
+    clock, opened = begun(), []
+
+    def default():
+        if 2.0 < sound.now < 6.0:
+            raise wincom.ComError("CoCreateInstance", -1)
+        return "headset"
+    monkeypatch.setattr(ownproc, "default_microphone", default)
+    sound.source = lambda what: opened.append(what) or types.SimpleNamespace(packets=lambda: iter(()), close=lambda: None)
+    sound.at_time = lambda: sound.now > 9 and not clock.ended.is_set() and end(clock, sound.now)
+    track = sound.run("mic", clock)
+    assert opened == [(ownproc.MIC, "headset")] and track.trouble is None and sound.file.written == clock.samples()
+
+
 def test_who_has_the_microphone_off_is_asked_for_none(sound, monkeypatch):
     clock, asked = begun(), []
     clock.muted.add("mic")

@@ -622,7 +622,7 @@ def test_the_rounds_are_tiles_too_and_a_chosen_tile_marks_the_recording(app_root
         app._rec_render(force=True)
         app._qt_refresh(force=True)
         assert app._recs_as_tiles() and app.rec_tiles_host.winfo_manager() and not app.rec_table_frame.winfo_manager()
-        tiles = {os.path.basename(p): (cap, sub, badge) for p, cap, sub, badge in app._rec_tiles}
+        tiles = {os.path.basename(p): (cap, sub, badge) for p, cap, sub, badge, _note in app._rec_tiles}
         assert set(tiles) == {"round0.mkv", "round1.mkv"}
         assert tiles["round0.mkv"][0] == "Kohlelager" and tiles["round0.mkv"][2] == "★"
         assert tiles["round1.mkv"][2] == "⚑ 2" and tiles["round1.mkv"][1].startswith("17.10.26 21:55")

@@ -1860,8 +1860,7 @@ CONTENT_SETTINGS = frozenset(("clip_mode", "clip_target_mb", "clip_mix_on", "cli
                               "clip_height", "clip_hw", "clip_censor_on", "clip_censor_style", "clip_censor_boxes"))
 
 
-NAMES_HIDDEN = 0.6                # of the survivor list's place under boxes: the names are hidden (a box drawn close to them is smaller)
-NAMES_TOUCHED = 0.25              # … less than this: no box is meant for them
+NAMES_TOUCHED = 0.25              # less of the survivor list's place than this under boxes: none is meant for the names
 _HELD_WAVS = set()                # 1.55.8: played WAVs Windows did not let go of yet (removed with the next one)
 
 
@@ -2646,12 +2645,10 @@ class ClipBase(QWidget):
 
     def _hidden_here(self, edit, mode, censor) -> bool:
         """FSC-0126: this export hides the names itself. Test round 1.65: a single box somewhere else counted, and the clip went to
-        YouTube with the survivor list readable. Where the picture stays as it was recorded the upload can cover the list,
-        so it has to lie under the boxes; cut or zoomed it lies where only the user sees it: their boxes count as they are."""
-        if not censor:
-            return False
-        moved = mode in ("shorts", "gif") or bool(edit.crop) or edit.montage() or any(getattr(p, "zoom", None) for p in edit.parts)
-        return moved or clipedit.names_share(self.preview.boxes, self.info.width, self.info.height) >= NAMES_HIDDEN
+        YouTube with the survivor list readable. A box on the list is no proof either: DBD's HUD can be smaller, and then the
+        last name lies below it. Where the picture stays as it was recorded the upload hides every place a name can be
+        (uploadcover); cut or zoomed it lies where only the user sees it: their boxes count as they are."""
+        return bool(censor) and (mode in ("shorts", "gif") or bool(edit.crop) or any(getattr(p, "zoom", None) for p in edit.parts))
 
     def _labels_boxes(self) -> bool:
         """FSC-0080: remembered boxes carry a label here."""

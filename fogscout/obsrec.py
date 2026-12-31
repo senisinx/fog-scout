@@ -21,6 +21,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import queue
 import re
@@ -178,6 +179,7 @@ MAGIC = {b"\x1a\x45\xdf\xa3": "mkv", b"ftyp": "mp4"}   # file signatures (mp4: a
 FFMPEG_TIMEOUT = 600            # s for joining the two files (stream copy: seconds, not minutes)
 SPACE_EVERY = 10.0              # s between two looks at the drive (Recorder.space)
 DURATION_RE = re.compile(rb"Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)")
+RATE_RE = re.compile(rb" Video: .*?, (\d+(?:\.\d+)?) fps\b")
 AUDIO_STREAM_RE = re.compile(rb"Stream #\d+:\d+[^\n]*?: Audio:")   # 1.8.5: one per audio track in ffmpeg -i
 # 1.8.6 (1.8.5 had only "with/without Discord"): every sound source on its own OBS audio track, like Medal –
 # track 1 = everything (plays anywhere), 2 = the game, 3 = Discord, 4 = the microphone. 1.8.19 (user: "es soll
@@ -1286,6 +1288,20 @@ def audio_tracks(path: str, ffmpeg: str | None = None, run=None, unread: int = 0
 JOIN_SLACK_S, JOIN_SLACK = 2.0, 0.005      # how much shorter than its parts a joined video may be: seconds + share
 
 
+def _ends_on_a_picture(path: str, ffmpeg: str) -> str:
+    """The line of the concat list that lets the file after ``path`` begin a whole number of pictures after it. Without one it begins
+    where the sound ends, between two pictures: when that was the middle, every third picture of an export was one
+    twice or none (measured 31.12.2026: 19 of 184 dropped, 21 doubled). "" when length or rate cannot be read."""
+    said = _run([ffmpeg, "-hide_banner", *media_input(path)])[1]
+    length, rate = DURATION_RE.search(said), RATE_RE.search(said)
+    if not length or not rate or not 1 <= float(rate[1]) <= 1000:
+        return ""
+    h, m, s = length.groups()
+    fps = float(rate[1])
+    pictures = math.ceil((int(h) * 3600 + int(m) * 60 + float(s) + 0.01) * fps)        # ffmpeg names hundredths
+    return f"duration {pictures / fps:.6f}\n"
+
+
 def _joined_whole(parts: list[str], out: str, ffmpeg: str, run=None) -> bool:
     """1.57.190 (review E-F1, reproduced): ffmpeg's concat ends with 0 although a part could not be opened (held by a
     virus scanner for a moment) – the file then has only the first part, and the round was replaced by its pre-roll.
@@ -1328,7 +1344,7 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
         return False
     # FSC-0049: every part is read as a video like any other file (the list's "option" line), never as a list
     text = "".join("file '" + os.path.abspath(p).replace("'", "'\\''") + "'\noption format_whitelist " + MEDIA_FORMATS
-                   + "\n" for p in parts)
+                   + "\n" + (_ends_on_a_picture(p, ffmpeg) if run is None and p != parts[-1] else "") for p in parts)
     try:
         lst = fsops.write_tmp(out + ".txt", text.encode("utf-8"))
     except OSError as e:
@@ -4034,6 +4050,8 @@ class Recorder(threading.Thread):
             sure_s, steady = self._sure_for(saved), self._steady
             self._source.stay_open(c)
             self._start_record(c)
+            if pre and isinstance(pre_tracks, Named):       # these seconds are cut out only now: what is in them, not what was to be
+                pre_tracks = self._saved_tracks(c)
         except ObsError as e:
             self._missed = (cause_of(e) if str(e) in OWN_CAUSES else words(self, "OBS hat die Aufnahme nicht gestartet"), False)
             raise

@@ -781,8 +781,8 @@ def beside(qapp, tmp_path, reg, monkeypatch):
             win.mix_boxes[key].setChecked(discord or key != "discord")
         win.timeline.dropped.emit(b)
         assert _pump(qapp, lambda: len(win.parts) == 2)
-        win.preview.boxes = []
         win.censor_box.setChecked(censor)
+        win.preview.boxes = []                                  # the one on the names, too, that comes with the switch
         win.save_project()
         assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
         win.notice.clear()
