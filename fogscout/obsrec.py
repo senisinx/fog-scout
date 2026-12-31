@@ -37,7 +37,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, replace
 
-from . import filekey, fsops, launch, obsoverlay, obsown, obstrial
+from . import filekey, fsops, launch, obsoverlay, obsown, obstrial, recroots
 from .diagnose import home_masked, tail
 from .filekey import NOT_SEEN, _kernel32, place_of
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
@@ -98,6 +98,7 @@ STATUS_POLL_S = 2.0             # 1.15: the recordings page asks OBS for its sta
 PROFILE_EVERY_S = 30.0          # … the slow-changing values (encoder, buffer length, output size) only this often
 FREE_CHECK_S = 10.0             # 1.15: while recording, the drive's free space is looked at this often (MIN_FREE)
 FOLDER_TTL_S = 5.0              # 1.22.4: Recorder.folder() asks the drive letters at most this often (find_folder)
+AWAY_TTL_S = 3.0                # FSC-0132: … and that a folder for farming rounds is not there
 EARLY_WAIT_S = 180              # 1.6: no banner within this from the end of the loading screen on: filed as it is
 CLIP_SECONDS = (15, 30, 45, 60, 90, 120, 180, 300)   # 1.6: F8 instant clip – the last n seconds of the replay buffer
                                                      # (1.15: up to 5 min; the card warns when OBS's buffer is shorter)
@@ -1386,6 +1387,8 @@ class Config:
     buffer_auto: bool = True         # 1.4.1: start OBS's replay buffer with DBD, stop it when DBD is gone
     merge: bool = True               # 1.4.2: pre-roll + round → one file (ffmpeg, stream copy)
     farming_sub: bool = True         # 1.5.3: farming rounds into the subfolder FARMING_DIR
+    farming: recroots.Spot = recroots.Spot()     # FSC-0132: … or into this folder
+    former: tuple = ()               # … and those it was before (recroots.Spot)
     early: bool = True               # 1.6: start at the loading screen, the banner names it
     instant: bool = True             # 1.6: F8 saves the last clip_s seconds of the replay buffer as a clip
     clip_s: int = DEFAULT_CLIP_S
@@ -1570,6 +1573,7 @@ class Recorder(threading.Thread):
         self.failed = None           # … (time, rounds in a row, why): rounds that were not recorded; None after a save
         self._missed = None          # … (why, OBS away?) of the open round, told at its end
         self._folder_hit = None      # 1.22.4: (key, time, path) of the last find_folder (Recorder.folder)
+        self._spot_hits = {}         # FSC-0132: … and of the other folders: place -> (time, path or None) (_spot_folder)
         self._free_t = 0.0           # 1.15: last look at the drive's free space while recording
         self.paused = False          # 1.15: the recording on air is paused (ours)
         self._late = []              # 1.57.174: (due, step) – index writes waiting for a locked file (_later)
@@ -1934,6 +1938,38 @@ class Recorder(threading.Thread):
         """(folder now or None, its place), both of the same choice."""
         place, folder = self.place, self.folder()
         return (folder, place) if place == self.place else (None, self.place)
+
+    def roots(self) -> tuple:
+        """FSC-0132: every folder with recordings (recroots.Root), the normal one first – each once, also when it was chosen twice. From
+        the window and this thread. Without a folder for farming rounds it asks no more than ``folder``."""
+        cfg, out = self.cfg, [recroots.Root(self.folder(), self.place)]
+        for spot in (cfg.farming, *cfg.former):
+            if not spot.place or any(spot.place == r.place for r in out):
+                continue
+            folder = self._spot_folder(spot)
+            if folder is None or not any(r.folder and os.path.normcase(r.folder) == os.path.normcase(folder) for r in out):
+                out.append(recroots.Root(folder, spot.place, recroots.FARMING if spot is cfg.farming else recroots.FORMER))
+        return tuple(out)
+
+    def _spot_folder(self, spot, fresh=False) -> str | None:
+        """``folder`` for one of the others: where it is now, None = away. That is kept too, for a moment: nothing is recorded into it.
+        ``fresh``: asked anew, before anything is written."""
+        now, hit = time.monotonic(), self._spot_hits.get(spot.place)
+        if not fresh and hit is not None and now - hit[0] < (FOLDER_TTL_S if hit[1] else AWAY_TTL_S) and (not hit[1] or readable(hit[1])):
+            return hit[1]
+        path = find_folder(spot.volume, spot.rel, spot.folder)
+        path = path if path and readable(path) else None
+        self._spot_hits[spot.place] = now, path
+        if path:
+            self._volumes[place_of("", "", path)] = spot.place
+        return path
+
+    def folder_of(self, place, fresh=False) -> str | None:
+        """The folder of the recordings at ``place`` (recroots.place_of), "" = the normal one. None = away, or not one of ours any more."""
+        if not place or place == self.place:
+            return self.folder()
+        spot = next((s for s in (self.cfg.farming, *self.cfg.former) if s.place == place), None)
+        return self._spot_folder(spot, fresh) if spot is not None else None
 
     def _place(self, folder) -> str:
         """The place (place_of) of a path that ``folder`` or ``_at`` gave."""

@@ -287,6 +287,10 @@ DEFAULTS = {
     "rec_merge": False,                 # 1.4.2: pre-roll + round → one file (1.5.5: off – played too fast at the user's PC)
     "rec_farming_days": 7,              # 1.8.23: farming recordings go after this many days (0 = never)
     "rec_farming_dir": True,            # 1.5.3: recordings of farming rounds go into the subfolder "Farming"
+    "rec_farming_volume": "",           # FSC-0132: … or into this folder, on another drive too (kept as the recording folder is)
+    "rec_farming_rel": "",
+    "rec_farming_folder": "",
+    "rec_farming_was": [],              # … and those chosen before (recroots.former): their recordings stay in the list
     "rec_early": True,                  # 1.6: start at the end of the loading screen (spawn), the banner names it
     "rec_instant": True,                # 1.6: F8 also saves the last seconds of the replay buffer as a clip
     "rec_clip_s": 30,
@@ -506,6 +510,7 @@ OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
 LOCAL_KEYS = ("rounds_deleted", "rec_own_mic_id", "rec_own_mic_name", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
               "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
+              "rec_farming_volume", "rec_farming_rel", "rec_farming_folder", "rec_farming_was",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",

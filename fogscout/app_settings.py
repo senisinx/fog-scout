@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, regions, settingstate, spotify, status, tooltip, ytupload
+from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, recroots, regions, settingstate, spotify, status, tooltip, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -1411,6 +1411,7 @@ class SettingsTab:
                              scene_lobby=" ".join(self.rec_scene_lobby_var.get().split())[:100],
                              scene_match=" ".join(self.rec_scene_match_var.get().split())[:100],
                              merge=bool(self.rec_merge_var.get()), farming_sub=bool(self.rec_farming_var.get()),
+                             farming=recroots.farming(self.settings), former=recroots.former(self.settings),         # FSC-0132
                              early=bool(self.rec_early_var.get()), instant=bool(self.rec_instant_var.get()),
                              clip_s=next((s for s, lbl in self._rec_clips if lbl == self.rec_clip_var.get()),
                                          obsrec.DEFAULT_CLIP_S),
