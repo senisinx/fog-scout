@@ -167,7 +167,7 @@ def session_streak(rounds, off: dict, now: float, gap=SESSION_GAP):
         return None
     start = ss[-1][0]
 
-    rated = sorted(((r.t, off[id(r)].role if id(r) in off else r.role, result(r, off.get(id(r)))) for r in rounds
+    rated = sorted(((r.t, (off[id(r)].role if id(r) in off else "") or r.role, result(r, off.get(id(r)))) for r in rounds
                     if start <= r.t <= now), key=lambda x: x[0])
     rated = [x for x in rated if x[2] is not None]
     if not rated:

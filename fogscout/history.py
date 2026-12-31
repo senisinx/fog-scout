@@ -856,14 +856,15 @@ def set_role(path: str, t: float, role: str):
     return _first(set_role_many(path, [t], role))
 
 
-def set_verdict(path: str, t: float, verdict: str | None):
+def set_verdict(path: str, t: float, verdict: str | None, was=...):
     """1.57.118: the user's own word (VERDICTS, None = none) on the round that started at ``t``. Returns the
-    changed round, or None (no such round / already so)."""
+    changed round, or None (no such round / already so). FSC-0097: ``was``: only while it still says this – the
+    question on the overview never writes over a word given elsewhere since it was drawn."""
     if verdict is not None and verdict not in VERDICTS:
         raise ValueError(verdict)
 
     def change(hit):
-        if hit.verdict == verdict:
+        if hit.verdict == verdict or (was is not ... and hit.verdict != was):
             return False
         hit.verdict = verdict
         return True

@@ -591,7 +591,7 @@ def round_question(app, now: float):
     more = len(found) - 1
     return Question(round_name(app, r, now) + " · " + guess, r.t, answers + [(_("Nicht zählen"), "X", out)],
                     _("noch {n} offen", n=more) if more else "",
-                    dashboard.rounds_target([r.t for r, _c in found]) if more else "",
+                    dashboard.rounds_target([r.t for r, _c in found]).replace("rounds:", "asked:", 1) if more else "",
                     _("Nimmt deine letzte Antwort zurück: {round}", round=undo) if undo else "")
 
 

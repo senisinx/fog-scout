@@ -849,6 +849,9 @@ class StatsTab:
         if kind == "page":
             self.qt.show_page(rest)
             return
+        if kind == "asked":                      # FSC-0097: "Alle ansehen" – every open round, whatever was filtered
+            self._stats_no_filter()
+            kind = "rounds"
         if kind == "rounds":                     # 1.38.54: a record's rounds – the user's filters stay as they are
             try:
                 ts = [float(t) for t in rest.split(",") if t]
@@ -876,11 +879,7 @@ class StatsTab:
         pick = lambda var, choices, want: var.set(dict(choices).get(want, choices[0][1]))   # noqa: E731
         pick(self.stats_period_var, self._stats_periods, kind)
         pick(self.stats_role_var, self._stats_roles, role or "all")
-        for var, choices in ((self.stats_region_var, self._stats_regions), (self.stats_killer_var, self._stats_killers),
-                             (self.stats_map_var, self._stats_maps_f), (self.stats_mode_var, self._stats_modes)):
-            var.set(choices[0][1])
-        self._stats_mode_want = None
-        self.settings.set("stats_mode", "")
+        self._stats_no_more_filters()
         if kind == "day" and part in ("last", "farming") and role in ("", "all") and self._farming_hidden():
             self._farming_set(False)
             self._rec_stale()
@@ -2042,6 +2041,20 @@ class StatsTab:
         filters of the page hide it (the page opens all the same – the user's filters are not changed)."""
         return self._show_rounds([t])
 
+    def _stats_no_more_filters(self):
+        """Region, killer, map and mode back to all."""
+        for var, choices in ((self.stats_region_var, self._stats_regions), (self.stats_killer_var, self._stats_killers),
+                             (self.stats_map_var, self._stats_maps_f), (self.stats_mode_var, self._stats_modes)):
+            var.set(choices[0][1])
+        self._stats_mode_want = None
+        self.settings.set("stats_mode", "")
+
+    def _stats_no_filter(self):
+        """Every round of all time ("Farming ausblenden" stays: it is one setting with the recordings)."""
+        self.stats_period_var.set(dict(self._stats_periods)["all"])
+        self.stats_role_var.set(dict(self._stats_roles)["all"])
+        self._stats_no_more_filters()
+
     def _show_rounds(self, ts) -> bool:
         """1.38.47: Statistik → Letzte Runden with every round of ``ts`` (banner times) marked, the newest in view –
         more rows are loaded when one lies beyond the rows shown (a session from long ago). False when the filters
@@ -2061,6 +2074,8 @@ class StatsTab:
         self._stats_render_tab()
         iids = [repr(t) for t in ts if self.stats_last.exists(repr(t))]
         if not iids:
+            self.stats_last.selection_set()        # FSC-0097: else the buttons below would change the rounds marked before
+            self._stats_role_buttons()
             return False
         self.stats_last.selection_set(*iids)
         self.stats_last.see(max(iids, key=float))
@@ -2853,7 +2868,7 @@ class StatsTab:
             self._log(_("Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).",
                         role=self._role_name(role)), "Erkennung")
         states = [s if s in history.HUD_STATES else None for s in (d.get("states") or [])][:4]
-        if rec is None or not states:
+        if rec is None or not states or not self.settings.get("hud_result", True):    # the list is read for the hooks too
             return
         rec["hud"] = {"dead": states.count("dead"), "escaped": states.count("escaped"), "own": states[0],
                       "looks": int(d.get("looks") or 0)}
@@ -2982,12 +2997,12 @@ class StatsTab:
         """FSC-0097: a button of the overview's question (overview.round_question) – ``verdict`` "W" / "L" / "X" for the
         round that started at ``t``. A file locked just now: nothing is stored, the question stays."""
         try:
-            r = history.set_verdict(self._hist_path(), t, verdict)
+            r = history.set_verdict(self._hist_path(), t, verdict, was=None)
         except OSError:
             self._log(_("Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken."),
                       "Statistik")
             return
-        if r is None:                                    # deleted meanwhile, or it says so already
+        if r is None:                                    # deleted meanwhile, or answered elsewhere: that word stays
             return
         now = time.time()
         self._asked = (t, verdict, now)
@@ -3000,12 +3015,14 @@ class StatsTab:
         if asked is None:
             return
         try:
-            history.set_verdict(self._hist_path(), asked[0], None)
+            r = history.set_verdict(self._hist_path(), asked[0], None, was=asked[1])
         except OSError:
             self._log(_("Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken."),
                       "Statistik")
             return
         self._asked = None
+        if r is None:                                    # changed elsewhere since: nothing of ours to take back
+            return
         self._log(_("Letzte Antwort zurückgenommen."), "Statistik")
         self._ask_changed()
 
@@ -3096,6 +3113,7 @@ class StatsTab:
         """Own record for the map on display into the overlay (setting overlay.show_record), and (1.57.118,
         overlay.show_streak) the streak of the killer / as survivor on the same line."""
         text = ""
+        self._record_made_of = self._joined_key()              # what the lines are made from (_joined_ahead_tick)
         hist = self._hist or {}
         o = self.settings["overlay"]
         role = hist.get("role") or self._queue.get("role")
@@ -3239,6 +3257,10 @@ class StatsTab:
         key, catalog = self._joined_key(), self.catalog
         for got in (getattr(self, "_joined_cache", None), getattr(self, "_joined_ahead", None)):
             if got is not None and got[0] == key and got[1] is catalog:
+                # FSC-0097: a round corrected or its match read while a map is on display – the streak and the record
+                # on the overlay follow, as "Heute" and the statistics do
+                if getattr(self, "current", None) and getattr(self, "_record_made_of", key) != key:
+                    self._update_record()
                 return
         snap = self._join_snapshot()                 # CR-011: copies taken here, in the window's thread
 

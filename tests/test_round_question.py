@@ -74,7 +74,7 @@ def test_the_newest_open_round_with_the_screen_s_guess(desk):
     assert q.text == f"Kohlelager · Survivor · {when} · wahrscheinlich entkommen"
     assert [a[:2] for a in q.answers] == [("Stimmt", "W"), ("Nein, verloren", "L"), ("Nicht zählen", "X")]
     assert q.more == "noch 1 offen" and not q.undo                          # the hooked one counts by itself
-    assert q.every == records.rounds_target([NOW - 660, NOW - 4600])
+    assert q.every == records.rounds_target([NOW - 660, NOW - 4600]).replace("rounds:", "asked:")
     assert all(tip for _label, _verdict, tip in q.answers)
 
 
@@ -178,11 +178,67 @@ def test_undo_goes_when_the_round_was_changed_elsewhere(desk):
     assert ask(d) is None
 
 
+@pytest.mark.parametrize("word", ["L", "X", None])
+def test_undo_never_takes_a_word_given_elsewhere(desk, word):
+    """The line still shows "Rückgängig" for a moment after the hotkey or the statistics changed the round."""
+    d = desk(survivor(60))
+    press(d, "Stimmt")
+    history.set_verdict(d._hist_path(), NOW - 660, word)
+    said = len(d.said)
+    QtShell._qt_event(d, "ask_undo")
+    assert stored(d) == [word] and len(d.said) == said
+
+
+def test_a_late_click_never_writes_over_a_word_given_elsewhere(desk):
+    d = desk(survivor(60))
+    q = ask(d)
+    history.set_verdict(d._hist_path(), NOW - 660, "L")
+    QtShell._qt_event(d, "ask_answer", (q.t, "W"))
+    assert stored(d) == ["L"] and d._asked is None and not d.said
+
+
+def test_two_rounds_of_one_start_the_answered_one_keeps_its_word(desk):
+    d = desk(survivor(60, verdict="W"), survivor(60))
+    press(d, "Nein, verloren")
+    assert "L" not in stored(d) and stored(d)[0] == "W"
+
+
+def test_the_overlay_s_streak_follows_a_correction_made_while_a_map_is_up(desk):
+    """The line was made when the map appeared; a round marked as farming or a match read later changed the statistics
+    and "Heute" only."""
+    d = desk(survivor(4000, "hooked", verdict="W"), survivor(2000, "hooked", verdict="W"))
+    d.settings["overlay"].update(show_streak=True)
+    d.current, d._hist, shown = ("coal-tower", "Kohlelager"), {"role": "survivor"}, []
+    d.overlay = types.SimpleNamespace(set_record=shown.append, set_last=lambda *_a: None)
+
+    def look():
+        d._join_looked = -1e9
+        d._joined_ahead_tick()
+        d._join_thread.join()
+        d._join_looked = -1e9
+        d._joined_ahead_tick()
+    d._update_record()
+    assert "Serie 2" in shown[-1]
+    history.set_farming(d._hist_path(), NOW - 2600, True)
+    look()
+    assert "Serie 1" in shown[-1]
+    drawn = len(shown)
+    look()
+    assert len(shown) == drawn                                                # nothing new: not made again
+
+
+def test_a_match_without_a_role_leaves_the_session_s_streak_with_the_round_s():
+    a, b = (rnd(NOW - k, role="killer", verdict="W") for k in (4000, 1000))
+    m = match(NOW - 1038)
+    m.role = ""
+    assert records.session_streak([a, b], {id(b): m}, NOW) == ("killer", 2)
+
+
 def test_a_locked_file_keeps_the_question_and_the_log_says_so(desk, monkeypatch):
     d = desk(survivor(60))
     real, before = history.set_verdict, ask(d)
 
-    def locked(*_a):
+    def locked(*_a, **_k):
         raise PermissionError("locked")
     monkeypatch.setattr(history, "set_verdict", locked)
     press(d, "Stimmt")
@@ -351,9 +407,13 @@ def test_the_program_asks_counts_the_click_and_shows_all_open_rounds(tmp_path):
         app._qt_refresh(force=True)
         assert stored_in(path) == [None, None, "W"] and line.more.text() == "noch 1 offen"
         line._since = 0.0
+        app.stats_role_var.set(dict(app._stats_roles)["killer"])              # a filter that hides them is taken off
         line.every.click()
         app._drain_events()
         assert len(app.stats_last.selection()) == 2
+        app.stats_role_var.set(dict(app._stats_roles)["killer"])
+        app._open_tile("rounds:" + repr(now - 5000))                          # a tile keeps the filters: nothing is
+        assert app.stats_last.selection() == ()                               # left marked for the buttons below
         app.qt.show_page("overview")
         line.undo.click()
         app._drain_events()
