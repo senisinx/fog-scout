@@ -237,6 +237,17 @@ def _the_text_zoom_of_the_start():
 
 
 @pytest.fixture(autouse=True)
+def _the_language_of_the_start():
+    """A program started in Russian (its ``ui_language``) left that to the next test, which then looked for German words."""
+    lang = sys.modules.get("fogscout.i18n")
+    before = lang.current() if lang is not None else None
+    yield
+    lang = sys.modules.get("fogscout.i18n")
+    if lang is not None and lang.current() != (before or lang.resolve(os.environ["DBDMS_LANG"])):
+        lang.set_language(before or os.environ["DBDMS_LANG"])
+
+
+@pytest.fixture(autouse=True)
 def _never_the_real_hosts_file(monkeypatch):
     if WIN:
         from fogscout import hostsedit

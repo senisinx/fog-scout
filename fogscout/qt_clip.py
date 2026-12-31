@@ -4202,8 +4202,8 @@ class ClipWindow(ClipBase):
                 self._save_row.addWidget(self.status, 1)
             for b in (self.share_btn, self.expand_btn):       # a widget that gets another parent is hidden by Qt
                 b.show()
-        if self.sharing:
-            self._view_timer.start()
+        if self.sharing and self.look is None:                # the recordings page does it itself (PlayerSplit): this would move
+            self._view_timer.start()                          # the tab's own area, which is only for a moment too low
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._boxes_to_check()
         self._share_look()
