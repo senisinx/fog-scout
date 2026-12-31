@@ -944,7 +944,9 @@ def test_it_waits_for_the_game_and_below_a_question(app_root, monkeypatch):
     monkeypatch.setattr(app_tour, "foreground_root", lambda: 1)
     monkeypatch.setattr(app_tour, "is_game_window", lambda _h: front["on"])
     try:
-        app.simulate, app.game = None, types.SimpleNamespace()
+        # the program looks for the game's window itself once a second – here it stays with this one, wherever the test runs
+        app._game_checked = float("inf")
+        app.simulate, app.game = None, types.SimpleNamespace(minimized=True)
         assert not app._tour_start(TRIAL, by_itself=True)             # nobody asked for it: not while DBD runs
         assert app._tour_start(TRIAL)
         _turn(app)
