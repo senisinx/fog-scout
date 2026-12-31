@@ -8462,6 +8462,8 @@ T = {
         "Браузер показывает только текст? Значит, нет Tampermonkey или переключатель выключен. Вернитесь к шагу 3 или 4.",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "Не получается или открывается не ваш браузер? Тогда используйте «Копировать скрипт».",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "Затем удалите в Tampermonkey старый скрипт «DbD Map Scout – match export», иначе сохранять будут оба.",
     "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
         "Не удалось открыть страницу. Используйте «Копировать скрипт».",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":

@@ -42,6 +42,7 @@ URL = "https://stats.deadbydaylight.com/match-history"
 # field names and types of the page's answer, no values; the program never reads it (it is for the user)
 STRUCTURE_HASH = "#fogscout-structure"
 STRUCTURE_FILE = "fogscout-structure.json"
+NAME_SCRIPT = 5                         # from this version on the script has Fog Scout's name; an older one stays beside a new one
 STRUCTURE_SCRIPT = 5                    # 1.9: the hash carries the new name
 # 1.8.52: opened with this hash, the userscript (from version RESAVE_SCRIPT) saves the matches once more although
 # none is new (new install, lost file) – the program merges them, known ones count once

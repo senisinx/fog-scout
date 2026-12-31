@@ -80,6 +80,7 @@ SWITCH = {
 # the other way to the script: said until the button for it was clicked, then what to do with it
 COPY_NOTE = N_("Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.")
 COPIED = N_("Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.")
+OLD_NAME = N_("Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.")
 NOT_OPENED = N_("Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.")
 SWITCH_NOTE = N_("Je nach Version des Browsers heissen die Schalter etwas anders.")
 # „Es kommt nichts an?“, the likeliest cause first; the last one names the folder
@@ -99,6 +100,7 @@ class Result:
     new: int
     undeleted: bool = False
     old_script: bool = False
+    old_name: bool = False                # … so old that a new one is a second script for Tampermonkey
 
 
 def folder_problem(folder: str) -> str:
@@ -189,7 +191,8 @@ class Guide:
             return False
         if self.result is not None and res.files == len(res.undeleted) and not res.new:
             return False                      # the one that cannot be deleted, read again: no second news
-        self.result = Result(res.matches, res.new, bool(res.undeleted), 0 < res.script < self.script)
+        self.result = Result(res.matches, res.new, bool(res.undeleted), 0 < res.script < self.script,
+                             0 < res.script < official.NAME_SCRIPT)
         self.copied, self.no_script_page = None, False       # said of an earlier step
         self.step = "wait"
         return True
@@ -249,6 +252,8 @@ def news(g: Guide, playing: bool = False) -> list:
             out.append(("warn", _("Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.")))
         if r.old_script:
             out.append(("warn", _("Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.")))
+            if r.old_name:
+                out.append(("warn", _(OLD_NAME)))
             out += _script_news(g)
     if g.waits():
         if g.unreadable:

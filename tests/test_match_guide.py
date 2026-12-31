@@ -154,7 +154,7 @@ def test_a_file_that_cannot_be_deleted_is_told_once():
 
 def test_an_old_script_is_green_and_says_so():
     g = Guide({"browser": "chrome", "step": "wait"}, script=7)
-    g.took(_taken(files=1, matches=4, new=4, script=3))
+    g.took(_taken(files=1, matches=4, new=4, script=5))
     assert [level for level, _t in matchguide.news(g)] == ["ok", "warn"]
 
 
@@ -293,6 +293,7 @@ def app(qapp, tmp_path, monkeypatch):
             self._match_guide_show()
             return self.win.acts
     a = App()
+    monkeypatch.setattr(app_stats, "find_game_window", lambda: None)       # (a real one may be open on this PC)
     monkeypatch.setattr(launch, "open_url", lambda url, *x, **k: a.opened.append(url) or True)
     a._match_guide_open()
     yield a
@@ -427,6 +428,11 @@ def test_the_script_is_installed_by_its_link_and_never_looks_checked(app, monkey
     app.at("wait")
     assert not app.win.acts                                    # up to date: nothing to install
     g.script = 7
+    for version, sentences in ((6, 1), (5, 1), (4, 2)):       # up to 4 it had another name: the new one comes beside it
+        g.result = None
+        g.took(_taken(files=1, matches=4, new=4, script=version))
+        assert [level for level, _t in matchguide.news(g)] == ["ok"] + ["warn"] * sentences
+    assert "DbD Map Scout – match export" in matchguide.news(g)[-1][1]
     g.result = matchguide.Result(4, 4, old_script=True)
     assert ("open", "script") in app.at("wait")                # outdated: the link is there at once, and says when it fails
     app.win.acts["open", "script"].click()
@@ -434,13 +440,18 @@ def test_the_script_is_installed_by_its_link_and_never_looks_checked(app, monkey
 
 
 def test_the_button_of_the_settings_opens_the_script_but_never_while_dbd_runs(app, monkeypatch):
-    from fogscout import launch
+    from fogscout import app_stats, launch
     app.game = SimpleNamespace(rect=(0, 0, 10, 10))
     app._official_install_script()
     assert app.opened == [] and app.said == [(i18n._("Skript installieren"), i18n._(matchguide.AFTER_GAME))]
     app._official_copy_script()                               # copying opens nothing: it goes on
     assert "==UserScript==" in app.root.text and app.opened == []
     app.game = None
+    monkeypatch.setattr(app_stats, "find_game_window", lambda: SimpleNamespace())        # started this very second
+    app._official_install_script()
+    app._match_guide_link("stats")
+    assert app.opened == [] and app.said[-1][1] == i18n._(matchguide.AFTER_GAME)
+    monkeypatch.setattr(app_stats, "find_game_window", lambda: None)
     app._official_install_script()
     assert app.opened == [official.SCRIPT_URL] and "Installieren" in app.said[-1][1]
     monkeypatch.setattr(launch, "open_url", lambda url: 1 / 0)
@@ -454,7 +465,7 @@ def test_the_script_and_the_addresses_are_copied(app, monkeypatch):
     for step, browser, text in (("tampermonkey", "edge", matchguide.SITE), ("switch", "edge", "edge://extensions"),
                                 ("switch", "firefox", "about:addons"), ("login", "edge", official.URL)):
         next(b for a, b in app.at(step, browser).items() if a[0] == "copy").click()
-        assert app.root.text == text and app._mguide.address
+        assert app.root.text == text and app._mguide.address and app._mguide.copied is None
         app._mguide.go_back()
         assert not app._mguide.address
     monkeypatch.setattr(official, "SCRIPT", "missing.js")

@@ -8431,6 +8431,8 @@ T = {
         "ブラウザーに文字だけが表示されますか？Tampermonkey がないか、スイッチがオフです。手順 3 か 4 に戻ってください。",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "うまくいかない、または別のブラウザーが開く場合は「スクリプトをコピー」を使ってください。",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "その後、Tampermonkey で古いスクリプト「DbD Map Scout – match export」を削除してください。残すと両方が保存します。",
     "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
         "ページを開けませんでした。「スクリプトをコピー」を使ってください。",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 from . import builds, dashboard, history, launch, mapnotes, matchguide, official, overview, pace, recindex, records, regions, roundreport, roundresult, sysinfo
 from . import scoreview
 from . import uimodel as ui
-from .capture import foreground_root, is_game_window
+from .capture import find_game_window, foreground_root, is_game_window
 from .catalog import round_map as shown
 from .diagnose import last_line
 from .i18n import N_, _
@@ -3435,6 +3435,8 @@ class StatsTab:
         if 0 < getattr(self, "_off_script", 0) < bundled:
             top.append(_("⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf "
                          "„Skript installieren“ klicken und in Tampermonkey bestätigen.", old=self._off_script, new=bundled))
+            if self._off_script < official.NAME_SCRIPT:
+                top.append(_(matchguide.OLD_NAME))
         self.off_sum_var.set("\n".join(top))
         self.off_check_var.set("\n".join(lines) or _("Keine weiteren Einzelheiten."))
 
@@ -3560,6 +3562,10 @@ class StatsTab:
     def _match_guide_playing(self) -> bool:
         return self.game is not None and not self.simulate
 
+    def _match_guide_shut(self) -> bool:
+        """Asked right before a page is opened: ``game`` is up to a second old."""
+        return self._match_guide_playing() or (not self.simulate and find_game_window() is not None)
+
     def _match_guide_show(self):
         g, folder = self._mguide, self._official_folder()
         win = self.qt.dialogs["matchguide"]
@@ -3607,7 +3613,7 @@ class StatsTab:
             self._match_guide_link(value)
         elif what == "copy":
             self.root.clipboard_set(matchguide.SWITCH[g.browser][0] if value == "switch" else matchguide.LINKS[value])
-            g.address = True
+            g.address, g.copied = True, None                  # the script is not in the clipboard any more
         elif what == "script":
             g.copied = self._official_script_copied()
         elif what == "folder" and value is None:
@@ -3620,7 +3626,7 @@ class StatsTab:
 
     def _match_guide_link(self, key):
         """Every page the guide opens goes through here: never while DBD runs (hard rule for the stats page)."""
-        if self._match_guide_playing():
+        if self._match_guide_shut():
             return
         ok = self._match_guide_page(key)
         if key == "script":
@@ -3662,7 +3668,7 @@ class StatsTab:
 
     def _official_install_script(self):
         """FSC-0094: the script's page in the browser, where Tampermonkey asks – shut while DBD runs, as in the guide."""
-        if self._match_guide_playing():
+        if self._match_guide_shut():
             text = _(matchguide.AFTER_GAME)
         elif self._match_guide_page("script"):
             text = _("Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur "

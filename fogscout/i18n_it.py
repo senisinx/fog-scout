@@ -8470,6 +8470,8 @@ T = {
         "Il browser mostra solo testo? Allora manca Tampermonkey o l'interruttore è spento. Torna al passo 3 o 4.",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "Non funziona, o si apre un browser diverso dal tuo? Allora usa «Copia script».",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "Poi elimina in Tampermonkey il vecchio script «DbD Map Scout – match export», altrimenti salvano entrambi.",
     "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
         "Impossibile aprire la pagina. Usa «Copia script».",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":

@@ -8431,6 +8431,8 @@ T = {
         "브라우저에 글자만 보이나요? Tampermonkey가 없거나 스위치가 꺼져 있습니다. 3단계나 4단계로 돌아가세요.",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "잘 안 되거나 다른 브라우저가 열리나요? 그러면 ‘스크립트 복사’를 사용하세요.",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "그런 다음 Tampermonkey에서 이전 스크립트 “DbD Map Scout – match export”를 삭제하세요. 그대로 두면 둘 다 저장합니다.",
     "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
         "페이지를 열 수 없습니다. ‘스크립트 복사’를 사용하세요.",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":

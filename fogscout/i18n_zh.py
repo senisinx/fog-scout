@@ -8428,6 +8428,8 @@ T = {
         "浏览器只显示文字？说明没有安装 Tampermonkey，或开关未打开。请返回第 3 步或第 4 步。",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "不成功，或者打开的不是你用的浏览器？那就用“复制脚本”。",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "然后在 Tampermonkey 中删除旧脚本“DbD Map Scout – match export”，否则两个脚本都会保存。",
     "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
         "无法打开页面。请使用“复制脚本”。",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
