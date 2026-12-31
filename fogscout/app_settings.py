@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -313,6 +313,7 @@ class SettingsTab:
         # test of the hand-made pages reads the keys from the source
         self._reg("st.tab.general", ui.Frame(f)).pack()
         self._reg("st.tab.detect", ui.Frame(f)).pack()
+        self._reg("st.tab.notify", ui.Frame(f)).pack()
         self._reg("st.tab.hotkeys", ui.Frame(f)).pack()
         self._reg("st.tab.data", ui.Frame(f)).pack()
         self._reg("st.tab.rec", ui.Frame(f)).pack()
@@ -1089,6 +1090,19 @@ class SettingsTab:
         for key, name, words, level in overview.connections(self, IS_WIN):
             self.link_vars[key].set(f"{name} – {words}")
             ui.level(self.link_labels[key], level if level in ("ok", "warn", "err") else "off")
+
+    def _settings_facts(self, states) -> dict:
+        """What the page "Einstellungen" says about itself (settingstate.facts) – from values held anyway: the daily copies
+        are looked at once a minute, the index of the recordings only when its file changed."""
+        now = time.monotonic()
+        copies = self.__dict__.get("_backup_seen")
+        if copies is None or now - copies[0] > 60:
+            copies = self._backup_seen = (now, backups.status(self.data_dir))
+        folder = self.recorder.folder() if self.settings.get("rec_on", False) or self.settings.get("rec_folder") else None
+        joined = self._joined()
+        return settingstate.facts(self, states, __version__, overview.connections(self, IS_WIN), overview.regions_words(self),
+                                  copies[1], self._official_behind() if getattr(joined, "matches", None) else None,
+                                  self._rec_index(folder)[0])
 
     # ---------------------------------------------------------- the window that walks through one connection
     def _guide_twin(self, parent, key):

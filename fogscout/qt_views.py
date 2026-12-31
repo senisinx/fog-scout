@@ -1498,6 +1498,23 @@ class SwatchView(QWidget):
         self.own.clicked.connect(self._pick)
         self._row.addWidget(self.own)
 
+    def quiet(self, size: int, gap: int):
+        """Small squares close together, the own colour as "+" (a row of the settings)."""
+        self._quiet = size
+        self._row._gap = gap
+        self.own.setText("+")
+        self.own.setAccessibleName(_("Eigene Farbe …"))
+        self.own.setProperty("class", "quiet")
+        self.own.setStyleSheet("padding: 0; min-width: 0;")
+        on_zoom(self, self._sizes)
+
+    def _sizes(self, zoom):
+        for b in [*self._buttons, self.own]:
+            b.setFixedSize(round(self._quiet * zoom), round(self._quiet * zoom))
+        self._current = object()
+
+    _quiet = 0
+
     def show_state(self, st):
         values = tuple(st.get("values") or ())
         current = (st.get("current"), bool(st.get("dark", True)))
@@ -1518,6 +1535,8 @@ class SwatchView(QWidget):
                 self._row.addWidget(b)
                 self._buttons.append(b)
             self._row.addWidget(self.own)
+            if self._quiet:
+                self._sizes(qt_theme.current_zoom())
             self._values, self._current = values, object()
         if current != self._current:
             self._current = current
@@ -1526,7 +1545,11 @@ class SwatchView(QWidget):
                 colour = b.property("swatch")
                 ring = qt_theme.colours(dark)["fg"] if colour == chosen else "transparent"
                 b.setStyleSheet(f"QPushButton {{ background: {colour}; border: 2px solid {ring}; "
-                                f"border-radius: 4px; padding: 0; min-width: 0; }}")
+                                f"border-radius: {2 if self._quiet else 4}px; padding: 0; min-width: 0; }}"
+                                + ("" if not self._quiet else f"QPushButton:focus {{ border-color: {qt_theme.colours(dark)['accent']}; }}"
+                                   if colour == chosen else
+                                   f"QPushButton {{ border: none; }} QPushButton:hover, QPushButton:focus {{ border: 2px solid "
+                                   f"{qt_theme.colours(dark)['dim']}; }}"))
                 b.setAccessibleName(colour)
 
     def _pick(self):

@@ -159,6 +159,15 @@ def colours(dark: bool) -> dict:
 HANDLE_CONTRAST = 3.0     # 1.25: grips and scroll handles are controls – >= 3:1 on page and card (WCAG 1.4.11)
 
 
+def fine(c: dict) -> dict:
+    """The finer steps the pages made of rows need (qt_rows), worked out from any theme's own colours: ``hair`` and ``edge``
+    (lines), ``row_hover``/``row_sel`` (a row under the mouse / the open area), ``switch``/``knob`` and the caps of keys."""
+    over = lambda a: blend(c["fg"], c["bg"], a)                                       # noqa: E731
+    return {"hair": over(.075), "edge": over(.15), "row_hover": over(.03), "row_sel": over(.075), "cap": over(.065), "cap_edge": over(.2),
+            "switch": next((x for x in (c["line"], c["dim"]) if contrast(x, "#ffffff") >= HANDLE_CONTRAST), c["dim"]),
+            "knob": "#ffffff"}
+
+
 def _handle(c: dict) -> str:
     """1.25 (audit: scroll handles at 1.1–1.5:1, card grips 1.3:1 – invisible in light mode and OLED): the resting
     colour of a grip, a scroll handle and a slider knob's edge – the dim text colour over the page, only as strong as
@@ -336,6 +345,9 @@ def ui_icon(name: str, colour: str) -> str:
             if name == "check":
                 d.line([(3.5 * u, 8.5 * u), (6.5 * u, 11.5 * u), (12.5 * u, 4.5 * u)], fill=rgb + (255,),
                        width=round(2.2 * u), joint="curve")
+            elif name == "sort":                               # up and down: one of several (qt_rows.quiet_combo)
+                for pts in ((5, 6.5, 8, 3.5, 11, 6.5), (5, 9.5, 8, 12.5, 11, 9.5)):
+                    d.line([(x * u, y * u) for x, y in zip(pts[::2], pts[1::2])], fill=rgb + (255,), width=round(1.4 * u), joint="curve")
             elif name == "dash":                               # 1.8.75: a group with some regions ticked
                 d.line([(4 * u, 8 * u), (12 * u, 8 * u)], fill=rgb + (255,), width=round(2.2 * u))
             else:                                              # arrow: a chevron pointing down
@@ -363,6 +375,7 @@ def script_font() -> str:
 def stylesheet(dark: bool, zoom: float = 1.0) -> str:
     """The whole window's QSS. Font sizes in px scale with the setting ui_zoom (Qt adds the screen scaling)."""
     c = colours(dark)
+    x = fine(c)
 
     def px(size):
         return f"{max(8, round(size * zoom))}px"
@@ -498,6 +511,70 @@ QLabel[state="ok"] {{ color: {c['ok']}; }}  /* 1.24: state words – always besi
 QLabel[state="warn"] {{ color: {c['warn']}; }}
 QLabel[state="err"] {{ color: {c['err']}; }}
 QLabel[state="off"] {{ color: {c['dim']}; }}
+/* the pages made of rows (qt_rows, qt_settings): lines instead of boxes, controls 26 px high */
+QFrame#setside {{ background: {c['bg']}; border: none; border-right: 1px solid {x['hair']}; }}
+QFrame#setside[across="true"] {{ border-right: none; border-bottom: 1px solid {x['hair']}; }}
+QScrollArea#setboard {{ background: {c['bg']}; border: none; border-left: 1px solid {x['hair']}; }}
+QWidget#setboardbody {{ background: {c['bg']}; }}
+QListWidget#setareas {{ background: transparent; border: none; outline: 0; padding: 0; }}
+QListWidget#setareas::item {{ border: none; padding: 0; margin: 0; background: transparent; }}
+QLabel[class="setheading"] {{ color: {c['head']}; font-size: {px(TYPE['big'])}; font-weight: 600; }}
+QLabel[class="settitle"] {{ color: {c['head']}; font-size: {px(TYPE['h1'])}; font-weight: 600; }}
+QLabel[class="setsentence"] {{ color: {c['dim']}; }}
+QLabel[class="setgroup"] {{ color: {c['head']}; font-size: {px(TYPE['title'])}; font-weight: 600; }}
+QLabel[class="setname"], QLabel[class="setstep"], QLabel[class="setwords"], QLabel[class="setvalue"], QLabel#setstate {{ color: {c['fg']}; }}
+QLabel#setdim, QLabel[class="setline"] {{ color: {c['dim']}; }}
+QLabel[class="setnote"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; }}
+QLabel[class="setnote"][state="ok"] {{ color: {c['ok']}; }}
+QLabel[class="setnote"][state="warn"] {{ color: {c['warn']}; }}
+QLabel[class="setnote"][state="err"] {{ color: {c['err']}; }}
+QLabel[class="setcol"] {{ color: {c['dim']}; font-size: {px(TYPE['label'])}; }}
+QLabel[class="setbadge"] {{ color: {c['accent']}; border: 1px solid {c['accent']}; border-radius: {RADIUS['xs']}px;
+    font-size: {px(TYPE['label'])}; padding: 0 4px 1px 4px; }}
+QLabel[class="setname"]:disabled, QLabel[class="setnote"]:disabled, QLabel[class="setwords"]:disabled {{ color: {c['fg_dis']}; }}
+QPushButton[class="quiet"] {{ background: {x['row_sel']}; border: 1px solid {x['edge']}; border-radius: {RADIUS['s']}px;
+    padding: 3px 12px; }}
+QPushButton[class="quiet"]:hover {{ background: {x['edge']}; }}
+QPushButton[class="quiet"]:focus {{ border-color: {c['accent']}; }}
+QPushButton[class="quiet"]:disabled {{ background: transparent; color: {c['fg_dis']}; border-color: {x['hair']}; }}
+QPushButton#danger[class="quiet"] {{ color: {c['danger']}; }}
+QPushButton#danger[class="quiet"]:hover {{ border-color: {c['danger']}; }}
+QPushButton#danger[class="quiet"]:disabled {{ color: {c['fg_dis']}; border-color: {x['hair']}; }}
+QPushButton#primary[class="quiet"] {{ background: {c['accent']}; color: {c['on_accent']}; border-color: {c['accent']}; }}
+QPushButton#primary[class="quiet"]:disabled {{ background: transparent; color: {c['fg_dis']}; border-color: {x['hair']}; }}
+QPushButton#setchanged, QPushButton#setchanged[class="toggle"] {{ background: {x['row_sel']}; border: 1px solid {x['edge']};
+    border-radius: {RADIUS['s']}px; padding: 3px 12px 3px 10px; color: {c['fg']}; }}
+QPushButton#setchanged:hover {{ background: {x['edge']}; }}
+QPushButton#setchanged[class="toggle"]:checked {{ background: {x['edge']}; color: {c['head']}; border-color: {c['accent']}; }}
+QPushButton#setchanged:focus {{ border-color: {c['accent']}; }}
+QPushButton#setchanged:disabled {{ background: transparent; color: {c['fg_dis']}; border-color: {x['hair']}; }}
+QPushButton#setsign, QPushButton#fold[arrow="true"] {{ background: transparent; border: 1px solid transparent; padding: 0; min-width: 0;
+    border-radius: {RADIUS['s']}px; }}
+QPushButton#setsign:hover, QPushButton#fold[arrow="true"]:hover {{ background: {x['edge']}; }}
+QPushButton#setsign:focus, QPushButton#fold[arrow="true"]:focus {{ border-color: {c['accent']}; }}
+QPushButton#setkeys {{ background: transparent; border: none; padding: 0; min-width: 0; font-size: {px(TYPE['small'])}; }}
+QWidget#setseg {{ background: {c['bg']}; border: 1px solid {x['edge']}; border-radius: {RADIUS['s']}px; }}
+QPushButton[class="segpart"] {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['xs']}px; color: {c['dim']};
+    padding: 1px 11px; min-width: 0; }}
+QPushButton[class="segpart"]:hover {{ color: {c['fg']}; }}
+QPushButton[class="segpart"]:checked {{ background: {x['cap_edge']}; color: {c['head']}; }}
+QPushButton[class="segpart"]:focus {{ border-color: {c['accent']}; }}
+QPushButton[class="segpart"]:disabled {{ color: {c['fg_dis']}; }}
+QAbstractButton[class="setlook"] {{ font-size: {px(TYPE['small'])}; }}
+QComboBox[class="quiet"] {{ background: {x['row_sel']}; border: 1px solid {x['edge']}; border-radius: {RADIUS['s']}px;
+    padding: 3px 26px 3px 10px; }}
+QComboBox[class="quiet"]:hover {{ background: {x['edge']}; }}
+QComboBox[class="quiet"]:focus, QComboBox[class="quiet"]:on {{ border-color: {c['accent']}; }}
+QComboBox[class="quiet"]:disabled {{ background: transparent; color: {c['fg_dis']}; border-color: {x['hair']}; }}
+QComboBox[class="quiet"]::down-arrow {{ image: url("{ui_icon('sort', c['dim'])}"); width: 14px; height: 14px; }}
+QLineEdit[class="quiet"] {{ background: {c['bg']}; border: 1px solid {x['edge']}; border-radius: {RADIUS['s']}px; padding: 3px 8px; }}
+QLineEdit[class="quiet"]:hover {{ border-color: {c['line']}; }}
+QLineEdit[class="quiet"]:focus {{ border-color: {c['accent']}; }}
+QLineEdit[class="quiet"]:disabled {{ color: {c['fg_dis']}; border-color: {x['hair']}; }}
+QSlider[class="quiet"]::groove:horizontal {{ height: 2px; background: {x['cap_edge']}; }}
+QSlider[class="quiet"]::sub-page:horizontal {{ background: {c['dim']}; }}
+QSlider[class="quiet"]::handle:horizontal {{ background: {c['fg']}; width: 8px; margin: -6px 0; border-radius: {RADIUS['xs']}px; }}
+QSlider[class="quiet"]::handle:horizontal:hover, QSlider[class="quiet"]::handle:horizontal:focus {{ background: {c['accent']}; }}
 QListWidget#paletterows {{ background: transparent; border: none; outline: 0; }}  /* 1.26: the palette's rows */
 QListWidget#realms {{ border: none; background: transparent; padding: 0; outline: 0; }}  /* 1.57.82: chips */
 QListWidget#realms::item {{ padding: 5px 0; border-radius: {RADIUS['m']}px; border: 1px solid {c['border']}; }}

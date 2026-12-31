@@ -756,7 +756,87 @@ def _list(p, c):
         p.drawLine(QPointF(4.5, y), QPointF(19.5, y))
 
 
+def _scan(p, c):
+    p.setBrush(Qt.NoBrush)
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):            # the four corners of a picture, a line across
+        x, y = (4 if sx > 0 else 20), (4 if sy > 0 else 20)
+        _lines(p, [(x, y + 4.5 * sy), (x, y + 1.2 * sy), (x + 1.2 * sx, y), (x + 4.5 * sx, y)])
+    p.drawLine(QPointF(7.5, 12), QPointF(16.5, 12))
+
+
+def _bell(p, c):
+    p.setBrush(Qt.NoBrush)
+    path = QPainterPath(QPointF(6, 16.5))
+    path.lineTo(6, 11)
+    path.arcTo(QRectF(6, 5, 12, 12), 180, -180)
+    path.lineTo(18, 16.5)
+    path.lineTo(19.5, 18)
+    path.lineTo(4.5, 18)
+    path.closeSubpath()
+    p.drawPath(path)
+    p.drawLine(QPointF(10, 20.8), QPointF(14, 20.8))
+
+
+def _video(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(2.5, 6, 13, 12), 2.5, 2.5)
+    _lines(p, [(15.5, 10.5), (21.5, 7.5), (21.5, 16.5), (15.5, 13.5)])
+
+
+def _download(p, c):
+    p.setBrush(Qt.NoBrush)
+    _lines(p, [(12, 3.5), (12, 13.5)], [(8, 10), (12, 14), (16, 10)],
+           [(4, 16.5), (4, 18.5), (6, 20.5), (18, 20.5), (20, 18.5), (20, 16.5)])
+
+
+def _link(p, c):
+    p.setBrush(Qt.NoBrush)
+    for turn in (0, 180):
+        p.save()
+        p.translate(12, 12)
+        p.rotate(turn)
+        path = QPainterPath(QPointF(-2, 2))
+        path.cubicTo(-.4, 3.6, 2.1, 3.6, 3.7, 2)
+        path.lineTo(6.7, -1)
+        path.cubicTo(8.3, -2.6, 8.3, -5.1, 6.7, -6.7)
+        path.cubicTo(5.1, -8.3, 2.6, -8.3, 1, -6.7)
+        path.lineTo(0, -5.7)
+        p.drawPath(path)
+        p.restore()
+
+
+def _keyboard(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(2.5, 6, 19, 12), 2.5, 2.5)
+    for x in (6.5, 10.2, 13.8, 17.5):
+        p.drawPoint(QPointF(x, 10))
+    p.drawLine(QPointF(8, 14), QPointF(16, 14))
+
+
+def _youtube(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(2.5, 5, 19, 14), 4, 4)
+    p.setBrush(QColor(c))
+    _tri(p, [(10, 9), (15, 12), (10, 15)])
+
+
+def _spark(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawPolygon(QPolygonF([QPointF(x, y) for x, y in ((11, 4), (12.8, 9.2), (18, 11), (12.8, 12.8), (11, 18), (9.2, 12.8), (4, 11),
+                                                        (9.2, 9.2))]))
+    _lines(p, [(18.5, 15.5), (18.5, 20.5)], [(16, 18), (21, 18)])
+
+
+def _globe(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawEllipse(QRectF(3, 3, 18, 18))
+    p.drawEllipse(QRectF(8.2, 3, 7.6, 18))
+    p.drawLine(QPointF(3, 12), QPointF(21, 12))
+
+
 GLYPHS = {
+    "scan": _scan, "bell": _bell, "video": _video, "download": _download, "link": _link, "keyboard": _keyboard, "youtube": _youtube,
+    "spark": _spark, "globe": _globe,
     "sliders": _sliders, "filter": _filter, "share": _share, "upload": _upload, "tiles": _tiles, "list": _list,        # FSC-0111
     "star": _star, "warning": _warning, "chevron_right": _chevron_right, "chevron_down": _chevron_down,
     "chevron_left": _chevron_left, "chevron_up": _chevron_up, "rotate": _rotate, "record": _record, "back": _back, "external": _external,
