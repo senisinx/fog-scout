@@ -630,6 +630,17 @@ def test_a_new_click_asks_at_once(obs, tmp_path):
     assert told(r) == [LOST, CUT, RUNS] and asked(obs, "StartRecord", "StopRecord") == ["StartRecord", "StopRecord", "StartRecord"]
 
 
+def test_a_new_click_hears_that_obs_still_does_not_answer(obs, tmp_path):
+    """The page has said "it runs" at the click: without a word it would say so for good, its button off."""
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    with without_obs(r):
+        r._trial.due = 0
+        r._trial_due()
+        r._command("trial", None)
+        assert told(r) == [RUNS, LOST, LOST]
+
+
 # ------------------------------------------------------------------ with our own profile
 def own(obs, tmp_path, **kw):
     r = rec(obs, tmp_path, audio=True, **kw)

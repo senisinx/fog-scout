@@ -3330,6 +3330,8 @@ class Recorder(threading.Thread):
     def _trial_start(self):
         if self._trial is not None and self._trial.late:
             self._trial_end()                           # the click asks an OBS that did not answer at once
+            if self._trial is not None:                 # … and it still does not: the page waits for a word
+                self._trial_said(obstrial.LOST)
         if self._trial is not None or self._judged is not None:
             return
         said, more = obstrial.FAILED, {}
