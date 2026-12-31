@@ -340,52 +340,79 @@ def test_the_settings_use_up_to_three_columns(stage):
 def _editor(stage, zoom=1.0):
     from fogscout import qt_window
     page = stage(qt_window.FormPage(lambda *a: None, "Overlay", qt_window.SPECS["overlay"], "overlay"), zoom)
+    order = ("map", "text", "hud", "today", "music", "inputs", "loadouts", "charts", "timers", "duel")
+    page.show_states({"ov.elements": {"visible": True, "data": {     # (with an empty row above it the page is laid out differently)
+        "order": order, "selected": "map", "rows": {n: {"shown": True, "size": 100} for n in order}}}})
     return page, page.editor
 
 
-@pytest.mark.parametrize("zoom", [1.0, 1.5])
-def test_the_overlay_page_shows_the_preview_without_empty_bands_and_the_settings_beside_it(stage, zoom):
-    """A4: 110 px stood empty above the picture. B1: a full screen has list, preview and settings side by side."""
-    from fogscout import qt_overlay
-    page, ed = _editor(stage, zoom)
-    for width in (500, 700, 900, 1450, 1666, 3190):
-        page.resize(width, 1300)
-        stage.settle()
-        m = ed.canvas_box.layout().contentsMargins()
-        picture = (ed.canvas_box.width() - m.left() - m.right()) * 9 / 21       # no picture yet: a 21:9 screen
-        rest = ed.canvas_box.height() - picture - m.top() - m.bottom() - ed.status.height()
-        assert rest <= 40 or ed.canvas_box.height() == qt_overlay.STAGE_MIN_H, (width, rest)
-    page.resize(round(2400 * zoom), 1200)
-    stage.settle()
-    c, i, r = ed.canvas_box.geometry(), ed.inspector.geometry(), ed.rail.geometry()
-    assert ed.mode() == "wide" and r.right() < c.left() and c.right() < i.left() and i.top() == c.top()
-    assert ed.under.isVisible() and ed.under.geometry().top() > c.bottom()
-    assert ed.inspector.geometry().bottom() <= ed.height()
+def _picture(ed):
+    """(px left empty beside, above and below the picture, its width) in the canvas – a 21:9 screen unless one is known."""
+    sw, sh = ed.canvas._data.get("screen") or (21, 9)
+    k = min(ed.canvas.width() / sw, ed.canvas.height() / sh)
+    return ed.canvas.width() - k * sw, ed.canvas.height() - k * sh, k * sw
 
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
-def test_the_picture_of_the_overlay_page_fills_its_column_in_a_low_window_too(stage, zoom):
-    """FSC-0123 (user: "beim Verkleinern vom Fenster wird das Overlay kleiner, aber links und rechts hat es viel Platz"): the
-    settings below it took the height, the picture was 540 px wide in a column of 750."""
+@pytest.mark.parametrize("screen", [(3440, 1440), (1920, 1080)])
+def test_nothing_stands_empty_beside_the_picture_of_the_overlay_page(stage, zoom, screen):
+    """FSC-0128 (user: "wieder links und rechts viel Platz"): FSC-0123 still held the picture to a share of a low window's
+    height – 871 px wide in a column of 1170. Draft "B": the picture fills its place at every size; what a low window
+    leaves beside it is the settings'."""
     from fogscout import qt_overlay
     page, ed = _editor(stage, zoom)
-    for width, height in ((800, 700), (1050, 708), (1050, 600), (1454, 1389), (1240, 1440), (1050, 640), (1050, 708)):
+    page.show_states({"ov.preset_state": {"visible": True, "text": "Keine Vorlage angewendet. Eine Vorlage ändert sich nie. " * 3}})
+    ed.canvas._data = {**ed.canvas._data, "screen": screen}
+    seen = set()
+    for width, height in ((560, 480), (700, 700), (800, 700), (1050, 600), (1050, 708), (1300, 700), (1508, 687), (1508, 1000),
+                          (1508, 1361), (1240, 1440), (2300, 1100), (3240, 1408)):
         page.resize(width, height)
         assert not _moves(page, stage.settle), (width, height)
-        c, seen = ed.canvas, page.height()
-        whole = c.width() * 9 / 21                                              # no picture yet: a 21:9 screen
-        assert c.height() >= whole - 1 or ed.canvas_box.height() >= seen * qt_overlay.STAGE_SHARE - 1, (width, height)
-        if zoom == 1.0 and height > 600:
-            assert c.height() >= whole - 1 and c.height() - whole <= 6, (width, height)
-        if ed.mode() == "stage":
-            assert ed.canvas_box.height() <= max(seen * qt_overlay.STAGE_SHARE + 1, seen - qt_overlay.STAGE_SETTINGS_H)
-            assert ed.inspector.height() >= qt_overlay.STAGE_SETTINGS_H         # the page scrolls to them
-    page.resize(round(1450 * zoom), 1000)                                       # only lower: the picture follows at once,
-    stage.settle()                                                              # the page's own height stays
-    before = ed.canvas_box.height()
-    page.resize(round(1450 * zoom), 560)
+        beside, above, _w = _picture(ed)
+        assert beside <= 2 and above <= 6, (width, height, beside, above)
+        c, i, r = ed.canvas_box.geometry(), ed.inspector.geometry(), ed.rail.geometry()
+        assert r.width() == ed.width() and r.bottom() < c.top()
+        seen.add(ed.mode())
+        assert not any(p.isVisible() and not q.isHidden() and p.geometry().intersects(q.geometry())
+                       for p, q in ((ed.canvas_box, ed.inspector), (ed.canvas_box, ed.under), (ed.under, ed.inspector)))
+        if ed.mode() == "beside":                                               # all of it in the window, nothing between
+            assert i.left() - c.right() - 1 == qt_overlay.GAP and i.right() == ed.width() - 1 and i.top() == c.top()
+            assert i.width() >= round(qt_overlay.SETTINGS_W * zoom) and ed.under.geometry().top() > c.bottom()
+            assert c.width() >= qt_overlay.picture_least(zoom)
+            if c.width() > qt_overlay.picture_least(zoom):
+                assert ed.height() <= ed._view_height() + 1, (width, height)
+        else:
+            assert c.width() == ed.width() and i.top() > c.bottom() and i.height() >= qt_overlay.SETTINGS_H
+    assert seen == {"narrow", "below", "beside"}
+
+
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+def test_the_picture_of_the_overlay_page_follows_a_window_that_only_gets_lower(stage, zoom):
+    page, ed = _editor(stage, zoom)
+    page.resize(round(1454 * zoom), round(1000 * zoom))
     stage.settle()
-    assert ed.mode() == "stage" and ed.canvas_box.height() == round(560 * qt_overlay.STAGE_SHARE) < before
+    before = ed.canvas_box.width()
+    page.resize(round(1454 * zoom), round(640 * zoom))
+    stage.settle()
+    assert ed.mode() == "beside" and ed.canvas_box.width() < before and max(_picture(ed)[:2]) <= 6
+    assert ed.canvas_box.width() + ed.inspector.width() + 10 == ed.width()
+
+
+def test_the_groups_of_an_elements_settings_stand_in_columns_where_there_is_room(stage):
+    """FSC-0128: read down one column, then the next; each at least block_columns wide."""
+    from fogscout.qt_layouts import BlockColumns
+    page, ed = _editor(stage)
+    grid = next(g for g in (ed.tabs.widget(ed.tabs.currentIndex()).findChildren(BlockColumns)))
+    counts = []
+    for width, height in ((900, 1300), (1300, 1300), (1508, 1361)):
+        page.resize(width, height)
+        stage.settle()
+        at = [it.geometry() for it in grid._shown()]
+        assert not any(a.intersects(b) for i, a in enumerate(at) for b in at[i + 1:]), width
+        assert [(r.x(), r.y()) for r in at] == sorted((r.x(), r.y()) for r in at)
+        assert all(r.width() >= min(grid.min_width, grid.geometry().width()) for r in at)
+        counts.append(len({r.x() for r in at}))
+    assert counts == sorted(counts) and counts[0] == 1 and counts[-1] >= 2, counts
 
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
@@ -405,15 +432,15 @@ def test_the_overlay_page_changes_once_at_each_width_and_then_stands_still(stage
     from fogscout import qt_overlay
     page, ed = _editor(stage, zoom)
     parts = {id(w) for w in page.findChildren(QWidget)}              # (compared below while all of them still live)
-    for edge in (round(qt_overlay.MEDIUM_FROM * zoom), round(qt_overlay.WIDE_FROM * zoom)):
-        page.resize(edge, 900)
+    for edge in (round(qt_overlay.COLUMNS_FROM * zoom), qt_overlay.beside_from(zoom)):
+        page.resize(edge, round(700 * zoom))
         stage.settle()
         off = page.width() - ed.width()                    # what the page has beside the editor
         widths = range(edge + off - 4, edge + off + 5)
         for turn in (widths, reversed(widths)):
             modes = []
             for width in turn:
-                page.resize(width, 900)
+                page.resize(width, round(700 * zoom))
                 assert not _moves(page, stage.settle), width
                 modes.append(ed.mode())
             assert len(set(modes)) == 2 and sum(a != b for a, b in zip(modes, modes[1:])) == 1

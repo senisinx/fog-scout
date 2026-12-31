@@ -4,10 +4,15 @@ whose text wraps (WrapCheck – Qt's QCheckBox keeps its text on one line and ma
 from __future__ import annotations
 
 import functools
+from itertools import combinations
 
 import shiboken6
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
-from PySide6.QtWidgets import QBoxLayout, QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLayout, QSizePolicy, QWidget
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import (QBoxLayout, QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLayout, QSizePolicy, QVBoxLayout,
+                               QWidget)
+
+from . import qt_theme
 
 
 def forget_items(layout):
@@ -376,6 +381,74 @@ class TileGroups(_Layout):
                 under = max(under, ty - self._gap)
             y = under + self.LINE_GAP
         return max(0, y - self.LINE_GAP - rect.y())
+
+
+class BlockColumns(_Layout):
+    """FSC-0128: blocks read down one column, then the next – as many columns as fit with ``min_width`` (× text zoom)
+    each, their order kept, cut where the tallest column is lowest."""
+
+    MOST = 3
+
+    def __init__(self, min_width: int, spacing=32):
+        super().__init__(None, spacing)
+        self.min_width = min_width
+        self.line_gap = 10
+
+    def minimumSize(self):
+        items = self._shown()
+        return QSize(max((it.minimumSize().width() for it in items), default=0),
+                     max((it.minimumSize().height() for it in items), default=0))
+
+    def _cut(self, heights: list, cols: int) -> list:
+        """The number of blocks in each column."""
+        best = None
+        for ends in combinations(range(1, len(heights)), cols - 1):
+            edges = (0,) + ends + (len(heights),)
+            tall = max(sum(heights[a:b]) + self.line_gap * (b - a - 1) for a, b in zip(edges, edges[1:]))
+            if best is None or tall < best[0]:
+                best = (tall, [b - a for a, b in zip(edges, edges[1:])])
+        return best[1]
+
+    def _place(self, rect, apply):
+        items = self._shown()
+        if not items:
+            return 0
+        fit = (rect.width() + self._gap) // (round(self.min_width * qt_theme.current_zoom()) + self._gap)
+        cols = max(1, min(self.MOST, len(items), fit))
+        w = (rect.width() - self._gap * (max(cols, min(fit, 2)) - 1)) // max(cols, min(fit, 2))     # one block alone: half
+        heights = [_height(it, w) for it in items]
+        tall, at = 0, 0
+        for c, n in enumerate(self._cut(heights, cols)):
+            y = 0
+            for it, h in zip(items[at:at + n], heights[at:at + n]):
+                if apply:
+                    it.setGeometry(QRect(rect.x() + c * (w + self._gap), rect.y() + y, w, h))
+                y += h + self.line_gap
+            tall, at = max(tall, y - self.line_gap), at + n
+        return tall
+
+
+class RowBlock(QWidget):
+    """FSC-0128: the rows of one group with a fine line between them (never under a heading or above an explanation)."""
+
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(9)
+
+    def paintEvent(self, _e):
+        lay = self.layout()
+        items = [it for it in (lay.itemAt(i) for i in range(lay.count())) if not it.isEmpty()]
+        kind = lambda it: it.widget().property("class") if it.widget() is not None else None     # noqa: E731
+        p = QPainter(self)
+        p.setPen(QColor(qt_theme.fine(qt_theme.colours(qt_theme.current_dark()))["hair"]))
+        for a, b in zip(items, items[1:]):
+            if kind(a) != "sub" and kind(b) not in ("sub", "hint"):
+                y = (a.geometry().bottom() + b.geometry().top()) // 2
+                p.drawLine(0, y, self.width(), y)
+        p.end()
+        forget_items(lay)
 
 
 class _ClickLabel(QLabel):

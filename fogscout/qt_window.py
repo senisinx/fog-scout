@@ -166,7 +166,9 @@ SPECS = {
         # settings tab – the tab row is hidden, the list picks the tab). Before: preview + tools | six tabs (1.11.14).
         ("editor",
          (("button", "ov.edit"), ("button", "ov.undo"), ("label", "ov.preset.label"), ("combo", "ov.preset"),
-          ("button", "ov.preset_apply"), ("button", "ov.preset_save"), ("button", "ov.test"), ("stretch",),
+          ("button", "ov.preset_apply"), ("button", "ov.preset_save"),
+          ("label", "ov.map_screen.label"), ("combo", "ov.map_screen"),     # FSC-0128 (user: "recht versteckt"): was in "Karte"
+          ("button", "ov.test"), ("stretch",),
           ("button", "ov.focus_mode"), ("hint", "ov.preset_state")),     # FSC-0082: the hint stands below the row
          (("elements", "ov.elements"),),
          (("preview", "ov.preview"),),
@@ -176,11 +178,8 @@ SPECS = {
           ("tabs", (
               ("ov.look", N_("Karte"), (
                   ("sub", N_("Position")),
-                  ("row", (("label", "ov.anchor.label"), ("combo", "ov.anchor"), ("stretch",))),
-                  ("row", (("button", "ov.reset"), ("stretch",))),
+                  ("row", (("label", "ov.anchor.label"), ("stretch",), ("combo", "ov.anchor"), ("button", "ov.reset"))),
                   ("slider", "ov.posx"), ("slider", "ov.posy"), ("hint", "ov.pos_hint"),
-                  ("row", (("label", "ov.map_screen.label"), ("combo", "ov.map_screen"), ("stretch",))),  # 1.57.159
-                  ("hint", "ov.map_screen_hint"),
                   ("check", "ov.keep_bar"), ("check", "ov.grow"), ("check", "ov.fill_bar"),
                   ("row", (("hint", "ov.map_size"), ("stretch",), ("button", "ov.map_size_reset"))),
                   ("check", "ov.same_size"),
@@ -215,8 +214,8 @@ SPECS = {
                   ("check", "ov.media_cover"),
                   ("row", (("label", "ov.media_shape.label"), ("combo", "ov.media_shape"), ("stretch",))),   # 1.8.24
                   ("check", "ov.media_progress"), ("check", "ov.media_accent"),
-                  ("check", "ov.media_remaining"), ("check", "ov.media_backdrop"), ("check", "ov.media_fade"),
-                  ("check", "ov.media_videos"),
+                  ("check", "ov.media_remaining"), ("check", "ov.media_backdrop"),
+                  ("sub", N_("Verhalten")), ("check", "ov.media_fade"), ("check", "ov.media_videos"),
                   ("row", (("label", "ov.media_next.label"), ("combo", "ov.media_next"), ("stretch",))),   # 1.8
                   ("slider", "ov.media_next_n"), ("hint", "ov.media_next_hint"))),
               ("ov.inputs_f", N_("Eingaben"), (                                                    # 1.39
@@ -255,9 +254,9 @@ SPECS = {
                   ("row", (("label", "ov.bar_align.label"), ("combo", "ov.bar_align"), ("stretch",))),
                   ("sub", N_("Grenzen und Platz")),
                   ("check", "ov.limits"),                                                          # 1.8.14
-                  ("row", (("check", "ov.limits_same"), ("button", "ov.limits_reset"), ("stretch",))),
+                  ("check", "ov.limits_same"), ("row", (("stretch",), ("button", "ov.limits_reset"))),
                   ("hint", "ov.limits_hint"),
-                  ("row", (("check", "ov.same_width"), ("button", "ov.merge_column"), ("stretch",))),   # 1.8.29
+                  ("check", "ov.same_width"), ("row", (("stretch",), ("button", "ov.merge_column"))),   # 1.8.29
                   ("sub", N_("Verhalten")),
                   ("check", "ov.fade"), ("check", "ov.per_size"), ("hint", "ov.per_size_hint"), ("check", "ov.auto_preset"),
                   ("sub", N_("Eigene Vorlagen")),                                                  # 1.57.42

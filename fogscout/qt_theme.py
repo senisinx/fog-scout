@@ -678,18 +678,21 @@ QPushButton[class="toggle"]:checked {{ background: {c['accent']}; color: {c['on_
 QPushButton[class="toggle"]:checked:hover {{ background: {c['accent_hover']}; }}
 QPushButton[bare="true"]:checked, QPushButton[bare="true"][class="toggle"]:checked {{ background: {c['btn_hover']}; color: {c['head']};
     border-color: {c['accent']}; }}
-QFrame#ovbar {{ background: {c['panel']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; }}
-QFrame#ovrail, QFrame#ovinspector {{ background: {c['panel']}; border: 1px solid {c['border']};
+QFrame#ovbar, QFrame#ovrail {{ background: transparent; border: none; }}
+QFrame#ovbar QPushButton[main="true"]:!checked {{ color: {c['accent']}; border-color: {c['accent']}; }}
+QFrame#ovinspector {{ background: {c['panel']}; border: 1px solid {c['border']};
     border-radius: {RADIUS['l']}px; }}  /* 1.46: the overlay editor's side panels */
 QFrame#ovinspector QTabWidget#formtabs::pane {{ border: 1px solid transparent; background: transparent;
     border-radius: {RADIUS['m']}px; }}  /* 1.46: the inspector's tabs – no tab row, no card in the card */
 QFrame#ovinspector QTabWidget#formtabs[found="true"]::pane {{ border-color: {c['accent']}; }}
-QFrame#ovinspector QWidget#page {{ background: {c['panel']}; }}
+QFrame#ovinspector QWidget#page, QFrame#ovinspector QScrollArea {{ background: {c['panel']}; }}
+QFrame#ovinspector QScrollArea {{ border-radius: {RADIUS['l']}px; }}
 QFrame#ovcanvas {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; }}
 QFrame#ovcanvas[editing="true"] {{ border: 2px solid {c['accent']}; }}
 QLabel#ovstatus {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; }}
 QLabel#ovstatus[editing="true"] {{ color: {c['head']}; }}
 QFrame#ovrow {{ border-radius: {RADIUS['m']}px; border: 1px solid transparent; }}
+QFrame#ovrow[chip="true"] {{ background: {c['panel']}; border-color: {c['border']}; border-radius: {RADIUS['l']}px; }}
 QFrame#ovrow:hover {{ background: {c['hover']}; }}
 QFrame#ovrow[selected="true"] {{ background: {c['nav_sel']}; border-color: {c['accent']}; }}
 QLabel#ovrowname {{ font-weight: 600; }}

@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme
-from .qt_layouts import FlowRow, HeadRows, TileGrid, WrapCheck, _natural, forget_items
+from .qt_layouts import BlockColumns, FlowRow, HeadRows, RowBlock, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
 from .qt_common import SLIDER_MAX, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
 from .qt_views import ElideLabel, FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
@@ -1004,7 +1004,7 @@ class CapSlider(QSlider):
         p.end()
 
 
-SWITCH_PAGES = ("settings",)     # 1.57.88 (draft B of the settings): on these pages a tick box is an on / off switch
+SWITCH_PAGES = ("settings", "overlay")     # 1.57.88 (draft B of the settings): on these pages a tick box is an on / off switch
 ROW_COLUMN_W = 760               # 1.57.89: … and the cards are at most this wide (px × zoom): a row's name and its
                                  # control at the right end stay within one glance
 
@@ -2183,12 +2183,24 @@ class FormPage(QWidget, _Arranged):
             outer.setContentsMargins(0, 0, 0, 0)
             outer.addWidget(self.areas)
             return
-        page, lay = _scroll_page(title, page_key=page_key)
+        self._beside_title = None
+        if spec and spec[0][0] == "editor":                   # FSC-0128: its tools stand beside the page's title
+            self._beside_title = QWidget()
+            QVBoxLayout(self._beside_title).setContentsMargins(0, 0, 0, 0)
+        page, lay = _scroll_page(title, page_key=page_key, controls=self._beside_title)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(page)
         self._items(spec, lay, page_key)
-        lay.addStretch()
+        if self._beside_title is None:                        # an editor takes all the room itself
+            lay.addStretch()
+
+    def title_controls(self, bar):
+        """The part an editor puts at the right end of the page's title (below it where both do not fit)."""
+        holder = self._beside_title
+        holder.setSizePolicy(bar.sizePolicy())
+        holder.natural_width = bar.natural_width
+        holder.layout().addWidget(bar)
 
     def _items(self, spec, lay, page_key):
         """The items of a page spec (or of one column of a "split") into ``lay``."""
@@ -2224,7 +2236,10 @@ class FormPage(QWidget, _Arranged):
                         bl.setContentsMargins(*qt_theme.PAD_CARD)
                     bl.setSpacing(6)
                     self._group = []
-                    self._place(rows, bl, page_key)
+                    if self.__dict__.get("block_columns"):
+                        self._blocks(rows, bl, page_key)
+                    else:
+                        self._place(rows, bl, page_key)
                     self._align()
                     bl.addStretch()
                     tabs.addTab(body, _(label).replace("&", "&&"))
@@ -2310,6 +2325,21 @@ class FormPage(QWidget, _Arranged):
             else:
                 col = None
                 self._add(item, lay)
+
+    def _blocks(self, rows, lay, page_key):
+        """FSC-0128: the groups of a tab ("sub" begins one) side by side where the tab is wide enough."""
+        columns = BlockColumns(self.block_columns)
+        cuts = [i for i, r in enumerate(rows) if r[0] == "sub" and i]
+        if not cuts and len(rows) > 1 and rows[-1][0] == "hint":        # a few settings and what they are about
+            cuts = [len(rows) - 1]
+        cuts.append(len(rows))
+        at = 0
+        for end in cuts:
+            block = RowBlock()
+            self._place(rows[at:end], block.layout(), page_key)
+            columns.addWidget(block)
+            at = end
+        lay.addLayout(columns)
 
     def _panel(self, rows):
         card = _card()

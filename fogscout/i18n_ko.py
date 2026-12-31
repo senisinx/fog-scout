@@ -8503,8 +8503,8 @@ T = {
         "DBD를 시작하기만 하면 됩니다. Fog Scout가 맵을 인식해 게임 속에 맵 이미지를 보여 주고, 라운드가 끝나면 숨깁니다. 지금 상태는 여기에서 볼 수 있습니다.",
     "Du bestimmst, was im Spiel erscheint":
         "게임에 무엇을 보일지 직접 정합니다",
-    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
-        "이 목록에서 요소를 켜고 끕니다. ‘배치’를 누르면 원하는 곳으로 옮길 수 있습니다.",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "이 줄에서 요소를 켜고 끕니다. ‘배치’를 누르면 원하는 곳으로 옮길 수 있습니다.",
     "Alle Karten zum Nachschauen":
         "모든 맵을 언제든 확인",
     "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
@@ -8640,8 +8640,8 @@ T = {
         "‘빠른 위치’에서 한 번 클릭하면 선택한 요소가 자리를 잡습니다. 크기와 불투명도도 바로 그곳에서 정합니다.",
     "Jedes Element, wie du es magst":
         "모든 요소를 취향대로",
-    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
-        "목록에서 요소를 고르면 그 요소의 설정이 여기에 나타납니다. 예를 들어 시스템 값에서는 어떤 줄을 볼지 정합니다.",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "위에서 요소를 고르면 그 요소의 설정이 여기에 나타납니다. 예를 들어 시스템 값에서는 어떤 줄을 볼지 정합니다.",
     "Alles auf einmal, ohne Risiko":
         "한 번에 모두, 걱정 없이",
     "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":

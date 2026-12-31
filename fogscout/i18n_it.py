@@ -8542,8 +8542,8 @@ T = {
         "Avvia semplicemente DBD. Fog Scout riconosce la mappa, ti mostra la cartina nel gioco e la nasconde dopo il round. Qui vedi che cosa succede in questo momento.",
     "Du bestimmst, was im Spiel erscheint":
         "Decidi tu che cosa appare nel gioco",
-    "In dieser Liste schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
-        "In questo elenco attivi e disattivi gli elementi. Con «Disponi» li sposti dove li vuoi.",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "In questa riga attivi e disattivi gli elementi. Con «Disponi» li sposti dove li vuoi.",
     "Alle Karten zum Nachschauen":
         "Tutte le mappe da consultare",
     "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
@@ -8679,8 +8679,8 @@ T = {
         "In «Posto rapido» basta un clic per mettere l'elemento scelto al suo posto. Lì regoli anche dimensione e opacità.",
     "Jedes Element, wie du es magst":
         "Ogni elemento come piace a te",
-    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
-        "Scegli un elemento nell'elenco e qui compaiono le sue impostazioni. Per i valori di sistema, ad esempio, quali righe vedi.",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Scegli un elemento in alto e qui compaiono le sue impostazioni. Per i valori di sistema, ad esempio, quali righe vedi.",
     "Alles auf einmal, ohne Risiko":
         "Tutto in una volta, senza rischi",
     "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
