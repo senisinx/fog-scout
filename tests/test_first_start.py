@@ -593,7 +593,7 @@ def test_a_page_opened_for_the_first_time_asks_once_per_start(app_root):
         _turn(app)
         assert q.chapter_card.chapter is None
         assert _open(app, "maps") == "maps" and q.chapter_card.isVisible() and not q.tour.running()
-        for page in ("overlay", "stats", "maps"):
+        for page in ("overlay", "stats", "recordings", "maps"):
             assert _open(app, page) is None, page           # one question per start, answered or not
         assert app.settings.get("tour_seen") == [] and app.settings.get("tour_ask") is True
     finally:
@@ -643,7 +643,7 @@ def test_show_starts_the_chapter_and_it_can_be_repeated(app_root):
             assert q.tour.running() and q.tour.walk.chapter is c
             q.tour.end()
         _turn(app)
-        assert sorted(app.settings.get("tour_seen")) == ["maps", "overlay", "stats"] and app.settings.get("tour_state") == "done"
+        assert sorted(app.settings.get("tour_seen")) == ["maps", "overlay", "recordings", "stats"] and app.settings.get("tour_state") == "done"
         q.show_setup(True)
         app._qt_event("help", "tour.maps")                  # over the setup: that is put aside
         assert q.tour.running() and q.current_key() == "maps"
@@ -712,8 +712,11 @@ def test_the_question_waits_for_a_free_moment(app_root):
 
     def arranging(on):
         app.overlay._editing = on
+
+    def guide(on):
+        app._guide_open("obs") if on else app._guide[1].destroy()
     against = {"dbd": lambda on: _playing(app, on), "round": round_, "setup": setup, "setup kept": lambda on: app.settings.set("setup_open", on),
-               "message": message, "arranging": arranging}
+               "message": message, "arranging": arranging, "guide": guide}
     try:
         for name, turn in against.items():
             q.show_page("overview")
@@ -786,7 +789,8 @@ def test_the_chapters_point_at_the_real_pages(app_root, rounds, zoom):
     event = app._qt_event
     app._qt_event = lambda a, arg=None: (pages.append(arg) if a == "page" else None, event(a, arg))[1]
     want = {"overlay": ["ov.preview", "place", "own", "bar"], "maps": ["find", "tile", "styles"],
-            "stats": ["stats_dash", "stats_bar", "stats_records_btn", "help"] if rounds else ["stats_empty", "stats_empty", "help"]}
+            "stats": ["stats_dash", "stats_bar", "stats_records_btn", "help"] if rounds else ["stats_empty", "stats_empty", "help"],
+            "recordings": ["rec_setup_btn"] * 4}
     try:
         for size in ((1708, 1389), (round(560 * zoom), round(480 * zoom))):
             q.resize(*size)
@@ -806,6 +810,98 @@ def test_the_chapters_point_at_the_real_pages(app_root, rounds, zoom):
             _turn(app)
             assert {k: v for k, v in app.settings.data.items() if k not in ("qt_geometry", "tour_seen")} == kept
         assert "server" not in pages
+    finally:
+        app.quit()
+
+
+OWN = {"rec_source": "own", "rec_own_told": True}
+FULL = ["rec_card", "rec_tiles_host", "rec_clips_tab", "rec_top_label"]
+
+
+@pytest.mark.parametrize("zoom", (1.0, 1.5))
+@pytest.mark.parametrize("name, settings, files, want", (
+    ("obs", {"rec_on": True}, True, FULL), ("obs away", {"rec_on": True}, True, FULL), ("obs records", {"rec_on": True}, True, FULL),
+    ("own", dict(OWN, rec_on=True), True, FULL), ("own records", dict(OWN, rec_on=True), True, FULL),
+    ("list", {"rec_on": True, "rounds_view": "list"}, True, FULL[:1] + ["rec_rounds_tab"] + FULL[2:]),
+    ("none yet", {"rec_on": True}, False, ["rec_card", "rec_empty_label", "rec_empty_label", "rec_top_label"]),
+    ("own, none yet", dict(OWN, rec_on=True), False, ["rec_card", "rec_empty_label", "rec_empty_label", "rec_top_label"]),
+    ("off", {"rec_on": False}, False, ["rec_setup_btn"] * 4)))
+def test_the_chapter_of_the_recordings_changes_nothing(app_root, monkeypatch, name, settings, files, want, zoom):
+    """Every station finds its target, and afterwards settings, index, files and the recorder are what they were."""
+    from fogscout import obsrec
+    folder = app_root / "Aufnahmen"
+    (folder / "Clips").mkdir(parents=True)
+    if files:
+        recs = []
+        for i in range(9):
+            t = time.time() - 9000 * (i + 1)
+            (folder / f"r{i}.mkv").write_bytes(b"x" * 100)
+            recs.append(obsrec.Recording(t=t, file=f"r{i}.mkv", label="Coal Tower", role="killer", killer="nurse", end=t + 600, size=100, keep=i == 2))
+        obsrec.save_index(str(folder), recs)
+        (folder / "Clips" / "a.mp4").write_bytes(b"x" * 100)
+    app = _start(app_root, ui_motion="off", ui_zoom=zoom, **dict(KNOWS, rec_folder=str(folder), **settings) if settings["rec_on"] else dict(KNOWS, **settings))
+    q, asked = app.qt, []
+    monkeypatch.setattr(app.recorder, "folder", lambda: str(folder) if settings["rec_on"] else None)
+    for what in ("start", "stop", "mark", "instant_clip", "pause", "delete"):
+        if hasattr(app.recorder, what):
+            monkeypatch.setattr(app.recorder, what, lambda *a, what=what, **k: asked.append(what))
+    for what in ("_ask", "_guide_open", "record_toggle", "mark_clip", "_rec_play", "_rec_delete", "_rec_keep"):
+        monkeypatch.setattr(app, what, lambda *a, what=what, **k: asked.append(what))
+    app._rec_poll_t = float("inf")                           # what OBS says is told here
+    d = {"obs away": {"connected": False, "error": "x"}, "obs records": {"connected": True, "recording": True, "seconds": 65.0},
+         "own records": {"connected": True, "recording": True, "seconds": 65.0}}.get(name)
+    if name.endswith("records"):
+        app.recorder.active = {"t": time.time(), "file": "", "marks": []}
+    disk = lambda: {str(p.relative_to(folder)): (p.read_bytes(), p.stat().st_mtime_ns) for p in folder.rglob("*") if p.is_file()}      # noqa: E731
+    kept = lambda: {k: v for k, v in app.settings.data.items() if k not in ("qt_geometry", "tour_seen")}                                # noqa: E731
+    recorder = lambda: (repr(app.recorder.active), app.recorder._source, app.recorder.cfg)                                                 # noqa: E731
+    try:
+        q.show_page("recordings")
+        _turn(app)
+        q.chapter_card.close_card()
+        for size in ((1708, 1389), (round(560 * zoom), round(480 * zoom))):
+            q.resize(*size)
+            if d:
+                app._rec_card_state(d)
+            app._rec_render(force=True)
+            app._qt_refresh(force=True)
+            _turn(app)
+            before = disk(), kept(), recorder(), app.rec_nb.select(), app._rec_preview_t
+            assert app._tour_start("recordings")
+            got = []
+            while q.tour.running():
+                _turn(app, 6)
+                s = q.tour.walk.station
+                assert q.tour.place.hole is not None, (s.id, size)
+                spot = q.tour._spot(s)[0]
+                got.append(next(n for k, n in s.targets if (f := q.tour._find(k, n, s.page)) and f[0] is spot))
+                q.tour.go(1)
+            _turn(app)
+            assert got == want, size
+            assert (disk(), kept(), recorder(), app.rec_nb.select(), app._rec_preview_t) == before and q.message.isHidden()
+        assert asked == [] and app.settings.get("tour_seen") == ["recordings"]
+    finally:
+        app.recorder.active = None
+        monkeypatch.undo()
+        app.quit()
+
+
+def test_the_window_that_connects_obs_goes_before_a_running_chapter(app_root):
+    app = _start(app_root, **KNOWS)
+    q = app.qt
+    try:
+        assert _open(app, "recordings") == "recordings"
+        app._guide_open("obs")
+        _turn(app)
+        assert q.chapter_card.chapter is None and app._guide_shown() and app.settings.get("tour_seen") == []
+        app._guide[1].destroy()
+        assert not app._guide_shown() and app._tour_start("recordings")
+        q.tour.go(1)
+        app._guide_open("obs")
+        _turn(app)
+        assert not q.tour.running() and q.tour.isHidden() and app._guide_shown() and q.current_key() == "recordings"
+        assert app._tour_start("recordings")                 # asked for while it stands beside: it is shown
+        q.tour.end()
     finally:
         app.quit()
 

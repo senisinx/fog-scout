@@ -214,7 +214,8 @@ class RecordingsTab:
         self.rec_top_var = ui.StringVar(value="")          # FSC-0111: the one of the open tab
         for var in (self.rec_summary_var, self.clip_summary_var):
             var.trace_add("write", lambda *_a: self._rec_top_line())
-        ui.Label(row, textvariable=self.rec_top_var, style="Dim.TLabel", wraplength=560).pack(side="left")
+        self.rec_top_label = ui.Label(row, textvariable=self.rec_top_var, style="Dim.TLabel", wraplength=560)
+        self.rec_top_label.pack(side="left")
         self.rec_page_menu = ui.bare(ui.Button(row, text=_("Mehr"), command=self._rec_page_menu), "more")
         self.rec_page_menu.pack(side="right")
         self.rec_folder_btn = ui.bare(ui.Button(row, text=_("Aufnahmeordner öffnen"), command=self._tab_open_folder), "folder")
@@ -251,7 +252,7 @@ class RecordingsTab:
         self.rec_values_btn = ui.bare(ui.Button(crow, text=_("Qualität und OBS-Werte"), command=self._rec_values_menu), "sliders")
         self.rec_values_btn._dbdms_tip = lambda: _("Qualität und OBS-Werte")
         self.rec_values_btn.pack(side="right")
-        self.rec_obs_btn = ui.Button(crow, text=_("Verbindung prüfen …"), command=lambda: self._guide_open("obs"))
+        self.rec_obs_btn = ui.glyph(ui.Button(crow, text=_("Verbindung prüfen …"), command=lambda: self._guide_open("obs")), "link")
         acts = crow
         self.rec_f8_btn = ui.glyph(ui.Button(acts, text=_("Clip speichern (F8)"), command=self.mark_clip), "scissors")
         self.rec_f8_btn._dbdms_like = (_("Clip speichern (F8)"),)

@@ -1173,13 +1173,19 @@ class SettingsTab:
                                                            "claude_frame", "claude_stats"))}.get(step)
         return None
 
+    def _guide_shown(self) -> bool:
+        """The window of ``_guide_open`` is open."""
+        guide = getattr(self, "_guide", None)
+        return guide is not None and bool(guide[1].winfo_exists())
+
     def _guide_open(self, key):
         """"Einrichten" of one connection: a window with its steps in order – each with the controls it needs and,
         where the program can tell, whether it is done. It stays open beside the browser; the connection's own
         status line is at its foot."""
-        old = getattr(self, "_guide", None)
-        if old is not None and old[1].winfo_exists():
-            old[1].destroy()
+        if self._guide_shown():
+            self._guide[1].destroy()
+        if self.qt is not None:
+            self.qt.tour.end(stay=True)               # FSC-0094: this goes first
         d = ui.Toplevel(self.ui_root)
         d.title(_("{name} verbinden", name=overview.link_name(self, key)))
         body = ui.Frame(d, padding=12)

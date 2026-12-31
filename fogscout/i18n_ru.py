@@ -8700,10 +8700,6 @@ T = {
         "Ещё больше с данными матчей",
     "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
         "С ними видны ещё навыки и очки крови. «Справка» → «Настроить данные матчей» проведёт вас шаг за шагом.",
-    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
-        "«Оверлей», «Карты» и «Статистика» коротко расскажут о себе при первом открытии.",
-    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
-        "У «Оверлея», «Карт» и «Статистики» там есть своё короткое знакомство.",
     "„{page}“ kurz vorstellen?":
         "Коротко о разделе «{page}»?",
     "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
@@ -8894,4 +8890,27 @@ T = {
         "Во время раунда пробной записи не бывает.",
     "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
         "«Настроить звук в OBS» выключено: проба запишет то, что вы сами настроили в OBS, возможно, и ваш микрофон.",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "Записывает OBS или Fog Scout",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS даёт больше выбора, Fog Scout не требует второй программы. Выбрать можно в «Настройки → Записи». Если вы записываете голоса, например из Discord или со своего микрофона, все участники разговора должны быть согласны.",
+    "Jede Runde zum Nachschauen":
+        "Каждый раунд можно пересмотреть",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "Щелчок по раунду открывает его в плеере прямо здесь. Фильтры и сортировка помогут вам найти нужный, а вид переключается между плитками и списком.",
+    "Hier landen deine Clips":
+        "Здесь собираются ваши клипы",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "То, что вы сохраняете клавишей {key}, попадает на вкладку «Клипы», как и клипы из редактора. Сколько это секунд, задаётся в «Настройки → Записи».",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "Все ваши клипы попадают на вкладку «Клипы», в том числе из редактора. Клавишу, которая сразу сохраняет последние секунды, можно выбрать в «Настройки → Горячие клавиши».",
+    "Behalten, was dir wichtig ist":
+        "Сохраните то, что вам важно",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "Когда места становится мало, Fog Scout удаляет старые раунды. Раунд, отмеченный звёздочкой в плеере («Сохранять»), всё равно останется. Сколько места можно занять, задаётся в «Настройки → Записи».",
+    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
+        "«Оверлей», «Карты», «Статистика» и «Записи» коротко расскажут о себе при первом открытии.",
+    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
+        "У «Оверлея», «Карт», «Статистики» и «Записей» там есть своё короткое знакомство.",
 }

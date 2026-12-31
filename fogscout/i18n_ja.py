@@ -8669,10 +8669,6 @@ T = {
         "マッチデータでさらに詳しく",
     "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
         "パークやブラッドポイントも見られます。「ヘルプ」→「マッチデータの設定」が手順を一つずつ案内します。",
-    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
-        "「オーバーレイ」「マップ」「統計」は、初めて開いたときに短く紹介されます。",
-    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
-        "「オーバーレイ」「マップ」「統計」には、そこにそれぞれ短い紹介があります。",
     "„{page}“ kurz vorstellen?":
         "「{page}」を短く紹介しますか？",
     "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
@@ -8863,4 +8859,27 @@ T = {
         "ラウンド中はテスト録画できません。",
     "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
         "「OBS の音声を設定する」がオフです。テストでは OBS で自分で設定したものが録音され、マイクが含まれることもあります。",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "OBS か Fog Scout が録画します",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS は選択肢が多く、Fog Scout は別のソフトが不要です。「設定」→「録画」で選べます。Discord やマイクなどの音声を録音する場合は、会話の全員の同意が必要です。",
+    "Jede Runde zum Nachschauen":
+        "すべてのラウンドを見返せます",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "ラウンドをクリックすると、この場所のプレーヤーで開きます。フィルターと並べ替えで探しやすく、タイルとリストを切り替えられます。",
+    "Hier landen deine Clips":
+        "クリップはここに集まります",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "{key} で保存したものは、エディターのクリップと同じく「クリップ」タブに入ります。何秒分にするかは「設定」→「録画」で決められます。",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "エディターのものも含め、クリップはすべて「クリップ」タブに入ります。直前の数秒をすぐ保存するキーは「設定」→「ホットキー」で選べます。",
+    "Behalten, was dir wichtig ist":
+        "大切なものを残す",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "空きが少なくなると、Fog Scout は古いラウンドを削除します。プレーヤーの星（「保持」）を付けたラウンドは残ります。使う容量は「設定」→「録画」で決められます。",
+    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
+        "「オーバーレイ」「マップ」「統計」「録画」は、初めて開いたときに短く紹介されます。",
+    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
+        "「オーバーレイ」「マップ」「統計」「録画」には、そこにそれぞれ短い紹介があります。",
 }
