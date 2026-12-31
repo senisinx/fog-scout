@@ -136,7 +136,7 @@ def test_the_last_seconds_that_do_not_run_along(talk, kind):
 def test_only_what_deals_with_obs_itself_names_it():
     """Every other text of the recorder goes through obsrec.words."""
     about_obs = {"_test", "_launch_obs", "_setup", "_quality", "_audio", "_video", "_overlay_video", "_scene", "_input_tracks", "_refit",
-                 "_look_at_picture"}
+                 "_look_at_picture", "_hush", "_video_source"}
     recorder = next(n for n in ast.parse(inspect.getsource(obsrec)).body if isinstance(n, ast.ClassDef) and n.name == "Recorder")
     named = {}
     for f in recorder.body:

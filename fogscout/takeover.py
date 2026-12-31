@@ -22,6 +22,7 @@ import sys
 FILES = ("rounds.jsonl", "official.jsonl")
 QUEUE = "youtube_queue.json"                # ytupload.QUEUE_FILE: uploads still waiting (they stood in the settings before)
 WAITING = "index_waiting.json"              # recindex.WAITING: entries still waiting for their index – the links in QUEUE need them
+OBS_OWN = "obs_own.json"                    # obsown.FILE: which profile in OBS is ours, and which one it goes back to
 LAST = "settings.json"
 DIRS = ("backup", "user_maps")
 SOURCE_FILE = "takeover-source.txt"         # written by --install-tasks: the start.bat folder
@@ -218,7 +219,7 @@ def copy(src: str, dst: str) -> list[str]:
                     copied = True
         if copied:
             done.append(name + "/")
-    for name in (WAITING, QUEUE):
+    for name in (WAITING, QUEUE, OBS_OWN):
         s = os.path.join(src, name)
         if os.path.isfile(s) and not _linked(s) and _copy_file(s, os.path.join(dst, name)):
             done.append(name)

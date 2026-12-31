@@ -77,7 +77,7 @@ GENERAL = (
           ("check", "st.table")),
        _i(N_("Schriftgrösse"), N_("Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel."), ("combo", "st.zoom"),
           label="st.zoom.label"),
-       _i(N_("Bewegung im Fenster"), N_("Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still."),
+       _i(N_("Bewegung im Fenster"), N_("Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still."),
           ("combo", "st.motion", "seg"), label="st.motion.label"),
        _i(N_("Anordnung"), N_("Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge."),
           ("button", "st.card_reset", N_("Zurücksetzen")), tips=("st.card_hint",))),
@@ -257,9 +257,13 @@ LINKS = (
     _g("st.links", N_("Dienste"), N_("Jeder ist freiwillig. Fog Scout läuft auch ohne."),
        _i("OBS", N_("Nimmt deine Runden auf."), ("link", "st.link.obs"), ("button", "st.link.obs.go"), icon="video",
           connection=True, titles=("st.more.obs",), sub=(
+              _i(N_("Einrichtung in OBS"), N_("Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann "
+                                              "das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht."),
+                 ("combo", "st.more.obs_own", "seg"), label="st.more.obs_own.label"),
               _part(N_("Einrichten"), ("note", N_("Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. "
                                                   "Nur auf deinen Klick.")),               # FSC-0100
-                    ("buttons", (("st.more.obs_setup", None), ("st.more.obs_page", None))), ("status", "st.more.obs_setup_state")),
+                    ("buttons", (("st.more.obs_setup", None), ("st.more.obs_page", None))), ("status", "st.more.obs_setup_state"),
+                    ("status", "st.more.obs_own_state"), ("buttons", (("st.more.obs_back", None),))),
               _part(N_("Zugang"), ("fields", (("entry", "st.more.rec_port", N_("Port"), 88),
                                               ("entry", "st.more.rec_pw", N_("Passwort")))),
                     ("buttons", (("st.more.rec_test", None),)), ("status", "st.more.obs_status")),)),
@@ -335,6 +339,7 @@ SPEC = (("tabs", (
 
 # the short words of a choice shown as segments or pictures, by the place of the entry
 SHORT = {"st.dark": (N_("Hell"), N_("Dunkel"), "OLED"), "st.more.rec_source": ("OBS", "Fog Scout"),
+         "st.more.obs_own": (N_("Meine behalten"), N_("Eigenes Profil")),
          "st.update_mode": (N_("Pop-up"), N_("Automatisch"), N_("Aus")),
          "st.more.rec_limit": (N_("Ganze Platte"),)}             # shut; the open list says it in full
 

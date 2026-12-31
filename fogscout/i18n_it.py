@@ -4159,8 +4159,6 @@ T = {
         '«{name}» ora conta come partner di farming – {n} round contano come farming (anche quelli più vecchi; le registrazioni restano dove sono).',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '«{name}» non conta più come partner di farming.',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'Partner di farming (clic destro su un personaggio nella scheda «Avversari»): {names}',
     'Gegner & Builds':
         'Avversari e build',
     'Maps, Server & PC':
@@ -7504,6 +7502,8 @@ T = {
         "Fog Scout registra da solo la finestra di DBD e avvia e ferma la registrazione a ogni round. Non gli serve OBS.\nSolo con OBS: cambiare scena, l'overlay nel video, regolare la qualità, singole sorgenti audio e avviare anche OBS.",
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'Registra solo la finestra di DBD. DBD deve essere su «Schermo intero in finestra».',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        'Non si può cambiare durante una registrazione.',
     'Gilt ab der nächsten Aufnahme.':
         'Vale dalla prossima registrazione.',
     'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
@@ -8583,8 +8583,8 @@ T = {
         "Impossibile aprire la pagina. La trovi qui: {url}",
     "Bewegung im Fenster":
         "Movimento nella finestra",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "Per le piccole immagini dell'introduzione. Con «Disattivato» restano ferme.",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "Per le piccole immagini dell'introduzione e la comparsa della ricerca. Con «Disattivato» resta tutto fermo.",
     "Wie Windows":
         "Come Windows",
     "An":
@@ -8746,4 +8746,62 @@ T = {
         "Non lo chiede più nell'editor. Trovi l'introduzione in «Scorciatoie da tastiera» (tasto ?).",
     "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
         "Non lo chiede più da nessuna parte. Trovi questa introduzione in «Scorciatoie da tastiera» (tasto ?), tutte le altre nella finestra principale in «Aiuto».",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "Configurazione in OBS",
+    "Einrichtung in OBS:":
+        "Configurazione in OBS:",
+    "Meine Einrichtung behalten":
+        "Mantieni la mia configurazione",
+    "Eigenes Profil anlegen":
+        "Crea un profilo separato",
+    "Meine behalten":
+        "Mantieni la mia",
+    "Eigenes Profil":
+        "Profilo separato",
+    "Zurück zu meiner OBS-Einrichtung":
+        "Torna alla mia configurazione di OBS",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "Con un profilo separato le tue scene e impostazioni restano intatte. Viene registrata la finestra di DBD: imposta DBD su «Schermo intero in finestra», lo schermo intero esclusivo non funziona.",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "Vale dal prossimo clic su «Configura OBS». Il profilo separato «Fog Scout» ha una propria raccolta di scene. OBS vi passa quando parte DBD e poi torna indietro, mai durante una registrazione o una diretta.",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS usa di nuovo il profilo e la raccolta di scene di prima. Il profilo «Fog Scout» resta in OBS, dove puoi eliminarlo.",
+    "Richte das eigene Profil in OBS ein …":
+        "Configuro il profilo separato in OBS …",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "Il profilo «Fog Scout» è pronto. OBS vi passa quando parte DBD e poi torna indietro.",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS sta usando il profilo «Fog Scout» e torna indietro dopo DBD.",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS usa il profilo «Fog Scout».",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS sta registrando, trasmettendo o tenendo pronti gli ultimi secondi. In questo caso Fog Scout non cambia profilo. Dopo fai di nuovo clic su «Configura OBS».",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "Hai cambiato direttamente in OBS e resta così. «Configura OBS» riattiva il profilo separato.",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "Il tuo profilo o la tua raccolta di scene di prima non esiste più in OBS. Scegli tu direttamente in OBS.",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "Il profilo «Fog Scout» non esiste più in OBS. «Configura OBS» lo ricrea.",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "Non è stato possibile configurare il profilo separato. La tua configurazione in OBS è invariata.",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout non riesce a memorizzare la tua configurazione, quindi OBS resta com'è.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "OBS non è raggiungibile. Apri OBS e fai di nuovo clic su «Configura OBS».",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS usa di nuovo la tua configurazione. Il profilo «Fog Scout» resta in OBS.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "In OBS è ancora attivo il buffer di replay. Fermalo in OBS, poi OBS torna alla tua configurazione.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "La sorgente «{name}» non è una cattura della finestra. Rinominala in OBS, poi Fog Scout ne crea una nuova.",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS torna alla tua configurazione appena non registra più ed è raggiungibile.",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Il profilo separato esiste solo quando registra OBS. Scegli prima «Registra con: OBS».",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS non è nel profilo «Fog Scout». «Configura OBS» lo riattiva.",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "Viene registrato ciò che hai impostato tu in OBS.",
 }

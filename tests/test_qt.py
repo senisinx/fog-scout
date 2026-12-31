@@ -62,7 +62,13 @@ def test_overview_without_a_map():
     assert [f.title for f in o.facts] == ["Rundenzeit", "Rolle"]
     assert o.today[0].value == "0" and o.today[0].sub == "Noch keine Runden heute" and o.rounds == []
     # 1.2.15: dead ends get a button – no stats data ever leads to the setup
-    # 1.8.75: without a round today only this line and the setup tile – not four tiles with "–"
+    # 1.8.75: without a round today only this line and the setup tile – not four tiles with "–"; the tile only while the line at
+    # the top does not offer the same
+    assert o.hint.key == "match" and len(o.today) == 1 and o.today_note == ""
+    app = fake_app()
+    app.settings["official_hint"] = False
+    o = overview.overview_model(app, time.time(), is_win=True)
+    assert o.hint is None or o.hint.key != "match"
     assert o.today[1].action == "official_setup" and len(o.today) == 2 and o.today_note == ""
     assert "aus" in o.system_note                                   # system values switched off
 

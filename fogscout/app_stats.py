@@ -2224,9 +2224,9 @@ class StatsTab:
         self._stats_render()
 
     def _farming_opponents_text(self) -> str:
-        names = sorted(self.settings.get("farming_opponents") or [])
-        return _("Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}",
-                 names=", ".join(names) if names else _("(keine)"))
+        """Who they are and how that is changed – their row in the settings has the name "Farming-Gegner" itself."""
+        names = ", ".join(sorted(self.settings.get("farming_opponents") or []))
+        return " · ".join(x for x in (names, _("Rechtsklick auf einen Charakter unter Statistik › Gegner.")) if x)
 
     def _stats_last_menu_items(self):
         """1.8.10: right click on "Letzte Runden" – role, farming, stats page, delete for the marked rounds."""

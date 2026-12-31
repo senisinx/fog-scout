@@ -3641,6 +3641,7 @@ class ClipBase(QWidget):
             return
         out = clipedit.unique_path(self.clips_dir, name, ".gif" if mode == "gif" else ".mp4",
                                    taken=[job.out for job in _SAVES])       # CR-005: queued exports' names too
+        self.status.file = os.path.basename(out)          # what gives way in the status where it is short (StatusLine)
         self.status.setText(_("Schreibe {file} …", file=os.path.basename(out)))
         self.saved_seconds[out] = round(edit.seconds(), 1)
 
@@ -3792,6 +3793,7 @@ class ClipBase(QWidget):
     def _save_turn(self, out):
         """1.42.2: a queued export starts now."""
         if not self._closed:
+            self.status.file = os.path.basename(out)
             self._save_line = _("Kodiere {file} …", file=os.path.basename(out))
             self.status.setText(self._save_line)
 
@@ -3800,6 +3802,7 @@ class ClipBase(QWidget):
         for job in _SAVES:
             job.by_cpu = job.by_cpu or job.out == out
         if not self._closed:
+            self.status.file = os.path.basename(out)
             self._save_line = _("Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …", file=os.path.basename(out))
             self.status.setText(self._save_line)
             self._saving(True)
@@ -3827,6 +3830,7 @@ class ClipBase(QWidget):
             self._saving(any(j.win is self and not j.out.lower().endswith(".png") for j in _SAVES))
             if ok:
                 self.show_btn.setEnabled(True)
+                self.status.file = os.path.basename(out)
                 key = self.saved_key.get(out)       # FSC-0087: not the disk, it may sleep
                 mb = (key.size if key is not None else 0) / 1024 ** 2
                 line = self._saved_line(job, out, f"{mb:.1f}")
