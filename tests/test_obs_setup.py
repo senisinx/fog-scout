@@ -872,7 +872,10 @@ def chooser(desk):
 
 
 def server_is_on(d, obs):
-    d.pc.file.write_text(json.dumps({**FULL, "server_port": obs.port, "server_enabled": True}), encoding="utf-8")
+    """In one go, over what stands there: the run may be reading, and here it does not wait before it reads again (LOOK_S)."""
+    new = json.dumps({**FULL, "server_port": obs.port, "server_enabled": True}).encode("utf-8")
+    with open(d.pc.file, "r+b", buffering=0) as fh:
+        fh.write(new.ljust(os.path.getsize(d.pc.file)))
     d.pc.is_running = True
 
 
