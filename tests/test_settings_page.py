@@ -213,7 +213,8 @@ def test_the_board_stands_only_where_there_is_room(qapp, keep, zoom):
 @pytest.mark.parametrize("language", i18n.CODES)
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
 def test_the_heading_is_whole_beside_the_search_field(qapp, keep, zoom, language):
-    from fogscout import qt_common
+    from PySide6.QtCore import QPoint, QRect
+    from fogscout import qt_common, qt_rows
     old, spoken = (qt_theme.current_dark(), qt_theme.current_zoom()), i18n.current()
     i18n.set_language(language)
     qt_theme.set_dark(True, zoom)
@@ -232,6 +233,24 @@ def test_the_heading_is_whole_beside_the_search_field(qapp, keep, zoom, language
                 head = areas.head2 if areas.head2.isVisible() else areas.head
                 assert head.title.width() >= head.title.sizeHint().width(), (areas.area(), width)
                 assert not areas.find.isVisible() or areas.find.width() >= 110 * zoom
+                if head.small:
+                    continue
+                # a title as wide as its column (another font): the search field and the button stand below it, over nothing
+                short = head.title.text()
+                while head.title.sizeHint().width() < head.width() - 2 * qt_rows.px(qt_rows.EDGE) - 20 * zoom:
+                    head.title.setText(head.title.text() + "i")
+                areas._place_heads()
+                qapp.processEvents()
+                title = QRect(head.title.mapTo(areas, QPoint(0, 0)), head.title.size())
+                words = QRect(head.words.mapTo(areas, QPoint(0, 0)), head.words.size())
+                tools = [w for w in (areas.find, areas.changed_btn) if w.isVisible()]
+                for w in tools:
+                    at = QRect(w.mapTo(areas, QPoint(0, 0)), w.size())
+                    assert not at.intersects(title) and not at.intersects(words), (areas.area(), width)
+                    assert at.bottom() < areas.scroll.mapTo(areas, QPoint(0, 0)).y() and w.width() >= 110 * zoom or w is areas.changed_btn
+                assert head.title.width() >= head.title.sizeHint().width(), (areas.area(), width)
+                head.title.setText(short)
+                areas._place_heads()
     finally:
         i18n.set_language(spoken)
         qt_theme.set_dark(*old)
