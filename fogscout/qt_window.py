@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication,
                                QScrollArea, QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
 
 from . import i18n, qt_icons, qt_theme, settingspec
-from .settingspec import HOTKEY_GROUPS       # noqa: F401 – where the hotkeys stand (the settings)
 from .status import DOT_STYLE
 from .i18n import N_, _
 from .qt_app import FIRA, application          # 1.14.2: made before the heavy imports (splash)
@@ -395,6 +394,7 @@ def nav_icon(key: str, colour: str, ratio: float = 1.0, alert: bool = False) -> 
     return pm
 
 
+HOTKEY_GROUPS = settingspec.HOTKEY_GROUPS
 SEARCH_KINDS = ("check", "radio", "button", "title", "label", "slider", "tab")   # what the search finds on a page
 # 1.28 (audit F1): the kinds whose text may go to Claude – never "label" (status lines, paths, pings, statistics)
 STATIC_KINDS = ("check", "radio", "button", "title", "slider", "tab")
@@ -439,6 +439,13 @@ def _open_folds(w):
                 btn.click()
             else:
                 body.show()
+
+
+def _setting_row(w):
+    """The row of the settings ``w`` stands in (qt_rows.SettingRow), or None."""
+    while w is not None and w.property("class") != "setrow":
+        w = w.parentWidget()
+    return w
 
 
 def _reachable(w, page) -> bool:
@@ -1242,7 +1249,7 @@ class MainWindow(QMainWindow):
                     folded = not (tw.isTabVisible(tw.indexOf(w)) and _reachable(tw, page))
                 else:
                     target = extra[0] if kind == "slider" else w
-                    text = target.text()
+                    text = target.__dict__.get("_dbdms_title") or target.text()      # the settings: a short name on show …
                     folded = not _reachable(w, page)
                 text = " ".join(text.split())
                 if text[:1] in ("▸", "▾"):            # 1.23: a fold's button – found without its arrow,
@@ -1252,11 +1259,19 @@ class MainWindow(QMainWindow):
                 if folded:
                     continue
                 static = kind in STATIC_KINDS and i18n.is_program_text(text)
-                found.append((text, key, w, folded, _haystack(text, i18n.other(text)), static, kind))
+                full = "" if kind in ("tab", "slider") else w.__dict__.get("_dbdms_alias") or ""     # … the full one is found too
+                found.append((text, key, w, folded, _haystack(text, i18n.other(text), full, i18n.other(full) if full else ""), static, kind))
         # 1.57.99: a button that only opens a tab of the same name (statistics "Weitere Auswertungen") is no hit of
         # its own – the tab is, and going there opens it; nor is a card named like the tab it stands on
         tabs = {(text, key) for text, key, *_r, kind in found if kind == "tab"}
         found = [f[:6] for f in found if f[6] not in ("button", "title") or (f[0], f[1]) not in tabs]
+        rows, once = set(), []                             # a row and the control in it with the same name: one place
+        for f in found:
+            at = (f[0], id(_setting_row(f[2]) or f[2]))
+            if at not in rows:
+                rows.add(at)
+                once.append(f)
+        found = once
         count = collections.Counter((text, key) for text, key, *_rest in found)
         out = {}
         for text, key, w, folded, hay, static in found:
@@ -1340,6 +1355,9 @@ class MainWindow(QMainWindow):
 
         def scroll():
             with self._one_move(correct=came):
+                areas = getattr(self.forms.get("settings"), "areas", None)
+                if areas is not None and areas.isAncestorOf(w):
+                    areas.reach(w)                         # its own filter hides nothing the search leads to
                 _open_tabs(w)
             sa = w.parentWidget()
             while sa is not None and not isinstance(sa, QScrollArea):
@@ -1347,7 +1365,7 @@ class MainWindow(QMainWindow):
             if sa is not None:
                 sa.ensureWidgetVisible(w, 0, 120)
             card = w
-            while card is not None and card.property("class") != "card" and card.objectName() != "formtabs":
+            while card is not None and card.property("class") not in ("card", "setrow") and card.objectName() != "formtabs":
                 card = card.parentWidget()
             target = card or w
             target.setProperty("found", True)

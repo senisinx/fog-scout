@@ -333,7 +333,6 @@ class SettingsPage(QWidget):
         self._show, self._only, self.rows = {}, [], {}
         self._facts, self._query, self._only_changed = {}, "", False
         self._arranging = False
-        self.anchors = {}                      # key of a title without a head of its own -> the row it leads to
 
         self.scroll = QScrollArea(self)        # the first one of the page: tools/screenshots.py scrolls it
         self.scroll.setWidgetResizable(True)

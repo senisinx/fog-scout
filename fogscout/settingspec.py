@@ -313,12 +313,12 @@ HOTKEYS = (
 )
 
 ABOUT = (
-    _g("st.about", N_("Fog Scout"), "",
+    _g("st.about", "Fog Scout", "",
        _i(N_("Version"), "", live=("st.version",)),
        _i(N_("Installation prüfen"), "", ("button", "st.more.selftest", N_("Prüfen")), live=("st.more.selftest_state",))),
     _g("st.contact", N_("Kontakt"), "",
        _i(N_("Fragen und Ideen"), "", ("button", "st.contact.copy", None), ("button", "st.contact.discord", N_("Discord")),
-          ("button", "st.contact.github", N_("GitHub")), live=("st.contact.text",), more=("st.contact.said",))),
+          ("button", "st.contact.github", "GitHub"), live=("st.contact.text",), more=("st.contact.said",))),
 )
 
 SPEC = (("tabs", (
@@ -328,7 +328,7 @@ SPEC = (("tabs", (
     "areas"),)
 
 # the short words of a choice shown as segments or pictures, by the place of the entry
-SHORT = {"st.dark": (N_("Hell"), N_("Dunkel"), N_("OLED")), "st.more.rec_source": ("OBS", "Fog Scout"),
+SHORT = {"st.dark": (N_("Hell"), N_("Dunkel"), "OLED"), "st.more.rec_source": ("OBS", "Fog Scout"),
          "st.update_mode": (N_("Pop-up"), N_("Automatisch"), N_("Aus")),
          "st.more.rec_limit": (N_("Ganze Platte"),)}             # shut; the open list says it in full
 
