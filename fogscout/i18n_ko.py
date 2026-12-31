@@ -9085,4 +9085,19 @@ T = {
         "계산기를 초기화했습니다",
     "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
         "모든 빌드가 비워졌고 가정은 초기값으로 돌아갔습니다.",
+    "{name} kopieren":
+        "{name} 복사",
+    "{name} einfügen":
+        "{name} 붙여넣기",
+    "{name} eingefügt.":
+        "{name}: 붙여넣었습니다.",
+    "Einfügen":
+        "붙여넣기",
+    "Ganzen Build kopieren":
+        "빌드 전체 복사",
+    "Build von Survivor {n}":
+        "생존자 {n}의 빌드",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "빌드 전체를 복사합니다. 퍽 하나는 우클릭 또는 Ctrl+C, 붙여넣기는 Ctrl+V.",
+    "Reihenfolge – das Stärkste zählt ganz:": "순서 – 가장 강한 것이 전부 적용됨:",
 }

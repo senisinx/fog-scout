@@ -386,6 +386,8 @@ class CalcTab:
         d, st = self._calc_data(), self._calc_state()
         self._calc_place, self._calc_pick, self._calc_subject, self._calc_only = (0, "perk", 0), "", 0, False
         self._calc_surv_place = self._calc_place             # the Survivor's place picked last
+        self._calc_clip = None                              # what was copied: (kind, "K" / "S", name) or ("build", its name, values)
+        self._calc_puts = 0                                 # how often something was put in: the shelf's search is over then
         self._calc_rev, self._calc_seen, self._calc_store_open, self._calc_loadout_key = 0, None, False, None
         self._calc_open, self._calc_gained, self._calc_undo, self._calc_openers = "", [], None, {}
         self._calc_advice, self._calc_advice_key, self._calc_advice_job, self._calc_advices = None, "", 0, {}
@@ -1014,10 +1016,75 @@ class CalcTab:
         if what == "clear":
             self._calc_put((who, kind, slot), NONE)
             return
+        if what in ("copy", "copyall"):
+            self._calc_copy(who, None if what == "copyall" else (kind, slot))
+            return
+        if what in ("paste", "pasteall"):
+            self._calc_paste(who, None if what == "pasteall" else (kind, slot))
+            return
         self._calc_place, self._calc_pick = (who, kind, slot), ""
         if who != gencalc.KILLER:
             self._calc_subject = who
         self._calc_render()
+
+    # ---- copy and paste (the user: „damit man bei mehreren Survivor die das gleiche zb spielen nicht einzel machen muss oder ich zb
+    #      ein Perk copy machen kann und in die jeweiligen felder pasten kann“)
+    def _calc_copy(self, who: int, place=None):
+        """What is in ``place`` (kind, slot) of a build, None = the whole build of a Survivor."""
+        if place is not None:
+            name = self._calc_var((who, *place)).get()
+            clip = (place[0], "K" if who == gencalc.KILLER else "S", name) if name != NONE else None
+        else:
+            clip = ("build", _("Build von Survivor {n}", n=who + 1), self._calc_build_values(who)) if who != gencalc.KILLER else None
+        if clip is not None:
+            self._calc_clip = clip
+            self._calc_rev += 1
+
+    def _calc_build_vars(self, who: int) -> list:
+        perks, item, addons = self._calc_places(who)
+        return [*perks, item, *addons, self.calc_tokens[who][1]]
+
+    def _calc_build_values(self, who: int) -> tuple:
+        return tuple(v.get() for v in self._calc_build_vars(who))
+
+    def _calc_clip_to(self, who: int, place=None) -> tuple | None:
+        """Where in build ``who`` what was copied can go: (kind, slot) – ``place``: only there –, ("build", 0) for a whole one, None:
+        nowhere. A perk is in a build once, an add-on fits its item."""
+        if self._calc_clip is None:
+            return None
+        kind, side, name = self._calc_clip
+        if kind == "build":
+            return ("build", 0) if who != gencalc.KILLER and self._calc_build_values(who) != name else None
+        if side != ("K" if who == gencalc.KILLER else "S") or place is not None and place[0] != kind:
+            return None
+        perks, item, addons = self._calc_places(who)
+        if kind == "item":
+            return ("item", 0) if item.get() != name else None
+        fits = gencalc.killer_addon_names if side == "K" else gencalc.item_addon_names
+        if kind == "addon" and name not in fits(self._calc_data(), item.get()):
+            return None
+        same = self._calc_same if kind == "perk" else str
+        there = ["" if v.get() == NONE else same(v.get()) for v in (perks if kind == "perk" else addons)]
+        at = place[1] if place is not None else next((i for i, x in enumerate(there) if not x), None)
+        return (kind, at) if at is not None and same(name) not in there else None
+
+    def _calc_paste(self, who: int, place=None):
+        to = self._calc_clip_to(who, place)
+        if to is None:
+            return
+        if who != gencalc.KILLER:
+            self._calc_subject = who
+        if to[0] != "build":
+            self._calc_put((who, *to), self._calc_clip[2])
+            return
+        before, tokens = self._calc_snapshot(), self.calc_tokens[who][1]
+        rest = [(tokens, tokens.get())]
+        for v, value in zip(self._calc_build_vars(who), self._calc_clip[2]):
+            v.set(value)
+        self._calc_place, self._calc_pick = (who, "perk", 0), ""
+        self._calc_undo = {"before": before, "after": self._calc_snapshot(), "title": _("Survivor {n}", n=who + 1), "rest": rest,
+                           "says": _("{name} eingefügt.", name=self._calc_clip[1])}
+        self._calc_changed()
 
     def _calc_shelf_act(self, value):
         """The shelf: ("pick", name) shows it, ("put", name) puts it into the place, ("tab", kind), ("only", on), ("area", id)."""
@@ -1037,24 +1104,44 @@ class CalcTab:
                 self._calc_area_pick(arg)
         elif arg in self._calc_shelf_names():
             if what == "put":
-                self._calc_put(self._calc_place, arg)
+                self._calc_put(self._calc_place, arg, go_on=True)
             else:
                 self._calc_pick = arg
                 self._calc_render()
 
-    def _calc_put(self, place, name: str):
+    def _calc_put(self, place, name: str, go_on=False):
+        """``go_on``: the next free place is picked then (the user: „soll es direkt auf das nächste springen“ – the perk picked next
+        took the place of this one)."""
         var = self._calc_var(place)
         var.set(name)
         self._calc_place, self._calc_pick = place, ""
         who, kind, slot = place
         if who == gencalc.KILLER and kind == "perk":         # its usual count
             self.calc_kill[slot][1].set(str(self._calc_count_default(name)) if name != NONE else "1")
+        if go_on:
+            self._calc_go_on()
         self._calc_changed()
+
+    def _calc_go_on(self):
+        """The next free place of the build: of the same kind first, then what follows on its card; a full build keeps its place."""
+        self._calc_tidy()                                    # (another item: its add-ons are out)
+        self._calc_puts += 1
+        who, kind, slot = self._calc_place
+        perks, item, addons = self._calc_places(who)
+        fits = gencalc.killer_addon_names if who == gencalc.KILLER else gencalc.item_addon_names
+        rows = {"perk": perks, "item": [item], "addon": addons if fits(self._calc_data(), item.get()) else []}
+        at = list(rows).index(kind)
+        for what in (*list(rows)[at:], *list(rows)[:at]):
+            n, first = len(rows[what]), slot + 1 if what == kind else 0
+            free = next((i % n for i in range(first, first + n) if rows[what][i % n].get() == NONE), None)
+            if free is not None:
+                self._calc_place = (who, what, free)
+                return
 
     def _calc_put_shown(self):
         name = self._calc_view()["detail"].get("name")
         if name:
-            self._calc_put(self._calc_place, name)
+            self._calc_put(self._calc_place, name, go_on=True)
 
     def _calc_take_out(self):
         self._calc_put(self._calc_place, NONE)
@@ -1076,6 +1163,8 @@ class CalcTab:
             if free is not None and not (kind == "addon" and name not in gencalc.item_addon_names(self._calc_data(), item.get())):
                 free.set(name)
         self._calc_pick = ""
+        if self._calc_var().get() != NONE:
+            self._calc_go_on()
         self._calc_changed()
 
     def _calc_shelf_names(self) -> list:
@@ -1766,7 +1855,10 @@ class CalcTab:
                 right = f"{rates[who]:.2f} c/s"
             elif not rates and (who == gencalc.KILLER) == killer_area:
                 right = self._calc_number_text(area, metric, gencalc.number(d, area, metric, team, killer, scen, who))
-            cards.append({"who": who, "title": title, "right": right, "places": [
+            clip, survivor = self._calc_clip, who != gencalc.KILLER
+            cards.append({"who": who, "title": title, "right": right, "clip": "" if clip is None else clip[1 if clip[0] == "build" else 2],
+                          "copy": survivor and any(v.get() != NONE for v in (*perks, item, *addons)), "paste": self._calc_clip_to(who) is not None,
+                          "pastes": {p[:2] for p in places if self._calc_clip_to(who, p[:2]) is not None}, "places": [
                 (kind, i, "" if v.get() == NONE else v.get(),
                  None if v.get() == NONE else self._calc_pic(v.get(), kind, who), what) for kind, i, v, what in places]})
         return {"cards": cards, "place": self._calc_place}
@@ -1818,7 +1910,7 @@ class CalcTab:
         if shown == NONE or shown not in names:
             shown = tiles[0][0] if tiles and tiles[0][3] in ("acts", "zero", "row") else ""
         tips = {e.name: self._calc_tip(e, kind, who, area, metric) for e in effects}
-        return ({"title": title, "tiles": tiles, "tips": tips, "tab": kind, "red": mine, "pick": shown, "only": self._calc_only,
+        return ({"title": title, "tiles": tiles, "tips": tips, "tab": kind, "red": mine, "pick": shown, "only": self._calc_only, "puts": self._calc_puts,
                  "empty": empty,
                  "tabs": [("perk", _("Perks"), ""), ("item", *((_("Killer"), _("Items")) if mine else (_("Items"), _("Killer")))),
                           ("addon", _("Add-ons"), "")]},
@@ -1928,18 +2020,21 @@ class CalcTab:
         out["figures"] = {"figures": out["result"]["figures"], "most": FIGURES + len(compared), "names": [_(t) for t in FIGURE_NAMES] + compared}
         out["says"] = {"text": self._calc_sentence(d, area, metric, team, killer, scen, subject)}
         out["shelf"].update(self._calc_shelf_areas(d, area, team, killer, acts_in, out["shelf"]))
-        parts = calcadvice.shares(d, area, team, killer, scen)
+        tips = out["builds"]["tips"]
         for card in out["builds"]["cards"]:
-            marks = card["marks"] = {}
+            marks, who = card.setdefault("marks", {}), card["who"]
             for kind, slot, name, _pic, _what in card["places"]:
-                if kind != "perk" or not name:
+                if not name or kind == "addon" or kind == "item" and who == gencalc.KILLER:
                     continue
-                if area not in acts_in(name):
+                if kind == "perk" and area not in acts_in(name):
                     marks[(kind, slot)] = ("off", "", _("wirkt hier nicht"))
-                elif gencalc.calc_name(d, name) in parts:
-                    share = parts[gencalc.calc_name(d, name)][0]
-                    marks[(kind, slot)] = ("part", PARTLY.get(share, f"{share * 100:g} %"),
-                                           _("zählt hier nur zu {p} %", p=f"{share * 100:g}"))
+                    continue
+                known = gencalc.calc_name(d, name) if kind == "perk" else name
+                share, order = calcadvice.share_in(d, area, team, killer, scen, who, known)
+                if kind == "perk" and share < 1.0:
+                    marks[(kind, slot)] = ("part", PARTLY.get(share, f"{share * 100:g} %"), _("zählt hier nur zu {p} %", p=f"{share * 100:g}"))
+                if len(order) > 1 and (who, kind, slot) in tips:
+                    tips[(who, kind, slot)] += "\n" + self._calc_order(d, who, order, known)
         sizes = [abs(x.effect.delta) if x.effect.state == "acts" else 0.0 for x in self._calc_gained]
         top = max(sizes, default=0.0) or 1.0
         def idle(x) -> bool:
@@ -1949,6 +2044,20 @@ class CalcTab:
         self._calc_levers_show(d, area, metric, team, killer, scen)
         self._calc_advice_ask(area, metric, team, killer, scen, subject)
         out["advice"] = self._calc_advice_rows()
+
+    def _calc_order(self, d, who: int, order, this: str) -> str:
+        """The order in which things count in the build of ``who``, one a line, ``this`` one marked; a teammate's with whose it is –
+        "2. Prove Thyself (Survivor 1): 50 %" (the user: „evtl wenn man drüber hoverd zeigt es die reihenfolge an“)."""
+        def has(i):
+            perks, item, _addons = self._calc_places(i)
+            return {item.get(), *(gencalc.calc_name(d, v.get()) for v in perks)}
+        out = [_("Reihenfolge – das Stärkste zählt ganz:")]
+        for n, (name, share) in enumerate(order, 1):
+            other = None if name in has(who) or who == gencalc.KILLER else \
+                next((i for i in range(len(self.calc_surv)) if i != who and name in has(i)), None)
+            whose = "" if other is None else " (" + _("Survivor {n}", n=other + 1) + ")"
+            out.append(f"{n}. {calcadvice.shown(name)}{whose}: {share * 100:g} %" + (" ◂" if name == this else ""))
+        return "\n".join(out)
 
     def _calc_sentence(self, d, area, metric, team, killer, scen, subject) -> str:
         """The number in words: who brings most, what the other side costs, what is still free."""

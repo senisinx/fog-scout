@@ -133,6 +133,20 @@ def _save(p, c):
     p.drawRoundedRect(QRectF(7.5, 13, 9, 7), 1, 1)
 
 
+def _copy(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(8.5, 8.5, 11, 11), 2, 2)
+    _lines(p, [(15.5, 5), (6.5, 5), (5, 6.5), (5, 15.5)])
+
+
+def _paste(p, c):
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(QRectF(5, 5, 14, 15), 2, 2)
+    p.drawRoundedRect(QRectF(9, 3, 6, 4), 1, 1)
+    p.drawLine(QPointF(12, 10), QPointF(12, 16.5))
+    _lines(p, [(9.3, 14), (12, 16.5), (14.7, 14)])
+
+
 def _undo(p, c):
     p.setBrush(Qt.NoBrush)
     path = QPainterPath()
@@ -869,7 +883,7 @@ GLYPHS = {
     "play": _play, "pause": _pause, "to_start": _to_start, "to_end": _to_end, "rewind": _rewind, "forward": _forward,
     "frame_prev": _frame_prev, "frame_next": _frame_next, "mark_in": _mark_in, "mark_out": _mark_out,
     "volume": _volume, "mute": _mute, "fullscreen": _fullscreen, "fullscreen_exit": _fullscreen_exit,
-    "save": _save, "undo": _undo, "redo": _redo, "export": _export, "import": _import,
+    "save": _save, "copy": _copy, "paste": _paste, "undo": _undo, "redo": _redo, "export": _export, "import": _import,
     "panel_left": _panel_left, "panel_right": _panel_right, "panel_bottom": _panel_bottom,
     "search": _search, "sort": _sort, "film": _film, "scissors": _scissors, "file": _file, "folder": _folder,
     "pointer": _pointer, "split": _split, "trash": _trash, "zoom_in": _zoom_in, "zoom_out": _zoom_out,

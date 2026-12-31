@@ -9082,4 +9082,19 @@ T = {
         "计算器已重置",
     "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
         "所有配装已清空，假设已恢复为初始值。",
+    "{name} kopieren":
+        "复制：{name}",
+    "{name} einfügen":
+        "粘贴：{name}",
+    "{name} eingefügt.":
+        "已粘贴：{name}。",
+    "Einfügen":
+        "粘贴",
+    "Ganzen Build kopieren":
+        "复制整套配装",
+    "Build von Survivor {n}":
+        "幸存者 {n} 的配装",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "复制整套配装。单个技能：右键或 Ctrl+C，用 Ctrl+V 粘贴。",
+    "Reihenfolge – das Stärkste zählt ganz:": "顺序 – 最强的全额计入：",
 }

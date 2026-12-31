@@ -7571,4 +7571,19 @@ EN = {
         "Calculator reset",
     "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
         "All builds are empty, the assumptions are back to their start values.",
+    "{name} kopieren":
+        "Copy {name}",
+    "{name} einfügen":
+        "Paste {name}",
+    "{name} eingefügt.":
+        "{name} pasted.",
+    "Einfügen":
+        "Paste",
+    "Ganzen Build kopieren":
+        "Copy the whole build",
+    "Build von Survivor {n}":
+        "build of Survivor {n}",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "Copies the whole build. Single perks: right-click or Ctrl+C, paste with Ctrl+V.",
+    "Reihenfolge – das Stärkste zählt ganz:": "Order – the strongest counts in full:",
 }

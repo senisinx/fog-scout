@@ -9120,4 +9120,19 @@ T = {
         "Калькулятор сброшен",
     "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
         "Все билды пусты, допущения вернулись к исходным значениям.",
+    "{name} kopieren":
+        "Копировать: {name}",
+    "{name} einfügen":
+        "Вставить: {name}",
+    "{name} eingefügt.":
+        "Вставлено: {name}.",
+    "Einfügen":
+        "Вставить",
+    "Ganzen Build kopieren":
+        "Копировать весь билд",
+    "Build von Survivor {n}":
+        "билд Выжившего {n}",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "Копирует весь билд. Отдельные навыки: правый щелчок или Ctrl+C, вставка: Ctrl+V.",
+    "Reihenfolge – das Stärkste zählt ganz:": "Порядок – сильнейшее считается полностью:",
 }

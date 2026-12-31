@@ -9128,4 +9128,19 @@ T = {
         "Calcolatore reimpostato",
     "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
         "Tutte le build sono vuote, le ipotesi sono tornate ai valori iniziali.",
+    "{name} kopieren":
+        "Copia {name}",
+    "{name} einfügen":
+        "Incolla {name}",
+    "{name} eingefügt.":
+        "{name}: incollato.",
+    "Einfügen":
+        "Incolla",
+    "Ganzen Build kopieren":
+        "Copia l'intera build",
+    "Build von Survivor {n}":
+        "build del Survivor {n}",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "Copia l'intera build. Singoli perk: clic destro o Ctrl+C, incolla con Ctrl+V.",
+    "Reihenfolge – das Stärkste zählt ganz:": "Ordine – il più forte conta per intero:",
 }

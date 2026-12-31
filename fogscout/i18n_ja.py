@@ -9085,4 +9085,19 @@ T = {
         "計算機をリセットしました",
     "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
         "すべてのビルドは空になり、前提は初期値に戻りました。",
+    "{name} kopieren":
+        "{name} をコピー",
+    "{name} einfügen":
+        "{name} を貼り付け",
+    "{name} eingefügt.":
+        "{name} を貼り付けました。",
+    "Einfügen":
+        "貼り付け",
+    "Ganzen Build kopieren":
+        "ビルド全体をコピー",
+    "Build von Survivor {n}":
+        "サバイバー{n}のビルド",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "ビルド全体をコピーします。パーク単体は右クリックか Ctrl+C、貼り付けは Ctrl+V。",
+    "Reihenfolge – das Stärkste zählt ganz:": "順番 – 最も強いものが全部有効:",
 }
