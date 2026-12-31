@@ -459,6 +459,28 @@ def test_switched_off_during_a_recording_by_hand_it_is_not_heard_any_more(make_o
     assert obs.recording and obs.inputs[name]["muted"]
 
 
+@pytest.mark.parametrize("rounds, game", [(True, False), (False, False), (False, True)])
+def test_a_recording_by_hand_has_the_sound_that_is_chosen_now(make_obs, tmp_path, rounds, game):
+    """Without DBD, or with the rounds' recordings off, nobody had set it since the switch was changed."""
+    obs = make_obs()
+    r = recorder(obs, tmp_path, audio=True, audio_mic=False, audio_desktop=True)
+    r.cfg.on = rounds
+    if game:
+        r._command("game", True)
+    obs.inputs["Desktop-Audio"]["muted"] = True
+    said = []
+    obs.at_request = lambda _n, kind: said.append(obs.inputs["Mic/Aux"]["muted"]) if kind == "StartRecord" else None
+    r._manual_start({"t": 1.0, "label": "A"})
+    assert obs.recording and said == [True] and not obs.inputs["Desktop-Audio"]["muted"]
+
+
+def test_a_recording_by_hand_leaves_the_users_sound_alone_while_ours_is_chosen(make_obs, tmp_path):
+    obs, r = made(make_obs, tmp_path, audio=True, audio_mic=False)
+    before = obs.users()
+    r._manual_start({"t": 1.0, "label": "A"})
+    assert obs.recording and obs.at == list(HOME) and obs.users() == before
+
+
 def test_a_new_source_has_its_tracks_also_when_the_others_have_none_of_ours(make_obs, tmp_path):
     obs, r = made(make_obs, tmp_path, audio_mic=True, tracks=False)
     log = watch(obs)

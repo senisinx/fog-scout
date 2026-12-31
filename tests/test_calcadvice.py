@@ -19,7 +19,9 @@ def put_in(team, killer, puts):
     for who, name in puts:
         name = gencalc.calc_name(DATA, name)
         if who == KILLER:
-            killer = replace(killer, perks=killer.perks + (name,))
+            counts = dict(killer.counts, **{name: int(DATA.killer[name].get("default", 1)) if name in DATA.killer
+                                            else gencalc.max_stacks(DATA, name) or 1})     # as App._calc_put does
+            killer = replace(killer, perks=killer.perks + (name,), counts=counts)
         else:
             team = [replace(s, perks=s.perks + (name,)) if i == who else s for i, s in enumerate(team)]
     return team, killer
@@ -27,6 +29,16 @@ def put_in(team, killer, puts):
 
 def first_row(area, killer=TRAPPER):
     return gencalc.metrics(DATA, area, killer)[0]
+
+
+@pytest.mark.parametrize("area", list(DATA.areas))
+def test_an_empty_killer_is_filled_with_what_stands_there_afterwards(area):
+    """Dying Light, Pentimento and Thanatophobia were promised with every Token and put in with their usual number."""
+    for metric in gencalc.metrics(DATA, area, Killer()):
+        got = calcadvice.fill(DATA, area, metric, TEAM, Killer(), Scenario(), KILLER)
+        if got is not None:
+            _team, killer = put_in(list(TEAM), Killer(), got.puts)
+            assert gencalc.number(DATA, area, metric, TEAM, killer, Scenario(), 0) == pytest.approx(got.after), (metric, got.puts)
 
 
 @pytest.mark.parametrize("who", [0, KILLER])
