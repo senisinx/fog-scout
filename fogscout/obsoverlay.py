@@ -110,23 +110,38 @@ def old_fit(item: dict, width: float, height: float) -> bool:
     """FSC-0112: is this scene item of ours fitted into another canvas than the one of ``width`` × ``height``? Only what can be nothing
     else: whole, upright and scaled into bounds that are a canvas (CANVASES, or one as tall as this), smaller than this one, at its
     top left or in its middle. Anything a user would do with the mouse is not that – cropped, turned, locked, another size or place."""
+    at = _untouched(item)
+    if at is None:
+        return False
+    bounds, place = at
+    if _same(bounds, (width, height)) or bounds[0] > width + CLOSE or bounds[1] > height + CLOSE:
+        return False
+    if not any(_same(bounds, size) or _same(bounds, (height * size[0] / size[1], height)) for size in CANVASES):
+        return False
+    return _same(place, (0, 0)) or _same(place, ((width - bounds[0]) / 2, (height - bounds[1]) / 2))
+
+
+def fitted_to(item: dict, width: float, height: float) -> bool:
+    """FSC-0127: this scene item of ours fills a canvas of ``width`` × ``height`` as we fit it (Recorder._fit), and nobody moved it."""
+    at = _untouched(item)
+    return at is not None and _same(at[0], (width, height)) and _same(at[1], (0, 0))
+
+
+def _same(a, b) -> bool:
+    return all(abs(p - q) <= CLOSE for p, q in zip(a, b))
+
+
+def _untouched(item: dict):
+    """(its bounds, its place) of a scene item that is whole, upright and scaled into bounds from its top left; None = the user did more."""
     tf = item.get("sceneItemTransform") or {}
     if item.get("sceneItemLocked") or tf.get("boundsType") != "OBS_BOUNDS_SCALE_INNER" or tf.get("cropToBounds"):
-        return False
+        return None
     if int(tf.get("alignment") or 0) != TOP_LEFT or int(tf.get("boundsAlignment") or 0) or float(tf.get("rotation") or 0) \
             or any(float(tf.get(k) or 0) for k in ("cropLeft", "cropTop", "cropRight", "cropBottom")) \
             or float(tf.get("scaleX") or 0) < 0 or float(tf.get("scaleY") or 0) < 0:
-        return False
-
-    def same(a, b):
-        return all(abs(p - q) <= CLOSE for p, q in zip(a, b))
-    bounds = float(tf.get("boundsWidth") or 0), float(tf.get("boundsHeight") or 0)
-    if same(bounds, (width, height)) or bounds[0] > width + CLOSE or bounds[1] > height + CLOSE:
-        return False
-    if not any(same(bounds, size) or same(bounds, (height * size[0] / size[1], height)) for size in CANVASES):
-        return False
-    at = float(tf.get("positionX") or 0), float(tf.get("positionY") or 0)
-    return same(at, (0, 0)) or same(at, ((width - bounds[0]) / 2, (height - bounds[1]) / 2))
+        return None
+    return ((float(tf.get("boundsWidth") or 0), float(tf.get("boundsHeight") or 0)),
+            (float(tf.get("positionX") or 0), float(tf.get("positionY") or 0)))
 
 
 def fills(tf: dict, width: float, height: float) -> bool | None:

@@ -8893,6 +8893,11 @@ T = {
     "Frühere Versionen": "以前的版本",
     "Fog Scout {version} ist installiert": "Fog Scout {version} 已安装",
     "Später findest du das unter „Hilfe“.": "以后可在“帮助”中找到。",
+    # FSC-0127: the sound of our own profile in OBS
+    "In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter „Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus.":
+        "OBS 中没有设置麦克风，所以录像里没有你的声音。请在 OBS 的“设置 → 音频 → 麦克风/辅助音频”中选择。",
+    "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
+        "“其他桌面声音”也会录下 Discord，尽管“Discord”已关闭。",
     # FSC-0125
     "nur mit weiteren Survivorn am selben Generator": "仅当有其他逃生者在同一台发电机旁",
     "nach der Performance, solange sie wirkt": "演奏之后，效果持续期间",

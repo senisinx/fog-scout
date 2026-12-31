@@ -722,6 +722,8 @@ def test_the_assumptions_beside_the_shelf_are_the_same_choices(tmp_path, show):
     keys = list(desk._calc_lever_keys)
     assert "kicks" in keys and len(set(keys)) == 3
     k = keys.index("kicks")
+    names = [page.controls[str(r[2])][1].accessibleName() for r in desk.calc_lever_rows]
+    assert names == [r[1].get() for r in desk.calc_lever_rows] and all(names)         # a screen reader says which assumption it is
     assert "Mit 0: " in desk.calc_lever_rows[k][4].get() and "schneller" in desk.calc_lever_rows[k][4].get()
     box = page.controls[str(desk.calc_lever_rows[k][2])][1]
     assert box.currentText() == "1"
