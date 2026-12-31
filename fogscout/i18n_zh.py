@@ -4862,8 +4862,8 @@ T = {
         '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，拖动边框可调整大小，Del 键可删除。',
     'Aus = der Clip hat keinen Ton.':
         '关闭 = 片段没有声音。',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '“遮住名称”已开启，但此片段中没有框。未导出任何内容。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '“遮住名称”已开启，但此片段中没有框。未导出任何内容。“不遮住直接导出”会将其关闭，对 YouTube 上传也生效。',
     'Kasten auf die Namen setzen':
         '在名称上放一个框',
     'Ohne Zensur exportieren':

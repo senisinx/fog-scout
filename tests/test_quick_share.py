@@ -131,6 +131,18 @@ def test_off_exports_the_picture_as_it_is_and_on_again_adds_no_second_box(shared
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("on", [True, False])
+def test_off_in_this_window_only_is_not_a_choice_for_youtube(shared, settings, qapp, on):
+    """A project of before, or a window opened before: its switch is off, the one in the settings on."""
+    settings["clip_censor_on"] = on
+    win = shared()
+    win.mix_now, win._censor_on = settings.get, False
+    win.export_for("youtube")
+    _done(qapp, win)
+    assert win.saved_edited == {win._last_out: not on}
+
+
+@needs_ffmpeg
 def test_the_remembered_boxes_are_the_ones_of_the_big_editor(shared, settings):
     settings.update(clip_censor_boxes=[list(zoom.AROUND)], clip_censor_on=True)
     win = shared(share=False)

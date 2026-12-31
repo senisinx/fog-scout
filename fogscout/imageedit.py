@@ -233,6 +233,14 @@ def pixel_cells(w: float, h: float, height: float) -> tuple[int, int]:
     return max(1, int(w) // p), max(1, int(h) // p)
 
 
+BLUR_MIN = 0.05                      # FSC-0126: a box flatter than this share of the picture's height …
+
+
+def too_flat(w: float, h: float, height: float) -> bool:
+    """… is too flat for the blur, whose strength goes with the box: the name in it could still be read. It gets blocks."""
+    return min(w, h) < BLUR_MIN * height
+
+
 def censor_area(img: Image.Image, box, style: str) -> Image.Image:
     """``img`` with ``box`` (fractions) made unreadable: coarse blocks, blurred or black."""
     x0, y0, x1, y1 = box_px(box, img.size)
@@ -240,7 +248,7 @@ def censor_area(img: Image.Image, box, style: str) -> Image.Image:
     pw, ph = part.size
     if style == "black":
         part = Image.new(img.mode, part.size, 0)
-    elif style == "blur":
+    elif style == "blur" and not too_flat(pw, ph, img.height):
         part = part.filter(ImageFilter.GaussianBlur(max(3, min(pw, ph) // 6)))
     else:
         part = part.resize(pixel_cells(pw, ph, img.height), Image.BILINEAR).resize((pw, ph), Image.NEAREST)

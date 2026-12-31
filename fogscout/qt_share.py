@@ -54,7 +54,7 @@ class ShareStrip(QFrame):
         self.question = QWidget()
         ask = QVBoxLayout(self.question)
         ask.setContentsMargins(0, 0, 0, 0)
-        ask.addWidget(_label(_("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert."), wrap=True))
+        ask.addWidget(_label(_("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads."), wrap=True))
         row = FlowRow()
         win._btn(row, _("Kasten auf die Namen setzen"), win.share_names_box)
         win._btn(row, _("Ohne Zensur exportieren"), self._uncensored)

@@ -4862,8 +4862,8 @@ T = {
         '클립의 상자를 가립니다. 아직 상자가 없으면 왼쪽 아래 생존자 이름에 하나를 놓습니다. 화면에서 끌면 이동하고, 테두리를 끌면 크기가 바뀌며, Del 키로 삭제합니다.',
     'Aus = der Clip hat keinen Ton.':
         '끔 = 클립에 소리가 없습니다.',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '‘이름 가리기’가 켜져 있지만 이 클립에는 상자가 없습니다. 아무것도 내보내지 않았습니다.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '‘이름 가리기’가 켜져 있지만 이 클립에는 상자가 없습니다. 아무것도 내보내지 않았습니다. ‘가리지 않고 내보내기’를 누르면 꺼지며 YouTube 업로드에도 적용됩니다.',
     'Kasten auf die Namen setzen':
         '이름에 상자 놓기',
     'Ohne Zensur exportieren':

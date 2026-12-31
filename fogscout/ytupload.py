@@ -86,6 +86,7 @@ QUOTA_RESET_DST_UTC_H = 7         # 1.11.2: … and in daylight time (PDT, secon
 CHUNK = 8 << 20                   # bytes per PUT – a multiple of 256 KiB (Google's rule)
 HTTP_TIMEOUT = 60.0               # a chunk of 8 MB needs a while on a slow line
 RETRY_S = 60.0                    # after a network error
+HIDE_RETRY_S = 1800.0             # FSC-0126: … hiding names fails for the same reason again: each time twice as long, up to this
 REFRESH_AHEAD_S = 60.0            # a token this close to expiry is refreshed first
 TICK_BUDGET_S = 2.0               # no further chunk is begun after this long in a tick (commands stay responsive)
 STUCK_MAX = 3                     # chunks in a row Google confirmed nothing new of: as a network error
@@ -897,7 +898,7 @@ class Uploader(threading.Thread):
         self._told_in = ("", "")          # (folder, place) the waiting links were told for last
         self._busy = None                 # the job the thread works on now
         self._untold = set()              # ids of videos that were up when the program ended: told again once the folder is known
-        self._waits = {}                  # _id(job) -> (until, why, ok): this one waits (room, drive, its file), not the others
+        self._waits = {}                  # _id(job) -> (until, why, ok, pause): this one waits (room, drive, its file), not the others
         self._checked = set()             # copies looked at in this session, each with what it was found right for
         self._swept = False               # copies nobody waits for were taken away (once, when the folder is known)
         self._trash, self._trash_at = set(), 0.0     # copies that could not be deleted yet, the next try
@@ -1730,7 +1731,7 @@ class Uploader(threading.Thread):
         asked = [j for j in jobs if not j.held]
         ready = [j for j in asked if self._waits.get(self._id(j), (0.0,))[0] <= now]
         if not ready:
-            _until, why, ok = self._waits[self._id(asked[0])] if asked else (0.0, _("wartet auf deine Antwort"), True)
+            _until, why, ok = self._waits[self._id(asked[0])][:3] if asked else (0.0, _("wartet auf deine Antwort"), True)
             self._say(_("YouTube: {n} in der Warteschlange – {why}", n=len(jobs), why=why), ok)
             return
         job = next((j for j in ready if self._allowed(j, now)), None)
@@ -2313,9 +2314,11 @@ class Uploader(threading.Thread):
             self._say(_("YouTube: {error} – neuer Versuch in {s} s", error=e, s=int(RETRY_S)), False)
 
     def _hold(self, job: Job, why: str, ok: bool):
-        """FSC-0021: ``job`` is tried again in RETRY_S – the others go on. The same reason is said once."""
-        before = self._waits.get(self._id(job), (0.0, "", ok))[1]
-        self._waits[self._id(job)] = (time.time() + RETRY_S, why, ok)
+        """FSC-0021: ``job`` is tried again in RETRY_S – the others go on. The same reason is said once. FSC-0126: a video whose
+        names cannot be hidden is minutes of work for every try, so the pause grows."""
+        _until, before, _ok, pause = self._waits.get(self._id(job), (0.0, "", ok, 0.0))
+        pause = min(2 * pause, HIDE_RETRY_S) if job.hide and not ok and why == before else RETRY_S
+        self._waits[self._id(job)] = (time.time() + pause, why, ok, pause)
         if why != before:
             self._say(_("YouTube: {n} in der Warteschlange – {why}", n=len(self._mine()), why=why), ok)
 

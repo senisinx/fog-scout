@@ -30,7 +30,6 @@ LOOK_H = 270                     # … this tall
 NEAR = 0.05                      # a side that stays black no further than this from where the game ends is a dark corner of it
 TINY = 0.005                     # an edge this close is the same one
 PAD = 0.015                      # a place in an area that was measured is this much larger on every side
-BLUR_MIN = 0.05                  # a box flatter than this share of the picture's height: blurred, the name in it can still be read
 WIDE = 0.7442                    # keptboxes: what 16:9 takes of a 21:9 picture (3440x1440)
 # measured with 30 s of 3440x1440 at 60 pictures a second (FSC-0126): how long it takes and how large it gets, as shares of the
 # video's length and size – Quick Sync, x264 on the CPU
@@ -201,10 +200,7 @@ def cover(want: Wish, width: int, height: int, found, avail) -> Cover:
     """How a video of this size with the game in ``found`` (areas) is covered; ``avail``: what this PC encodes with
     (encoders.detect)."""
     boxes = places(want.kept, width, height, found)
-    style = want.style
-    if style == "blur" and any(min(b[2] * width, b[3] * height) < BLUR_MIN * height for b in boxes):
-        style = "pixel"                               # its strength goes with the box, that of the blocks has a least size
-    graph = clipedit.censor_graph(boxes, style, width, height, src="[0:v:0]", out="[vout]", tag="_u")
+    graph = clipedit.censor_graph(boxes, want.style, width, height, src="[0:v:0]", out="[vout]", tag="_u")
     return Cover(graph, (width, height), want.encoding.resolve(avail).fit(width, height))
 
 

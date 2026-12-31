@@ -3541,7 +3541,7 @@ EN = {
     "Namen zensieren": "Hide names",
     "Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.": "Covers the boxes in the clip. If there is none yet, one is put on the survivor names at the bottom left. In the picture: drag to move, dragging a border resizes, Del removes.",
     "Aus = der Clip hat keinen Ton.": "Off = the clip has no sound.",
-    "„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.": "“Hide names” is on, but there is no box in this clip. Nothing was exported.",
+    "„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.": "“Hide names” is on, but there is no box in this clip. Nothing was exported. “Export without hiding” switches it off, for YouTube uploads too.",
     "Kasten auf die Namen setzen": "Put a box on the names",
     "Ohne Zensur exportieren": "Export without hiding",
     "Ton beim Abspielen": "Sound on playback",

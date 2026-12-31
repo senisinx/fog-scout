@@ -1383,12 +1383,12 @@ class PreviewView(QWidget):
             p.drawImage(QRectF(src).translated(f.left(), f.top()).topLeft(), look)
             return
         part = scaled.copy(src)
-        if self.style == "blur":
+        k = CELLS_H / max(1.0, self.recording_rect().height())              # FSC-0126: as many blocks as the export makes
+        if self.style == "blur" and not imageedit.too_flat(r.width() * k, r.height() * k, CELLS_H):
             small = part.scaled(max(1, src.width() // 6), max(1, src.height() // 6), Qt.IgnoreAspectRatio,
                                 Qt.SmoothTransformation)
             look = small.scaled(src.size(), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
         else:
-            k = CELLS_H / max(1.0, self.recording_rect().height())          # FSC-0126: as many blocks as the export makes
             across, down = imageedit.pixel_cells(r.width() * k, r.height() * k, CELLS_H)
             small = part.scaled(max(1, round(across * src.width() / r.width())), max(1, round(down * src.height() / r.height())),
                                 Qt.IgnoreAspectRatio, Qt.SmoothTransformation)        # … of a box half out of view its half
@@ -3669,8 +3669,9 @@ class ClipBase(QWidget):
         self.saved_within[out] = self._own_within(edit, mix)
         self.saved_shared[out] = mode == "discord"
         censor = self._censor_args()
-        # FSC-0126: hidden here, or on purpose not. Switched on without a box nothing was hidden: the upload does it
-        self.saved_edited[out] = bool(censor) or not self._censor_on
+        # FSC-0126: hidden here, or on purpose not: the switch is off in the settings too, not only in this window (a project
+        # brings its own). Else nothing was hidden: the upload does it
+        self.saved_edited[out] = bool(censor) or not (self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
         masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}
         if masks:                                                 # FSC-0076: which tracks the recordings have
             censor = {**censor, "masks": masks}

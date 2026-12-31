@@ -8,6 +8,7 @@ import time
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from fogscout import clipedit, encoders, hudnames, i18n, imageedit, keptboxes, obsrec, uploadcover as uc, ytupload as yt
 from fogscout.uploadcover import CoverError, Unsure
@@ -186,7 +187,36 @@ def test_a_flat_box_is_never_only_blurred():
                         "clip_censor_formats": list(kept)})
         return uc.cover(want, 2560, 1440, [WHOLE], {}).graph
     assert graph().count("boxblur") == graph(MINE).count("boxblur") - 1 > 1 and "flags=neighbor" not in graph(MINE)
-    assert "boxblur" not in graph([0.6, 0.6, 0.1, 0.03, 1.0]) and "flags=neighbor" in graph([0.6, 0.6, 0.1, 0.03, 1.0])
+    flat = graph([0.6, 0.6, 0.1, 0.03, 1.0])
+    assert flat.count("boxblur") == graph().count("boxblur") and flat.count("flags=neighbor") == 1
+
+
+def test_nor_is_it_in_a_picture_or_the_export_of_an_editor():
+    """It was: a box drawn tightly around a name, 34 of 1440 lines, left it readable in what the user exported."""
+    flat, tall = (0.3, 0.3, 0.1, 0.024), (0.3, 0.5, 0.1, 0.06)
+    got = clipedit.censor_graph([flat, tall], "blur", 3440, 1440).split(";")
+    assert [("flags=neighbor" in p, "boxblur" in p) for p in got if "crop=" in p] == [(True, False), (False, True)]
+    img = Image.effect_noise((1200, 1440), 90).convert("RGB")
+    same = [imageedit.censor_area(img, b, "blur").tobytes() == imageedit.censor_area(img, b, "pixel").tobytes() for b in (flat, tall)]
+    assert same == [True, False]
+
+
+def test_a_video_that_cannot_be_covered_is_not_worked_on_every_minute(monkeypatch):
+    """Every try is a whole run over the video."""
+    now = [1000.0]
+    monkeypatch.setattr(yt.time, "time", lambda: now[0])
+    up = yt.Uploader(lambda *_a, **_k: None)
+
+    def pauses(job, whys, ok=False):
+        out = []
+        for why in whys:
+            up._hold(job, why, ok)
+            out.append(up._waits[up._id(job)][0] - now[0])
+        return out
+    hides, plain = yt.Job("a.mkv", hide=True), yt.Job("b.mkv")
+    assert pauses(hides, ["x"] * 7) == [60, 120, 240, 480, 960, 1800, 1800]
+    assert pauses(hides, ["y", "y", "x"]) == [60, 120, 60]
+    assert pauses(plain, ["x"] * 3) == [60] * 3 and pauses(yt.Job("c.mkv", hide=True), ["dbd"] * 3, ok=True) == [60] * 3
 
 
 def test_the_estimate():

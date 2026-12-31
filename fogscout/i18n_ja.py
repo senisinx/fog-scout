@@ -4862,8 +4862,8 @@ T = {
         'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、端のドラッグでサイズ変更、Del で削除します。',
     'Aus = der Clip hat keinen Ton.':
         'オフ = クリップに音声は入りません。',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '「名前を隠す」がオンですが、このクリップには枠がありません。何もエクスポートされていません。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '「名前を隠す」がオンですが、このクリップには枠がありません。何もエクスポートされていません。「隠さずにエクスポート」を選ぶとオフになり、YouTube へのアップロードにも適用されます。',
     'Kasten auf die Namen setzen':
         '名前に枠を置く',
     'Ohne Zensur exportieren':

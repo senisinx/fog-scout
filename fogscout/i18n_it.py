@@ -4862,8 +4862,8 @@ T = {
         'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, trascina il bordo per ridimensionare, Canc rimuove.',
     'Aus = der Clip hat keinen Ton.':
         'Disattivato = la clip non ha audio.',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '«Nascondi nomi» è attivo, ma in questa clip non c’è nessun riquadro. Non è stato esportato nulla.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '«Nascondi nomi» è attivo, ma in questa clip non c’è nessun riquadro. Non è stato esportato nulla. «Esporta senza nascondere» lo disattiva, anche per i caricamenti su YouTube.',
     'Kasten auf die Namen setzen':
         'Metti un riquadro sui nomi',
     'Ohne Zensur exportieren':

@@ -4862,8 +4862,8 @@ T = {
         'Закрывает области в клипе. Если их ещё нет, одна ставится на имена выживших внизу слева. На изображении: перетаскивание двигает, если потянуть за край, меняется размер, Del удаляет.',
     'Aus = der Clip hat keinen Ton.':
         'Выкл. = клип без звука.',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '«Скрыть имена» включено, но в этом клипе нет ни одной области. Ничего не экспортировано.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '«Скрыть имена» включено, но в этом клипе нет ни одной области. Ничего не экспортировано. «Экспортировать без скрытия» выключает эту функцию, в том числе для загрузок на YouTube.',
     'Kasten auf die Namen setzen':
         'Поставить область на имена',
     'Ohne Zensur exportieren':
