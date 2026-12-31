@@ -2525,7 +2525,7 @@ class Recorder(threading.Thread):
                                                     (rel_path(folder, n) for n in (hit.file, hit.pre) if n) if p}
         # 1.57.174 (audit): not while it waits for its upload or is open in an editor – both know the old name; the
         # flag alone is enough for the page and the cleanup
-        if folder == mine and self.cfg.farming_sub and not there and not (on and self.moves.home) and not both and not _used_now(folder, self._used(folder, at=filekey.place_at(folder), shown=False))(hit):   # both parts
+        if folder == mine and self.cfg.farming_sub and not there and not both and not _used_now(folder, self._used(folder, at=filekey.place_at(folder), shown=False))(hit):   # both parts
             dest = os.path.join(folder, FARMING_DIR) if on else folder
             prefix = FARMING_DIR + "/" if on else ""
             try:

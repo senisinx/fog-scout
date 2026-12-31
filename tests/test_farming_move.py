@@ -1,5 +1,6 @@
 """FSC-0132: a farming round goes into the folder chosen for them, on another drive too, and back – and whatever happens on its way, it is
 in the list once and its video is there. Drives are made up (``sticks``), files small, the copying runs in place of its thread."""
+import dataclasses
 import errno
 import os
 import shutil
@@ -491,14 +492,16 @@ def test_what_is_done_to_the_copy_stays(sticks, monkeypatch):
     assert [x.keep for x in load_index(sticks["E"])] == [False] and _files(sticks["D"]) == []
 
 
-@pytest.mark.parametrize("place, name", [("", "a.mkv"), ("e|rec", "a.mkv")])
+@pytest.mark.parametrize("place, name", [("", "a.mkv"), ("", "Farming/a.mkv"), ("e|rec", "a.mkv")])
 def test_marked_the_other_way_while_both_are_there_it_goes_back(sticks, monkeypatch, place, name):
     monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
-    _round(sticks["D"])
+    _round(sticks["D"], os.path.dirname(name))
     r = _start(sticks)
     _go(r)
+    here = _files(sticks["D"])
     r.set_farming(T, False, name, place)
     _work(r)
+    assert _files(sticks["D"]) == here
     _later(r, monkeypatch)
     _go(r, 24)
     _arrived(r, sticks["E"], sticks["D"])
@@ -577,6 +580,18 @@ def test_without_a_folder_of_their_own_it_is_as_ever(sticks, cfg):
     _work(r)
     [x] = load_index(sticks["D"])
     assert x.file == ("Farming/a.mkv" if "farming" in cfg else "a.mkv") and "move" not in x.extra
+
+
+def test_another_recording_folder_is_looked_at_too(sticks):
+    """What waits there does so for the folder that is chosen already: its drive has nothing new to tell."""
+    r = _start(sticks)
+    _go(r)
+    _round(sticks["F"])
+    r._command("config", dataclasses.replace(r.cfg, volume="F"))
+    for _ in range(12):
+        r.moves.step()
+        _work(r)
+    _arrived(r, sticks["F"], sticks["E"])
 
 
 def test_the_copy_that_is_deleted_takes_its_original_along(sticks, monkeypatch):
@@ -794,6 +809,8 @@ def test_a_mark_that_makes_no_sense_deletes_nothing(sticks, move):
     _go(r)
     [(_t, path)] = _listed(r)
     assert _whole(path)
+    if isinstance(move, dict):                                                    # it counts as waiting
+        _arrived(r, sticks["D"], sticks["E"])
 
 
 def test_a_mark_that_names_a_file_elsewhere_touches_none(sticks, tmp_path):
