@@ -3806,9 +3806,9 @@ def test_the_navigation_folds_to_its_icons_on_the_arrow_and_shows_obs_and_the_se
     win.show_status("wait", "Wartet auf das nächste Match")
     win.show_status_rows([("OBS", "nimmt auf", "err"), ("Server", "Frankfurt · 28 ms", "ok")])
     foot = win.nav_foot
-    shown = [(n.text(), w.text()) for _r, _d, n, w in foot.rows]
+    shown = [(n.text(), w.text()) for r, _d, n, w in foot.rows if not r.isHidden()]
     assert shown == [("OBS", "nimmt auf"), ("Server", "Frankfurt · 28 ms")]      # 1.57.92: headings
-    assert all(r.isVisible() and w.isVisible() and not d.pixmap().isNull() for r, d, _n, w in foot.rows)
+    assert all(r.isVisible() and w.isVisible() and not d.pixmap().isNull() for r, d, _n, w in foot.rows[:2])
     assert foot.rows[0][2].isVisible()                       # the heading over the state
     win.show_status_rows([("OBS", "OBS nicht erreichbar – bitte den WebSocket-Server einschalten", "warn"),
                           ("Server", "Frankfurt · 28 ms", "ok")])
@@ -3823,7 +3823,7 @@ def test_the_navigation_folds_to_its_icons_on_the_arrow_and_shows_obs_and_the_se
     foot.fold_btn.click()
     assert win._nav_compact and win._nav_user and posted[-1] == ("nav_collapse", True)
     assert foot.width() == win.nav.width() == qt_window.nav_compact_w() and foot.fold_btn.property("glyph") == "nav_out"
-    assert foot.log_btn.isHidden() and all(n.isHidden() and w.isHidden() for _r, _d, n, w in foot.rows)
+    assert foot.log_btn.isHidden() and all(n.isHidden() and w.isHidden() for _r, _d, n, w in foot.rows[:2])
     assert foot.rows[1][0].toolTip() == "Server: Frankfurt · 28 ms"
     win.resize(1500, 800)                                   # a wide window does not open it again
     qapp.processEvents()
@@ -3850,6 +3850,33 @@ def test_the_rows_of_obs_and_the_server_say_what_is_on():
     assert rows[0] == ("OBS", "aus", "off") and rows[1][0] == "Server"
     app.settings["rec_on"], app.recorder.recording = True, True
     assert overview.status_rows(app, 0.0, True)[0] == ("OBS", "nimmt auf", "err")
+
+
+def test_an_upload_that_waits_has_a_row_of_its_own(qapp, keep):
+    """Test round 1.65: nothing showed that something still has to go to YouTube."""
+    from fogscout import overview, qt_window
+    app = SimpleNamespace(settings={"rec_on": False}, recorder=SimpleNamespace(recording=False), _yt_queued=set(), _yt_up=set(),
+                          youtube=SimpleNamespace(status="wartet, solange DBD läuft"))
+    assert len(overview.status_rows(app, 0.0, True)) == 2
+    app._yt_queued = {"a.mkv", "b.mkv"}
+    assert overview.status_rows(app, 0.0, True)[2] == ("YouTube", "2 Videos warten", "warn", "wartet, solange DBD läuft")
+    app._yt_up = {"a.mkv"}
+    assert overview.upload_row(app)[1] == "1 Video wartet"
+    app._yt_sent_pct = 40
+    assert overview.upload_row(app)[1:3] == ("lädt hoch, 40 %", "ok")
+    posted, asked = [], []
+    win = keep(qt_window.MainWindow(lambda a, arg=None: posted.append((a, arg))))
+    win.resize(1280, 800)
+    win.show()
+    win.show_status_rows(overview.status_rows(app, 0.0, True))
+    row = win.nav_foot.rows[2]
+    assert row[0].isVisible() and row[3].text() == "lädt hoch, 40 %" and "wartet, solange DBD läuft" in row[0].toolTip()
+    win.reveal = lambda page, key: asked.append((page, key))
+    win._foot_row_clicked("youtube")
+    assert asked == [("settings", "st.more.yt_status")]
+    app._yt_up = {"a.mkv", "b.mkv"}
+    win.show_status_rows(overview.status_rows(app, 0.0, True))
+    assert row[0].isHidden()
 
 
 def test_the_navigation_shows_the_name_and_the_state_on_every_page(qapp, keep):

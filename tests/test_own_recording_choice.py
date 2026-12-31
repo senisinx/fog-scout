@@ -10,7 +10,8 @@ from fogscout import config, obsrec, ownrec
 import test_uimodel
 
 app_root = test_uimodel.app_root
-KEYS = {"rec_source": "obs", "rec_own_told": False, "rec_own_pc": True, "rec_own_discord": False, "rec_own_mic": False, "rec_own_clip_pc": None}
+KEYS = {"rec_source": "obs", "rec_own_told": False, "rec_own_pc": True, "rec_own_mic_id": "", "rec_own_mic_name": "",
+        "rec_own_discord": False, "rec_own_mic": False, "rec_own_clip_pc": None}
 CHOSEN = {"rec_source": "own", "rec_own_told": True}
 
 
@@ -315,7 +316,7 @@ def test_the_box_of_the_page_itself_goes_back_to_obs(start):
 ONLY_OBS = {"rec_link_hint", "rec_obs_start", "rec_scenes", "rec_scene_lobby", "rec_scene_match", "rec_scenes_hint", "rec_buffer", "rec_window", "rec_game",
             "rec_overlay", "rec_ov_hint", "rec_ov_map", "rec_audio", "rec_audio_dbd", "rec_audio_discord", "rec_audio_desktop", "rec_audio_mic", "rec_tracks",
             "rec_tracks_hint", "rec_clip_dbd", "rec_clip_other"}
-ONLY_OWN = {"rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_hint", "rec_own_picture", "rec_own_clip_pc", "rec_source_hint"}
+ONLY_OWN = {"rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_device", "rec_own_hint", "rec_own_picture", "rec_own_clip_pc", "rec_source_hint"}
 BOTH = {"rec_source", "rec_on", "rec_dir", "rec_limit", "rec_early", "rec_tail", "rec_pre", "rec_merge", "rec_instant", "rec_clip", "rec_clip_discord",
         "rec_clip_mic", "rec_autosave", "rec_farming", "rec_text"}
 
@@ -455,6 +456,30 @@ def test_the_switches_for_its_sound(start):
 
 
 # ---- the words
+def test_which_microphone_is_chosen_and_told_at_once(start):
+    """Test round 1.65 (user): who records with Fog Scout can choose the microphone."""
+    app = start(**CHOSEN, rec_own_mic=True)
+    box = app._qt_reg["st.more.rec_own_device"]
+    assert box.cget("values") == ["Standard von Windows"] and app.rec_mic_var.get() == "Standard von Windows"
+    app._mics_found = [("a", "Mikrofon (Headset)"), ("b", "Mikrofon (Tisch)"), ("c", "Mikrofon (Tisch)")]
+    app._mics_look()
+    assert box.cget("values") == ["Standard von Windows", "Mikrofon (Headset)", "Mikrofon (Tisch)", "Mikrofon (Tisch) (2)"]
+    app.rec_mic_var.set("Mikrofon (Tisch) (2)")
+    app._rec_mic_picked()
+    assert (app.settings["rec_own_mic_id"], app.settings["rec_own_mic_name"]) == ("c", "Mikrofon (Tisch)")
+    assert app.recorder._source._microphone == "c"                                # before the recorder's thread gets to it
+    app._mics_found = [("a", "Mikrofon (Headset)")]
+    app._mics_look()                                                              # pulled out: it stays chosen, and that is said
+    assert box.cget("values")[-1] == app.rec_mic_var.get() == "Mikrofon (Tisch) (nicht angeschlossen)"
+    app.rec_mic_var.set("Standard von Windows")
+    app._rec_mic_picked()
+    assert app.settings["rec_own_mic_id"] == "" == app.recorder._source._microphone and len(box.cget("values")) == 2
+    assert str(box.cget("state")) == "readonly"
+    app.rec_own_vars["mic"].set(False)
+    app._rec_own_changed("mic")
+    assert str(box.cget("state")) == "disabled"
+
+
 def test_the_words_follow_whoever_records(start):
     """No tooltip of what is shown, and no note, speaks of OBS as the one that records while Fog Scout does."""
     from fogscout import app_settings

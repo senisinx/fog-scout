@@ -196,7 +196,8 @@ DEFAULT_CLIP_SOURCES = SOURCES                             # F8: 1.11.4 (user: "
 LEGACY = -1                                                # 1.8.5 recordings: track 2 = everything but Discord
 WHOLE = -2                                                 # the game has no track of its own: it is in track 1, everything
 # FSC-0099: the tracks of a recording made without OBS, by name (Named). PC = everything the PC plays but the Discord app: the
-# game cannot be had apart there. The first track of an instant clip of several of them is their MIX.
+# game cannot be had apart there. The first track of a file with several of them is their MIX (test round 1.65: every other player
+# plays the first track only, and there Discord and the microphone were missing).
 PC, MIX = "pc", "mix"
 NAMED_SOURCES = (PC, "discord", "mic")
 EVERY_SOURCE = (PC, *SOURCES)                              # the switches there are, in their order
@@ -872,8 +873,8 @@ class Behind(int):
 
 
 class Named(tuple):
-    """FSC-0099: the audio tracks of a recording made without OBS, by name and in their order (NAMED_SOURCES; MIX only as the first
-    one of a clip). Goes wherever a ``mask`` goes. An empty one, or one that does not fit the file: such a recording, but
+    """FSC-0099: the audio tracks of a recording made without OBS, by name and in their order (NAMED_SOURCES; MIX only as the
+    first one). Goes wherever a ``mask`` goes. An empty one, or one that does not fit the file: such a recording, but
     what is on its tracks is not known – it is never taken for one of OBS by the number of its tracks."""
     __slots__ = ()
 
@@ -928,10 +929,9 @@ def with_pc(mix):
 
 
 def round_tracks(extra):
-    """The ``mask`` of a round of the index (Recording.extra), as it stands there. A mix first is a clip's: not known."""
+    """The ``mask`` of a round of the index (Recording.extra), as it stands there."""
     extra = extra or {}
-    own = named(extra["own"]) if "own" in extra else None
-    return extra.get("tracks") if own is None else own if MIX not in own else Named()
+    return named(extra["own"]) if "own" in extra else extra.get("tracks")
 
 
 def tracks_known(n_tracks: int, mask) -> bool:
@@ -1118,7 +1118,7 @@ def own_taken(n_tracks: int, clip_sources, mask) -> list:
 def whole_fits(n_tracks: int, clip_sources, mask) -> bool:
     """FSC-0099 (pure): the buffer file as it is may lie among the clips: of a recording made without OBS only when nothing that
     is on its tracks is off."""
-    return not isinstance(mask, Named) or mask.fits(n_tracks) and own_taken(n_tracks, clip_sources, mask) == list(mask)
+    return not isinstance(mask, Named) or mask.fits(n_tracks) and own_taken(n_tracks, clip_sources, mask) == [s for s in mask if s != MIX]
 
 
 def clip_certain(n_tracks: int, clip_sources, mask) -> bool:
@@ -1392,6 +1392,7 @@ class Config:
     own_pc: bool = True              # FSC-0099: what Fog Scout's own recording hears
     own_discord: bool = False
     own_mic: bool = False
+    own_mic_id: str = ""             # which microphone (ownproc.microphones), "" = Windows' default
     own_told: bool = False           # … it was switched on once: there may be parts of its recordings (Recorder._finish_left)
 
     @property
@@ -1649,7 +1650,8 @@ class Recorder(threading.Thread):
         self._told_own = cfg, source
         wish = getattr(self._own_source, "wish", None)
         if wish is not None and cfg is not None:
-            wish([t for t in NAMED_SOURCES if getattr(cfg, "own_" + t)], cfg.on and cfg.wants_buffer and source is self._own_source)
+            wish([t for t in NAMED_SOURCES if getattr(cfg, "own_" + t)], cfg.on and cfg.wants_buffer and source is self._own_source,
+                 cfg.own_mic_id)
 
     def own_want(self, on: bool):
         """FSC-0100: the click on "OBS einrichten" with ours chosen, before OBS is even reached – ``on`` False: that came to nothing."""

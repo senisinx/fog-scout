@@ -2950,11 +2950,15 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self._commit(key)
 
     # ---- censoring (1.7.2)
+    _own_boxes = False
+
     def _censor_toggled(self, on):
         self._censor_on = bool(on)
         self.preview.set_look(self._censor_on, self._censor_style)
         self._boxes_show()
         self._setting("clip_censor_on", self._censor_on)
+        if on and not (self._applying or self._own_boxes) and self._names_free():      # test round 1.65: off and on again brought no box back
+            self.preview.add_box(clipedit.names_box(self.info.width, self.info.height))
         if not on:
             self._hiding_answered()
         self._commit()
@@ -2973,6 +2977,15 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self._set_mode("censor" if on else "select")
         self._censor_hint()
 
+    def _censor_for_boxes(self):
+        """On, for the boxes that were just added: these are the ones that are wanted, no other comes with it."""
+        if not self.censor_box.isChecked():
+            self._own_boxes = True
+            try:
+                self.censor_box.setChecked(True)
+            finally:
+                self._own_boxes = False
+
     def _add_names_box(self):
         self._box_tool()
         info = self._only_info()
@@ -2983,8 +2996,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.preview.update()
         else:
             self.preview.add_box(box)
-        if not self.censor_box.isChecked():
-            self.censor_box.setChecked(True)
+        self._censor_for_boxes()
 
     def _add_spectate_boxes(self):
         """1.38: the name boxes of the spectating HUD (hudnames, measured on the user's screenshot)."""
@@ -2997,8 +3009,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             for box in new:
                 if not clipedit.has_box(self.preview.boxes, box):           # FSC-0080: pressed again – none twice
                     self.preview.add_box(box)
-        if not self.censor_box.isChecked():
-            self.censor_box.setChecked(True)
+        self._censor_for_boxes()
 
     def _box_pressed(self, _i):
         """A box in the picture: its tool, but nothing is drawn beside it."""

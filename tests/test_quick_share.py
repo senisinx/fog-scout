@@ -131,6 +131,25 @@ def test_off_exports_the_picture_as_it_is_and_on_again_adds_no_second_box(shared
 
 
 @needs_ffmpeg
+def test_a_box_somewhere_else_does_not_hide_the_names(shared, settings, qapp):
+    """Test round 1.65: with one box at the top the clip counted as hidden and went to YouTube with the survivor list readable."""
+    settings["clip_censor_on"] = True
+    win = shared()
+    win.preview.set_boxes([[0.4, 0.0, 0.2, 0.08]])
+    win.export_for("youtube")
+    _done(qapp, win)
+    assert win.saved_edited == {win._last_out: False}                              # the upload covers it
+    for _i in range(2):                                                            # off and on again: the box on the names comes
+        win.strip.censor.click()
+    assert [0.4, 0.0, 0.2, 0.08] in [pytest.approx(b, abs=0.001) for b in win.preview.boxes] and len(win.preview.boxes) == 2
+    assert not win._names_free()
+    win._last_out = None
+    win.export_for("youtube")
+    _done(qapp, win)
+    assert win.saved_edited[win._last_out] is True and _black(_frames(win._last_out, 1.0)[0], NAMES)
+
+
+@needs_ffmpeg
 @pytest.mark.parametrize("on", [True, False])
 def test_off_in_this_window_only_is_not_a_choice_for_youtube(shared, settings, qapp, on):
     """A project of before, or a window opened before: its switch is off, the one in the settings on."""

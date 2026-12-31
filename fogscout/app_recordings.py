@@ -1182,7 +1182,7 @@ class RecordingsTab:
                 sub = " · ".join(x for x in (time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), role_txt,
                                              res if res != "–" else "") if x and x != "–")
                 self._rec_tiles.append((p, map_shown(r.label) or "–", sub,
-                                        "★" if r.keep else f"⚑ {len(r.marks)}" if r.marks else ""))
+                                        "★" if r.keep else f"⚑ {len(r.marks)}" if r.marks else "", self._tile_note(r.file)))
         keep = [i for i in keep if t.exists(i)]                 # 1.57.90: every marked row, not only the first
         if keep:
             t.selection_set(keep)
@@ -1310,11 +1310,15 @@ class RecordingsTab:
                              else _(CLIP_KIND_NAMES.get(c.kind, "Clip")),
                              " · ".join(x for x in (time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)),
                                                     fmt_duration(c.seconds) if c.seconds else "") if x),
-                             _(CLIP_KIND_NAMES.get(c.kind, "Clip")), _("geteilt") if c.shared else "") for c in shown]
+                             _(CLIP_KIND_NAMES.get(c.kind, "Clip")), self._tile_note(self._clip_rel(c), c.shared)) for c in shown]
         self._clip_tiles_sync()
         self._clip_buttons()
 
     # ------------------------------------------------------------ 1.57.83/84: clips and rounds as tiles
+    def _tile_note(self, rel: str, shared: bool = False) -> str:
+        """The quiet badge of a tile: that its upload is still to come goes first."""
+        return _("wartet auf YouTube") if self._yt_waits(rel) else _("geteilt") if shared else ""
+
     def _tiles_show(self, host_w, frame, tiles: bool, items, selected, on_pick, on_open, menu):
         """Tiles (``host_w``) or the table (``frame``) of a tab; the gallery is made once (nothing without the Qt
         window) and shows ``items`` with ``selected`` chosen."""

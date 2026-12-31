@@ -201,7 +201,8 @@ REC = (
        _i(N_("Ton"), "", live=("st.more.rec_own_hint",), only=OWN, open=True, sub=(
            _part(N_("Aufnehmen"), ("chips", (("st.more.rec_own_pc", None), ("st.more.rec_own_discord", None),
                                             ("st.more.rec_own_mic", None))),
-                 ("note", N_("Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))),))),
+                 ("note", N_("Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))),
+           _i(N_("Welches Mikrofon"), N_("Ein Wechsel gilt sofort, auch mitten in der Aufnahme."), ("combo", "st.more.rec_own_device"))))),
     _g("st.rec.clips", N_("Clips"), "",
        _i(N_("Sofort-Clip mit F8"), N_("Speichert die letzten Sekunden als eigenes Video."), ("combo", "st.more.rec_clip"),
           ("check", "st.more.rec_instant"), sub=(

@@ -317,6 +317,7 @@ class YouTubeUpload:
                    for e in waiting)
 
     _yt_up = frozenset()                 # rels in the queue whose video is up: only the playlist is still to come
+    _yt_pct, _yt_sent_pct = 0, None      # how far the last upload came, … and while one runs (overview.upload_row)
     _yt_asked = frozenset()              # clips put into the queue by hand (a new one goes by itself, quietly)
 
     # ---------------------------------------------------------- events from the thread
@@ -324,8 +325,11 @@ class YouTubeUpload:
         if kind == "status":
             text, ok = data
             self.yt_status_var.set(text)
+            self._yt_sent_pct = self._yt_pct if text == _("YouTube: lädt hoch ({pct} %)", pct=self._yt_pct) else None
             if not ok:
                 self._log(text, "Fehler")
+        elif kind == "progress":
+            self._yt_pct = int(100 * data[1] / max(1, data[2]))
         elif kind == "token":
             self.settings.set("youtube_token", str(data or ""))
             self._save_soon()

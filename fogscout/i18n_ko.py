@@ -7494,10 +7494,10 @@ T = {
         '클립에는 게임 소리만 선택하셨습니다. 여기서는 따로 분리되지 않습니다. PC 소리를 넣으려면 ‘클립’에서 체크하세요.',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'Discord 앱의 소리를 별도 트랙에 녹음합니다. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
-    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
-        'Windows의 기본 마이크를 별도 트랙에 녹음합니다. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
-    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
-        '끄기는 바로, 켜기는 다음 녹화부터 적용됩니다.',
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "내 마이크를 별도 트랙에 녹음합니다. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "끄기는 바로, 켜기는 다음 녹화부터 적용됩니다. PC 소리는 모든 출력 장치에서 녹음됩니다.",
     'Nur das DBD-Fenster, ohne Overlay.':
         'DBD 창만, 오버레이 없이.',
     'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
@@ -7825,8 +7825,6 @@ T = {
         "클릭하면 영상에서 그 직전으로 이동합니다.",
     "Einen Schritt zurück.":
         "한 단계 뒤로 갑니다.",
-    "Erledigt, weiter":
-        "완료, 다음",
     "Es kommt nichts an?":
         "아무것도 오지 않나요?",
     "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
@@ -7843,8 +7841,8 @@ T = {
         "브라우저가 어느 폴더에 저장하나요?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
         "스크립트가 Tampermonkey에 있고, 켜져 있고, 전체가 붙여 넣어졌나요?",
-    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
-        "4단계의 스위치가 켜져 있나요? 그다음 통계 페이지를 새로 고치세요.",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "3단계의 스위치가 켜져 있나요? 그다음 통계 페이지를 새로 고치세요.",
     "Je nach Version des Browsers heissen die Schalter etwas anders.":
         "브라우저 버전에 따라 스위치 이름이 조금 다릅니다.",
     "Kopiert das Skript in die Zwischenablage.":
@@ -7903,12 +7901,12 @@ T = {
         "다시 다운로드 폴더로",
     "Zum nächsten Schritt.":
         "다음 단계로 갑니다.",
-    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
-        "먼저 브라우저를 고르세요. 그런 다음 “다음”을 누르면 다음 단계로 갑니다.",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "먼저 브라우저를 고르세요. 그러면 다음 방법이 여기에 나옵니다.",
     "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
         "안내를 엽니다: 처치, 탈출, 블러드포인트가 통계에 나올 때까지 단계별로 안내합니다.",
-    "Zurück zu Schritt 4.":
-        "4단계로 돌아갑니다.",
+    "Zurück zu Schritt 3.":
+        "3단계로 돌아갑니다.",
     "{name} ist da, lässt sich aber noch nicht lesen.":
         "{name} 파일이 있지만 아직 읽을 수 없습니다.",
     "{n} Matches gelesen, davon {new} neu.":
@@ -8467,8 +8465,8 @@ T = {
         "잠시만 기다려 주세요 …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "브라우저에 Tampermonkey 탭이 열립니다. 거기서 ‘설치’를 클릭합니다.",
-    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
-        "브라우저에 글자만 보이나요? Tampermonkey가 없거나 스위치가 꺼져 있습니다. 3단계나 4단계로 돌아가세요.",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "브라우저에 글자만 보이나요? Tampermonkey가 없거나 스위치가 꺼져 있습니다. 2단계나 3단계로 돌아가세요.",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "잘 안 되거나 다른 브라우저가 열리나요? 그러면 ‘스크립트 복사’를 사용하세요.",
     "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
@@ -9028,4 +9026,22 @@ T = {
         '라운드는 이름을 가린 채 업로드됩니다. 결과 화면과 로비의 이름은 계속 읽을 수 있습니다.',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '‘이름 가리기’가 켜져 있습니다. 업로드 전에 Fog Scout는 생존자 목록, 위쪽 가운데의 이름, 내 상자를 가린 사본을 만듭니다.\n\n약 {minutes}분이 걸리며 DBD가 종료되어 있는 동안에만 진행됩니다. 사본은 약 {size} GB이며 업로드 후 삭제됩니다.\n\n결과 화면과 로비의 이름은 그대로 읽을 수 있습니다. 보이지 않게 하려면 먼저 그 부분을 잘라내세요.',
+    "Standard von Windows":
+        "Windows 기본값",
+    "{name} (nicht angeschlossen)":
+        "{name}(연결 안 됨)",
+    "Welches Mikrofon":
+        "사용할 마이크",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "변경하면 녹화 중에도 바로 적용됩니다.",
+    "{what} (nach dem Spiel)":
+        "{what}(게임 종료 후)",
+    "wartet auf YouTube":
+        "YouTube 대기 중",
+    "lädt hoch, {pct} %":
+        "업로드 중, {pct}%",
+    "{n} Videos warten":
+        "동영상 {n}개 대기 중",
+    "1 Video wartet":
+        "동영상 1개 대기 중",
 }

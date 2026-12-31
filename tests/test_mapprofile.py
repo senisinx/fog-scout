@@ -232,6 +232,21 @@ def test_the_chosen_map_carries_its_profile(page):
     assert sa.horizontalScrollBar().maximum() == 0                       # nothing wider than the pane
 
 
+@pytest.mark.parametrize("width", [560, 860, 1100, 1700])
+def test_how_the_last_rounds_ended_is_never_cut_off(page, width):
+    """Test round 1.65: "probably escaped" ended in dots beside the role."""
+    rounds = [_round(1000), _round(2000, role="survivor")]
+    prof = mapprofile.build(rounds, {}, result=lambda m, r: "vermutlich entkommen")
+    page.resize(width, 700)
+    page.show()
+    page.open_big(("coal", 1))
+    page.show_preview(("coal", 1, "Coal Tower", "MacMillan", None, "", prof))
+    page.qapp.processEvents()
+    seen = [line[2] for line in page.p_recent if not line[2].isHidden()]
+    assert len(seen) == 2 and all(w.text() == w.full_text() == "vermutlich entkommen" for w in seen)
+    assert all(line[2].y() >= line[1].geometry().bottom() for line in page.p_recent[:2])
+
+
 def test_the_same_profile_again_changes_nothing(page, monkeypatch):
     prof = mapprofile.build([_round(1000)], {})
     page.show_preview(("coal", 1, "Coal Tower", "MacMillan", None, "", prof))

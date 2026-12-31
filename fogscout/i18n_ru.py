@@ -7496,10 +7496,10 @@ T = {
         'Для клипов был выбран только звук игры. Отдельно его здесь нет. Со звуком ПК: галочка в разделе «Клипы».',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'Звук приложения Discord на отдельной дорожке. Все участники разговора должны согласиться на запись.',
-    'Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
-        'Микрофон Windows по умолчанию на отдельной дорожке. Все участники разговора должны согласиться на запись.',
-    'Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme.':
-        'Выключение действует сразу, включение – со следующей записи.',
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Ваш микрофон на отдельной дорожке. Все участники разговора должны согласиться на запись.",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "Выключение действует сразу, включение – со следующей записи. Звук ПК берётся со всех устройств вывода.",
     'Nur das DBD-Fenster, ohne Overlay.':
         'Только окно DBD, без оверлея.',
     'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
@@ -7827,8 +7827,6 @@ T = {
         "Щелчок переходит в видео чуть раньше этого момента.",
     "Einen Schritt zurück.":
         "На шаг назад.",
-    "Erledigt, weiter":
-        "Готово, далее",
     "Es kommt nichts an?":
         "Ничего не приходит?",
     "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
@@ -7845,8 +7843,8 @@ T = {
         "В какую папку сохраняет ваш браузер?",
     "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
         "Есть ли скрипт в Tampermonkey, включён ли он и вставлен ли целиком?",
-    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
-        "Включён ли переключатель из шага 4? Затем обновите страницу статистики.",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "Включён ли переключатель из шага 3? Затем обновите страницу статистики.",
     "Je nach Version des Browsers heissen die Schalter etwas anders.":
         "В разных версиях браузера переключатели называются немного по-разному.",
     "Kopiert das Skript in die Zwischenablage.":
@@ -7905,12 +7903,12 @@ T = {
         "Снова папка загрузок",
     "Zum nächsten Schritt.":
         "К следующему шагу.",
-    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
-        "Сначала выберите браузер. Затем кнопка «Далее» откроет следующий шаг.",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "Сначала выберите браузер. Затем здесь появится, что делать дальше.",
     "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
         "Открывает инструкцию: шаг за шагом к убийствам, побегам и очкам крови в статистике.",
-    "Zurück zu Schritt 4.":
-        "Назад к шагу 4.",
+    "Zurück zu Schritt 3.":
+        "Назад к шагу 3.",
     "{name} ist da, lässt sich aber noch nicht lesen.":
         "{name} уже есть, но пока не читается.",
     "{n} Matches gelesen, davon {new} neu.":
@@ -8498,8 +8496,8 @@ T = {
         "Один момент …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "В браузере откроется вкладка Tampermonkey. Нажмите там «Установить».",
-    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":
-        "Браузер показывает только текст? Значит, нет Tampermonkey или переключатель выключен. Вернитесь к шагу 3 или 4.",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "Браузер показывает только текст? Значит, нет Tampermonkey или переключатель выключен. Вернитесь к шагу 2 или 3.",
     "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
         "Не получается или открывается не ваш браузер? Тогда используйте «Копировать скрипт».",
     "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
@@ -9063,4 +9061,22 @@ T = {
         'Раунды загружаются со скрытыми именами. На экране результатов и в лобби имена остаются читаемыми.',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '«Скрыть имена» включено. Перед загрузкой Fog Scout создаёт копию, в которой закрыты список выживших, имя вверху по центру и ваши области.\n\nЭто займёт примерно {minutes} мин, только пока DBD закрыта. Копия займёт примерно {size} ГБ и будет удалена после загрузки.\n\nИмена на экране результатов и в лобби останутся читаемыми. Вырежьте эти части заранее, если их не должно быть видно.',
+    "Standard von Windows":
+        "По умолчанию в Windows",
+    "{name} (nicht angeschlossen)":
+        "{name} (не подключён)",
+    "Welches Mikrofon":
+        "Какой микрофон",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "Смена действует сразу, даже во время записи.",
+    "{what} (nach dem Spiel)":
+        "{what} (после игры)",
+    "wartet auf YouTube":
+        "ждёт YouTube",
+    "lädt hoch, {pct} %":
+        "загрузка, {pct} %",
+    "{n} Videos warten":
+        "Видео в очереди: {n}",
+    "1 Video wartet":
+        "1 видео в очереди",
 }
