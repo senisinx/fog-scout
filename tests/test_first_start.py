@@ -661,6 +661,32 @@ def test_who_is_not_asked(app_root, settings):
         app.quit()
 
 
+def test_a_new_user_is_asked_also_after_the_first_rounds(app_root):
+    """Who plays before opening the pages has rounds stored by then, and does not know the pages yet."""
+    app = _start(app_root)
+    try:
+        app.qt.setup.skip.click()
+        _turn(app)
+        app.qt.tour.end()
+        _turn(app)
+        assert app.settings.get("tour_new") is True and "beim ersten Öffnen" in app._tour_facts()["pages"]
+    finally:
+        app.quit()
+    (app_root / "rounds.jsonl").write_text(json.dumps(ROUND) + "\n", encoding="utf-8")
+    app = _start(app_root)
+    try:
+        assert app._joined().rounds and _open(app, "maps") == "maps"
+    finally:
+        app.quit()
+
+
+def test_who_was_here_before_does_not_become_new(tmp_path):
+    f = tmp_path / "backup.json"
+    f.write_text(json.dumps({"overlay": {}, "hotkeys": {}, "settings_version": NOW, "tour_new": True}), encoding="utf-8")
+    assert config.read_backup(str(f), dict(config.DEFAULTS))["tour_new"] is False           # this PC's own
+    assert config.reset_data(dict(config.DEFAULTS, tour_new=True))["tour_new"] is True
+
+
 def test_the_question_waits_for_a_free_moment(app_root):
     """Each thing that is against it, alone: no question; and one that comes up while it stands there takes it away."""
     app = _start(app_root, **KNOWS)

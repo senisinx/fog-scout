@@ -63,7 +63,7 @@ class TourMixin:
             recording = _("Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.")
         joined = self._joined()
         pages = (_("Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.")
-                 if self.settings.get("tour_ask", True) and not joined.rounds else
+                 if self.settings.get("tour_ask", True) and self._chapter_new() else
                  _("Overlay, Maps und Statistik haben dort eine eigene kurze Einführung."))
         return {"key": "+".join(self._tour_keys()["mark"]), "recording": recording, "pages": pages,
                 "rounds": "1" if joined.rounds else "", "matches": "1" if joined.matches else ""}
@@ -136,6 +136,8 @@ class TourMixin:
         (the file could not be read): the overview offers it."""
         if tour.state(self.settings.get("tour_state")) != "new":
             return
+        self.settings.set("tour_new", not self.settings.load_error)
+        self._save_soon()
         try:
             started = not self.settings.load_error and self._tour_start(tour.INTRO, by_itself=True)
         except Exception:
@@ -173,9 +175,13 @@ class TourMixin:
         return not (self._playing() or self.settings.get("setup_open") or q._setup_open or self._qt_question is not None
                     or q.message.isVisible() or q.palette.isVisible() or q.tour.running() or self.overlay.editing)
 
+    def _chapter_new(self) -> bool:
+        """Not for somebody who had rounds before the introduction came: that user knows the pages."""
+        return bool(self.settings.get("tour_new")) or not self._joined().rounds
+
     def _chapter_offer(self):
-        """The card in the corner: when the page was just opened and nothing is against it (tour.offer) – never for somebody
-        who has rounds stored, who knows the pages. It goes when something comes up."""
+        """The card in the corner: when the page was just opened and nothing is against it (tour.offer). It goes when something
+        comes up."""
         page, self._chapter_page = self._chapter_page, ""
         card, free = self.qt.chapter_card, self._chapter_free()
         if card.chapter is not None:
@@ -183,7 +189,7 @@ class TourMixin:
                 card.close_card()
         elif page and page == self.qt.current_key():
             chapter = tour.offer(page, self.settings, not free, self._chapter_asked)
-            if chapter is not None and not self._joined().rounds and not self._playing(now=True):
+            if chapter is not None and self._chapter_new() and not self._playing(now=True):
                 self._chapter_asked = True
                 card.ask(chapter)
 
