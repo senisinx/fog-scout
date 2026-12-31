@@ -1,5 +1,6 @@
 """FSC-0100: the trial recording at the end of the guided set-up of OBS (obstrial, Recorder.trial). A made-up OBS, folders of the test
 and files that hold nothing."""
+import contextlib
 import json
 import os
 import pathlib
@@ -15,7 +16,7 @@ from test_obs_own_profile import CAMERA, HOME, OURS, loud_in_ours, recorder, sto
 from fogscout import fsops, obsown, obsrec, obssource, obstrial, recindex
 from fogscout.obstrial import (AWAY, BLACK, BUFFER, CHECKS, CUT, DONE, ELSEWHERE, EMPTY, FULL, LATER, LOST, NO_FFMPEG, NO_FOLDER, OTHER, OURS as
                                OUR_OWN, PASSWORD, PORT, PROFILE, READ_ONLY, RECORDS, ROUND, RUNS, SOUND, START, STOLEN, STREAMS, TAKEN,
-                               TRACKS)
+                               TRACKS, VOICES)
 
 fresh, make_obs, near, quick, shared = (getattr(test_obs_own_profile, name) for name in ("fresh", "make_obs", "near", "quick", "shared"))
 SEEN = {"length": 4.0, "looks": bytes(range(0, 250, 2)) * 17, "tracks": 1}
@@ -402,11 +403,11 @@ def test_a_file_that_changed_since_it_was_looked_at_stays(obs, tmp_path):
 def test_a_file_somebody_holds_is_tried_again_and_then_named(obs, tmp_path, monkeypatch):
     was, tries = fsops.delete_inside, []
 
-    def held(folder, path, free=3):
+    def held(folder, path, ident=""):
         tries.append(path)
-        if len(tries) < free:
+        if len(tries) < 3:
             raise PermissionError("held")
-        was(folder, path)
+        was(folder, path, ident)
     monkeypatch.setattr(fsops, "delete_inside", held)
     r = rec(obs, tmp_path)
     r._command("trial", None)
@@ -416,6 +417,59 @@ def test_a_file_somebody_holds_is_tried_again_and_then_named(obs, tmp_path, monk
     r._command("trial", None)
     over(r)
     assert last(r) == {"what": LATER, "left": "obs 2.mkv"} and videos(tmp_path) == ["obs 2.mkv"]
+
+
+@pytest.mark.parametrize("later", [0.5, 3.0])
+def test_what_the_user_records_after_stopping_the_trial_in_obs_stays(obs, tmp_path, later):
+    """Soon after it began the two cannot be told apart by their length: the file stays all the same."""
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    real_length(obs, r._trial.a["since"] + later)
+    obs.recording = str(tmp_path / "theirs.mkv")
+    (tmp_path / "theirs.mkv").write_bytes(b"mine" * 1000)
+    with later_by(r, obs, 4.0):
+        over(r)
+    assert (tmp_path / "theirs.mkv").read_bytes() == b"mine" * 1000 and (tmp_path / "obs 1.mkv").exists()
+    if later > 2:
+        assert told(r)[-1] == STOLEN and obs.recording and not asked(obs, "StopRecord")
+
+
+def real_length(obs, since):
+    """OBS says how long its recording is that began at ``since``."""
+    was = obs.more
+    obs.now = time.time
+
+    def more(kind, data):
+        if kind == "GetRecordStatus" and obs.recording:
+            return 100, {"outputActive": True, "outputDuration": max(0.0, obs.now() - since) * 1000}
+        return was(kind, data)
+    obs.more = more
+
+
+@contextlib.contextmanager
+def later_by(r, obs, seconds):
+    """So much time has gone by since the trial began."""
+    since = r._trial.a["since"]
+    r._trial.a["since"] = since - seconds
+    obs.now = lambda: since + seconds
+    yield
+
+
+def test_a_file_put_in_its_place_between_two_tries_stays(obs, tmp_path, monkeypatch):
+    was, tries = fsops.delete_inside, []
+
+    def held(folder, path, ident=""):
+        tries.append(path)
+        if len(tries) == 1:
+            os.replace(tmp_path / "other", path)
+            raise PermissionError("held")
+        was(folder, path, ident)
+    monkeypatch.setattr(fsops, "delete_inside", held)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    (tmp_path / "other").write_bytes(b"something else")
+    r._command("audio", None)                               # ended before its time: nobody looked at the file
+    assert tries and last(r)["left"] == "obs 1.mkv" and (tmp_path / "obs 1.mkv").read_bytes() == b"something else"
 
 
 # ------------------------------------------------------------------ a round begins
@@ -527,6 +581,134 @@ def test_the_game_or_a_changed_setting_ends_it(obs, tmp_path):
     assert obs.recording and r._trial is not None
 
 
+@pytest.mark.parametrize("cmd", ["start", "early", "rec_start"])
+@pytest.mark.parametrize("runs", [True, False])
+def test_a_round_whose_first_question_got_lost_keeps_its_recording(obs, tmp_path, monkeypatch, cmd, runs):
+    """OBS answers again right after. ``runs``: the trial does still, and is the round's now; else the round has one of its own."""
+    r = rec(obs, tmp_path)
+    r._game = True
+    r._command("trial", None)
+    if not runs:
+        obs.recording = None
+    real, asks = r._client, []
+
+    def once():
+        asks.append(1)
+        if len(asks) == 1:
+            raise obsrec.ObsError("not there")
+        return real()
+    monkeypatch.setattr(r, "_client", once)
+    r._command(cmd, dict(MAP))
+    assert r.recording and obs.recording and r._trial is None and told(r)[-1] == (TAKEN if runs else CUT)
+    assert obs.recording.endswith("obs 1.mkv" if runs else "obs 2.mkv") and not asked(obs, "StopRecord")
+    r._trial_due()
+    r._command("rec_stop", None)
+    assert [x.label for x in recindex.load_index(str(tmp_path))] == ["Coal Tower"]
+
+
+@pytest.mark.parametrize("cmd", ["start", "rec_start"])
+def test_a_round_waits_for_an_obs_that_takes_long_to_end_the_file(obs, tmp_path, monkeypatch, cmd):
+    monkeypatch.setattr(obstrial, "SETTLE_S", 0.0)
+    was, free = obs.more, [None]
+
+    def more(kind, data):
+        if kind == "StopRecord":
+            free[0] = time.monotonic() + 0.6
+        if kind == "GetRecordStatus" and free[0] and time.monotonic() < free[0]:
+            return 100, {"outputActive": True}
+        return was(kind, data)
+    obs.more = more
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._trial.due = 0
+    r._trial_due()
+    r._command(cmd, dict(MAP))
+    assert r.recording and obs.recording.endswith("obs 2.mkv")
+
+
+def test_a_recording_of_the_users_is_not_waited_for(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    over(r)
+    obs.recording = str(tmp_path / "theirs.mkv")
+    begun = time.monotonic()
+    r._command("start", dict(MAP))
+    assert not r.recording and time.monotonic() - begun < 5
+
+
+class Alone:
+    """Fog Scout's own recording, as far as it is asked here."""
+    name, can, late = "own", frozenset(), False
+
+    def __init__(self):
+        self.stops = 0
+
+    def foreign(self, c, a, unseen=False):
+        return False
+
+    def stop(self, c, a):
+        self.stops += 1
+        return ""
+
+
+def test_a_trial_obs_did_not_answer_for_is_never_asked_of_another_source(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    with without_obs(r):
+        r._trial.due = 0
+        r._trial_due()
+    other = Alone()
+    r._command("use", other)
+    assert r._source is other
+    r.active = {"since": time.time(), "mark": object(), "t": 1.0}
+    r.cfg = obsrec.replace(r.cfg, port=1)                   # … nor at another place
+    r._on_air()
+    air = r._air
+    assert air["mark"] is r.active["mark"] and air["source"] is other
+    assert not r._trial_before("start", dict(MAP))
+    r._trial_after("start")
+    assert obs.recording and other.stops == 0 and r._trial is not None
+    r._trial.due = 0
+    r._trial_due()
+    assert not obs.recording and other.stops == 0 and r.active is not None and r._air is air and r._trial is None
+    r.active = None
+
+
+# ------------------------------------------------------------------ voices the user did not switch on
+def sources(obs, **kinds):
+    """OBS says of what kind its sources are, and what a sound source listens to."""
+    was = obs.more
+    obs.inputs.update({n: {"muted": False} for n in kinds})
+
+    def more(kind, data):
+        if kind == "GetInputList":
+            return 100, {"inputs": [{"inputName": n, "inputKind": kinds.get(n, ("wasapi_input_capture", ""))[0]} for n in obs.inputs
+                                    if n in kinds or n == "Mic/Aux"]}
+        if kind == "GetInputSettings" and data["inputName"] in kinds:
+            return 100, {"inputSettings": {"window": kinds[data["inputName"]][1]}}
+        return was(kind, data)
+    obs.more = more
+
+
+THEIRS = {"Headset": ("wasapi_input_capture", ""), "Voices": (obsrec.AUDIO_KIND, "Discord:Chrome_WidgetWin_1:Discord.exe"),
+          "Music": (obsrec.AUDIO_KIND, "x:y:music.exe")}
+
+
+@pytest.mark.parametrize("on, names", [((), ("Headset", "Voices")), (("audio_mic",), ("Voices",)), (("audio_discord",), ("Headset",)),
+                                       (("audio_mic", "audio_discord"), ())])
+def test_a_voice_in_the_users_own_sources_is_told_before_it_is_recorded(obs, tmp_path, on, names):
+    sources(obs, **THEIRS)
+    r = rec(obs, tmp_path, audio=True, **{k: k in on for k in ("audio_mic", "audio_discord")})
+    r._command("trial", ())
+    if names:
+        assert last(r) == {"what": VOICES, "names": names} and not asked(obs, *WRITES)          # nothing is changed either
+        assert all(n in obstrial.text(**last(r)) for n in names)
+        r._command("trial", names[1:])                      # another one than they were told of
+        assert told(r)[-1] == (VOICES if names[1:] != names else RUNS)
+        r._command("trial", names)
+    assert told(r)[-1] == RUNS and obs.recording
+
+
 # ------------------------------------------------------------------ the program ends, the connection breaks off
 def test_quitting_ends_it(obs, tmp_path):
     r = rec(obs, tmp_path)
@@ -596,14 +778,64 @@ def test_after_a_lost_connection_a_recording_of_the_users_is_not_stopped(obs, tm
     assert told(r)[-1] == STOLEN and obs.recording and not asked(obs, "StopRecord") and videos(tmp_path) == ["obs 1.mkv"]
 
 
-def test_it_is_given_up_after_a_while(obs, tmp_path):
+def test_it_is_asked_less_often_after_a_while_and_never_forgotten(obs, tmp_path):
     r = rec(obs, tmp_path)
     r._command("trial", None)
-    r._trial.begun -= obstrial.GIVE_UP_S
+    r._trial.begun -= obstrial.OFTEN_S
     with without_obs(r):
         r._trial.due = 0
         r._trial_due()
-    assert r._trial is None and told(r)[-1] == LOST
+    assert r._trial is not None and told(r)[-1] == LOST and r._trial.due > time.monotonic() + obsrec.STOP_RETRY_S + 1
+    r._game, r._next_check = True, 0.0                      # DBD starts: OBS is set up for it all the same, and first of all it is stopped
+    r._recheck()
+    assert not obs.recording and r._trial is None
+
+
+def test_it_is_stopped_in_time_while_the_thread_is_at_something_that_takes_long(obs, tmp_path, monkeypatch):
+    monkeypatch.setattr(obstrial, "TRIAL_S", 0.3)
+    monkeypatch.setattr(obstrial, "LEAST_S", 0.3)
+    r = own(obs, tmp_path)
+    gate, inside = threading.Event(), threading.Event()
+    monkeypatch.setattr(r, "_find_unindexed", lambda: (inside.set(), gate.wait(30)))
+    r.start()
+    try:
+        r.trial()
+        r.find_unindexed()
+        assert inside.wait(20)
+        end = time.monotonic() + 15
+        while obs.recording and time.monotonic() < end:
+            time.sleep(0.02)
+        assert not obs.recording and not gate.is_set()
+        gate.set()
+        end = time.monotonic() + 15
+        while not any(k == "obs_trial" and d["what"] == TRACKS for k, d in list(r.posted.queue)) and time.monotonic() < end:
+            time.sleep(0.02)
+        assert told(r) == [RUNS, CHECKS, TRACKS] and videos(tmp_path) == [] and asked(obs, "StopRecord") == ["StopRecord"]
+        assert tuple(obs.at) == HOME                        # and it went back, though another one had stopped it
+    finally:
+        gate.set()
+        r.quit()
+        r.join(20)
+
+
+def test_at_the_quit_obs_goes_back_too_when_it_was_stopped_beside_the_thread(obs, tmp_path):
+    r = own(obs, tmp_path)
+    r._command("trial", None)
+    with r._air_lock:
+        r._stopped = (r._air["mark"], r._air["source"].stop_beside(r._air, 5))
+        r._air = None
+    assert not obs.recording and tuple(obs.at) == OURS
+    r._command("quit", None)
+    assert tuple(obs.at) == HOME and videos(tmp_path) == []
+
+
+def test_the_time_obs_takes_to_answer_the_start_counts(obs, tmp_path, monkeypatch):
+    r = rec(obs, tmp_path)
+    was = r._source.start
+    monkeypatch.setattr(r._source, "start", lambda c: (was(c), time.sleep(0.5)))
+    before = time.monotonic()
+    r._command("trial", None)
+    assert r._trial.due < before + obstrial.TRIAL_S + 0.5
 
 
 def test_a_start_whose_answer_got_lost_is_stopped_as_soon_as_obs_answers(obs, tmp_path, monkeypatch):
@@ -797,5 +1029,5 @@ def test_wherever_the_connection_breaks_off_nothing_records_on(near, tmp_path, m
 def test_every_word_has_its_text():
     words = {v for k, v in vars(obstrial).items() if k.isupper() and isinstance(v, str)} - {obstrial.LEFT}
     assert words - {PROFILE} == set(obstrial.TEXTS)
-    assert all(obstrial.text(w, got=1, want=2) for w in obstrial.TEXTS) and json.dumps(sorted(words))
+    assert all(obstrial.text(w, got=1, want=2, names=("x",)) for w in obstrial.TEXTS) and json.dumps(sorted(words))
     assert "Bild und Spielton werden beim nächsten Start von DBD geprüft." in obstrial.text(LATER)

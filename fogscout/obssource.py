@@ -162,7 +162,8 @@ class ObsSource:
 
     def foreign(self, c, a, unseen=False) -> bool:
         """OBS records – but no longer what we started: that one is over, or this one is shorter than ours was.
-        ``unseen``: also when ours was never looked at – then its age since the start counts."""
+        ``unseen``: also when ours was never looked at – then its age since the start counts; so it does when ``a`` says it (a trial)."""
+        unseen = unseen or a.get("unseen")
         if not (a.get("gone") or a.get("seen_ms") or unseen):
             return False                                # never looked at in between: as before
         status = self._ask(c, "GetRecordStatus")

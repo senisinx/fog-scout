@@ -1991,10 +1991,12 @@ class SettingsTab:
         self._obs_trial_said(obstrial.RUNS)
         self._obs_trial_asked = self._obs_trial_of()
         self.recorder.configure(self._rec_cfg())
-        self.recorder.trial()
+        self.recorder.trial(self._obs_trial_voices)
 
     def _obs_trial_said(self, what, **more):
         self._obs_trial_busy = what in obstrial.UNDER_WAY
+        if what == obstrial.VOICES:                         # the next click says that they may be heard
+            self._obs_trial_voices = more.get("names") or ()
         said = obstrial.text(what, **more)
         if not self._obs_trial_busy:
             self._log(said, "System" if what in obstrial.GOOD else "Fehler")
@@ -2004,6 +2006,7 @@ class SettingsTab:
         self.obs_trial_var.set(said)
 
     _obs_trial_asked = None
+    _obs_trial_voices = ()                  # the user's own sources they were told of
 
     def _obs_login_take(self, port: int, password: str) -> bool:
         """Port and password of OBS into the fields and the settings – both or none: encrypted first. False: Windows cannot

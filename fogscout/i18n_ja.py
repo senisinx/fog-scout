@@ -8809,8 +8809,10 @@ T = {
         "先に「OBS を設定」をクリックして、専用プロファイルを作成してください。",
     "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
         "うまくいかないときだけ手動で：OBS の「ツール」→「WebSocket サーバー設定」でサーバーを有効にし、ここにポートとパスワードを入力してテストします。",
-    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht.":
-        "OBS が応答しなくなりました。応答が戻りしだい、Fog Scout がテスト録画を停止します。",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
+        "OBS が応答しなくなりました。応答が戻りしだい、Fog Scout がテスト録画を停止します。OBS でまだ続いている場合は、OBS 側で停止することもできます。",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal. Mit eigenem Profil sind sie nie dabei.":
+        "お使いの OBS には、あなたの声や Discord を録音する可能性のある、ご自身で追加した音声ソースがあります：{names}。Fog Scout はこれらをミュートしません。ラウンドの録画でも同じです。問題なければもう一度クリックしてください。専用プロファイルでは録音されることはありません。",
     "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
         "OBS に接続できません。OBS を開いて、もう一度クリックしてください。",
     "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":

@@ -529,7 +529,13 @@ def test_the_click_and_the_start_of_dbd_together_open_obs_once(monkeypatch):
     def bad(*a):
         raise OSError("made up")
     now[0] += obsrec.OBS_OPENING_S
-    r.start_obs = bad
+    ends = [None]
+    r.start_obs = lambda exe, *args: SimpleNamespace(poll=lambda: ends[0])
+    r.open_obs("a")
+    r.start_obs = bad                                                       # a slow start: no window yet, but it is there
+    now[0] += 10 * obsrec.OBS_OPENING_S
+    r.open_obs("a", dbd=True)
+    ends[0] = 0
     with pytest.raises(OSError):
         r.open_obs("a")
     r.start_obs = lambda exe, *args: started.append("again")                # one that failed does not count

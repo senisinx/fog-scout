@@ -620,3 +620,15 @@ def test_the_elevated_program_uses_no_linked_data_folder(tmp_path, monkeypatch, 
     monkeypatch.setattr(launch, "elevated", lambda: True)
     assert entry._linked_data(str(linked)) and not entry._linked_data(str(real))
     assert not entry._linked_data(entry.ROOT)
+
+
+def test_only_the_very_file_is_deleted_when_it_is_told_which(tmp_path):
+    f = tmp_path / "a.mkv"
+    f.write_bytes(b"first")
+    ident = fsops.identity(os.stat(f))
+    f.write_bytes(b"another one")
+    with pytest.raises(fsops.NotInside):
+        fsops.delete_inside(str(tmp_path), str(f), ident)
+    assert f.read_bytes() == b"another one"
+    fsops.delete_inside(str(tmp_path), str(f), fsops.identity(os.stat(f)))
+    assert not f.exists()

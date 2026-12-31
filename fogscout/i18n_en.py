@@ -7286,8 +7286,10 @@ EN = {
         "First click “Set up OBS” so that the separate profile is created.",
     "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
         "Only if that does not work, by hand: in OBS enable the server under “Tools → WebSocket Server Settings”, enter port and password here and test.",
-    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht.":
-        "OBS no longer answers. Fog Scout stops the test as soon as it can again.",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
+        "OBS no longer answers. Fog Scout stops the test as soon as it can again. If it is still running in OBS, you can stop it there too.",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal. Mit eigenem Profil sind sie nie dabei.":
+        "Your OBS has sources of your own that can record your voice or Discord: {names}. Fog Scout does not mute them, not in your rounds either. If that is all right, click again. With a separate profile they are never included.",
     "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
         "OBS cannot be reached. Open OBS and click again.",
     "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":

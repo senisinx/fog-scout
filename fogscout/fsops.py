@@ -613,15 +613,22 @@ def _posix_plain(folder: str, parts: list) -> str:
     return cur
 
 
-def delete_inside(folder: str, path: str) -> None:
+def delete_inside(folder: str, path: str, ident: str = "") -> None:
     """Delete the plain file ``path`` – only when it really lies inside ``folder``: no part below the folder may be a
     link or junction, and the file itself is not one either. Windows: opened without following reparse points, the
     real path checked against the folder's, deleted through that handle (FileDispositionInfo) – a part swapped for a
     junction in between changes nothing. Raises like ``os.remove`` (FileNotFoundError, PermissionError while a
-    player has it open) and NotInside when it is not ours to delete."""
+    player has it open) and NotInside when it is not ours to delete. ``ident`` (identity): only this very file – looked at
+    while it is held open, so that another one that got its name is not meant."""
     parts = _inside_text(folder, path)
+
+    def meant(at):
+        if ident and not same_file(ident, identity(os.stat(at))):
+            raise NotInside(errno.EPERM, "another file by now", path)
     if not WIN:
-        os.remove(_posix_plain(folder, parts))
+        at = _posix_plain(folder, parts)
+        meant(at)
+        os.remove(at)
         return
     from ctypes import wintypes
     root = os.path.normcase(_folder_final(folder)).rstrip("\\")
@@ -631,6 +638,7 @@ def delete_inside(folder: str, path: str) -> None:
             raise NotInside(errno.EPERM, "a link or not a plain file", path)
         if not os.path.normcase(_final_path(h)).startswith(root + "\\"):
             raise NotInside(errno.EPERM, "not inside the folder", path)
+        meant(path)
 
         class FILE_DISPOSITION_INFO(ctypes.Structure):
             _fields_ = [("DeleteFile", wintypes.BOOLEAN)]

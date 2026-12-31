@@ -105,6 +105,7 @@ DEFAULT_CLIP_S = 30
 # created once in the current scene. OBS picks the window by its executable (priority 2) – the title is only a
 # hint. OBS does the capture (Windows process loopback); this program only sends the requests.
 AUDIO_KIND = "wasapi_process_output_capture"
+MIC_KIND = "wasapi_input_capture"
 AUDIO_APPS = {
     "dbd": ("Fog Scout – DBD", "DeadByDaylight:UnrealWindow:DeadByDaylight-Win64-Shipping.exe"),
     "discord": ("Fog Scout – Discord", "Discord:Chrome_WidgetWin_1:Discord.exe"),
@@ -1540,6 +1541,7 @@ class Recorder(threading.Thread):
         self._own_where = ""         # … whose set-up OBS is in (obsown.IN, OUT, "" = there is no ours)
         self._own_next = 0.0         # … next look whether OBS has to go back
         self._own_ended = False      # … DBD ended and nobody looked since
+        self._trial_ends = 0.0       # FSC-0100: until then OBS may still write the end of one, and a recording waits for it
         self._trial = None           # FSC-0100: the trial recording OBS makes now (obstrial.Trial) – never ``active`` …
         self._judged = None          # … and the one whose file is looked at
         self._own_was = None         # … whether it was chosen before the click that is under way (_own_want)
@@ -1633,10 +1635,10 @@ class Recorder(threading.Thread):
         """… and the way back to the user's own."""
         self.cmds.put(("own_back", None))
 
-    def trial(self):
+    def trial(self, known=()):
         """FSC-0100: the user's click: OBS records for a few seconds, the file is looked at and goes again → events ``obs_trial``
-        (what = obstrial's words)."""
-        self.cmds.put(("trial", None))
+        (what = obstrial's words). ``known``: the user's own sources with a voice they were told of (obstrial.VOICES)."""
+        self.cmds.put(("trial", tuple(known)))
 
     def start_round(self, **meta):
         self.cmds.put(("start", meta))
@@ -1958,14 +1960,17 @@ class Recorder(threading.Thread):
 
     def _on_air(self):
         """The recorder's thread says what OBS records for it now – after each command, and at once when it starts one."""
-        a = self.active if self._trial is None else self._trial.a
+        a, t = self.active, self._trial                     # (both: a trial that OBS never answered for, beside a recording without it)
+        t = t if a is None else None
+        a = t.a if t is not None else a
+        port, password = t.login if t is not None else (self.cfg.port, self.cfg.password)
         with self._air_lock:
             if a is None or self._stopped is not None and self._stopped[0] is a.get("mark"):
                 self._air = None
                 return
-            self._air = {k: a[k] for k in ("since", "paused_s", "paused_at", "seen_ms", "gone") if k in a}
-            self._air.update(mark=a.setdefault("mark", object()), port=self.cfg.port, password=self.cfg.password,
-                             source=self._source, there=by_itself(self) or self._reachable is not False)
+            self._air = {k: a[k] for k in ("since", "paused_s", "paused_at", "seen_ms", "gone", "unseen") if k in a}
+            self._air.update(mark=a.setdefault("mark", object()), port=port, password=password,
+                             source=self._source if t is None else t.source, there=by_itself(self) or self._reachable is not False)
         if a is self.active:
             self._jot(a)
 
@@ -2137,7 +2142,7 @@ class Recorder(threading.Thread):
             elif cmd == "own_back":
                 self._own_back()
             elif cmd == "trial":
-                self._trial_start()
+                self._trial_start(arg or ())
             elif cmd == "trial_seen":
                 self._trial_seen(arg)
             elif cmd == "poll":
@@ -2895,8 +2900,10 @@ class Recorder(threading.Thread):
         """1.8.41: while DBD runs, every RECHECK_S – OBS opened after DBD (before: "OBS läuft nicht" once, then no
         replay buffer and no sources until DBD restarted), recordings switched on mid-game, OBS restarted (its
         replay buffer stopped). A silent retry: the warning came once already."""
-        if not self._game or not self.cfg.on or time.time() < self._next_check or self._trial is not None:
+        if not self._game or not self.cfg.on or time.time() < self._next_check or self._trial is not None and not self._trial.late:
             return
+        if self._trial is not None:                     # OBS did not answer for it: before anything else is asked of OBS
+            self._trial_end()
         now = time.time()
         self._next_check = now + (OBS_START_POLL_S if now < self._obs_wait and not self._ready else RECHECK_S)
         if not self._ready:
@@ -2997,10 +3004,12 @@ class Recorder(threading.Thread):
         be seen."""
         with self._open_lock:
             now = time.monotonic()
-            if self._obs_opened and now - self._obs_opened[0] < OBS_OPENING_S and not (dbd and self._obs_opened[1]):
-                return
-            self.start_obs(exe, ()) if first else self.start_obs(exe)
-            self._obs_opened = now, dbd
+            if self._obs_opened:
+                when, by_dbd, process = self._obs_opened
+                runs = getattr(process, "poll", None)       # a slow start: no window yet, but it is there
+                if now - when < OBS_OPENING_S and not (dbd and by_dbd) or runs is not None and runs() is None:
+                    return
+            self._obs_opened = now, dbd, self.start_obs(exe, ()) if first else self.start_obs(exe)
 
     @staticmethod
     def _start_obs_process(exe: str, args=OBS_ARGS):
@@ -3009,7 +3018,7 @@ class Recorder(threading.Thread):
             raise PermissionError(OBS_ELEVATED())
         flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         # 1.33.3: never with the packaged program's DLL search and PATH – OBS loaded _internal\msvcp140.dll and held it
-        launch.start_program([exe, *args], cwd=os.path.dirname(exe), creationflags=flags)
+        return launch.start_program([exe, *args], cwd=os.path.dirname(exe), creationflags=flags)
 
     def _start_buffer(self, c: ObsClient):
         """StartReplayBuffer at most once per DBD start and OBS session (1.8.42): when OBS cannot start the output
@@ -3313,7 +3322,7 @@ class Recorder(threading.Thread):
             return False
         if cmd == "rec_start" or cmd == "start" and self.cfg.on or cmd == "early" and self.cfg.on and self.cfg.early:
             return not self._leaving.is_set() and self._trial_over(cmd, arg)
-        if self._trial.late:
+        if self._trial.late:                            # it is asked by itself (_trial_due), with what it began with
             return False
         if (cmd in ("use", "audio", "own_want", "own_make", "own_back", "quality") or cmd == "game" and arg != self._game
                 or cmd == "config" and arg != (self._plain or self.cfg)):
@@ -3323,11 +3332,20 @@ class Recorder(threading.Thread):
     def _trial_after(self, cmd):
         """A round or a recording began and did not take it over (recording is off, no room …): it is over all the same. Its time may
         be up as well: commands come one after the other."""
-        if self._trial is not None and cmd in ("start", "early", "rec_start"):
+        t = self._trial
+        if t is not None and cmd in ("start", "early", "rec_start") and not (t.late and t.source is not self._source):
             self._trial_end(obstrial.ROUND)
         self._trial_due()
 
-    def _trial_start(self):
+    def _trial_client(self, t):
+        """A connection to the OBS ``t`` began in, whatever was chosen meanwhile."""
+        if t.source is self._source and t.login == (self.cfg.port, self.cfg.password):
+            return self._client()
+        c = ObsClient(*t.login).connect()
+        c.look = self._look_first
+        return c
+
+    def _trial_start(self, known=()):
         if self._trial is not None and self._trial.late:
             self._trial_end()                           # the click asks an OBS that did not answer at once
             if self._trial is not None:                 # … and it still does not: the page waits for a word
@@ -3336,14 +3354,34 @@ class Recorder(threading.Thread):
             return
         said, more = obstrial.FAILED, {}
         try:
-            said, more = self._trial_try()
+            said, more = self._trial_try(known)
         except ObsError as e:
             log.info("OBS: Probeaufnahme nicht begonnen (%s)", e)
             said = obstrial.why(e)
         finally:
             self._trial_said(said, **more)
 
-    def _trial_try(self) -> tuple:
+    def _voices(self, c) -> list:
+        """In the user's own set-up: the names of their own sources that may hold a voice which is switched off here. _audio mutes ours and
+        OBS's own ones, never these, and a recording has them. Whether they are muted is not asked."""
+        off_mic, off_discord = not self.cfg.audio_mic, not self.cfg.audio_discord
+        if not (off_mic or off_discord):
+            return []
+        ours, found = set(c.request("GetSpecialInputs").values()) | set(OWN_SOURCES), []
+        for i in c.request("GetInputList").get("inputs", []):
+            name, kind = i.get("inputName"), str(i.get("inputKind") or "")
+            if not name or name in ours:
+                continue
+            if kind.startswith(MIC_KIND):
+                voice = off_mic
+            else:
+                voice = off_discord and kind.startswith(AUDIO_KIND) and "discord" in str(
+                    (c.request("GetInputSettings", {"inputName": name}).get("inputSettings") or {}).get("window") or "").lower()
+            if voice:
+                found.append(name)
+        return sorted(found)
+
+    def _trial_try(self, known=()) -> tuple:
         """Everything that has to be in order before, and the start: (the word, what its text needs)."""
         if by_itself(self):
             return obstrial.OTHER, {}
@@ -3369,6 +3407,10 @@ class Recorder(threading.Thread):
             if where == obsown.OUT:
                 self._own_say(told)
                 return obstrial.PROFILE, {"own": told}
+            if self.cfg.audio and where != obsown.IN:
+                voices = self._voices(c)
+                if not set(voices) <= set(known):       # nothing was changed yet, and nothing is recorded before they know
+                    return obstrial.VOICES, {"names": tuple(voices)}
             if self.cfg.audio:                          # what is switched off is not to be heard here either
                 if (self._audio(c) or "").startswith(_("Ton in OBS nicht eingestellt: {error}", error="")):
                     return obstrial.SOUND, {}
@@ -3377,12 +3419,14 @@ class Recorder(threading.Thread):
             tracks, steady = self._written_tracks(c), self._steady
             self._source.stay_open(c)
             want = rec_track_mask(*self._profile_tracks(c)).bit_count()
-            t = obstrial.Trial(folder, want, bool(self._game and (self._ready or not where)), tracks, steady)
+            t = obstrial.Trial(folder, want, bool(self._game and (self._ready or not where)), tracks, steady,
+                               source=self._source, login=(self.cfg.port, self.cfg.password))
             busy = obstrial.runs(c)                     # once more: all this took a moment
             if busy or not self._source.ready(c, folder):
                 return busy or obstrial.RECORDS, {}
             if self._leaving.is_set():
                 return obstrial.CUT, {}
+            t.begun = time.monotonic()                  # from here on: OBS may take its time to answer
             try:
                 self._source.start(c)
             except AnswerLost:                          # it may record all the same: it is asked to stop as soon as it answers
@@ -3391,29 +3435,34 @@ class Recorder(threading.Thread):
                 log.info("OBS: Probeaufnahme nicht gestartet (%s)", e)
                 return obstrial.START, {}
             else:
-                t.begun = time.monotonic()
-                t.a["since"], t.due = time.time(), t.begun + obstrial.TRIAL_S
+                t.a["since"] = time.time()
+                t.due = max(t.begun + obstrial.TRIAL_S, time.monotonic() + obstrial.LEAST_S)
             self._trial = t
             self._on_air()
+            if not t.late:
+                threading.Thread(target=self._trial_beside, args=(t,), name="obs-trial-stop", daemon=True).start()
             return obstrial.LOST if t.late else obstrial.RUNS, {}
         finally:
             if self._trial is None:
-                self._trial_leave(c)
+                self._trial_leave(c, self._source)
             c.close()
 
-    def _trial_leave(self, c):
-        """OBS goes back to the user's own set-up – now, or as soon as it can (_own_due)."""
+    def _trial_leave(self, c, source):
+        """OBS goes back to the user's own set-up – now, or as soon as it can (_own_due). ``source``: the trial's; when another one records
+        by now, what counts for that one stays as it is."""
         if self._game:                                  # it stays there as long as DBD runs
             return
         told = obsown.BUSY
         try:
-            self._source.stay_open(c)
+            source.stay_open(c)
             told = self.own.leave(c)
             if told in (obsown.CHOSEN, obsown.GONE):
                 self._own_say(told)
         except ObsError as e:
             log.info("OBS: eigenes Profil: später zurück (%s)", e)
-        if told in (obsown.STAYS, obsown.GONE, obsown.BUSY):
+        if source is not self._source:
+            pass
+        elif told in (obsown.STAYS, obsown.GONE, obsown.BUSY):
             self._own_plain()
         else:
             self._own_left()
@@ -3424,32 +3473,45 @@ class Recorder(threading.Thread):
             self._trial_end()
 
     def _trial_end(self, what: str = ""):
-        """OBS stops it. ``what``: why it is over before its time – then its file is not looked at. No answer: asked again."""
+        """OBS stops it. ``what``: why it is over before its time – then its file is not looked at. No answer: asked again, for as long
+        as the program runs: OBS may still record."""
         t, c = self._trial, None
+        if self.active is not None and t.source is self._source:      # OBS began a recording since: it had ended by itself
+            self._trial_off(t)
+            self._trial_said(obstrial.CUT)
+            return
         try:
             try:
                 with self._air_lock:                    # as at the end of a round: one of the two threads stops it
                     if self._stopped is not None and self._stopped[0] is t.a["mark"]:
                         path = self._stopped[1]
                     else:
-                        c = self._client()
-                        path = None if self._source.foreign(c, t.a, unseen=t.late) else self._source.stop(c, t.a)
-                    self._air = None
+                        c = self._trial_client(t)
+                        path = t.source.stop(c, t.a)
+                    if self._air is not None and self._air["mark"] is t.a["mark"]:
+                        self._air = None
             except ObsError as e:
                 log.info("OBS: Probeaufnahme noch nicht gestoppt (%s)", e)
                 if not t.late:
                     t.late = True
+                    t.over.set()
                     self._trial_said(obstrial.LOST)
-                t.due = time.monotonic() + STOP_RETRY_S
-                if t.due > t.begun + obstrial.GIVE_UP_S:
-                    self._trial = None
+                now = time.monotonic()
+                t.due = now + (STOP_RETRY_S if now < t.begun + obstrial.OFTEN_S else obstrial.SELDOM_S)
                 return
-            self._trial = None
+            self._trial_off(t)
             t.path = path or ""
+            t.alone = t.only_one()                      # before anything else can record
             what = what or (obstrial.CUT if t.late else "")
+            self._trial_ends = time.monotonic() + obstrial.ENDS_S
+            if c is None:                               # stopped beside this thread: OBS has to go back all the same
+                try:
+                    c = self._trial_client(t)
+                except ObsError as e:
+                    log.info("OBS: nach der Probeaufnahme nicht erreichbar (%s)", e)
             if c is not None:
                 self._trial_settle(c)
-                self._trial_leave(c)
+                self._trial_leave(c, t.source)
         finally:
             if c is not None:
                 c.close()
@@ -3466,13 +3528,49 @@ class Recorder(threading.Thread):
             t.thread.start()
 
     def _trial_settle(self, c):
-        """OBS has written the end of the file: only then the next recording may begin."""
+        """OBS has written the end of the file: only then the next recording may begin. It takes longer: that one waits (_free_for)."""
         end = time.monotonic() + obstrial.SETTLE_S
         try:
-            while c.request("GetRecordStatus").get("outputActive") and time.monotonic() < end:
+            while c.request("GetRecordStatus").get("outputActive"):
+                if time.monotonic() >= end:
+                    return
                 time.sleep(obstrial.POLL_S)
+            self._trial_ends = 0.0
         except ObsError:
             pass
+
+    def _free_for(self, c, folder, cmd, meta):
+        """``ready`` for a recording that begins (``cmd``, as in _command): True or False – None: a trial OBS did not answer for a moment ago
+        runs on, and is this recording now. While OBS still writes the end of one, it is waited for."""
+        while not self._source.ready(c, folder):
+            if self._trial is not None and self._trial_over(cmd, meta):
+                return None
+            if by_itself(self) or time.monotonic() >= self._trial_ends:
+                return False
+            time.sleep(obstrial.POLL_S)
+        self._trial_ends = 0.0
+        return True
+
+    def _trial_off(self, t):
+        self._trial = None
+        t.over.set()
+
+    def _trial_beside(self, t):
+        """The recorder's thread is at something that takes long: the trial is stopped in time all the same (as _stop_beside at the quit).
+        What OBS answered waits for that thread."""
+        wait = max(0.0, t.due - time.monotonic()) + obstrial.GRACE_S
+        while not t.over.wait(wait):
+            wait = obstrial.AGAIN_S
+            with self._air_lock:
+                a = self._air
+                if t.over.is_set() or self._trial is not t or a is None or a["mark"] is not t.a["mark"]:
+                    return
+                try:
+                    self._stopped = (a["mark"], a["source"].stop_beside(a, TIMEOUT))
+                    self._air = None
+                    return
+                except Exception as e:                  # the kind only; tried again
+                    log.info("OBS: Probeaufnahme noch nicht gestoppt (%s)", type(e).__name__)
 
     def _trial_judge(self, t):
         said = obstrial.FAILED, {}
@@ -3512,17 +3610,25 @@ class Recorder(threading.Thread):
         """A recording begins (``cmd``, as in _command): the trial OBS makes now becomes it, and nothing deletes it any more. False: OBS
         has ended it, or does not answer – then it begins as always."""
         t = self._trial
-        try:
-            c = self._client()
-            try:
-                self._source.foreign(c, t.a, unseen=t.late)
-                self._source.look(c, t.a)
-            finally:
-                c.close()
-        except ObsError as e:
-            log.info("OBS: Probeaufnahme nicht übernommen (%s)", e)
+        if t.source is not self._source:
             return False
-        self._trial = None
+        with self._air_lock:                            # nobody stops it beside this thread meanwhile
+            stopped = self._stopped is not None and self._stopped[0] is t.a["mark"]
+            if not stopped:
+                try:
+                    c = self._trial_client(t)
+                    try:
+                        t.source.foreign(c, t.a)
+                        t.source.look(c, t.a)
+                    finally:
+                        c.close()
+                except ObsError as e:
+                    log.info("OBS: Probeaufnahme nicht übernommen (%s)", e)
+                    return False
+                self._trial_off(t)
+        if stopped:
+            self._trial_end(obstrial.ROUND)
+            return False
         if t.a.get("gone"):
             self._trial_said(obstrial.START)
             return False
@@ -3728,7 +3834,10 @@ class Recorder(threading.Thread):
             self._missed = (cause_of(e) if str(e) in OWN_CAUSES else words(self, "OBS nicht erreichbar"), True)
             raise
         try:
-            if not self._source.ready(c, folder):
+            free = self._free_for(c, folder, "early" if meta.get("early") else "start", meta)
+            if free is None:
+                return
+            if not free:
                 self._say(words(self, "OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
                 return
             loud = self._loud(c)
@@ -4506,7 +4615,10 @@ class Recorder(threading.Thread):
             return
         c = self._source.open()
         try:
-            if not self._source.ready(c, folder):
+            free = self._free_for(c, folder, "rec_start", meta)
+            if free is None:
+                return
+            if not free:
                 self._say(words(self, "OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
                 return
             if self._loud(c):
