@@ -9062,4 +9062,14 @@ T = {
         "ファーミング用ドライブが接続されていません。",
     "Farming: {size} frei":
         "ファーミング：空き {size}",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "ファーミング用ドライブが接続されていません。ファーミングラウンドは通常の録画フォルダーに残り、後で移動されます。",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "ファーミング用ドライブに空きがありません。{file} は当面、通常の録画フォルダーに残ります。",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "通常の録画フォルダーに空きがありません。{file} は当面、ファーミング用フォルダーに残ります。",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} はファーミング用ドライブには大きすぎるため（FAT32：1 ファイル最大 4 GB）、元の場所に残ります。",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "{file} を移動できず、元の場所に残ります。Fog Scout は次回の起動後にもう一度試します。",
 }

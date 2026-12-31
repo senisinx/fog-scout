@@ -7548,4 +7548,14 @@ EN = {
         "Farming drive not connected.",
     "Farming: {size} frei":
         "Farming: {size} free",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Farming drive not connected – until it is back, farming rounds stay in the normal recording folder and are moved later.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "No room on the farming drive – {file} stays in the normal recording folder for now.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "No room in the normal recording folder – {file} stays in the farming folder for now.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} is too large for the farming drive (FAT32: 4 GB per file at most) and stays where it is.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "{file} could not be moved and stays where it is. Fog Scout tries again after its next start.",
 }

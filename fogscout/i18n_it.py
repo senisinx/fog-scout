@@ -9105,4 +9105,14 @@ T = {
         "Unità per il farming non collegata.",
     "Farming: {size} frei":
         "Farming: {size} liberi",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Unità per il farming non collegata – nel frattempo i round di farming restano nella normale cartella registrazioni e vengono spostati più tardi.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "Spazio insufficiente sull'unità per il farming – {file} resta per ora nella normale cartella registrazioni.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "Spazio insufficiente nella normale cartella registrazioni – {file} resta per ora nella cartella farming.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} è troppo grande per l'unità per il farming (FAT32: al massimo 4 GB per file) e resta dov'è.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "Impossibile spostare {file}: resta dov'è. Fog Scout riprova dopo il prossimo avvio.",
 }

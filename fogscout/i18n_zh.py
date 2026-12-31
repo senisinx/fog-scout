@@ -9059,4 +9059,14 @@ T = {
         "刷分录像驱动器未连接。",
     "Farming: {size} frei":
         "刷分：剩余 {size}",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "刷分录像驱动器未连接。刷分对局会先留在普通录像文件夹，之后再移动。",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "刷分录像驱动器空间不足，{file} 暂时留在普通录像文件夹。",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "普通录像文件夹空间不足，{file} 暂时留在刷分文件夹。",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} 对刷分录像驱动器来说太大（FAT32：每个文件最多 4 GB），会留在原处。",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "无法移动 {file}，它会留在原处。Fog Scout 下次启动后会再试。",
 }

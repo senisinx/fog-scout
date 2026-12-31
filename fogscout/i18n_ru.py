@@ -9097,4 +9097,14 @@ T = {
         "Диск для фарм-записей не подключён.",
     "Farming: {size} frei":
         "Фарм: свободно {size}",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Диск для фарм-записей не подключён — фарм-раунды пока остаются в обычной папке записей и будут перемещены позже.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "Нет места на диске для фарм-записей — {file} пока остаётся в обычной папке записей.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "Нет места в обычной папке записей — {file} пока остаётся в папке для фарма.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} слишком велик для диска фарм-записей (FAT32: не больше 4 ГБ на файл) и остаётся на месте.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "Не удалось переместить {file}, файл остаётся на месте. Fog Scout попробует снова после следующего запуска.",
 }

@@ -9062,4 +9062,14 @@ T = {
         "파밍 녹화 드라이브가 연결되지 않았습니다.",
     "Farming: {size} frei":
         "파밍: {size} 남음",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "파밍 녹화 드라이브가 연결되지 않았습니다. 그동안 파밍 라운드는 일반 녹화 폴더에 남고 나중에 옮겨집니다.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "파밍 녹화 드라이브에 공간이 없습니다. {file}은(는) 당분간 일반 녹화 폴더에 남습니다.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "일반 녹화 폴더에 공간이 없습니다. {file}은(는) 당분간 파밍 폴더에 남습니다.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file}은(는) 파밍 녹화 드라이브에 너무 큽니다(FAT32: 파일당 최대 4 GB). 원래 위치에 남습니다.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "{file}을(를) 옮길 수 없어 원래 위치에 남습니다. Fog Scout를 다음에 시작한 뒤 다시 시도합니다.",
 }
