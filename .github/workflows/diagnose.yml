@@ -25,6 +25,13 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           DBDMS_LANG: de
         run: |
-          one() { for i in 1 2 3 4; do python -X faulthandler -m pytest -q -s -p no:cacheprovider --basetemp=/tmp/b$1 --tb=short tests/test_recordings_layout.py > /tmp/o$1-$i.txt 2>&1; echo "$1 $i exit $?"; done; }
-          for w in 1 2 3 4; do one $w & done; wait
-          for f in /tmp/o*.txt; do if grep -q "Fatal Python\|FAILED" $f; then echo "=== $f"; grep -a -B12 -A3 "Fatal Python" $f | cut -c1-300; grep -a "Current thread" -A4 $f; fi; tail -1 $f | cut -c1-200; done
+          case ${{ matrix.n }} in
+            1) T="tests/test_obsrec.py -k test_the_replay_buffer_becomes_the_pre_roll"; W=12;;
+            2) T="tests/test_recordings_layout.py -k test_opening_share_keeps_the_players_width"; W=6;;
+            *) T="tests/test_recordings_layout.py -k test_nothing_is_cut_off_in_any_window[1.0-de]"; W=5;;
+          esac
+          end=$(( $(date +%s) + 240 ))
+          one() { i=0; while [ $(date +%s) -lt $end ]; do i=$((i+1)); python -X faulthandler -m pytest -q -s -p no:cacheprovider --log-level=DEBUG --basetemp=/tmp/b$1 --tb=short $T > /tmp/o$1-$i.txt 2>&1 || echo "RED $1 $i"; done; }
+          for w in $(seq $W); do one $w & done; wait
+          ls /tmp/o*.txt | wc -l
+          for f in $(grep -l "Fatal Python\|FAILED" /tmp/o*.txt | head -4); do echo "=== $f"; grep -av "Thread 0x\|threading.py\|^$" $f | cut -c1-260 | head -90; done
