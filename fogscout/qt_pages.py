@@ -196,7 +196,7 @@ class HintLine(QFrame):
     def __init__(self, post):
         super().__init__()
         self.setProperty("class", "card")
-        self._post, self._hint, self._since = post, None, 0.0
+        self._post, self._hint, self._pressed, self._since = post, None, None, 0.0
         box = QHBoxLayout(self)
         box.setContentsMargins(*qt_theme.PAD_CARD)
         box.setSpacing(12)
@@ -220,15 +220,20 @@ class HintLine(QFrame):
         self.yes.setObjectName("primary")
         self.no.setFlat(True)
         for b, answer in ((self.yes, True), (self.no, False)):
+            b.pressed.connect(self._press)
             b.clicked.connect(lambda _c=False, answer=answer: self._answer(answer))
             row.addWidget(b)
         line.addWidget(self.buttons)
         on_zoom(self, lambda z: (setattr(words, "_grow_to", round(self.WORDS_W * z)), self._paint_sign()))
         self.setVisible(False)
 
+    def _press(self):
+        self._pressed = self._hint
+
     def _answer(self, yes):
-        # the next hint takes the place of this one under the mouse: the second half of a double click is not for it
-        if self._hint is not None and time.monotonic() - self._since >= QuestionLine.SETTLE_S:
+        # the next hint takes the place of this one under the mouse: neither the second half of a double click is for it nor
+        # a button held down since before
+        if self._hint is not None and self._pressed is self._hint and time.monotonic() - self._since >= QuestionLine.SETTLE_S:
             self._post("hint", (self._hint.key, yes))
 
     def _paint_sign(self):

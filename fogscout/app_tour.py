@@ -9,7 +9,7 @@ import ctypes
 import logging
 
 from . import hotkeys, obsrec, tour
-from .capture import IS_WIN, foreground_root, is_game_window
+from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from .i18n import _
 
 log = logging.getLogger("fogscout")
@@ -84,22 +84,23 @@ class TourMixin:
         round is open."""
         if isinstance(chapter, str):
             chapter = tour.chapter(chapter)
-        if chapter is None or self.qt is None or (by_itself and self._playing()):
+        if chapter is None or self.qt is None or (by_itself and self._playing(now=True)):
             return False
         self.qt.tour.set_state(self._tour_front(), self.qt.message.isVisible())
         return self.qt.tour.begin(chapter, at)
 
-    def _playing(self) -> bool:
-        return self._hist is not None or (self.game is not None and not self.simulate)
+    def _playing(self, now: bool = False) -> bool:
+        """``now``: look for the game's window again – ``game`` is up to a second old."""
+        return self._hist is not None or (not self.simulate and (self.game is not None or (now and find_game_window() is not None)))
 
     # ---- the setup of the first start and what comes after it
-    def _setup_waits(self, visible: bool):
+    def _setup_waits(self, visible: bool, now: bool = False):
         """Started in the notification area: the setup waits behind the window for its first opening – not while DBD runs, then
-        the overview is there and "Einrichtung fortsetzen" in the navigation, and the next opening shows it."""
+        the overview is there and "Einrichtung fortsetzen" in the navigation, and the next opening shows it. ``now``: it is about to be opened."""
         shown = self.qt.current_key() == "setup"
         if visible:
             self._setup_wait = not shown
-        elif self._playing() == shown:
+        elif self._playing(now) == shown:
             self.qt.show_setup(not shown, resume=True)
 
     def _setup_seen(self):
