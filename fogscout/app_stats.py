@@ -3486,7 +3486,7 @@ class StatsTab:
 
     def _official_game_runs(self) -> bool:
         """The stats page never opens while DBD runs (hard rule) – 1.57.174: asked by every way to it."""
-        if self.game is not None and not self.simulate:
+        if StatsTab._match_guide_shut(self):
             self._inform(_("Abgleichen"), _("Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach "
                                             "dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in "
                                             "Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet "
@@ -3564,7 +3564,7 @@ class StatsTab:
 
     def _match_guide_shut(self) -> bool:
         """Asked right before a page is opened: ``game`` is up to a second old."""
-        return self._match_guide_playing() or (not self.simulate and find_game_window() is not None)
+        return not self.simulate and (self.game is not None or find_game_window() is not None)
 
     def _match_guide_show(self):
         g, folder = self._mguide, self._official_folder()
