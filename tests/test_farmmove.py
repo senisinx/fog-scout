@@ -154,7 +154,7 @@ def test_it_stops_at_the_next_block(place):
 def test_only_our_own_left_part_files_go(tmp_path):
     folder, old = str(tmp_path), time.time() - 2 * fsops.STALE_TMP_S
     names = {".a.mkv.%d.0123abcd.tmp" % os.getpid(): True, ".a.mkv.1.0123abcd.tmp": False, ".b.mkv.1.0123abcd.tmp": False,
-             "a.mkv": False, "a.mkv.1.0123abcd.tmp": False, ".a.mkv.1.0123abcg.tmp": False, ".a.mkv.x.0123abcd.tmp": False, "x.tmp": False}
+             "a.mkv": False, "a.mkv.1.0123abcd.tmp": False, ".a.mkv.%d.0123abcd.tmp.mkv" % os.getpid(): False, ".a.mkv.1.0123abcg.tmp": False, ".a.mkv.x.0123abcd.tmp": False, "x.tmp": False}
     for n in names:
         (tmp_path / n).write_bytes(b"x")
         os.utime(tmp_path / n, (old, old))

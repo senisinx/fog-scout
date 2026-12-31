@@ -548,7 +548,7 @@ class YouTubeUpload:
         if at and key is None:                                    # FSC-0132: which file it is, once its drive is awake
             self.recorder.ask_there(at, lambda: self._yt_ident(rel, *self._yt_where(at)), lambda now: self._yt_enqueue(
                 kind, rel, label, role, killer, t, seconds, source, tracks, mix, ident,
-                filekey.FileKey(at, rel, now or filekey.NOT_SEEN), edited, hide, at))
+                filekey.FileKey(at, rel, now), edited, hide, at))
             return False
         self._yt_queued.add(row)
         place = at or (key.place if key is not None else self.recorder.place)
