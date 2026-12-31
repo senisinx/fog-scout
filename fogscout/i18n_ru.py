@@ -4159,8 +4159,6 @@ T = {
         '«{name}» теперь считается партнёром по фарму — раунды ({n}) считаются фармом (в том числе старые; записи остаются на месте).',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '«{name}» больше не считается партнёром по фарму.',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'Партнёры по фарму (правый щелчок по персонажу на вкладке «Противники»): {names}',
     'Gegner & Builds':
         'Противники и сборки',
     'Maps, Server & PC':
@@ -8577,8 +8575,8 @@ T = {
         "Не удалось открыть страницу. Она находится здесь: {url}",
     "Bewegung im Fenster":
         "Движение в окне",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "Для маленьких картинок в знакомстве с программой. «Выкл.»: они неподвижны.",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "Для маленьких картинок в знакомстве с программой и плавного появления поиска. «Выкл.»: всё неподвижно.",
     "Wie Windows":
         "Как в Windows",
     "An":

@@ -91,6 +91,7 @@ class CommandPalette(QWidget):
         self._permit = None                      # see ``permit``
         self.permit_of = lambda _kind: None      # … made at the click by the App (_palette_permit_of): it goes along in the
         #                                          event, so it also says which click that was (Codex 04)
+        self.motion = lambda: True               # app_tour: "Bewegung im Fenster" (asked at every opening)
         self._return_to = None                   # 1.28 (audit F14): the widget that had the focus before opening
         self.setAccessibleName(_("Befehlspalette"))
         self.card = QFrame(self)
@@ -165,11 +166,13 @@ class CommandPalette(QWidget):
         self.show()
         self._fit()
         self.raise_()
-        self._fade.setOpacity(0.0)
         self._anim.stop()
-        self._anim.setStartValue(0.0)
-        self._anim.setEndValue(1.0)
-        self._anim.start()
+        moves = bool(self.motion())
+        self._fade.setOpacity(0.0 if moves else 1.0)
+        if moves:
+            self._anim.setStartValue(0.0)
+            self._anim.setEndValue(1.0)
+            self._anim.start()
         self.field.setFocus(Qt.ShortcutFocusReason)
         self.field.selectAll()
 

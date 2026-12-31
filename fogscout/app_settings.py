@@ -375,8 +375,9 @@ class SettingsTab:
         self.alias_var = ui.StringVar(value="")
         self._reg("st.more.aliases", ui.Label(own, textvariable=self.alias_var, style="Dim.TLabel",
                                                wraplength=300)).pack(side="left", fill="x")
-        self._reg("st.more.aliases_clear", ui.danger(ui.Button(own, text=_("Alle löschen"),
-                                                                command=self._clear_aliases))).pack(side="right")
+        self.alias_clear_btn = self._reg("st.more.aliases_clear", ui.danger(ui.Button(own, text=_("Alle löschen"),
+                                                                                      command=self._clear_aliases)))
+        self.alias_clear_btn.pack(side="right")
         self._show_aliases()
 
         om = self._reg("st.more.official", ui.LabelFrame(more, text=_("Offizielle Match-Daten"), padding=8))

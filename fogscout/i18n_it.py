@@ -4159,8 +4159,6 @@ T = {
         '«{name}» ora conta come partner di farming – {n} round contano come farming (anche quelli più vecchi; le registrazioni restano dove sono).',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '«{name}» non conta più come partner di farming.',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'Partner di farming (clic destro su un personaggio nella scheda «Avversari»): {names}',
     'Gegner & Builds':
         'Avversari e build',
     'Maps, Server & PC':
@@ -8585,8 +8583,8 @@ T = {
         "Impossibile aprire la pagina. La trovi qui: {url}",
     "Bewegung im Fenster":
         "Movimento nella finestra",
-    "Für die kleinen Bilder der Einführung. Bei „Aus“ stehen sie still.":
-        "Per le piccole immagini dell'introduzione. Con «Disattivato» restano ferme.",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "Per le piccole immagini dell'introduzione e la comparsa della ricerca. Con «Disattivato» resta tutto fermo.",
     "Wie Windows":
         "Come Windows",
     "An":

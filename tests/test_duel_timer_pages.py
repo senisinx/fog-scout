@@ -471,3 +471,37 @@ def test_the_cards_stand_by_the_width_of_the_page(qapp, show):
     assert board.width() == last.width() > 1400 and place.y() == auto.y() > last.bottom() and place.right() < auto.x()
     board, last, place, auto = places(3200, 1300)
     assert place.x() == auto.x() > board.right() and place.y() == board.y() and board.width() < 2100
+
+
+@pytest.mark.parametrize("which", ("duel", "timers"))
+@pytest.mark.parametrize("zoom", (1.0, 1.5))
+def test_in_a_wide_window_no_row_is_a_wall(qapp, show, which, zoom):
+    """The full screen: rows were 300 px high there and 1985 px wide, the name at one end and the time at the other."""
+    from fogscout import qt_boards
+    page = show(Desk(), which, zoom, any_size=True)
+    plan = page.findChild(qt_boards.Plan)
+    rows = [r for w in plan.main for r in w.findChildren(qt_boards.Row) if r._tall]
+    assert rows
+    for wide in (1920, 2310, 2560, 2620, 2900, 3240):
+        page.resize(round(wide * zoom), round(1400 * zoom))
+        _settle(qapp)
+        columns = plan.columns(plan.width())
+        assert columns == (3 if plan.width() >= 2600 * zoom else 2 if plan.width() >= 1900 * zoom else 1), wide
+        if columns == 1:
+            continue
+        assert max(r.height() for r in rows) <= 170 * zoom and max(r.width() for r in rows) <= 1650 * zoom, wide
+        assert min(r.height() for r in rows) >= qt_boards.px(46)
+        cards = [w.geometry() for w in plan.main + plan.more]
+        assert not any(a.intersects(b) for i, a in enumerate(cards) for b in cards[i + 1:]) and all(plan.rect().contains(g) for g in cards), wide
+        if columns == 3:
+            assert len({g.x() for g in cards}) == 3 and len({w.geometry().bottom() for w in plan.main}) == 1, wide
+
+
+@pytest.mark.parametrize("which", ("duel", "timers"))
+def test_a_window_of_half_the_screen_still_gives_its_height_to_the_rows(qapp, show, which):
+    from fogscout import qt_boards
+    page = show(Desk(), which, any_size=True)
+    page.resize(1500, 1389)
+    _settle(qapp)
+    plan = page.findChild(qt_boards.Plan)
+    assert plan.columns(plan.width()) == 1 and not any(r._beside for r in plan.findChildren(qt_boards.Row))
