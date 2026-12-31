@@ -84,7 +84,7 @@ class Obs(FakeObs):
             if name in self.profiles:
                 return 601, {}
             self.profiles[name] = {}
-            self.videos[name] = {"baseWidth": 2560, "baseHeight": 1440, "outputWidth": 1280, "outputHeight": 720,
+            self.videos[name] = {"baseWidth": 1920, "baseHeight": 1080, "outputWidth": 1280, "outputHeight": 720,
                                  "fpsNumerator": 30, "fpsDenominator": 1}
             self.made += [self.profiles[name], self.videos[name]]
             self.come_into(name)
@@ -116,6 +116,8 @@ def quick(monkeypatch):
     monkeypatch.setattr(obsown, "ARRIVE_S", 0.2)
     monkeypatch.setattr(sysinfo, "card_names", lambda: ["NVIDIA GeForce RTX 4070"])
     monkeypatch.setattr(obsrec, "_top_windows", lambda: [("OBS 33.0.3 - Profil: X", "Qt")])
+    monkeypatch.setattr(obsrec, "SIZE_S", 0)
+    monkeypatch.setattr(obsrec, "_picture_size", lambda _screen: (2560, 1440))
 
 
 @pytest.fixture
@@ -260,7 +262,7 @@ def test_ours_are_made_filled_and_tried_out(fresh, tmp_path):
     assert fresh.at == list(OURS) and fresh.replay is False and not fresh.moved_busy
     assert {k for k, _d in fresh.requests} == {*READS, *MOVES[:1], *MOVES[2:], "GetInputList", "GetSpecialInputs", "GetVideoSettings",
                                                "SetProfileParameter", "SetVideoSettings", "GetCurrentProgramScene", "GetInputSettings",
-                                               "CreateInput", "SetSceneItemTransform"}          # docs/regeln/obs.md
+                                               "GetSceneItemList", "CreateInput", "SetSceneItemTransform"}          # docs/regeln/obs.md
     assert [(n, i["inputKind"]) for n, i in fresh.inputs.items()] == [(obsrec.WINDOW_SOURCE, "window_capture")]
     assert fresh.inputs[obsrec.WINDOW_SOURCE]["inputSettings"][obsown.KEY] == stored(tmp_path).mark
     assert fresh.scenes["Szene"][0]["transform"]["boundsWidth"] == 2560
@@ -273,7 +275,7 @@ def test_ours_are_made_filled_and_tried_out(fresh, tmp_path):
     assert fresh.video == {"baseWidth": 2560, "baseHeight": 1440, "outputWidth": 2560, "outputHeight": 1440,
                            "fpsNumerator": 60, "fpsDenominator": 1}
     assert fresh.users() == before
-    assert stored(tmp_path) == State("Fog Scout", "Fog Scout", mark, HOME, True, True, "in", False, True)
+    assert stored(tmp_path) == State("Fog Scout", "Fog Scout", mark, HOME, True, True, "in", False, True, (2560, 1440))
 
 
 def test_an_obs_with_something_else_in_it_goes_back_at_once(shared, tmp_path):

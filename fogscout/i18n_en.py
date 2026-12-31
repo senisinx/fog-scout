@@ -7378,6 +7378,11 @@ EN = {
     "Frühere Versionen": "Earlier versions",
     "Fog Scout {version} ist installiert": "Fog Scout {version} is installed",
     "Später findest du das unter „Hilfe“.": "You find this later under “Help”.",
+    # FSC-0127: the sound of our own profile in OBS
+    "In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter „Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus.":
+        "No microphone is set in OBS, so your voice is missing from the recordings. Choose it in OBS under “Settings → Audio → Mic/Auxiliary Audio”.",
+    "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
+        "“Other desktop sound” also records Discord, although “Discord” is switched off.",
     # FSC-0125
     "nur mit weiteren Survivorn am selben Generator": "only with other Survivors on the same generator",
     "nach der Performance, solange sie wirkt": "after the performance, while it lasts",

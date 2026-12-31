@@ -31,6 +31,8 @@ def eyes(monkeypatch):
     monkeypatch.setattr(obsrec, "_gray_look", lambda *a: seen["looks"])
     monkeypatch.setattr(obsrec, "audio_tracks", lambda *a, **k: seen["tracks"])
     monkeypatch.setattr(obsrec, "MIN_FREE", 0)
+    monkeypatch.setattr(obsrec, "SIZE_S", 0)
+    monkeypatch.setattr(obsrec, "_picture_size", lambda _screen: (2560, 1440))
     monkeypatch.setattr(obstrial, "POLL_S", 0.001)
     monkeypatch.setattr(obstrial, "DELETE_WAIT_S", 0)
     monkeypatch.setattr(obsrec, "RENAME_WAIT", 0)
