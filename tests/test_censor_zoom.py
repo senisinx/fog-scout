@@ -822,33 +822,83 @@ def test_a_picture_that_cannot_be_read_shows_no_suggestion(findings, qapp, monke
     assert win.preview.boxes == []
 
 
-# ------------------------------------------------------------------ FSC-0131: what an export is for YouTube (uploadcover.exported)
-def _for_youtube(win, mode="exact"):
-    return win._hidden_here(win.edit_plan(), mode, win._censor_args())
+# ------------------------------------------------------------------ FSC-0131: every place of a name, not only the boxes
+ELSEWHERE = [0.45, 0.3, 0.1, 0.08]
+NAMES = {"list": (0.11, 0.55, 0.05, 0.03), "last one of a small HUD": (0.11, 0.745, 0.05, 0.03), "top, while watching": (0.48, 0.055, 0.04, 0.02)}
 
 
-def test_borders_cut_off_by_the_editor_itself_hide_no_name(editor, qapp, tmp_path):
+def _with_names(path, size=(640, 360), game=None):
+    """Green where DBD writes names, on a grey game picture of ``game`` pixels in the middle of a black one."""
+    (w, h), (gw, gh) = size, game or size
+    x0, y0 = (w - gw) // 2, (h - gh) // 2
+    vf = f"drawbox=x={x0}:y={y0}:w={gw}:h={gh}:color=0x606060:t=fill" + "".join(
+        f",drawbox=x={round(x0 + x * gw)}:y={round(y0 + y * gh)}:w={round(a * gw)}:h={round(b * gh)}:color=0x00dc00:t=fill"
+        for x, y, a, b in NAMES.values())
+    subprocess.run([FF, "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"color=black:s={w}x{h}:r=30:d=4", "-vf", vf, "-c:v", "libx264",
+                    "-g", "30", "-crf", "10", "-pix_fmt", "yuv420p", path], check=True, timeout=120)
+    return path
+
+
+def _green(path):
+    info = clipedit.probe(path, FF)
+    return [_where(clipedit.frame_at(path, t * info.duration, info.height, info, FF), GREEN) for t in (0.02, 0.3, 0.6, 0.95)]
+
+
+def _written(qapp, win, mode="exact"):
+    win.mode_box.setCurrentIndex(win.mode_box.findData(mode))
+    win.save()
+    assert _pump(qapp, lambda: win._last_out and not any(j.win is win for j in qt_clip._SAVES), 120), win.status.text()
+    out, win._last_out = win._last_out, None
+    return out
+
+
+@pytest.mark.parametrize("how", ["crop", "zoom", "ride", "one of two", "short"])
+def test_a_cut_or_zoomed_export_hides_every_place_of_a_name(editor, qapp, tmp_path, how):
+    """The user, 31.12.2026: "A: selbst verdecken". One box somewhere else was enough before, and the names went up readable."""
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    near = (0.0, 0.0, 0.8, 0.8)
+    parts = {"zoom": [Part(0, 4, zoom=(near, near))], "ride": [Part(0, 4, zoom=(FULL, near))],
+             "one of two": [Part(0, 2), Part(2, 4, zoom=(near, near))]}.get(how, [Part(0, 4)])
+    _look(qapp, win, parts, 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    if how == "crop":
+        win.crop_box.setCurrentIndex(win.crop_box.findData("free"))
+        win.preview.set_crop(near, None)
+    out = _written(qapp, win, "shorts" if how == "short" else "exact")
+    assert win.saved_edited == {out: True} and win.saved_open == {out: False} and _green(out) == [None] * 4
+    assert i18n._("Die Survivor-Liste und der Name oben sind darin verdeckt.") in win.status.text()
+
+
+@pytest.mark.parametrize("here", [True, False])
+def test_a_zoomed_export_without_a_box_does_not_go_up_with_the_wrong_places_hidden(editor, qapp, tmp_path, here):
+    """On with no box: the upload took it for a clip as recorded. Off in this window only: nothing is hidden here, so it stays."""
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4, zoom=((0.0, 0.0, 0.8, 0.8),) * 2)], 1.0)
+    win.preview.set_boxes([])
+    win._censor_on, win.mix_now, win._unhidden = here, {"clip_censor_on": True}.get, lambda *_a: False
+    out = _written(qapp, win)
+    assert win.saved_edited == {out: here} and win.saved_open == {out: not here}
+    assert _green(out) == [None] * 4 if here else all(_green(out))
+
+
+def test_borders_cut_off_by_the_editor_itself_are_left_to_the_upload(editor, qapp, tmp_path):
     """The editor chose „Ohne schwarze Ränder“, that counted as a cut, and the names went to YouTube readable."""
-    win = editor(_video(str(tmp_path / "b.mkv"), size=(860, 360), border=110))
+    win = editor(_with_names(str(tmp_path / "b.mkv"), game=(480, 270)))
     assert _pump(qapp, lambda: win.crop_box.currentData() == "content", 30)
     _look(qapp, win, [Part(0, 4)], 1.0)
-    win.preview.set_boxes([[0.45, 0.0, 0.1, 0.08]])
-    assert win.edit_plan().crop and _for_youtube(win) == "cover"
-    win.crop_box.setCurrentIndex(win.crop_box.findData("none"))
-    assert _for_youtube(win) == "cover"
+    win.preview.set_boxes([ELSEWHERE])
+    out = _written(qapp, win)
+    assert win.saved_edited == {out: False} and win.saved_open == {out: False} and all(_green(out))
 
 
-def test_a_zoom_or_a_frame_shows_names_until_a_box_is_on_them(editor, qapp):
-    win = editor()
-    names, moved = list(clipedit.names_box(640, 360)), (0.0, 0.3, 0.7, 0.7)
-    _look(qapp, win, [Part(0, 2), Part(2, 4, zoom=(moved, moved))], 1.0)
-    win.preview.set_boxes([[0.45, 0.0, 0.1, 0.08]])
-    assert _for_youtube(win) == "open" and _for_youtube(win, "shorts") == "open"
-    win.preview.set_boxes([names])
-    assert _for_youtube(win) == "cover" and _for_youtube(win, "shorts") == "as_seen"
-    _look(qapp, win, [Part(0, 4)], 1.0)
-    win.preview.set_boxes([[0.45, 0.0, 0.1, 0.08]])
-    win.crop_box.setCurrentIndex(win.crop_box.findData("free"))                  # the frame is still on the whole picture
-    assert win.edit_plan().crop and _for_youtube(win) == "cover"
-    win.preview.set_boxes([])
-    assert _for_youtube(win) == ""
+def test_an_export_that_does_not_find_the_places_is_not_sent(editor, qapp, tmp_path, monkeypatch):
+    from fogscout import uploadcover
+
+    def unsure(*_a):
+        raise uploadcover.Unsure("dark")
+    monkeypatch.setattr(uploadcover, "look", unsure)
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4, zoom=FIXED)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    out = _written(qapp, win)
+    assert win.saved_edited == {out: False} and win.saved_open == {out: True}

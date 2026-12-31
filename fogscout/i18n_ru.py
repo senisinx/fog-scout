@@ -9062,8 +9062,10 @@ T = {
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '«Скрыть имена» включено. Перед загрузкой Fog Scout создаёт копию, в которой закрыты список выживших, имя вверху по центру и ваши области.\n\nЭто займёт примерно {minutes} мин, только пока DBD закрыта. Копия займёт примерно {size} ГБ и будет удалена после загрузки.\n\nИмена на экране результатов и в лобби останутся читаемыми. Вырежьте эти части заранее, если их не должно быть видно.',
     # FSC-0130: a preview slower than real time
-    "Nicht hochgeladen: In {file} können Namen lesbar sein. Leg im Clip-Editor einen Kasten auf die Namen und exportiere neu.":
-        "Не загружено: в {file} могут читаться имена. Закройте имена областью цензуры в редакторе клипов и экспортируйте снова.",
+    "Nicht hochgeladen: In {file} können Namen lesbar sein. Prüfe den Clip und lade ihn selbst hoch.":
+        "Не загружено: в {file} могут читаться имена. Проверьте клип и загрузите его сами.",
+    "Die Survivor-Liste und der Name oben sind darin verdeckt.":
+        "Список выживших и имя вверху в нём закрыты.",
     "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
         "Слишком медленно для реального времени: изображение идёт дальше медленнее и без звука, на экспорт это не влияет.",
     "Standard von Windows":

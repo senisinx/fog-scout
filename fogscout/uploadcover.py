@@ -193,52 +193,25 @@ def _in(box, other) -> bool:
 
 
 # ------------------------------------------------------------------ an export of the editor
-AS_SEEN, COVER, OPEN = "as_seen", "cover", "open"
-NAMES_LEFT = 0.05                # more of the survivor list's place than this in view and under no box: names can be read there
-RIDE_LOOKS = 21                  # moments of a zoom that are looked at
-
-
-def exported(edit, sizes, boxes, content=None, short: str = "") -> str:
-    """FSC-0131: what an export of the editor (clipedit.Edit) with hidden names is for YouTube. COVER: somewhere it shows the game as
-    it was recorded, borders cut off or not – the names lie where the upload hides them, all of them. OPEN: cut or zoomed they lie
-    elsewhere, and some of the survivor list is in view under no box – the upload would hide the wrong places. AS_SEEN: cut or
-    zoomed, with none of it in view.
-    ``sizes``: (width, height) of the recordings (Part.src), ``boxes(src)`` what is hidden on each, ``content``: the game part of
-    the first one when it has black borders, ``short``: the layout of a Short, which the upload cannot cover."""
-    size = sizes[0]
-    crop = tuple(edit.crop or _WHOLE)
+def as_recorded(edit, size, content=None) -> bool:
+    """FSC-0131: an export (clipedit.Edit) shows its one recording of this ``size`` as it is, black borders cut off or not
+    (``content``: the game part between them): the names lie where the upload hides them. Cut otherwise, zoomed or put together
+    from several they lie elsewhere: only the export knows where (export_places)."""
+    if edit.montage() or any(p.zoom for p in edit.parts):
+        return False
     game = tuple(content or _WHOLE)
-    gx, gy, gw, gh = hudnames.game_rect(max(1.0, game[2] * size[0]), max(1.0, game[3] * size[1]))
-    hud = _inside(game, (gx / (game[2] * size[0]), gy / (game[3] * size[1]), gw / (game[2] * size[0]), gh / (game[3] * size[1])))
-    recorded = not short and any(all(abs(a - b) <= TINY for a, b in zip(crop, known)) for known in (_WHOLE, game, hud))
-    if short == "crop":                                   # the middle of the picture fills the canvas
-        wide = min(1.0, 9 / 16 * crop[3] * size[1] / (crop[2] * size[0]))
-        crop = (crop[0] + crop[2] * (1 - wide) / 2, crop[1], crop[2] * wide, crop[3])
-    out = AS_SEEN
-    for part in edit.parts:
-        src = getattr(part, "src", 0)
-        own = sizes[src] if src < len(sizes) else size
-        area = game if src == 0 else _WHOLE
-        x, y, w, h = _inside(area, clipedit.names_box(area[2] * own[0], area[3] * own[1]))
-        hides = [b for b in boxes(src) if clipedit.box_window(b) is None]
-        names = [((i + 0.5) / 24 * w + x, (j + 0.5) / 24 * h + y) for i in range(24) for j in range(24)]
-        names = [(px, py) for px, py in names if not any(b[0] <= px <= b[0] + b[2] and b[1] <= py <= b[1] + b[3] for b in hides)]
-        fit = min(size[0] / own[0], size[1] / own[1])     # the picture of another recording inside that of the first
-        fw, fh = own[0] * fit / size[0], own[1] * fit / size[1]
-        fx, fy = (1 - fw) / 2, (1 - fh) / 2
-        for k in range(RIDE_LOOKS if part.zoom and part.zoom[0] != part.zoom[1] else 1):
-            zoom = clipedit.zoom_at(part.zoom, k / (RIDE_LOOKS - 1)) if part.zoom else _WHOLE
-            if recorded and all(abs(a - b) <= TINY for a, b in zip(zoom, _WHOLE)):
-                out = COVER
-                continue
-            seen = 0
-            for px, py in names:                          # where it lies in the picture of the first recording
-                ox, oy = fx + (px - zoom[0]) / zoom[2] * fw, fy + (py - zoom[1]) / zoom[3] * fh
-                seen += (fx <= ox <= fx + fw and fy <= oy <= fy + fh and crop[0] <= ox <= crop[0] + crop[2]
-                         and crop[1] <= oy <= crop[1] + crop[3])
-            if seen > NAMES_LEFT * 24 * 24:
-                return OPEN
-    return out
+    w, h = max(1.0, game[2] * size[0]), max(1.0, game[3] * size[1])
+    x, y, gw, gh = hudnames.game_rect(w, h)
+    hud = _inside(game, (x / w, y / h, gw / w, gh / h))
+    return any(all(abs(a - b) <= TINY for a, b in zip(edit.crop or _WHOLE, known)) for known in (_WHOLE, game, hud))
+
+
+def export_places(path: str, seconds: float, ffmpeg: str, run) -> list:
+    """… every place of a name on the recording ``path``, for an export that is not (user, 31.12.2026: "A: selbst verdecken / Fog
+    Scout legt beim Export selbst Kästen auf alle festen Namensstellen"). They are hidden before the picture is cut or zoomed.
+    CoverError: not known where the game is in it. ``run`` as in look."""
+    size, found = look(path, seconds, ffmpeg, run)
+    return places((), *size, found)
 
 
 # ------------------------------------------------------------------ what ffmpeg is told
