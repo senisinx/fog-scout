@@ -798,6 +798,44 @@ def test_they_are_told_where_the_sound_is_left_to_them_too(obs, tmp_path):
     assert told(r)[-1] == RUNS
 
 
+ALL = "wasapi_output_capture"
+
+
+@pytest.mark.parametrize("kw, names", [
+    (dict(audio=True), ("PC sound",)),                      # OBS's own is muted, theirs is not
+    (dict(audio=False), ("Desktop-Audio", "Mic/Aux", "PC sound")),
+    (dict(audio=True, audio_desktop=True), ("Desktop-Audio", "PC sound")),
+    (dict(audio=True, audio_discord=True), ()),
+    (dict(audio=False, audio_discord=True), ("Mic/Aux",))])
+def test_all_that_is_heard_on_the_pc_holds_discord_too(obs, tmp_path, kw, names):
+    sources(obs, **{"PC sound": (ALL, ""), "Desktop-Audio": (ALL, "")})
+    r = rec(obs, tmp_path, **kw)
+    r._command("trial", ())
+    if names:
+        assert last(r)["names"] == names and not asked(obs, *WRITES)
+        assert (obstrial.NEVER in obstrial.text(**last(r))) is not kw.get("audio_desktop", False)     # it is heard in ours as well then
+        r._command("trial", names)
+    assert told(r)[-1] == RUNS and obs.recording
+
+
+@pytest.mark.parametrize("desktop", [False, True])
+def test_in_ours_the_sound_of_the_pc_is_told_when_it_is_heard(obs, tmp_path, desktop):
+    r = own(obs, tmp_path, audio_desktop=desktop)
+    was = obs.more
+    obs.collections[OURS[1]]["inputs"].update({"Desktop-Audio": {"muted": False}, "PC sound": {"muted": False}})
+
+    def more(kind, data):
+        if kind == "GetInputList":
+            return 100, {"inputs": [{"inputName": n, "inputKind": ALL if n in ("PC sound", "Desktop-Audio") else ""} for n in obs.inputs]}
+        return was(kind, data)
+    obs.more = more
+    r._command("trial", ())
+    names = ("Desktop-Audio", "PC sound") if desktop else ("PC sound",)
+    assert last(r) == {"what": VOICES, "names": names, "inside": True} and not obs.recording
+    r._command("trial", names)
+    assert told(r)[-1] == RUNS and obs.collections[OURS[1]]["inputs"]["Desktop-Audio"]["muted"] is not desktop
+
+
 def test_a_source_the_user_put_into_ours_is_told_and_obs_goes_back(obs, tmp_path):
     r = own(obs, tmp_path)
     was = obs.more
@@ -1019,6 +1057,146 @@ def test_an_obs_that_takes_long_to_answer_the_start_makes_it_no_longer(obs, tmp_
     monkeypatch.setattr(r._source, "start", lambda c: (was(c), time.sleep(0.5)))
     r._command("trial", None)
     assert not obs.recording and told(r) == [RUNS, CUT] and videos(tmp_path) == []      # hardly begun: nothing is said about its picture
+
+
+def slow(obs, answers=True):
+    """OBS takes the start and records nothing until ``begins()``."""
+    was, waits = obs.more, []
+
+    def more(kind, data):
+        if kind == "StartRecord" and not waits:
+            waits.append(1)
+            if not answers:
+                raise OSError("cut")
+            return 100, {}
+        return was(kind, data)
+
+    def begins():
+        obs.recording = str(pathlib.Path(obs.record_dir) / "late.mkv")
+        pathlib.Path(obs.recording).write_bytes(b"trial")
+    obs.more = more
+    return begins
+
+
+def again(r):
+    r._trial.due = 0
+    r._trial_due()
+
+
+@pytest.mark.parametrize("answers", [True, False])
+def test_a_trial_obs_is_slow_to_begin_is_stopped_all_the_same(obs, tmp_path, answers):
+    begins = slow(obs, answers)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    again(r)
+    again(r)
+    assert told(r) == ([RUNS, START] if answers else [LOST, CUT]) and r._trial is not None and not asked(obs, "StopRecord")
+    begins()
+    again(r)
+    assert last(r) == {"what": CUT, "left": "late.mkv"} and told(r) == [CUT]
+    assert r._trial is None and not obs.recording and videos(tmp_path) == ["late.mkv"]
+    r._command("start", dict(MAP))
+    assert r.recording
+
+
+def test_a_slow_trial_is_stopped_also_when_it_was_asked_for_beside_the_thread(obs, tmp_path):
+    begins = slow(obs)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._stopped, r._air = (r._trial.a["mark"], ""), None      # _trial_beside: there was nothing to stop
+    again(r)
+    begins()
+    again(r)
+    assert not obs.recording and r._trial is None and told(r) == [RUNS, START, CUT]
+
+
+def test_it_is_not_waited_for_longer_and_obs_goes_back(obs, tmp_path):
+    r = own(obs, tmp_path)
+    begins = slow(obs)
+    r._command("trial", None)
+    again(r)
+    r._command("trial", None)                               # a click meanwhile hears the same
+    assert told(r) == [RUNS, START, START] and asked(obs, "StartRecord") == ["StartRecord"] and tuple(obs.at) == OURS
+    r._trial.begun -= obstrial.BEGINS_S
+    again(r)
+    assert told(r) == [] and r._trial is None and tuple(obs.at) == HOME
+    begins()
+    r._trial_due()
+    assert obs.recording
+
+
+@pytest.mark.parametrize("cmd", ["start", "early", "rec_start"])
+@pytest.mark.parametrize("when", ["never", "before", "at the start"])
+def test_a_round_does_not_wait_for_a_slow_trial_and_is_not_lost_to_it(obs, tmp_path, cmd, when):
+    begins = slow(obs)
+    r = rec(obs, tmp_path)
+    r._game = True
+    r._command("trial", None)
+    again(r)
+    if when == "before":
+        begins()
+    was, held = obs.more, []
+
+    def more(kind, data):
+        if when == "at the start" and kind == "StartRecord":
+            begins()
+            return 500, {}
+        held.append(kind)
+        return was(kind, data)
+    obs.more = more
+    begun = time.monotonic()
+    r._command(cmd, dict(MAP))
+    assert r.recording and obs.recording and r._trial is None and time.monotonic() - begun < 1
+    assert told(r) == [RUNS, START] + [TAKEN] * (when == "before") and "StopRecord" not in held
+    file = pathlib.Path(obs.recording).name
+    assert file == ("obs 1.mkv" if when == "never" else "late.mkv")
+    r._trial_due()
+    r._command("rec_stop", None)
+    assert [x.label for x in recindex.load_index(str(tmp_path))] == ["Coal Tower"] and len(videos(tmp_path)) == 1
+
+
+def test_a_round_obs_refuses_is_not_said_to_be_recorded(obs, tmp_path):
+    slow(obs)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    again(r)
+    was = obs.more
+    obs.more = lambda kind, data: (500, {}) if kind == "StartRecord" else was(kind, data)
+    r._command("start", dict(MAP))
+    assert not r.recording and r._missed and not obs.recording
+
+
+def test_a_trial_the_user_stopped_in_obs_is_not_waited_for(obs, tmp_path):
+    """Its file is there: it ran. What they record a few seconds later is theirs."""
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    obs.recording = None
+    again(r)
+    assert told(r) == [RUNS, START] and r._trial is None
+
+
+def test_an_error_after_a_command_does_not_end_the_thread(obs, tmp_path, monkeypatch, caplog):
+    r = rec(obs, tmp_path)
+    fails = []
+
+    def due():
+        if not fails:
+            fails.append(1)
+            raise ValueError("unheard of")
+    monkeypatch.setattr(r, "_trial_due", due)
+    r.start()
+    try:
+        r.poll()
+        end = time.monotonic() + 20
+        while not fails and time.monotonic() < end:
+            time.sleep(0.01)
+        r.cmds.put(("rec_start", dict(MAP)))
+        while not r.recording and r.is_alive() and time.monotonic() < end:
+            time.sleep(0.01)
+        assert fails and r.recording and "unheard of" in caplog.text
+    finally:
+        r.quit()
+        r.join(20)
 
 
 def test_a_new_click_asks_at_once(obs, tmp_path):
