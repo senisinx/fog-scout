@@ -1071,7 +1071,8 @@ def test_help_and_the_search_open_what_is_there(app_root, monkeypatch):
         assert opened == [app_settings.MANUAL.format(file="HANDBUCH.de.md")] and not q.message.isVisible()
         said = []
         monkeypatch.setattr(app, "_inform", lambda *a: said.append(a[1]))
-        app.simulate, app.game = None, types.SimpleNamespace()
+        app._game_checked = float("inf")                                      # the pretended game is not looked for again
+        app.simulate, app.game = None, types.SimpleNamespace(minimized=True)
         monkeypatch.setattr(app_stats, "find_game_window", lambda *a: None)
         app._qt_event("help", "manual")
         assert len(opened) == 1 and said == [matchguide.AFTER_GAME]           # no page while DBD runs
