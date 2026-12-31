@@ -8885,4 +8885,9 @@ T = {
     "Frühere Versionen": "以前のバージョン",
     "Fog Scout {version} ist installiert": "Fog Scout {version} をインストールしました",
     "Später findest du das unter „Hilfe“.": "あとで「ヘルプ」から見られます。",
+    # FSC-0127: the sound of our own profile in OBS
+    "In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter „Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus.":
+        "OBS でマイクが設定されていないため、録画にあなたの声が入りません。OBS の「設定」→「音声」→「マイク音声」で選んでください。",
+    "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
+        "「Discord」がオフでも、「その他のデスクトップ音声」には Discord の音も録音されます。",
 }

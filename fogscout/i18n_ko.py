@@ -8885,4 +8885,9 @@ T = {
     "Frühere Versionen": "이전 버전",
     "Fog Scout {version} ist installiert": "Fog Scout {version} 설치 완료",
     "Später findest du das unter „Hilfe“.": "나중에 ‘도움말’에서 다시 볼 수 있습니다.",
+    # FSC-0127: the sound of our own profile in OBS
+    "In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter „Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus.":
+        "OBS에 마이크가 설정되어 있지 않아 녹화에 내 목소리가 없습니다. OBS의 ‘설정 → 오디오 → 마이크/Aux 오디오’에서 선택하세요.",
+    "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
+        "‘Discord’가 꺼져 있어도 ‘기타 데스크톱 소리’에는 Discord 소리도 녹음됩니다.",
 }

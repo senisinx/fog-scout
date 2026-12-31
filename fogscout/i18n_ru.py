@@ -8916,4 +8916,9 @@ T = {
     "Frühere Versionen": "Прежние версии",
     "Fog Scout {version} ist installiert": "Fog Scout {version} установлен",
     "Später findest du das unter „Hilfe“.": "Позже вы найдёте это в разделе «Справка».",
+    # FSC-0127: the sound of our own profile in OBS
+    "In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter „Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus.":
+        "В OBS не выбран микрофон, поэтому вашего голоса нет в записях. Выберите его в OBS: «Настройки → Аудио → Микрофон/дополнительный звук».",
+    "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
+        "«Прочий звук рабочего стола» записывает и Discord, хотя «Discord» выключен.",
 }

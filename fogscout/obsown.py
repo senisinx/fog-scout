@@ -49,7 +49,8 @@ ARRIVE_S, READY_S, POLL_S = 10.0, 10.0, 0.1
 EXTRA_S = 10                                # the buffer keeps this much more than a clip
 BUFFER_MB, BUFFER_MAX_MB = 512, 2048        # OBS's own size, and never more memory than that
 BITS = 0.3                                  # of a pixel in a frame at the quality "HQ", rather too many
-MAX_SIDE = 4096                             # obs-websocket takes no larger output
+MAX_SIDE = 4096                             # obs-websocket takes no larger canvas or output
+OBS_CANVAS = (1920, 1080)                   # what OBS gives a new profile on any larger screen
 ENCODERS = (("nvidia", "nvenc"), ("amd", "amd"), ("radeon", "amd"), ("intel", "qsv"))     # OBS's words in the simple mode
 
 # how it ended, or stands
@@ -104,6 +105,7 @@ class State:
     place: str = ""              # where OBS was left: "in" ours or "out"; "" = nothing moves by itself
     half: bool = False           # OBS may be anywhere between the two: it belongs back to ``before``
     wanted: bool = False         # the user chose ours and has not taken it back since
+    canvas: tuple = (0, 0)       # FSC-0127: the size we gave our profile, (0, 0) = none was noted
 
     @property
     def ours(self) -> tuple:
@@ -115,7 +117,10 @@ def read_state(raw: bytes) -> State:
     d = json.loads(raw.decode("utf-8"))
     if not isinstance(d, dict):
         raise ValueError("no object")
-    s = State(**{k: tuple(d[k]) if k == "before" else d[k] for k in State.__dataclass_fields__})
+    d.setdefault("canvas", (0, 0))                              # a file from before there was one
+    s = State(**{k: tuple(d[k]) if k in ("before", "canvas") else d[k] for k in State.__dataclass_fields__})
+    if len(s.canvas) != 2 or not all(type(v) is int and v >= 0 for v in s.canvas):
+        raise ValueError("no size")
     if (not all(isinstance(v, str) for v in (s.profile, s.collection, s.mark, s.place, *s.before)) or len(s.before) != 2
             or not all(isinstance(v, bool) for v in (s.only, s.made, s.half, s.wanted)) or s.place not in ("", "in", "out")):
         raise ValueError("not as written")
@@ -149,17 +154,18 @@ def buffer_for(clip_s: float, width: int, height: int) -> tuple:
 
 
 def output_for(width: int, height: int) -> tuple:
-    """The recording's size: the picture's own, smaller only when obs-websocket cannot set that."""
+    """The size of our canvas and of the recording: the picture's own, smaller only when obs-websocket cannot set that."""
     f = min(1.0, MAX_SIDE / max(width, height, 1))
     return tuple(int(v * f) // 2 * 2 if f < 1 else v for v in (width, height))
 
 
 class Own:
     """``path``: our file, "" = there is none and nothing is ever made. ``leaving()``: the program is being quit. ``source``: our window
-    capture, ``begin(c, settings)`` puts it into a collection just made, with ``settings`` more."""
+    capture, ``begin(c, settings)`` puts it into a collection just made, with ``settings`` more. ``size(screen)``: (width, height) of
+    DBD's window, without one of the screen when ``screen``, else (0, 0). ``fitted(c, old)``: the canvas was ``old`` until now."""
 
-    def __init__(self, path: str = "", leaving=lambda: False, source: str = "", begin=None):
-        self.path, self.leaving, self.source, self.begin = path, leaving, source, begin
+    def __init__(self, path: str = "", leaving=lambda: False, source: str = "", begin=None, size=lambda screen: (0, 0), fitted=None):
+        self.path, self.leaving, self.source, self.begin, self.size, self.fitted = path, leaving, source, begin, size, fitted
         self._state = None
         self._beginning = False      # our new collection has no mark yet: it gets it with its first source
 
@@ -409,6 +415,7 @@ class Own:
             raise Stopped(MISSING)
         if self.state.half:
             self._save(half=False, place="in")
+        self._resize(c, clip_s)
         self._longer(c, clip_s)
         return ""
 
@@ -552,18 +559,17 @@ class Own:
         """The values (PLAN-001, 3), then away and back: OBS builds its outputs from them only when it comes into a profile."""
         ours = self.state.ours
         video = c.request("GetVideoSettings")
-        size = [int(video.get(k) or 0) for k in ("baseWidth", "baseHeight")]
-        out = output_for(*size)
+        had = tuple(int(video.get(k) or 0) for k in ("baseWidth", "baseHeight"))
+        size = self.size(True)                      # FSC-0127: what OBS gives a new profile is no more than OBS_CANVAS
+        out = output_for(*(size if min(size) > 0 else had))
         seconds, room = buffer_for(clip_s, *out)
         want = [("Output", "Mode", "Simple"), ("SimpleOutput", "RecQuality", "HQ"), ("SimpleOutput", "RecTracks", "31"),
                 ("SimpleOutput", "RecRB", "true"), ("SimpleOutput", "RecRBTime", str(seconds)),
                 ("SimpleOutput", "RecRBSize", str(room))]
         for row in [s for s in sound if s[2]] + want + [("SimpleOutput", "RecEncoder", encoder_for(cards))]:
             self._write(c, *row)
-        if min(size) > 0:
-            if not self.on_air(c):
-                raise Stopped(CHOSEN)
-            c.request("SetVideoSettings", {"outputWidth": out[0], "outputHeight": out[1], "fpsNumerator": 60, "fpsDenominator": 1})
+        if min(out) > 0:
+            self._set_canvas(c, had, out, {"fpsNumerator": 60, "fpsDenominator": 1})
         away = (at[PROFILE], ours[COLLECTION])
         self._go(c, ours, away)
         self._go(c, away, ours)
@@ -576,6 +582,48 @@ class Own:
                 if self._where(c)[0] != ours:       # last: elsewhere these are the user's
                     raise Stopped(CHOSEN)
                 c.request("SetInputMute", {"inputName": name, "inputMuted": True})
+
+    def _set_canvas(self, c, had: tuple, size: tuple, more: dict):
+        if not self.on_air(c):                      # last
+            raise Stopped(CHOSEN)
+        c.request("SetVideoSettings", dict(more, baseWidth=size[0], baseHeight=size[1], outputWidth=size[0], outputHeight=size[1]))
+        self._settled(canvas=size)                  # afterwards: noted before and refused, it would look like the user's own next time
+        if self.fitted is not None and had != size:
+            self.fitted(c, had)
+
+    def _resize(self, c, clip_s):
+        """FSC-0127: our profile gets the size of DBD's window, as long as it still has the one we gave it – or, when none was noted,
+        the one OBS gives a new profile. Any other is the user's and stays. Not while OBS puts anything out; then the next time."""
+        size = self.size(self.state.canvas == (0, 0))
+        if min(size) <= 0:
+            return
+        want = output_for(*size)
+        video = c.request("GetVideoSettings")
+        base, out = (tuple(int(video.get(a + b) or 0) for b in ("Width", "Height")) for a in ("base", "output"))
+        ours = self.state.canvas if min(self.state.canvas) > 0 else OBS_CANVAS
+        if base != ours or any(not 0 <= a - b < 4 for a, b in zip(ours, out)):      # (OBS cuts the output to what its encoders take)
+            return
+        if base == want:
+            if self.state.canvas != want:
+                self._settled(canvas=want)
+            return
+        try:
+            self._free(c)
+            if not self._mine(c):
+                raise Stopped(CHOSEN)
+            self._set_canvas(c, base, want, {})
+            seconds, room = buffer_for(clip_s, *want)
+            if int(float(self._value(c, "SimpleOutput", "RecRBSize") or 0)) < room:
+                self._write(c, "SimpleOutput", "RecRBSize", room)
+        except Stopped as e:
+            if e.args[0] != BUSY:
+                raise
+        except ValueError:
+            pass
+        except ObsError as e:
+            if e.code is None:
+                raise
+            log.info("OBS: Leinwand nicht angepasst (%s)", e)
 
     def _longer(self, c, clip_s):
         """The clips got longer since: so does the buffer. It counts from its next start on."""

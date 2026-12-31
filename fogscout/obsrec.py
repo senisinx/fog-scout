@@ -143,7 +143,12 @@ OVERLAY_SOURCE = "Fog Scout – Overlay"
 OLD_SOURCE_NAME = "DbD Map Scout"
 SCENE_WRITES = frozenset({"CreateInput", "CreateSceneItem", "SetCurrentProgramScene", "SetInputAudioTracks", "SetInputMute", "SetInputName",
                           "SetInputSettings", "SetSceneItemEnabled", "SetSceneItemIndex", "SetSceneItemTransform"})
-OWN_SOURCES = (AUDIO_APPS["dbd"][0], AUDIO_APPS["discord"][0], WINDOW_SOURCE, OVERLAY_SOURCE, GAME_SOURCE)
+# FSC-0127: a new scene collection of OBS has neither its microphone nor its desktop sound. In ours only (obsown) these are made when they
+# are switched on; where OBS has its own, that one is used and ours stays muted: never both. {source: (OBS's own, ours, its kind)}
+OWN_SOUND = {"mic": (("mic1", "mic2", "mic3", "mic4"), "Fog Scout – Mikrofon", MIC_KIND),
+             "desktop": (("desktop1", "desktop2"), "Fog Scout – PC-Ton", DESKTOP_KIND)}
+OWN_SOURCES = (AUDIO_APPS["dbd"][0], AUDIO_APPS["discord"][0], WINDOW_SOURCE, OVERLAY_SOURCE, GAME_SOURCE,
+               *(name for _special, name, _kind in OWN_SOUND.values()))
 
 
 def video_source(capture: str) -> tuple:
@@ -163,6 +168,8 @@ OBS_START_POLL_S = 3.0
 OBS_START_WAIT_S = 60.0
 OBS_OPENING_S = 20.0                   # FSC-0100: so long one that was started may be without a window
 OWN_AGAIN_S = 10.0                     # FSC-0100: OBS could not go back to the user's set-up yet: tried again this often
+SIZE_S, SIZE_TRIES = 1.0, 5            # FSC-0127: a window of DBD that has just come may still grow: measured again until it stays the same
+LEAST_PICTURE = 360                    # FSC-0127: px, a window of DBD lower or narrower than that does not show the game (yet)
 OBS_TITLE = re.compile(r"^OBS \d+\.\d+")         # the main window ("OBS 31.0.2 - Profil: … - Szenen: …")
 TAILS_S = (0, 3, 5, 8, 10)      # 1.4.1: seconds recorded after the detected end (the result screen)
 DEFAULT_TAIL_S = 5
@@ -1438,6 +1445,26 @@ def _obs_registry() -> list:
     return out
 
 
+def _picture_size(screen: bool) -> tuple:
+    """FSC-0127: (width, height) of DBD's picture; without its window – or while it is minimized, then of the screen it is on – that of
+    the main screen when ``screen``, else (0, 0). Only what Windows says of windows and screens."""
+    from . import capture
+    try:
+        game = capture.find_game_window()
+        if game is not None and not game.minimized and min(game.width, game.height) >= LEAST_PICTURE:
+            return int(game.width), int(game.height)
+        if game is not None and game.monitor:                   # the part without the taskbar: the screen around it
+            x, y = game.monitor[0] + game.monitor[2] // 2, game.monitor[1] + game.monitor[3] // 2
+            for left, top, w, h in capture.monitors():
+                if left <= x < left + w and top <= y < top + h:
+                    return int(w), int(h)
+        size = capture._screen_metrics() if screen else None
+        return (int(size[0]), int(size[1])) if size and min(size) > 0 else (0, 0)
+    except Exception:                                           # never without a recording for that
+        log.debug("Bildgrösse nicht bekannt", exc_info=True)
+        return 0, 0
+
+
 def _top_windows() -> list:
     from .capture import top_windows                # Win32 only; capture never opens a process
     return top_windows()
@@ -1537,7 +1564,7 @@ class Recorder(threading.Thread):
         self._quitting = False       # 1.55.1: "quit" came – files are filed and indexed, never joined (QUIT_RECORDER_S)
         self._leaving = threading.Event()   # … it was sent: known at once, also while the thread is at another command
         # FSC-0100: our own profile and scene collection in OBS
-        self.own = obsown.Own(own, self._leaving.is_set, WINDOW_SOURCE, self._own_first)
+        self.own = obsown.Own(own, self._leaving.is_set, WINDOW_SOURCE, self._own_first, self._own_size, self._own_fitted)
         self._plain = None           # … the settings as they are, while ``cfg`` is what counts in there (_own_enter)
         self._own_where = ""         # … whose set-up OBS is in (obsown.IN, OUT, "" = there is no ours)
         self._own_next = 0.0         # … next look whether OBS has to go back
@@ -3158,6 +3185,59 @@ class Recorder(threading.Thread):
                                          "inputSettings": dict(settings, **more)})
         self._fit(c, scene, made.get("sceneItemId"))
 
+    def _own_size(self, screen: bool) -> tuple:
+        """FSC-0127: _picture_size once it stays the same: DBD's window may be smaller for a moment when it opens, and what our canvas gets
+        now it keeps until the game is started again. No wait for one that fills a screen or has the size our canvas has."""
+        from . import capture
+        size = _picture_size(screen)
+        for _n in range(SIZE_TRIES):
+            if min(size) <= 0 or size == self.own.state.canvas or size in [(w, h) for _x, _y, w, h in capture.monitors()] \
+                    or self._leaving.wait(SIZE_S):
+                break
+            before, size = size, _picture_size(screen)
+            if size == before:
+                break
+        return size
+
+    def _own_fitted(self, c, old: tuple):
+        """FSC-0127: our canvas was ``old`` until now: our window capture fills it again, unless the user placed it otherwise."""
+        try:
+            cur = c.request("GetCurrentProgramScene")
+            scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
+            for i in c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", []):
+                if i.get("sourceName") == WINDOW_SOURCE and obsoverlay.fitted_to(i, *old):
+                    self._fit(c, scene, i.get("sceneItemId"))
+        except ObsError as e:
+            if e.code is None:
+                raise
+            log.info("OBS: Bildquelle nicht neu eingepasst (%s)", e)       # _refit says it when the picture does not fill
+
+    def _own_sound_off(self, names, special) -> list:
+        """FSC-0127: which of our microphone and PC sound have to be muted: switched off, or OBS has its own."""
+        return [name for key, (theirs, name, _kind) in OWN_SOUND.items()
+                if name in names and (not getattr(self.cfg, "audio_" + key) or any(special.get(k) for k in theirs))]
+
+    def _own_sound_on(self, c, key: str, names: set, scene: str) -> bool:
+        """FSC-0127, in our collection only: our microphone or PC sound (``key``) is there and heard. A new one is made hidden, which
+        OBS does not record, muted, and put on its tracks; only then it is let in. False = the user has one there."""
+        _theirs, name, kind = OWN_SOUND[key]
+        fresh = name not in names
+        if fresh:
+            if any(str(i.get("inputKind") or "") == kind for i in c.request("GetInputList").get("inputs", [])):
+                return False
+            c.request("CreateInput", {"sceneName": scene, "inputName": name, "inputKind": kind, "sceneItemEnabled": False,
+                                      "inputSettings": {"device_id": "default"}})
+            names.add(name)
+            log.info("OBS: %s", _("Tonquelle angelegt: {name}", name=name))
+        items = [i for i in c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", []) if i.get("sourceName") == name]
+        if fresh or not any(i.get("sceneItemEnabled", True) for i in items):    # also one whose making broke off
+            c.request("SetInputMute", {"inputName": name, "inputMuted": True})
+            if self.cfg.tracks:
+                c.request("SetInputAudioTracks", {"inputName": name, "inputAudioTracks": track_flags(SOURCE_TRACKS[key])})
+            self._in_scene(c, scene, name)
+        c.request("SetInputMute", {"inputName": name, "inputMuted": False})
+        return True
+
     def _hush(self, c) -> str:
         """In our own profile: what the user switched off is muted, and OBS said so of every one – before it keeps or records anything.
         Returns what to tell when it did not, else ""."""
@@ -3167,6 +3247,7 @@ class Recorder(threading.Thread):
             off = [AUDIO_APPS[k][0] for k in ("dbd", "discord") if not getattr(self.cfg, "audio_" + k) and AUDIO_APPS[k][0] in names]
             off += [name for key, name in special.items() if name
                     and not (self.cfg.audio_mic if key.startswith("mic") else self.cfg.audio_desktop)]
+            off += self._own_sound_off(names, special)
             for name in off:
                 c.request("SetInputMute", {"inputName": name, "inputMuted": True})
         except ObsError as e:
@@ -3381,6 +3462,8 @@ class Recorder(threading.Thread):
         if not (off_mic or off_discord):
             return []
         special, found, ours = c.request("GetSpecialInputs"), [], set(OWN_SOURCES)
+        if not inside:                                  # there we made none of these and mute none (OWN_SOUND)
+            ours -= {name for _special, name, _kind in OWN_SOUND.values()}
         if inside or self.cfg.audio:                    # muted by us (_hush, _audio)
             ours |= {name for key, name in special.items() if key.startswith("mic") or not self.cfg.audio_desktop}
         for i in c.request("GetInputList").get("inputs", []):
@@ -4948,7 +5031,7 @@ class Recorder(threading.Thread):
     def _input_names(c: ObsClient) -> set:
         """The names of OBS's inputs; 1.9: one of ours still named after the old program name is renamed first."""
         names = {i.get("inputName") for i in c.request("GetInputList").get("inputs", [])}
-        for new in OWN_SOURCES:
+        for new in OWN_SOURCES[:-len(OWN_SOUND)]:                # those two are younger than the name
             old = new.replace("Fog Scout", OLD_SOURCE_NAME, 1)
             if old in names and new not in names:
                 c.request("SetInputName", {"inputName": old, "newInputName": new})
@@ -4999,7 +5082,29 @@ class Recorder(threading.Thread):
                 if name:
                     c.request("SetInputMute", {"inputName": name, "inputMuted": not on})
                     others.append(("mic" if key.startswith("mic") else "desktop", name))
+            told = []
+            if self._own_where == obsown.IN:                  # FSC-0127
+                off = self._own_sound_off(names, special)
+                for name in off:
+                    c.request("SetInputMute", {"inputName": name, "inputMuted": True})
+                for key, (theirs, name, _kind) in OWN_SOUND.items():
+                    if getattr(self.cfg, "audio_" + key) and not any(special.get(k) for k in theirs):
+                        if scene is None:
+                            cur = c.request("GetCurrentProgramScene")
+                            scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
+                        before = before if name in names else None      # not known to have been on its tracks all the time
+                        if self._own_sound_on(c, key, names, scene):
+                            others.append((key, name))
+                    elif name in off:
+                        others.append((key, name))
+            elif (self.cfg.audio_mic and not any(k == "mic" for k, _n in others)
+                  and not any(str(i.get("inputKind") or "").startswith(MIC_KIND) for i in c.request("GetInputList").get("inputs", []))):
+                told.append(_("In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter "
+                              "„Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus."))
+            if self.cfg.audio_desktop and not self.cfg.audio_discord and (self._own_where == obsown.IN or any(k == "desktop" for k, _n in others)):
+                told.append(_("„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist."))
             hint = self._tracks(c, names, others, before) if self.cfg.tracks else ""
+            hint = " ".join(filter(None, (*told, hint)))
         except ObsError as e:
             log.info("OBS: Ton nicht eingestellt (%s)", e)
             text = _("Ton in OBS nicht eingestellt: {error}", error=e)

@@ -192,7 +192,7 @@ class FakeObs(threading.Thread):
                 if not self.replay_delay:
                     self._write_replay()
             elif kind == "GetInputList":              # 1.6: audio sources
-                out = {"inputs": [{"inputName": n} for n in self.inputs]}
+                out = {"inputs": [{"inputName": n, "inputKind": i.get("inputKind")} for n, i in self.inputs.items()]}
             elif kind == "GetCurrentProgramScene":
                 out = {"currentProgramSceneName": self.scene, "sceneName": self.scene}
             elif kind == "SetCurrentProgramScene":        # 1.57.119: only a scene OBS has
