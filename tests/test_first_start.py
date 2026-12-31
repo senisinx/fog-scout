@@ -199,7 +199,8 @@ def test_started_in_the_tray_the_setup_waits_for_the_window(app_root):
     q = app.qt
     try:
         _turn(app)
-        assert not q.isVisible() and not q.tour.running()
+        # without a notification area (Linux) it starts minimized
+        assert (not q.isVisible() or q.isMinimized()) and not q.tour.running()
         _playing(app, True)
         _turn(app)
         app._show_main()

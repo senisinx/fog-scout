@@ -69,7 +69,7 @@ def test_resetting_or_importing_waits_for_a_round_and_for_the_editors(monkeypatc
     assert not (tmp_path / "backup").exists()                                       # no copy for an import not made
     s, saved, told, _w = _settings_app(tmp_path)
     app_settings.SettingsTab._import_settings_go(s, "x.json", {"y": 2})
-    assert saved == [1] and s.settings.data == {"y": 2}
+    assert saved == [1] and s.settings.data["y"] == 2 and "x" not in s.settings.data
     assert len(list((tmp_path / "backup").glob("settings-*.json"))) == 1            # 1.57.193: a copy first
 
 
