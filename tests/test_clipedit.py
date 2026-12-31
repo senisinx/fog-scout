@@ -1519,11 +1519,12 @@ def test_a_closed_editor_stops_its_ffmpeg_analysis_and_leaves_no_process(clip, m
     """1.16.2 (A16): levels and waveform ran ffmpeg with subprocess.run – a closed editor waited for it up to 180 /
     300 s. _run_cancellable ends it when ``cancel`` is set and reaps it; the results are the same as before."""
     started = []
-    real = subprocess.Popen
+    real, here = subprocess.Popen, threading.current_thread()
 
     def popen(*a, **k):
         p = real(*a, **k)
-        started.append(p)
+        if threading.current_thread() is here:       # not the look for encoders a window of an earlier test began
+            started.append(p)
         return p
 
     monkeypatch.setattr(clipedit.subprocess, "Popen", popen)
