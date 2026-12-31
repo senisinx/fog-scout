@@ -3549,17 +3549,16 @@ class StatsTab:
     def _match_guide_open(self):
         if self.qt is None:
             return
-        if self._mguide is None:
-            from .qt_matchguide import MatchGuideWindow
+        layer = self.qt.match_guide
+        if self._mguide is None or layer is None or not layer.is_open():
+            if self._mguide is not None:
+                self._match_guide_keep()                      # just closed, its message is still on the way
             self._mguide = matchguide.Guide(
                 self.settings.get("official_guide"), len(official.load(self._official_path())),
                 official.script_version(os.path.join(os.path.dirname(official.__file__), official.SCRIPT)))
-            self.qt.show_dialog("matchguide", MatchGuideWindow(self.qt, self._qt_post))
+            layer = self.qt.open_match_guide(self._qt_post)
             self._match_guide_show()
-        win = self.qt.dialogs["matchguide"]
-        win.showNormal() if win.isMinimized() else win.show()
-        win.raise_()
-        win.activateWindow()
+            layer.open()
 
     def _match_guide_playing(self) -> bool:
         return self.game is not None and not self.simulate
@@ -3570,38 +3569,39 @@ class StatsTab:
 
     def _match_guide_show(self):
         g, folder = self._mguide, self._official_folder()
-        win = self.qt.dialogs["matchguide"]
         if g.waits():                                        # looked into every 3 s at most, as for the file itself
             now = time.monotonic()
             if (getattr(self, "_mguide_folder", None) or ("", ""))[0] != folder or now >= self._mguide_look:
                 self._mguide_folder, self._mguide_look = (folder, matchguide.folder_problem(folder)), now + 3.0
         problem = self._mguide_folder[1] if g.waits() else ""
-        win.show_guide(g, self._match_guide_playing(), folder, problem, bool(self.settings.get("official_dir")))
+        self.qt.match_guide.show_guide(g, self._match_guide_playing(), folder, problem, bool(self.settings.get("official_dir")))
 
     def _match_guide_tick(self) -> bool:
         """True = its last step is on display and waits: the folder is looked into often (never while DBD runs)."""
         g = getattr(self, "_mguide", None)
-        win = self.qt.dialogs.get("matchguide") if g is not None and self.qt is not None else None
-        if win is None:
+        layer = self.qt.match_guide if g is not None and self.qt is not None else None
+        if layer is None:
             return False
         playing = self._match_guide_playing()
         g.tick(time.monotonic(), playing)
         self._match_guide_show()
-        return g.waits() and not playing and win.isVisible() and not win.isMinimized()
+        return g.waits() and not playing and layer.isVisible() and not self.qt.isMinimized()
 
     def _match_guide_keep(self):
         self.settings.set("official_guide", self._mguide.state())
         self._save_soon()
 
     def _match_guide_act(self, what, value=None):
-        """A click in the guide's window."""
+        """A click in the guide."""
         g = self._mguide
         if g is None:
             return
         if what == "close":
+            if self.qt.match_guide is not None and self.qt.match_guide.is_open():
+                return                                        # opened again since
             self._match_guide_keep()
             self._mguide = None
-            self.qt.close_dialog("matchguide")
+            self.qt.close_match_guide()
             return
         if what == "on":
             g.go_on()

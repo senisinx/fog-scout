@@ -500,6 +500,7 @@ QLabel[class="h1"] {{ font-size: {px(TYPE['h1'])}; color: {c['head']}; }}
 QLabel[class="map"] {{ font-family: 'Fira Sans ExtraBold', 'Segoe UI'{script_font()}; font-size: {px(TYPE['display'])}; color: {c['head']}; }}
 QLabel[class="opstate"] {{ font-size: {px(TYPE['big'])}; font-weight: 600; color: {c['fg']}; }}  /* 1.57.76: a column of "Betrieb" */
 QFrame[class="titlerow"] {{ background: transparent; border: none; border-bottom: 1px solid {c['line']}; border-radius: 0; }}
+QLabel[class="strong"] {{ color: {c['head']}; font-weight: 600; }}
 QLabel[class="h2"] {{ font-size: {px(TYPE['title'])}; color: {c['head']}; }}  /* 1.17: the accent marks state, not every title */
 QLabel[class="big"] {{ font-size: {px(TYPE['big'])}; font-weight: 700; color: {c['head']}; }}
 QDialog#message {{ background: {c['bg']}; }}  /* 1.8.44: App._ask/_inform */

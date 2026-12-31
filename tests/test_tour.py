@@ -1381,8 +1381,12 @@ def test_help_and_the_search_open_what_is_there(app_root, monkeypatch):
         assert q.current_key() == "settings" and card.isVisibleTo(q)
         app._qt_event("help", "match")
         _turn(app)
-        assert q.dialogs["matchguide"].isVisible()
-        q.dialogs["matchguide"].close()
+        assert q.match_guide.isVisible()
+        app._qt_event("help", "match")                                        # once more: the same one
+        assert q.match_guide.isVisible() and app._mguide is not None
+        q.match_guide.leave()
+        _turn(app)
+        assert q.match_guide is None and app._mguide is None
         app._qt_event("help", "manual")
         assert opened == [app_settings.MANUAL.format(file="HANDBUCH.de.md")] and not q.message.isVisible()
         said = []

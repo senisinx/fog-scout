@@ -640,6 +640,32 @@ def test_the_star_follows_the_recording(opened):
 
 
 @needs_ffmpeg
+def test_half_a_wide_screen_tells_the_round_under_the_player(opened):
+    """FSC-0124: the page is full to its end; where the picture needs the height there is nothing (test_round_info.py: the rest)."""
+    app = opened()
+    win = _pick(app)
+    _size(app, 1708, 1389)
+    known = win.look.known
+    assert known.isVisible() and app.split.cards[1].height() == app.split.height()
+    assert known.events.count() == 2 and len(known.facts.rows) >= 4           # the two F8 marks; a recording always knows its file
+    _size(app, 3440, 1440)
+    assert not known.isVisible()
+
+
+@needs_ffmpeg
+def test_what_does_not_fit_there_scrolls_with_large_words_too(opened):
+    """The facts are laid out before they are seen: they keep their own height then, with a bar – not squeezed to nothing."""
+    app = opened(1.5, "de")
+    win = _pick(app)
+    known, info = win.look.known, {"head": "Runde", "role": "", "rows": [("Dauer", "Ein paar Worte mehr als sonst " * 3)] * 9}
+    win.set_facts({**win.look.facts, "info": info})
+    _size(app, 1708, 1389)
+    facts = known.facts
+    assert known.isVisible() and facts.height() >= facts.layout().totalHeightForWidth(facts.width()) > known.area.viewport().height()
+    assert known.area.verticalScrollBar().maximum() > 0
+
+
+@needs_ffmpeg
 def test_a_mark_under_the_strip_is_clicked(opened):
     from PySide6.QtCore import QEvent, QPointF, Qt
     from PySide6.QtGui import QMouseEvent

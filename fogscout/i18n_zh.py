@@ -7807,8 +7807,22 @@ T = {
         "此文件夹当前不存在：{folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "无法读取此文件夹：{folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "此窗口可以一直开在浏览器旁边。关闭后，下次会从同一步继续。",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "让 Fog Scout 一直开在浏览器旁边。关闭指南后，下次会从同一步继续。",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "关闭指南。它会记住你进行到哪一步。",
+    "Ereignisse":
+        "事件",
+    "Notiz":
+        "备注",
+    "Datum":
+        "日期",
+    "Punkte":
+        "分数",
+    "Angaben zur Runde":
+        "对局信息",
+    "Ein Klick springt kurz davor ins Video.":
+        "点击即可跳到视频中该事件稍前的位置。",
     "Einen Schritt zurück.":
         "返回上一步。",
     "Erledigt, weiter":
@@ -8054,8 +8068,6 @@ T = {
         "没有可计算的效果。",
     "sortiert nach Wirkung auf dein Ergebnis":
         "按对结果的影响排序",
-    "Wirkt hier":
-        "此处有效",
     "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
         "开：仅显示会改变结果的内容。关：显示全部，包括此处无效或未计算的内容。",
     "Auswahl":
@@ -8886,4 +8898,84 @@ T = {
         "OBS 中没有设置麦克风，所以录像里没有你的声音。请在 OBS 的“设置 → 音频 → 麦克风/辅助音频”中选择。",
     "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
         "“其他桌面声音”也会录下 Discord，尽管“Discord”已关闭。",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "仅当有其他逃生者在同一台发电机旁",
+    "nach der Performance, solange sie wirkt": "演奏之后，效果持续期间",
+    "nach einem Kick": "踢击之后",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "在彼此最靠近的三台发电机上",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung": "净化或祝福图腾之后，直到下次受伤",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung": "净化或祝福 Hex 图腾之后，直到下次受伤",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "共同修好一台发电机后持续 {s} 秒",
+    "nur mit Great Skill Checks in Folge": "仅在连续完美检定时",
+    "nach der Invocation im Keller": "在地下室完成召唤之后",
+    "mit allen Tokens aus Truhen": "从箱子获得全部标记时",
+    "mit allen Tokens aus Befreiungen": "从救人下钩获得全部标记时",
+    "nur bei verfehlten Skill Checks": "仅在检定失败时",
+    "nach der Performance, nur bei den anderen": "演奏之后，仅对其他人有效",
+    "Bedingung: {what}": "条件：{what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "选择希望改善的方面。数字表示所选技能中有几个在该处有效。",
+    "Gilt immer.": "始终有效。",
+    "Was die Perks tun": "技能说明",
+    "Quellen und Regeln": "来源与规则",
+    "Füllen": "填充",
+    "Tauschen": "替换",
+    "Eingesetzt ({n})": "已放入（{n}）",
+    "Getauscht": "已替换",
+    "{new} statt {old}": "用 {new} 代替 {old}",
+    "Alle Annahmen": "全部假设",
+    "{name} spart am meisten: {t}.": "{name} 节省最多：{t}。",
+    "{name} hilft am meisten: {t}.": "{name} 帮助最大：{t}。",
+    "Keiner der gewählten Perks hilft hier.": "所选技能在此处都没有帮助。",
+    "Der Killer kostet {t}, das meiste durch {what}.": "杀手耗时 {t}，主要来自{what}。",
+    "Der Killer kostet {t}.": "杀手耗时 {t}。",
+    "{name} bremst am meisten: {t}.": "{name} 妨碍最大：{t}。",
+    "Freie Perk-Plätze beim Killer: {n}.": "杀手的空技能格：{n}。",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "逃生者的空技能格：{n}。",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "对此结果影响最大的假设",
+    "So viele Builds zählen mit.": "计入这么多套配置。",
+    "Setzt die Builds zurück auf den Stand davor.": "将配置恢复到之前的状态。",
+    "Freie Plätze des Killers füllen ({n})": "填充杀手的空格（{n}）",
+    "{name} bringt hier wenig": "{name} 在此处作用很小",
+    "gerechnet mit {n} ({what})": "按 {n} 计算（{what}）",
+    "den Kick an jedem Generator": "对每台发电机的踢击",
+    "die {n} Kicks an jedem Generator": "对每台发电机的 {n} 次踢击",
+    "Ohne Wirkung auf „{area}“": "对“{area}”无效",
+    "Sie wirken anderswo.": "它们在别处有效。",
+    "Nicht berechnet": "未计算",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.": "不影响速度或时间，或没有可靠的数值。",
+    "ändert hier nichts": "此处没有变化",
+    "Freie Survivor-Plätze füllen ({n})": "填充逃生者的空格（{n}）",
+    "Freie Plätze von Survivor {i} füllen ({n})": "填充逃生者 {i} 的空格（{n}）",
+    "{name} zählt nur halb": "{name} 只计一半",
+    "{name} zählt nur zu {p} %": "{name} 只计 {p} %",
+    "{name} ist der größere Bonus.": "{name} 是更大的加成。",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "将{who}的 {old} 换成 {new}。",
+    "{name} wirkt hier nicht": "{name} 在此处无效",
+    "Öffnet den Bereich „{area}“.": "打开“{area}”。",
+    "zählt hier nur zu {p} %": "此处只计 {p} %",
+    "So viele der gewählten Perks wirken hier: {n}": "在此处有效的所选技能：{n}",
+    "Mit {v}: {t} schneller": "设为 {v}：快 {t}",
+    "Mit {v}: {t} langsamer": "设为 {v}：慢 {t}",
+    "Gute Perks für „{area}“: {a} wird {b}.": "适合“{area}”的好技能：{a} 变为 {b}。",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "它对“{area}”有效：{row} {b}，而非 {a}。",
+    "Rechnet …": "正在计算……",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "对这些配置没有可建议的内容。",
+    "{name} stattdessen: {a} wird {b}.": "换成 {name}：{a} 变为 {b}。",
+    "Setzt diese Perks ein:": "放入以下技能：",
+    "Nur was hier wirkt": "仅显示此处有效的",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+        "在下方打开全部假设：检定、踢击、路程、收益递减和示例。再次点击即可关闭。",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+        "在下方打开包含全部结果的表格，旁边是已保留的比较。再次点击即可关闭。",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+        "在下方打开每个数字的构成：来源、数值、权重和条件。再次点击即可关闭。",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+        "在下方打开所选技能中对发电机有效者的说明。再次点击即可关闭。",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+        "在下方显示双方下一个最有帮助的单个技能。再次点击即可关闭。",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+        "在下方打开随机功能：随机杀手或随机技能。再次点击即可关闭。",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+        "在下方显示数值来源和计算规则。再次点击即可关闭。",
 }

@@ -518,9 +518,28 @@ def page_head(title: str, page_key: str = "") -> QVBoxLayout:
     return head
 
 
-def _scroll_page(title, scroll=True, page_key=""):
+def _beside_title(head, controls: QWidget):
+    """FSC-0125: a page's own controls at the right end of its title where both fit, else below it."""
+    from PySide6.QtWidgets import QSizePolicy
+    words = QWidget()
+    words.setLayout(head)
+    labels = [head.itemAt(i).widget() for i in range(head.count())]
+    qt_layouts.forget_items(head)
+    words.natural_width = lambda: max(min(w.fontMetrics().horizontalAdvance(w.text()), round(420 * qt_theme.current_zoom()))
+                                      for w in labels) + 4
+    policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+    policy.setHeightForWidth(True)
+    words.setSizePolicy(policy)
+    rows = qt_layouts.HeadRows(spacing=8)
+    rows.addWidget(words)
+    rows.addWidget(controls)
+    return rows
+
+
+def _scroll_page(title, scroll=True, page_key="", controls=None):
     """(page, body layout): a page that scrolls as a whole, with its title on top (``scroll`` False: a page that
-    fits the window, its parts scroll on their own); 1.24: the page's purpose under the title (``page_key``)."""
+    fits the window, its parts scroll on their own); 1.24: the page's purpose under the title (``page_key``);
+    FSC-0125: ``controls`` beside the title."""
     page = QWidget()
     page.setObjectName("page")
     outer = QVBoxLayout(page)
@@ -539,5 +558,6 @@ def _scroll_page(title, scroll=True, page_key=""):
     lay = QVBoxLayout(body)
     lay.setContentsMargins(22, 18, 22, 18)
     lay.setSpacing(12)
-    lay.addLayout(page_head(title, page_key))
+    head = page_head(title, page_key)
+    lay.addLayout(_beside_title(head, controls) if controls is not None else head)
     return page, lay

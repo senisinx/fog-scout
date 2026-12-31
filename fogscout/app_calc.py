@@ -4,18 +4,24 @@ Returns … Haste, Repair, Vault", only as many builds as Survivors, every modif
 builds side by side): up to four Survivor builds and one Killer build for one area at a time – the arithmetic is
 gencalc.py, the numbers perkdata.json. Everything stays on this PC; the builds are kept in the setting ``calc``.
 FSC-0115 (draft "B"): the areas as buttons, a card per build with its places, and the shelf – every perk of the game with
-what it changes for the place picked (drawn by qt_boards from ``_calc_view``); builds saved by name (``calc_builds``)."""
+what it changes for the place picked (drawn by qt_boards from ``_calc_view``); builds saved by name (``calc_builds``).
+FSC-0125 (draft "A"): the areas stand at the shelf with how many perks act there, a sentence beside the number, proposals with
+their conditions (calcadvice.py, counted in a thread), the rest opens below the page on a click."""
 from __future__ import annotations
 
+import logging
 import os
+import threading
+import time
 from dataclasses import replace
 
-from . import gencalc, official, perkicons, perkinfo, shuffle
+from . import calcadvice, gencalc, official, perkicons, perkinfo, shuffle
 from . import uimodel as ui
 from .i18n import CODES, N_, _, current
 from .lobby import killer_label, killer_label_en, resolve_killer
 from .textnorm import fold_any
 
+log = logging.getLogger(__name__)
 NONE = "—"
 SLOTS = 4                                     # perks per build
 ADDON_SLOTS = 2                               # add-ons of an item or of the Killer's power
@@ -30,6 +36,12 @@ AWAY_CHOICES = (0, 10, 20, 30, 45, 60)        # s the Survivors stay away after 
 WALK_CHOICES = (0, 5, 10, 20)                 # s between two Generators
 STACK_CHOICES = (100, 50, 0)                  # % of a Survivor perk's Tokens that count (0 = one Token)
 COUNT_CHOICES = tuple(range(0, 14))
+LEVERS = 3                                    # FSC-0125: assumptions beside the shelf: those that change the result most
+PERCENT_OPTS = ("great", "miss", "kick_at")   # … chosen in %, counted as a share
+ADVICE_WAIT_S = 0.12                          # several changes in a row: only the last one is counted
+ADVICE_KEPT = 16                              # answers kept: back and forth between two builds counts nothing anew
+OPT_NAMES = {"n": N_("Survivor im Team"), "great": N_("Great Checks"), "miss": N_("Verfehlt"), "kicks": N_("Kicks je Generator"),
+             "kick_at": N_("Killer kommt bei"), "away": N_("Weg nach Kick"), "walk": N_("Laufweg")}
 REPAIR_OPTS = ("great", "miss", "kicks", "kick_at", "away", "walk")       # asked only for Generators
 CALC_DEFAULTS = {"area": gencalc.REPAIR, "n": 4, "survivors": [[[], ""] for _i in range(gencalc.MAX_SURVIVORS)],
                  "killer": [], "counts": {}, "killer_name": "", "killer_addons": [], "great": 50, "miss": 0, "kicks": 1, "kick_at": 50, "away": 20, "walk": 0,
@@ -106,6 +118,27 @@ COUNT_MEANS = {
     "Grim Embrace": N_("erste Haken (1–3)"),
     "Corrupt Intervention": N_("1 = dieser Generator ist am Start blockiert"),
 }
+# FSC-0125: when a perk acts on a Generator (perkdata.json says it in English, as documentation); the others of the Killer count
+# something (COUNT_MEANS)
+WITH_OTHERS = N_("nur mit weiteren Survivorn am selben Generator")
+PLAYED = N_("nach der Performance, solange sie wirkt")
+KICKED = N_("nach einem Kick")
+REPAIR_WHEN = {
+    "Prove Thyself": WITH_OTHERS, "Teamwork: Full Circuit": WITH_OTHERS, "Teamwork: Soft-Spoken": WITH_OTHERS,
+    "Resilience": WHEN["injured"], "Deadline": WHEN["injured"],
+    "Déjà Vu": N_("an den drei Generatoren, die am nächsten beieinander stehen"),
+    "Overzealous (Dull Totem)": N_("nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung"),
+    "Overzealous (Hex Totem)": N_("nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung"),
+    "Friendly Competition": N_("{s} s lang nach einem gemeinsam fertigen Generator"),
+    "Boon: Steadfast": WHEN["boon"], "Hyperfocus": N_("nur mit Great Skill Checks in Folge"),
+    "Invocation: Weaving Spiders": N_("nach der Invocation im Keller"),
+    "Specialist": N_("mit allen Tokens aus Truhen"), "Fast Track": N_("mit allen Tokens aus Befreiungen"),
+    "Technician": N_("nur bei verfehlten Skill Checks"),
+    "One-Two-Three-Four!": PLAYED, "Bardic Inspiration": N_("nach der Performance, nur bei den anderen"),
+    "Overcharge": KICKED, "Call of Brine": KICKED, "Hex: Ruin": WHEN["hex"], "Unnerving Presence": WHEN["terror"],
+    "Hex: Huntress Lullaby": WHEN["hex"],
+}
+PARTLY = {0.5: "½", 0.25: "¼", 0.125: "⅛"}    # what of a perk counts after diminishing returns, on its place
 TOKENS = N_("Tokens des Perks")               # every other Killer perk that counts Tokens (perkdata.json "max_n")
 
 
@@ -196,6 +229,23 @@ def when_text(part) -> str:
     if part.seconds:
         bits.append(_("{s} s lang", s=f"{part.seconds:g}"))
     return " · ".join(bits)
+
+
+def condition_text(d, name: str, area: str, row: str = "", count: int = 0) -> str:
+    """What must hold for the perk to act there: "verletzt", "nach Auslösung · 3 s lang"; "" = always. ``count``: how many the
+    calculator puts in for a Killer perk that counts something."""
+    bits = []
+    for code, most, seconds in calcadvice.condition(d, name, area, row):
+        if area == gencalc.REPAIR:
+            if code in REPAIR_WHEN:
+                bits.append(_(REPAIR_WHEN[code], s=f"{d.survivor.get(code, {}).get('seconds', 0):g}"))
+            elif COUNT_MEANS.get(code):
+                bits.append(_("gerechnet mit {n} ({what})", n=count, what=_(COUNT_MEANS[code])))
+            continue
+        n = min(count, most) if count else most
+        words = [_(WHEN[code], n=n)] if code in WHEN and (n or "{n}" not in WHEN[code]) else []
+        bits.append(", ".join(words + ([_("{s} s lang", s=f"{seconds:g}")] if seconds else [])))
+    return " · ".join(dict.fromkeys(b for b in bits if b))
 
 
 def signed_pct(v: float) -> str:
@@ -333,50 +383,67 @@ class CalcTab:
         d, st = self._calc_data(), self._calc_state()
         self._calc_place, self._calc_pick, self._calc_subject, self._calc_only = (0, "perk", 0), "", 0, False
         self._calc_rev, self._calc_seen, self._calc_store_open, self._calc_loadout_key = 0, None, False, None
+        self._calc_open, self._calc_gained, self._calc_undo, self._calc_openers = "", [], None, {}
+        self._calc_advice, self._calc_advice_key, self._calc_advice_job, self._calc_advices = None, "", 0, {}
         self._calc_metrics = {k: v for k, v in st["metric"].items() if isinstance(k, str) and isinstance(v, str)} \
             if isinstance(st["metric"], dict) else {}
-
-        head = ui.Frame(f)
-        head.pack(fill="x")
-        head._dbdms_head = True                              # the two rows share a line where both fit
-        row = ui.Frame(head)
-        row.pack(fill="x")
         self.calc_area_ids = [a for a in d.areas if a in AREAS]
         self.calc_area_var = ui.StringVar(value=_(AREAS[st["area"]]))
-        self.calc_area_btns = {}
-        for a in self.calc_area_ids:
-            b = ui.Button(row, text=_(SHORT_AREAS[a]), command=lambda a=a: self._calc_area_pick(a))
-            b._dbdms_tip = lambda a=a: _(AREAS[a])
-            ui.pressed(b, lambda a=a: self._calc_area() == a).pack(side="left", padx=(0, 6))
-            self.calc_area_btns[a] = b
-        row = ui.Frame(head)
-        row.pack(fill="x")
-        self.calc_store_btn = b = ui.Button(row, text=_("Meine Builds"), command=self._calc_store_flip)
-        ui.pressed(b, lambda: self._calc_store_open).pack(side="left")
-        self.calc_loadout_btn = ui.Button(row, text=_("Letztes Loadout übernehmen"), command=self._calc_loadout_use)
-        if os.path.isfile(self._official_path()):            # known now: a button that goes after the first look moves the page
-            self.calc_loadout_btn.pack(side="left", padx=(8, 0))
-        ui.Button(row, text=_("Build speichern"), command=self._calc_store_save).pack(side="left", padx=(8, 0))
-        self.calc_head = head
-        self._calc_store_box(f)
 
-        rf = ui.Frame(f)
+        self.calc_head = head = ui.Frame(f)
+        head.pack(fill="x")
+        head._dbdms_titlerow = True                          # beside the page's title where both fit
+        self.calc_store_btn = b = ui.Button(head, text=_("Meine Builds"), command=self._calc_store_flip)
+        ui.pressed(b, lambda: self._calc_store_open).pack(side="left")
+        self.calc_loadout_btn = ui.Button(head, text=_("Letztes Loadout übernehmen"), command=self._calc_loadout_use)
+        if os.path.isfile(self._official_path()):            # known now: a button that goes after the first look moves the page
+            self.calc_loadout_btn.pack(side="left", padx=(8, 0), before=self.calc_store_btn)
+        ui.Button(head, text=_("Build speichern"), command=self._calc_store_save).pack(side="left", padx=(8, 0))
+        self._calc_store_box(f)
+        self._calc_answer_box(f)
+
+        desk = ui.Frame(f)
+        desk.pack(fill="x", pady=(8, 0))
+        cards = {"builds": self._calc_painted(desk, "builds", self._calc_place_act),
+                 "shelf": self._calc_painted(desk, "shelf", self._calc_shelf_act),
+                 "advice": self._calc_painted(desk, "advice", self._calc_advice_act), "detail": self._calc_detail_box(desk),
+                 "gains": self._calc_painted(desk, "gains", self._calc_place_act)}
+        self._calc_choices(st)
+        cards.update(levers=self._calc_levers_box(desk), more=self._calc_more_box(desk))
+        self._calc_folds = {"assume": self._calc_assume_box(desk, st), "times": self._calc_times_box(desk),
+                            "parts": self._calc_parts_box(desk), "effects": self._calc_effects_box(desk),
+                            "tips": self._calc_tips_box(desk), "shuffle": self._shuffle_box(desk), "sources": self._calc_sources_box(desk)}
+        for name in self._calc_openers:
+            self._calc_folds[name]._dbdms_opens = True
+        cards.update(self._calc_folds)
+        self._calc_folds_place()
+        ui.board(desk, "desk", names={str(w): name for name, w in cards.items()}, folds=tuple(self._calc_folds), openers=self._calc_openers)
+        self._calc_tidy()
+        self._calc_render()
+        return outer
+
+    def _calc_answer_box(self, parent):
+        """The number with its name, the sentence beside it, the figures at its right; below them how it comes about."""
+        rf = ui.Frame(parent)
         rf.pack(fill="x", pady=(8, 0))
-        row = ui.Frame(rf)
-        row.pack(fill="x")
+        box = ui.Frame(rf)
+        box.pack(fill="x")
         self.calc_metric_var = ui.StringVar(value="")
-        self.calc_metric_box = c = ui.Combobox(row, textvariable=self.calc_metric_var, values=[], state="readonly", width=30)
+        self.calc_metric_box = c = ui.Combobox(box, textvariable=self.calc_metric_var, values=[], state="readonly", width=30)
         c._dbdms_name = _("Was die große Zahl zeigt")
         c.bind("<<ComboboxSelected>>", lambda e: self._calc_metric_picked())
-        c.pack(side="left")
-        self.calc_drop_btn = ui.Button(row, text=_("Vergleich beenden"), command=self._calc_drop)
-        ui.Button(row, text=_("Vergleich merken"), command=self._calc_keep).pack(side="right")
-        self.calc_drop_btn.pack(side="right", padx=(0, 8))
-        self._calc_painted(rf, "result")
-        row = ui.Frame(rf)
+        c.pack(anchor="w")
+        self._calc_painted(box, "result")
+        self._calc_painted(box, "says")
+        self._calc_painted(box, "figures")
+        row = ui.Frame(box)
         row.pack(fill="x")
         self.calc_steps_btn = ui.Button(row, text=_("So kommt die Zeit zustande"), command=self._calc_steps_flip)
         self.calc_steps_btn.pack(side="left")
+        ui.Button(row, text=_("Vergleich merken"), command=self._calc_keep).pack(side="left", padx=(8, 0))
+        self.calc_drop_btn = ui.Button(row, text=_("Vergleich beenden"), command=self._calc_drop)     # there with a Build A only
+        self.calc_drop_btn.pack(side="left", padx=(8, 0))
+        ui.board(box, "answer")
         self.calc_steps = self._calc_painted(rf, "steps")
         self.calc_steps_note = ui.Label(rf, style="Dim.TLabel", wraplength=640, text=_(
             "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – "
@@ -384,16 +451,64 @@ class CalcTab:
         self.calc_steps_note.pack(anchor="w")
         ui.board(rf, "panel")
 
-        desk = ui.Frame(f)
-        desk.pack(fill="x", pady=(8, 0))
-        cards = {"builds": self._calc_painted(desk, "builds", self._calc_place_act),
-                 "shelf": self._calc_painted(desk, "shelf", self._calc_shelf_act), "detail": self._calc_detail_box(desk),
-                 "assume": self._calc_assume_box(desk, st), "gains": self._calc_painted(desk, "gains", self._calc_place_act)}
-        self._calc_choices(st)
-        cards.update(times=self._calc_times_box(desk), tips=self._calc_tips_box(desk), parts=self._calc_parts_box(desk),
-                     effects=self._calc_effects_box(desk), shuffle=self._shuffle_box(desk))
-        ui.board(desk, "desk", names={str(w): name for name, w in cards.items()})
+    def _calc_levers_box(self, parent):
+        """FSC-0125: the assumptions that change this result most, each with what its next value would do; all of them open
+        below. The choices are the same ones as there (``calc_opts``)."""
+        self.calc_levers = box = ui.LabelFrame(parent, text=_("Annahmen"), padding=8)
+        box.pack(fill="x", pady=(8, 0))
+        row = ui.Frame(box)
+        row.pack(fill="x")
+        self.calc_lever_rows, self._calc_lever_keys, self._calc_lever_last = [], [], ""
+        for k in range(LEVERS):
+            r = ui.Frame(row)
+            r.pack(side="left")
+            name, value, hint = ui.StringVar(value=""), ui.StringVar(value=""), ui.StringVar(value="")
+            ui.Label(r, textvariable=name).pack(anchor="w")
+            c = ui.Combobox(r, textvariable=value, values=[], state="readonly", width=8)
+            c.bind("<<ComboboxSelected>>", lambda e, k=k: self._calc_lever_set(k))
+            c.pack(anchor="w")
+            ui.Label(r, textvariable=hint, style="Dim.TLabel").pack(anchor="w")
+            self.calc_lever_rows.append((r, name, c, value, hint))
+        self._calc_open_button(row, "assume", _("Alle Annahmen")).pack(side="right")
+        ui.board(row, "levers")
+        return box
 
+    def _calc_open_button(self, parent, name: str, text: str):
+        """A button that opens one of the cards below the page (one at a time) and closes it again."""
+        b = ui.Button(parent, text=text, command=lambda: self._calc_open_card(name))
+        self._calc_openers[name] = str(b)
+        return ui.pressed(b, lambda: self._calc_open == name)
+
+    def _calc_more_box(self, parent):
+        """What one looks up now and then: a button each, the card opens below."""
+        row = ui.Frame(parent)
+        row.pack(fill="x", pady=(8, 0))
+        for name, text in (("times", _("Alle Ergebnisse")), ("parts", _("Aufschlüsselung")), ("effects", _("Was die Perks tun")),
+                           ("tips", _("Bester nächster Perk")), ("shuffle", _("Würfeln")), ("sources", _("Quellen und Regeln"))):
+            b = self._calc_open_button(row, name, text)
+            b.pack(side="left", padx=(0, 8))
+            if name == "effects":
+                self.calc_effects_btn = b
+                del self._calc_openers[name]                 # greyed in most areas: nothing the search may lead to
+        ui.Button(row, text=_("Rechner zurücksetzen"), command=self._calc_reset).pack(side="right")
+        return row
+
+    def _calc_open_card(self, name: str):
+        self._calc_open = "" if self._calc_open == name else name
+        if self._calc_open == "tips":
+            self._calc_tips_show()
+        self._calc_folds_place()
+
+    def _calc_folds_place(self):
+        for name, w in self._calc_folds.items():
+            if name == self._calc_open and not w.winfo_manager():
+                w.pack(fill="x", pady=(8, 0))
+            elif name != self._calc_open and w.winfo_manager():
+                w.pack_forget()
+
+    def _calc_sources_box(self, parent):
+        box = ui.LabelFrame(parent, text=_("Quellen und Regeln"), padding=8)
+        box.pack(fill="x", pady=(8, 0))
         self.calc_area_var_hint = ui.StringVar(value="")
         self.calc_plain_var = ui.StringVar(value="")         # 1.54: chosen things that change nothing computed
         self.calc_source_var = ui.StringVar(value="")
@@ -407,10 +522,8 @@ class CalcTab:
                      {"text": _("Perk-Bilder: eigene Bilder (PNG oder WebP, benannt wie der Perk) im Ordner „{folder}“ des "
                                 "Datenordners erscheinen nach dem nächsten Start in den Auswahllisten.",
                                 folder=perkicons.USER_FOLDER)}):
-            ui.Label(f, style="Dim.TLabel", wraplength=640, **text).pack(anchor="w", pady=(4, 0))
-        self._calc_tidy()
-        self._calc_render()
-        return outer
+            ui.Label(box, style="Dim.TLabel", wraplength=640, **text).pack(anchor="w", pady=(4, 0))
+        return box
 
     def _calc_painted(self, parent, what: str, act=None):
         """A part drawn by qt_boards (VIEWS) from ``_calc_view()[what]``; its clicks go to ``act``."""
@@ -489,13 +602,11 @@ class CalcTab:
         self.calc_opt_grid = grid = ui.Frame(af)
         grid.pack(fill="x")
         self.calc_n_var = ui.StringVar(value=str(st["n"]) if st["n"] in range(1, 5) else "4")
-        rows = [("n", N_("Survivor im Team"), (1, 2, 3, 4), str),
-                ("great", N_("Great Checks"), GREAT_CHOICES, lambda v: f"{v} %"),
-                ("miss", N_("Verfehlt"), MISS_CHOICES, lambda v: f"{v} %"),
-                ("kicks", N_("Kicks je Generator"), KICK_CHOICES, str),
-                ("kick_at", N_("Killer kommt bei"), KICK_AT_CHOICES, lambda v: f"{v} %"),
-                ("away", N_("Weg nach Kick"), AWAY_CHOICES, _secs), ("walk", N_("Laufweg"), WALK_CHOICES, _secs)]
-        for key, label, choices, show in rows:
+        percent = "{} %".format
+        rows = [("n", (1, 2, 3, 4), str), ("great", GREAT_CHOICES, percent), ("miss", MISS_CHOICES, percent), ("kicks", KICK_CHOICES, str),
+                ("kick_at", KICK_AT_CHOICES, percent), ("away", AWAY_CHOICES, _secs), ("walk", WALK_CHOICES, _secs)]
+        for key, choices, show in rows:
+            label = OPT_NAMES[key]
             r = ui.Frame(grid)
             r.pack(side="left", padx=(0, 14), pady=(0, 4))
             ui.Label(r, text=_(label), style="Dim.TLabel").pack(anchor="w")
@@ -522,7 +633,6 @@ class CalcTab:
                                           command=self._calc_changed)
         self.calc_dr_box.pack(side="left")
         ui.Button(row, text=_("Beispiel laden"), command=self._calc_example).pack(side="left", padx=(16, 0))
-        ui.Button(row, text=_("Rechner zurücksetzen"), command=self._calc_reset).pack(side="left", padx=(8, 0))
         return af
 
     def _calc_times_box(self, parent):
@@ -753,7 +863,7 @@ class CalcTab:
         self._calc_loadout = self._calc_last_loadout() if key else None
         shown = bool(self.calc_loadout_btn.winfo_manager())
         if self._calc_loadout and not shown:
-            self.calc_loadout_btn.pack(side="left", padx=(8, 0), after=self.calc_store_btn)
+            self.calc_loadout_btn.pack(side="left", padx=(8, 0), before=self.calc_store_btn)
         elif not self._calc_loadout and shown:
             self.calc_loadout_btn.pack_forget()
 
@@ -906,7 +1016,7 @@ class CalcTab:
         self._calc_render()
 
     def _calc_shelf_act(self, value):
-        """The shelf: ("pick", name) shows it, ("put", name) puts it into the place, ("tab", kind), ("only", on)."""
+        """The shelf: ("pick", name) shows it, ("put", name) puts it into the place, ("tab", kind), ("only", on), ("area", id)."""
         what, arg = value
         who = self._calc_place[0]
         if what == "tab":
@@ -917,6 +1027,9 @@ class CalcTab:
         elif what == "only":
             self._calc_only = bool(arg)
             self._calc_rev += 1
+        elif what == "area":
+            if arg in self.calc_area_ids and arg != self._calc_area():
+                self._calc_area_pick(arg)
         elif arg in self._calc_shelf_names():
             if what == "put":
                 self._calc_put(self._calc_place, arg)
@@ -1195,12 +1308,13 @@ class CalcTab:
                 r.pack(side="left", padx=(0, 14), pady=(0, 4))
             elif not repair and r.winfo_manager():
                 r.pack_forget()
-        for w, kw in ((self.calc_kick_hint, {"anchor": "w", "after": self.calc_opt_grid}),
-                      (self.calc_effects_frame, {"fill": "x", "pady": (8, 0)})):
-            if repair and not w.winfo_manager():
-                w.pack(**kw)
-            elif not repair and w.winfo_manager():
-                w.pack_forget()
+        if repair and not self.calc_kick_hint.winfo_manager():
+            self.calc_kick_hint.pack(anchor="w", after=self.calc_opt_grid)
+        elif not repair and self.calc_kick_hint.winfo_manager():
+            self.calc_kick_hint.pack_forget()
+        self.calc_effects_btn.state(["!disabled" if repair else "disabled"])        # it is about Generators
+        if not repair and self._calc_open == "effects":
+            self._calc_open_card("effects")
         ids = gencalc.metrics(d, area, chosen)
         rows = {r["id"]: r.get("label", "") for r in gencalc.area_rows(d, area, chosen)} if not repair else {}
         labels = [_(METRICS[i]) if repair else self._calc_row(i, rows.get(i, "")) for i in ids]
@@ -1301,9 +1415,23 @@ class CalcTab:
         self._calc_now = (st, area, team, killer, scen, old)
         self._calc_rev += 1                                  # the views reckon anew when the page asks for them (_calc_view)
         self.calc_drop_btn.state(["!disabled" if old else "disabled"])
+        if old and not self.calc_drop_btn.winfo_manager():
+            self.calc_drop_btn.pack(side="left", padx=(8, 0))
+        elif not old and self.calc_drop_btn.winfo_manager():
+            self.calc_drop_btn.pack_forget()
         self.calc_compare_var.set(
             _("Build A ist gemerkt: die Spalten „Build A“ und „Unterschied“ zeigen ihn neben dem, was jetzt gewählt "
               "ist (− = jetzt schneller bzw. kürzer).") if old else "")
+        if self._calc_open == "tips":
+            self._calc_tips_show()
+        if area == gencalc.REPAIR:
+            self._calc_render_repair(d, team, killer, scen, old)
+        else:
+            self._calc_render_area(d, area, team, killer, scen, old)
+
+    def _calc_tips_show(self):
+        """"Bester nächster Perk": reckoned only while its card is open."""
+        d, (area, team, killer, scen) = self._calc_data(), self._calc_now[1:5]
         tips = gencalc.suggest(d, area, team, killer, scen, slots=SLOTS)
         lines = self._calc_tip_lines(d, area, tips, team, killer).split("\n")
         usable = [(side, tip) for side in ("S", "K") for tip in tips[side]
@@ -1326,10 +1454,6 @@ class CalcTab:
             elif not want and r.winfo_manager():
                 r.pack_forget()
         self.calc_tips_var.set("\n".join(shown[TIP_ROWS:] + notes))
-        if area == gencalc.REPAIR:
-            self._calc_render_repair(d, team, killer, scen, old)
-        else:
-            self._calc_render_area(d, area, team, killer, scen, old)
 
     def _calc_render_repair(self, d, team, killer, scen, old):
         self.calc_area_var_hint.set(_("Ein Generator braucht 90 Ladungen, ein Survivor schafft 1 pro Sekunde; jeder "
@@ -1508,6 +1632,7 @@ class CalcTab:
         st, area, team, killer, scen, old = self._calc_now
         metric = self._calc_metric(area, killer)
         subject = self._calc_subject
+        self._calc_gained = []                               # gencalc.Gain of every row of "gains"
         out = {"result": self._calc_result(d, area, metric, team, killer, scen, old, subject),
                "steps": self._calc_step_rows(d, area, metric, team, killer, scen, subject)}
         shelf, effects = self._calc_shelf(d, area, metric, team, killer, scen, subject)
@@ -1515,6 +1640,7 @@ class CalcTab:
         out["detail"] = self._calc_detail(area, metric, shelf, effects, scen)
         out["gains"], tips = self._calc_gains(d, area, metric, team, killer, scen, subject)
         out["builds"] = {**self._calc_cards(d, area, metric, team, killer, scen), "tips": tips}
+        self._calc_more_views(out, d, area, metric, team, killer, scen, subject)
         placed = self._calc_var().get()
         name, survivor = out["detail"]["name"], self._calc_place[0] != gencalc.KILLER
         self.calc_put_btn.state(["!disabled" if name and name != placed else "disabled"])
@@ -1752,6 +1878,305 @@ class CalcTab:
                 text, level = effect_value(self._calc_kind(area, e.row), e.delta), "ok" if e.good else "err"
                 if e.state == "row":
                     tag += " · " + self._calc_row(e.row)
+            self._calc_gained.append(g)
             rows.append((place, name, tag, self._calc_pic(name, g.kind, g.who), text, level))
         return {"title": _("Was bringt am meisten?"), "rows": rows, "place": self._calc_place, "tips": tips,
                 "empty": _("Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.")}, tips
+
+    # ---------------------------------------------------------------- FSC-0125: what the page says by itself
+    def _calc_more_views(self, out, d, area, metric, team, killer, scen, subject):
+        """What the drawn parts show beyond the numbers: the sentence, the areas of the shelf, the marks on the places, the
+        bars of what brings most, the proposals and the assumptions that matter."""
+        works = {}
+
+        def acts_in(name):                                   # 180 perks ask, most of them on every change
+            if name not in works:
+                works[name] = calcadvice.works_in(d, name)
+            return works[name]
+        out["figures"] = {"figures": out["result"]["figures"]}
+        out["says"] = {"text": self._calc_sentence(d, area, metric, team, killer, scen, subject)}
+        out["shelf"].update(self._calc_shelf_areas(d, area, team, killer, acts_in, out["shelf"]))
+        parts = calcadvice.shares(d, area, team, killer, scen)
+        for card in out["builds"]["cards"]:
+            marks = card["marks"] = {}
+            for kind, slot, name, _pic, _what in card["places"]:
+                if kind != "perk" or not name:
+                    continue
+                if area not in acts_in(name):
+                    marks[(kind, slot)] = ("off", "", _("wirkt hier nicht"))
+                elif gencalc.calc_name(d, name) in parts:
+                    share = parts[gencalc.calc_name(d, name)][0]
+                    marks[(kind, slot)] = ("part", PARTLY.get(share, f"{share * 100:g} %"),
+                                           _("zählt hier nur zu {p} %", p=f"{share * 100:g}"))
+        sizes = [abs(x.effect.delta) if x.effect.state == "acts" else 0.0 for x in self._calc_gained]
+        top = max(sizes, default=0.0) or 1.0
+        def idle(x) -> bool:
+            return not x.effect.delta and (x.kind != "perk" or area not in acts_in(x.effect.name))
+        out["gains"]["rows"] = [(*r[:4], _("wirkt hier nicht") if idle(x) else r[4], r[5], size / top)
+                                for r, x, size in zip(out["gains"]["rows"], self._calc_gained, sizes)]
+        self._calc_levers_show(d, area, metric, team, killer, scen)
+        self._calc_advice_ask(area, metric, team, killer, scen, subject)
+        out["advice"] = self._calc_advice_rows()
+
+    def _calc_sentence(self, d, area, metric, team, killer, scen, subject) -> str:
+        """The number in words: who brings most, what the other side costs, what is still free."""
+        x = calcadvice.summary(d, area, metric, team, killer, scen, self._calc_gained, subject)
+        repair, says = area == gencalc.REPAIR, []
+
+        def size(delta) -> str:
+            text = effect_value(self._calc_kind(area, metric), delta)
+            return text[1:] if repair else text
+        if x.best:
+            says.append(_("{name} spart am meisten: {t}.", name=x.best[0], t=size(x.best[1])) if repair else
+                        _("{name} hilft am meisten: {t}.", name=x.best[0], t=size(x.best[1])))
+        else:
+            says.append(_("Keiner der gewählten Perks hilft hier.") if x.chosen else _("Noch kein Perk gewählt."))
+        if repair and x.cost > 0.5:
+            if x.worst:
+                what = x.worst[0] or (_("den Kick an jedem Generator") if scen.kicks == 1 else
+                                      _("die {n} Kicks an jedem Generator", n=scen.kicks))
+                says.append(_("Der Killer kostet {t}, das meiste durch {what}.", t=gencalc.fmt(x.cost), what=what))
+            else:
+                says.append(_("Der Killer kostet {t}.", t=gencalc.fmt(x.cost)))
+        elif not repair and x.worst:
+            says.append(_("{name} bremst am meisten: {t}.", name=x.worst[0], t=size(x.worst[1])))
+        if x.free:
+            says.append(_("Freie Perk-Plätze beim Killer: {n}.", n=x.free) if d.areas[area]["side"] == "K" else
+                        _("Freie Perk-Plätze bei den Survivorn: {n}.", n=x.free))
+        return " ".join(says)
+
+    @staticmethod
+    def _calc_area_name(area: str, group: bool = False) -> str:
+        """The short name of an area; ``group``: below the heading "Killer"."""
+        return _("Bewegung") if group and area == "k_move" else _(SHORT_AREAS[area])
+
+    def _calc_shelf_areas(self, d, area, team, killer, acts_in, shelf) -> dict:
+        """The areas above the shelf, each with how many of the chosen perks act there, and where the perks act that do
+        nothing here."""
+        many = calcadvice.counts(d, team, killer)
+        groups = [(title, [(a, self._calc_area_name(a, True), many[a], a == area,
+                            _(AREAS[a]) + "\n" + _("So viele der gewählten Perks wirken hier: {n}", n=many[a]))
+                           for a in self.calc_area_ids if d.areas[a]["side"] == side])
+                  for title, side in ((_("Survivor"), "S"), (_("Killer"), "K"))]
+        tiles = shelf["tiles"]
+        if shelf["tab"] == "perk":
+            tiles = [(*t[:7], ", ".join(self._calc_area_name(a) for a in acts_in(t[0])) or t[7]) if t[3] == "area" else t for t in tiles]
+        return {"areas": groups, "tiles": tiles,
+                "hint": _("Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken."),
+                "heads": {"area": (_("Ohne Wirkung auf „{area}“", area=self._calc_area_name(area)), _("Sie wirken anderswo.")),
+                          "none": (_("Nicht berechnet"), _("Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl."))}
+                if shelf["tab"] == "perk" else {}}
+
+    # ---- the assumptions that change the result most
+    def _calc_levers_show(self, d, area, metric, team, killer, scen):
+        """Which assumptions stand beside the shelf. One that is still among the most important keeps its place, and so does the
+        one just changed – a choice never becomes another one under the mouse."""
+        repair = area == gencalc.REPAIR
+        self.calc_levers.configure(text=_("Annahmen, die dieses Ergebnis am meisten ändern") if repair else _("Annahmen"))
+        found = {}
+        if repair:
+            asked = {}
+            for key, (v, choices, labels) in self.calc_opts.items():
+                unit = 0.01 if key in PERCENT_OPTS else 1
+                asked[key] = ([c * unit for c in choices], labels.index(v.get()) if v.get() in labels else 0)
+            order = calcadvice.levers(d, metric, team, killer, scen, asked)
+            found = {x.key: x for x in order}
+            keys = [x.key for x in order][:LEVERS]
+            if self._calc_lever_last in found and self._calc_lever_last not in keys:
+                keys[-1] = self._calc_lever_last
+            old = [k if k in keys else None for k in self._calc_lever_keys] or [None] * LEVERS
+            new = iter(k for k in self.calc_opts if k in keys and k not in old)
+            self._calc_lever_keys = [k or next(new) for k in (old + [None] * LEVERS)[:LEVERS]]
+        else:
+            self._calc_lever_keys = []
+        for i, (r, name, box, value, hint) in enumerate(self.calc_lever_rows):
+            key = self._calc_lever_keys[i] if repair else "n" if i == 0 else ""
+            if bool(key) != bool(r.winfo_manager()):
+                r.pack(side="left") if key else r.pack_forget()
+            if not key:
+                continue
+            var, labels = (self.calc_n_var, ["1", "2", "3", "4"]) if key == "n" else self.calc_opts[key][::2]
+            name.set(_(OPT_NAMES[key]))
+            box._dbdms_name = name.get()
+            if list(box.cget("values") or ()) != labels:
+                box.configure(values=labels)
+            value.set(var.get())
+            x = found.get(key)
+            if x is None:
+                hint.set(_("So viele Builds zählen mit."))
+            elif abs(x.delta) < 0.05:
+                hint.set(_("ändert hier nichts"))
+            else:
+                t = effect_value("gen", x.delta)[1:]
+                hint.set(_("Mit {v}: {t} schneller", v=labels[x.index], t=t) if x.delta < 0 else
+                         _("Mit {v}: {t} langsamer", v=labels[x.index], t=t))
+
+    def _calc_lever_set(self, k: int):
+        key = self._calc_lever_keys[k] if self._calc_lever_keys else "n"
+        self._calc_lever_last = key
+        (self.calc_n_var if key == "n" else self.calc_opts[key][0]).set(self.calc_lever_rows[k][3].get())
+        self._calc_changed()
+
+    # ---- the proposals: counted in a thread, taken only while they fit what is chosen
+    def _calc_advice_ask(self, area, metric, team, killer, scen, subject):
+        who = self._calc_place[0]
+        if area == gencalc.REPAIR and who != gencalc.KILLER:
+            who = 0                                          # one number for the whole team: whoever is picked
+        key = repr((area, metric, who, subject, team, killer, scen))
+        if key == self._calc_advice_key:
+            return
+        self._calc_advice_key = key
+        self._calc_advice_job = job = self._calc_advice_job + 1          # whatever is still being counted: stop
+        if key in self._calc_advices:
+            self._calc_advice = (area, self._calc_advices[key])
+            return
+        if self._calc_advice is not None and self._calc_advice[0] != area:
+            self._calc_advice = None
+        events = getattr(self, "events", None)
+        if events is None:
+            return
+        d = self._calc_data()
+
+        def run():
+            time.sleep(ADVICE_WAIT_S)
+            try:
+                got = None if job != self._calc_advice_job else calcadvice.advise(
+                    d, area, metric, team, killer, scen, who, subject, stop=lambda: job != self._calc_advice_job)
+            except Exception:                                # no proposals, never a dead page
+                log.exception("Rechner: Vorschläge")
+                got = calcadvice.Advice()
+            if got is not None:
+                events.put(("calc", key, area, got))
+        threading.Thread(target=run, daemon=True, name="calc-advice").start()
+
+    def _calc_advised(self, key: str, area: str, got):
+        """The thread's answer; one for what was chosen before is dropped."""
+        if key != self._calc_advice_key:
+            return
+        while len(self._calc_advices) >= ADVICE_KEPT:
+            del self._calc_advices[next(iter(self._calc_advices))]
+        self._calc_advices[key] = got
+        self._calc_advice = (area, got)
+        if self._calc_seen is not None:
+            self._calc_seen[1]["advice"] = self._calc_advice_rows()
+
+    def _calc_when(self, name: str, area: str, row: str = "") -> str:
+        return condition_text(self._calc_data(), name, area, row, self._calc_count_default(name)
+                              if self._calc_known(name, "K") else 0)
+
+    def _calc_advice_rows(self) -> dict:
+        """What the card "Vorschläge" shows: [{"kind", "title", "says": (before, number, after), "when", "button", "tip"}]."""
+        rows, busy = [], self._calc_advice_key not in self._calc_advices
+        if self._calc_undo and self._calc_undo["after"] == self._calc_snapshot():
+            rows.append({"kind": "undo", "title": self._calc_undo["title"], "says": (self._calc_undo["says"], "", ""), "when": "",
+                         "button": _("Rückgängig"), "tip": _("Setzt die Builds zurück auf den Stand davor.")})
+        area, got = self._calc_advice or ("", None)
+        if got is not None:
+            fmt = self._calc_number_text
+            metric = self._calc_metric(area, self._calc_now[3])
+            if got.fill:
+                x, n = got.fill, len(got.fill.puts)
+                who = x.who[0]
+                title = _("Freie Plätze des Killers füllen ({n})", n=n) if x.side == "K" else \
+                    _("Freie Survivor-Plätze füllen ({n})", n=n) if len(x.who) > 1 or len(self._calc_now[2]) == 1 else \
+                    _("Freie Plätze von Survivor {i} füllen ({n})", i=who + 1, n=n)
+                whens = {name: self._calc_when(name, area, "" if area == gencalc.REPAIR else metric) for _w, name in x.puts}
+                short = list(dict.fromkeys(w for w in whens.values() if w))
+                rows.append({"kind": "fill", "title": title, "says": self._calc_becomes(
+                    _("Gute Perks für „{area}“: {a} wird {b}.", area=self._calc_area_name(area), a=fmt(area, metric, x.before), b="\0"),
+                    fmt(area, metric, x.after)), "when": self._calc_when_line(short), "button": _("Füllen"),
+                    "tip": "\n".join([_("Setzt diese Perks ein:")] + [
+                        (_("Killer") if w == gencalc.KILLER else _("Survivor {n}", n=w + 1)) + f": {name}" + (
+                            f" ({whens[name]})" if whens[name] else "") for w, name in x.puts])})
+            if got.swap:
+                x = got.swap
+                title = _("{name} bringt hier wenig", name=x.old) if x.weight >= 1 else _("{name} zählt nur halb", name=x.old) \
+                    if x.weight == 0.5 else _("{name} zählt nur zu {p} %", name=x.old, p=f"{x.weight * 100:g}")
+                why = _("{name} ist der größere Bonus.", name=x.bigger) + " " if x.bigger and x.who != gencalc.KILLER else ""
+                rows.append({"kind": "swap", "title": title, "says": self._calc_becomes(
+                    why + _("{name} stattdessen: {a} wird {b}.", name=x.new, a=fmt(area, metric, x.before), b="\0"),
+                    fmt(area, metric, x.after)),
+                    "when": self._calc_when_line([self._calc_when(x.new, area, "" if area == gencalc.REPAIR else metric)]),
+                    "button": _("Tauschen"), "tip": _("Setzt {new} an die Stelle von {old} bei {who}.", new=x.new, old=x.old, who=_(
+                        "Killer") if x.who == gencalc.KILLER else _("Survivor {n}", n=x.who + 1))})
+            if got.elsewhere:
+                x = got.elsewhere
+                row = _(METRICS[x.row]) if x.area == gencalc.REPAIR else self._calc_row(x.row)
+                rows.append({"kind": "show", "title": _("{name} wirkt hier nicht", name=x.name), "says": self._calc_becomes(
+                    _("Es wirkt bei „{area}“: {row} {b} statt {a}.", area=self._calc_area_name(x.area), row=row, b="\0",
+                      a=fmt(x.area, x.row, x.without)), fmt(x.area, x.row, x.now)),
+                    "when": self._calc_when_line([self._calc_when(x.name, x.area, "" if x.area == gencalc.REPAIR else x.row)]),
+                    "button": _("Anzeigen"), "tip": _("Öffnet den Bereich „{area}“.", area=_(AREAS[x.area]))})
+        if not rows:
+            rows.append({"kind": "", "title": "", "says": (
+                _("Rechnet …") if busy else _("Für diese Builds gibt es hier nichts vorzuschlagen."), "", ""), "when": "", "button": "", "tip": ""})
+        return {"title": _("Vorschläge"), "rows": rows[:3], "busy": busy,
+                "buttons": [_("Rückgängig"), _("Füllen"), _("Tauschen"), _("Anzeigen")]}
+
+    @staticmethod
+    def _calc_becomes(text: str, number: str) -> tuple:
+        before, _mark, after = text.partition("\0")
+        return before, number, after
+
+    @staticmethod
+    def _calc_when_line(whens: list) -> str:
+        """The conditions of a proposal in one line; more than three: the rest as a number (its tooltip names them all)."""
+        whens = [w for w in whens if w]
+        if not whens:
+            return _("Gilt immer.")
+        more = len(whens) - 3 if len(whens) > 3 else 0
+        return _("Bedingung: {what}", what=" · ".join(sorted(whens, key=len)[:3] + ([_("+ {n} weitere", n=more).replace(" ", "\u00a0")] if more else [])))
+
+    def _calc_snapshot(self) -> tuple:
+        """Everything that stands in the builds, place by place."""
+        places = [self._calc_places(who) for who in (*range(len(self.calc_surv)), gencalc.KILLER)]
+        return tuple(v.get() for perks, item, addons in places for v in (*perks, item, *addons)) + \
+            tuple(nv.get() for _v, nv, _mv in self.calc_kill)
+
+    def _calc_restore(self, values: tuple):
+        places = [self._calc_places(who) for who in (*range(len(self.calc_surv)), gencalc.KILLER)]
+        vars_ = [v for perks, item, addons in places for v in (*perks, item, *addons)] + [nv for _v, nv, _mv in self.calc_kill]
+        for v, value in zip(vars_, values):
+            v.set(value)
+
+    def _calc_advice_act(self, value):
+        """A button of the card "Vorschläge": "fill", "swap", "show" or "undo". Nothing while newer ones are being counted."""
+        kind = value[0]
+        if kind == "undo":
+            if self._calc_undo and self._calc_undo["after"] == self._calc_snapshot():
+                before, self._calc_undo = self._calc_undo["before"], None
+                self._calc_restore(before)
+                self._calc_pick = ""
+                self._calc_changed()
+            return
+        self._calc_view()                                    # (what was chosen since the click was drawn counts)
+        got = self._calc_advices.get(self._calc_advice_key)
+        x = getattr(got, {"fill": "fill", "swap": "swap", "show": "elsewhere"}.get(kind, ""), None) if got is not None else None
+        if x is None:
+            return
+        if kind == "show":
+            self._calc_metrics[x.area] = x.row
+            self._calc_place, self._calc_subject = (x.who, "perk", self._calc_slot_of(x.who, x.slot)), max(0, x.subject)
+            self._calc_area_pick(x.area)
+            return
+        before = self._calc_snapshot()
+        if kind == "fill":
+            for who, name in x.puts:
+                self._calc_set_perk(who, next(i for i, v in enumerate(self._calc_places(who)[0]) if v.get() == NONE), name)
+            title, says = _("Eingesetzt ({n})", n=len(x.puts)), ", ".join(dict.fromkeys(name for _w, name in x.puts))
+        else:
+            self._calc_set_perk(x.who, self._calc_slot_of(x.who, x.slot), x.new)
+            title, says = _("Getauscht"), _("{new} statt {old}", new=x.new, old=x.old)
+        self._calc_undo = {"before": before, "after": self._calc_snapshot(), "title": title, "says": says}
+        self._calc_pick = ""
+        self._calc_changed()
+
+    def _calc_slot_of(self, who: int, nth: int) -> int:
+        """The place of the ``nth`` perk of a build: empty places are none of the arithmetic's."""
+        full = [i for i, v in enumerate(self._calc_places(who)[0]) if v.get() != NONE]
+        return full[nth] if nth < len(full) else 0
+
+    def _calc_set_perk(self, who: int, slot: int, name: str):
+        self._calc_places(who)[0][slot].set(name)
+        if who == gencalc.KILLER:                            # with its usual count, as everywhere
+            self.calc_kill[slot][1].set(str(self._calc_count_default(name)))

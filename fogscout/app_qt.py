@@ -39,8 +39,10 @@ def ui_shown(w) -> bool:
     """The widget and all its frames up to the tab or the dialog are placed (a row hidden with pack_forget is not)."""
     # 1.11.14: a notebook inside a page hidden itself (pack_forget) counts too; a window's own notebook is shown
     first = not (isinstance(w, ui.Notebook) and (w.master is None or isinstance(w.master, (ui.Root, ui.Toplevel))))
+    top = w
     while w is not None and (first or not isinstance(w, (ui.Notebook, ui.Toplevel))):
-        if not w.winfo_exists() or not w.winfo_manager():
+        closed = w is not top and getattr(w, "_dbdms_opens", False)      # a closed card hides what is in it by itself: the search
+        if not closed and (not w.winfo_exists() or not w.winfo_manager()):       # has to know what is in there (calculator)
             return False
         w, first = w.master, False
     return True
@@ -144,7 +146,8 @@ def ui_layout(w, reg: dict):
         node["beside"] = int(w._dbdms_beside)                    # page (the calculator: choices | result)
     if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player; the row takes the free height of the page
         node["player"] = node["grow_row"] = True
-    for name in ("bar", "corner", "steady"):    # FSC-0111: a card of one line; controls beside the tabs; a row that never wraps
+    for name in ("bar", "corner", "steady", "titlerow"):    # FSC-0111: a card of one line; controls beside the tabs; a row that
+        # never wraps; FSC-0125: controls beside the page's title
         if getattr(w, "_dbdms_" + name, False):
             node[name] = True
     if getattr(w, "_dbdms_board", None):         # FSC-0113: drawn by qt_boards

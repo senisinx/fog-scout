@@ -7,17 +7,18 @@ from __future__ import annotations
 
 import weakref
 
+import shiboken6
 from PySide6.QtCore import QAbstractListModel, QEvent, QModelIndex, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QTextCharFormat,
                            QTextLayout)
-from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
+from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
                                QPushButton, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QToolTip, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme
 from .editorparts import ShortLine
 from .i18n import _
 from .qt_common import _label, _set, guard_wheel, on_zoom, pixmap_from_pil, plain_tip, steady_scroll
-from .qt_layouts import FlowRow, TileGrid, forget_items
+from .qt_layouts import FlowRow, TileGrid, WrapCheck, forget_items
 from .qt_views import ElideLabel, HotkeyButton
 from .textnorm import fold_any
 
@@ -30,6 +31,7 @@ WIDE_TALL = 168              # px (× zoom): … and how high a row may grow the
 GAP = 14
 TINT = 0.2                   # how strongly a row's bar is coloured
 SIGN_BACK = "#262230"        # behind the game's white symbols on a light page
+BADGE_INK = {True: "#1a1408", False: "#ffffff"}      # dark page or not: the share on a place, on the warning colour
 ROUNDS = (3, 6)             # rows of "Letzte Runden": at least, at most
 
 
@@ -903,7 +905,8 @@ class Plan(QWidget):
 # ------------------------------------------------------------------ the calculator (FSC-0115)
 PERK_BACK = {False: ("#46285f", "#8460b4"), True: ("#5a2023", "#a94c4c")}      # Survivor purple, Killer red: fill, edge – as in
                                                                               # the game, behind its white symbols in either mode
-SHELF_LEAST = 430                    # px: the shelf's height at least
+SHELF_LEAST = 430                    # px: the shelf's height at least …
+TILES_LEAST = 250                    # … and that of its tiles, however many lines the areas above them take
 FADED = 0.45                         # a perk that does nothing here
 TIP_W = 400                          # px: a tooltip's lines at most
 
@@ -973,7 +976,7 @@ class Pictures(QObject):
             self._want.pop(path, None)
             self._have[path] = QImage(data, w, h, 4 * w, QImage.Format_RGBA8888).copy() if w else None
         if got:
-            for w in list(self._watch):
+            for w in [w for w in self._watch if shiboken6.isValid(w)]:
                 (w.viewport() if isinstance(w, QListView) else w).update()
         if not self._want:
             self._timer.stop()
@@ -1060,13 +1063,25 @@ class Place(QAbstractButton):
         """``tip``: what the thing in it is and does ("" = its place is said)."""
         if tip != self.tip:
             self.tip = tip
-            self.setAccessibleDescription(" ".join(tip.split("\n")[1:]))
+            self._describe()
         new = (kind, slot, name, path, what, red, picked)
         if new != (self.kind, self.slot, self.name, self.path, self.what, self.red, self.picked) or not self.accessibleName():
             self.kind, self.slot, self.name, self.path, self.what, self.red, self.picked = new
             says = f"{whose} · {what}: " + (name or _("leer"))
             self.setAccessibleName(says)
             self.update()
+
+    mark = ("", "", "")
+
+    def show_mark(self, mark: tuple):
+        """FSC-0125: ("off" = does nothing in this area | "part" = counts in part, its badge "½", in words)."""
+        if mark != self.mark:
+            self.mark = mark
+            self._describe()
+            self.update()
+
+    def _describe(self):
+        self.setAccessibleDescription(" ".join(x for x in (self.mark[2], *self.tip.split("\n")[1:]) if x))
 
     def event(self, e):
         if e.type() == QEvent.ToolTip:                       # broken into lines only when it is asked for
@@ -1095,8 +1110,19 @@ class Place(QAbstractButton):
     def paintEvent(self, _e):                    # noqa: N802
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        _paint_thing(p, QRectF(self.rect()), self, self.kind, self.path, self.red, self.name, self.picked,
-                     self.underMouse() or self.hasFocus())
+        hot, (state, badge) = self.underMouse() or self.hasFocus(), self.mark[:2]
+        p.setOpacity(FADED if state == "off" and not hot else 1.0)
+        _paint_thing(p, QRectF(self.rect()), self, self.kind, self.path, self.red, self.name, self.picked, hot)
+        if badge:
+            c = _c()
+            p.setFont(_font(self, qt_theme.TYPE["label"], True))
+            w = max(px(18), p.fontMetrics().horizontalAdvance(badge) + px(8))
+            box = QRectF(self.width() - w, 0, w, px(17))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(c["warn"]))
+            p.drawRoundedRect(box, px(8), px(8))
+            p.setPen(QColor(BADGE_INK[qt_theme.current_dark()]))
+            p.drawText(box, Qt.AlignCenter, badge)
 
 
 class WhoButton(Place):
@@ -1116,9 +1142,9 @@ class WhoButton(Place):
 
 
 class BuildCard(QWidget):
-    """One build: whose it is, its speed, four perks as in the game, below them the item and its add-ons."""
+    """One build: whose it is, its speed, its four perks in a row, below them the item and its add-ons."""
 
-    HIGH = 232
+    HIGH = 156
 
     def __init__(self, view):
         super().__init__(view)
@@ -1168,15 +1194,16 @@ class BuildCard(QWidget):
     def _place(self):
         w = self.width()
         self.killer.setGeometry(px(10), px(7), w - px(20) - (px(74) if self.right else 0), px(24))
-        side = min(px(62), (w - px(24)) // 2)
-        left, right = max(px(8), round(w * 0.27 - side / 2)), min(w - px(8) - side, round(w * 0.73 - side / 2))
+        gap = px(8) if w >= px(200) else px(4)
+        side = min(px(56), (w - px(16) - 3 * gap) // 4)
+        x = (w - 4 * side - 3 * gap) // 2
         for i, b in enumerate(self.places[:4]):
-            b.setGeometry(right if i % 2 else left, px(36) + (i // 2) * px(66), side, side)
+            b.setGeometry(x + i * (side + gap), px(36) + (px(56) - side) // 2, side, side)
         rest = [b for b in self.places[4:] if not b.isHidden()] if self.places[4].parent() else []
-        sides = [px(46) if b.kind == "item" else px(34) for b in rest]
+        sides = [px(42) if b.kind == "item" else px(34) for b in rest]
         x = (w - sum(sides) - px(7) * max(0, len(sides) - 1)) // 2
         for b, s in zip(rest, sides):
-            b.setGeometry(x, px(174) + (px(46) - s) // 2, s, s)
+            b.setGeometry(x, px(102) + (px(42) - s) // 2, s, s)
             x += s + px(7)
 
     def mousePressEvent(self, e):                # noqa: N802 – beside the places: the first free one of this build
@@ -1233,89 +1260,9 @@ class BuildsView(QWidget):
                 w.show_card(data["cards"][i], tuple(data["place"]), data["tips"])
             if w.isHidden() == (i < len(data["cards"])):
                 w.setVisible(i < len(data["cards"]))
-
-
-class ResultView(QWidget):
-    """The number the page is about, large, and the ones beside it – each in a room of its own, whatever its value."""
-
-    HIGH = 62
-
-    def __init__(self, _key, _post):
-        super().__init__()
-        self._data = {"big": "", "who": "", "figures": []}
-        policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
-        policy.setHeightForWidth(True)
-        self.setSizePolicy(policy)
-        on_zoom(self, lambda _z: self.updateGeometry())
-
-    def show_state(self, st):
-        data = st.get("data") or self._data
-        if data is not self._data:
-            more = len(data["figures"]) != len(self._data["figures"]) or [f[0] for f in data["figures"]] != \
-                [f[0] for f in self._data["figures"]]
-            self._data = data
-            self.setAccessibleName(" ".join(x for x in (data["big"], data["who"]) if x))
-            self.setAccessibleDescription("; ".join(f"{label}: {text}" for label, text, _s in data["figures"]))
-            if more:
-                self.updateGeometry()
-            self.update()
-
-    def _rooms(self, width: int) -> list:
-        """(x, y, width) of the big number and of each figure."""
-        big = min(width, px(250))
-        fm = QFontMetrics(_font(self, qt_theme.TYPE["small"]))
-        fv = QFontMetrics(_font(self, 24, True))
-        least = fv.horizontalAdvance("+88:88")
-        out, x, y = [(0, 0, big)], big + px(18), 0
-        for label, text, _s in self._data["figures"]:
-            w = max(least, fm.horizontalAdvance(label), fv.horizontalAdvance("+88.88 m/s") if "m/s" in text else 0) + px(4)
-            if x + w > width and x > 0:
-                x, y = 0, y + px(self.HIGH)
-            out.append((x, y, min(w, width)))
-            x += w + px(28)
-        return out
-
-    def hasHeightForWidth(self) -> bool:         # noqa: N802
-        return True
-
-    def heightForWidth(self, width: int) -> int:  # noqa: N802
-        return self._rooms(width)[-1][1] + px(self.HIGH)
-
-    def resizeEvent(self, e):                    # noqa: N802
-        super().resizeEvent(e)
-        if self.heightForWidth(e.oldSize().width()) != self.heightForWidth(self.width()):
-            self.updateGeometry()                            # the card is as high as this asks for
-
-    def sizeHint(self):                          # noqa: N802
-        return QSize(px(400), self.heightForWidth(max(self.width(), px(300))))
-
-    def minimumSizeHint(self):                   # noqa: N802
-        return QSize(px(200), px(self.HIGH))
-
-    def paintEvent(self, _e):                    # noqa: N802
-        c, p = _c(), QPainter(self)
-        rooms = self._rooms(self.width())
-        size, (x, y, w) = 54, rooms[0]
-        who_f = _font(self, qt_theme.TYPE["small"])
-        who = QFontMetrics(who_f).horizontalAdvance(self._data["who"]) + px(10) if self._data["who"] else 0
-        while size > 20 and QFontMetrics(_font(self, size, True)).horizontalAdvance(self._data["big"]) > w - who:
-            size -= 2
-        p.setFont(_font(self, size, True))
-        p.setPen(QColor(c["head"]))
-        r = QRectF(x, y, w, px(self.HIGH))
-        p.drawText(r, Qt.AlignLeft | Qt.AlignVCenter, self._data["big"])
-        if who:
-            at = p.fontMetrics().horizontalAdvance(self._data["big"]) + px(10)
-            p.setFont(who_f)
-            p.setPen(QColor(c["dim"]))
-            p.drawText(r.adjusted(at, 0, 0, 0), Qt.AlignLeft | Qt.AlignVCenter, self._data["who"])
-        for (x, y, w), (label, text, state) in zip(rooms[1:], self._data["figures"]):
-            p.setFont(_font(self, qt_theme.TYPE["small"]))
-            p.setPen(QColor(c["dim"]))
-            p.drawText(QRectF(x, y + px(4), w, px(18)), Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(label, Qt.ElideRight, w))
-            p.setFont(_font(self, 24, True))
-            p.setPen(QColor(c[state] if state else c["head"]))
-            p.drawText(QRectF(x, y + px(23), w + px(20), px(32)), Qt.AlignLeft | Qt.AlignVCenter, text)
+        for w, card in zip(self.cards, data["cards"]):
+            for b in w.places:
+                b.show_mark(card["marks"].get((b.kind, b.slot), ("", "", "")) if not b.isHidden() else ("", "", ""))
 
 
 class StepsView(QWidget):
@@ -1374,6 +1321,10 @@ class StepsView(QWidget):
             p.drawText(QRectF(width - values, y, values, h), Qt.AlignRight | Qt.AlignVCenter, text or "–")
 
 
+class Heading(tuple):
+    """(title, note) between the tiles of the shelf: nothing one can pick."""
+
+
 class _Things(QAbstractListModel):
     """The rows of a painted list; ``says`` = what a screen reader hears of one, ``tip`` = its tooltip."""
 
@@ -1395,15 +1346,23 @@ class _Things(QAbstractListModel):
         row = self.rows[index.row()]
         if role == Qt.UserRole:
             return row
+        if isinstance(row, Heading):
+            return ". ".join(row) if role in (Qt.DisplayRole, Qt.AccessibleTextRole) else None
         if role in (Qt.DisplayRole, Qt.AccessibleTextRole):
             return self._says(row)
         return self._tip(row) if role == Qt.ToolTipRole else None
+
+    def flags(self, index):
+        """A heading between the tiles is read, never picked."""
+        if index.isValid() and index.row() < len(self.rows) and isinstance(self.rows[index.row()], Heading):
+            return Qt.ItemFlag.NoItemFlags
+        return super().flags(index)
 
 
 class _Painter(QStyledItemDelegate):
     def __init__(self, view, fn):
         super().__init__(view)
-        self._view, self._fn = view, fn
+        self._view, self._fn, self.size_of = view, fn, None
 
     def paint(self, p, option, index):
         p.save()
@@ -1412,7 +1371,9 @@ class _Painter(QStyledItemDelegate):
                  self._view.currentIndex() == index and self._view.hasFocus())
         p.restore()
 
-    def sizeHint(self, _option, _index):         # noqa: N802
+    def sizeHint(self, _option, index):          # noqa: N802
+        if self.size_of is not None:
+            return self.size_of(index.data(Qt.UserRole))
         return self._view.gridSize() if self._view.gridSize().isValid() else QSize(px(100), px(49))
 
 
@@ -1433,18 +1394,26 @@ def _list(parent, says, tip, paint) -> QListView:
 
 
 class ShelfView(QFrame):
-    """The shelf: what can go into the place picked, each with what it changes about the number – the picture, the name, a bar and
-    the value. A click shows it beside the shelf, a double click or Enter puts it in."""
+    """The shelf: above it the areas, then what can go into the place picked, each with what it changes about the number – the
+    picture, the name, a bar and the value; what does nothing here stands below a heading. A click shows it beside the shelf, a
+    double click or Enter puts it in."""
 
-    TILE_W, TILE_H = 232, 88
+    TILE_W, TILE_H, HEAD_H = 232, 80, 34
 
     def __init__(self, key, post):
         super().__init__()
         self.setProperty("class", "card")
         self._key, self._post, self._data, self._quiet, self._found = key, post, None, False, None
+        self._tile, self._ask = QSize(), -1
         lay = QVBoxLayout(self)
         lay.setContentsMargins(16, 12, 10, 10)
         lay.setSpacing(8)
+        from .qt_calc import AreaBar
+        self.hint = _label(cls="dim", wrap=True)
+        lay.addWidget(self.hint)
+        self.areas = AreaBar(self.post)
+        lay.addWidget(self.areas)
+        lay.addSpacing(4)
         head = QHBoxLayout()
         self.title, self.note = ElideLabel(), ElideLabel()
         self.title.setProperty("class", "h2")
@@ -1465,12 +1434,6 @@ class ShelfView(QFrame):
             b.clicked.connect(lambda _c=False, name=name: self.post(("tab", name)))
             self.tabs[name] = b
             row.addWidget(b)
-        from .qt_pages import ChipButton
-        self.only = ChipButton()
-        self.only.setText(_("Wirkt hier"))
-        self.only.setToolTip(_("An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird."))
-        self.only.clicked.connect(lambda on: self.post(("only", bool(on))))
-        row.addWidget(self.only)
         self.search = QLineEdit()
         self.search.setPlaceholderText(_("Suchen …"))
         self.search.setClearButtonEnabled(True)
@@ -1479,12 +1442,21 @@ class ShelfView(QFrame):
         self.search.returnPressed.connect(self._take_first)
         on_zoom(self.search, lambda _z: (self.search.setMinimumWidth(px(150)), setattr(self.search, "_grow_to", 4000)))
         row.addWidget(self.search)
+        from .qt_overlay import SwitchButton
+        self.only = WrapCheck(SwitchButton(), right=True)
+        self.only.setText(_("Nur was hier wirkt"))
+        self.only.setToolTip(_("An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird."))
+        self.only.layout().setAlignment(self.only.box, Qt.AlignVCenter)
+        self.only.clicked.connect(lambda on: self.post(("only", bool(on))))
+        row.addWidget(self.only)
         lay.addLayout(row)
         self.list = _list(self, self._says, self._tip, self._paint)
         self.list.setViewMode(QListView.IconMode)
         self.list.setMovement(QListView.Static)
         self.list.setResizeMode(QListView.Adjust)
         self.list.setDragEnabled(False)
+        self.list.setUniformItemSizes(False)                 # a heading is as wide as the list
+        self.list.itemDelegate().size_of = self._size
         self.list.setAccessibleName(_("Auswahl"))
         self.list.viewport().installEventFilter(self)
         self.list.clicked.connect(lambda i: self.post(("pick", i.data(Qt.UserRole)[0])))
@@ -1497,6 +1469,11 @@ class ShelfView(QFrame):
 
     def post(self, value):
         self._post("act", (self._key, value))
+
+    def least(self, width: int) -> int:
+        """How high the card must be there: whatever stands above the tiles in this width, and room for some of them."""
+        lay = self.layout()
+        return max(px(SHELF_LEAST), lay.totalHeightForWidth(width) - lay.itemAt(lay.count() - 1).minimumSize().height() + px(TILES_LEAST))
 
     def _twice(self, i):
         """A double click puts it in where the system opens things with a single one (``activated`` says it otherwise)."""
@@ -1522,13 +1499,15 @@ class ShelfView(QFrame):
 
     def shown(self) -> list:
         """The names on display, in their order."""
-        return [r[0] for r in self.list.model().rows]
+        return [r[0] for r in self.list.model().rows if not isinstance(r, Heading)]
 
     def show_state(self, st):
         data = st.get("data")
         if not data or data is self._data:
             return
         old, self._data = self._data, data
+        _set(self.hint, data["hint"])
+        self.areas.show_areas(data["areas"])
         self.title.set_full_text(data["title"])
         self.note.set_full_text(_("sortiert nach Wirkung auf dein Ergebnis") if any(t[3] for t in data["tiles"]) else "")
         for name, text, like in data["tabs"]:
@@ -1548,12 +1527,19 @@ class ShelfView(QFrame):
         words = [fold_any(w) for w in self.search.text().split()]
         rows = [r for r in self._data["tiles"] if (not self._data["only"] or r[3] in ("acts", "")) and
                 all(w in fold_any(r[0]) or w in fold_any(r[1]) for w in words)]
+        heads = self._data["heads"]
+        if heads:                                            # what does nothing here below a heading, by why it does not
+            later = {"area": [r for r in rows if r[3] == "area"], "none": [r for r in rows if r[3] not in ("acts", "row", "zero", "", "area")]}
+            rows = [r for r in rows if r[3] in ("acts", "row", "zero", "")]
+            for name, tiles in later.items():
+                if tiles:
+                    rows += [Heading(heads[name]), *tiles]
         bar, model = self.list.verticalScrollBar(), self.list.model()
         at = 0 if top else bar.value()
         self._quiet = True
         if rows != model.rows:
             model.put(rows)
-        row = next((i for i, r in enumerate(rows) if r[0] == self._data["pick"]), -1)
+        row = next((i for i, r in enumerate(rows) if r[0] == self._data["pick"] and not isinstance(r, Heading)), -1)
         self.list.setCurrentIndex(model.index(row, 0) if row >= 0 else QModelIndex())
         self._quiet = False
         bar.setValue(at)
@@ -1561,9 +1547,9 @@ class ShelfView(QFrame):
 
     def _take_first(self):
         """Enter in the search: the first one found goes in."""
-        rows = self.list.model().rows
-        if rows and self.search.text().strip():
-            self.post(("put", rows[0][0]))
+        names = self.shown()
+        if names and self.search.text().strip():
+            self.post(("put", names[0]))
 
     def eventFilter(self, obj, e):               # noqa: N802
         if obj is self.list.viewport():
@@ -1581,11 +1567,29 @@ class ShelfView(QFrame):
         width = self.list.viewport().width() - 1
         columns = max(1, min(width // px(self.TILE_W), 3 if width < px(1400) else 4))
         size = QSize(max(px(60), width // columns), px(self.TILE_H))
-        if size != self.list.gridSize():
-            self.list.setGridSize(size)
+        if (size, width) != (self._tile, self._ask):
+            self._tile, self._ask = size, width
+            self.list.scheduleDelayedItemsLayout()
+
+    def _size(self, row) -> QSize:
+        return QSize(max(px(60), self._ask), px(self.HEAD_H)) if isinstance(row, Heading) else self._tile
 
     def _paint(self, p, rect, row, hot, focus):
         c = _c()
+        if isinstance(row, Heading):
+            p.setFont(_font(self.list, qt_theme.TYPE["body"], True))
+            p.setPen(QColor(c["head"]))
+            fm, room = p.fontMetrics(), rect.width() - px(10)
+            title = fm.elidedText(row[0], Qt.ElideRight, room)
+            line = QRectF(rect.x() + px(2), rect.y() + px(4), room, px(24))
+            p.drawText(line, Qt.AlignLeft | Qt.AlignVCenter, title)
+            at = fm.horizontalAdvance(title) + px(12)
+            p.setFont(_font(self.list, qt_theme.TYPE["small"]))
+            p.setPen(QColor(c["dim"]))
+            if room - at > px(60):
+                p.drawText(line.adjusted(at, 0, 0, 0), Qt.AlignLeft | Qt.AlignVCenter,
+                           p.fontMetrics().elidedText(row[1], Qt.ElideRight, int(room - at)))
+            return
         name, local, path, state, share, value, level, word = row
         r = QRectF(rect).adjusted(0.7, 0.7, -px(8), -px(8))
         picked = name == self._data["pick"]
@@ -1593,15 +1597,15 @@ class ShelfView(QFrame):
         p.setBrush(QColor(c["hover"] if hot else c["field"]))
         p.drawRoundedRect(r, qt_theme.RADIUS["l"], qt_theme.RADIUS["l"])
         faded = state not in ("acts", "row", "")
-        side = px(56) if self._data["tab"] == "perk" else px(46)
+        side = px(50) if self._data["tab"] == "perk" else px(42)
         killers = self._data["tab"] == "item" and self._data["red"]
         x = r.x() + px(12)
         if not killers:
             p.setOpacity(FADED if faded else 1.0)
-            _paint_thing(p, QRectF(x + (px(56) - side) / 2, r.center().y() - side / 2, side, side), self.list, self._data["tab"], path,
+            _paint_thing(p, QRectF(x + (px(50) - side) / 2, r.center().y() - side / 2, side, side), self.list, self._data["tab"], path,
                          self._data["red"], name)
             p.setOpacity(1.0)
-            x += px(56) + px(12)
+            x += px(50) + px(12)
         room = r.right() - px(12) - x
         lines = [local] if local else []
         block = px(18) * (2 + len(lines))
@@ -1637,9 +1641,9 @@ class ShelfView(QFrame):
 
 
 class GainsView(QFrame):
-    """"Was bringt am meisten?": everything chosen, the largest effect first; a click goes to its place."""
+    """"Was bringt am meisten?": everything chosen, the largest effect first, each with its bar; a click goes to its place."""
 
-    ROW = 49
+    ROW = 46
 
     def __init__(self, key, post):
         super().__init__()
@@ -1665,7 +1669,7 @@ class GainsView(QFrame):
         self._post("act", (self._key, ("place", *i.data(Qt.UserRole)[0])))
 
     def minimumSizeHint(self):                   # noqa: N802
-        return QSize(px(200), px(self.ROW) * 5)
+        return QSize(px(200), px(self.ROW) * 3 + px(30))
 
     sizeHint = minimumSizeHint
 
@@ -1700,7 +1704,7 @@ class GainsView(QFrame):
 
     def _paint(self, p, rect, row, hot, focus):
         c = _c()
-        place, name, tag, path, text, level = row
+        place, name, tag, path, text, level, share = row
         r = QRectF(rect).adjusted(0, 0, -px(6), 0)
         if hot or focus:
             p.fillRect(r, QColor(c["hover"]))
@@ -1710,24 +1714,39 @@ class GainsView(QFrame):
             p.fillRect(QRectF(r.x(), r.y() + px(8), px(3), r.height() - px(16)), QColor(c["accent"]))
         side = px(36)
         _paint_thing(p, QRectF(r.x() + px(8), r.center().y() - side / 2, side, side), self.list, place[1], path, place[0] < 0, name)
-        values = px(70)
-        p.setFont(_font(self.list, qt_theme.TYPE["body"], True))
-        p.setPen(QColor(c[level] if level else c["dim"]))
-        p.drawText(QRectF(r.right() - values - px(4), r.y(), values, r.height()), Qt.AlignRight | Qt.AlignVCenter, text)
+        bold, small = _font(self.list, qt_theme.TYPE["body"], True), _font(self.list, qt_theme.TYPE["small"])
+        values, wide = px(70), r.width() >= px(430)          # room for a column of bars; else the bar runs below the name
+        p.setFont(bold if level else small)
         x = r.x() + px(8) + side + px(12)
-        room = r.right() - values - px(12) - x
-        fm = p.fontMetrics()
-        tags = QFontMetrics(_font(self.list, qt_theme.TYPE["small"]))
-        below = fm.horizontalAdvance(name) + px(6) + tags.horizontalAdvance(tag) > room      # no room for both: under each other
-        named = fm.elidedText(name, Qt.ElideRight, int(room))
-        p.setPen(QColor(c["head"]))
+        room = r.right() - x - px(4)
+        value = max(values, p.fontMetrics().horizontalAdvance(text)) if level else min(room // 2, p.fontMetrics().horizontalAdvance(text) + px(4))
         middle = r.center().y()
-        p.drawText(QRectF(x, middle - px(18), room, px(18)) if below else QRectF(x, r.y(), room, r.height()),
-                   Qt.AlignLeft | Qt.AlignVCenter, named)
-        p.setFont(_font(self.list, qt_theme.TYPE["small"]))
-        p.setPen(QColor(c["dim"]))
-        box = QRectF(x, middle, room, px(17)) if below else QRectF(x + fm.horizontalAdvance(named) + px(6), r.y(), room, r.height())
-        p.drawText(box, Qt.AlignLeft | Qt.AlignVCenter, tags.elidedText(tag, Qt.ElideRight, int(room)))
+        p.setPen(QColor(c[level] if level else c["dim"]))
+        p.drawText(QRectF(r.right() - value - px(4), r.y() if wide or not level else r.y() + px(4), value,
+                          r.height() if wide or not level else px(20)), Qt.AlignRight | Qt.AlignVCenter, text)
+        room -= value + px(8)
+        bar = QRectF(x + room * 0.62, middle - px(4), room * 0.38 - px(8), px(8)) if wide else \
+            QRectF(x, r.bottom() - px(13), r.right() - px(4) - x, px(6))
+        if wide:
+            room = room * 0.62 - px(10)
+        if level:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(_track(c)))
+            p.drawRoundedRect(bar, px(3), px(3))
+            p.setBrush(QColor(c[level]))
+            p.drawRoundedRect(QRectF(bar.x(), bar.y(), max(px(4), bar.width() * share), bar.height()), px(3), px(3))
+        fm, tags = QFontMetrics(bold), QFontMetrics(small)
+        line = QRectF(x, r.y() + px(4), room, px(20)) if level and not wide else QRectF(x, r.y(), room, r.height())
+        named = fm.elidedText(name, Qt.ElideRight, int(room))
+        left = room - fm.horizontalAdvance(named) - px(6)
+        p.setFont(bold)
+        p.setPen(QColor(c["head"]))
+        p.drawText(line, Qt.AlignLeft | Qt.AlignVCenter, named)
+        if left > tags.horizontalAdvance(tag[:2]) + px(8):   # "S2", with what is said about it where there is room
+            p.setFont(small)
+            p.setPen(QColor(c["dim"]))
+            p.drawText(line.adjusted(fm.horizontalAdvance(named) + px(6), 0, 0, 0), Qt.AlignLeft | Qt.AlignVCenter,
+                       tags.elidedText(tag, Qt.ElideRight, int(left)))
 
 
 class DetailView(QWidget):
@@ -1855,9 +1874,10 @@ class Desk(QWidget):
 
     MID_FROM, WIDE_FROM = 860, 1900
 
-    def __init__(self, cards: dict):
+    def __init__(self, cards: dict, folds: tuple = ()):
         super().__init__()
         self.cards, self._area, self._busy = cards, None, False
+        self._folds, self._opened = folds, None              # the cards that open on a click; the one to scroll to
         for w in cards.values():
             w.setParent(self)
             w.installEventFilter(self)
@@ -1868,7 +1888,10 @@ class Desk(QWidget):
             self.arrange()
         return super().event(e)
 
-    def eventFilter(self, _obj, e):              # noqa: N802 – the window became higher; a card came or went
+    def eventFilter(self, obj, e):               # noqa: N802 – the window became higher; a card came or went
+        if e.type() == QEvent.ShowToParent and self.isVisible() and any(self.cards.get(k) is obj for k in self._folds):
+            self._opened = obj
+            QTimer.singleShot(0, self._reveal)
         if e.type() in (QEvent.Resize, QEvent.ShowToParent, QEvent.HideToParent) and not self._busy:
             self.arrange()
         return False
@@ -1884,6 +1907,23 @@ class Desk(QWidget):
     def minimumSizeHint(self):                   # noqa: N802
         return QSize(px(200), 0)
 
+    def _reveal(self):
+        """A card just opened below the page: scrolled to, as much of it as fits, its head always."""
+        card, self._opened = self._opened, None
+        if card is None or card.isHidden() or self._area is None:
+            return
+        self.arrange()
+        body, bar, w = self._area.widget(), self._area.verticalScrollBar(), self
+        while w is not body:                                 # the page as high as it is now with the card: at once
+            w = w.parentWidget()
+            if w.layout() is not None:
+                w.layout().activate()
+        QApplication.sendEvent(self._area, QEvent(QEvent.LayoutRequest))
+        top, high = card.mapTo(body, QPoint(0, 0)).y() - GAP, card.height() + 2 * GAP
+        view = self._area.viewport().height()
+        if top + high > bar.value() + view or top < bar.value():
+            bar.setValue(min(top, top + high - view) if high <= view else top)
+
     def _screen(self) -> int:
         """From the top of the cards to the lower end of the window, with the page not scrolled."""
         if self._area is None:
@@ -1898,13 +1938,13 @@ class Desk(QWidget):
 
     def plan(self, width: int) -> tuple:
         """([cards across the page], [(share of the width, [cards])], [cards across the page below])."""
+        below = ["more", *self._folds]
         if width >= px(self.WIDE_FROM):
-            return [], [(0.55, ["builds", "shelf", "shuffle"]), (0.225, ["detail", "assume", "times", "effects"]),
-                        (0.225, ["gains", "tips", "parts"])], []
+            return [], [(0.5, ["builds", "shelf"]), (0.25, ["advice", "detail", "levers"]), (0.25, ["gains"])], below
         if width >= px(self.MID_FROM):
-            side = max(0.28, px(310) / width)
-            return ["builds"], [(1 - side, ["shelf", "assume", "times", "parts"]), (side, ["detail", "gains", "tips", "effects"])], ["shuffle"]
-        return [], [(1.0, ["builds", "detail", "shelf", "assume", "gains", "times", "tips", "parts", "effects", "shuffle"])], []
+            side = max(0.28, px(330) / width)
+            return ["builds"], [(1 - side, ["shelf", "levers", "more"]), (side, ["advice", "detail", "gains"])], below[1:]
+        return [], [(1.0, ["builds", "detail", "shelf", "advice", "levers", "gains", *below])], []
 
     def arrange(self):
         width = self.width()
@@ -1919,7 +1959,8 @@ class Desk(QWidget):
     def _arrange(self, width: int):
         top, columns, below = self.plan(width)
         shown = {k: w for k, w in self.cards.items() if not w.isHidden()}
-        screen, y = self._screen(), 0
+        head = px(8)                                         # the page's cards stand 6 px apart, these GAP
+        screen = self._screen() - head
 
         def high(name, w):
             card = shown[name]
@@ -1934,19 +1975,22 @@ class Desk(QWidget):
                     shown[k].setGeometry(x, y, w, h)
                     y += h + GAP
             return y
-        y = line(top, 0, 0, width, {})
+        y = line(top, 0, head, width, {})
         gaps = GAP * (len(columns) - 1)
         widths = [round((width - gaps) * share) for share, _n in columns]
         widths[-1] = width - gaps - sum(widths[:-1])
-        least = px(SHELF_LEAST)
+        more = high("more", width if len(columns) == 3 else widths[0]) + GAP
+        least = self.cards["shelf"].least(widths[0])
         if len(columns) == 3:
-            given = {"shelf": max(least, screen - high("builds", widths[0]) - GAP), "gains": max(least, screen)}
+            shelf = max(least, screen - high("builds", widths[0]) - GAP - more)
+            given = {"shelf": shelf, "gains": shelf + high("builds", widths[0]) + GAP}
         elif len(columns) == 2:
-            assume = high("assume", widths[0]) + GAP
-            shelf = max(least, screen - y - assume)
-            given = {"shelf": shelf, "gains": max(px(300), shelf + assume - high("detail", widths[1]) - GAP)}
+            levers = high("levers", widths[0]) + GAP + more
+            beside = high("advice", widths[1]) + high("detail", widths[1]) + 2 * GAP
+            both = max(least + levers, screen + head - y, beside + self.cards["gains"].minimumSizeHint().height())
+            given = {"shelf": both - levers, "gains": both - beside}             # both columns end at the same height
         else:
-            given = {"shelf": least + px(60), "gains": px(360)}
+            given = {"shelf": least + px(60), "gains": px(330)}
         x, ends = 0, [0]
         for (_share, names), w in zip(columns, widths):
             ends.append(line(names, x, y, w, given))
@@ -1956,7 +2000,7 @@ class Desk(QWidget):
             self.setMinimumHeight(end)
 
 
-VIEWS = {"builds": BuildsView, "shelf": ShelfView, "detail": DetailView, "gains": GainsView, "steps": StepsView, "result": ResultView}
+VIEWS = {"builds": BuildsView, "shelf": ShelfView, "detail": DetailView, "gains": GainsView, "steps": StepsView}
 
 
 # ------------------------------------------------------------------ from the model
@@ -2004,7 +2048,8 @@ class Builder:
         if kind == "rounds":
             return RoundsView(), None
         if kind == "view":
-            return VIEWS[look[0]](key, post), None
+            from . import qt_calc
+            return (VIEWS.get(look[0]) or qt_calc.VIEWS[look[0]])(key, post), None
         if kind == "entry" and look[0] == "name":
             w = NameEdit()
             w.textEdited.connect(lambda text: post("act", (key, text)))
@@ -2146,7 +2191,20 @@ class Builder:
         return DetailCard(*[self._plain(c) for c in n["children"]])
 
     def _desk(self, n, how):
-        return Desk({how["names"][c["key"]]: self._plain(c) for c in n["children"]})
+        cards = {how["names"][c["key"]]: self._plain(c) for c in n["children"]}
+        for name, button in how["openers"].items():          # the search finds what is in a closed card and opens it
+            cards[name].setProperty("fold_body", True)
+            cards[name]._dbdms_opener = self.page.controls[button][1]
+        return Desk(cards, how["folds"])
+
+    def _answer(self, n, _how):
+        from .qt_calc import answer
+        return answer([self._plain(c) for c in n["children"]])
+
+    def _levers(self, n, _how):
+        from .qt_calc import levers
+        parts = [self._plain(c) for c in n["children"]]
+        return levers(parts[:-1], parts[-1])
 
     def _plan(self, n, how):
         return Plan([Builder(self.page, self.keys).make(c) for c in n["children"]], how["main"])

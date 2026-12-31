@@ -11,8 +11,9 @@ from __future__ import annotations
 import difflib
 from dataclasses import dataclass, field
 
-from .charts import CAT_NAMES, KILLER_CATS, SURVIVOR_CATS
-from .dashboard import Tile
+from .builds import _title
+from .charts import CAT_NAMES, KILLER_CATS, SCORE_CAP, SURVIVOR_CATS
+from .dashboard import Tile, _bp
 from .i18n import N_, _
 from .textnorm import fmt_duration
 
@@ -81,6 +82,41 @@ def course(r) -> Course | None:
 def lines(r) -> list:
     """The events as table rows [(second, what, who)], in time order."""
     return [(t, _(KIND_NAMES[k]), row_name(w, r.role)) for t, k, w in r.events or ()]
+
+
+def video_lines(game, marks, role: str) -> list:
+    """FSC-0124: what happened in a recording as [(second of the file, kind, what, who)], in time order: ``game`` from
+    "<file>.events.json" [(second, kind, row)], ``marks`` the F8 moments (kind "mark", nobody's)."""
+    out = [(float(t), k, _(KIND_NAMES[k]), row_name(row, role) if row else "") for t, k, row in game or () if k in KIND_NAMES]
+    out += [(float(t), "mark", _("F8-Marke"), "") for t in marks or ()]
+    return sorted(out, key=lambda x: x[0])
+
+
+def facts(r, m=None) -> list:
+    """FSC-0124: what is known of the round ``r`` and its official match ``m`` as [(what, value)] – only what is, no name of a
+    player. Role, map and result are the caller's: it knows what the other pages say there."""
+    out = []
+
+    def add(what, value):
+        if value:
+            out.append((what, value))
+    names = lambda items: " · ".join(_title(x[1]) for x in items if len(x) > 1 and x[1])       # noqa: E731
+    if r is not None:
+        add(_("Wartezeit"), fmt_duration(r.wait) if r.wait is not None else "")
+    if m is not None:
+        add(_("Bloodpoints"), _bp(m.bp) if m.bp > 0 else "")
+    if r is not None and r.score:
+        add(_("Punkte"), " · ".join(f"{_(CAT_NAMES[c])} {'MAX' if n >= SCORE_CAP else f'{n / 1000:.1f}k'}"
+                                    for c, n in ((c, r.score[c]) for c in CAT_NAMES if c in r.score)))
+    if m is not None:
+        add(_("Perks"), names(m.perks))
+        add(_("Item"), names([m.power]) if m.role == "survivor" else "")
+        add(_("Add-ons"), names(m.addons))
+        add(_("Opfergabe"), names([m.offering]))
+    if r is not None and r.sys:
+        add(_("Systemwerte"), " · ".join(f"{name} {r.sys[key]:.0f}{unit}" for key, name, unit in (
+            ("fps", "FPS", ""), ("gpu_temp", "GPU", " °C"), ("cpu_temp", "CPU", " °C")) if key in r.sys))
+    return out
 
 
 def tiles(r) -> list:
