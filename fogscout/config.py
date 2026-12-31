@@ -14,7 +14,7 @@ from . import fsops
 log = logging.getLogger(__name__)
 
 HUD_SHOWN = ("above", "left", "right", "custom")    # settings.sysinfo values that show the system values
-SETTINGS_VERSION = 14
+SETTINGS_VERSION = 15
 
 DEFAULTS = {
     "settings_version": SETTINGS_VERSION,
@@ -248,6 +248,12 @@ DEFAULTS = {
     "farming_ignored": [],              # 1.6.1: rounds (repr of the start) not to offer as farming again
     "farming_opponents": [],            # 1.8.73: characters (as the stats page names them) you only meet while farming
     "rec_on": False,                    # 1.4: round recordings with OBS (obs-websocket on this PC)
+    "rec_source": "obs",                # FSC-0099: who records – "obs", or "own" = Fog Scout itself, which counts only with …
+    "rec_own_told": False,              # … this: what it records was read and confirmed (SettingsTab._rec_source_changed)
+    "rec_own_pc": True,                 # … all that the PC plays but the Discord app; the voices of others only when chosen:
+    "rec_own_discord": False,           # never taken over from the switches for OBS
+    "rec_own_mic": False,
+    "rec_own_clip_pc": None,            # … the PC's sound in clips and uploads too; None = never decided: it is not
     "rec_port": 4455,
     "rec_password": "",                 # 1.16.2: DPAPI-protected (spotify.protect), clear text before – read both
     "rec_volume": "",                   # the recording folder's drive (volume GUID) + path on it + last path
@@ -479,6 +485,8 @@ def export_settings(data: dict, path: str) -> None:
     fsops.write_atomic(path, json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8"))
 
 
+# FSC-0099: who records, and the sounds of a recording by Fog Scout itself
+OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_clip_pc")
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
 LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
@@ -489,6 +497,8 @@ LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version",
               "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
               "rec_voices_told",
+              # FSC-0099: a file never switches the recording by Fog Scout itself on, nor a sound of it
+              *OWN_KEYS,
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
               "youtube_playlist_names", "youtube_playlist_clip", "youtube_playlist_round")
 
@@ -581,9 +591,11 @@ def read_backup(path: str, current: dict) -> dict:
     if not isinstance(raw.get("edit_templates", []), list):   # else the default: an empty list, which takes the user's own
         raw["edit_templates"] = [raw["edit_templates"]]       # (FSC-0029, round 3: 6; the import cleans it and finds nothing)
     try:
-        return _load(raw)
+        data = _load(raw)
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
         raise ValueError(f"{type(e).__name__}: {e}") from e
+    keep_local(data, current)                    # FSC-0099: what _load does to an older file is not for this PC's own values
+    return data
 
 
 def keep_local(data: dict, current: dict) -> None:
@@ -592,6 +604,8 @@ def keep_local(data: dict, current: dict) -> None:
     for k in LOCAL_KEYS:
         if k in current:
             data[k] = copy.deepcopy(current[k])
+    if current.get("rec_source") == "own" and not current.get("rec_on"):       # FSC-0099: switched off here, whatever the file says
+        data["rec_on"] = False
 
 
 LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked
@@ -667,6 +681,8 @@ def _load(raw, fixed: list | None = None) -> dict:
         (data.get("tab_order") or {}).pop("stats", None)   # put the wrong tabs first (tabs count by position)
     if ver < 14 and not isinstance(raw.get("rec_audio_discord"), bool):   # 1.57.216: Discord starts switched off now –
         data["rec_audio_discord"] = True             # who had it on by default (a file without the key) keeps it on
+    if ver < 15:                                     # FSC-0099: nobody can have chosen what was not there yet: such a key came
+        data.update((k, copy.deepcopy(DEFAULTS[k])) for k in OWN_KEYS)        # with a file somebody imported
     if data.get("color_theme") == "oled":            # 1.62.0: OLED was a theme of its own
         data["color_theme"], data["oled_black"] = "gold", True
     for key in ("keep_out_on", "keep_out"):         # 1.57.10 (user: "Drin soll nur Fog Scout sein"): Discord's areas gone

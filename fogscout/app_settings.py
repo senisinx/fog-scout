@@ -11,7 +11,7 @@ import threading
 import time
 from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
-from .capture import IS_WIN, foreground_root, is_game_window
+from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
 from .launch import elevated as is_admin
 from .diagnose import home_masked
@@ -103,11 +103,35 @@ GUIDE_WRAP = 560
 VOICE_SOURCES = ("discord", "desktop", "mic")
 
 
-def VOICES_NOTE() -> str:          # noqa: N802 – a text, translated when asked for
+def OWN_NOTE(only_game: bool) -> str:          # noqa: N802
+    """FSC-0099: what Fog Scout records by itself, read and confirmed before it does (_rec_source_own). ``only_game``: of the PC only the
+    game was chosen for clips so far."""
+    return "\n\n".join(filter(None, (
+        _("Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels "
+          "aufzunehmen geht nicht."),
+        _("Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz "
+          "jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch "
+          "einverstanden sind, sonst kann es strafbar sein."),
+        _("Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht."),
+        _("Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. "
+          "Es löscht das selbst wieder."),
+        _("Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt."),
+        _("Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.")
+        if only_game else "")))
+
+
+def VOICES_NOTE(own: bool = False) -> str:          # noqa: N802 – a text, translated when asked for
+    """``own``: Fog Scout records by itself (FSC-0099)."""
     return "\n\n".join((
+        _("In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den PC-Ton. "
+          "Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist "
+          "das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.") if own else
         _("In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. "
           "Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist "
           "das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube."),
+        _("Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – "
+          "die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube "
+          "geht, steht unter Einstellungen → Verbindungen → YouTube.") if own else
         _("Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord "
           "im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der "
           "Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → "
@@ -399,11 +423,29 @@ class SettingsTab:
                                                 wraplength=420)).pack(anchor="w", pady=(4, 0))
 
         # 1.4: round recordings with OBS (obs-websocket on this PC) on the user's external drive
-        rc = self._reg("st.more.rec", ui.LabelFrame(more, text=_("Aufnahmen mit OBS"), padding=8))
+        rc = self._reg("st.more.rec", ui.LabelFrame(more, text=_("Aufnahmen"), padding=8))
         rc.pack(fill="x", pady=(8, 0))
+        # FSC-0099: who records. The page shows what lies in "with_obs" or in "with_own" (qt_window.SPECS, "only")
+        rq = ui.Frame(rc)
+        rq.pack(fill="x")
+        self._reg("st.more.rec_source.label", ui.Label(rq, text=_("Aufnehmen mit:"))).pack(side="left")
+        self._rec_sources = {"obs": "OBS", "own": _("Fog Scout (ohne OBS)") + " · " + _("neu")}
+        self.rec_source_var = ui.StringVar(value=self._rec_sources["own" if obsrec.own_wanted(self.settings) else "obs"])
+        cb = self._reg("st.more.rec_source", ui.Combobox(rq, textvariable=self.rec_source_var, state="readonly", width=26,
+                                                          values=list(self._rec_sources.values())))
+        cb.pack(side="left", padx=6)
+        cb.bind("<<ComboboxSelected>>", lambda e: self._rec_source_picked())
+        self.rec_source_hint_var = ui.StringVar(value="")
+        self._reg("st.more.rec_source_hint", ui.Label(rc, textvariable=self.rec_source_hint_var, style="Dim.TLabel",
+                                                       wraplength=420)).pack(anchor="w")
+        self._reg("st.rec.with_obs", ui.Frame(rc))
+        self._reg("st.rec.with_own", ui.Frame(rc))
         self.rec_on_var = ui.BooleanVar(value=bool(self.settings.get("rec_on", False)))
-        self._reg("st.more.rec_on", ui.Checkbutton(rc, text=_("Jede Runde mit OBS aufnehmen"),
+        self._reg("st.more.rec_on", ui.Checkbutton(rc, text=_("Jede Runde aufnehmen"),
                                                     variable=self.rec_on_var, command=self._rec_setting)).pack(anchor="w")
+        self._qt_reg["st.more.rec_on"]._dbdms_tip = lambda: (
+            _("Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es "
+              "dafür nicht.") if obsrec.own_wanted(self.settings) else tooltip.tip_for_label("Jede Runde aufnehmen"))
         self._reg("st.more.rec_link_hint", ui.Label(rc, text=_(
             "Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
@@ -451,6 +493,10 @@ class SettingsTab:
         self.rec_pre_var = ui.BooleanVar(value=bool(self.settings.get("rec_pre", True)))
         self._reg("st.more.rec_pre", ui.Checkbutton(rc, text=_("Vorlauf aus dem OBS-Wiederholungspuffer sichern"),
                                                      variable=self.rec_pre_var, command=self._rec_setting)).pack(anchor="w", pady=(4, 0))
+        self._qt_reg["st.more.rec_pre"]._dbdms_tip = lambda: (
+            _("Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in "
+              "den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.")
+            if obsrec.own_wanted(self.settings) else tooltip.tip_for_label("Vorlauf aus dem OBS-Wiederholungspuffer sichern"))
         self.rec_buffer_var = ui.BooleanVar(value=bool(self.settings.get("rec_buffer_auto", True)))   # 1.4.1
         self._reg("st.more.rec_buffer", ui.Checkbutton(rc, text=_("Wiederholungspuffer mit DBD starten und stoppen"),
                                                         variable=self.rec_buffer_var, command=self._rec_setting)).pack(anchor="w")
@@ -553,8 +599,25 @@ class SettingsTab:
                                                         variable=self.rec_tracks_var, command=self._rec_audio_changed)).pack(anchor="w", pady=(4, 0))
         self._reg("st.more.rec_tracks_hint", ui.Label(rc, text=_(
             "Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. "
-            "Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil."),
+            "Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil."),
             wraplength=420, style="Dim.TLabel")).pack(anchor="w")
+        # FSC-0099: Fog Scout's own recording has switches of its own – those for OBS say nothing of it, and it takes nothing from them
+        self.rec_own_vars = {key: ui.BooleanVar(value=self.settings.get("rec_own_" + key, key == "pc") is True) for key in obsrec.NAMED_SOURCES}
+
+        def own_box(key, text, tip):
+            b = ui.Checkbutton(rc, text=text, variable=self.rec_own_vars[key], command=lambda: self._rec_own_changed(key))
+            b._dbdms_tip = tip
+            return b
+        self._reg("st.more.rec_own_pc", own_box("pc", _("PC-Ton"), lambda: _(
+            "Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme."))).pack(anchor="w")
+        self._reg("st.more.rec_own_discord", own_box("discord", _("Discord"), lambda: _(
+            "Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))).pack(anchor="w")
+        self._reg("st.more.rec_own_mic", own_box("mic", _("Mikrofon"), lambda: _(
+            "Das Standardmikrofon von Windows, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))).pack(anchor="w")
+        self._reg("st.more.rec_own_hint", ui.Label(rc, text=_("Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme."),
+                                                    style="Dim.TLabel", wraplength=420)).pack(anchor="w")
+        self._reg("st.more.rec_own_picture", ui.Label(rc, text=_("Nur das DBD-Fenster, ohne Overlay."), style="Dim.TLabel",
+                                                       wraplength=420)).pack(anchor="w")
         rs = ui.Frame(rc)                                                                           # 1.8.6
         rs.pack(fill="x")
         self._reg("st.more.rec_clip_src.label", ui.Label(rs, text=_("Sofort-Clip (F8) mit Ton von:"))).pack(side="left", padx=(0, 10))
@@ -563,6 +626,11 @@ class SettingsTab:
         def clip_box(key, text):
             return ui.Checkbutton(rs, text=text, variable=self.rec_clip_src_vars[key],
                                   command=lambda: self._rec_clip_source_changed(key))
+        self.rec_own_clip_var = ui.BooleanVar(value=self.settings.get("rec_own_clip_pc") is True)
+        b = self._reg("st.more.rec_own_clip_pc", ui.Checkbutton(rs, text=_("PC-Ton"), variable=self.rec_own_clip_var,
+                                                                 command=self._rec_own_clip_changed))
+        b._dbdms_tip = lambda: _("Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen "
+                                 "Programmen sein.")
         self._reg("st.more.rec_clip_dbd", clip_box("dbd", _("Spiel"))).pack(side="left", padx=(0, 10))
         self._reg("st.more.rec_clip_discord", clip_box("discord", _("Discord"))).pack(side="left", padx=(0, 10))
         self._reg("st.more.rec_clip_mic", clip_box("mic", _("Mikrofon"))).pack(side="left", padx=(0, 10))
@@ -606,12 +674,17 @@ class SettingsTab:
         self.obs_status_label = ui.level(self._reg("st.more.obs_status", ui.Label(   # 1.28: the same in "OBS-Verbindung"
             oc, textvariable=self.obs_status_var, wraplength=420, style="Dim.TLabel")))
         self.obs_status_label.pack(anchor="w", pady=(4, 0))
-        self._reg("st.more.rec_text", ui.Label(rc, text=_(
-            "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n"
-            "1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n"
-            "2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\n"
-            "Empfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme."),
-            style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
+        for key, label, own_tip in (                          # as above: what OBS does there, Fog Scout does here
+                ("rec_instant", "F8 speichert die letzten Sekunden als Sofort-Clip", lambda: _(
+                    "F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten "
+                    "gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt "
+                    "Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der "
+                    "Rundenaufnahme setzt F8 weiterhin.")),
+                ("rec_clip_mic", "Mikrofon", lambda: _("Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme "
+                                                       "einverstanden sein."))):
+            self._qt_reg["st.more." + key]._dbdms_tip = lambda label=label, own_tip=own_tip: (
+                own_tip() if obsrec.own_wanted(self.settings) else tooltip.tip_for_label(label))
+        self._reg("st.more.rec_text", ui.Label(rc, text="", style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._rec_setting(save=False)
         self._spotify_card(more)                      # 1.8: "Als nächstes" from Spotify
         self._spotify_init()
@@ -1253,9 +1326,116 @@ class SettingsTab:
                              audio_desktop=bool(self.rec_audio_vars["desktop"].get()),
                              audio_mic=bool(self.rec_audio_vars["mic"].get()),
                              tracks=bool(self.rec_tracks_var.get()),                       # 1.8.6
-                             clip_sources=tuple(k for k in obsrec.SOURCES if self.rec_clip_src_vars[k].get()),
+                             clip_sources=obsrec.clip_choice({"rec_own_clip_pc": self.settings.get("rec_own_clip_pc"),
+                                                              "rec_clip_sources": [k for k, v in self.rec_clip_src_vars.items() if v.get()]}),
+                             own_told=self.settings.get("rec_own_told") is True,                       # FSC-0099
+                             **{"own_" + t: self.settings.get("rec_own_" + t, t == "pc") is True for t in obsrec.NAMED_SOURCES},
                              farming_days=next((d for d, lbl in self._rec_farming_days
                                                 if lbl == self.rec_farming_days_var.get()), 0))
+
+    # ---- FSC-0099: Fog Scout records by itself instead of OBS
+    _own_source = None                                    # made when it is chosen for the first time
+    _rec_by_own = False                                   # what the recorder was told
+
+    def _rec_source_picked(self):
+        """The choice "Aufnehmen mit:"."""
+        if self.rec_source_var.get() == self._rec_sources["own"]:
+            self._rec_source_own()
+        else:
+            self._rec_source_set("obs")
+
+    def _rec_source_own(self):
+        """Fog Scout is to record: what that means is read and confirmed first, once – until then, and with "Abbrechen" or a closed window,
+        it stays OBS."""
+        self.rec_source_var.set(self._rec_sources["obs"])
+        clips = self.settings.get("rec_clip_sources") or ()
+        if self.settings.get("rec_own_told") is not True or self.settings.get("rec_own_clip_pc") is None:
+            if not self._ask(_("Fog Scout nimmt selbst auf"), OWN_NOTE("dbd" in clips and "other" not in clips), self._rec_source_own,
+                             ok_text=_("Verstanden, einschalten"), unasked=True):         # Enter alone agrees to nothing
+                if self.qt is not None and self.qt.message.isVisible():
+                    self.qt.message.activateWindow()          # … but a click led here: the keyboard goes with it
+                return
+            self.settings.set("rec_own_told", True)
+            self.settings.set("rec_own_clip_pc", "dbd" in clips and "other" in clips)     # the game's sound cannot be had without the rest
+            self.rec_own_clip_var.set(self.settings.get("rec_own_clip_pc"))
+        self._rec_source_set("own")
+
+    def _rec_source_set(self, source):
+        self.rec_source_var.set(self._rec_sources[source])
+        if source != ("own" if obsrec.own_wanted(self.settings) else "obs"):
+            self.settings.set("rec_source", source)
+            self._yt_sound_now()                          # the PC's sound may be in the uploads from now on
+            self._yt_voices_text()
+            self._rec_setting()
+            self._rec_source_seen()
+            self._qt_refresh(force=True)
+
+    def _rec_own_changed(self, key):
+        """A track of the own recording: switched off it is silent at once, on it comes with the next one (OwnSource.wish)."""
+        self.settings.set("rec_own_" + key, bool(self.rec_own_vars[key].get()))
+        self._rec_setting()
+        if key in VOICE_SOURCES and self.rec_own_vars[key].get():
+            self._voices_tell()
+
+    def _rec_own_clip_changed(self):
+        self.settings.set("rec_own_clip_pc", bool(self.rec_own_clip_var.get()))
+        self._yt_sound_now()                              # as _rec_clip_source_changed
+        self._rec_setting()
+
+    def _rec_by_source(self):
+        """The page shows what counts for whoever records; what is hidden keeps its value."""
+        own, reg = obsrec.own_wanted(self.settings), self._qt_reg
+        for key, shown in (("st.rec.with_obs", not own), ("st.rec.with_own", own), ("st.more.rec_own_clip_pc", own),
+                           ("st.more.rec_clip_dbd", not own), ("st.more.rec_clip_other", not own)):
+            if bool(reg[key].winfo_manager()) != shown:
+                reg[key].pack(side="left") if shown else reg[key].pack_forget()
+        reg["st.more.rec_pre"].configure(text=_("Sekunden vor der Runde mitspeichern") if own else _("Vorlauf aus dem OBS-Wiederholungspuffer sichern"))
+        reg["st.more.rec_text"].configure(text=_(
+            "Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\n"
+            "Nur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.")
+            if own else _(
+
+            "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n"
+            "1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n"
+            "2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\n"
+            "Empfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme."))
+
+    _rec_own_now = False                                  # whom the lines and the card speak of
+
+    def _rec_source_seen(self):
+        """The recorder has changed over – between two recordings, on its own thread: what was said until then was about the other one."""
+        own, chosen = obsrec.by_itself(self.recorder), obsrec.own_wanted(self.settings)
+        if own != self._rec_own_now:
+            self._rec_own_now = own
+            self.obs_status_label.configure(textvariable=self.obs_status_var)
+            for var, label in ((self.rec_status_var, self.rec_status_label), (self._obs_said_var, self.obs_status_label)):
+                var.set("")
+                ui.level(label, "")
+            self._obs_state = None
+            if own or self.settings.get("rec_on"):         # OBS is asked only while recording is on
+                self.recorder.poll()
+            self._rec_card_render()
+            self._rec_render(force=True)
+        hint = [_("Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.")] if chosen else []
+        if own != chosen and self.recorder.active is not None:
+            hint.append(_("Gilt ab der nächsten Aufnahme."))
+        if self.rec_source_hint_var.get() != " ".join(hint):
+            self.rec_source_hint_var.set(" ".join(hint))
+
+    def _rec_use(self):
+        """The recorder records with what the settings say. Nothing is told while that stays OBS."""
+        own = obsrec.own_wanted(self.settings)
+        if own == self._rec_by_own:
+            return
+        if self._own_source is None:
+            from .ownrec import OwnSource
+            self._own_source = OwnSource(self._own_window, folder=self.recorder.folder, seconds=lambda: self.recorder.cfg.clip_s)
+        self._rec_by_own = own
+        self.recorder.use(self._own_source if own else self.recorder.obs)
+
+    def _own_window(self):
+        """Asked by the recorder's thread: the window of DBD, the only one that is ever recorded; None without it."""
+        return None if self.simulate else find_game_window(self.game)
 
     # --------------------------------------------------------- 1.14: the overview's card "Schnell ein/aus"
     def quick_switch(self, key, on):
@@ -1359,11 +1539,13 @@ class SettingsTab:
                  (self.rec_audio_var, ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
                                        "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),
                  (self.rec_instant_var, ("st.more.rec_clip", "st.more.rec_clip_notify", "st.more.rec_clip_dbd",
-                                         "st.more.rec_clip_discord", "st.more.rec_clip_mic", "st.more.rec_clip_other")))
+                                         "st.more.rec_clip_other")))
         reg = self.__dict__.get("_qt_reg", {})
         states = [(var.get(), keys) for var, keys in pairs]
         states.append((self.rec_window_var.get() and self.rec_overlay_var.get(),                 # 1.57.178
                        tuple("st.more.rec_ov_" + name for name, _a, _r in self.OVERLAY_FEED)))
+        # FSC-0099: also where Fog Scout does not record that sound any more – an older recording still has it, and may be uploaded
+        states.append((self.rec_instant_var.get(), ("st.more.rec_own_clip_pc", "st.more.rec_clip_discord", "st.more.rec_clip_mic")))
         for on, keys in states:
             for key in keys:
                 w = reg.get(key)
@@ -1415,9 +1597,11 @@ class SettingsTab:
             for key in ("dbd", "discord", "desktop", "mic"):
                 self.settings.set("rec_audio_" + key, bool(getattr(cfg, "audio_" + key)))
             self.settings.set("rec_tracks", cfg.tracks)
-            self.settings.set("rec_clip_sources", list(cfg.clip_sources))
+            self.settings.set("rec_clip_sources", list(obsrec.chosen_for(cfg.clip_sources, False)))
             self._save_soon()
+        self._rec_use()
         self.recorder.configure(cfg)
+        self._rec_by_source()
         self._rec_depends()
         if save and not self._voices_waiting:
             self._voices_check()
@@ -1438,6 +1622,10 @@ class SettingsTab:
 
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
+        if key in ("dbd", "other") and self.settings.get("rec_own_clip_pc") is not None and not obsrec.own_wanted(self.settings) and not (
+                self.settings.get("rec_own_clip_pc") is True and self.rec_clip_src_vars["dbd"].get() and self.rec_clip_src_vars["other"].get()):
+            self.settings.set("rec_own_clip_pc", None)    # FSC-0099: it was said of the choice before: asked again (_rec_source_own)
+            self.rec_own_clip_var.set(False)
         self._yt_sound_now()                              # an upload under way must not go on with the old choice
         self._rec_setting()
         if key in VOICE_SOURCES and self.rec_clip_src_vars[key].get():
@@ -1452,7 +1640,7 @@ class SettingsTab:
         """Rounds are recorded with voices and the note was not shown yet. Without ``rec_audio`` OBS records what it is
         set to itself (usually the desktop sound and the microphone) – that counts as voices."""
         s = self.settings
-        return bool(not s.get("rec_voices_told") and s.get("rec_on")
+        return bool(not s.get("rec_voices_told") and s.get("rec_on") and not obsrec.own_wanted(s)       # (its own note says it)
                     and (not s.get("rec_audio") or any(s.get("rec_audio_" + key) for key in VOICE_SOURCES)))
 
     def _voices_check(self):
@@ -1476,7 +1664,7 @@ class SettingsTab:
             return
         self.settings.set("rec_voices_told", True)
         self._save_soon()
-        self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE())
+        self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE(obsrec.own_wanted(self.settings)))
 
     def _record_early(self, d, **more):
         """1.6: OBS records before the banner names the round."""
@@ -1553,6 +1741,7 @@ class SettingsTab:
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""
         if kind == "status":
+            self._rec_source_seen()                 # first: what this says is of the one that records now
             obs = bool(d.get("obs"))
             (self.obs_status_var if obs else self.rec_status_var).set(d.get("text", ""))
             level = rec_status_level(d.get("text", ""), d.get("ok", True), d.get("err", False))
@@ -1704,7 +1893,7 @@ class SettingsTab:
             self.toast.show(title, text, seconds)
 
     def _reveal_rec(self, card="st.more.rec"):
-        """Overview tile "Aufnahmen" → Settings, tab "Aufnahmen", the card "Aufnahmen mit OBS" lit up; 1.28:
+        """Overview tile "Aufnahmen" → Settings, tab "Aufnahmen", the card "Aufnahmen" lit up; 1.28:
         "Verbindung prüfen …" → the card "OBS-Verbindung" on the tab "Verbindungen"."""
         self.qt.show_page("settings")
         self._qt_refresh(force=True)
@@ -1748,7 +1937,7 @@ class SettingsTab:
     def _scene_tick(self):
         """1.57.119: tell the recorder when the game went from lobby/menus to a match or back (only a change, only
         with the tick set and DBD running) – it switches OBS's scene (obsrec.Recorder._scene)."""
-        if not self.settings.get("rec_scenes", False) or self.game is None or self.simulate:
+        if not self.settings.get("rec_scenes", False) or self.game is None or self.simulate or obsrec.by_itself(self.recorder):
             self._scene_sent = None
             return
         state = self._scene_state(time.time())
@@ -1759,6 +1948,7 @@ class SettingsTab:
     def _rec_tick(self):
         """1.4.1: the recorder learns whether DBD runs (replay buffer, checks); the overlay shows a REC dot."""
         self.recorder.set_game(self.game is not None and not self.simulate)
+        self._rec_source_seen()
         self._rec_tab_tick()
         # 1.8.31 (user: "das Rekord-Zeichen finde ich nicht mehr"): it shows only while OBS records a round – with
         # recordings switched on, "Overlay testen" shows it too, so one sees where it sits
@@ -1785,6 +1975,7 @@ class SettingsTab:
         capture and the tick on and DBD there; otherwise a transparent picture once."""
         want = (bool(self.settings.get("rec_on", False)) and bool(self.settings.get("rec_window", False))
                 and bool(self.settings.get("rec_overlay", False)) and self.game is not None
+                and not obsrec.by_itself(self.recorder)
                 and not self._stage_live())        # 1.57.160: in its own window the overlay is not over the game
         writer = getattr(self, "_overlay_writer", None)
         if not want:

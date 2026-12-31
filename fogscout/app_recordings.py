@@ -1867,6 +1867,14 @@ class RecordingsTab:
     def _own_any(masks):
         return obsrec.Named() if any(isinstance(m, obsrec.Named) for m in masks) else None
 
+    def _mix_on_first(self) -> dict:
+        """What the editor's sound begins with. FSC-0099: without the PC's sound where the clips are to have none, until it is switched
+        on there."""
+        mix = dict(self.settings.get("clip_mix_on") or {})
+        if self.settings.get("rec_own_clip_pc") is False:
+            mix.setdefault(obsrec.PC, False)
+        return mix
+
     def _clip_saved(self, r, out, win):
         """The editor saved a clip or a still of recording ``r``: into the clips index with its round – FSC-0087: the index of the
         folder it was saved in, whichever is chosen by now."""
@@ -2601,7 +2609,7 @@ class RecordingsTab:
                          dark=bool(self.settings.get("dark_mode", True)),
                          qss=getattr(self.qt, "_qss", "") if self.qt is not None else "",
                          target_mb=int(self.settings.get("clip_target_mb", 10) or 10),
-                         mix_on=self.settings.get("clip_mix_on") or {},                           # 1.8.6
+                         mix_on=self._mix_on_first(),                                             # 1.8.6
                          mix_vol=self.settings.get("clip_mix_vol") or {},
                          sources=(r.extra or {}).get("sources"),                            # 1.8.23
                          analysis_dir=os.path.join(self.data_dir, ANALYSIS_DIR),            # 1.55.8

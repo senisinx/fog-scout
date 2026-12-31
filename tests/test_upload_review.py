@@ -249,7 +249,7 @@ def test_6_a_source_taken_out_is_handed_on_at_once():
     """The box tells the uploader itself (test_upload_queue: how and with what), not a later tick."""
     from fogscout.app_settings import SettingsTab
     calls = []
-    app = types.SimpleNamespace(_rec_setting=lambda: calls.append("set"), _yt_sound_now=lambda: calls.append("uploader"),
+    app = types.SimpleNamespace(settings={}, _rec_setting=lambda: calls.append("set"), _yt_sound_now=lambda: calls.append("uploader"),
                                 rec_clip_src_vars={"dbd": types.SimpleNamespace(get=lambda: False)})
     SettingsTab._rec_clip_source_changed(app, "dbd")
     assert calls == ["uploader", "set"]                                      # FSC-0032: before the rest, not after it

@@ -1,6 +1,6 @@
 """FSC-0099: Fog Scout's side of its own recording (ownproc): starts the process, says when, knows how it is, makes one file of
 what it leaves. ``OwnSource`` is asked like obsrec.ObsSource and answers with its errors – never AnswerLost: a process that
-does not answer is ended. Nothing in the program chooses it yet (Recorder.use).
+does not answer is ended. It records only when the user has chosen it (config: rec_source).
 
 The recording is a process of its own so that a graphics driver that crashes or hangs never takes Fog Scout with it. What it has
 written stays readable however it ends, ``join`` makes a recording of it, at the next start of Fog Scout too (``left``).
@@ -65,7 +65,8 @@ class Process:
         self.numbers: dict = {}
         self.about: dict = {}                       # width, height, fps, encoder
         self.sounds: dict = {}                      # track -> (whether it hears something, what Windows said when not)
-        self.tracks = Named(t for t in ownproc.TRACKS if t == "pc" or order.get(t))
+        self.tracks = Named(ownproc.chosen(order))
+        self.unwanted = False                       # it is thrown away (throw_away): nothing is taken from it any more
         self.zero = 0.0                             # when the first picture was (time.monotonic), later by every pause
         self.began = False                          # it has said "running" once: there is a recording, whatever comes after
         self.finished = False                       # it closed its files itself
@@ -160,6 +161,24 @@ class Process:
         self._process.kill()
         self.wait(self.over, EXIT_S)
 
+    def mute(self, wanted):
+        """Of its tracks only the ``wanted`` ones are heard from now on."""
+        for track in self.tracks:
+            if track not in wanted:
+                self.tell({"do": "mute", "track": track})
+
+    def throw_away(self):
+        """It ends now and its files go – beside whatever the recorder's thread is at, that may take minutes (join)."""
+        self.unwanted = True
+        self.tell({"do": "stop"})
+
+        def clear():
+            if not self.wait(self.over, LEG_END_S):
+                self.kill()
+            for path in parts(self.base):
+                _delete(path)
+        threading.Thread(target=clear, name="own-recording-off", daemon=True).start()
+
     def let_go(self, seconds: float):
         """It is told to end and gets ``seconds`` for it, then it is ended."""
         self.tell({"do": "stop"})
@@ -181,15 +200,17 @@ class Connection:
 
 class OwnSource:
     """``find()``: the game's window (capture.find_game_window) or None – the only one that is ever recorded. ``discord`` and
-    ``microphone``: their tracks, off unless the user wants them; Discord is never in the PC's own track. ``folder()``: where
-    recordings go, or None – without it the seconds before a recording cannot be kept; ``seconds()``: how many of them.
-    Asked by the recorder's thread; ``stop_beside`` may come from another one. The words of what goes wrong are kinds
+    ``microphone``: their tracks, off unless the user wants them; Discord is never in the PC's own track (``pc``; without all three only the
+    picture is recorded). ``folder()``: where recordings go, or None – without it the seconds before a recording cannot be kept;
+    ``seconds()``: how many of them. Asked by the recorder's thread; ``stop_beside`` and ``wish`` may come from another one. The words of what goes wrong are kinds
     (obsrec.OWN_CAUSES)."""
     name = "own"
     late = True                                     # a stop while the program ends: only ``stop_beside``, there is no time to join
 
-    def __init__(self, find, discord: bool = False, microphone: bool = False, args: list | None = None, folder=None, seconds=None):
-        self._find, self._tracks, self._args = find, {"discord": discord, "mic": microphone}, args
+    def __init__(self, find, discord: bool = False, microphone: bool = False, args: list | None = None, folder=None, seconds=None,
+                 pc: bool = True):
+        self._find, self._tracks, self._args = find, {"pc": pc, "discord": discord, "mic": microphone}, args
+        self._allowed = True                        # the seconds before may be kept (wish)
         self._folder, self._seconds = folder, seconds or (lambda: BEFORE_S)
         self.can = frozenset({PAUSE} | ({BUFFER} if folder else set()))
         self._running: Process | None = None        # the recording
@@ -200,6 +221,30 @@ class OwnSource:
         self._fails, self._again = 0, 0.0
         self.gave_up = ""                           # why they are not kept any more though they are wanted
         self._note: tuple | None = None             # (its path, what it says)
+
+    # ---- what the user wants
+    def wish(self, tracks, keep: bool):
+        """From any thread, and at once whatever the recorder's thread is at: ``tracks`` (names) are recorded from the next recording
+        on – what is not among them is not heard from now on, in the running one either –, and ``keep``: whether the seconds before one
+        may be kept. Those that have another sound than wanted, or are not wanted, are thrown away; new ones begin with ``buffer``."""
+        was = self._chosen()
+        self._tracks, self._allowed = {t: t in tracks for t in ownproc.TRACKS}, bool(keep)       # before the look at what runs: _begun
+        if self._chosen() != was:
+            self._again = 0.0
+        for p in list(self._legs):
+            self._begun(p, True)
+        if p := self._running:
+            self._begun(p, False)
+
+    def _chosen(self) -> tuple:
+        return ownproc.chosen(self._tracks)
+
+    def _begun(self, p: Process, leg: bool):
+        """What was asked for before ``wish`` said something else – looked at by both, whoever comes second."""
+        if not leg:
+            p.mute(self._chosen())
+        elif not p.unwanted and not (self._allowed and p.tracks == self._chosen()):
+            p.throw_away()
 
     # ---- one recording
     def open(self) -> Connection:
@@ -230,6 +275,7 @@ class OwnSource:
         order = {"window": c.window, "base": free_base(folder), **self._tracks}
         for _ in range(READY_TRIES):
             self._running = p = self._process(order)
+            self._begun(p, False)
             p.wait(lambda: p.state != PREPARING, READY_S)
             if p.state == READY:
                 return True
@@ -264,7 +310,7 @@ class OwnSource:
         if not p.began and not p.over():
             p.let_go(STOP_S if p.trouble else 0)
         if p.began:                                 # also when it is over again: ``stop`` has its file
-            if before and all(before[0].about.get(k) == p.about.get(k) for k in ("width", "height")):      # else no one file of both
+            if before and not before[0].unwanted and all(before[0].about.get(k) == p.about.get(k) for k in ("width", "height")):      # else no one file of both
                 try:
                     self._cut(*before, until=p.zero)      # they end where this one begins
                 except Refused:
@@ -277,8 +323,8 @@ class OwnSource:
     def status(self) -> dict:
         """"state" (PREPARING … OVER; "" without one), "stuck", "why", "trouble", ownproc's numbers, "encoder", "width", "height" and
         "fps" – of the recording, else of the seconds kept before one. "buffer_s": how many of those there are."""
-        p = self._running or (self._legs[-1] if self._legs else None)
-        kept = {"buffer_s": int(min(self._seconds(), max((q.place(time.monotonic()) for q in self._chain()), default=0.0)))} if self._keep else {}
+        p = self._running or next(reversed(self._kept()), None)
+        kept = {"buffer_s": int(min(self._seconds(), max((q.place(time.monotonic()) for q in self._chain()), default=0.0)))} if self._keep and self._allowed else {}
         if p is None:
             return {"state": "", **kept}
         return {**p.about, **p.numbers, "state": p.state, "stuck": p.stuck(), "why": p.why, "trouble": p.trouble, **kept}
@@ -329,7 +375,7 @@ class OwnSource:
         if not p.over():
             p.let_go(STOP_S)
         self._running, self._written = None, sounding(p.base)
-        if self._keep and not self._legs:           # the seconds before go on while this is made one file
+        if self._keep and not self._kept():         # the seconds before go on while this is made one file
             try:
                 self._new_leg()
             except NotThere:
@@ -365,10 +411,10 @@ class OwnSource:
 
     def hints(self) -> list:
         """What the user should know about what is recorded now though it runs: kinds of obsrec.OWN_CAUSES."""
-        p = self._running or (self._legs[-1] if self._legs else None)
+        p = self._running or next(reversed(self._kept()), None)
         out = []
         for track, (on, code) in list(p.sounds.items()) if p and p.began and not p.over() else ():
-            if not on:
+            if not on and code != ownproc.MUTED:    # that one is silent because the user wants it so
                 out.append("two discords" if code == ownproc.TWO_DISCORDS else f"no {track}")
         return out
 
@@ -400,13 +446,17 @@ class OwnSource:
             _delete(note[0])
 
     # ---- the seconds before
+    def _kept(self) -> list:
+        return [p for p in self._legs if not p.unwanted]
+
     def _chain(self) -> list:
         """What reaches back from now on, the longest first."""
         p = self._running
-        return [q for q in (*self._legs, *([p] if p else [])) if q.began and not q.over()]
+        return [q for q in (*self._kept(), *([p] if p else [])) if q.began and not q.over()]
 
-    def buffer(self, c: Connection | None = None) -> bool:
-        """The seconds before run along. Looks after them: called every half minute at least (Recorder._recheck)."""
+    def buffer(self, c: Connection | None = None) -> bool | None:
+        """The seconds before run along; None: they are not to (wish), and that is no fault. Looks after them: called every half minute at least (Recorder._recheck)."""
+        self._drop([p for p in self._legs if p.unwanted])
         for p in [p for p in self._legs if p.over() or p.silent() > (STUCK_S if p.began else READY_S)]:
             if p.trouble or p.why not in ("window", "size", "stop"):      # those are no fault of the recording
                 good = p.seconds() >= LEG_GOOD_S
@@ -421,20 +471,23 @@ class OwnSource:
         newest = p if recording else self._legs[-1] if self._legs else None
         if newest and newest.seconds() >= self._seconds():
             self._drop([leg for leg in self._legs if leg is not newest])
-        if not self._keep:
+        if not self._keep or not self._allowed:
             self._drop(list(self._legs))
         elif not recording and (newest is None or newest.seconds() >= LEG_S) and time.monotonic() >= self._again:
             self._new_leg()
-        return self._keep
+        if self._allowed:
+            return self._keep
+        return self._keep and bool(self._chain()) or None
 
     def _new_leg(self):
         self._again = time.monotonic() + LEG_AGAIN_S
         window, folder = self._find(), self._folder()
-        if not window or not folder or not room(folder, obsrec.MIN_FREE):
+        if not self._allowed or not window or not folder or not room(folder, obsrec.MIN_FREE):
             return
         p = self._process({"window": window.hwnd, "base": free_base(folder, BEFORE), **self._tracks})
         p.tell({"do": "start"})                     # as soon as it can
         self._legs.append(p)
+        self._begun(p, True)
 
     def start_buffer(self, c: Connection | None = None):
         if elevated():
@@ -471,9 +524,13 @@ class OwnSource:
         p = chain[0]
         base = free_base(folder or os.path.dirname(p.base), BEFORE)
         if self._running and self._running.state == READY:
-            self._before, self._saved = (p, base), p.tracks
+            self._before, self._saved = (p, base), self._heard(p)
             return base + ".mkv"
         return self._cut(p, base)
+
+    def _heard(self, p: Process) -> Named:
+        """The tracks of ``p`` that may still be taken: one that was switched off meanwhile is not, what it had heard before neither."""
+        return Named(t for t in p.tracks if t in self._chosen())
 
     def _cut(self, p: Process, base: str, until: float | None = None) -> str:
         """The seconds of ``p`` up to ``until`` (time.monotonic; None: now) become the file ``base``.mkv."""
@@ -485,7 +542,7 @@ class OwnSource:
                 time.sleep(0.05)
                 film.grow()
             pictures, begin = film.write(ownproc.part_path(base, ownproc.PICTURE), max(0.0, end - self._seconds()), end)
-            for track in p.tracks if pictures else ():
+            for track in self._heard(p) if pictures else ():
                 owncut.write_sound(ownproc.part_path(p.base, track), ownproc.part_path(base, track), begin, end)
             self._saved = sounding(base)
             return join(base, pictures) if pictures else ""
@@ -627,6 +684,20 @@ def _written_on(paths: list) -> bool:
     return False
 
 
+def _made_here(path: str) -> bool:
+    """What is in the part ``path`` is what the recording writes into one of that name – or nothing yet. A file somebody else gave such
+    a name is left alone."""
+    kind = path.rsplit(".", 2)[1]
+    try:
+        with open(path, "rb") as fh:
+            began = fh.read(8)
+    except OSError:
+        return False
+    if not began or kind == NOTE:
+        return kind != NOTE or began[:1] in (b"", b"{")
+    return began[4:8] == b"ftyp" if kind == ownproc.PICTURE else began[0] == 0xff and len(began) > 1 and began[1] & 0xf0 == 0xf0
+
+
 def _told(path: str) -> dict:
     """The note ``path`` as far as it is one: {} when there is none."""
     try:
@@ -657,6 +728,8 @@ def finish_left(base: str, stop=None) -> tuple | None:
     m = LEFT.fullmatch(os.path.basename(note))
     if m is None or _written_on(there):
         return None
+    if not all(map(_made_here, (*there, *([note] if os.path.isfile(note) else [])))):
+        raise Refused("join")
     fsops.sweep_stale_tmp(base + ".mkv")
     rec, whole = _told(note), base + ".mkv"
     pictures = rec.pop("pictures", None)

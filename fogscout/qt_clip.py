@@ -2413,8 +2413,10 @@ class ClipBase(QWidget):
 
     def one_track_text(self) -> str:
         """Why there are no switches."""
-        return _("Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.") if self._has_sound and self._all_own() \
-            else _(ONE_TRACK)
+        if not self._all_own():
+            return _(ONE_TRACK)
+        return _("Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.") if self._has_sound else \
+            _("Diese Aufnahme hat keinen Ton.")
 
     def _mixed_in(self, path, info) -> list:
         """The sources that are off and without a switch, but in what is taken of ``path`` (obsrec.mixed_in). Of a clip whose sound

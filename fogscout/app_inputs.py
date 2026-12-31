@@ -225,6 +225,6 @@ def INPUTS_NOTE() -> str:          # noqa: N802 – a text, translated when aske
              "Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer "
              "Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. "
              "Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme "
-             "speichern“ liegen die Tasten einer Runde als Datei neben ihrer OBS-Aufnahme (für den Clip-Editor). "
+             "speichern“ liegen die Tasten einer Runde als Datei neben ihrer Aufnahme (für den Clip-Editor). "
              "Eine offizielle "
              "Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.")

@@ -856,13 +856,13 @@ class Uploader(threading.Thread):
         self.cmds.put(("folder", str(folder or "")))
 
     def set_sources(self, sources):
-        """FSC-0021: the sources of a round's one sound (Config.clip_sources)."""
+        """FSC-0021: the sources of a round's one sound (obsrec.clip_choice)."""
         self.cmds.put(("sources", tuple(sources)))
         self._choose(None, sources)
 
     def _choice(self, one_sound, sources) -> tuple:
         return (self._sound[0] if one_sound is None else bool(one_sound),
-                self._sound[1] if sources is None else tuple(k for k in obsrec.SOURCES if k in sources))
+                self._sound[1] if sources is None else tuple(k for k in (*obsrec.SOURCES, obsrec.PC) if k in sources))
 
     def _choose(self, one_sound, sources):
         """FSC-0032: the user's choice of the sound goes into the queue's file as well: when the settings lose it, the next
@@ -1124,7 +1124,7 @@ class Uploader(threading.Thread):
             if old:
                 for j in self.jobs:
                     j.ended = j.ended or bool(j.session)
-            if old or self._hold_all or (self.store and sound != self._sound_row(self._began)):
+            if old or self._hold_all or (self.store and self._other_sound(sound)):
                 self._hold_jobs()
             elif self.store:
                 for j in self.jobs:
@@ -1139,7 +1139,13 @@ class Uploader(threading.Thread):
     @staticmethod
     def _sound_row(choice) -> dict:
         one_sound, sources = choice or (False, ())
-        return {"one_sound": one_sound, "sources": list(sources)}
+        return {"one_sound": one_sound, "sources": [s for s in sources if s != obsrec.PC], "pc": obsrec.PC in sources}
+
+    def _other_sound(self, row) -> bool:
+        """The file of the queue was written under another choice of the sound than counts now. FSC-0099: one from before there was a
+        choice for the PC's sound says nothing of that, and holds no recording with it."""
+        now = self._sound_row(self._began)
+        return not isinstance(row, dict) or {"pc": now["pc"], **row} != now
 
     def _trouble(self, e: Exception):
         self.unsaved, self._save_at = e.__class__.__name__, time.time() + RETRY_S
@@ -1956,7 +1962,8 @@ class Uploader(threading.Thread):
                 self._drop_copy(job)
                 self._queue_changed()
             return False
-        mix = "" if job.kind == "clip" else ",".join(sorted(self.sources))
+        chosen = obsrec.chosen_for(self.sources, isinstance(job.tracks, obsrec.Named))
+        mix = "" if job.kind == "clip" else ",".join(sorted(chosen))
         if job.copy and job.copy_mix != mix:              # another choice meanwhile: Discord may be out of it now
             self._drop_copy(job)
             job.copy = ""
@@ -1968,7 +1975,7 @@ class Uploader(threading.Thread):
 
         def original():                                   # what is made of it (SoundUnknown: nothing)
             n, seconds, only = sound_tracks(path, self._must_stop)
-            return seconds, only, obsrec.one_sound(job.kind, n, self.sources, job.tracks, job.mix)
+            return seconds, only, obsrec.one_sound(job.kind, n, chosen, job.tracks, job.mix)
         looked = None if job.copy and key() in self._checked else original()    # a stored copy: could it be made today?
         if job.copy:
             copy = os.path.join(self.cache, job.copy)
