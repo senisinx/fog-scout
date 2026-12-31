@@ -579,7 +579,14 @@ def test_nothing_goes_up_and_the_reason_is_said(fake, tmp_path, bright, monkeypa
     s = _up(tmp_path, bright, one_sound=one_sound)
     _index(s)
     s.add(kind="clip")
+    looked, frame_at = {}, clipedit.frame_at
+
+    def once(path, at, *a, **k):                              # every attempt looks at the same 24 pictures: read from the file once
+        if at not in looked:
+            looked[at] = frame_at(path, at, *a, **k)
+        return looked[at]
     with monkeypatch.context() as m:
+        m.setattr(clipedit, "frame_at", once)
         why = _broken(m, s, how)
         s.tick(n=yt.MAX_ATTEMPTS + 4)
         assert fake.inserts == 0 and not fake.sessions and not s.told("done") and not s.told("failed")
