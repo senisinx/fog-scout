@@ -3007,8 +3007,6 @@ T = {
         'Весь диск (старые удаляются при заполнении)',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         'Сохранять предзапись из буфера повтора OBS',
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        'Записывает OBS, Fog Scout запускает и останавливает запись в каждом раунде.\n1. В OBS включите сервер: Сервис → Настройки сервера WebSocket.\n2. Введите порт и пароль: Подключения → Подключение к OBS.\nРекомендуется: формат MKV или гибридный MP4, захват окна вместо захвата игры.',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         'Папка для записей (например, на внешнем диске)',
     'Aufnahmeordner: {path}':
@@ -5372,8 +5370,6 @@ T = {
         'раунды · для BP/ч нужны данные матчей',
     'Verbindung prüfen …':
         'Проверить подключение…',
-    'Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.':
-        'Открывает «Настройки → Подключения»: подключение к OBS (порт, пароль) и «Проверить подключение».',
     '{n} Marken':
         'Метки: {n}',
     '1 Marke':
@@ -6931,10 +6927,6 @@ T = {
         'Redirect URI скопирован.',
     'Alle Einstellungen zeigen':
         'Показать все настройки',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        'Введите здесь порт и пароль из OBS (порт обычно 4455).',
-    'OBS laufen lassen und die Verbindung testen.':
-        'Оставьте OBS запущенным и проверьте подключение.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         'В панели разработчика выберите «Create app»: имя любое, API — «Web API», а в «Redirect URIs» — точно адрес ниже.',
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -8466,8 +8458,6 @@ T = {
         "Включает сервер WebSocket в OBS и переносит порт и пароль. Только по вашему щелчку.",
     "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
         "Fog Scout включает сервер WebSocket в OBS и переносит порт и пароль. Для этого OBS нужно один раз закрыть.",
-    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
-        "Или вручную: в OBS откройте «Сервис → Настройки сервера WebSocket», отметьте «Включить сервер WebSocket» и скопируйте пароль через «Показать сведения о подключении».",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "Прекращает ожидание. Ваши прежние значения остаются.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
@@ -8600,8 +8590,6 @@ T = {
         "К настройкам записи: чем, куда и сколько.",
     "Mit OBS verbinden …":
         "Связать с OBS …",
-    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
-        "К строке OBS в настройках. Там «Настроить OBS» связывает обе программы одним щелчком.",
     "Spotify, YouTube und ein KI-Dienst.":
         "Spotify, YouTube и сервис ИИ.",
     "Ansehen …":
@@ -8795,4 +8783,85 @@ T = {
     # FSC-0100: Fog Scout opens OBS itself
     "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
         "Меняет в настройках OBS только одно: включает сервер WebSocket. Для этого OBS нужно один раз закрыть. Затем Fog Scout открывает OBS и подключается.",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "На этом порту отвечает не OBS. Нажмите «Настроить OBS» или введите порт вручную.",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "Проба стала настоящей записью, она продолжается.",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "Вы используете OBS и для другого? С отдельным профилем ваши сцены и настройки останутся нетронутыми.",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "Диск для записей почти заполнен. Освободите место или выберите другую папку.",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "Пароль не подходит к OBS. Нажмите «Настроить OBS» или введите его вручную.",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "Папка для записей недоступна. Подключите диск или выберите другую папку.",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "Не удалось настроить звук в OBS. Поэтому Fog Scout ничего не записал.",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "Буфер повтора OBS работает, и проба может ему помешать. Вместо неё Fog Scout проверит файл вашего следующего раунда.",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "Настройка ещё идёт. Нажмите ещё раз после неё.",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "Проба не удалась. Подробности в журнале.",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "Проба пуста или не читается. Выберите в OBS другой кодировщик: «Настройки → Вывод».",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "Проба чёрная. Переключите DBD в режим «Оконный полноэкранный» и нажмите ещё раз.",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "Проба уже закончилась, и OBS тем временем записывает другое. Её файл остаётся на месте.",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "Проба была прервана. Нажмите ещё раз.",
+    "Die Probeaufnahme läuft …":
+        "Идёт пробная запись…",
+    "Die Probedatei bleibt liegen: {file}":
+        "Пробный файл остаётся на месте: {file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Discord и ваш микрофон записываются, только если вы включите их здесь. Все участники разговора должны согласиться на запись.",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "Одно окно проведёт вас через всё: папка, звук, подключение и пробная запись.",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "Сейчас идёт запись. Нажмите ещё раз после неё.",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "Готово. OBS записывает, изображение и аудиодорожки есть.",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "Готово. OBS записывает. Изображение и звук игры будут проверены при следующем запуске DBD.",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout сейчас записывает без OBS. Сначала выберите «Записывать с помощью: OBS».",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout проверяет пробу…",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "В папку для записей нельзя ничего записать. Выберите другую папку.",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "В пробе не хватает звука: есть {got} из {want} аудиодорожек. Проверьте аудиодорожки в OBS: «Настройки → Вывод».",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "Сначала нажмите «Настроить OBS», чтобы создать отдельный профиль.",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "Только если это не получается, вручную: включите сервер в OBS («Сервис → Настройки сервера WebSocket»), введите здесь порт и пароль и проверьте.",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht.":
+        "OBS больше не отвечает. Fog Scout остановит пробу, как только это снова станет возможно.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "OBS недоступен. Откройте OBS и нажмите ещё раз.",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "Записывает OBS, Fog Scout запускает и останавливает запись в каждом раунде.\nВ разделе «Подключения → OBS → Настроить» окно проведёт вас через всё и в конце сделает пробную запись.\nРекомендуется: формат MKV или гибридный MP4, захват окна вместо захвата игры.",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS записывает. Проверить пробу нельзя, потому что нет ffmpeg.",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS сейчас сам ведёт запись. Остановите её в OBS и нажмите ещё раз.",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS записывает не больше пяти секунд. Fog Scout проверяет файл и удаляет его.",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS записывает в другую папку. Укажите в OBS вашу папку для записей: «Настройки → Вывод».",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS не начинает запись, чаще всего из-за кодировщика. Выберите в OBS другой: «Настройки → Вывод».",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS сейчас ведёт трансляцию или использует виртуальную камеру. Нажмите ещё раз после этого.",
+    "Probe aufnehmen":
+        "Записать пробу",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "Включите запись и выберите, куда сохранять видео.",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "Во время раунда пробной записи не бывает.",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "«Настроить звук в OBS» выключено: проба запишет то, что вы сами настроили в OBS, возможно, и ваш микрофон.",
 }

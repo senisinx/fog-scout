@@ -508,7 +508,7 @@ def test_the_signs_of_the_page_open_what_was_a_button_before(opened, monkeypatch
     for name in ("_rec_adopt_find", "rec_quality_open", "rec_quality_restore"):
         monkeypatch.setattr(app, name, lambda *a, n=name: did.append(n))
     monkeypatch.setattr(app, "_open", lambda path: did.append(path))
-    monkeypatch.setattr(app, "_reveal_rec", lambda card="": did.append(card))
+    monkeypatch.setattr(app, "_guide_open", did.append)
     entries, act = _menu(app, app.rec_page_menu.invoke)
     act("adopt")
     app.rec_folder_btn.invoke()
@@ -518,7 +518,7 @@ def test_the_signs_of_the_page_open_what_was_a_button_before(opened, monkeypatch
     assert values["better"][1] and any("2560×1440" in v[0] for v in values.values()) or "2560×1440" in app._rec_values_text
     for i in ("better", "undo", "obs"):
         act(i)
-    assert did == ["_rec_adopt_find", app.recorder.folder(), "rec_quality_open", "rec_quality_restore", "st.more.obs"]
+    assert did == ["_rec_adopt_find", app.recorder.folder(), "rec_quality_open", "rec_quality_restore", "obs"]
     assert app.recorder.folder() in app.rec_folder_btn._dbdms_tip()
 
 

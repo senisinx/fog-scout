@@ -1,0 +1,702 @@
+"""FSC-0100: the trial recording at the end of the guided set-up of OBS (obstrial, Recorder.trial). A made-up OBS, folders of the test
+and files that hold nothing."""
+import json
+import os
+import pathlib
+import subprocess
+import threading
+import time
+
+import pytest
+
+import test_obs_own_profile
+from test_obs_own_profile import CAMERA, HOME, OURS, recorder, stored, without_obs
+
+from fogscout import fsops, obsown, obsrec, obssource, obstrial, recindex
+from fogscout.obstrial import (AWAY, BLACK, BUFFER, CHECKS, CUT, DONE, ELSEWHERE, EMPTY, FULL, LATER, LOST, NO_FFMPEG, NO_FOLDER, OTHER, OURS as
+                               OUR_OWN, PASSWORD, PORT, PROFILE, READ_ONLY, RECORDS, ROUND, RUNS, SOUND, START, STOLEN, STREAMS, TAKEN,
+                               TRACKS)
+
+fresh, make_obs, near, quick, shared = (getattr(test_obs_own_profile, name) for name in ("fresh", "make_obs", "near", "quick", "shared"))
+SEEN = {"length": 4.0, "looks": bytes(range(0, 250, 2)) * 17, "tracks": 1}
+
+
+@pytest.fixture(autouse=True)
+def eyes(monkeypatch):
+    """What ffmpeg sees in the file; the test may change it."""
+    seen = dict(SEEN)
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: seen["length"])
+    monkeypatch.setattr(obsrec, "_gray_look", lambda *a: seen["looks"])
+    monkeypatch.setattr(obsrec, "audio_tracks", lambda *a, **k: seen["tracks"])
+    monkeypatch.setattr(obsrec, "MIN_FREE", 0)
+    monkeypatch.setattr(obstrial, "POLL_S", 0.001)
+    monkeypatch.setattr(obstrial, "DELETE_WAIT_S", 0)
+    monkeypatch.setattr(obsrec, "RENAME_WAIT", 0)
+    return seen
+
+
+@pytest.fixture
+def obs(near):
+    o = near(inputs=CAMERA)
+    o.profile[("AdvOut", "RecTracks")] = "1"
+    return o
+
+
+def rec(obs, tmp_path, **kw):
+    kw = {"audio": False, "pre": False, "instant": False, "tail_s": 0, **kw}
+    return recorder(obs, tmp_path, **kw)
+
+
+def told(r) -> list:
+    out, rest = [], []
+    while not r.posted.empty():
+        kind, d = r.posted.get()
+        (out if kind == "obs_trial" else rest).append((kind, d))
+    r.rest = getattr(r, "rest", []) + rest
+    return [d["what"] for _k, d in out]
+
+
+def last(r) -> dict:
+    got = [d for k, d in list(r.posted.queue) if k == "obs_trial"]
+    return got[-1]
+
+
+def over(r):
+    """Its time is up, and its file was looked at."""
+    r._trial.due = 0
+    r._trial_due()
+    seen(r)
+
+
+def seen(r):
+    if r._judged is not None:
+        r._judged.thread.join(20)
+    while not r.cmds.empty():
+        r._command(*r.cmds.get())
+
+
+def asked(obs, *kinds) -> list:
+    return [k for k, _d in obs.requests if k in kinds]
+
+
+def videos(tmp_path) -> list:
+    return sorted(p.name for p in tmp_path.rglob("*.mkv"))
+
+
+WRITES = ("SetRecordDirectory", "StartRecord", "StopRecord", "SetInputMute", "CreateInput", "SetCurrentProfile", "SetCurrentSceneCollection",
+          "SetProfileParameter", "StartReplayBuffer", "StopReplayBuffer", "CreateProfile", "CreateSceneCollection", "SetVideoSettings")
+
+
+# ------------------------------------------------------------------ it goes well
+def test_a_trial_records_is_looked_at_and_goes_again(obs, tmp_path):
+    (tmp_path / "holiday.mkv").write_bytes(b"mine")
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    assert told(r) == [RUNS] and obs.recording and r.held and not r.recording and r.active is None
+    over(r)
+    assert told(r) == [CHECKS, LATER] and not obs.recording and not r.held
+    assert videos(tmp_path) == ["holiday.mkv"] and (tmp_path / "holiday.mkv").read_bytes() == b"mine"
+    assert asked(obs, *WRITES) == ["SetRecordDirectory", "StartRecord", "StopRecord"]
+    assert not r.rest and not recindex.load_index(str(tmp_path)) and sorted(os.listdir(tmp_path)) == ["holiday.mkv"]
+
+
+def test_with_the_game_there_its_picture_counts(obs, tmp_path, eyes):
+    r = rec(obs, tmp_path)
+    r._game = r._ready = True
+    r._command("trial", None)
+    over(r)
+    assert told(r)[-1] == DONE
+    eyes["looks"] = bytes(2048)
+    r._command("trial", None)
+    over(r)
+    assert told(r)[-1] == BLACK and videos(tmp_path) == []
+    r._game = False                                         # nobody plays: black is what it has to be
+    r._command("trial", None)
+    over(r)
+    assert told(r)[-1] == LATER
+
+
+def test_it_never_takes_longer_than_five_seconds():
+    assert obstrial.TRIAL_S + 2 * 0.5 <= 5.0
+
+
+def test_the_thread_ends_it_by_itself_also_while_the_page_asks_all_the_time(obs, tmp_path, monkeypatch):
+    monkeypatch.setattr(obstrial, "TRIAL_S", 0.3)
+    r = rec(obs, tmp_path)
+    r.start()
+    try:
+        r.trial()
+        end, begun = time.monotonic() + 20, None
+        while time.monotonic() < end and not any(k == "obs_trial" and d["what"] == LATER for k, d in list(r.posted.queue)):
+            begun = begun or (obs.recording and time.monotonic())
+            r._poll_waiting = False
+            r.poll()
+            time.sleep(0.02)
+        assert told(r) == [RUNS, CHECKS, LATER] and videos(tmp_path) == []
+        assert time.monotonic() - begun < 4                 # not only at the next idle look
+    finally:
+        r.quit()
+        r.join(20)
+
+
+def test_the_page_shows_no_recording_meanwhile(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    told(r)
+    r._command("poll", None)
+    d = next(d for k, d in list(r.posted.queue) if k == "obs_status")
+    assert d["connected"] and not d["recording"] and not d["ours"]
+
+
+def test_a_real_file_is_read_by_ffmpeg(tmp_path, monkeypatch):
+    monkeypatch.undo()
+    exe = obsrec.ffmpeg_exe()
+    if exe is None:
+        pytest.skip("no ffmpeg here")
+
+    def make(name, colour, sounds):
+        t = obstrial.Trial(str(tmp_path), 2, True)
+        t.path = str(tmp_path / name)
+        sound = [a for _i in range(sounds) for a in ("-f", "lavfi", "-i", "sine=duration=1")]
+        subprocess.run([exe, "-v", "error", "-f", "lavfi", "-i", colour, *sound, *[a for i in range(sounds + 1) for a in ("-map", str(i))],
+                        "-t", "1", "-threads", "1", t.path], check=True, stdin=subprocess.DEVNULL)
+        return t.judge()
+    assert make("a.mkv", "testsrc=size=320x240:rate=10:duration=1", 2) == (DONE, {})
+    assert make("b.mkv", "testsrc=size=320x240:rate=10:duration=1", 1) == (TRACKS, {"got": 1, "want": 2})
+    assert make("c.mkv", "color=black:size=320x240:rate=10:duration=1", 2) == (BLACK, {})
+    t = obstrial.Trial(str(tmp_path), 1, False)
+    (tmp_path / "d.mkv").write_bytes(b"\x1a\x45\xdf\xa3" + bytes(5000))
+    t.path = str(tmp_path / "d.mkv")
+    assert t.judge() == (EMPTY, {})
+
+
+# ------------------------------------------------------------------ each step fails once
+@pytest.mark.parametrize("what, word", [("recording", RECORDS), ("stream", STREAMS), ("cam", STREAMS), ("replay", BUFFER)])
+def test_nothing_begins_while_obs_does_something_else(obs, tmp_path, what, word):
+    setattr(obs, what, str(tmp_path / "theirs.mkv") if what == "recording" else True)
+    r = rec(obs, tmp_path, audio=True)
+    r._command("trial", None)
+    assert told(r) == [word] and not asked(obs, *WRITES) and not r.held
+
+
+def test_nothing_begins_beside_a_recording_or_without_obs_as_the_one_who_records(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("rec_start", {})
+    r._command("trial", None)
+    assert told(r) == [OUR_OWN] and asked(obs, "StartRecord") == ["StartRecord"]
+    r._command("rec_stop", None)
+    r._source = type("Own", (), {"name": "own", "can": frozenset()})()
+    r._command("trial", None)
+    assert told(r) == [OTHER]
+
+
+def test_the_folder_has_to_be_there_with_room_and_open_for_writing(obs, tmp_path, monkeypatch):
+    r = rec(obs, tmp_path)
+    for word, change in ((NO_FOLDER, lambda m: m.setattr(r, "folder", lambda: None)), (FULL, lambda m: m.setattr(obsrec, "MIN_FREE", 1 << 60)),
+                         (READ_ONLY, lambda m: m.setattr(fsops, "write_tmp", refuse))):
+        with monkeypatch.context() as m:
+            change(m)
+            r._command("trial", None)
+        assert told(r) == [word] and not obs.requests, word
+    assert os.listdir(tmp_path) == []
+
+
+def refuse(*_a, **_k):
+    raise PermissionError("no")
+
+
+def test_no_connection_says_why(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    for text, word in ((obsrec._("OBS hat die Anmeldung abgelehnt – Passwort falsch?"), PASSWORD),
+                       (obsrec._("OBS verlangt ein Passwort (OBS: Werkzeuge → WebSocket-Servereinstellungen)"), PASSWORD),
+                       (obsrec._("Kein obs-websocket auf diesem Port"), PORT), ("ConnectionRefusedError", AWAY)):
+        def nobody(text=text):
+            raise obsrec.ObsError(text)
+        r._client = nobody
+        r._command("trial", None)
+        assert told(r) == [word]
+
+
+def test_the_words_of_a_refused_password_are_those_of_the_client(make_obs, tmp_path):
+    obs = make_obs()                                        # over a real connection
+    obs.password = "made up"
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r.cfg = obsrec.replace(r.cfg, password="another")
+    r._command("trial", None)
+    assert told(r) == [PASSWORD, PASSWORD]
+
+
+def test_without_its_sound_set_nothing_is_recorded(obs, tmp_path):
+    was = obs.more
+
+    def more(kind, data):
+        return (500, {}) if kind == "SetInputMute" else was(kind, data)
+    obs.more = more
+    r = rec(obs, tmp_path, audio=True)
+    r._command("trial", None)
+    assert told(r) == [SOUND] and not asked(obs, "StartRecord")
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_microphone_is_heard_only_when_it_is_switched_on(obs, tmp_path, on):
+    was, heard = obs.more, []
+
+    def more(kind, data):
+        if kind == "StartRecord":
+            heard.append((obs.inputs["Mic/Aux"]["muted"], obs.inputs.get("Fog Scout – Discord", {"muted": True})["muted"]))
+        return was(kind, data)
+    obs.more = more
+    r = rec(obs, tmp_path, audio=True, audio_mic=on, audio_discord=on)
+    r._command("trial", None)
+    assert heard == [(not on, not on)]
+
+
+def test_a_start_obs_refuses_and_one_that_ends_by_itself(obs, tmp_path):
+    was = obs.more
+    obs.more = lambda kind, data: (500, {}) if kind == "StartRecord" else was(kind, data)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    assert told(r) == [START] and not r.held
+    obs.more = was
+    r._command("trial", None)
+    obs.recording = None                                    # the encoder gave up
+    over(r)
+    assert told(r) == [RUNS, START]
+
+
+@pytest.mark.parametrize("change, word", [({"looks": b"", "length": None}, EMPTY), ({"tracks": 0}, TRACKS)])
+def test_what_is_wrong_with_the_file_is_told_and_it_goes(obs, tmp_path, eyes, change, word):
+    eyes.update(change)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    over(r)
+    assert last(r)["what"] == word and videos(tmp_path) == []
+
+
+def test_fewer_tracks_than_the_profile_promises(obs, tmp_path, eyes):
+    obs.profile[("AdvOut", "RecTracks")] = "31"
+    eyes["tracks"] = 2
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    over(r)
+    assert last(r) == {"what": TRACKS, "got": 2, "want": 5} and "2 von 5" in obstrial.text(**last(r))
+
+
+def test_without_ffmpeg_it_says_so(obs, tmp_path, monkeypatch):
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: None)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    over(r)
+    assert last(r)["what"] == NO_FFMPEG and videos(tmp_path) == []
+
+
+def test_an_empty_file(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    pathlib.Path(obs.recording).write_bytes(b"")
+    over(r)
+    assert last(r)["what"] == EMPTY and videos(tmp_path) == []
+
+
+# ------------------------------------------------------------------ what is deleted
+def names_file(obs, path):
+    """OBS names ``path`` in its answer to the stop."""
+    was = obs.more
+
+    def more(kind, data):
+        if kind == "StopRecord" and obs.recording:
+            obs.recording = None
+            return 100, {"outputPath": str(path)}
+        return was(kind, data)
+    obs.more = more
+
+
+def test_a_file_that_was_there_before_stays(obs, tmp_path):
+    theirs = tmp_path / "holiday.mkv"
+    theirs.write_bytes(b"mine" * 1000)
+    r = rec(obs, tmp_path)
+    names_file(obs, theirs)
+    r._command("trial", None)
+    over(r)
+    assert last(r) == {"what": ELSEWHERE, "left": "holiday.mkv"} and theirs.read_bytes() == b"mine" * 1000
+
+
+@pytest.mark.parametrize("where", ["below", "beside"])
+def test_a_file_in_another_folder_stays(obs, tmp_path, where):
+    folder = tmp_path / "rec"
+    (folder / "sub").mkdir(parents=True)
+    r = rec(obs, tmp_path)
+    r.cfg = obsrec.replace(r.cfg, folder=str(folder))
+    there = (folder / "sub" if where == "below" else tmp_path) / "new.mkv"
+    names_file(obs, there)
+    r._command("trial", None)
+    there.write_bytes(b"\x1a\x45\xdf\xa3")
+    over(r)
+    assert last(r) == {"what": ELSEWHERE, "left": "new.mkv"} and there.exists()
+    assert "new.mkv" in obstrial.text(**last(r))
+
+
+def test_a_file_an_index_names_stays_and_so_it_does_when_that_cannot_be_read(obs, tmp_path, monkeypatch):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    recindex.save_index(str(tmp_path), [recindex.Recording(t=1.0, file="obs 1.mkv")])
+    over(r)
+    assert last(r) == {"what": LATER, "left": "obs 1.mkv"} and videos(tmp_path) == ["obs 1.mkv"]
+    recindex.save_index(str(tmp_path), [])
+    clips = tmp_path / recindex.CLIPS_DIR
+    clips.mkdir()
+    recindex.save_clips(str(clips), [recindex.Clip(t=1.0, file="obs 2.mkv")])
+    r._command("trial", None)
+    over(r)
+    assert last(r)["left"] == "obs 2.mkv"
+    recindex.save_clips(str(clips), [])
+    r._command("trial", None)
+    monkeypatch.setattr(recindex, "load_index", refuse)
+    over(r)
+    assert last(r)["left"] == "obs 3.mkv" and "obs 3.mkv" in videos(tmp_path)
+
+
+def test_a_file_that_changed_since_it_was_looked_at_stays(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._trial.due = 0
+    r._trial_due()
+    r._judged.thread.join(20)
+    (tmp_path / "obs 1.mkv").write_bytes(b"something else")
+    seen(r)
+    assert last(r)["left"] == "obs 1.mkv" and (tmp_path / "obs 1.mkv").read_bytes() == b"something else"
+
+
+def test_a_file_somebody_holds_is_tried_again_and_then_named(obs, tmp_path, monkeypatch):
+    was, tries = fsops.delete_inside, []
+
+    def held(folder, path, free=3):
+        tries.append(path)
+        if len(tries) < free:
+            raise PermissionError("held")
+        was(folder, path)
+    monkeypatch.setattr(fsops, "delete_inside", held)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    over(r)
+    assert last(r) == {"what": LATER} and len(tries) == 3 and videos(tmp_path) == []
+    monkeypatch.setattr(fsops, "delete_inside", refuse)
+    r._command("trial", None)
+    over(r)
+    assert last(r) == {"what": LATER, "left": "obs 2.mkv"} and videos(tmp_path) == ["obs 2.mkv"]
+
+
+# ------------------------------------------------------------------ a round begins
+MAP = {"t": 5000.0, "map_id": "coal", "label": "Coal Tower", "role": "survivor"}
+
+
+@pytest.mark.parametrize("cmd", ["start", "early", "rec_start"])
+@pytest.mark.parametrize("up", [False, True])
+def test_a_recording_that_begins_takes_the_trial_over(obs, tmp_path, cmd, up):
+    """``up``: its time is over at the same moment."""
+    r = rec(obs, tmp_path)
+    r._game = True
+    r._command("trial", None)
+    begun = r._trial.a["since"]
+    if up:
+        r._trial.due = 0
+    r._command(cmd, dict(MAP))
+    assert told(r) == [RUNS, TAKEN] and r.recording and obs.recording and r._trial is None and r.active["since"] == begun
+    r._trial_due()
+    seen(r)
+    assert obs.recording and videos(tmp_path) == ["obs 1.mkv"] and asked(obs, "StartRecord", "StopRecord") == ["StartRecord"]
+    r._command("rec_stop", None)
+    index = recindex.load_index(str(tmp_path))
+    assert len(index) == 1 and (tmp_path / index[0].file).stat().st_size > obsrec.MIN_FILE_BYTES and index[0].label == "Coal Tower"
+    assert asked(obs, "StartRecord", "StopRecord") == ["StartRecord", "StopRecord"] and not told(r)
+
+
+@pytest.mark.parametrize("looked_at", [False, True])
+def test_a_round_that_begins_right_after_the_trial_has_a_recording_of_its_own(obs, tmp_path, looked_at):
+    r = rec(obs, tmp_path)
+    r._game = True
+    r._command("trial", None)
+    r._trial.due = 0
+    r._trial_due()                                          # the other way round: first its end, then the round
+    if looked_at:
+        seen(r)
+    r._command("start", dict(MAP))
+    assert r.recording and obs.recording.endswith("obs 2.mkv")
+    seen(r)
+    assert told(r) == [RUNS, CHECKS, DONE] and videos(tmp_path) == ["obs 2.mkv"] and obs.recording
+    r._command("stop", {})
+    assert [x.label for x in recindex.load_index(str(tmp_path))] == ["Coal Tower"] and len(videos(tmp_path)) == 1
+
+
+def test_obs_is_given_the_time_to_end_the_file_before_the_round_begins(obs, tmp_path):
+    was, left = obs.more, [0]
+
+    def more(kind, data):
+        if kind == "StopRecord":
+            left[0] = 3
+        if kind == "GetRecordStatus" and left[0]:
+            left[0] -= 1
+            return 100, {"outputActive": True}
+        return was(kind, data)
+    obs.more = more
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._trial.due = 0
+    r._trial_due()
+    r._command("start", dict(MAP))
+    assert r.recording and obs.recording
+
+
+def test_a_round_that_is_not_recorded_ends_the_trial(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r.cfg = obsrec.replace(r.cfg, on=False)
+    r._command("trial", None)
+    r._command("start", dict(MAP))
+    assert told(r) == [RUNS, ROUND] and not obs.recording and videos(tmp_path) == [] and not r.recording
+
+
+def test_a_trial_that_had_ended_is_no_round(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    obs.recording = None
+    r._command("start", dict(MAP))
+    assert told(r) == [RUNS, START] and r.recording and obs.recording.endswith("obs 2.mkv")
+
+
+def test_the_game_or_a_changed_setting_ends_it(obs, tmp_path):
+    r = rec(obs, tmp_path, instant=True, buffer_auto=True)
+    obs.replay = False
+    for cmd, arg in (("game", True), ("game", False), ("config", obsrec.replace(r.cfg, audio_mic=True)), ("audio", None), ("own_back", None)):
+        obs.replay = False
+        r._command("trial", None)
+        assert told(r)[-1:] == [RUNS], cmd
+        busy = []
+        obs.at_request = lambda n, kind: busy.append(kind) if obs.recording and kind == "StartReplayBuffer" else None
+        r._command(cmd, arg)
+        assert told(r)[-1:] == [CUT] and not obs.recording and videos(tmp_path) == [] and not busy, cmd
+    r._command("trial", None)
+    r._command("config", r.cfg)                             # nothing changed
+    r._command("game", r._game)
+    assert obs.recording and r._trial is not None
+
+
+# ------------------------------------------------------------------ the program ends, the connection breaks off
+def test_quitting_ends_it(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._command("quit", None)
+    assert not obs.recording and videos(tmp_path) == [] and told(r) == [RUNS, CUT]
+
+
+def test_quitting_while_the_file_is_looked_at(obs, tmp_path, monkeypatch):
+    go = threading.Event()
+    monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: go.wait(10) and 4.0)
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._trial.due = 0
+    r._trial_due()
+    threading.Timer(0.2, go.set).start()
+    r._command("quit", None)
+    assert videos(tmp_path) == [] and told(r)[-1] == CUT
+
+
+def test_quitting_while_the_thread_is_at_something_that_takes_long(obs, tmp_path, monkeypatch):
+    monkeypatch.setattr(obsrec, "QUIT_GRACE_S", 0.05)
+    r = rec(obs, tmp_path)
+    gate, inside = threading.Event(), threading.Event()
+    monkeypatch.setattr(r, "_find_unindexed", lambda: (inside.set(), gate.wait(20)))
+    r.start()
+    r.trial()
+    r.find_unindexed()
+    assert inside.wait(20) and obs.recording
+    r.quit()
+    end = time.monotonic() + 10
+    while obs.recording and time.monotonic() < end:
+        time.sleep(0.01)
+    assert not obs.recording                                # stopped beside the thread
+    gate.set()
+    r.join(20)
+    assert not r.is_alive() and videos(tmp_path) == [] and asked(obs, "StopRecord") == ["StopRecord"]
+
+
+def test_a_connection_that_breaks_off_is_tried_again_until_obs_has_stopped(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    with without_obs(r):
+        r._trial.due = 0
+        r._trial_due()
+        assert told(r) == [RUNS, LOST] and r._trial.due > time.monotonic() + 1 and not r.held
+        r._trial.due = 0
+        r._trial_due()
+        assert told(r) == []                                # said once
+    assert obs.recording
+    r._trial.due = 0
+    r._trial_due()
+    assert told(r) == [CUT] and not obs.recording and videos(tmp_path) == []
+
+
+def test_after_a_lost_connection_a_recording_of_the_users_is_not_stopped(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    with without_obs(r):
+        r._trial.due = 0
+        r._trial_due()
+    r._trial.a["since"] -= 60                               # a minute later the user records
+    was = obs.more
+    obs.more = lambda kind, data: (100, {"outputActive": True, "outputDuration": 3000}) if kind == "GetRecordStatus" else was(kind, data)
+    r._trial.due = 0
+    r._trial_due()
+    assert told(r)[-1] == STOLEN and obs.recording and not asked(obs, "StopRecord") and videos(tmp_path) == ["obs 1.mkv"]
+
+
+def test_it_is_given_up_after_a_while(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._trial.begun -= obstrial.GIVE_UP_S
+    with without_obs(r):
+        r._trial.due = 0
+        r._trial_due()
+    assert r._trial is None and told(r)[-1] == LOST
+
+
+def test_a_start_whose_answer_got_lost_is_stopped_as_soon_as_obs_answers(obs, tmp_path, monkeypatch):
+    r = rec(obs, tmp_path)
+    was = r._source.start
+
+    def start(c):
+        was(c)
+        raise obssource.AnswerLost("cut", None)
+    monkeypatch.setattr(r._source, "start", start)
+    r._command("trial", None)
+    assert told(r)[0] == LOST and not obs.recording and videos(tmp_path) == []
+
+
+def test_a_new_click_asks_at_once(obs, tmp_path):
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    r._command("trial", None)                               # it runs: nothing more
+    assert told(r) == [RUNS] and asked(obs, "StartRecord") == ["StartRecord"]
+    with without_obs(r):
+        r._trial.due = 0
+        r._trial_due()
+    r._command("trial", None)
+    assert told(r) == [LOST, CUT, RUNS] and asked(obs, "StartRecord", "StopRecord") == ["StartRecord", "StopRecord", "StartRecord"]
+
+
+# ------------------------------------------------------------------ with our own profile
+def own(obs, tmp_path, **kw):
+    r = rec(obs, tmp_path, audio=True, **kw)
+    r._command("own_make", None)
+    assert stored(tmp_path).made
+    told(r)
+    obs.requests.clear()
+    return r
+
+
+def test_ours_is_tried_out_in_ours_and_obs_goes_back(obs, tmp_path, eyes):
+    eyes["tracks"] = 5
+    r = own(obs, tmp_path)
+    before = obs.users()
+    assert tuple(obs.at) == HOME
+    r._command("trial", None)
+    assert told(r) == [RUNS] and tuple(obs.at) == OURS and obs.recording and r.cfg.audio
+    over(r)
+    assert told(r) == [CHECKS, LATER] and tuple(obs.at) == HOME and obs.users() == before and not obs.moved_busy
+    assert not stored(tmp_path).half and stored(tmp_path).place == "out" and r._own_where == ""
+    eyes["tracks"] = 1
+    r._command("trial", None)
+    over(r)
+    assert last(r) == {"what": TRACKS, "got": 1, "want": 5}
+
+
+def test_every_failure_and_the_end_of_the_program_lead_back(obs, tmp_path):
+    r = own(obs, tmp_path)
+    was = obs.more
+    for refused, word in (("SetInputMute", SOUND), ("StartRecord", START)):
+        obs.more = lambda kind, data, refused=refused: (500, {}) if kind == refused else was(kind, data)
+        r._command("trial", None)
+        assert told(r) == [word] and tuple(obs.at) == HOME, word
+    obs.more = was
+    r._command("trial", None)
+    assert tuple(obs.at) == OURS
+    r._command("quit", None)
+    assert tuple(obs.at) == HOME and not obs.recording and not obs.moved_busy
+
+
+def test_obs_that_cannot_go_into_ours_records_nothing(obs, tmp_path):
+    r = own(obs, tmp_path)
+    obs.at[0] = "Another"                                   # the user went somewhere else in OBS
+    obs.profiles["Another"], obs.videos["Another"] = {}, {}
+    r._command("trial", None)
+    assert last(r) == {"what": PROFILE, "own": obsown.CHOSEN} and obs.at[0] == "Another" and not asked(obs, "StartRecord")
+    assert obstrial.text(**last(r)) == obsown.text(obsown.CHOSEN)
+
+
+def test_a_way_back_that_broke_off_is_gone_later(obs, tmp_path):
+    r = own(obs, tmp_path)
+    r._command("trial", None)
+    with without_obs(r):
+        r._trial.due = 0
+        r._trial_due()
+    was, r.own.leave = r.own.leave, lambda c: (_ for _ in ()).throw(obsrec.ObsError("cut"))
+    r._trial.due = 0
+    r._trial_due()
+    assert not obs.recording and tuple(obs.at) == OURS
+    r.own.leave = was
+    r._own_due()
+    assert tuple(obs.at) == HOME
+
+
+def test_an_obs_that_is_there_for_fog_scout_only_stays_in_ours(near, tmp_path, eyes):
+    obs = near()
+    eyes["tracks"] = 5
+    r = own(obs, tmp_path)
+    assert tuple(obs.at) == OURS
+    r._command("trial", None)
+    over(r)
+    assert told(r)[-1] == LATER and tuple(obs.at) == OURS
+
+
+def test_wherever_the_connection_breaks_off_nothing_records_on(near, tmp_path, monkeypatch):
+    """Every single request of a trial is once the last one that is answered."""
+    monkeypatch.setattr(obsrec, "RECHECK_S", 0)
+    n = 0
+    while True:
+        folder = tmp_path / str(n)
+        folder.mkdir()
+        obs = near(inputs=CAMERA)
+        obs.record_dir = str(folder)
+        r = own(obs, folder)
+        r.cfg = obsrec.replace(r.cfg, folder=str(folder))
+        first, cut = obs.count, [False]
+
+        def at(count, _kind, first=first, n=n, cut=cut):
+            if count == first + n + 1:
+                cut[0] = True
+                raise OSError("cut")
+        obs.at_request = at
+        r._command("trial", None)
+        if r._trial is not None:
+            r._trial.due = 0
+        for _i in range(3):
+            if r._trial is not None:
+                r._trial.due = 0
+            r._command("mark", None)
+            seen(r)
+        r._own_next = 0.0
+        r._own_due()
+        assert not obs.recording and tuple(obs.at) == HOME and not obs.moved_busy and videos(folder) == [], n
+        if not cut[0]:
+            break
+        n += 1
+    assert n > 30
+
+
+# ------------------------------------------------------------------ the texts
+def test_every_word_has_its_text():
+    words = {v for k, v in vars(obstrial).items() if k.isupper() and isinstance(v, str)} - {obstrial.LEFT}
+    assert words - {PROFILE} == set(obstrial.TEXTS)
+    assert all(obstrial.text(w, got=1, want=2) for w in obstrial.TEXTS) and json.dumps(sorted(words))
+    assert "Bild und Spielton werden beim nächsten Start von DBD geprüft." in obstrial.text(LATER)

@@ -3007,8 +3007,6 @@ T = {
         'ドライブ全体（いっぱいになると最も古いものから削除）',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         'OBS のリプレイバッファからリードインを残す',
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        '録画は OBS が行い、Fog Scout がラウンドごとに開始・停止します。\n1. OBS の「ツール」→「WebSocket サーバー設定」でサーバーを有効にします。\n2. 「接続」→「OBS 接続」にポートとパスワードを入力します。\n推奨: 形式は MKV またはハイブリッド MP4、ゲームキャプチャではなくウィンドウキャプチャ。',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         '録画用のフォルダー（例：外付けドライブ上）',
     'Aufnahmeordner: {path}':
@@ -5372,8 +5370,6 @@ T = {
         'ラウンド · BP/時にはマッチデータが必要です',
     'Verbindung prüfen …':
         '接続を確認…',
-    'Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.':
-        '「設定」→「接続」を開きます：OBS 接続（ポート、パスワード）と「接続をテスト」。',
     '{n} Marken':
         'マーク {n} 個',
     '1 Marke':
@@ -6931,10 +6927,6 @@ T = {
         'Redirect URI をコピーしました。',
     'Alle Einstellungen zeigen':
         'すべての設定を表示',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        'OBS のポートとパスワードをここに入力します（ポートは通常 4455）。',
-    'OBS laufen lassen und die Verbindung testen.':
-        'OBS を起動したまま接続をテストします。',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         '開発者ダッシュボードで「Create app」を選びます。名前は自由、API は「Web API」、「Redirect URIs」には下のアドレスを正確に入力します。',
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -8435,8 +8427,6 @@ T = {
         "OBS の WebSocket サーバーを有効にし、ポートとパスワードを取り込みます。クリックしたときだけ実行します。",
     "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
         "Fog Scout が OBS の WebSocket サーバーを有効にし、ポートとパスワードを取り込みます。そのため一度 OBS を閉じる必要があります。",
-    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
-        "または手動で：OBS で「ツール → WebSocket サーバー設定」を開き、「WebSocket サーバーを有効にする」にチェックを入れ、「接続情報を表示」からパスワードをコピーします。",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "待機をやめます。以前の値はそのまま残ります。",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
@@ -8569,8 +8559,6 @@ T = {
         "録画の設定へ：何で、どこに、どれだけ。",
     "Mit OBS verbinden …":
         "OBS とつなぐ…",
-    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
-        "設定の OBS の行へ。そこで「OBS を設定」を押すだけで両方がつながります。",
     "Spotify, YouTube und ein KI-Dienst.":
         "Spotify、YouTube、AI サービス。",
     "Ansehen …":
@@ -8764,4 +8752,85 @@ T = {
     # FSC-0100: Fog Scout opens OBS itself
     "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
         "OBS の設定で変えるのは一つだけです。WebSocket サーバーを有効にします。そのため一度 OBS を閉じる必要があります。その後 Fog Scout が OBS を開いて接続します。",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "このポートで応答しているのは OBS ではありません。「OBS を設定」をクリックするか、ポートを手で入力してください。",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "テスト録画は本番の録画になり、そのまま続いています。",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "OBS をほかの用途にも使っていますか？専用プロファイルなら、あなたのシーンと設定はそのまま残ります。",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "録画用ドライブの空きがほとんどありません。空きを作るか、別のフォルダーを選んでください。",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "パスワードが OBS と一致しません。「OBS を設定」をクリックするか、手で入力してください。",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "録画フォルダーにアクセスできません。ドライブを接続するか、別のフォルダーを選んでください。",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "OBS の音声を設定できませんでした。そのため Fog Scout は何も録画していません。",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "OBS のリプレイバッファが動作中で、テスト録画が妨げになるおそれがあります。代わりに Fog Scout は次のラウンドのファイルを確認します。",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "設定がまだ進行中です。終わってからもう一度クリックしてください。",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "テスト録画ができませんでした。詳しくはログをご覧ください。",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "テスト録画が空か、読み取れません。OBS の「設定」→「出力」で別のエンコーダーを選んでください。",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "テスト録画が真っ黒です。DBD を「ウィンドウフルスクリーン」にして、もう一度クリックしてください。",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "テスト録画はすでに終わっており、OBS は別のものを録画しています。テストのファイルはそのまま残ります。",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "テスト録画が中断されました。もう一度クリックしてください。",
+    "Die Probeaufnahme läuft …":
+        "テスト録画中…",
+    "Die Probedatei bleibt liegen: {file}":
+        "テストのファイルは残ります：{file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Discord とマイクは、ここでオンにしたときだけ録音されます。通話の参加者全員が録画に同意している必要があります。",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "1 つのウィンドウですべて案内します：フォルダー、音声、接続、テスト録画。",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "録画中です。終わってからもう一度クリックしてください。",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "完了。OBS は録画でき、映像と音声トラックがあります。",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "完了。OBS は録画できます。映像とゲーム音は次に DBD を起動したときに確認します。",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout は現在 OBS を使わずに録画する設定です。先に「録画方法：OBS」を選んでください。",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout がテスト録画を確認しています…",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "録画フォルダーに書き込めません。別のフォルダーを選んでください。",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "テスト録画に音声が足りません：{want} 本中 {got} 本の音声トラックがあります。OBS の「設定」→「出力」で音声トラックを確認してください。",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "先に「OBS を設定」をクリックして、専用プロファイルを作成してください。",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "うまくいかないときだけ手動で：OBS の「ツール」→「WebSocket サーバー設定」でサーバーを有効にし、ここにポートとパスワードを入力してテストします。",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht.":
+        "OBS が応答しなくなりました。応答が戻りしだい、Fog Scout がテスト録画を停止します。",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "OBS に接続できません。OBS を開いて、もう一度クリックしてください。",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "録画は OBS が行い、Fog Scout がラウンドごとに開始・停止します。\n「接続」→「OBS」→「設定」のウィンドウがすべて案内し、最後にテスト録画をします。\n推奨: 形式は MKV またはハイブリッド MP4、ゲームキャプチャではなくウィンドウキャプチャ。",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS は録画できます。ffmpeg がないため、テスト録画は確認できません。",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS が別の録画をしています。OBS で停止してから、もう一度クリックしてください。",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS が最長 5 秒間録画します。Fog Scout がファイルを確認し、そのあと削除します。",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS が別のフォルダーに録画しています。OBS の「設定」→「出力」で録画フォルダーを指定してください。",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS が録画を開始しません。多くの場合エンコーダーが原因です。OBS の「設定」→「出力」で別のものを選んでください。",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS が配信中か、仮想カメラを使用中です。終わってからもう一度クリックしてください。",
+    "Probe aufnehmen":
+        "テスト録画",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "録画をオンにして、動画の保存先を選びます。",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "ラウンド中はテスト録画できません。",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "「OBS の音声を設定する」がオフです。テストでは OBS で自分で設定したものが録音され、マイクが含まれることもあります。",
 }

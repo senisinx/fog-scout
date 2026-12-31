@@ -127,10 +127,12 @@ class TourMixin:
         self._setup_seen()
         if what == "match":
             self._match_guide_open()                          # a window of its own: the setup stays
+        elif what == "obs":
+            self._guide_open("obs")                           # … and so is this one (FSC-0100)
         elif what == "server":
             self.qt.show_page("server")
         else:
-            self._reveal_rec({"rec": "st.more.rec", "obs": "st.more.obs_setup", "links": "st.links"}[what])
+            self._reveal_rec({"rec": "st.more.rec", "links": "st.links"}[what])
 
     def _tour_after_setup(self):
         """The introduction follows the first setup. It cannot now (DBD runs, an error), or these are not the user's settings

@@ -890,12 +890,15 @@ def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path
             app._drain_events()
             QApplication.instance().processEvents()
         assert app._obs_setup is None and pc.read() == FULL                 # nothing by itself, also not at the start
+        app.settings.set("rec_on", True)
+        app.settings.set("rec_folder", str(tmp_path_factory.mktemp("rec")))
         app._guide_open("obs")
+        assert [r[0] for r in app._guide[2]] == ["folder", "sound", "choice", "auto", "values", "trial"]
         below = [w for w in test_uimodel._walk(app._guide[1]) if isinstance(w, ui.Button)]
         twin = next(w for w in below if w.cget("text") == "OBS einrichten")
         button = app._qt_reg["st.more.obs_setup"]
         app._guide_tick()
-        assert twin._dbdms_primary and app._guide[2][0][1].get() == "offen"
+        assert twin._dbdms_primary and app._guide[2][3][1].get() == "offen"
         twin.invoke()
         end = time.monotonic() + 20
         while app.obs_setup_var.get() != obssetup.text(OPEN) and time.monotonic() < end:
@@ -917,7 +920,9 @@ def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path
         assert app.obs_setup_var.get() == obssetup.text(CANCELLED, True)
         app._obs_tested = app._obs_login()                                  # the test of the connection went well
         app._guide_tick()
-        assert app._guide[2][0][1].get() == "erledigt" and app._guide[3].get() == "Alle Schritte erledigt."
+        states = [r[1] and r[1].get() for r in app._guide[2]]               # discord, microphone and the profile are a choice
+        assert states == ["erledigt", None, None, "erledigt", "erledigt", "offen"]
+        assert app._guide[3].get() == "5 von 6 Schritten erledigt" and app._guide[2][5][3]._dbdms_primary
         app._qt_reg["st.more.obs_page"].invoke()
         assert opened == ["https://obsproject.com/download"] and tooltip.missing(app.ui_root) == []
         app.obs_setup_start()
@@ -925,6 +930,67 @@ def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path
     finally:
         app.quit()
     assert run.cancelled                                                    # nothing is written after the program has ended
+
+
+def test_the_trial_at_the_end_of_the_window(app_root, tmp_path_factory, monkeypatch):
+    from fogscout import obstrial
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    asked = []
+    monkeypatch.setattr(app.recorder, "trial", lambda: asked.append(app.recorder.cfg.folder))
+    try:
+        app.settings.set("rec_on", True)
+        app.settings.set("rec_folder", str(tmp_path_factory.mktemp("rec")))
+        app.settings.set("rec_audio_mic", False)
+        app._guide_open("obs")
+        assert not asked                                                    # only with the click
+        step, state, _label, button = app._guide[2][-1]
+        labels = lambda: [w.cget("text") for w in test_uimodel._walk(app._guide[1]) if isinstance(w, ui.Label)]     # noqa: E731
+
+        def said(what, **more):
+            app._rec_event("obs_trial", {"what": what, **more})
+            app._guide_tick()
+            assert obstrial.text(what, **more) in labels()
+            return state.get(), str(button.cget("state"))
+        assert (step, state.get()) == ("trial", "offen")
+        button.invoke()
+        assert len(asked) == 1 and app.obs_trial_var.get() == obstrial.text(obstrial.RUNS)
+        app._guide_tick()
+        assert str(button.cget("state")) == "disabled"
+        app.obs_trial_click()
+        assert len(asked) == 1
+        assert said(obstrial.CHECKS) == ("offen", "disabled") and said(obstrial.BLACK) == ("offen", "normal")
+        button.invoke()
+        assert said(obstrial.LATER) == ("erledigt", "normal") and app._guide[3].get() == "Alle Schritte erledigt."
+        app.settings.set("rec_audio_mic", True)                             # another recording than the one that was tried
+        app._guide_tick()
+        assert state.get() == "offen"
+        app.settings.set("rec_audio_mic", False)
+        app._guide_tick()
+        assert state.get() == "erledigt"
+        # what comes in the way before anything is asked of OBS; a trial that went well stays one
+        for change, back, what in ((lambda: setattr(app, "_hist", {}), lambda: setattr(app, "_hist", None), obstrial.ROUND),
+                                   (lambda: setattr(app, "_obs_own_busy", True), lambda: setattr(app, "_obs_own_busy", False), obstrial.WAIT),
+                                   (lambda: app.obs_own_var.set("Eigenes Profil anlegen"),
+                                    lambda: app.obs_own_var.set("Meine Einrichtung behalten"), obstrial.FIRST)):
+            change()
+            app.obs_trial_click()
+            assert app.obs_trial_var.get() == obstrial.text(what) and len(asked) == 2, what
+            back()
+        app._guide_tick()
+        assert state.get() == "erledigt"
+        # the sound is the user's own business in OBS: that is said before the click
+        assert app.obs_trial_note_var.get() == ""
+        app.settings.set("rec_audio", False)
+        app._guide_tick()
+        assert "vielleicht auch dein Mikrofon" in app.obs_trial_note_var.get() and app.obs_trial_note_var.get() in labels()
+        # the choice of the profile is locked here as it is in the settings
+        twin = next(w for w in test_uimodel._walk(app._guide[1]) if isinstance(w, ui.Combobox))
+        app._qt_reg["st.more.obs_own"].configure(state="disabled")
+        app._obs_guide_tick(app._guide[2])
+        assert str(twin.cget("state")) == "disabled" and list(twin.cget("values")) == ["Meine Einrichtung behalten", "Eigenes Profil anlegen"]
+    finally:
+        app.quit()
 
 
 def test_the_choice_and_the_way_back_in_the_whole_program(app_root, monkeypatch):

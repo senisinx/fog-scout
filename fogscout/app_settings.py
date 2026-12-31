@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -72,14 +72,18 @@ APPEARANCES = (("light", N_("Hell")), ("dark", N_("Dunkel")), ("oled", N_("OLED-
 # same variable and command, so nothing is set up in two places). What a step cannot see from here (a click in the
 # browser) has no "erledigt"/"offen".
 GUIDE_STEPS = {
-    "obs": (
+    "obs": (                                                                                       # FSC-0100: from the folder to the trial
+        ("folder", N_("Schalte die Aufnahme ein und wähle, wohin die Videos kommen."), ("st.more.rec_on", "st.more.rec_dir")),
+        ("sound", N_("Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der "
+                     "Aufnahme einverstanden sein."), ("st.more.rec_audio_discord", "st.more.rec_audio_mic")),
+        ("choice", N_("Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt."),
+         ("st.more.obs_own",)),
         ("auto", N_("Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal "
-                    "geschlossen sein."), ("st.more.obs_setup", "st.more.obs_page")),              # FSC-0100
-        ("server", N_("Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ "
-                      "anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren."), ()),
-        ("values", N_("Port und Passwort aus OBS hier eintragen (der Port ist meist 4455)."),
-         ("st.more.rec_port.label", "st.more.rec_port", "st.more.rec_pw.label", "st.more.rec_pw")),
-        ("test", N_("OBS laufen lassen und die Verbindung testen."), ("st.more.rec_test",))),
+                    "geschlossen sein."), ("st.more.obs_setup", "st.more.obs_page")),
+        ("values", N_("Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port "
+                      "und Passwort hier eintragen und testen."),
+         ("st.more.rec_port.label", "st.more.rec_port", "st.more.rec_pw.label", "st.more.rec_pw", "st.more.rec_test")),
+        ("trial", N_("OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder."), ())),
     "spotify": (
         ("app", N_("Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei "
                    "„Redirect URIs“ genau die Adresse unten eintragen."), ("st.more.sp_dash",)),
@@ -101,6 +105,7 @@ GUIDE_STEPS = {
                     "darf – jedes Häkchen ist eine eigene Stelle."), ())),
 }
 GUIDE_WRAP = 560
+GUIDE_CHOICES = {("obs", "sound"), ("obs", "choice")}      # nothing is open there: what stands there counts
 
 
 # 1.57.216: the sound sources that hold other people's voices (the desktop sound plays Discord too)
@@ -522,6 +527,7 @@ class SettingsTab:
         self.obs_own_label = ui.level(self._reg("st.more.obs_own_state", ui.Label(
             oc, textvariable=self.obs_own_state_var, wraplength=420, style="Dim.TLabel")))
         self.obs_own_label.pack(anchor="w")
+        self.obs_trial_var, self.obs_trial_note_var = ui.StringVar(value=""), ui.StringVar(value="")      # in the window "Einrichten" only
         rd = ui.Frame(rc)
         rd.pack(fill="x", pady=(4, 0))
         self._reg("st.more.rec_dir", ui.Button(rd, text=_("Aufnahmeordner wählen …"), command=self._rec_pick_folder)).pack(side="left")
@@ -1123,7 +1129,7 @@ class SettingsTab:
         """A second widget for the control registered as ``key`` – same text, variable and command, so the window
         and the connection's box always show and change the same thing."""
         orig = self.__dict__.get("_qt_reg", {})[key]
-        opts = {k: orig._opts[k] for k in ("text", "textvariable", "variable", "command", "width") if k in orig._opts}
+        opts = {k: orig._opts[k] for k in ("text", "textvariable", "variable", "command", "width", "values") if k in orig._opts}
         if isinstance(orig, ui.Entry) and int(opts.get("width", 0) or 0) >= 24:
             opts["width"] = int(opts["width"]) + 8             # an ID is read whole here, not cut at the field's end
         from . import askai
@@ -1132,7 +1138,7 @@ class SettingsTab:
         twin = type(orig)(parent, **opts)
         if getattr(orig, "_dbdms_secret", False):
             twin._dbdms_secret = True
-        if "textvariable" in opts and isinstance(orig, ui.Button):         # its words change, and its tooltip with them
+        if "textvariable" in opts and isinstance(orig, (ui.Button, ui.Combobox)):         # its words change, and its tooltip with them
             twin._dbdms_tip = orig._dbdms_tip
         return twin
 
@@ -1144,10 +1150,12 @@ class SettingsTab:
             return bool(st.get(f"{key}_on", False))
         if key == "obs":
             tested = getattr(self, "_obs_tested", None) == self._obs_login()
-            return {"auto": tested, "values": self.rec_port_var.get().strip().isdigit(),
-                    # 1.57.173: only a test that went well with this port and password – any good news in the status
-                    # line counted, also one from before the password was changed
-                    "test": tested}.get(step)
+            own = self.recorder.own.state
+            # 1.57.173: only a test that went well with this port and password – any good news in the status
+            # line counted, also one from before the password was changed. FSC-0100: that somebody typed a port says nothing
+            return {"folder": bool(st.get("rec_on") and st.get("rec_folder")), "values": tested,
+                    "auto": tested and not self._obs_own_busy and (not self._obs_own_picked() or own.wanted and own.made),
+                    "trial": self._obs_trial_good == self._obs_trial_of()}.get(step)
         if key in ("spotify", "youtube"):
             link = getattr(self, key)
             if step == "login":
@@ -1181,7 +1189,7 @@ class SettingsTab:
         ui.Label(body, text=_("Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, "
                               "während du im Browser bist."), style="Dim.TLabel", wraplength=GUIDE_WRAP).pack(
             anchor="w", pady=(2, 0))
-        rows, steps = [], GUIDE_STEPS[key]
+        rows, pairs, steps = [], [], GUIDE_STEPS[key]
         for n, (step, text, controls) in enumerate(steps, 1):
             box = ui.LabelFrame(body, text=_("Schritt {n} von {total}", n=n, total=len(steps)), padding=8)
             box.pack(fill="x", pady=(8, 0))
@@ -1189,14 +1197,18 @@ class SettingsTab:
             row = ui.Frame(box)
             row.pack(fill="x", pady=(6, 0))
             twins = [self._guide_twin(row, ck) for ck in controls]
+            if (key, step) == ("obs", "trial"):
+                twins.append(ui.Button(row, text=_("Probe aufnehmen"), command=self.obs_trial_click))
             for twin in twins:
                 twin.pack(side="left", padx=(0, 6))
+            pairs += zip(twins, controls)
             action = next((w for w in twins if isinstance(w, ui.Button)), None)   # what this step has you click
             if (key, step) == ("spotify", "app"):          # the address Spotify must be given, ready to paste
                 ui.Label(row, text=spotify.REDIRECT_URI).pack(side="left", padx=(0, 6))
                 ui.Button(row, text=_("Redirect-URI kopieren"), command=self._guide_copy_uri).pack(side="left")
-            if (key, step) == ("obs", "auto"):             # what it waits for, or why it did not go
-                ui.Label(box, textvariable=self.obs_setup_var, wraplength=GUIDE_WRAP).pack(anchor="w", pady=(6, 0))
+            for said in {"folder": (self.rec_folder_var,), "auto": (self.obs_setup_var, self.obs_own_state_var),  # what it waits for, or
+                         "trial": (self.obs_trial_note_var, self.obs_trial_var)}.get(step, ()) if key == "obs" else ():      # why it did not go
+                ui.Label(box, textvariable=said, wraplength=GUIDE_WRAP).pack(anchor="w", pady=(6, 0))
             var = label = None
             if self._guide_done(key, step) is not None:    # a click in the browser or in OBS: nothing to judge
                 var = ui.StringVar(value="")
@@ -1213,6 +1225,7 @@ class SettingsTab:
         ui.Button(br, text=_("Schliessen"), command=d.destroy).pack(side="right")
         d.bind("<Escape>", lambda e: d.destroy())
         self._guide = (key, d, rows, progress, head)
+        self._guide_pairs = pairs
         self._guide_tick()
         tooltip.attach_all(d, self._tip_lookup)
         self._dialog(d)
@@ -1228,7 +1241,7 @@ class SettingsTab:
             return
         states = [self._guide_done(key, step) for step, _v, _l, _a in rows]
         # a step the program cannot see counts as done once a later one is: it had to happen first
-        done = [s is True or (s is None and any(later is True for later in states[i + 1:]))
+        done = [s is True or (key, rows[i][0]) in GUIDE_CHOICES or (s is None and any(later is True for later in states[i + 1:]))
                 for i, s in enumerate(states)]
         nxt = done.index(False) if False in done else -1
         for i, (_step, var, label, action) in enumerate(rows):
@@ -1236,10 +1249,27 @@ class SettingsTab:
                 var.set(_("erledigt") if states[i] else _("offen"))
                 ui.level(label, "ok" if states[i] else "off")
             if action is not None:                 # the accent leads to the next thing to do
-                action._dbdms_primary = i == nxt and not (key == "obs" and i == 0 and self._obs_setup)      # not "Abbrechen"
+                action._dbdms_primary = i == nxt and not (key == "obs" and _step == "auto" and self._obs_setup)      # not "Abbrechen"
         progress.set(_("Alle Schritte erledigt.") if nxt < 0 else
                      _("{done} von {total} Schritten erledigt", done=sum(done), total=len(done)))
         ui.level(head, "ok" if nxt < 0 else "")
+        if key == "obs":
+            self._obs_guide_tick(rows)
+
+    def _obs_guide_tick(self, rows):
+        """FSC-0100: what is locked in the settings is locked here, and what the trial will record stands above its button."""
+        reg = self.__dict__.get("_qt_reg", {})
+        for twin, ck in self._guide_pairs:
+            state = str(reg[ck].cget("state") or "")
+            if state and str(twin.cget("state")) != state:
+                twin.configure(state=state)
+        note = "" if self.settings.get("rec_audio", True) or self.recorder.own.state.wanted else _(
+            "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.")
+        if self.obs_trial_note_var.get() != note:
+            self.obs_trial_note_var.set(note)
+        button, state = rows[-1][3], "disabled" if self._obs_trial_busy else "normal"
+        if str(button.cget("state")) != state:
+            button.configure(state=state)
 
     def _manual_open(self):
         """FSC-0094: the manual on GitHub in the browser – shut while DBD runs, like every page."""
@@ -1445,8 +1475,7 @@ class SettingsTab:
             if own else _(
 
             "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n"
-            "1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n"
-            "2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\n"
+            "Unter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\n"
             "Empfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme."))
 
     _rec_own_now = False                                  # whom the lines and the card speak of
@@ -1933,6 +1962,41 @@ class SettingsTab:
         self.obs_own_state_var.set(said)
         ui.level(self.obs_own_label, level)
 
+    # ---- FSC-0100: the trial recording at the end of the guided set-up (obstrial, Recorder.trial)
+    _obs_trial_busy = False
+    _obs_trial_good = None                  # what it went well with (_obs_trial_of)
+
+    def _obs_trial_of(self) -> tuple:
+        """What a trial is about: when it changes, the one before says nothing any more."""
+        s, own = self.settings, self.recorder.own.state
+        return (*self._obs_login(), *(s.get("rec_" + k) for k in ("volume", "rel", "folder", "audio", "audio_discord", "audio_mic")),
+                own.wanted, own.profile)
+
+    def obs_trial_click(self):
+        if self._obs_trial_busy:
+            return
+        first = obstrial.ROUND if self._hist is not None else obstrial.WAIT if self._obs_own_busy or self._obs_setup is not None else (
+            obstrial.FIRST if self._obs_own_picked() and not self.recorder.own.state.wanted else "")
+        if first:
+            self.obs_trial_var.set(obstrial.text(first))
+            return
+        self._obs_trial_said(obstrial.RUNS)
+        self._obs_trial_asked = self._obs_trial_of()
+        self.recorder.configure(self._rec_cfg())
+        self.recorder.trial()
+
+    def _obs_trial_said(self, what, **more):
+        self._obs_trial_busy = what in obstrial.UNDER_WAY
+        said = obstrial.text(what, **more)
+        if not self._obs_trial_busy:
+            self._log(said, "System" if what in obstrial.GOOD else "Fehler")
+            self._obs_trial_good = self._obs_trial_asked if what in obstrial.GOOD else None
+            if what in obstrial.GOOD:                       # who recorded was connected
+                self._obs_tested = self._obs_trial_asked[:2]
+        self.obs_trial_var.set(said)
+
+    _obs_trial_asked = None
+
     def _obs_login_take(self, port: int, password: str) -> bool:
         """Port and password of OBS into the fields and the settings – both or none: encrypted first. False: Windows cannot
         encrypt; they count until the program ends, and what is stored stays."""
@@ -2051,6 +2115,8 @@ class SettingsTab:
             self._rec_quality_event(d)
         elif kind == "obs_own":                 # FSC-0100
             self._obs_own_said(d.get("what", ""), d.get("wanted", False))
+        elif kind == "obs_trial":               # … its trial recording
+            self._obs_trial_said(**d)
         elif kind == "unindexed":               # "Aufnahmen nachtragen …": what the folder holds beside the index
             self._rec_unindexed(d)
 
@@ -2110,8 +2176,8 @@ class SettingsTab:
             self.toast.show(title, text, seconds)
 
     def _reveal_rec(self, card="st.more.rec"):
-        """Overview tile "Aufnahmen" → Settings, tab "Aufnahmen", the card "Aufnahmen" lit up; 1.28:
-        "Verbindung prüfen …" → the card "OBS-Verbindung" on the tab "Verbindungen"."""
+        """Overview tile "Aufnahmen" → Settings, tab "Aufnahmen", the card "Aufnahmen" lit up; or
+        ``card``: the one "OBS-Verbindung" on the tab "Verbindungen"."""
         self.qt.show_page("settings")
         self._qt_refresh(force=True)
         self.qt.reveal("settings", card)

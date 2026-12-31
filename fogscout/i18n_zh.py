@@ -3007,8 +3007,6 @@ T = {
         '整个驱动器（满时删除最旧的）',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         '保留 OBS 回放缓存中的前导部分',
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        '由 OBS 录制，Fog Scout 在每局开始和结束时控制录制。\n1. 在 OBS 的 工具 → WebSocket 服务器设置 中启用服务器。\n2. 在 连接 → OBS 连接 中填写端口和密码。\n推荐：MKV 或混合 MP4 格式，使用窗口采集而不是游戏采集。',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         '录像文件夹（例如在外部驱动器上）',
     'Aufnahmeordner: {path}':
@@ -5372,8 +5370,6 @@ T = {
         '局 · 血点/时需要比赛数据',
     'Verbindung prüfen …':
         '检查连接…',
-    'Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.':
-        '打开“设置 → 连接”：OBS 连接（端口、密码）和“测试连接”。',
     '{n} Marken':
         '{n} 个标记',
     '1 Marke':
@@ -6931,10 +6927,6 @@ T = {
         'Redirect URI 已复制。',
     'Alle Einstellungen zeigen':
         '显示全部设置',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        '在此填入 OBS 的端口和密码（端口通常是 4455）。',
-    'OBS laufen lassen und die Verbindung testen.':
-        '保持 OBS 运行并测试连接。',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         '在开发者控制台选择“Create app”：名称随意，API 选“Web API”，并在“Redirect URIs”中准确填入下面的地址。',
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -8432,8 +8424,6 @@ T = {
         "在 OBS 中启用 WebSocket 服务器，并自动填入端口和密码。仅在你点击时执行。",
     "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
         "Fog Scout 会在 OBS 中启用 WebSocket 服务器，并自动填入端口和密码。为此需要先关闭一次 OBS。",
-    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
-        "或手动设置：在 OBS 中打开“工具 → WebSocket 服务器设置”，勾选“开启 WebSocket 服务器”，并通过“显示连接信息”复制密码。",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "停止等待。你之前的值保持不变。",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
@@ -8566,8 +8556,6 @@ T = {
         "前往录制设置：用什么录、存到哪里、保留多少。",
     "Mit OBS verbinden …":
         "连接 OBS…",
-    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
-        "前往设置中的 OBS 一行。在那里点一下“设置 OBS”就能连接两者。",
     "Spotify, YouTube und ein KI-Dienst.":
         "Spotify、YouTube 和一个 AI 服务。",
     "Ansehen …":
@@ -8761,4 +8749,85 @@ T = {
     # FSC-0100: Fog Scout opens OBS itself
     "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
         "只更改 OBS 设置中的一项：启用 WebSocket 服务器。为此需要先关闭一次 OBS。之后 Fog Scout 会打开 OBS 并连接。",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "在此端口上响应的不是 OBS。请点击“设置 OBS”，或手动填写端口。",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "测试录制已变成正式录制，并继续进行。",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "你还把 OBS 用于其他用途吗？使用独立的配置文件，你的场景和设置保持不变。",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "录像驱动器几乎已满。请腾出空间或选择其他文件夹。",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "密码与 OBS 不符。请点击“设置 OBS”，或手动填写密码。",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "无法访问录像文件夹。请连接驱动器或选择其他文件夹。",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "无法在 OBS 中设置声音，因此 Fog Scout 没有录制任何内容。",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "OBS 的回放缓存正在运行，测试录制可能会干扰它。Fog Scout 会改为检查你下一局的文件。",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "设置仍在进行。请在完成后再次点击。",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "测试录制失败。详情请查看日志。",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "测试录像为空或无法读取。请在 OBS 的“设置 → 输出”中选择其他编码器。",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "测试录像为黑屏。请将 DBD 设为“窗口化全屏”，然后再次点击。",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "测试录制早已结束，OBS 现在正在录制其他内容。测试文件会保留。",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "测试录制已中断。请再次点击。",
+    "Die Probeaufnahme läuft …":
+        "正在进行测试录制…",
+    "Die Probedatei bleibt liegen: {file}":
+        "测试文件会保留：{file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "只有在这里启用后，才会录入 Discord 和你的麦克风。通话中的所有人都必须同意录制。",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "一个窗口带你完成全部步骤：文件夹、声音、连接和测试录制。",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "正在录制。请在结束后再次点击。",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "完成。OBS 可以录制，画面和音轨都有。",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "完成。OBS 可以录制。画面和游戏声音会在下次启动 DBD 时检查。",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout 目前不使用 OBS 录制。请先选择“录制方式：OBS”。",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout 正在检查测试录像…",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "无法写入录像文件夹。请选择其他文件夹。",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "测试录像缺少声音：{want} 条音轨中只有 {got} 条。请在 OBS 的“设置 → 输出”中检查音轨。",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "请先点击“设置 OBS”，以创建独立的配置文件。",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "仅在上述方法无效时手动操作：在 OBS 的“工具 → WebSocket 服务器设置”中启用服务器，在这里填写端口和密码并测试。",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht.":
+        "OBS 不再响应。一旦恢复，Fog Scout 就会停止测试录制。",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "无法连接 OBS。请打开 OBS，然后再次点击。",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "由 OBS 录制，Fog Scout 在每局开始和结束时控制录制。\n在“连接 → OBS → 设置”中，一个窗口会带你完成全部步骤，最后进行一次测试录制。\n推荐：MKV 或混合 MP4 格式，使用窗口采集而不是游戏采集。",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS 可以录制。由于缺少 ffmpeg，无法检查测试录像。",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS 自己正在录制。请在 OBS 中结束录制，然后再次点击。",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS 最多录制五秒。Fog Scout 会检查该文件，然后将其删除。",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS 录制到了其他文件夹。请在 OBS 的“设置 → 输出”中设置你的录像文件夹。",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS 没有开始录制，通常是编码器的原因。请在 OBS 的“设置 → 输出”中选择其他编码器。",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS 正在直播或使用虚拟摄像头。请在结束后再次点击。",
+    "Probe aufnehmen":
+        "测试录制",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "启用录制，并选择视频的保存位置。",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "对局进行时无法进行测试录制。",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "“在 OBS 中设置声音”已关闭：测试会录制你自己在 OBS 中设置的内容，可能也包括你的麦克风。",
 }

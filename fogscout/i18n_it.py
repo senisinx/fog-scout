@@ -3007,8 +3007,6 @@ T = {
         'Intera unità (le più vecchie vengono eliminate quando si riempie)',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         "Tieni un'introduzione dal buffer di replay di OBS",
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        'OBS registra, Fog Scout avvia e ferma a ogni round.\n1. In OBS attiva il server in Strumenti → Impostazioni server WebSocket.\n2. Inserisci porta e password in Connessioni → Connessione OBS.\nConsigliato: formato MKV o MP4 ibrido, cattura finestra invece di cattura gioco.',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         "Cartella per le registrazioni (ad es. sull'unità esterna)",
     'Aufnahmeordner: {path}':
@@ -5372,8 +5370,6 @@ T = {
         'round · BP/h richiede i dati partita',
     'Verbindung prüfen …':
         'Controlla connessione …',
-    'Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.':
-        'Apre Impostazioni → Connessioni: la connessione OBS (porta, password) e «Prova connessione».',
     '{n} Marken':
         '{n} segni',
     '1 Marke':
@@ -6931,10 +6927,6 @@ T = {
         'Redirect URI copiato.',
     'Alle Einstellungen zeigen':
         'Mostra tutte le impostazioni',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        'Inserisci qui porta e password di OBS (la porta di solito è 4455).',
-    'OBS laufen lassen und die Verbindung testen.':
-        'Lascia OBS in esecuzione e prova la connessione.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         "Nella dashboard sviluppatori scegli «Create app»: nome libero, «Web API» come API e in «Redirect URIs» esattamente l'indirizzo qui sotto.",
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -8474,8 +8466,6 @@ T = {
         "Attiva il server WebSocket in OBS e riprende porta e password. Solo con un tuo clic.",
     "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
         "Fog Scout attiva il server WebSocket in OBS e riprende porta e password. Per farlo OBS deve essere chiuso una volta.",
-    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
-        "Oppure a mano: in OBS apri «Strumenti → Impostazioni server WebSocket», spunta «Abilita server WebSocket» e copia la password da «Mostra informazioni di connessione».",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "Smette di aspettare. I tuoi valori precedenti restano.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
@@ -8608,8 +8598,6 @@ T = {
         "Alle impostazioni delle registrazioni: con cosa, dove e quanto.",
     "Mit OBS verbinden …":
         "Collega a OBS …",
-    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
-        "Alla riga OBS nelle impostazioni. Lì «Configura OBS» collega i due con un clic.",
     "Spotify, YouTube und ein KI-Dienst.":
         "Spotify, YouTube e un servizio di IA.",
     "Ansehen …":
@@ -8803,4 +8791,85 @@ T = {
     # FSC-0100: Fog Scout opens OBS itself
     "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
         "Cambia una sola cosa nelle impostazioni di OBS: il server WebSocket si attiva. Per farlo OBS deve essere chiuso una volta. Poi Fog Scout apre OBS e si collega.",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "Su questa porta non risponde OBS. Clicca su «Configura OBS» o inserisci la porta a mano.",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "La prova è diventata una vera registrazione, che continua.",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "Usi OBS anche per altro? Con un profilo separato le tue scene e impostazioni restano intatte.",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "L'unità delle registrazioni è quasi piena. Libera spazio o scegli un'altra cartella.",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "La password non corrisponde a quella di OBS. Clicca su «Configura OBS» o inseriscila a mano.",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "La cartella delle registrazioni non è raggiungibile. Collega l'unità o scegli un'altra cartella.",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "Non è stato possibile impostare l'audio in OBS. Per questo Fog Scout non ha registrato nulla.",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "Il buffer di replay di OBS è attivo e una prova potrebbe disturbarlo. Fog Scout controlla invece il file del tuo prossimo round.",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "La configurazione è ancora in corso. Clicca di nuovo dopo.",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "La prova non è riuscita. Maggiori dettagli nel log.",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "La prova è vuota o illeggibile. Scegli un altro encoder in OBS in «Impostazioni → Uscita».",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "La prova è nera. Imposta DBD su «Schermo intero in finestra» e clicca di nuovo.",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "La prova era già finita e nel frattempo OBS sta registrando altro. Il suo file resta dov'è.",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "La prova è stata interrotta. Clicca di nuovo.",
+    "Die Probeaufnahme läuft …":
+        "La registrazione di prova è in corso …",
+    "Die Probedatei bleibt liegen: {file}":
+        "Il file di prova resta dov'è: {file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Discord e il tuo microfono vengono registrati solo se li attivi qui. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "Una finestra ti guida in tutto: cartella, audio, connessione e una registrazione di prova.",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "È in corso una registrazione. Clicca di nuovo dopo.",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "Fatto. OBS registra, l'immagine e le tracce audio ci sono.",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "Fatto. OBS registra. L'immagine e l'audio del gioco vengono controllati al prossimo avvio di DBD.",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout è impostato per registrare senza OBS. Scegli prima «Registra con: OBS».",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout sta controllando la prova …",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "Non è possibile scrivere nella cartella delle registrazioni. Scegli un'altra cartella.",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "Nella prova manca dell'audio: ci sono {got} tracce audio su {want}. Controlla le tracce audio in OBS in «Impostazioni → Uscita».",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "Clicca prima su «Configura OBS» per creare il profilo separato.",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "Solo se non funziona, a mano: in OBS attiva il server in «Strumenti → Impostazioni server WebSocket», inserisci qui porta e password e prova.",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht.":
+        "OBS non risponde più. Fog Scout ferma la prova appena torna possibile.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "OBS non è raggiungibile. Apri OBS e clicca di nuovo.",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "OBS registra, Fog Scout avvia e ferma a ogni round.\nIn «Connessioni → OBS → Configura» una finestra ti guida in tutto e alla fine fa una registrazione di prova.\nConsigliato: formato MKV o MP4 ibrido, cattura finestra invece di cattura gioco.",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS registra. La prova non può essere controllata perché manca ffmpeg.",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS sta già registrando per conto suo. Ferma la registrazione in OBS e clicca di nuovo.",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS registra per cinque secondi al massimo. Fog Scout controlla il file e poi lo elimina.",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS registra in un'altra cartella. Imposta la tua cartella delle registrazioni in OBS in «Impostazioni → Uscita».",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS non avvia la registrazione, di solito per via dell'encoder. Scegline un altro in OBS in «Impostazioni → Uscita».",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS sta trasmettendo o usa la fotocamera virtuale. Clicca di nuovo dopo.",
+    "Probe aufnehmen":
+        "Registra una prova",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "Attiva la registrazione e scegli dove salvare i video.",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "Durante un round non si fanno registrazioni di prova.",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "«Imposta l'audio in OBS» è disattivato: la prova registra ciò che hai impostato tu in OBS, forse anche il tuo microfono.",
 }
