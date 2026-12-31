@@ -9017,6 +9017,8 @@ T = {
         '라운드를 YouTube에 업로드',
     'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
         'YouTube 업로드에도 적용됩니다: 생존자 목록, 위쪽 가운데의 이름, 내 상자.',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        '라운드는 이름을 가린 채 업로드됩니다. 결과 화면과 로비의 이름은 계속 읽을 수 있습니다.',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '‘이름 가리기’가 켜져 있습니다. 업로드 전에 Fog Scout는 생존자 목록, 위쪽 가운데의 이름, 내 상자를 가린 사본을 만듭니다.\n\n약 {minutes}분이 걸리며 DBD가 종료되어 있는 동안에만 진행됩니다. 사본은 약 {size} GB이며 업로드 후 삭제됩니다.\n\n결과 화면과 로비의 이름은 그대로 읽을 수 있습니다. 보이지 않게 하려면 먼저 그 부분을 잘라내세요.',
 }

@@ -58,7 +58,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
 
-from . import encoders, filekey, fsops, launch, obsrec, spotify, uploadcover
+from . import encoders, filekey, fsops, launch, obsrec, recindex, spotify, uploadcover
 from .diagnose import home_masked
 from .i18n import N_, _
 from .textnorm import fmt_duration
@@ -863,6 +863,7 @@ class Uploader(threading.Thread):
         self.awaited = lambda rel, ident, place: False    # FSC-0087: … and whether the file's entry still waits for its index
         self.choice = dict                # FSC-0126: the settings of uploadcover.KEYS as they are now, asked on this thread …
         self.game_open = lambda: False    # … and whether DBD's window is there: no picture is worked on then
+        self._hid = False                 # … it was on while the queue could not be read yet (latch)
         self._unsure = {}                 # … (name, which file) -> why its game picture was not found: not looked for again
         self.jobs: list = []
         self.quota = Quota()
@@ -1191,6 +1192,9 @@ class Uploader(threading.Thread):
                     self._note(_done_event(j))
             self._jobs_loaded, self.unsaved = True, ""    # after both: the app protects the jobs' files (_rec_protect)
             self._untold = set(self.told)                 # FSC-0021: the index may not have the link
+            if self._hid:                                 # FSC-0126: the switch was on meanwhile (latch)
+                for j in self.jobs:
+                    self._hide(j)
             if old:
                 for j in self.jobs:
                     j.ended = j.ended or bool(j.session)
@@ -1913,7 +1917,11 @@ class Uploader(threading.Thread):
             self._entry_there(job)
             name = os.path.basename(job.rel)
             of = [c for c in self._index(True) if c.file == name]
-            clip = bool(of) and all(c.edited for c in of)
+            try:
+                size = os.path.getsize(os.path.join(self.folder, job.rel))
+            except OSError:
+                size = 0
+            clip = bool(of) and all(recindex.as_wanted(c, size) for c in of)
         job.edited, job.proved = clip, True
 
     def _length_fits(self, job: Job, path: str) -> bool:
@@ -2045,21 +2053,39 @@ class Uploader(threading.Thread):
 
     # ---- hidden names (FSC-0126)
     def latch(self):
-        """The switch is on: from now on the names are hidden in everything that waits, also when it is switched off again.
-        Asked by the window too: this thread may be busy with a chunk. The lock only when there is something to do."""
-        if any(not (j.hide or j.video) for j in self.jobs) and uploadcover.wanted(self.choice()):
-            with self._lock:
-                for j in self.jobs:
-                    j.hide = j.hide or not j.video
+        """The switch is on: from now on the names are hidden in everything that waits, also when it is switched off again, or
+        while the queue could not be read yet. Asked by the window too: this thread may be busy with a chunk. The lock only
+        when there is something to do."""
+        if self._jobs_loaded and all(j.hide or j.video for j in self.jobs) or not uploadcover.wanted(self.choice()):
+            return
+        with self._lock:
+            if not self._jobs_loaded:
+                self._hid = True                          # _load marks them
+            asks = [self._hide(j) for j in self.jobs]
+            if asks:
                 self._queue_changed()
+        if any(asks):
+            self._tell("held", None)
+
+    @staticmethod
+    def _hide(job: Job) -> bool:
+        """The names in ``job`` are hidden from now on. A whole round was queued without the question that comes before it
+        (App._yt_ask_round): it waits for the user's yes. True = that is new."""
+        if job.hide or job.video:
+            return False
+        job.hide, new = True, job.kind == "round" and not job.held
+        job.held = job.held or new
+        return new
 
     def _wish(self, job: Job):
         """What has to be hidden in ``job`` as the settings are now (uploadcover.Wish), None = nothing. CoverError: they do not
         say it."""
         values = self.choice()
         if not job.hide and uploadcover.wanted(values):
-            job.hide = True
+            asks = self._hide(job)
             self._queue_changed()
+            if asks:
+                self._tell("held", None)
         return uploadcover.wish(values) if job.hide and not (job.edited and job.proved) else None
 
     def _fits(self, job: Job) -> bool:
@@ -2067,6 +2093,8 @@ class Uploader(threading.Thread):
         try:
             want = self._wish(job)
         except uploadcover.CoverError:
+            return False
+        if job.held:                                      # a round that needs a yes first (_hide)
             return False
         return want is None or job.copy not in ("", PLAIN) and job.copy_cover == want.key
 
@@ -2106,7 +2134,14 @@ class Uploader(threading.Thread):
         except uploadcover.Unsure as e:
             self._unsure[which] = str(e)
             raise
-        return uploadcover.cover(want, *size, found, encoders.detect(exe))
+        def probe(args):                                  # ended like the rest when DBD starts or the program ends
+            out = []
+            try:
+                rc, err = _ffmpeg(args[1:], stop, encoders.SELFTEST_TIMEOUT, out)
+            except YouTubeError as e:                     # it hangs: this encoder is none
+                return 1, str(e)
+            return rc, (out[0] + err).decode("utf-8", "replace")
+        return uploadcover.cover(want, *size, found, encoders.detect(exe, probe))
 
     def _copy_of(self, job: Job, path: str, size: int, want) -> bool:
         """_sound_copy; ``want``: what is hidden (_wish). A session that sends something else than wanted now is dropped. With the

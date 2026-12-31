@@ -182,7 +182,7 @@ _LOCK = threading.Lock()
 
 
 def detect(ffmpeg: str | None, run=None, force: bool = False) -> dict:
-    """{encoder: True/False} for every encoder in ENCODERS: the CPU ones as listed, the hardware ones only when
+    """{encoder: True/False} for every encoder in ENCODERS (``run(args)`` → (exit code, text) instead of a plain run): the CPU ones as listed, the hardware ones only when
     works() says so. Kept per ffmpeg binary (the self-tests take a moment each); {} without ffmpeg."""
     if not ffmpeg:
         return {}

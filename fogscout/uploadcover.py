@@ -30,6 +30,9 @@ LOOK_H = 270                     # … this tall
 NEAR = 0.05                      # a side that stays black no further than this from where the game ends is a dark corner of it
 TINY = 0.005                     # an edge this close is the same one
 PAD = 0.015                      # a place in an area that was measured is this much larger on every side
+# hudnames.ZONES are measured at DBD's usual HUD size. Set smaller it shrinks towards the bottom left corner (loadouts.HUD_SIZES,
+# list_grid): down to 70 % the last name lies here, below the list of the usual size and its portraits
+SMALL_HUD = (0.055, 0.70, 0.209, 0.107)
 WIDE = 0.7442                    # keptboxes: what 16:9 takes of a 21:9 picture (3440x1440)
 # measured with 30 s of 3440x1440 at 60 pictures a second (FSC-0126): how long it takes and how large it gets, as shares of the
 # video's length and size – Quick Sync, x264 on the CPU
@@ -141,9 +144,16 @@ def _zones(width: float, height: float) -> list:
     """The HUD's name places in a game picture of this size. Narrower than 16:9 it is not certain whether the game leaves bars
     above and below or fills the height (clipedit.names_box says so): both."""
     out = [b for kind in hudnames.ZONES for b in hudnames.boxes(kind, (width, height))]
+    out.append(_in_game(SMALL_HUD, width, height))
     if width * 9 < height * 16:
-        out += [z for kind in hudnames.ZONES for z in hudnames.ZONES[kind]]
+        out += [z for kind in hudnames.ZONES for z in hudnames.ZONES[kind]] + [SMALL_HUD]
     return out
+
+
+def _in_game(box, width: float, height: float) -> tuple:
+    """``box`` (fractions of the 16:9 game picture) as fractions of a picture of this size (hudnames.game_rect)."""
+    x, y, w, h = hudnames.game_rect(width, height)
+    return _inside((x / width, y / height, w / width, h / height), box)
 
 
 def _kept(entry, part: float) -> list:
@@ -163,7 +173,10 @@ def places(kept, width: int, height: int, found) -> list:
         if part is None:
             raise Unsure(_("die Bildgrösse ist nicht bekannt"))
         boxes += [_inside(area, z, pad) for z in _zones(w, h)]
-        boxes += [_inside(area, b, pad) for e in kept for b in _kept(e, part)]
+        mine = [b for e in kept for b in _kept(e, part)]
+        if w * 9 < h * 16:                       # as in _zones: were there bars above and below, they lie in the 16:9 picture
+            mine += [_in_game(b, w, h) for b in mine]
+        boxes += [_inside(area, b, pad) for b in mine]
     out = []
     for box in sorted(boxes, key=lambda b: -b[2] * b[3]):
         if box[2] > 0 and box[3] > 0 and not any(_in(box, o) for o in out):

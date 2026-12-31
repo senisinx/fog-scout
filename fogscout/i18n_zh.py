@@ -9014,6 +9014,8 @@ T = {
         '将对局上传到 YouTube',
     'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
         '也适用于 YouTube 上传：幸存者列表、顶部中间的名称以及你的框。',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        '对局会以遮住名称的形式上传。结算画面和大厅中的名称仍然可以看到。',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '“遮住名称”已开启。上传前，Fog Scout 会制作一份副本，遮住幸存者列表、顶部中间的名称以及你的框。\n\n大约需要 {minutes} 分钟，仅在 DBD 关闭时进行。副本大约 {size} GB，上传后会删除。\n\n结算界面和大厅中的名称仍然可读。如果不想让人看到，请先剪掉这些部分。',
 }

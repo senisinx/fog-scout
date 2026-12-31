@@ -7503,6 +7503,8 @@ EN = {
         'Upload round to YouTube',
     'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
         'Also applies to YouTube uploads: survivor list, name at the top centre and your boxes.',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        'Rounds go up with hidden names. On the result screen and in the lobby names can still be read.',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '“Hide names” is on. Before the upload Fog Scout makes a copy in which the survivor list, the name at the top centre and your boxes are covered.\n\nThis takes about {minutes} minutes, only while DBD is closed. The copy gets about {size} GB large and is deleted after the upload.\n\nNames on the results screen and in the lobby stay readable. Cut those parts off first if they should not be seen.',
 }

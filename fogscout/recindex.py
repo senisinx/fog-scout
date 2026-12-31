@@ -537,8 +537,14 @@ class Clip:
     tracks: int = 0              # FSC-0076: the OBS tracks its audio tracks are, the first one its own mix (obsrec.clip_tracks), 0 = not known
     quiet: bool = False          # … it plays silent: the first track is, those of ``tracks`` are behind it (obsrec.Behind)
     own: list | None = None      # FSC-0099: made of a recording without OBS: its audio tracks by name (obsrec.Named)
-    edited: bool = False         # FSC-0126: exported in an editor: its picture is as the user wanted it (ytupload.Job.edited)
+    edited: bool = False         # FSC-0126: exported in an editor: its picture is as the user wanted it (ytupload.Job.edited) …
+    edited_size: int = 0         # … the file of this many bytes was: another one that lies there by now is not (as_wanted)
     within: list | None = None   # … made in the editor: the sources of such recordings that are in its sound (obsrec.own_within)
+
+
+def as_wanted(c, size: int) -> bool:
+    """FSC-0126: the file of ``size`` bytes at the place of clip ``c`` is what the user exported in an editor."""
+    return c.edited is True and size > 0 and c.edited_size == size
 
 
 def clips_dir(folder: str) -> str:

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from fogscout import clipedit, encoders, hudnames, i18n, imageedit, keptboxes, obsrec, uploadcover as uc, ytupload as yt
+from fogscout import clipedit, encoders, hudnames, i18n, imageedit, keptboxes, loadouts, obsrec, uploadcover as uc, ytupload as yt
 from fogscout.uploadcover import CoverError, Unsure
 from test_ytupload import FF, TONES, _heard, _Sound, _sent, needs_ffmpeg
 from test_upload_again import App, CLIP, ROUND
@@ -21,6 +21,9 @@ WHOLE = (0.0, 0.0, 1.0, 1.0)
 W21 = 3440 / 1440
 MINE = [0.60, 0.60, 0.12, 0.14, 1.0]                                          # a box of the user's, made on a 16:9 picture
 ON = {"clip_censor_on": True, "clip_censor_style": "black", "clip_hw": ""}
+
+
+DETECT = encoders.detect
 
 
 @pytest.fixture(autouse=True)
@@ -62,7 +65,7 @@ def _part(pic, box, shrink=2):
 
 
 def _all_boxes(size, kept=()):
-    out = [b for kind in hudnames.ZONES for b in hudnames.boxes(kind, size)]
+    out = [b for kind in hudnames.ZONES for b in hudnames.boxes(kind, size)] + [uc._in_game(uc.SMALL_HUD, *size)]
     return out + [keptboxes.here(k, clipedit.game_part(*size)) for k in kept]
 
 
@@ -89,6 +92,8 @@ def _up(tmp_path, src, choice=ON, **kw):
 
 
 def _index(s, **kw):
+    if kw.get("edited"):
+        kw.setdefault("edited_size", os.path.getsize(s.path))
     obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file=os.path.basename(s.path), t=1.0, mix=True, **kw)])
 
 
@@ -155,6 +160,30 @@ def test_the_fixed_places_and_the_users_are_hidden_in_every_format(size):
     for box in _all_boxes(size, [MINE]):
         assert _hidden(got, box), box
     assert all(0 <= x and 0 <= y and x + w <= 1 + 1e-6 and y + h <= 1 + 1e-6 for x, y, w, h in got)
+
+
+@pytest.mark.parametrize("hud", loadouts.HUD_SIZES)
+@pytest.mark.parametrize("size", [(3440, 1440), (2560, 1440)])
+def test_a_small_hud_has_no_name_beside_the_boxes(size, hud):
+    """DBD's own setting: at 70 % the last name was below the box. Up to 85 % whole names, below that all but the first letters
+    of the upper three (the portraits of the usual size are there); no box on a portrait of the usual size."""
+    got = uc.places([], *size, [WHOLE])
+    w, h = size
+    x, y, step, side = loadouts.list_grid(w, h, hud)
+    for row in range(4):
+        x0, y0, x1, y1 = loadouts.hud_name_box((x, y + row * step, side), w, h)
+        cut = 0 if hud >= 0.85 or row == 3 else 0.2 * (x1 - x0)
+        assert _hidden(got, ((x0 + cut) / w, y0 / h, (x1 - x0 - cut) / w, (y1 - y0) / h)), (row, hud)
+    x, y, step, side = loadouts.list_grid(w, h)
+    for row in range(4):
+        mx, my, r = x * w, (y + row * step) * h, side * h * 0.45
+        assert not any(a * w < mx + r and (a + c) * w > mx - r and b * h < my + r and (b + d) * h > my - r for a, b, c, d in got), row
+
+
+def test_a_kept_box_follows_the_game_between_bars_above_and_below():
+    """1440x1080 with the 16:9 picture in its middle: the game's own bars, not measured as a smaller picture."""
+    got = uc.places([(0.6, 0.10, 0.1, 0.03, 1.0)], 1440, 1080, [WHOLE])
+    assert _hidden(got, (0.6, 0.125 + 0.10 * 0.75, 0.1, 0.03 * 0.75)) and _hidden(got, (0.6, 0.10, 0.1, 0.03))
 
 
 def test_in_a_smaller_picture_the_places_follow_it():
@@ -640,7 +669,7 @@ def test_with_the_sound_box_off_every_track_goes_along(fake, tmp_path, bright):
 @needs_ffmpeg
 def test_a_round_is_covered_and_mixed_in_one_run(fake, tmp_path, bright, monkeypatch):
     s = _up(tmp_path, bright, rel=ROUND, sources=("dbd", "mic"))
-    s.add(kind="round", tracks=0b11111)
+    s.add(kind="round", tracks=0b11111, hide=True)                            # he said yes to it
     real, runs = yt._ffmpeg, []
     monkeypatch.setattr(yt, "_ffmpeg", lambda args, *a: (runs.append(args), real(args, *a))[1])
     s.tick()
@@ -668,6 +697,62 @@ def test_with_the_switch_off_all_is_as_before(fake, tmp_path, bright, monkeypatc
     monkeypatch.setattr(yt, "write_copy", lambda *_a, **_k: pytest.fail("a copy was made"))
     s.tick()
     assert s.told("done") and open(_sent(fake, tmp_path), "rb").read() == open(s.path, "rb").read()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("size", [0, 5])
+def test_another_file_in_the_place_of_an_export_is_covered(fake, tmp_path, bright, size):
+    """Put there by hand under the same name; or an index that does not say which file it was."""
+    s = _up(tmp_path, bright)
+    _index(s, edited=True, edited_size=size)
+    s.add(kind="clip", edited=True)
+    s = _up(tmp_path, bright, jobs=json.loads(json.dumps(s.told("queue")[-1])))
+    s.tick()
+    assert s.told("done") and _covered(_sent(fake, tmp_path), _all_boxes((640, 360)))
+
+
+def test_switched_on_while_the_queue_cannot_be_read(tmp_path):
+    store = tmp_path / yt.QUEUE_FILE
+    up = yt.Uploader(lambda *_a, **_k: None, store=str(store))
+    store.write_text(json.dumps({"format": yt.QUEUE_FORMAT, "jobs": [{"rel": CLIP, "kind": "clip", "ident": "a"},
+                                                                    {"rel": ROUND, "kind": "round", "ident": "b"}]}), encoding="utf-8")
+    on = [True]
+    up.choice = lambda: {"clip_censor_on": on[0]}
+    up.latch()
+    on[0] = False
+    up.latch()
+    up._load()
+    assert [(j.hide, j.held) for j in up.jobs] == [(True, mine) for mine in (up.jobs[0].held, True)]
+
+
+def test_a_round_that_waits_is_asked_about_when_the_switch_goes_on(tmp_path):
+    """It was queued without the question; a clip needs none, nor does a round he said yes to."""
+    said = []
+    up = yt.Uploader(lambda *a, **_k: said.append(a))
+    up._jobs_loaded = True
+    up.jobs = [yt.Job(CLIP, ident="a"), yt.Job(ROUND, kind="round", ident="b"), yt.Job("c.mkv", kind="round", ident="c", hide=True)]
+    up.choice = lambda: dict(ON)
+    up.latch()
+    up.latch()
+    assert [(j.hide, j.held) for j in up.jobs] == [(True, False), (True, True), (True, False)] and not up._fits(up.jobs[1])
+    assert len([a for a in said if "held" in a]) == 1
+    up.release({}, "")
+    up.latch()
+    assert not any(j.held for j in up.jobs)
+
+
+@needs_ffmpeg
+def test_looking_for_an_encoder_ends_with_everything_else(fake, tmp_path, bright, monkeypatch):
+    s = _up(tmp_path, bright)
+    s.add(kind="clip")
+    asked = []
+    monkeypatch.setattr(encoders, "detect", DETECT)
+    monkeypatch.setattr(encoders, "_KNOWN", {})
+    plain, real = subprocess.run, yt._ffmpeg
+    monkeypatch.setattr(subprocess, "run", lambda args, **k: pytest.fail("not to be stopped") if "-encoders" in args or "null" in args else plain(args, **k))
+    monkeypatch.setattr(yt, "_ffmpeg", lambda args, *a: (asked.append(args), real(args, *a))[1])
+    s.tick()
+    assert any("-encoders" in a for a in asked) and s.told("done")
 
 
 # ------------------------------------------------------------------ an import (list 9)
@@ -712,6 +797,7 @@ def _page(tmp_path, src, kind, choice=ON, yt_id="", **kw):
     s.app.settings.update(choice)
     s.up.choice = s.app._yt_hidden
     s.app.marked = s.app.entry(kind)
+    s.app.marked.size = os.path.getsize(s.path)                               # as list_clips fills it
     return s
 
 

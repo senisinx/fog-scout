@@ -341,6 +341,8 @@ class YouTubeUpload:
             else:
                 self._yt_old_values()
                 self._yt_ask_held()
+        elif kind == "held":                                  # FSC-0126: hidden names were switched on while a round waited
+            self._yt_ask_held()
         elif kind == "done":
             self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""), data.get("ident", ""),
                                    data.get("place", ""))
@@ -445,7 +447,9 @@ class YouTubeUpload:
                   _("Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen "
                     "werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen "
                     "gewählt ist. „Nicht hochladen“ nimmt sie aus der "
-                    "Warteschlange, die Dateien bleiben.", n=len(held), files="\n".join(names)),
+                    "Warteschlange, die Dateien bleiben.", n=len(held), files="\n".join(names))
+                  + ("\n\n" + _("Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.")
+                     if any(j.held and j.hide and j.kind == "round" for j in list(self.youtube.jobs)) else ""),
                   lambda: self._yt_held_answer(True), ok_text=_("Hochladen"), cancel_text=_("Nicht hochladen"),
                   unasked=True, no=lambda: self._yt_held_answer(False))
 

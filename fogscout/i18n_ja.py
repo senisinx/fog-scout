@@ -9017,6 +9017,8 @@ T = {
         'ラウンドを YouTube にアップロード',
     'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
         'YouTube へのアップロードにも適用されます：サバイバーリスト、上部中央の名前、自分の枠。',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        'ラウンドは名前を隠した状態でアップロードされます。リザルト画面とロビーの名前は読めるままです。',
     '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
         '「名前を隠す」がオンです。アップロードの前に、Fog Scout はサバイバーリスト、上部中央の名前、自分の枠を隠したコピーを作ります。\n\n約 {minutes} 分かかり、DBD が終了している間だけ行われます。コピーは約 {size} GB になり、アップロード後に削除されます。\n\nリザルト画面とロビーの名前は読めるままです。見せたくない場合は、先にその部分を切り取ってください。',
 }
