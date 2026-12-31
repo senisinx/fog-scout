@@ -709,6 +709,7 @@ class NavFoot(QFrame):
         _set(self.help_btn, "" if compact else _("Hilfe"))
         set_glyph(self.help_btn, "help" if compact else "", tone="dim")
         self._foot.setDirection(QBoxLayout.TopToBottom if compact else QBoxLayout.LeftToRight)
+        self._foot.setSpacing(4 if compact else 0)            # side by side their own padding is enough: Russian is long
         _set(self.fold_btn, "»" if compact else "«")
         self.fold_btn.setToolTip(_("Navigation ausklappen") if folded else _("Navigation einklappen (nur Symbole)"))
         self.fold_btn.setAccessibleName(self.fold_btn.toolTip())
