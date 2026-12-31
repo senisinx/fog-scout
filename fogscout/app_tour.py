@@ -63,9 +63,9 @@ class TourMixin:
         else:
             recording = _("Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.")
         joined = self._joined()
-        pages = (_("Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.")
+        pages = (_("Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.")
                  if self.settings.get("tour_ask", True) and self._chapter_new() else
-                 _("Overlay, Maps und Statistik haben dort eine eigene kurze Einführung."))
+                 _("Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung."))
         return {"key": "+".join(self._tour_keys()["mark"]), "recording": recording, "pages": pages,
                 "rounds": "1" if joined.rounds else "", "matches": "1" if joined.matches else ""}
 
@@ -176,7 +176,7 @@ class TourMixin:
         """Nothing goes on that the question would disturb."""
         q = self.qt
         return not (self._playing() or self.settings.get("setup_open") or q._setup_open or self._qt_question is not None
-                    or q.message.isVisible() or q.palette.isVisible() or q.tour.running() or self.overlay.editing)
+                    or q.message.isVisible() or q.palette.isVisible() or q.tour.running() or self.overlay.editing or self._guide_shown())
 
     def _chapter_new(self) -> bool:
         """Not for somebody who had rounds before the introduction came: that user knows the pages."""

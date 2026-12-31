@@ -7122,10 +7122,6 @@ EN = {
         "Even more with match data",
     "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
         "They also show you perks and bloodpoints. \"Help\" → \"Set up match data\" guides you step by step.",
-    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
-        "Overlay, Maps and Statistics introduce themselves briefly when you first open them.",
-    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
-        "Overlay, Maps and Statistics each have a short introduction of their own there.",
     "„{page}“ kurz vorstellen?":
         "A quick look at \"{page}\"?",
     "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
@@ -7314,4 +7310,27 @@ EN = {
         "There is no test recording during a round.",
     "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
         "“Set the sound in OBS” is off: the test records what you have set in OBS yourself, perhaps your microphone too.",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "OBS or Fog Scout records",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS offers more choice, Fog Scout needs no second program. You choose under Settings → Recordings. If you record voices, for example from Discord or your microphone, everyone in the talk must agree.",
+    "Jede Runde zum Nachschauen":
+        "Every round to watch again",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "A click on a round opens it in the player right here. Filters and sorting help you search, and you can switch between tiles and list.",
+    "Hier landen deine Clips":
+        "This is where your clips go",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "What you save with {key} goes to the \"Clips\" tab, just like the clips from the editor. How many seconds it is, you set under Settings → Recordings.",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "All your clips go to the \"Clips\" tab, those from the editor too. A key that saves the last seconds right away is chosen under Settings → Hotkeys.",
+    "Behalten, was dir wichtig ist":
+        "Keep what matters to you",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "When room gets short, Fog Scout deletes old rounds. With the star in the player (\"Keep\") a round stays all the same. How much room it may be, you set under Settings → Recordings.",
+    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
+        "Overlay, Maps, Statistics and Recordings introduce themselves briefly when you first open them.",
+    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
+        "Overlay, Maps, Statistics and Recordings each have a short introduction of their own there.",
 }

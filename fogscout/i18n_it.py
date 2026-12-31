@@ -8684,10 +8684,6 @@ T = {
         "Ancora di più con i dati partita",
     "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
         "Così vedi anche perk e Punti Sangue. «Aiuto» → «Configura i dati partita» ti guida passo dopo passo.",
-    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
-        "Overlay, Mappe e Statistiche si presentano in breve alla prima apertura.",
-    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
-        "Overlay, Mappe e Statistiche hanno lì una breve introduzione ciascuna.",
     "„{page}“ kurz vorstellen?":
         "Una breve presentazione di «{page}»?",
     "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
@@ -8876,4 +8872,27 @@ T = {
         "Durante un round non si fanno registrazioni di prova.",
     "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
         "«Imposta l'audio in OBS» è disattivato: la prova registra ciò che hai impostato tu in OBS, forse anche il tuo microfono.",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "Registra OBS o Fog Scout",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS offre più scelta, Fog Scout non richiede un secondo programma. Scegli in Impostazioni → Registrazioni. Se registri delle voci, per esempio da Discord o dal microfono, tutti nella conversazione devono essere d'accordo.",
+    "Jede Runde zum Nachschauen":
+        "Ogni round da rivedere",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "Un clic su un round lo apre nel lettore, proprio qui. Filtri e ordinamento ti aiutano a cercare, e puoi passare dai riquadri all'elenco.",
+    "Hier landen deine Clips":
+        "Qui arrivano le tue clip",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "Ciò che salvi con {key} va nella scheda «Clip», come le clip dell'editor. Quanti secondi sono, lo imposti in Impostazioni → Registrazioni.",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "Tutte le tue clip vanno nella scheda «Clip», anche quelle dell'editor. Il tasto che salva subito gli ultimi secondi si sceglie in Impostazioni → Hotkey.",
+    "Behalten, was dir wichtig ist":
+        "Conserva ciò che conta per te",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "Quando lo spazio scarseggia, Fog Scout elimina i round vecchi. Con la stella nel lettore («Conserva») un round resta comunque. Quanto spazio usare, lo imposti in Impostazioni → Registrazioni.",
+    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
+        "Overlay, Mappe, Statistiche e Registrazioni si presentano in breve alla prima apertura.",
+    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
+        "Overlay, Mappe, Statistiche e Registrazioni hanno lì una breve introduzione ciascuna.",
 }

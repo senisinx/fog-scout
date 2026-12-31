@@ -893,11 +893,159 @@ def _export(k: Ink, t: float):
         k.pointer(x, y, (t - .1) / .1 if t < .26 else (t - .42) / .1)
 
 
+def _shot(k: Ink, x, y, w, h, which=0, edge="edge", line=1.2):
+    """A picture out of a recording: hills behind the ground, each ``which`` a little different."""
+    k.box(x, y, w, h, "bg", edge, 5, line)
+    k.p.save()
+    clip = QPainterPath()
+    clip.addRoundedRect(QRectF(x + 1, y + 1, w - 2, h - 2), 4, 4)
+    k.p.setClipPath(clip, Qt.IntersectClip)
+    k.p.setPen(Qt.NoPen)
+    ground = y + h * .78
+    k.p.setBrush(k.colour("hair"))
+    k.p.drawRect(QRectF(x, ground, w, h))
+    k.p.setBrush(k.colour("handle"))
+    for i in range(3):
+        at, tall = x + w * (.2 + .3 * i + .04 * (which * (i + 2) % 3)), h * (.24 + .11 * ((which + 2 * i) * 5 % 4))
+        k.p.drawPolygon(QPolygonF([QPointF(at - w * .14, ground), QPointF(at, ground - tall), QPointF(at + w * .14, ground)]))
+    k.p.restore()
+
+
+def _source(k: Ink, t: float):
+    """The game goes through one of two into the recording: another program, or Fog Scout itself – the same comes out."""
+    k.screen(18, 28, 96, 80)
+    second = ease(t, .46, .56)
+    ways = ((14, 1 - second), (78, second))
+    k.p.setBrush(Qt.NoBrush)
+    for colour, y, alpha in (("edge", 14, 1.0), ("edge", 78, 1.0), *(("accent", *way) for way in ways)):
+        k.p.setPen(QPen(k.colour(colour, alpha), 2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        k.p.drawPolyline(QPolygonF([QPointF(116, 68), QPointF(126, 68), QPointF(126, y + 22), QPointF(136, y + 22)]))
+        k.p.drawPolyline(QPolygonF([QPointF(202, y + 22), QPointF(212, y + 22), QPointF(212, 68), QPointF(222, 68)]))
+    for i, (y, on) in enumerate(ways):
+        k.box(138, y, 62, 44, "card", "edge", 6)
+        if on:
+            with k.layer(on):
+                k.box(138, y, 62, 44, None, "accent", 6, 1.8)
+        if i == 0:                                            # a window of its own beside the game
+            k.lines(139, y + 11, (60,), colour="edge", thick=1.2)
+            for j in range(3):
+                k.box(143 + j * 6, y + 4, 3.4, 3.4, "handle", None, 1.7)
+            k.glyph("record", 159, y + 17, 20, "accent" if on > .5 else "dim")
+        else:                                                 # the one that shows the map as well
+            k.plan(145, y + 7, 24, 30, "edge", 1, 1.1)
+            k.glyph("record", 174, y + 12, 20, "accent" if on > .5 else "dim")
+    _shot(k, 224, 34, 98, 62, 1, "accent", 1.8)
+    k.play(273, 65, 20)
+    k.lines(226, 106, (94,), colour="edge", thick=5)
+    k.lines(226, 106, (94 * (.04 + .96 * min(1.0, t / .94)),), colour="soft", thick=5)
+    for y, on in ways:                                        # what is being recorded runs along the way
+        for j in range(2):
+            run = (t * 4 + j * .5) % 1
+            if on > .5 and t < 1:
+                x = 116 + 106 * run
+                if x < 136 or x > 202:
+                    level = 68 if x < 126 or x > 212 else y + 22
+                    k.box(x - 2.5, level - 2.5, 5, 5, "head", None, 2.5)
+    there = ease(t, .26, .42)
+    k.pointer(228 - 46 * there, 128 - 22 * there, ease(t, .43, .58))
+
+
+def _rounds(k: Ink, t: float):
+    """One of the tiles is clicked: the round opens in the player above them and plays."""
+    k.p.save()
+    k.box(18, 8, 304, 120, "field", "edge", 7)
+    clip = QPainterPath()
+    clip.addRoundedRect(QRectF(19, 9, 302, 118), 6, 6)
+    k.p.setClipPath(clip, Qt.IntersectClip)
+    opened = ease(t, .3, .5)
+    for i in range(8):
+        x, y = 27 + i % 4 * 73, 16 + i // 4 * 54 + 74 * opened
+        mine = i == 1 and t > .28
+        _shot(k, x, y, 67, 36, i, "accent" if mine else "edge", 1.8 if mine else 1.2)
+        k.lines(x + 4, y + 43, (34 - i * 5 % 14,), colour="dim", thick=2.6)
+    if opened:
+        x, y, w, h = _between((100, 16, 67, 36), (100, 15, 140, 68), opened)
+        with k.layer(min(1.0, opened * 3)):
+            _shot(k, x, y, w, h, 1, "accent", 1.8)
+            run = min(1.0, max(0.0, (t - .54) / .44))
+            k.lines(x + 9, y + h - 7, (w - 18,), colour="edge", thick=3)
+            k.lines(x + 9, y + h - 7, ((w - 18) * (.02 + .6 * run),), colour="accent", thick=3)
+            if t < .56 or t >= 1:
+                k.play(x + w / 2, y + h * .44, 22 * opened)
+    k.p.restore()
+    there, off = ease(t, .06, .24), ease(t, .6, .78)
+    k.pointer(206 - 68 * there + 128 * off, 112 - 74 * there + 62 * off, ease(t, .24, .38))
+
+
+def _clips(k: Ink, t: float):
+    """The key is pressed in the game; the clip comes into its tab, in front of those there."""
+    k.screen(18, 10, 118, 70)
+    k.keys(77, 90, k.pressed, ease(t, .16, .22) - ease(t, .3, .38), 116, 32)
+    k.box(168, 10, 154, 116, "card", "edge", 7)
+    k.lines(178, 22, (26,), colour="dim", thick=3.4)          # the tabs, theirs is open
+    k.lines(218, 22, (24,), colour="head", thick=3.4)
+    k.lines(256, 22, (32,), colour="dim", thick=3.4)
+    k.lines(169, 31, (152,), colour="hair", thick=1.2)
+    k.lines(218, 31, (24,), colour="accent", thick=2.4)
+    room = ease(t, .4, .58)
+    spots = [(177, 40), (249, 40), (177, 83), (249, 83)]
+    for i in range(3):
+        x, y, w, h = _between((*spots[i], 64, 36), (*spots[i + 1], 64, 36), room)
+        if i == 1:                                            # into the next row: it goes at one end and comes at the other
+            x, y = spots[2] if room > .5 else spots[1]
+        with k.layer(abs(2 * room - 1) if i == 1 else 1):
+            _shot(k, x, y, w, h, i + 2)
+    flash = ease(t, .2, .26) - ease(t, .28, .4)
+    if flash > 0:
+        k.box(18, 10, 118, 70, None, "accent", 7, 1 + 2 * flash)
+    come = ease(t, .34, .62)
+    if come:
+        x, y, w, h = _between((36, 22, 82, 46), (177, 40, 64, 36), come)
+        with k.layer(min(1.0, come * 3)):
+            _shot(k, x, y, w, h, 0, "accent", 1.8)
+            k.play(x + w / 2, y + h / 2, 15)
+
+
+def _keep(k: Ink, t: float):
+    """The room is full: the oldest rounds go, the one with a star stays."""
+    star, wide = ease(t, .2, .28), 60
+    goes = {0: (ease(t, .4, .52), ease(t, .52, .6)), 2: (ease(t, .7, .82), ease(t, .82, .9))}      # it goes, the others move up
+    k.p.save()
+    clip = QPainterPath()
+    clip.addRoundedRect(QRectF(16, 8, 308, 86), 7, 7)
+    k.p.setClipPath(clip, Qt.IntersectClip)
+    for i in range(7):
+        x = 24 + (wide + 8) * (i - sum(up for j, (_gone, up) in goes.items() if j < i))
+        if i in goes:
+            gone = goes[i][0]
+            with k.layer(1 - gone):
+                _shot(k, x, 28, wide, 42, i)
+                k.lines(x + 4, 80, (30 - i * 5 % 13,), colour="dim", thick=2.6)
+            sign = ease(gone, 0, .3) * (1 - goes[i][1])
+            if sign > 0:
+                with k.layer(sign):
+                    k.glyph("trash", x + wide / 2 - 11, 38, 22, "head")
+            continue
+        _shot(k, x, 28, wide, 42, i, "accent" if i == 1 and star else "edge", 1.8 if i == 1 and star else 1.2)
+        k.lines(x + 4, 80, (30 - i * 5 % 13,), colour="dim", thick=2.6)
+        if i == 1 and star:
+            with k.layer(star, grow=1 + 1.2 * star * (1 - ease(t, .28, .4)), at=(x + wide - 11, 39)):
+                k.glyph("star", x + wide - 19, 31, 16, "accent")
+    k.p.restore()
+    full = .82 + .14 * (ease(t, .26, .4) - goes[0][0] + ease(t, .58, .7) - goes[2][0])
+    k.box(24, 104, 292, 14, "field", "edge", 5)
+    k.box(26, 106, 288 * full, 10, "accent" if full > .9 else "soft", None, 3)
+    if t < .5:
+        there, off = ease(t, .04, .17), ease(t, .32, .46)
+        k.pointer(178 - 42 * there + 60 * off, 118 - 78 * there + 70 * off, ease(t, .17, .3))
+
+
 SCENES = {"detect": (3.4, _detect), "elements": (2.8, _elements), "streak": (3.0, _streak), "maps": (4.0, _maps),     # name ->
           "mark": (3.6, _mark), "share": (3.8, _share), "search": (3.2, _search),                             # (seconds, drawing)
           "arrange": (3.4, _arrange), "size": (4.4, _size), "own": (3.6, _own), "presets": (4.0, _presets),   # the chapters
           "find": (3.8, _find), "note": (3.8, _note), "style": (3.8, _style),
           "details": (3.6, _details), "filter": (3.2, _filter), "match": (3.6, _match),
+          "source": (4.4, _source), "rounds": (3.8, _rounds), "clips": (3.6, _clips), "keep": (4.4, _keep),
           "cut": (4.4, _cut), "insert": (4.0, _insert), "watch": (4.2, _watch), "more": (4.0, _more_page),    # the clip editor
           "export": (4.2, _export)}
 
@@ -1242,6 +1390,8 @@ class TourLayer(QWidget):
 
     def _spot(self, s):
         """(widget, function -> its QRect) a station points at – the first of its targets that is on display."""
+        if s.tab:
+            self._find("tab", s.tab, s.page or self._page_now())
         for kind, name in s.targets:
             found = self._find(kind, name, s.page or self._page_now())
             if found is not None:
@@ -1271,8 +1421,22 @@ class TourLayer(QWidget):
         self._open(w)
         if not w.isVisibleTo(self.parent()):
             return None
+        if kind == "tile":
+            return self._tile_of(getattr(w, "content", None))
         bar, at = self._title_of(w) if kind == "tab" else (None, 0)
         return (bar, lambda: bar.tabRect(at)) if bar is not None else (w, w.rect)
+
+    @staticmethod
+    def _tile_of(gallery):
+        """The first tile of ``gallery`` (qt_gallery) that is on display; None: there is none."""
+        if gallery is None:
+            return None
+        view = gallery.viewport()
+
+        def rect():
+            spots = (gallery.visualItemRect(gallery.item(i)) for i in range(gallery.count()))
+            return next((r for r in spots if r.isValid() and view.rect().contains(r.center())), QRect())
+        return (view, rect) if rect().isValid() else None
 
     @staticmethod
     def _title_of(w):

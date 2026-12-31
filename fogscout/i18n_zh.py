@@ -8642,10 +8642,6 @@ T = {
         "有了比赛数据，内容更多",
     "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
         "这样还能看到技能和血点。“帮助”→“设置比赛数据”会一步步带你完成。",
-    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
-        "“悬浮窗”“地图”和“统计”在第一次打开时会简短介绍自己。",
-    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
-        "“悬浮窗”“地图”和“统计”在那里各有一段简短介绍。",
     "„{page}“ kurz vorstellen?":
         "简单介绍一下“{page}”？",
     "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
@@ -8834,4 +8830,27 @@ T = {
         "对局进行时无法进行测试录制。",
     "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
         "“在 OBS 中设置声音”已关闭：测试会录制你自己在 OBS 中设置的内容，可能也包括你的麦克风。",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "由 OBS 或 Fog Scout 录制",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS 选项更多，Fog Scout 不需要其他程序。可以在“设置 → 录像”中选择。如果你录制语音，例如来自 Discord 或你的麦克风，通话中的所有人都必须同意。",
+    "Jede Runde zum Nachschauen":
+        "每一局都能回看",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "点击一局，就会在这里的播放器中打开。筛选和排序能帮你查找，还可以在平铺和列表之间切换。",
+    "Hier landen deine Clips":
+        "你的片段都在这里",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "用 {key} 保存的内容会进入“片段”选项卡，编辑器中的片段也一样。保存多少秒，可以在“设置 → 录像”中设定。",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "你的所有片段都会进入“片段”选项卡，包括编辑器中的片段。想用一个按键立即保存最后几秒，可以在“设置 → 快捷键”中选择。",
+    "Behalten, was dir wichtig ist":
+        "保留你看重的对局",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "空间不足时，Fog Scout 会删除旧的对局。在播放器中点亮星标（“保留”），这一局就会留下。最多占用多少空间，可以在“设置 → 录像”中设定。",
+    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
+        "“悬浮窗”“地图”“统计”和“录像”在第一次打开时会简短介绍自己。",
+    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
+        "“悬浮窗”“地图”“统计”和“录像”在那里各有一段简短介绍。",
 }

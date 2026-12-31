@@ -8645,10 +8645,6 @@ T = {
         "매치 데이터로 더 많이",
     "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
         "퍽과 블러드포인트도 볼 수 있습니다. ‘도움말’ → ‘매치 데이터 설정’이 단계별로 안내합니다.",
-    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
-        "‘오버레이’, ‘맵’, ‘통계’는 처음 열 때 짧게 소개됩니다.",
-    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
-        "‘오버레이’, ‘맵’, ‘통계’에는 그곳에 각각 짧은 소개가 있습니다.",
     "„{page}“ kurz vorstellen?":
         "‘{page}’을(를) 짧게 소개할까요?",
     "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
@@ -8837,4 +8833,27 @@ T = {
         "라운드 중에는 테스트 녹화를 하지 않습니다.",
     "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
         "‘OBS의 소리 설정’이 꺼져 있습니다. 테스트는 OBS에서 직접 설정한 것을 녹음하며 마이크도 포함될 수 있습니다.",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "OBS 또는 Fog Scout가 녹화합니다",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS는 선택이 더 많고, Fog Scout는 다른 프로그램이 필요 없습니다. 설정 → 녹화에서 고를 수 있습니다. Discord나 마이크 등으로 목소리를 녹음한다면 대화에 참여한 모두가 동의해야 합니다.",
+    "Jede Runde zum Nachschauen":
+        "모든 라운드를 다시 보기",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "라운드를 클릭하면 바로 여기 플레이어에서 열립니다. 필터와 정렬로 쉽게 찾고, 타일과 목록 보기를 바꿀 수 있습니다.",
+    "Hier landen deine Clips":
+        "클립은 여기에 모입니다",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "{key} 키로 저장한 것은 편집기의 클립과 마찬가지로 ‘클립’ 탭에 들어갑니다. 몇 초를 저장할지는 설정 → 녹화에서 정합니다.",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "편집기의 클립을 포함해 모든 클립은 ‘클립’ 탭에 들어갑니다. 마지막 몇 초를 바로 저장하는 키는 설정 → 단축키에서 고를 수 있습니다.",
+    "Behalten, was dir wichtig ist":
+        "소중한 라운드는 보관하기",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "공간이 부족해지면 Fog Scout가 오래된 라운드를 삭제합니다. 플레이어의 별(‘보관’)을 켠 라운드는 그대로 남습니다. 얼마나 쓸지는 설정 → 녹화에서 정합니다.",
+    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
+        "‘오버레이’, ‘맵’, ‘통계’, ‘녹화’는 처음 열 때 짧게 소개됩니다.",
+    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
+        "‘오버레이’, ‘맵’, ‘통계’, ‘녹화’에는 그곳에 각각 짧은 소개가 있습니다.",
 }
