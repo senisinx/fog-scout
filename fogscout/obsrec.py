@@ -2895,6 +2895,7 @@ class Recorder(threading.Thread):
         for one in self.others.seen() if new.folder else ():
             if one.space is not None:
                 new.add(one.space)
+                new.elsewhere += 0 if one.shared else one.space.used
                 if one.root.role == recroots.FARMING and one.space.total and not one.shared:
                     new.farming_free = one.space.free
         self.space = new

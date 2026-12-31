@@ -887,6 +887,7 @@ class Space:
     folder: str = ""             # "" = drive not connected
     t: float = 0.0               # when measured
     broken: bool = False         # 1.57.175: the drive is there but cannot be read (Recorder.folder)
+    elsewhere: int = 0           # FSC-0132: how much of ``used`` lies on other drives
     farming_free: int | None = None       # FSC-0132: bytes free on the drive of the folder for farming rounds, when it is another one
 
     def add(self, other):

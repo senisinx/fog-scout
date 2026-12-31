@@ -1037,3 +1037,23 @@ def test_a_former_folder_is_forgotten_once_it_holds_nothing(sticks, monkeypatch,
 def test_only_the_forgotten_one_leaves_the_settings():
     values = {"rec_farming_was": [["E", "Rec", "E:\\Rec"], ["F", "Rec", "F:\\Rec"]], "rec_farming_volume": "G", "rec_farming_rel": "Rec"}
     assert recroots.without(values, ["e|rec", "g|rec"]) == {"rec_farming_was": [["F", "Rec", "F:\\Rec"]]}
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_the_bar_of_the_settings_counts_the_drive_of_the_recording_folder(page, sticks, monkeypatch, shared):
+    """The limit counts per drive: what lies on the other one takes nothing of it."""
+    from fogscout import settingstate
+    GiB = 1024 ** 3
+    monkeypatch.setattr(recroots, "one_drive", lambda a, b: shared)
+    monkeypatch.setattr(settingstate, "changes", lambda *_a: [])
+    monkeypatch.setattr(settingstate, "hotkey_facts", lambda _h: dict.fromkeys(("used", "total", "free", "double", "combos", "front"), 0))
+    for v, size in (("D", 20), ("E", 30)):
+        recindex.save_index(sticks[v], [obsrec.Recording(t=T, file="a.mkv", end=T + 60, size=size * GiB, farming=v == "E")])
+    page.settings.update(rec_limit_gb=100, hotkeys={})
+    r = page.recorder
+    r.others.look()
+    obsrec.Recorder._look_at_space(r, force=True)
+    r.space.free, r.space.farming_free = 500 * GiB, None if shared else 70 * GiB
+    share, text = settingstate.facts(page, {}, "1", [], ("", ""), ("", ""), None, [])["disk"]
+    assert share == pytest.approx(0.5 if shared else 0.2)
+    assert text.startswith("50 GB belegt" if shared else "20 GB belegt") and ("Farming: 70 GB frei" in text) is not shared
