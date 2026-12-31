@@ -803,8 +803,10 @@ class RecordingsTab:
         names = {(j.folder, j.rel) for j in getattr(yt, "jobs", ())}
         # not its event yet, and what is being queued just now (_yt_coming): not known for certain where, so it counts in any folder
         told = {rel for _p, rel in names}
-        names |= {("", rel) for rel in getattr(self, "_yt_queued", ()) or () if rel.replace(os.sep, "/") not in told}
-        names |= {("", rel) for rel in getattr(self, "_yt_coming", ())}
+        # FSC-0132: of another folder than the normal one that is known (_yt_key)
+        names |= {x if isinstance(x, tuple) else ("", x) for x in getattr(self, "_yt_queued", ()) or ()
+                  if isinstance(x, tuple) or x.replace(os.sep, "/") not in told}
+        names |= {x if isinstance(x, tuple) else ("", x) for x in getattr(self, "_yt_coming", ())}
         opened = {(id(w), p) for w in self._clip_windows                              # wanted: what a montage is still reading
                   for p in [getattr(w, "path", None), *(getattr(w, "sources", None) or ()), *(getattr(w, "wanted", None) or ())]
                   if isinstance(p, str) and p}
@@ -1189,13 +1191,13 @@ class RecordingsTab:
             t.insert("", "end", iid=iid, values=(time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), map_shown(r.label) or "–",
                                                  role_txt, res, fmt_duration(r.end - r.t) if r.end > r.t else "–",
                                                  size, self._rec_status(r.keep, len(r.marks),
-                                                                        self._yt_mark(r.file, r.yt)), r.file))
+                                                                        self._yt_mark(r.file, r.yt, recroots.place_of(r))), r.file))
             if p and p not in self._rec_tile_iid:               # 1.57.84: the same round as a tile
                 self._rec_tile_iid[p] = iid
                 sub = " · ".join(x for x in (time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), role_txt,
                                              res if res != "–" else "") if x and x != "–")
                 self._rec_tiles.append((p, map_shown(r.label) or "–", sub,
-                                        "★" if r.keep else f"⚑ {len(r.marks)}" if r.marks else "", self._tile_note(r.file)))
+                                        "★" if r.keep else f"⚑ {len(r.marks)}" if r.marks else "", self._tile_note(r.file, at=recroots.place_of(r))))
         keep = [i for i in keep if t.exists(i)]                 # 1.57.90: every marked row, not only the first
         if keep:
             t.selection_set(keep)
@@ -1328,9 +1330,9 @@ class RecordingsTab:
         self._clip_buttons()
 
     # ------------------------------------------------------------ 1.57.83/84: clips and rounds as tiles
-    def _tile_note(self, rel: str, shared: bool = False) -> str:
+    def _tile_note(self, rel: str, shared: bool = False, at: str = "") -> str:
         """The quiet badge of a tile: that its upload is still to come goes first."""
-        return _("wartet auf YouTube") if self._yt_waits(rel) else _("geteilt") if shared else ""
+        return _("wartet auf YouTube") if self._yt_waits(rel, at) else _("geteilt") if shared else ""
 
     def _tiles_show(self, host_w, frame, tiles: bool, items, selected, on_pick, on_open, menu):
         """Tiles (``host_w``) or the table (``frame``) of a tab; the gallery is made once (nothing without the Qt
@@ -2135,7 +2137,7 @@ class RecordingsTab:
         sub = " · ".join(b for b in (time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), role) if b and b != "–")
         can = self._rec_uploadable(r)
         return {"title": map_shown(r.label) or "–", "sub": sub, "keep": bool(r.keep), "can_youtube": can,
-                "youtube_why": "" if can else self._yt_why(r.file, r.yt),
+                "youtube_why": "" if can else self._yt_why(r.file, r.yt, recroots.place_of(r)),
                 "part": bool(self.settings.get("player_part", True)), "volume": int(self.settings.get("player_volume", 100)),
                 "on_keep": self._rec_keep, "on_menu": lambda: self._context_menu(self._rec_menu_items(), None, self._rec_menu_act),
                 "on_youtube": self._rec_youtube, "info": self._round_info(r, r.t)}
@@ -2203,7 +2205,7 @@ class RecordingsTab:
             items += [("marks_cancel", _("Marken-Clips abbrechen"), True), None]
         elif r.marks:
             items += [("marks_clips", _("Marken als einzelne Clips speichern"), True), None]
-        items += self._yt_menu(r.file, r.yt, self._rec_uploadable(r), self._rec_uploadable(r, again=True))
+        items += self._yt_menu(r.file, r.yt, self._rec_uploadable(r), self._rec_uploadable(r, again=True), recroots.place_of(r))
         return items + [("delete", _("Aufnahme löschen"), True)]
 
     def _rec_menu_act(self, ident):
@@ -2213,7 +2215,7 @@ class RecordingsTab:
                "copy": self._rec_copy, "keep": self._rec_keep, "farming": self._rec_farming,
                "delete": self._rec_delete, "youtube": self._rec_youtube,
                "yt_again": self._rec_youtube_again,
-               "yt_cancel": lambda: self._yt_dequeue(r.file) if r is not None else None,
+               "yt_cancel": lambda: self._yt_dequeue(r.file, recroots.place_of(r)) if r is not None else None,
                "marks_clips": self._rec_marks_clips, "marks_cancel": self._rec_marks_cancel,
                "yt_link": lambda: self._yt_copy_link(r.yt) if r is not None and r.yt else None,
                "yt_open": lambda: self._yt_open_link(r.yt) if r is not None and r.yt else None}.get(ident)
@@ -2221,7 +2223,8 @@ class RecordingsTab:
             act()
 
     def _rec_uploadable(self, r, again=False) -> bool:
-        return not recroots.place_of(r) and self._yt_ready() and bool(r.yt) is again and r.file not in self._yt_queued and not self._yt_linking(r.file)
+        at = recroots.place_of(r)
+        return self._yt_ready() and bool(r.yt) is again and self._yt_key(r.file, at) not in self._yt_queued and not self._yt_linking(r.file, at)
 
     def _rec_youtube(self):
         """1.10: the marked recording into the upload queue (rounds only on request, never by themselves)."""
@@ -2230,7 +2233,8 @@ class RecordingsTab:
             return
         text = self._yt_round_text(r.end - r.t, r.size)
         if text:
-            self._yt_ask_round(r.file, text, lambda: self._rec_uploadable(r) and self._rec_enqueue(r, hide=True))
+            self._yt_ask_round(r.file, text, lambda: self._rec_uploadable(r) and self._rec_enqueue(r, hide=True),
+                               recroots.place_of(r))
         else:
             self._rec_enqueue(r)
 
@@ -2243,11 +2247,11 @@ class RecordingsTab:
             self._rec_enqueue(r, ident, hide)
         else:
             covered = self._yt_round_text(r.end - r.t, r.size)
-            self._yt_ask_again(r.file, lambda ident: self._rec_youtube_again(r, ident, bool(covered)), covered)
+            self._yt_ask_again(r.file, lambda ident: self._rec_youtube_again(r, ident, bool(covered)), covered, recroots.place_of(r))
 
     def _rec_enqueue(self, r, ident="", hide=False):
         self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0,
-                         tracks=obsrec.round_tracks(r.extra), ident=ident, hide=hide)
+                         tracks=obsrec.round_tracks(r.extra), ident=ident, hide=hide, at=recroots.place_of(r))
         self._rec_buttons()
 
     @staticmethod
@@ -2884,9 +2888,9 @@ class RecordingsTab:
         if d.get("what") == "link":
             rel, video_id = str(d.get("file", "")), str(d.get("id", ""))
             # FSC-0071: first the entries on display – until they are read again they offered a first upload, unasked
-            for x in ([] if not d.get("here", True) else
+            for x in ([] if not (d.get("here", True) or d.get("place")) else
                       [c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
-                      else [r for r in self._rec_rows.values() if r.file == rel and not recroots.place_of(r)]):
+                      else [r for r in self._rec_rows.values() if r.file == rel and recroots.place_of(r) == d.get("place", "")]):
                 x.yt = video_id
             self.youtube.link_kept(rel, video_id)
         if d.get("what") == "farming" and d.get("old") and getattr(self, "youtube", None) is not None:

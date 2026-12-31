@@ -244,7 +244,7 @@ def page(sticks, tmp_path, monkeypatch):
     for name, value in (("_rec_filters", lambda: ("all", None, None, None)), ("_farming_hidden", lambda: False), ("_rec_role", lambda *_a: "–"),
                         ("_sort_key", lambda _v: "old"), ("_clips_render", lambda *_a: None), ("_shots_render", lambda: None),
                         ("_rec_tiles_sync", lambda: None), ("_rec_buttons", lambda: None), ("_scenes_look", lambda: None),
-                        ("_rec_empty_shown", lambda *_a: None), ("_yt_ready", lambda: True), ("_yt_linking", lambda _rel: False)):
+                        ("_rec_empty_shown", lambda *_a: None), ("_yt_ready", lambda: True), ("_yt_linking", lambda _rel, _at="": False)):
         setattr(Page, name, staticmethod(value))
     for folder, name, fill in (("D", "a.mkv", b"D"), ("D", "Farming/f.mkv", b"F"), ("E", "a.mkv", b"E"), ("E", "e.mkv", b"e")):
         _file(os.path.join(sticks[folder], *name.split("/")), 100, fill)
@@ -381,10 +381,24 @@ def test_the_scenes_are_looked_for_beside_the_recording(page, sticks):
     assert (known, unknown) == (4, 0) and {os.path.dirname(p) for p in asked} == {sticks["D"], sticks["E"], os.path.join(sticks["D"], "Farming")}
 
 
-def test_no_upload_is_offered_for_one_of_another_folder_yet(page):
-    """The queue knows the normal folder only: the file of that name there would have gone up."""
+def test_an_upload_is_of_one_folder_in_the_list_too(page):
+    """Two recordings of one name: the marks, the button and the menu go by the folder."""
     page._rec_render()
-    assert page._rec_uploadable(page.row("", "a.mkv")) and not page._rec_uploadable(page.row("e|rec", "a.mkv"))
+    mine, other = page.row("", "a.mkv"), page.row("e|rec", "a.mkv")
+    assert page._rec_uploadable(mine) and page._rec_uploadable(other)
+    page._yt_queued = {("e|rec", "a.mkv")}
+    page._rec_render()
+    mine, other = page.row("", "a.mkv"), page.row("e|rec", "a.mkv")
+    assert page._rec_uploadable(mine) and not page._rec_uploadable(other)
+    assert [page._yt_mark(r.file, "", recroots.place_of(r)) for r in (mine, other)] == ["", "…"]
+    assert [page._tile_note(r.file, at=recroots.place_of(r)) for r in (mine, other)] == ["", "wartet auf YouTube"]
+    assert [page._yt_menu(r.file, "", True, False, recroots.place_of(r))[0][0] for r in (mine, other)] == ["youtube", "yt_cancel"]
+    page._yt_queued, page._yt_coming = {"a.mkv"}, {("e|rec", "e.mkv")}
+    assert not page._rec_uploadable(mine) and page._rec_uploadable(other)
+    page.recorder._protected = None
+    type(page)._rec_protect(page)
+    _work(page.recorder)
+    assert page.recorder._protected == {("", "a.mkv"), ("e|rec", "e.mkv")}
 
 
 # ------------------------------------------------------------------ montages

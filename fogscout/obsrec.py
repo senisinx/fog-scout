@@ -1954,6 +1954,10 @@ class Recorder(threading.Thread):
                 out.append((spot, recroots.FARMING if spot is self.cfg.farming else recroots.FORMER))
         return out
 
+    def _is_spot(self, place) -> bool:
+        """``place`` is one of these."""
+        return any(spot.place == place for spot, _role in self._spots())
+
     def _find_spot(self, spot) -> str | None:
         """``folder`` for one of the others, asked anew: only from their thread (recroots.Others)."""
         path = find_folder(spot.volume, spot.rel, spot.folder)
@@ -2010,7 +2014,7 @@ class Recorder(threading.Thread):
         """The one name a place has here, whoever tells it (a FileKey, a link): a folder chosen without its volume is known by its
         path only, and a path whose volume is known (_volumes) by that."""
         mine = self.place
-        if place == mine:
+        if place == mine or self._is_spot(place):
             return place
         if "|" not in place:
             self.folder()                                   # (tells _volumes)
@@ -2025,7 +2029,7 @@ class Recorder(threading.Thread):
         if place == self.place:
             self._folder_hit = None                         # asked anew: the answer kept may be of the drive before
             return self.folder()
-        folder = folder_at(place)
+        folder = self.folder_of(place, fresh=True) if self._is_spot(place) else folder_at(place)
         if folder is None or not readable(folder):
             return None
         self._volumes[place_of("", "", folder)] = place
@@ -2278,6 +2282,8 @@ class Recorder(threading.Thread):
                 if place or not ident:
                     self._links[(place or self.place, kind, rel)] = video_id
                 self._set_link(*arg)
+            elif cmd == "link_awake":              # FSC-0132: the drive of its folder answers
+                self._set_link(*arg, awake=True)
             elif cmd == "clip_add":
                 self._add_clip(*arg)
             elif cmd == "clip_delete":
@@ -2539,10 +2545,19 @@ class Recorder(threading.Thread):
         self._look_at_space(force=True)
         self._seen_anew(place)
 
-    def _set_link(self, kind, rel, video_id, ident="", place="", copy=None):
-        """``copy``: ``place`` is only where a copy of the file was looked for the first time – that folder, whatever is chosen since."""
+    def _set_link(self, kind, rel, video_id, ident="", place="", copy=None, awake=False):
+        """``copy``: ``place`` is only where a copy of the file was looked for the first time – that folder, whatever is chosen since.
+        ``awake``: the drive of another folder than the normal one was asked for already (Others.wake), never by this thread and not
+        while a round runs."""
         copy, place = bool(ident) and not place if copy is None else copy, place or self.place
         if self._links.get((place, kind, rel), video_id) != video_id:      # FSC-0073: a newer upload of the file came up since
+            return
+        beside = self._is_spot(place)
+        if beside and not (awake and self._at_rest):
+            if self._at_rest and self.folder_of(place):
+                self.others.wake([place], lambda: self.cmds.put(("link_awake", (kind, rel, video_id, ident, place, copy))))
+            else:
+                self._later(lambda: self._set_link(kind, rel, video_id, ident, place, copy), link=True)
             return
         named = self._named(place)
         folder = self._at(named)
@@ -2581,7 +2596,8 @@ class Recorder(threading.Thread):
             return
         self._post("changed", what="link", file=name or rel, item=kind, id=video_id,     # "kind" is the callback's own name
                    # FSC-0073: written in another folder than the one of now; FSC-0087: or nowhere, the name is another file's
-                   **({} if named == self.place and (found or not ident) else {"here": False}))
+                   **({} if named == self.place and (found or not ident) else {"here": False}), **({"place": place} if beside else {}))
+        self._seen_anew(place)
 
     @staticmethod
     def _renamed(kind, rel, folder, ident) -> str | None:
