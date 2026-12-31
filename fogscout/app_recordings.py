@@ -1062,36 +1062,32 @@ class RecordingsTab:
         changed (its time and size; 1.51.1, measured with 500 recordings: the page spent 40 % of its 16 ms per
         render parsing the same index). Read only: the Recorder thread is the one writer and reads its own copy.
         FSC-0132: and those of the folders for farming rounds, also with the normal one away (None): recroots.path_of says where one is."""
-        seen, parts = self.__dict__.get("_rec_read", {}), {}
-        for root in self._rec_roots(folder):
-            if not root.folder:
-                continue
+        lists = []
+        if folder:
             try:
-                st = os.stat(os.path.join(root.folder, obsrec.INDEX))
-                stamp = (root, st.st_mtime_ns, st.st_size)
+                st = os.stat(os.path.join(folder, obsrec.INDEX))
+                stamp = (folder, st.st_mtime_ns, st.st_size)
             except OSError:
-                stamp = (root, None, None)                   # no index (yet), or its old name: read every time
-            hit = seen.get(root.folder)
-            if hit is None or hit[0] != stamp or stamp[1] is None:
+                stamp = (folder, None, None)                 # no index (yet), or its old name: read every time
+            read = self.__dict__.get("_rec_read")
+            if read is None or read[0] != stamp or stamp[1] is None:
                 try:
-                    hit = stamp, recroots.load(root)
+                    read = self._rec_read = stamp, obsrec.load_index(folder)
                 except (OSError, ValueError):
-                    hit = stamp, []
-            parts[root.folder] = hit
-        self._rec_read = parts
-        lists = [recs for _stamp, recs in parts.values()]
+                    read = self._rec_read = stamp, []
+            lists.append(read[1])
+        lists += [one.recs for one in self._rec_others()]
         cached = self.__dict__.get("_rec_by_t")
         if cached is None or len(cached[0]) != len(lists) or any(a is not b for a, b in zip(cached[0], lists)):
             recs = recroots.merged(lists)
             cached = self._rec_by_t = (lists, recs, {r.t: r for r in recs})
         return cached[1], cached[2]
 
-    def _rec_roots(self, folder) -> list:
-        """FSC-0132: every folder with recordings (recroots.Root), ``folder`` = the normal one now. Without another one nobody is asked."""
-        mine = [recroots.Root(folder, "")]
+    def _rec_others(self) -> list:
+        """FSC-0132: the other folders with recordings (recroots.Seen), as they were seen last: this thread asks none of them."""
         if recroots.farming(self.settings).place or self.settings.get(recroots.WAS):
-            mine += self.recorder.roots()[1:]
-        return mine
+            return self.recorder.others.seen()
+        return []
 
     def _recording_for(self, t: float):
         """1.17.1: the path of the recording of the round that started at ``t`` – the index entry with the same start
@@ -1099,8 +1095,7 @@ class RecordingsTab:
         when its file changed (_rec_index)."""
         folder = self.recorder.folder() if self.settings.get("rec_on", False) or self.settings.get("rec_folder") else None
         rec = self._rec_index(folder)[1].get(t)
-        p = recroots.path_of(rec, folder) if rec is not None else None
-        return p if p and os.path.isfile(p) else None
+        return recroots.path_of(rec, folder) if rec is not None and recroots.is_there(rec, folder) else None
 
     def _rec_render(self, force=False):
         self._rec_dirty, self._rec_rendered = False, time.time()
@@ -1136,8 +1131,10 @@ class RecordingsTab:
                                        used=recindex.used_bytes(here))
                 if n is not None:
                     bits.append(_("Platz für ca. {n} Runden", n=n) if n != 1 else _("Platz für ca. 1 Runde"))
+                if sp.farming_free is not None:
+                    bits.append(_("Farming: {size} frei", size=fmt_bytes(sp.farming_free)))
             self.rec_summary_var.set(" · ".join(bits))
-            away = any(root.role == recroots.FARMING and not root.folder for root in self._rec_roots(folder))
+            away = any(x.looked and x.root.role == recroots.FARMING and not x.root.folder for x in self._rec_others())
             self.rec_hint_var.set(_("Farming-Laufwerk nicht angeschlossen.") if away else "")   # FSC-0111: the path is the folder's tooltip
         self._rec_folder_told = folder or ""
         # the map list follows the index
@@ -1183,7 +1180,7 @@ class RecordingsTab:
             res = self._official_result(j.off.get(id(rnd))) if rnd is not None else "–"
             role_txt = self._rec_role(r, rnd)
             p = recroots.path_of(r, folder)
-            exists = bool(p) and os.path.exists(p)
+            exists = recroots.is_there(r, folder)
             size = fmt_bytes(r.size) if exists else _("fehlt")
             if (r.extra or {}).get("bad"):
                 size += " ⚠"
@@ -1384,7 +1381,6 @@ class RecordingsTab:
         ff = obsrec.ffmpeg_exe()
         if not folder or not ff:
             return
-        roots = self._rec_roots(folder)
         from types import SimpleNamespace
         from .qt_gallery import VIDEO_THUMB
         from .qt_library import ThumbLoader
@@ -1394,7 +1390,7 @@ class RecordingsTab:
 
         def work():
             try:
-                recs = recroots.load_all(roots)
+                recs = obsrec.load_index(folder)            # FSC-0132: not those elsewhere, their drive may sleep
                 clips = obsrec.list_clips(obsrec.clips_dir(folder), recs)
             except (OSError, ValueError):
                 return
@@ -1402,7 +1398,7 @@ class RecordingsTab:
             videos = [c for c in clips if c.kind != "still"]          # a still is a picture: no ffmpeg
             paths = [os.path.join(cdir, c.file) for c in sorted(videos, key=lambda c: c.t, reverse=True)[:TILES_PREWARM]]
             for r in sorted(recs, key=lambda r: r.t, reverse=True)[:TILES_PREWARM]:
-                p = recroots.path_of(r, folder)
+                p = obsrec.rel_path(folder, r.file)
                 if p and os.path.isfile(p):
                     paths.append(p)
             if paths and not self._quitting:
@@ -2619,7 +2615,7 @@ class RecordingsTab:
         from .medialib import MediaItem
         folder = self.recorder.folder()
         out = []
-        recs = recroots.load_all(self._rec_roots(folder))
+        recs = self._rec_index(folder)[0]
         by_t = {r.t: r for r in self._joined().rounds}
         for r in recs:
             path = self._rec_path(r)
@@ -2646,7 +2642,7 @@ class RecordingsTab:
         """1.16: a row of the editor's library (double click, drop on the timeline): that recording, clip or
         imported file in an editor – in place of ``replacing`` when given."""
         folder = self.recorder.folder()
-        recs = recroots.load_all(self._rec_roots(folder))
+        recs = self._rec_index(folder)[0]
         r = None
         if item.kind == "round":                                 # FSC-0132: with one start in two folders the one of this file
             r = max((x for x in recs if x.t == item.round_t), key=lambda x: recroots.path_of(x, folder) == item.path, default=None)

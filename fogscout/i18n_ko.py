@@ -9054,4 +9054,6 @@ T = {
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "파밍 녹화 드라이브가 연결되지 않았습니다.",
+    "Farming: {size} frei":
+        "파밍: {size} 남음",
 }

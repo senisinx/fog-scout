@@ -98,7 +98,6 @@ STATUS_POLL_S = 2.0             # 1.15: the recordings page asks OBS for its sta
 PROFILE_EVERY_S = 30.0          # … the slow-changing values (encoder, buffer length, output size) only this often
 FREE_CHECK_S = 10.0             # 1.15: while recording, the drive's free space is looked at this often (MIN_FREE)
 FOLDER_TTL_S = 5.0              # 1.22.4: Recorder.folder() asks the drive letters at most this often (find_folder)
-AWAY_TTL_S = 3.0                # FSC-0132: … and that a folder for farming rounds is not there
 EARLY_WAIT_S = 180              # 1.6: no banner within this from the end of the loading screen on: filed as it is
 CLIP_SECONDS = (15, 30, 45, 60, 90, 120, 180, 300)   # 1.6: F8 instant clip – the last n seconds of the replay buffer
                                                      # (1.15: up to 5 min; the card warns when OBS's buffer is shorter)
@@ -1573,7 +1572,11 @@ class Recorder(threading.Thread):
         self.failed = None           # … (time, rounds in a row, why): rounds that were not recorded; None after a save
         self._missed = None          # … (why, OBS away?) of the open round, told at its end
         self._folder_hit = None      # 1.22.4: (key, time, path) of the last find_folder (Recorder.folder)
-        self._spot_hits = {}         # FSC-0132: … and of the other folders: place -> (time, path or None) (_spot_folder)
+        # FSC-0132: the other folders with recordings. ``in_round`` (the App): a round runs, recorded or not – their drive is left alone
+        self.others = recroots.Others(self._spots, self._find_spot, self.folder, lambda: self.cmds.put(("others", None)))
+        self.in_round = lambda: False
+        self._others_t, self._others_drives = None, 0          # … last look for them, and the drives there were
+        self._others_clean = True    # … room is still to be made there (_clean_others)
         self._free_t = 0.0           # 1.15: last look at the drive's free space while recording
         self.paused = False          # 1.15: the recording on air is paused (ours)
         self._late = []              # 1.57.174: (due, step) – index writes waiting for a locked file (_later)
@@ -1742,7 +1745,7 @@ class Recorder(threading.Thread):
     def set_keep(self, t: float, on: bool, file: str = "", place: str = ""):
         """1.5: "behalten" – never deleted for room. ``file``: which entry, when two have one start (``_entry_of``). FSC-0132: ``place``:
         in which folder (recroots.place_of), "" = the normal one – here and below. Index writes stay on this thread."""
-        self.cmds.put(("keep", (float(t), bool(on), str(file), str(place))))
+        self._go("keep", (float(t), bool(on), str(file), str(place)), [place])
 
     def meant(self, rel: str, place: str = "") -> tuple:
         """Which file ``rel`` (its name in the recordings folder) is now: (the folder's place, fsops.identity) – "" = there is
@@ -1761,7 +1764,7 @@ class Recorder(threading.Thread):
     def delete(self, t: float, file: str = "", meant=None, place: str = ""):
         """1.5: remove one recording (its files from the index only) and its index entry; ``file`` as in set_keep. ``meant`` =
         meant(file) when the user was asked: another file, or none any more, and nothing is deleted."""
-        self.cmds.put(("delete", (float(t), str(file), meant, str(place))))
+        self._go("delete", (float(t), str(file), meant, str(place)), [place])
 
     def add_clip(self, key, **meta):
         """1.8.13: the editor saved a clip / still – into the clips index (written on this thread only). ``key`` (filekey):
@@ -1772,12 +1775,13 @@ class Recorder(threading.Thread):
     def find_unindexed(self):
         """"Aufnahmen nachtragen …": list the videos in the folder that no index entry names (unindexed_videos) →
         event ``unindexed`` (files = [(name, size, mtime)], FSC-0132: with the place of another folder at the end); only reads."""
-        self.cmds.put(("unindexed", None))
+        self._go("unindexed", None, [spot.place for spot, _role in self._spots()])
 
     def adopt(self, names):
         """The user confirmed: these files (index names from ``unindexed``, or (name, place)) into the index as recordings without a
         map – never renamed, never deleted here. Index writes stay on this thread."""
-        self.cmds.put(("adopt", tuple(n if isinstance(n, str) else (str(n[0]), str(n[1])) for n in names or () if n)))
+        names = tuple(n if isinstance(n, str) else (str(n[0]), str(n[1])) for n in names or () if n)
+        self._go("adopt", names, [n[1] for n in names if not isinstance(n, str)])
 
     def delete_clip(self, name: str, meant=None):
         """1.8.13: remove one clip – only a file of the clips index (or one the program made before it). ``meant`` as in delete."""
@@ -1787,7 +1791,7 @@ class Recorder(threading.Thread):
         """1.5.4: the statistics marked the round as farming (or not): the recording follows – flag in the index,
         file into / out of the subfolder FARMING_DIR. Unknown rounds are ignored. ``file``: the recording meant (_entry_of);
         FSC-0132: without it the round's, in whichever folder it is."""
-        self.cmds.put(("farming", (float(t), bool(on), str(file or ""), str(place))))
+        self._go("farming", (float(t), bool(on), str(file or ""), str(place)), [place])
 
     def set_link(self, kind: str, rel: str, video_id: str, ident: str = "", place: str = ""):
         """1.10: a file was uploaded to YouTube – the video id into the index entry of the recording (``kind``
@@ -1941,37 +1945,61 @@ class Recorder(threading.Thread):
         place, folder = self.place, self.folder()
         return (folder, place) if place == self.place else (None, self.place)
 
-    def roots(self) -> tuple:
-        """FSC-0132: every folder with recordings (recroots.Root), the normal one first – each once, also when it was chosen twice. From
-        the window and this thread. Without a folder for farming rounds it asks no more than ``folder``."""
-        cfg, out = self.cfg, [recroots.Root(self.folder(), self.place)]
-        for spot in (cfg.farming, *cfg.former):
-            if not spot.place or any(spot.place == r.place for r in out):
-                continue
-            folder = self._spot_folder(spot)
-            if folder is None or not any(r.folder and os.path.normcase(r.folder) == os.path.normcase(folder) for r in out):
-                out.append(recroots.Root(folder, spot.place, recroots.FARMING if spot is cfg.farming else recroots.FORMER))
-        return tuple(out)
+    def _spots(self) -> list:
+        """FSC-0132: ((recroots.Spot, role), …) beside the normal folder, each once."""
+        out, seen = [], {"", self.place}
+        for spot in (self.cfg.farming, *self.cfg.former):
+            if spot.place not in seen:
+                seen.add(spot.place)
+                out.append((spot, recroots.FARMING if spot is self.cfg.farming else recroots.FORMER))
+        return out
 
-    def _spot_folder(self, spot, fresh=False) -> str | None:
-        """``folder`` for one of the others: where it is now, None = away. That is kept too, for a moment: nothing is recorded into it.
-        ``fresh``: asked anew, before anything is written."""
-        now, hit = time.monotonic(), self._spot_hits.get(spot.place)
-        if not fresh and hit is not None and now - hit[0] < (FOLDER_TTL_S if hit[1] else AWAY_TTL_S) and (not hit[1] or readable(hit[1])):
-            return hit[1]
+    def _find_spot(self, spot) -> str | None:
+        """``folder`` for one of the others, asked anew: only from their thread (recroots.Others)."""
         path = find_folder(spot.volume, spot.rel, spot.folder)
-        path = path if path and readable(path) else None
-        self._spot_hits[spot.place] = now, path
-        if path:
-            self._volumes[place_of("", "", path)] = spot.place
+        if not path or not readable(path):
+            return None
+        self._volumes[place_of("", "", path)] = spot.place
         return path
 
+    def roots(self) -> tuple:
+        """FSC-0132: every folder with recordings (recroots.Root), the normal one first – each once, also when it was chosen twice. The
+        others as they were seen last."""
+        return (recroots.Root(self.folder(), self.place), *(one.root for one in self.others.seen()))
+
     def folder_of(self, place, fresh=False) -> str | None:
-        """The folder of the recordings at ``place`` (recroots.place_of), "" = the normal one. None = away, or not one of ours any more."""
+        """The folder of the recordings at ``place`` (recroots.place_of), "" = the normal one. None = away, or not one of ours any more.
+        ``fresh``: before something is done there – another drive may have its letter by now."""
         if not place or place == self.place:
             return self.folder()
-        spot = next((s for s in (self.cfg.farming, *self.cfg.former) if s.place == place), None)
-        return self._spot_folder(spot, fresh) if spot is not None else None
+        folder = next((one.root.folder for one in self.others.seen() if one.root.place == place), None)
+        return folder if folder and (not fresh or "|" not in place or filekey.place_at(folder) == place) else None      # else by its path only
+
+    def _go(self, cmd, arg, places=()):
+        """A command from the window. One for another folder waits until its drive is awake, this thread does not."""
+        places = [p for p in dict.fromkeys(places) if p and p != self.place]
+        if places:
+            self.others.wake(places, lambda: self.cmds.put((cmd, arg)))
+        else:
+            self.cmds.put((cmd, arg))
+
+    @property
+    def _at_rest(self) -> bool:
+        """FSC-0132: no round and no recording: the other folders may be looked at."""
+        return self.active is None and self._pending is None and not self.in_round()
+
+    def _look_others(self):
+        """When a drive came or went, and once an hour, for what is too old there too; never while a round runs."""
+        self.others.give_up()
+        if not self._spots() or not self._at_rest:
+            return
+        drives = _kernel32().GetLogicalDrives() if sys.platform == "win32" else 0
+        if self._others_t is None or drives != self._others_drives or time.monotonic() - self._others_t >= FARMING_CHECK_S:
+            self._others_t, self._others_drives, self._others_clean = time.monotonic(), drives, True
+            self.others.look()
+        if self._others_clean and self._protected is not None and self.cfg.on and self.cfg.farming.place:
+            self._others_clean = False
+            self._go("clean_others", None, [self.cfg.farming.place])
 
     def _place(self, folder) -> str:
         """The place (place_of) of a path that ``folder`` or ``_at`` gave."""
@@ -2138,7 +2166,7 @@ class Recorder(threading.Thread):
         # the thread for good: no recording ever again, a running OBS recording never filed, nothing in the
         # log. Every idle step is tried on its own; the thread never dies of one of them.
         for step in (self._trial_due, self._due, self._anchor, self._watchdog, self._recheck, self._look_at_space,
-                     self._expire_farming, self._make_room, self._settle_parts, self._late_steps, self._tell_hints, self._finish_left,
+                     self._expire_farming, self._look_others, self._make_room, self._settle_parts, self._late_steps, self._tell_hints, self._finish_left,
                      self._end_buffer, self._own_due):
             if self._leaving.is_set():                      # "quit" waits: it ends the round and brings the late entries itself
                 break
@@ -2177,6 +2205,8 @@ class Recorder(threading.Thread):
             if cmd == "config":
                 changed = arg != (self._plain or self.cfg)
                 self._own_rules(self._own_where, arg)
+                self._others_t = None              # FSC-0132
+                self._look_others()
                 self._look_at_space(force=True)    # the tile follows a new folder/switch at once
                 if changed and self._game:         # 1.8.42 (user: "Fenster wurde nicht hinterlegt"): a setting
                     self._ready = False            # changed while DBD runs – OBS is set up again within seconds,
@@ -2256,6 +2286,11 @@ class Recorder(threading.Thread):
                 self._find_unindexed()
             elif cmd == "adopt":
                 self._adopt(arg)
+            elif cmd == "others":                  # FSC-0132: seen anew
+                self._look_at_space(force=True)
+                self._post("others")
+            elif cmd == "clean_others":
+                self._clean_others()
         except ObsError as e:
             self._say(cause_of(e), False, err=True)
         except Exception as e:                     # never let the thread die
@@ -2445,15 +2480,16 @@ class Recorder(threading.Thread):
         save_index(folder, recs)
         self._post("changed", what="keep", t=t, on=on, file=hit.file)
         self._look_at_space(force=True)
+        self._seen_anew(place)
 
     def _set_farming(self, t, on, file="", place=""):
-        mine = self.folder()
-        for folder in [self.folder_of(place, fresh=True)] if file or place else [root.folder for root in self.roots()]:
-            recs = load_index(folder, strict=True) if folder else []
-            hit = self._entry_of(recs, t, file)
-            if hit is not None:
-                break
-        else:
+        mine, folder = self.folder(), self.folder_of(place, fresh=True)
+        recs = load_index(folder, strict=True) if folder else []
+        hit = self._entry_of(recs, t, file)
+        if hit is None:
+            where = None if file or place else next(((r.file, one.root.place) for one in self.others.seen() for r in one.recs if r.t == t), None)
+            if where is not None:                           # FSC-0132: in another folder
+                self._go("farming", (t, on, *where), [where[1]])
             return
         hit.farming, old = on, hit.file
         # another entry (a kept one, a taken-in one) names the same video: moved, that one would have lost it
@@ -2501,6 +2537,7 @@ class Recorder(threading.Thread):
         self._post("changed", what="farming", t=t, on=on, file=hit.file,
                    **({"old": old, "place": self._place(folder)} if hit.file != old else {}))
         self._look_at_space(force=True)
+        self._seen_anew(place)
 
     def _set_link(self, kind, rel, video_id, ident="", place="", copy=None):
         """``copy``: ``place`` is only where a copy of the file was looked for the first time – that folder, whatever is chosen since."""
@@ -2651,6 +2688,7 @@ class Recorder(threading.Thread):
         if gone:
             self._post("deleted", files=gone, manual=True)
         self._look_at_space(force=True)
+        self._seen_anew(place)
 
     def _add_clip(self, meta, key, rest=False):
         """The entry of the clip ``key`` (filekey) into the index of its own folder. A key that is not ``seen`` never replaces an
@@ -2743,10 +2781,14 @@ class Recorder(threading.Thread):
             return
         # OBS's file of the recording on air is in the folder too: nothing is offered while one of ours runs
         busy = self.active is not None
-        files = [] if busy else unindexed_videos(folder, load_index(folder))
-        for root in () if busy else self.roots()[1:]:                  # FSC-0132
-            files += [(*f, root.place) for f in unindexed_videos(root.folder, load_index(root.folder))] if root.folder else []
+        files = [] if busy else [f if not root.place or root.place == self.place else (*f, root.place)
+                                 for root, _recs, found in self._unlisted() for f in found]
         self._post("unindexed", files=files, folder=folder, busy=busy)
+
+    def _unlisted(self) -> list:
+        """FSC-0132: [(Root, its recordings, its videos without an entry)] of every folder that is there."""
+        there = [(root, load_index(root.folder, strict=True)) for root in self.roots() if root.folder]
+        return [(root, recs, recroots.not_others(unindexed_videos(root.folder, recs), root, there)) for root, recs in there]
 
     def _adopt(self, names):
         """Only what unindexed_videos still offers now (the user may have waited; a file may have gone or been
@@ -2757,24 +2799,31 @@ class Recorder(threading.Thread):
         if self.active is not None and self.folder() is not None:
             self._say(_("Während einer Aufnahme wird nichts nachgetragen."), False)
             return
-        added = []
-        for place in dict.fromkeys(p for _n, p in names) or ("",):
+        added, asked, there = [], list(dict.fromkeys(p for _n, p in names)) or [""], self._unlisted()
+        for place in asked:
             folder = self.folder_of(place, fresh=True)
             if folder is None:
                 self._away(place)
-                if not place:
+                asked = [p for p in asked if p != place]
+                if not asked:                               # that says it all
                     return
                 continue
-            new = self._adopted(folder, [n for n, p in names if p == place], bool(place))
-            added += new
-            if new:
-                self._look_at_space(force=True)
+            for root, recs, found in there:
+                if root.folder == folder:
+                    added += self._adopted(folder, recs, found, [n for n, p in names if p == place], bool(place))
+        if added:
+            self._look_at_space(force=True)
+            self._seen_anew(*asked)
         self._post("changed", what="adopt", n=len(added), files=[r.file for r in added])
 
-    def _adopted(self, folder, names, farming) -> list:
-        """``_adopt`` in one folder; ``farming``: it is one for farming rounds."""
-        recs = load_index(folder, strict=True)
-        offered = {n: (size, mtime) for n, size, mtime in unindexed_videos(folder, recs)}
+    def _seen_anew(self, *places):
+        """FSC-0132: something was written there."""
+        if any(p and p != self.place for p in places):
+            self.others.look()
+
+    def _adopted(self, folder, recs, found, names, farming) -> list:
+        """``_adopt`` in one folder, of ``found`` there; ``farming``: it is one for farming rounds."""
+        offered = {n: (size, mtime) for n, size, mtime in found}
         starts = {r.t for r in recs}
         added = []
         ffmpeg = ffmpeg_exe()
@@ -2803,8 +2852,14 @@ class Recorder(threading.Thread):
         if not force and time.time() - self._space_t < SPACE_EVERY:
             return
         self._space_t = time.time()
-        self.space = space(self.folder()) if self.cfg.on else Space(t=self._space_t)
-        self.space.broken = self.cfg.on and self.drive_broken
+        new = space(self.folder()) if self.cfg.on else Space(t=self._space_t)
+        new.broken = self.cfg.on and self.drive_broken
+        for one in self.others.seen() if new.folder else ():
+            if one.space is not None:
+                new.add(one.space)
+                if one.root.role == recroots.FARMING and one.space.total and not one.shared:
+                    new.farming_free = one.space.free
+        self.space = new
 
     def _prune(self, folder, recs, limit, new, at=None):
         """Room for the next one (``prune``), never by the one just filed – ``new``, and the last one when the entry of an
@@ -2817,7 +2872,57 @@ class Recorder(threading.Thread):
         for known in (at, place_of("", "", folder)):        # … or by its path, when its volume could not be told then
             if known == at or self._no_room.get(known) in {r.t for r in recs}:       # (a path may have been another drive's)
                 self._no_room.pop(known, None)
-        return self._clean(prune, folder, recs, limit, at, self._used(folder, {new} | self._filed_last(folder, recs), at))
+        return self._room(folder, recs, limit, at, self._used(folder, {new} | self._filed_last(folder, recs), at))
+
+    def _room(self, folder, recs, limit, at, protect):
+        """``prune`` in the normal folder. FSC-0132: with the one for farming rounds on the same drive it shares limit and free space,
+        and that one gives first."""
+        how, farm = prune, next((one.root.folder for one in self.others.seen() if one.shared and one.root.role == recroots.FARMING), None)
+        if farm is not None and recroots.one_drive(folder, farm):          # (awake then, as the other one is)
+            free = shutil.disk_usage(folder).free
+            taken, freed = self._room_farming(farm, used_bytes(prune(folder, recs, 0, reserve=0)[0]))
+            how = functools.partial(prune, free=max(free + freed, shutil.disk_usage(folder).free))     # seen a moment later
+            limit = max(1, limit - taken) if limit > 0 else limit                                      # 0 is no limit at all
+        return self._clean(how, folder, recs, limit, at, protect)
+
+    def _clean_others(self):
+        """FSC-0132: the folder chosen for farming rounds: what is too old, and room – none is recorded into it that would make some. The
+        former ones are left alone. Only when its drive is awake (_look_others)."""
+        one = next((x for x in self.others.seen() if x.root.role == recroots.FARMING), None)
+        folder = self.folder_of(one.root.place, fresh=True) if one is not None else None
+        if folder is None or not self.cfg.on:
+            return
+        done = False
+        try:
+            if self._at_rest and (not self.cfg.farming_days or self._expire_in(folder)):
+                done = True
+                if not one.shared:                          # else together with the normal one (_room)
+                    self._room_farming(folder)
+        except OSError as e:
+            log.info("Farming-Ordner später aufräumen: %s", type(e).__name__)
+        self._others_clean = self._others_clean or not done
+        self._seen_anew(one.root.place)
+
+    def _room_farming(self, folder, taken=0) -> tuple:
+        """FSC-0132: room in the folder for farming rounds, by its own index. ``taken``: what the normal one on the same drive has of the
+        same limit. Returns (bytes its recordings take now, bytes freed); it never stops what the normal folder needs."""
+        limit, deleted = int(self.cfg.limit_gb) * 1024 ** 3, []
+        try:
+            at, recs = filekey.place_at(folder), load_index(folder, strict=True)
+            if self._protected is None or self._unsettled(folder, at):
+                return used_bytes(recs), 0
+            left, deleted = self._clean(prune, folder, recs, max(1, limit - taken) if limit > 0 else 0, at,
+                                        self._used(folder, self._filed_last(folder, recs), at))
+            if len(left) != len(recs):
+                self._still_there(folder, at)               # (else the next look finds the entries without files)
+                save_index(folder, left)
+            return used_bytes(left), used_bytes(recs) - used_bytes(left)
+        except OSError as e:
+            log.info("Platz im Farming-Ordner später: %s", type(e).__name__)
+            return 0, 0
+        finally:
+            if deleted:
+                self._post("deleted", files=deleted)
 
     def _make_room(self):
         """FSC-0032: once the files in use are known, the room that was not made meanwhile (_prune) – with a full drive no
@@ -2837,7 +2942,7 @@ class Recorder(threading.Thread):
             if known != at and not new:                     # another drive has that path now
                 return
             new |= self._filed_last(folder, recs)           # it may have another name by now
-            left, deleted = self._clean(prune, folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, at, self._used(folder, new, at))
+            left, deleted = self._room(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, at, self._used(folder, new, at))
             if len(left) != len(recs):
                 self._still_there(folder, at)
                 save_index(folder, left)
@@ -2856,12 +2961,14 @@ class Recorder(threading.Thread):
             return
         checked, self._farming_t = self._farming_t, time.time()
         folder = self._at(self.place)                       # as in _make_room
-        if folder is None:
-            return
+        if folder is not None and not self._expire_in(folder):
+            self._farming_t = checked                       # the next idle look
+
+    def _expire_in(self, folder) -> bool:
+        """… those of ``folder``. False: not now."""
         at = filekey.place_at(folder)
         if self._unsettled(folder, at):
-            self._farming_t = checked                       # the next idle look
-            return
+            return False
         recs = load_index(folder, strict=True)
         before = [r for r in recs if adopted(r)]
         left, deleted = self._clean(prune_farming, folder, recs, int(self.cfg.farming_days), at, self._used(folder, self._held(folder, at), at))
@@ -2871,6 +2978,7 @@ class Recorder(threading.Thread):
         if deleted:
             self._post("deleted", files=deleted, farming=True, days=int(self.cfg.farming_days))
             self._look_at_space(force=True)
+        return True
 
     def _settle_parts(self):
         """Every PARTS_CHECK_S: a clip the editor was writing when the program ended gets its name (settle_parts)."""

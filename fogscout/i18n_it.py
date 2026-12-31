@@ -9097,4 +9097,6 @@ T = {
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "Unità per il farming non collegata.",
+    "Farming: {size} frei":
+        "Farming: {size} liberi",
 }

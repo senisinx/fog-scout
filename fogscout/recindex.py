@@ -887,6 +887,12 @@ class Space:
     folder: str = ""             # "" = drive not connected
     t: float = 0.0               # when measured
     broken: bool = False         # 1.57.175: the drive is there but cannot be read (Recorder.folder)
+    farming_free: int | None = None       # FSC-0132: bytes free on the drive of the folder for farming rounds, when it is another one
+
+    def add(self, other):
+        """FSC-0132: the recordings of another folder count too, its drive does not."""
+        self.used, self.count, self.marked = self.used + other.used, self.count + other.count, self.marked + other.marked
+        self.oldest = min((t for t in (self.oldest, other.oldest) if t), default=0.0)
 
 
 _SPACE: dict = {}             # 1.34.1 (review P6): folder -> (index stamp, (used, count, oldest, marked))

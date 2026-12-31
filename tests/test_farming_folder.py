@@ -3,7 +3,10 @@ runs, every file is a small invented one."""
 import dataclasses
 import json
 import os
+import shutil
 import sys
+import threading
+import time
 
 import pytest
 
@@ -34,11 +37,20 @@ def sticks(tmp_path, monkeypatch):
     monkeypatch.setattr(filekey, "volume_of", lambda path: next(
         ((v, "Rec") for v, f in where.items() if f and os.path.normcase(f) == os.path.normcase(str(path))), ("", str(path))))
     where["asked"] = asked
+    monkeypatch.setattr(recroots, "one_drive", lambda a, b: False)
     return where
 
 
 def _spot(volume):
     return Spot(volume, "Rec", "")
+
+
+def _awake(r):
+    """The drives answer at once: who asks for the other folders gets them as they are now, no thread runs."""
+    real = r.others.seen
+    r.others._do = lambda places, then: (r.others._look(places), then and then())
+    r.others.seen = lambda: (r.others.look(), real())[1]
+    return r
 
 
 def _recorder(sticks, farming="E", former=(), **cfg):
@@ -47,7 +59,7 @@ def _recorder(sticks, farming="E", former=(), **cfg):
     r.cfg = obsrec.Config(on=True, volume="D", rel="Rec", farming=_spot(farming) if farming else Spot(),
                           former=tuple(map(_spot, former)), **cfg)
     r._look_at_space, r.said = lambda **_k: None, said
-    return r
+    return _awake(r)
 
 
 # ------------------------------------------------------------------ the settings
@@ -99,27 +111,9 @@ def test_each_folder_is_found_whatever_letter_its_drive_has(sticks, tmp_path):
     assert [(x.folder, x.role) for x in r.roots()] == [(sticks["D"], NORMAL), (sticks["E"], FARMING), (sticks["F"], FORMER)]
     os.makedirs(tmp_path / "G" / "Rec")
     sticks["E"], sticks["F"] = str(tmp_path / "G" / "Rec"), None
-    r._spot_hits.clear()
     assert [x.folder for x in r.roots()] == [sticks["D"], sticks["E"], None]
     assert r.folder_of("e|rec") == sticks["E"] and r.folder_of("f|rec") is None and r.folder_of("") == r.folder_of("d|rec") == sticks["D"]
     assert r.folder_of("x|rec") is None                                                   # not one of ours
-
-
-def test_a_drive_that_is_away_is_not_looked_for_all_the_time(sticks, monkeypatch):
-    now = [100.0]
-    monkeypatch.setattr(obsrec.time, "monotonic", lambda: now[0])
-    r = _recorder(sticks)
-    there, sticks["E"] = sticks["E"], None
-    for _ in range(5):
-        assert r.roots()[1].folder is None
-    assert sticks["asked"].count("E") == 1
-    sticks["E"] = there
-    assert r.folder_of("e|rec", fresh=True) == there                                       # before something is written: asked anew
-    sticks["E"] = None
-    now[0] += obsrec.FOLDER_TTL_S + 1
-    assert r.roots()[1].folder is None
-    sticks["E"], now[0] = there, now[0] + obsrec.AWAY_TTL_S + 1
-    assert r.roots()[1].folder == there
 
 
 def test_with_the_normal_drive_away_the_others_are_there(sticks):
@@ -173,7 +167,7 @@ def test_a_recording_knows_its_folder_and_no_index_ever_says_so(sticks):
     r = _recorder(sticks)
     recindex.save_index(sticks["D"], [obsrec.Recording(t=1.0, file="a.mkv"), obsrec.Recording(t=3.0, file="Farming/c.mkv")])
     recindex.save_index(sticks["E"], [obsrec.Recording(t=2.0, file="a.mkv", farming=True)])
-    recs = recroots.load_all(r.roots())
+    recs = recroots.merged([recroots.load(root) for root in r.roots()])
     assert [(x.t, recroots.place_of(x)) for x in recs] == [(1.0, ""), (2.0, "e|rec"), (3.0, "")]
     assert [recroots.path_of(x, sticks["D"]) for x in recs] == [os.path.join(sticks["D"], "a.mkv"), os.path.join(sticks["E"], "a.mkv"),
                                                                 os.path.join(sticks["D"], "Farming", "c.mkv")]
@@ -292,11 +286,9 @@ def test_with_the_drive_away_the_page_says_so_and_no_entry_is_lost(page, sticks)
     page._rec_render()
     there, index = sticks["E"], open(os.path.join(sticks["E"], recindex.INDEX), "rb").read()
     sticks["E"] = None
-    page.recorder._spot_hits.clear()
     page._rec_render()
     assert {r.file for r in page._rec_rows.values()} == {"a.mkv", "Farming/f.mkv"} and page.hint() == "Farming-Laufwerk nicht angeschlossen."
     sticks["E"] = there
-    page.recorder._spot_hits.clear()
     page._rec_render()
     assert len(page._rec_rows) == 4 and page.hint() == "" and open(os.path.join(there, recindex.INDEX), "rb").read() == index
 
@@ -309,14 +301,15 @@ def test_with_the_normal_drive_away_the_farming_rounds_are_listed(page, sticks):
 
 
 def test_the_index_is_read_again_only_where_it_changed(page, sticks, monkeypatch):
-    read, real = [], recroots.load
-    monkeypatch.setattr(recroots, "load", lambda root, **k: read.append(root.place) or real(root, **k))
+    read, real = [], recindex.load_index
+    for where in (recroots, obsrec):
+        monkeypatch.setattr(where, "load_index", lambda folder, *a: read.append(folder) or real(folder, *a))
     for _ in range(3):
         page._rec_index(sticks["D"])
-    assert read == ["", "e|rec"]
+    assert sorted(read) == [sticks["D"], sticks["E"]]
     recindex.save_index(sticks["E"], [obsrec.Recording(t=T + 300, file="e.mkv", farming=True, label="Coal Tower")])
     recs, by_t = page._rec_index(sticks["D"])
-    assert read == ["", "e|rec", "e|rec"] and [r.t for r in recs] == [T, T + 100, T + 300] == list(by_t)
+    assert read[2:] == [sticks["E"]] and [r.t for r in recs] == [T, T + 100, T + 300] == list(by_t)
 
 
 def test_a_rounds_recording_is_found_and_played_where_it_is(page, sticks, monkeypatch):
@@ -555,3 +548,278 @@ def test_videos_without_an_entry_are_taken_into_the_index_of_their_folder(page, 
     mine = _index(sticks["E"])
     assert set(mine) == {"a.mkv", "e.mkv", "new.mkv", "more.mkv"} and mine["new.mkv"].farming and mine["new.mkv"].extra["adopted"]
     assert [d["n"] for k, d in r.said if k == "changed" and d["what"] == "adopt"] == [3]
+
+
+# ------------------------------------------------------------------ a drive that sleeps
+@pytest.fixture
+def asleep(page, sticks, monkeypatch):
+    """The real thread, and a drive E that answers only once ``asleep`` is set."""
+    gate, find = threading.Event(), obsrec.find_folder
+    monkeypatch.setattr(obsrec, "find_folder", lambda volume, *a: (volume == "E" and gate.wait(30), find(volume, *a))[1])
+    r = page.recorder
+    r.others = recroots.Others(r._spots, r._find_spot, r.folder, lambda: r.cmds.put(("others", None)))
+    r.protect(())
+    yield gate
+    gate.set()
+
+
+def _until(done, s=10.0):
+    end = time.monotonic() + s
+    while not done() and time.monotonic() < end:
+        time.sleep(0.01)
+    return done()
+
+
+def test_neither_the_window_nor_a_round_waits_for_a_drive_that_sleeps(page, sticks, asleep, monkeypatch):
+    from fogscout import overview
+    r = page.recorder
+    r._look_at_space = obsrec.Recorder._look_at_space.__get__(r)
+    r.cfg = dataclasses.replace(r.cfg, limit_gb=1, farming_days=99999)
+    monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda _p: shutil._ntuple_diskusage(10 ** 12, 0, 10 ** 12))
+    t = time.monotonic()
+    r._look_others()                                                                    # asks for it, from its own thread
+    page._rec_render()
+    assert page._recording_for(T) and page._recording_for(T + 200) is None and len(page._rec_rows) == 2 and page.hint() == ""
+    r._prune(sticks["D"], recindex.load_index(sticks["D"]), 1, "a.mkv")                 # the end of a round
+    r._expire_farming(force=True)
+    r._look_at_space(force=True)
+    assert "2 Runden" in overview.recordings(page).sub and len(r.roots()) == 2
+    r.delete(T, "a.mkv", None, "e|rec")                                                 # the command waits, not who gives it
+    _work(r)
+    r._look_others()
+    assert time.monotonic() - t < 5 and len(os.listdir(sticks["E"])) == 3
+    asleep.set()
+    assert _until(lambda: (_work(r), not os.path.exists(os.path.join(sticks["E"], "a.mkv")))[1])
+    assert _until(lambda: (_work(r), page._recording_for(T + 200))[1])
+    assert _until(lambda: (_work(r), r._look_at_space(force=True), "3 Runden" in overview.recordings(page).sub)[2])
+
+
+def test_a_drive_that_never_answers_counts_as_away(page, sticks, asleep, monkeypatch):
+    r = page.recorder
+    r.delete(T, "a.mkv", None, "e|rec")
+    r.find_unindexed()
+    r.others.give_up()
+    assert r.cmds.empty()
+    monkeypatch.setattr(recroots, "HANGS_S", 0.0)
+    r.others.give_up()
+    _work(r)
+    assert [d["text"] for k, d in r.said if k == "warn"] == ["Farming-Laufwerk nicht angeschlossen."] and [k for k, _d in r.said].count("unindexed") == 1
+    page._rec_render()
+    assert page.hint() == "Farming-Laufwerk nicht angeschlossen." and os.path.exists(os.path.join(sticks["E"], "a.mkv"))
+    asleep.set()
+    r.others.look()
+    assert _until(lambda: len(page._rec_index(sticks["D"])[0]) == 4)
+
+
+def test_the_other_folders_are_looked_at_when_a_drive_comes_and_never_in_a_round(sticks, monkeypatch):
+    now, drives, looks = [100.0], [4], []
+    monkeypatch.setattr(obsrec.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(obsrec.sys, "platform", "win32")
+    monkeypatch.setattr(obsrec, "_kernel32", lambda: type("K", (), {"GetLogicalDrives": staticmethod(lambda: drives[0])}))
+    r = _recorder(sticks)
+    r.others.look = lambda: looks.append(now[0])
+    r.in_round = lambda: True
+    r._look_others()
+    assert looks == []
+    r.in_round = lambda: False
+    r.active = {"t": 1.0}
+    r._look_others()
+    assert looks == []
+    r.active = None
+    for _ in range(3):
+        r._look_others()
+    assert looks == [100.0]
+    now[0], drives[0] = 200.0, 12
+    r._look_others()
+    r._look_others()
+    now[0] += obsrec.FARMING_CHECK_S
+    r._look_others()
+    assert looks == [100.0, 200.0, 200.0 + obsrec.FARMING_CHECK_S]
+    none = _recorder(sticks, farming="")
+    none.others.look = lambda: looks.append("none")
+    none._look_others()
+    assert "none" not in looks
+
+
+# ------------------------------------------------------------------ room, by drive
+GB = 1024 ** 3
+
+
+@pytest.fixture
+def room(sticks, monkeypatch):
+    """``room(D=…, E=…, shared=…)``: the bytes free on each drive; three rounds in each folder, the sizes made up (1 GB each)."""
+    free, gone = {}, []
+
+    def usage(path):
+        v = "D" if free["shared"] else next(v for v in "DEF" if os.path.normcase(str(path)).startswith(os.path.normcase(sticks[v])))
+        return shutil._ntuple_diskusage(1000 * GB, 0, free[v])
+    size, delete = os.path.getsize, obsrec.fsops.delete_inside
+
+    def deleted(folder, path):
+        delete(folder, path)
+        gone.append(next(v for v in "DEF" if folder == sticks[v]) + "/" + os.path.basename(path))
+        free["D" if free["shared"] else gone[-1][0]] += GB
+    monkeypatch.setattr(shutil, "disk_usage", usage)
+    monkeypatch.setattr(os.path, "getsize", lambda p: GB if str(p).endswith(".mkv") else size(p))
+    monkeypatch.setattr(obsrec.fsops, "delete_inside", deleted)
+    monkeypatch.setattr(recroots, "one_drive", lambda a, b: free["shared"])
+    for v in "DEF":
+        recs = [obsrec.Recording(t=T + k, file=f"{v}{k}.mkv", end=T + k + 900, size=GB, farming=v != "D") for k in range(3)]
+        for r in recs:
+            _file(os.path.join(sticks[v], r.file))
+        recindex.save_index(sticks[v], recs)
+
+    def make(D=500 * GB, E=500 * GB, F=500 * GB, shared=False, former="", **cfg):
+        free.update(D=D, E=E, F=F, shared=shared)
+        r = _recorder(sticks, former=former, **{"farming_days": 0, **cfg})
+        r.protect(())
+        return r
+
+    def filed(r):
+        """A round is filed in the normal folder, then nothing runs for a while."""
+        left, _gone = r._prune(sticks["D"], recindex.load_index(sticks["D"]), int(r.cfg.limit_gb) * GB, "D2.mkv")
+        recindex.save_index(sticks["D"], left)
+        r._others_t = None
+        r._look_others()
+        _work(r)
+        return sorted(gone)
+    make.filed, make.gone = filed, gone
+    return make
+
+
+@pytest.mark.parametrize("full, goes", [("D", ["D/D0.mkv", "D/D1.mkv"]), ("E", ["E/E0.mkv", "E/E1.mkv"]), ("", [])])
+def test_a_full_drive_takes_nothing_from_the_other_one(room, sticks, full, goes):
+    r = room(**{full: 8 * GB} if full else {})
+    assert room.filed(r) == goes
+    for v in "DE":
+        assert list(_index(sticks[v])) == [f"{v}{k}.mkv" for k in range(3) if f"{v}/{v}{k}.mkv" not in goes]
+
+
+def test_the_limit_counts_for_each_drive(room):
+    assert room.filed(room(limit_gb=2)) == ["D/D0.mkv", "E/E0.mkv"]
+
+
+@pytest.mark.parametrize("limit, goes", [(5, ["E/E0.mkv"]), (4, ["E/E0.mkv", "E/E1.mkv"]), (2, ["D/D0.mkv", "E/E0.mkv", "E/E1.mkv", "E/E2.mkv"]),
+                                         (3, ["E/E0.mkv", "E/E1.mkv", "E/E2.mkv"]), (0, [])])
+def test_on_one_drive_both_folders_share_the_limit_and_farming_rounds_go_first(room, limit, goes):
+    assert room.filed(room(shared=True, limit_gb=limit)) == goes
+
+
+def test_on_one_drive_the_free_space_is_made_once(room):
+    assert room.filed(room(shared=True, D=8 * GB)) == ["E/E0.mkv", "E/E1.mkv"]
+
+
+def test_farming_days_count_there_and_not_in_a_former_folder(room, monkeypatch):
+    monkeypatch.setattr(obsrec.time, "time", lambda: T + 5 * 86400)
+    assert room.filed(room(former="F", farming_days=3)) == ["E/E0.mkv", "E/E1.mkv", "E/E2.mkv"]
+
+
+def test_a_former_folder_is_never_cleaned_up(room):
+    assert room.filed(room(former="F", F=GB, limit_gb=1)) == ["D/D0.mkv", "D/D1.mkv", "E/E0.mkv", "E/E1.mkv"]
+
+
+def test_what_is_open_or_kept_or_unknown_stays_there(room, sticks):
+    r = room(E=8 * GB)
+    r.protect({os.path.join(sticks["E"], "E0.mkv")})
+    assert room.filed(r) == ["E/E1.mkv", "E/E2.mkv"]
+
+
+def test_nothing_goes_there_before_the_files_in_use_are_known(room):
+    r = room(E=8 * GB)
+    r.protect(None)
+    assert room.filed(r) == []
+    r.protect(())
+    r._look_others()
+    _work(r)
+    assert room.gone == ["E/E0.mkv", "E/E1.mkv"]
+
+
+def test_a_round_that_begins_meanwhile_comes_first(room):
+    r = room(E=8 * GB)
+    r._look_others()
+    r.in_round = lambda: True
+    _work(r)
+    assert room.gone == []
+    r.in_round = lambda: False
+    r._look_others()
+    _work(r)
+    assert room.gone == ["E/E0.mkv", "E/E1.mkv"]
+
+
+@pytest.mark.parametrize("how", ["away", "unreadable", "another drive"])
+def test_with_the_drive_away_its_index_stays_as_it_is(room, sticks, monkeypatch, how):
+    r, folder, before = room(E=8 * GB, farming_days=1), sticks["E"], _bytes(sticks, "E")
+    r.others.look()
+    if how == "unreadable":
+        monkeypatch.setattr(obsrec, "readable", lambda p: p != folder)
+    elif how == "away":
+        sticks["E"] = None
+    else:                                                                                 # its letter is another one's when the command comes
+        r._look_others()
+        monkeypatch.setattr(r.others, "seen", lambda _s=r.others.seen(): _s)
+        sticks["E"], sticks["F"] = None, folder
+    if how == "another drive":
+        _work(r)
+    else:
+        room.filed(r)
+    assert room.gone == [] and open(os.path.join(folder, recindex.INDEX), "rb").read() == before
+
+
+def test_an_entry_that_names_a_file_elsewhere_deletes_nothing(room, sticks, tmp_path):
+    other = _file(tmp_path / "own" / "x.mkv")
+    recindex.save_index(sticks["E"], [obsrec.Recording(t=T, file=n, farming=True) for n in ("../../own/x.mkv", other, recindex.INDEX)])
+    room.filed(room(E=GB, farming_days=1))
+    assert os.path.exists(other) and os.path.exists(os.path.join(sticks["E"], recindex.INDEX)) and room.gone == []
+
+
+def test_the_overview_and_the_page_tell_the_room_on_both_drives(room, page, sticks):
+    from fogscout import overview
+    r = page.recorder = room(D=300 * GB, E=7 * GB)
+    r._look_at_space = obsrec.Recorder._look_at_space.__get__(r)
+    r._look_at_space(force=True)
+    fact = overview.recordings(page)
+    assert fact.value == "300 GB frei" and "4 Runden" in fact.sub and "Farming: 7 GB frei" in fact.sub and fact.colour
+    page._rec_render()
+    assert "Farming: 7" in page.rec_summary_var.set.call_args[0][0]
+    r = page.recorder = room(D=300 * GB, shared=True)
+    r._look_at_space = obsrec.Recorder._look_at_space.__get__(r)
+    r._look_at_space(force=True)
+    assert "Farming" not in overview.recordings(page).sub and overview.recordings(page).colour is None
+
+
+# ------------------------------------------------------------------ videos without an entry, one folder in another
+@pytest.mark.parametrize("upper", ["former", "normal"])
+def test_a_folder_in_another_one_is_asked_for_its_videos_once(tmp_path, monkeypatch, upper):
+    """The rounds for farming went to E:\\Rec, now to E:\\Rec\\Farming; or a normal folder was chosen above a former one."""
+    up, low = str(tmp_path / "Rec"), str(tmp_path / "Rec" / "Farming")
+    old = time.time() - 3600
+    for name in ("new.mkv", "listed.mkv", "above.mkv"):
+        os.utime(_file(os.path.join(low, name)), (old, old))
+    os.utime(_file(os.path.join(up, "own.mkv")), (old, old))
+    recindex.save_index(up, [obsrec.Recording(t=1.0, file="Farming/above.mkv", farming=True)])
+    recindex.save_index(low, [obsrec.Recording(t=2.0, file="listed.mkv", farming=True)])
+    main = str(tmp_path / "D")
+    os.makedirs(main)
+    said = []
+    r = _awake(obsrec.Recorder(lambda kind, **d: said.append((kind, d))))
+    r._look_at_space = lambda **_k: None
+    spots = {k: Spot("", "", p) for k, p in (("up", up), ("low", low), ("main", main))}
+    r.cfg = obsrec.Config(on=True, folder=main, farming=spots["low"], former=(spots["up"],)) if upper == "former" else \
+        obsrec.Config(on=True, folder=up, farming=spots["main"], former=(spots["low"],))
+    r.find_unindexed()
+    _work(r)
+    files = next(d["files"] for k, d in said if k == "unindexed")
+    offered = {(f[0], f[3] if len(f) > 3 else "") for f in files}
+    assert offered == {("own.mkv", spots["up"].place if upper == "former" else ""), ("new.mkv", spots["low"].place)}
+    r.adopt([("Farming/listed.mkv", spots["up"].place) if upper == "former" else "Farming/listed.mkv", ("above.mkv", spots["low"].place),
+             ("new.mkv", spots["low"].place)])
+    _work(r)
+    assert list(_index(up)) == ["Farming/above.mkv"] and sorted(_index(low)) == ["listed.mkv", "new.mkv"]
+    assert [d["n"] for k, d in said if k == "changed"] == [1]
+
+
+def test_only_of_a_folder_that_is_away_nothing_more_is_said(page, sticks):
+    sticks["E"] = None
+    page.recorder.adopt([("x.mkv", "e|rec")])
+    _work(page.recorder)
+    assert [k for k, _d in page.recorder.said if k in ("warn", "changed")] == ["warn"]

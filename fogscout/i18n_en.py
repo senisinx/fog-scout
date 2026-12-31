@@ -7540,4 +7540,6 @@ EN = {
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "Farming drive not connected.",
+    "Farming: {size} frei":
+        "Farming: {size} free",
 }

@@ -9051,4 +9051,6 @@ T = {
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "刷分录像驱动器未连接。",
+    "Farming: {size} frei":
+        "刷分：剩余 {size}",
 }

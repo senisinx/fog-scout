@@ -9054,4 +9054,6 @@ T = {
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "ファーミング用ドライブが接続されていません。",
+    "Farming: {size} frei":
+        "ファーミング：空き {size}",
 }

@@ -9089,4 +9089,6 @@ T = {
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "Диск для фарм-записей не подключён.",
+    "Farming: {size} frei":
+        "Фарм: свободно {size}",
 }
