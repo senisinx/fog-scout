@@ -2894,7 +2894,7 @@ class Recorder(threading.Thread):
             return
         done = False
         try:
-            if self._at_rest and (not self.cfg.farming_days or self._expire_in(folder)):
+            if self._at_rest and self._protected is not None and (not self.cfg.farming_days or self._expire_in(folder)):
                 done = True
                 if not one.shared:                          # else together with the normal one (_room)
                     self._room_farming(folder)
@@ -2909,7 +2909,7 @@ class Recorder(threading.Thread):
         limit, deleted = int(self.cfg.limit_gb) * 1024 ** 3, []
         try:
             at, recs = filekey.place_at(folder), load_index(folder, strict=True)
-            if self._protected is None or self._unsettled(folder, at):
+            if self._unsettled(folder, at):
                 return used_bytes(recs), 0
             left, deleted = self._clean(prune, folder, recs, max(1, limit - taken) if limit > 0 else 0, at,
                                         self._used(folder, self._filed_last(folder, recs), at))

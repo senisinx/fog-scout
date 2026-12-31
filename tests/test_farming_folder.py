@@ -594,6 +594,37 @@ def test_neither_the_window_nor_a_round_waits_for_a_drive_that_sleeps(page, stic
     assert _until(lambda: (_work(r), r._look_at_space(force=True), "3 Runden" in overview.recordings(page).sub)[2])
 
 
+def test_no_file_there_is_asked_for_to_show_the_list(page, sticks, monkeypatch):
+    """Known since the last look, asleep again: neither the list nor the overview touches it."""
+    others = page.recorder.others
+    others.look()
+    os.remove(os.path.join(sticks["E"], "e.mkv"))
+    asked, real = [], os.stat
+    with monkeypatch.context() as m:
+        m.setattr(others, "seen", lambda _s=recroots.Others.seen(others): _s)
+        for name in ("exists", "isfile"):
+            m.setattr(os.path, name, lambda p, _f=getattr(os.path, name): asked.append(str(p)) or _f(p))
+        m.setattr(os, "stat", lambda p, *a, **k: asked.append(str(p)) or real(p, *a, **k))
+        page._rec_render()
+        page._media_items()
+        assert page._recording_for(T + 200) and asked and not [p for p in asked if p.startswith(sticks["E"])]
+    assert page._recording_for(T + 200) is None
+    page._rec_render()
+    assert [("fehlt" in page.rec_table.rows[i], r.file) for i, r in page._rec_rows.items() if recroots.place_of(r)] == [(False, "a.mkv"), (True, "e.mkv")]
+
+
+def test_the_window_hears_of_it_and_the_recorder_of_a_round(page):
+    import inspect
+    from fogscout import app, app_settings
+    page._rec_dirty = False
+    app_settings.SettingsTab._rec_event(page, "others", {})
+    assert page._rec_dirty
+    page.recorder.others._told()
+    _work(page.recorder)
+    assert page.recorder.said[-1] == ("others", {})
+    assert "self.recorder.in_round = lambda: self._hist is not None" in inspect.getsource(app.App)
+
+
 def test_a_drive_that_never_answers_counts_as_away(page, sticks, asleep, monkeypatch):
     r = page.recorder
     r.delete(T, "a.mkv", None, "e|rec")
@@ -601,7 +632,9 @@ def test_a_drive_that_never_answers_counts_as_away(page, sticks, asleep, monkeyp
     r.others.give_up()
     assert r.cmds.empty()
     monkeypatch.setattr(recroots, "HANGS_S", 0.0)
-    r.others.give_up()
+    r.in_round = lambda: True                                                           # also then
+    r._look_others()
+    r.in_round = lambda: False
     _work(r)
     assert [d["text"] for k, d in r.said if k == "warn"] == ["Farming-Laufwerk nicht angeschlossen."] and [k for k, _d in r.said].count("unindexed") == 1
     page._rec_render()
@@ -703,6 +736,14 @@ def test_the_limit_counts_for_each_drive(room):
                                          (3, ["E/E0.mkv", "E/E1.mkv", "E/E2.mkv"]), (0, [])])
 def test_on_one_drive_both_folders_share_the_limit_and_farming_rounds_go_first(room, limit, goes):
     assert room.filed(room(shared=True, limit_gb=limit)) == goes
+
+
+def test_kept_farming_rounds_that_fill_the_limit_do_not_lift_it(room, sticks):
+    recs = recindex.load_index(sticks["E"])
+    for r in recs:
+        r.keep = True
+    recindex.save_index(sticks["E"], recs)
+    assert room.filed(room(shared=True, limit_gb=3)) == ["D/D0.mkv", "D/D1.mkv"]
 
 
 def test_on_one_drive_the_free_space_is_made_once(room):
