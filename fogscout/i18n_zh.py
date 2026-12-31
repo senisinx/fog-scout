@@ -8676,4 +8676,32 @@ T = {
         "介绍：{page}",
     "Stellt die Seite „{page}“ kurz vor.":
         "简短介绍“{page}”页面。",
+    "Schneiden auf der Zeitleiste":
+        "在时间轴上剪辑",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "拖动片段的开头或结尾即可缩短。“分割”在播放头处切开片段，“删除”移除标记的片段。",
+    "Klick ins Bild":
+        "点击画面",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "点击空白处会打开菜单。打码框、文字、箭头或方框会正好放在那里。",
+    "Abspielen, Anfang und Ende":
+        "播放、开头和结尾",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "空格键用于播放和暂停。旁边可以设定片段从哪里开始、到哪里结束，还可以观看整个剪辑。",
+    "Alles Weitere unter „Mehr“":
+        "其他功能都在“更多”",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "右侧栏有“打码”“文字和缩放”和“声音”。其他功能都在“更多”中，用搜索（Ctrl+F）最快。",
+    "Fertig? Dann exportieren":
+        "完成了？那就导出",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "选择片段的用途，例如 Discord 或 YouTube，Fog Scout 会生成合适的视频。“保存”只保存项目，方便以后继续。",
+    "Stellt den Editor in einer Minute vor.":
+        "一分钟介绍编辑器。",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "一分钟了解最重要的内容。以后也可以在“键盘快捷键”（? 键）中找到。",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "在编辑器中不再询问。介绍可以在“键盘快捷键”（? 键）中找到。",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "任何地方都不再询问。这个介绍可以在“键盘快捷键”（? 键）中找到，其他介绍在主窗口的“帮助”中。",
 }

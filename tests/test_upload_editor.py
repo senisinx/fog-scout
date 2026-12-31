@@ -46,7 +46,7 @@ class _App(RecordingsTab, YouTubeUpload):
     def _log(self, *_a):
         pass
 
-    _claude_editor_key = _log
+    _claude_editor_key = _tour_editor = _log
 
     def _yt_auto_clip(self, *_a, mix=False, **_k):
         self.queued.append(mix)

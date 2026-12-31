@@ -3,7 +3,8 @@ question of the program is open – and the end of the first setup, which it fol
 the window in qt_tour.
 
 Mixin of App (app.py). By itself it starts only right after the setup; else "Hilfe", the search or the overview's card do. A
-page opened for the first time offers its chapter in a corner (``_chapter_offer``)."""
+page opened for the first time offers its chapter in a corner (``_chapter_offer``), and so does the big clip editor, a window
+of its own (``_tour_editor``)."""
 from __future__ import annotations
 
 import ctypes
@@ -188,18 +189,33 @@ class TourMixin:
             if not free:
                 card.close_card()
         elif page and page == self.qt.current_key():
-            chapter = tour.offer(page, self.settings, not free, self._chapter_asked)
-            if chapter is not None and self._chapter_new() and not self._playing(now=True):
-                self._chapter_asked = True
+            chapter = self._chapter_for(page, free)
+            if chapter is not None:
                 card.ask(chapter)
 
+    def _chapter_for(self, page: str, free: bool):
+        """The chapter to ask about now, None: no question. It is the one of this start then."""
+        chapter = tour.offer(page, self.settings, not free, self._chapter_asked)
+        if chapter is None or not self._chapter_new() or self._playing(now=True):
+            return None
+        self._chapter_asked = True
+        return chapter
+
+    def _tour_editor(self, win):
+        """A big clip editor was made: it has the layer and the question itself (qt_editor), what they depend on is here."""
+        if self.qt is not None:
+            win.tour_offer = lambda: self._chapter_for(tour.EDITOR.page, self._chapter_free())
+            win.tour_busy = self._playing
+            win.tour_motion = self.qt.tour.motion
+            win.tour_told = self._qt_post
+
     def _chapter_answer(self, chapter_id: str, what: str):
-        """"show", "later", "never": whatever it is, this chapter is not asked about again."""
+        """"show", "later", "never": whatever it is, this chapter is not asked about again. (The clip editor shows its own.)"""
         self._tour_event("skipped", chapter_id, "")
         if what == "never":
             self.settings.set("tour_ask", False)
             self._save_soon()
-        elif what == "show":
+        elif what == "show" and chapter_id != tour.EDITOR.id:
             self._tour_start(chapter_id)
 
     def _tour_tick(self):

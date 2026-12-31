@@ -8679,4 +8679,32 @@ T = {
         "소개: {page}",
     "Stellt die Seite „{page}“ kurz vor.":
         "‘{page}’ 페이지를 짧게 소개합니다.",
+    "Schneiden auf der Zeitleiste":
+        "타임라인에서 자르기",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "클립의 시작이나 끝을 끌면 짧아집니다. ‘분할’은 재생 헤드에서 클립을 나누고, ‘삭제’는 선택한 클립을 제거합니다.",
+    "Klick ins Bild":
+        "화면을 클릭하세요",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "빈 곳을 클릭하면 메뉴가 열립니다. 가리기 상자, 텍스트, 화살표, 상자가 바로 그 자리에 들어갑니다.",
+    "Abspielen, Anfang und Ende":
+        "재생, 시작과 끝",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "스페이스 바로 재생하고 멈춥니다. 그 옆에서 클립의 시작과 끝을 정하고 편집 전체를 볼 수 있습니다.",
+    "Alles Weitere unter „Mehr“":
+        "나머지는 모두 ‘더보기’에",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "오른쪽 열에는 ‘가리기’, ‘텍스트·확대’, ‘소리’가 있습니다. 나머지는 모두 ‘더보기’에 있으며, 검색(Ctrl+F)이 가장 빠릅니다.",
+    "Fertig? Dann exportieren":
+        "다 됐나요? 내보내세요",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Discord나 YouTube처럼 클립의 용도를 고르면 Fog Scout가 알맞은 동영상을 만듭니다. ‘저장’은 나중에 이어서 할 수 있게 프로젝트만 저장합니다.",
+    "Stellt den Editor in einer Minute vor.":
+        "편집기를 1분 만에 소개합니다.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "핵심을 1분 만에 보여 줍니다. 나중에 ‘단축키’(? 키)에서도 볼 수 있습니다.",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "편집기에서는 다시 묻지 않습니다. 소개는 ‘단축키’(? 키)에 있습니다.",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "이제 어디에서도 묻지 않습니다. 이 소개는 ‘단축키’(? 키)에, 나머지는 기본 창의 ‘도움말’에 있습니다.",
 }

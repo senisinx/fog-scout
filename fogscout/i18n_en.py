@@ -7156,4 +7156,32 @@ EN = {
         "Introduction: {page}",
     "Stellt die Seite „{page}“ kurz vor.":
         "Gives a quick look at the page \"{page}\".",
+    "Schneiden auf der Zeitleiste":
+        "Cut on the timeline",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "Drag the start or the end of a clip to shorten it. \"Split\" cuts it at the playhead, \"Delete\" removes the marked clip.",
+    "Klick ins Bild":
+        "Click the picture",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "A click on a free spot opens a menu. A censor box, text, an arrow or a box lands exactly there.",
+    "Abspielen, Anfang und Ende":
+        "Play, start and end",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "The space bar plays and pauses. Beside it you set where the clip starts and where it ends, and you watch the whole cut.",
+    "Alles Weitere unter „Mehr“":
+        "Everything else under \"More\"",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "The column on the right has \"Censor\", \"Text & zoom\" and \"Sound\". Everything else is under \"More\", quickest with the search (Ctrl+F).",
+    "Fertig? Dann exportieren":
+        "Finished? Then export",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Choose what the clip is for, for example Discord or YouTube. Fog Scout makes the right video from it. \"Save\" only keeps the project so you can go on later.",
+    "Stellt den Editor in einer Minute vor.":
+        "Introduces the editor in one minute.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "The most important things in one minute. You also find it later under \"Keyboard shortcuts\" (key ?).",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "Does not ask again in the editor. You find the introduction under \"Keyboard shortcuts\" (key ?).",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "Does not ask anywhere any more. You find this introduction under \"Keyboard shortcuts\" (key ?), all others in the main window under \"Help\".",
 }

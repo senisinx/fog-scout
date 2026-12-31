@@ -8,7 +8,8 @@ Bewegung"). A picture plays ``RUNS`` times and stays on its last frame; without 
 runs. ``SCENES`` are the pictures – drawn with ``Ink`` in the theme's colours, without words (they would need seven
 languages), keys and numbers excepted.
 
-``ChapterCard`` asks in the corner of a page opened for the first time whether to show its chapter. ``HelpPanel`` is what
+``ChapterCard`` asks in the corner of a page opened for the first time whether to show its chapter. ``EditorTour`` and
+``EditorCard`` are the same two over the big clip editor, a window of its own (qt_editor). ``HelpPanel`` is what
 "Hilfe" at the foot of the navigation opens: the introduction and the chapters again, and the ways to more."""
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ import time
 import shiboken6
 from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, QVariantAnimation, Qt
 from PySide6.QtGui import (QAccessible, QAccessibleAnnouncementEvent, QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen,
-                           QPolygonF)
+                           QPolygonF, QShortcut)
 from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QTabWidget, QVBoxLayout, QWidget)
 
@@ -691,11 +692,214 @@ def _search(k: Ink, t: float):
                 k.lines(168, y + 15, (below,), colour="handle", thick=2.2)
 
 
+def _film(k: Ink, x, y, w, h, start: float = 0.0, marked=False):
+    """A clip on the timeline: its pictures above, its sound below; ``start``: how much of the recording lies before it."""
+    k.box(x, y, w, h, "card", "accent" if marked else "edge", 4, 1.8 if marked else 1.2)
+    k.p.save()
+    clip = QPainterPath()
+    clip.addRoundedRect(QRectF(x + 1, y + 1, w - 2, h - 2), 3, 3)
+    k.p.setClipPath(clip, Qt.IntersectClip)
+    k.p.setPen(Qt.NoPen)
+    top = h * .56
+    first = int(start // 26)
+    for i in range(first, first + int(w // 26) + 2):          # each picture a little different: hills, lower and higher
+        px, tall = x + i * 26 - start, top * (.3 + .14 * (i * 7 % 4))
+        k.p.setBrush(k.colour("bg" if i % 2 else "hair"))
+        k.p.drawRect(QRectF(px, y, 26, top))
+        k.p.setBrush(k.colour("handle"))
+        k.p.drawPolygon(QPolygonF([QPointF(px + 2, y + top), QPointF(px + 12, y + top - tall), QPointF(px + 24, y + top)]))
+    k.p.setBrush(k.colour("soft"))
+    for i in range(int(start // 5), int((start + w) // 5) + 1):
+        tall = (h - top) * (.2 + .13 * (i * 5 % 6))
+        k.p.drawRect(QRectF(x + i * 5 - start, y + (h + top - tall) / 2, 3, tall))
+    k.p.restore()
+
+
+def _cut(k: Ink, t: float):
+    """The start of a clip is drawn in, the clip is cut in two at the playhead, the piece behind it goes."""
+    k.box(12, 14, 316, 108, "field", "edge", 7)
+    k.p.setPen(QPen(k.colour("edge"), 1.2))
+    for i in range(16):                                       # the ruler
+        k.p.drawLine(QPointF(24 + i * 19.5, 26), QPointF(24 + i * 19.5, 32 if i % 4 else 36))
+    trim, back = ease(t, .08, .26), ease(t, .3, .4)
+    left, wide = 24 + 52 * (trim - back), 292 - 52 * trim     # what stays moves up to the beginning
+    split, gone, first = 4 * ease(t, .54, .58), ease(t, .76, .9), 132
+    if not split:
+        _film(k, left, 50, wide, 54, 52 * trim, 0 < trim and t < .3)
+        if t < .3:
+            k.box(left - 3, 47, 6, 60, "accent", None, 3)
+    else:
+        x, w = 24 + first + split, wide - first - split
+        _film(k, 24, 50, first - split, 54, 52)
+        k.p.setPen(QPen(k.colour("handle", gone), 1.6, Qt.DashLine))
+        k.p.setBrush(Qt.NoBrush)
+        k.p.drawRoundedRect(QRectF(x, 50, w, 54), 4, 4)
+        if gone < 1:
+            with k.layer(1 - gone):
+                _film(k, x, 50, w, 54, 52 + first, t > .7)
+        with k.layer(gone, grow=.7 + .3 * gone, at=(x + w / 2, 77)):
+            k.glyph("trash", x + w / 2 - 11, 66, 22, "dim")
+    head = 24 + first * ease(t, .38, .5)
+    k.p.setPen(QPen(k.colour("head"), 2))
+    k.p.drawLine(QPointF(head, 30), QPointF(head, 112))
+    k.box(head - 5, 24, 10, 9, "head", None, 3)
+    if t < .3:
+        k.pointer(left + 1, 78)
+    elif .58 < t < .8:
+        come = ease(t, .58, .68)
+        k.pointer(head + 8 + 40 * come, 104 - 22 * come, (t - .68) / .1)
+
+
+def _insert(k: Ink, t: float):
+    """A click on the picture opens the menu there; the first line covers the name that was clicked."""
+    k.screen(20, 12, 300, 112)
+    k.box(36, 78, 13, 13, "handle", None, 3)                  # a player and the name beside it
+    k.lines(56, 84.5, (52,), colour="head", thick=4)
+    come = ease(t, .1, .3)
+    x, y = 210 - 108 * come, 104 - 18 * come
+    opened = ease(t, .38, .48) * (1 - ease(t, .72, .78))
+    over = ease(t, .74, .86)
+    if over:
+        with k.layer(over, grow=.8 + .2 * over, at=(82, 84)):
+            k.box(50, 73, 64, 23, "btn", "accent", 4, 1.8)
+            for i in range(12):
+                k.box(54 + i % 6 * 9.4, 76.5 + i // 6 * 8.6, 8.4, 7.6, "edge" if (i + i // 6) % 2 else "handle", None, 1)
+    if opened:
+        with k.layer(opened, grow=.9 + .1 * opened, at=(108, 86)):
+            k.box(108, 20, 96, 96, "card", "cap_edge", 6, 1.4)
+            on = ease(t, .54, .62)
+            if on:
+                with k.layer(on):
+                    k.box(112, 25, 88, 21, "hover", "accent", 4, 1.4)
+            for i, (sign, w) in enumerate((("censor", 44), ("text", 26), ("arrow", 32), ("rect", 38))):
+                k.glyph(sign, 118, 28 + i * 22, 15, "accent" if i == 0 and on > .5 else "head")
+                k.lines(142, 35.5 + i * 22, (w,), colour="head" if i == 0 and on > .5 else "dim", thick=3.6)
+    go = ease(t, .5, .6)
+    x, y = x + (172 - x) * go, y + (38 - y) * go
+    k.pointer(x, y, (t - .32) / .12 if t < .46 else (t - .64) / .12)
+
+
+def _watch(k: Ink, t: float):
+    """The buttons below the picture: it plays, and on the way the clip gets its start and its end."""
+    k.screen(86, 10, 168, 74)
+    k.box(20, 90, 300, 34, "card", "edge", 7)
+    plays = .16 < t < .8
+    pressed = ease(t, .08, .13) - ease(t, .16, .22)
+    k.p.setPen(Qt.NoPen)
+    k.p.setBrush(k.colour("accent" if plays else "btn"))
+    k.p.drawEllipse(QPointF(122, 107), 13 - 1.5 * pressed, 13 - 1.5 * pressed)
+    k.glyph("pause" if plays else "play", 114, 99, 16, "on_accent" if plays else "head")
+    for sign, x in (("rewind", 84), ("forward", 145)):
+        k.glyph(sign, x, 99, 16)
+    way = min(1.0, max(0.0, (t - .16) / .64))
+    for sign, x, at in (("mark_in", 190, .28), ("mark_out", 218, .74)):
+        hit = ease(way, at - .02, at + .04)
+        if hit:
+            with k.layer(hit):
+                k.box(x - 5, 95, 26, 24, "hover", "accent", 5, 1.5)
+        k.glyph(sign, x, 99, 16, "accent" if hit > .5 else "head")
+    k.glyph("clip", 252, 99, 16, "head")
+    x0, wide = 98, 144                                        # how far it is, in the picture
+    k.lines(x0, 74, (wide,), colour="handle", thick=3.4)
+    if way > .28:
+        k.lines(x0 + wide * .28, 74, (wide * (min(way, .74) - .28),), colour="accent", thick=3.4)
+    for at in (.28, .74):
+        up = ease(way, at - .01, at + .05)
+        if up:
+            k.box(x0 + wide * at - 1.5, 74 - 8 * up, 3, 16 * up, "accent", None, 1.5)
+    k.p.setPen(Qt.NoPen)
+    k.p.setBrush(k.colour("head"))
+    k.p.drawEllipse(QPointF(x0 + wide * way, 74), 4.6, 4.6)
+    x = 122 + 76 * ease(t, .2, .3) + 28 * ease(t, .5, .6)
+    if t < .84:
+        k.pointer(x + 2, 110, (t - .1) / .12 if t < .24 else (t - .33) / .1 if t < .5 else (t - .63) / .1)
+
+
+def _more_page(k: Ink, t: float):
+    """The column: its four pages; „Mehr“ is opened, and a few letters leave the one line that was meant."""
+    k.box(70, 10, 200, 116, "card", "edge", 7)
+    pick = ease(t, .16, .26)
+    for i, sign in enumerate(("censor", "text", "volume", "more")):
+        x = 95 + i * 50
+        on = (1 - pick) if i == 0 else pick if i == 3 else 0
+        k.glyph(sign, x - 9, 17, 18, "head" if on > .5 else "dim")
+    k.p.setPen(QPen(k.colour("edge"), 1.2))
+    k.p.drawLine(QPointF(71, 42), QPointF(269, 42))
+    k.box(78 + 150 * pick, 39.5, 34, 3, "accent", None, 1.5)
+    if pick < 1:                                              # the page before
+        with k.layer(1 - pick):
+            for i in range(4):
+                k.box(82 + i * 45, 54, 38, 30, "btn", "accent" if i == 0 else None, 5, 1.6)
+            k.lines(84, 100, (92, 64), 12, "handle", 3.4)
+    here = ease(t, .24, .34)
+    if here:
+        with k.layer(here):
+            typed = 34 * min(1.0, max(0.0, (t - .46) / .16))
+            k.box(80, 50, 180, 18, "field", "accent" if t > .42 else "edge", 5, 1.5)
+            k.glyph("search", 85, 53, 12)
+            k.lines(103, 59, (typed - typed % 5,), colour="head", thick=3.6)
+            gone, up = ease(t, .56, .66), ease(t, .64, .76)
+            for i, (sign, w) in enumerate((("rewind", 66), ("speed", 84), ("camera", 52))):
+                hit = i == 1
+                y = 74 + i * 17 - (17 * up if hit else 0)
+                with k.layer(1 if hit else 1 - gone):
+                    if hit and up:
+                        with k.layer(up):
+                            k.box(80, y - 1, 180, 18, "hover", "accent", 4, 1.4)
+                    k.glyph(sign, 86, y + 1.5, 13, "accent" if hit and up > .5 else "dim")
+                    k.lines(108, y + 8, (w,), colour="head" if hit and up > .5 else "dim", thick=3.4)
+    if t < .44:
+        come = ease(t, .02, .14)
+        k.pointer(206 + 40 * come, 96 - 66 * come, (t - .15) / .12)
+
+
+def _export(k: Ink, t: float):
+    """The cut on the left; what it is for is picked, and it comes out as a finished video."""
+    _film(k, 18, 48, 104, 42)
+    opened = ease(t, .16, .28) * (1 - ease(t, .5, .58))
+    down = ease(t, .1, .14) - ease(t, .16, .2)
+    k.box(140, 14 + down, 62, 24, "accent", None, 6)
+    k.glyph("export", 147, 18 + down, 16, "on_accent")
+    k.lines(170, 26 + down, (22,), colour="on_accent", thick=3.6)
+    if opened:
+        with k.layer(opened, dy=-6 * (1 - opened)):
+            k.box(140, 44, 78, 78, "card", "cap_edge", 6, 1.4)
+            on = ease(t, .36, .42)
+            if on:
+                with k.layer(on):
+                    k.box(144, 72, 70, 21, "hover", "accent", 4, 1.4)
+            for i, (sign, w) in enumerate((("share", 30), ("youtube", 34), ("file", 24))):
+                k.glyph(sign, 149, 51 + i * 24, 14, "accent" if i == 1 and on > .5 else "head")
+                k.lines(170, 58 + i * 24, (w,), colour="head" if i == 1 and on > .5 else "dim", thick=3.4)
+    go = min(1.0, max(0.0, (t - .56) / .28))
+    if go:
+        come = ease(t, .54, .64)
+        k.p.setPen(QPen(k.colour("accent"), 2.2, Qt.SolidLine, Qt.RoundCap))
+        k.p.drawLine(QPointF(130, 69), QPointF(130 + 78 * come, 69))
+        with k.layer(come):
+            k.screen(220, 34, 100, 58)
+            k.play(270, 60, 20, "head")
+            k.lines(222, 104, (96,), colour="handle", thick=4)
+            k.lines(222, 104, (96 * go,), colour="accent", thick=4)
+    done = ease(t, .86, .95)
+    if done:
+        with k.layer(done, grow=.6 + .4 * done, at=(314, 36)):
+            k.p.setPen(Qt.NoPen)
+            k.p.setBrush(k.colour("ok"))
+            k.p.drawEllipse(QPointF(314, 36), 10, 10)
+            k.glyph("check", 307, 29, 14, "card")
+    if t < .54:
+        x, y = 186 - 8 * ease(t, .26, .36), 28 + 54 * ease(t, .26, .36)
+        k.pointer(x, y, (t - .1) / .1 if t < .26 else (t - .42) / .1)
+
+
 SCENES = {"detect": (3.4, _detect), "elements": (2.8, _elements), "streak": (3.0, _streak), "maps": (4.0, _maps),     # name ->
           "mark": (3.6, _mark), "share": (3.8, _share), "search": (3.2, _search),                             # (seconds, drawing)
           "arrange": (3.4, _arrange), "size": (4.4, _size), "own": (3.6, _own), "presets": (4.0, _presets),   # the chapters
           "find": (3.8, _find), "note": (3.8, _note), "style": (3.8, _style),
-          "details": (3.6, _details), "filter": (3.2, _filter), "match": (3.6, _match)}
+          "details": (3.6, _details), "filter": (3.2, _filter), "match": (3.6, _match),
+          "cut": (4.4, _cut), "insert": (4.0, _insert), "watch": (4.2, _watch), "more": (4.0, _more_page),    # the clip editor
+          "export": (4.2, _export)}
 
 
 class Picture(QWidget):
@@ -804,7 +1008,8 @@ class Dots(QWidget):
 # ================================================================== the layer
 class TourLayer(QWidget):
     """Over the whole content of the window ``win``; ``post`` = the window's post: ("tour", (what, chapter id, station
-    id)) with what = "at", "skipped", "done" or "broken"."""
+    id)) with what = "at", "skipped", "done" or "broken". What is the main window's own – its pages, tabs and navigation – is
+    in the methods under "the window below": another window has others there (``EditorTour``)."""
 
     def __init__(self, win, parent, post):
         super().__init__(parent)
@@ -877,19 +1082,19 @@ class TourLayer(QWidget):
         return self.walk is not None
 
     def begin(self, chapter, at: str = "") -> bool:
-        """Show ``chapter`` from its station ``at`` on. False: not now (the setup, the search or another one is open)."""
+        """Show ``chapter`` from its station ``at`` on. False: not now (another one, or something that goes first)."""
         win = self.win
-        if self.walk is not None or win.current_key() == "setup" or win.palette.isVisible():
+        if self.walk is not None or not self._free():
             return False
         walk = tour.Walk(chapter, at, self.fact)
         if not walk.total:
             return False
         self._return_to = win.focusWidget()
-        self._start, self._places, self._bars = win.current_key(), {}, {}
+        self._start, self._places, self._bars = self._page_now(), {}, {}
         self._logged.clear()
         self.place = self._hole = None
         self._shade = 0.0
-        win.hold_places()
+        self._hold()
         self.walk = walk
         QApplication.instance().focusChanged.connect(self._focus_moved)
         win.installEventFilter(self)
@@ -929,7 +1134,7 @@ class TourLayer(QWidget):
         def page():
             self._moving = True
             try:
-                self.win.release_places(self._places.values(), "" if stay else self._start)
+                self._put_back(stay)
             finally:
                 self._moving = False
 
@@ -969,17 +1174,40 @@ class TourLayer(QWidget):
         if now is not None:                                   # where Qt put it when the layer went: nobody chose that
             now.clearFocus()
 
+    # ------------------------------------------------------------------ the window below
+    def _free(self) -> bool:
+        """Nothing is open there that goes first."""
+        return self.win.current_key() != "setup" and not self.win.palette.isVisible()
+
+    def _page_now(self) -> str:
+        return self.win.current_key()
+
+    def _hold(self):
+        """Before the first station: what the window has to keep still."""
+        self.win.hold_places()
+
+    def _put_back(self, stay: bool):
+        """The window as it was at the beginning; ``stay``: on the page somebody opened meanwhile."""
+        self.win.release_places(self._places.values(), "" if stay else self._start)
+
+    def _show_page(self, page: str):
+        """Open ``page`` ("": the one on display stays) – its tabs are noted before any is opened."""
+        if page and page != self._page_now():
+            self._moving = True
+            try:
+                self.win.show_page(page)
+            finally:
+                self._moving = False
+        self._places.setdefault(self._page_now(), self.win._place())
+
+    def _page_widget(self, page: str):
+        """The page a target will come up on."""
+        return self.win._page(page)
+
     # ------------------------------------------------------------------ a station
     def _station(self):
         s, walk = self.walk.station, self.walk
-        if s.page and s.page != self.win.current_key():
-            self._moving = True
-            try:
-                self.win.show_page(s.page)
-            finally:
-                self._moving = False
-        key = self.win.current_key()
-        self._places.setdefault(key, self.win._place())       # its tabs before any is opened
+        self._show_page(s.page)
         facts = {k: self.fact(k) for k in s.facts}
         title, words = _(s.title, **facts), _(s.text, **facts).strip()
         self.title.setText(title)
@@ -1015,7 +1243,7 @@ class TourLayer(QWidget):
     def _spot(self, s):
         """(widget, function -> its QRect) a station points at – the first of its targets that is on display."""
         for kind, name in s.targets:
-            found = self._find(kind, name, s.page or self.win.current_key())
+            found = self._find(kind, name, s.page or self._page_now())
             if found is not None:
                 return found
         return None
@@ -1120,7 +1348,7 @@ class TourLayer(QWidget):
                 self._scroll_to(spot[0], spot[1]())
             seen = self._shown(spot[0], spot[1]())
         elif s.targets:
-            self._watch(self.win._page(s.page or self.win.current_key()))
+            self._watch(self._page_widget(s.page or self._page_now()))
         if s.targets and seen is None:
             if s.id not in self._logged and not self._miss_timer.isActive():
                 self._miss_timer.start()
@@ -1347,7 +1575,10 @@ class TourLayer(QWidget):
         return True
 
     def event(self, e):
-        """Nothing reaches the page below: every click, wheel and drop ends here."""
+        """Nothing reaches the page below: every click, wheel and drop ends here – but Windows' own Alt+F4."""
+        if e.type() == QEvent.KeyPress and e.key() == Qt.Key_F4 and e.modifiers() & Qt.AltModifier:
+            e.ignore()
+            return False
         if e.type() in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease, QEvent.MouseButtonDblClick, QEvent.Wheel,
                         QEvent.ContextMenu, QEvent.KeyPress, QEvent.KeyRelease, QEvent.DragEnter, QEvent.Drop):
             e.accept()
@@ -1393,11 +1624,77 @@ class TourLayer(QWidget):
         p.end()
 
 
+class EditorTour(TourLayer):
+    """The layer over the big clip editor (qt_editor.EditorWindow). Its pages are those of the column on the right. No key
+    reaches the editor while it runs – its cut, its playback, its files –, and what it opens it closes again."""
+
+    def _free(self) -> bool:
+        return self.win.tour_may()
+
+    def _page_now(self) -> str:
+        return self.win.page
+
+    def _hold(self):
+        win = self.win
+        self.setStyleSheet(qt_theme.stylesheet(qt_theme.current_dark(), qt_theme.current_zoom()))      # not the editor's own
+        win.shuttle_stop()                                    # like K: the picture of the playhead stays
+        if win._fullscreen is not None:                       # only the picture is there: nothing to point at
+            win.toggle_fullscreen()
+        self._back, self._scrolled = win._back, win.insp_area.verticalScrollBar().value()
+        self._cuts = [s for s in win.findChildren(QShortcut) if s.isEnabled()]
+        for s in self._cuts:
+            s.setEnabled(False)
+
+    def _put_back(self, stay: bool):
+        for s in self._cuts:
+            s.setEnabled(True)
+        self._cuts = []
+        win = self.win
+        if win.page != self._start:
+            win.set_page(self._start, self._back)
+            win.insp_area.widget().layout().activate()        # its height now, else the bar has no room yet
+            QApplication.sendPostedEvents(win.insp_area.widget(), QEvent.LayoutRequest)
+            win.insp_area.verticalScrollBar().setValue(self._scrolled)
+        win._layout_changed()                                 # nothing of it was remembered meanwhile (_layout_save)
+
+    def _give_focus_back(self, stay: bool):
+        super()._give_focus_back(stay)
+        if self.win.focusWidget() is None:                    # the keys belong to the editor, not to nobody
+            self.win.setFocus()
+
+    def _show_page(self, page: str):
+        """„Mehr“ in the column – not while it is folded away or shows a tool in use, which would end with its page."""
+        win = self.win
+        if page and page != win.page and win.insp_btn.isChecked() and win.mode == "select" and win._zoom_edit is None:
+            win.set_page(page)
+
+    def _page_widget(self, page: str):
+        return None
+
+    def _find(self, kind, name, page):
+        return self.win.tour_part(name)
+
+    def _narrow(self) -> bool:
+        from .qt_window import NAV_COMPACT_BELOW
+        return self.parent().width() < NAV_COMPACT_BELOW * qt_theme.current_zoom()       # at 100 % it never is (MIN_W)
+
+    def eventFilter(self, obj, e):
+        if self.walk is not None and e.type() == QEvent.KeyPress and shiboken6.isValid(self.win) and obj is self.win:
+            if e.key() == Qt.Key_F4 and e.modifiers() & Qt.AltModifier:
+                return False
+            self._key(self.next, e)                           # sent to the window while nothing has the focus
+            return True
+        return super().eventFilter(obj, e)
+
+
 # ================================================================== the question in the corner
 class ChapterCard(QFrame):
     """"Overlay kurz vorstellen?" in the lower right corner of a page opened for the first time (tour.offer): nobody has to
     answer it, it takes no focus, the page stays usable and another page ends it. ``post``: ("chapter", (id, "show" /
     "later" / "never"))."""
+    TEXT = N_("Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.")
+    LATER = N_("Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.")
+    NEVER = N_("Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.")
     WIDTH, LOW = 420, 800                                     # px at 100 %; in a lower page only the question, not the words below it
     SETTLE_S = 0.5                                            # it came by itself: a click meant for what was there is not for it
 
@@ -1415,9 +1712,7 @@ class ChapterCard(QFrame):
         self.later.setProperty("class", "quiet")
         self.never.setObjectName("tourskip")
         for b, tip, answer in ((self.yes, _("Startet die Einführung."), "show"),
-                               (self.later, _("Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung."),
-                                "later"),
-                               (self.never, _("Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen."), "never")):
+                               (self.later, _(self.LATER), "later"), (self.never, _(self.NEVER), "never")):
             b.setToolTip(tip)
             b.setFocusPolicy(Qt.TabFocus)                     # a click leaves the focus where it was
             b.clicked.connect(lambda _c=False, answer=answer: self._answer(answer))
@@ -1435,13 +1730,17 @@ class ChapterCard(QFrame):
         lay.addWidget(self.sign, 0, Qt.AlignTop)
         lay.addLayout(words, 1)
         parent.installEventFilter(self)
-        win.stack.installEventFilter(self)
+        self._page().installEventFilter(self)
         self.hide()
+
+    def _page(self) -> QWidget:
+        """In the corner of this it stands."""
+        return self._win.stack
 
     def ask(self, chapter):
         self.chapter, self._since = chapter.id, time.monotonic()
         self.title.setText(_("„{page}“ kurz vorstellen?", page=_(chapter.title)))
-        self.text.setText(_("Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“."))
+        self.text.setText(_(self.TEXT))
         self.setAccessibleName(self.title.text())
         self.setAccessibleDescription(self.text.text())
         self.show()
@@ -1485,7 +1784,7 @@ class ChapterCard(QFrame):
         """The lower right corner of the page, as high as its words need."""
         if self.chapter is None:
             return
-        z, stack = qt_theme.current_zoom(), self._win.stack
+        z, stack = qt_theme.current_zoom(), self._page()
         m = round(tour.MARGIN * z)
         at = stack.mapTo(self.parent(), QPoint(0, 0))
         w = min(round(self.WIDTH * z), stack.width() - 2 * m)
@@ -1500,6 +1799,21 @@ class ChapterCard(QFrame):
         if self.chapter is not None and e.type() in (QEvent.Resize, QEvent.Move):
             self._place()
         return False
+
+
+class EditorCard(ChapterCard):
+    """The question in the big clip editor, in the corner of its picture: no control lies there."""
+    TEXT = N_("Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).")
+    LATER = N_("Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.")
+    NEVER = N_("Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter "
+               "„Hilfe“.")
+
+    def _page(self) -> QWidget:
+        return self._win.preview
+
+    def ask(self, chapter):
+        self.setStyleSheet(qt_theme.stylesheet(qt_theme.current_dark(), qt_theme.current_zoom()))
+        super().ask(chapter)
 
 
 # ================================================================== "Hilfe"
