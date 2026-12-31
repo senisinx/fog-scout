@@ -406,6 +406,7 @@ def test_the_time_and_the_status_in_the_smallest_window(qapp, clip, tmp_path, co
             _pump(qapp, seconds=0.05)
             assert w.pos_label.width() >= w.pos_label.fontMetrics().horizontalAdvance(text)
             places.add(w.b_start.x())
+        w.pos_edit.left.disconnect()                       # another test's window may take the focus: it is about the room here
         w.edit_time()
         _pump(qapp, seconds=0.05)
         assert w.pos_edit.isVisible()
