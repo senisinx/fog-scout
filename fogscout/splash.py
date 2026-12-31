@@ -222,7 +222,8 @@ class UpdateWindow(QWidget):
         self.setWindowTitle(_("Update auf Fog Scout {version}", version=version))
         self.setStyleSheet(qt_theme.stylesheet(self._dark, zoom) + "\nQLabel { background: transparent; }")
         self.step, self.share, self.failed, self.text = 0, 0, False, ""
-        self._since = None                        # (when, how much) the first piece of this download was here
+        self._since = None                        # (when, how much) the first piece of this download was here, and the last
+        self._got = 0
         k = self._px
         from .qt_common import pixmap_from_pil
         self._icon = pixmap_from_pil(icon.draw(k(self.PIC) * 2), k(self.PIC), self.devicePixelRatioF())
@@ -347,8 +348,9 @@ class UpdateWindow(QWidget):
     def _amount(self, got: int, total: int) -> str:
         """What is here and how long the rest takes, at the speed of this download so far."""
         now = time.monotonic()
-        if self._since is None or got < self._since[1]:             # the first piece, also of another try
+        if self._since is None or got < self._got:                  # the first piece, also of another try
             self._since = (now, got)
+        self._got = got
         words = _("{got} von {total} MB", got=round(got / 1024 ** 2), total=round(total / 1024 ** 2))
         took, came = now - self._since[0], got - self._since[1]
         if took < self.RATE_AFTER_S or came <= 0 or got >= total:

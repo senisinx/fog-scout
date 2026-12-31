@@ -267,7 +267,7 @@ def test_try_again_fetches_the_setup_or_starts_the_one_that_is_here(offer, monke
 
 @pytest.mark.parametrize("zoom", [0.9, 1.0, 1.5])
 def test_the_update_window_fits_its_words_in_every_language(offer, zoom):
-    from PySide6.QtWidgets import QLabel, QPushButton
+    from PySide6.QtWidgets import QApplication, QLabel, QPushButton
     from fogscout import i18n
     from fogscout.i18n import _
     from fogscout.splash import MARGIN
@@ -284,7 +284,7 @@ def test_the_update_window_fits_its_words_in_every_language(offer, zoom):
                              "Erneut versuchen oder das Setup selbst starten:\n{path}", path="C:\\Ordner" * 12))
                 else:
                     w.say(words, 1)
-                offer.qapp.processEvents() if hasattr(offer, "qapp") else None
+                QApplication.processEvents()
                 w.layout().activate()
                 shown = [x for x in w.findChildren(QLabel) + w.findChildren(QPushButton) if x.isVisible()]
                 for x in shown:
