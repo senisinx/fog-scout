@@ -8516,8 +8516,8 @@ T = {
         "Ctrl+F로 모든 설정, 페이지, 맵을 찾을 수 있습니다.",
     "Das war’s schon":
         "이게 전부입니다",
-    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
-        "왼쪽 아래 ‘도움말’에서 이 소개를 언제든 다시 시작할 수 있습니다. 매치 데이터 안내와 설명서도 그곳에 있습니다.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "왼쪽 아래 ‘도움말’에서 이 소개를 언제든 다시 시작할 수 있습니다. 매치 데이터 안내와 설명서도 그곳에 있습니다. {pages}",
     "Kurze Einführung":
         "짧은 소개",
     "Hilfe":
@@ -8611,4 +8611,72 @@ T = {
         "보기",
     "Startet die Einführung.":
         "소개를 시작합니다.",
+    "Zieh es, wohin du willst":
+        "원하는 곳으로 끌어다 놓기",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "‘배치’를 누르면 여기 미리보기나 게임 안에서 요소를 끌 수 있습니다. 화살표 키로 선택한 요소를 세밀하게 옮깁니다.",
+    "Schneller Platz, passende Grösse":
+        "빠른 위치, 알맞은 크기",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "‘빠른 위치’에서 한 번 클릭하면 선택한 요소가 자리를 잡습니다. 크기와 불투명도도 바로 그곳에서 정합니다.",
+    "Jedes Element, wie du es magst":
+        "모든 요소를 취향대로",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "목록에서 요소를 고르면 그 요소의 설정이 여기에 나타납니다. 예를 들어 시스템 값에서는 어떤 줄을 볼지 정합니다.",
+    "Alles auf einmal, ohne Risiko":
+        "한 번에 모두, 걱정 없이",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "프리셋은 모든 요소를 새로 배치합니다. 마음에 들지 않으면 ‘실행 취소’로 이전 상태로 돌아갑니다.",
+    "Schnell zur richtigen Karte":
+        "맞는 맵을 빠르게",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "몇 글자면 충분하고, Enter를 누르면 첫 결과가 게임에 표시됩니다. 옆에서는 즐겨찾기, 최근 플레이한 맵 또는 한 렐름만 볼 수 있습니다.",
+    "Deine Notiz spielt mit":
+        "메모도 함께 플레이",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "맵을 열고 기억하고 싶은 것을 적어 두세요. 다음에 그곳에서 플레이하면 게임 안 맵 아래에 표시됩니다.",
+    "Karten nach deinem Geschmack":
+        "취향에 맞는 맵",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "여기서 모든 맵의 스타일을 고릅니다. 페이지 아래의 ‘맵 이미지 추가 …’로 내 이미지를 쓸 수 있습니다.",
+    "Nach der ersten Runde geht es los":
+        "첫 라운드가 끝나면 시작됩니다",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "그러면 여기서 어떻게 되고 있는지 한눈에 볼 수 있습니다. ‘자세히’를 누르면 항목별로 더 볼 수 있습니다.",
+    "Vom Überblick ins Detail":
+        "개요에서 자세히",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "‘자세히’는 차트를 더 자세히 열고 ‘개요’는 되돌아갑니다. 맵이나 살인마를 클릭하면 그 라운드만 표시됩니다.",
+    "Nur die Runden, die du meinst":
+        "원하는 라운드만",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "기간과 역할은 바로 고릅니다. ‘필터’에는 살인마, 맵, 지역 등 더 많은 항목이 있습니다.",
+    "Deine Rekorde":
+        "나의 기록",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "‘기록’에는 가장 긴 연속 기록, 최고의 한 주, 가장 긴 라운드가 있습니다.",
+    "Noch mehr mit Match-Daten":
+        "매치 데이터로 더 많이",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "퍽과 블러드포인트도 볼 수 있습니다. ‘도움말’ → ‘매치 데이터 설정’이 단계별로 안내합니다.",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "‘오버레이’, ‘맵’, ‘통계’는 처음 열 때 짧게 소개됩니다.",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "‘오버레이’, ‘맵’, ‘통계’에는 그곳에 각각 짧은 소개가 있습니다.",
+    "„{page}“ kurz vorstellen?":
+        "‘{page}’을(를) 짧게 소개할까요?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "이 페이지의 핵심을 1분 만에 보여 줍니다. 나중에 ‘도움말’에서도 볼 수 있습니다.",
+    "Nicht jetzt":
+        "나중에",
+    "Nie mehr fragen":
+        "다시 묻지 않기",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "이 페이지에서는 다시 묻지 않습니다. 소개는 ‘도움말’에 있습니다.",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "어느 페이지에서도 다시 묻지 않습니다. 모든 소개는 ‘도움말’에 있습니다.",
+    "Einführung: {page}":
+        "소개: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "‘{page}’ 페이지를 짧게 소개합니다.",
 }

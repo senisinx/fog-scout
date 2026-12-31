@@ -8516,8 +8516,8 @@ T = {
         "Ctrl+F で、すべての設定、ページ、マップを探せます。",
     "Das war’s schon":
         "以上です",
-    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
-        "左下の「ヘルプ」から、この紹介をいつでももう一度始められます。マッチデータの手順とマニュアルもそこにあります。",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "左下の「ヘルプ」から、この紹介をいつでももう一度始められます。マッチデータの手順とマニュアルもそこにあります。{pages}",
     "Kurze Einführung":
         "かんたんな紹介",
     "Hilfe":
@@ -8611,4 +8611,72 @@ T = {
         "見る",
     "Startet die Einführung.":
         "紹介を始めます。",
+    "Zieh es, wohin du willst":
+        "好きな場所へドラッグ",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "「配置」を押すと、このプレビューでもゲーム内でも要素をドラッグできます。矢印キーで選んだ要素を細かく動かせます。",
+    "Schneller Platz, passende Grösse":
+        "すばやく配置、ちょうどいいサイズ",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "「クイック配置」なら、クリック一つで選んだ要素を置けます。サイズと不透明度もそこで決められます。",
+    "Jedes Element, wie du es magst":
+        "どの要素も好みどおりに",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "リストで要素を選ぶと、その設定がここに出ます。たとえばシステム値なら、どの行を表示するかを選べます。",
+    "Alles auf einmal, ohne Risiko":
+        "まとめて一度に、安心して",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "プリセットは全要素を並べ直します。気に入らなければ「元に戻す」で前の状態に戻ります。",
+    "Schnell zur richtigen Karte":
+        "目当てのマップへすばやく",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "数文字で十分です。Enter で最初の候補をゲーム内に表示します。隣では、お気に入り、最近プレイしたマップ、特定のレルムだけに絞れます。",
+    "Deine Notiz spielt mit":
+        "メモもゲームに登場",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "マップを開いて、覚えておきたいことを書いておきましょう。次にそこで遊ぶと、ゲーム内のマップの下に出ます。",
+    "Karten nach deinem Geschmack":
+        "マップを好みの見た目に",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "ここで全マップのスタイルを選びます。ページ下の「マップ画像を追加…」で自分の画像も使えます。",
+    "Nach der ersten Runde geht es los":
+        "最初のラウンドのあとに始まります",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "ここで調子がひと目で分かるようになります。「詳細」でそれぞれをさらに詳しく見られます。",
+    "Vom Überblick ins Detail":
+        "概要から詳細へ",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "「詳細」でグラフをさらに詳しく見られ、「概要」で戻ります。マップやキラーをクリックすると、そのラウンドだけを表示します。",
+    "Nur die Runden, die du meinst":
+        "見たいラウンドだけ",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "期間と役割は直接選べます。「フィルター」にはキラー、マップ、リージョンなどもあります。",
+    "Deine Rekorde":
+        "あなたの記録",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "「記録」には、最長の連続記録、最高の週、最長のラウンドが並びます。",
+    "Noch mehr mit Match-Daten":
+        "マッチデータでさらに詳しく",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "パークやブラッドポイントも見られます。「ヘルプ」→「マッチデータの設定」が手順を一つずつ案内します。",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "「オーバーレイ」「マップ」「統計」は、初めて開いたときに短く紹介されます。",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "「オーバーレイ」「マップ」「統計」には、そこにそれぞれ短い紹介があります。",
+    "„{page}“ kurz vorstellen?":
+        "「{page}」を短く紹介しますか？",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "このページの大事なところを1分で。あとから「ヘルプ」でも見られます。",
+    "Nicht jetzt":
+        "今はしない",
+    "Nie mehr fragen":
+        "今後聞かない",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "このページではもう聞きません。紹介は「ヘルプ」にあります。",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "どのページでももう聞きません。紹介はすべて「ヘルプ」にあります。",
+    "Einführung: {page}":
+        "紹介：{page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "「{page}」ページを短く紹介します。",
 }

@@ -8,7 +8,8 @@ Bewegung"). A picture plays ``RUNS`` times and stays on its last frame; without 
 runs. ``SCENES`` are the pictures – drawn with ``Ink`` in the theme's colours, without words (they would need seven
 languages), keys and numbers excepted.
 
-``HelpPanel`` is what "Hilfe" at the foot of the navigation opens: the introduction again, and the ways to more."""
+``ChapterCard`` asks in the corner of a page opened for the first time whether to show its chapter. ``HelpPanel`` is what
+"Hilfe" at the foot of the navigation opens: the introduction and the chapters again, and the ways to more."""
 from __future__ import annotations
 
 import contextlib
@@ -19,11 +20,13 @@ import shiboken6
 from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, QVariantAnimation, Qt
 from PySide6.QtGui import (QAccessible, QAccessibleAnnouncementEvent, QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen,
                            QPolygonF)
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+                               QTabWidget, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme, tour
 from .i18n import N_, _
 from .qt_common import _label
+from .qt_layouts import FlowRow
 from .qt_palette import DIM
 
 log = logging.getLogger("fogscout")
@@ -354,6 +357,309 @@ def _share(k: Ink, t: float):
             k.glyph("share", 260, 96, 16, "on_accent")
 
 
+def _arrange(k: Ink, t: float):
+    """An element is taken with the mouse and dragged to another place; a line shows that it stands level with its neighbour."""
+    k.screen(40, 10, 260, 116)
+    k.plan(50, 20, 40, 52, "edge")
+    k.box(50, 104, 66, 14, "card", "edge", 4)
+    k.lines(56, 111, (44,), colour="dim", thick=3)
+    held, way = ease(t, .24, .32) - ease(t, .8, .88), ease(t, .34, .74)
+    x, y = 134 + 100 * way, 66 - 46 * way
+    if way:                                                   # where it came from
+        k.p.setPen(QPen(k.colour("handle", .8 * (1 - ease(t, .8, .92))), 1.4, Qt.DashLine))
+        k.p.setBrush(Qt.NoBrush)
+        k.p.drawRoundedRect(QRectF(134, 66, 56, 38), 5, 5)
+    level = ease(t, .66, .74) * (1 - ease(t, .9, .98))
+    if level:
+        k.p.setPen(QPen(k.colour("accent", .9 * level), 1.2, Qt.DashLine))
+        k.p.drawLine(QPointF(46, 20), QPointF(294, 20))
+    with k.layer(grow=1 + .06 * held, at=(x + 28, y + 19)):
+        k.box(x, y, 56, 38, "card", "accent" if t > .24 else "edge", 5, 1.8 if t > .24 else 1.2)
+        k.bars(x + 9, y + 31, (9, 15, 12, 20, 16), 5, 3.4, "dim", "accent")
+    there, off = ease(t, .04, .22), ease(t, .86, .98)
+    k.pointer(226 - 58 * there + 100 * way + 6 * off, 122 - 30 * there - 46 * way + 16 * off, ease(t, .22, .36))
+
+
+def _size(k: Ink, t: float):
+    """A click on a field of the quick places moves the element there; one slider makes it larger, the other see-through."""
+    k.screen(20, 12, 178, 112)
+    k.box(212, 12, 108, 112, "card", "edge", 7)
+    placed, large, clear = ease(t, .2, .36), ease(t, .46, .62), ease(t, .74, .9)
+    for i in range(9):                                        # the nine quick places
+        x, y = 239 + i % 3 * 19, 20 + i // 3 * 15
+        on = placed if i == 2 else 1 - placed if i == 3 else 0
+        k.box(x, y, 16, 12, "field", "edge", 2.5)
+        if on:
+            with k.layer(on):
+                k.box(x, y, 16, 12, "accent", None, 2.5)
+    for y, value in ((82, .25 + .5 * large), (106, 1 - .5 * clear)):
+        k.lines(224, y, (84,), colour="edge", thick=4)
+        k.lines(224, y, (84 * value,), colour="soft", thick=4)
+        k.box(224 + 84 * value - 5, y - 5, 10, 10, "accent", None, 5)
+    w, h = 44 + 24 * large, 32 + 18 * large
+    x, y = 28 + (190 - w - 28) * placed, 52 - 32 * placed
+    with k.layer(1 - .55 * clear):
+        k.box(x, y, w, h, "card", "accent", 5, 1.8)
+        k.bars(x + w * .15, y + h * .84, [h * v for v in (.3, .5, .4, .66, .54)], w * .1, w * .055, "dim", "accent")
+    stops = ((180, 116), (288, 27), (224 + 84 * .25, 83), (224 + 84 * .75, 83), (308, 107), (224 + 84 * .5, 107))
+    px, py = stops[0]
+    for (ax, ay), (bx, by), a, b in zip(stops, stops[1:], (.03, .36, .46, .62, .74), (.17, .45, .62, .72, .9)):
+        go = ease(t, a, b)
+        px, py = px + (bx - ax) * go, py + (by - ay) * go
+    k.pointer(px, py, ease(t, .17, .32))
+
+
+def _own(k: Ink, t: float):
+    """Another element is picked in the list: its settings take the place of those before."""
+    picked = ease(t, .3, .38)
+    k.box(22, 14, 122, 108, "card", "edge", 7)
+    for i, (w, sign) in enumerate(((44, "tiles"), (58, "timer"), (36, "music"))):
+        y = 22 + i * 33
+        on = 1 - picked if i == 0 else picked if i == 1 else 0
+        if on:
+            with k.layer(on):
+                k.box(27, y, 112, 26, "hover", None, 5)
+                k.box(27, y + 5, 2.8, 16, "accent", None, 1.4)
+        k.glyph(sign, 36, y + 5, 16, "accent" if on > .5 else "dim")
+        k.lines(62, y + 13, (w,), colour="head" if on > .5 else "dim")
+    k.box(164, 14, 154, 108, "card", "accent" if picked and t < 1 else "edge", 7, 1.2 + .6 * (picked if t < 1 else 0))
+    old, new = 1 - ease(t, .34, .46), ease(t, .44, .58)
+    with k.layer(old, dx=-10 * (1 - old)):
+        k.plan(176, 26, 58, 76, "edge", 1)
+        k.lines(248, 36, (52, 36, 46), 15, "dim", 3.4)
+        k.lines(248, 90, (56,), colour="soft")
+    if new:
+        for i, w in enumerate((48, 62, 38)):
+            come = ease(t, .44 + i * .06, .6 + i * .06)
+            with k.layer(come, dx=12 * (1 - come)):
+                y = 28 + i * 20
+                k.lines(178, y + 5, (w,), colour="dim", thick=3.4)
+                k.switch(282, y - 1, ease(t, .74, .84) if i == 1 else 1, 24)
+        with k.layer(ease(t, .6, .74)):
+            k.bars(178, 114, (9, 14, 11, 18, 15, 22, 17, 20), 8, 5, "edge", "accent")
+    way, on = ease(t, .06, .28), ease(t, .54, .72)
+    k.pointer(136 - 32 * way + 188 * on, 122 - 50 * way - 18 * on, ease(t, .28, .42) if t < .5 else ease(t, .73, .88))
+
+
+def _presets(k: Ink, t: float):
+    """One click arranges everything anew, another one takes it back."""
+    k.screen(92, 10, 228, 116)
+    apply, back = ease(t, .26, .48), ease(t, .74, .94)
+    way = apply * (1 - back)
+    places = (((102, 20, 36, 46), (274, 20, 36, 46)), ((102, 72, 50, 20), (260, 72, 50, 20)), ((102, 98, 50, 18), (260, 98, 50, 18)))
+    for i, (a, b) in enumerate(places):
+        x, y, w, h = _between(a, b, way)
+        edge = "accent" if 0 < way < 1 else "edge"
+        if i == 0:
+            k.plan(x, y, w, h, edge)
+            continue
+        k.box(x, y, w, h, "card", edge, 4)
+        if i == 1:
+            k.bars(x + 7, y + 16, (6, 10, 8, 12, 9), 5, 3, "dim", "accent")
+        else:
+            k.lines(x + 7, y + 9, (32,), colour="dim", thick=3)
+    for y, sign, lit in ((28, "tiles", ease(t, .2, .26) - ease(t, .42, .5)), (76, "undo", ease(t, .68, .74))):
+        k.box(24, y, 48, 32, "btn", "edge", 6)
+        if lit > 0:
+            with k.layer(lit):
+                k.box(24, y, 48, 32, "hover", "accent", 6, 1.8)
+        k.glyph(sign, 39, y + 7, 18, "accent" if lit > .5 else "dim")
+    there, down = ease(t, .04, .18), ease(t, .52, .66)
+    k.pointer(80 - 24 * there, 122 - 74 * there + 48 * down, ease(t, .2, .34) if t < .5 else ease(t, .68, .82))
+
+
+def _find(k: Ink, t: float):
+    """A few letters leave two maps of six; Enter shows the first one in the game."""
+    k.box(20, 12, 150, 22, "field", "accent" if t > .08 else "edge", 5, 1.6)
+    k.glyph("search", 26, 16, 14, "dim")
+    typed = 40 * min(1.0, max(0.0, (t - .1) / .2))
+    typed -= typed % 5 if typed < 40 else 0
+    k.lines(48, 23, (typed,), colour="head", thick=4)
+    if t < .42:
+        k.p.setPen(QPen(k.colour("accent"), 1.6))
+        k.p.drawLine(QPointF(53 + typed, 17), QPointF(53 + typed, 29))
+    gone, close = ease(t, .3, .42), ease(t, .4, .54)
+    for i in range(6):
+        x, y = 20 + i % 3 * 52, 44 + i // 3 * 42
+        hit = (1, 5).index(i) if i in (1, 5) else None
+        if hit is not None:
+            x, y = x + (20 + hit * 52 - x) * close, y + (44 - y) * close
+        first = hit == 0 and close > .5
+        with k.layer(1 if hit is not None else 1 - gone):
+            if hit is not None or gone < 1:
+                k.box(x, y, 46, 38, "card", "accent" if first else "edge", 5, 1.8 if first else 1.2)
+                k.plan(x + 10, y + 4, 26, 30, None, i + i // 3, 1.2)
+    k.screen(190, 12, 130, 112)
+    down = ease(t, .6, .66) - ease(t, .74, .8)
+    with k.layer(ease(t, .46, .58)):
+        k.key(76, 90, "", down, 40, 28)
+        k.p.setPen(QPen(k.colour("head"), 2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        k.p.setBrush(Qt.NoBrush)
+        y = 104 + 4 * down
+        k.p.drawPolyline(QPolygonF([QPointF(103, y - 6), QPointF(103, y + 1), QPointF(89, y + 1)]))
+        k.p.drawPolyline(QPolygonF([QPointF(93, y - 3), QPointF(89, y + 1), QPointF(93, y + 5)]))
+    card = ease(t, .7, .88)
+    if card:
+        with k.layer(card, dx=-16 * (1 - card)):
+            k.plan(199, 21, 50, 62, "accent", 1)
+
+
+def _note(k: Ink, t: float):
+    """A line or two are written below a map – in the game they stand under it."""
+    k.box(20, 12, 138, 112, "card", "edge", 7)
+    k.plan(54, 18, 70, 60, None, 2, 1.7)
+    writing = min(1.0, max(0.0, (t - .12) / .4))
+    k.box(28, 84, 122, 32, "field", "accent" if 0 < writing < 1 or t < .12 else "edge", 5, 1.6)
+    first, second = min(1.0, writing * 1.8) * 88, max(0.0, writing * 2.25 - 1.25) * 58
+    k.lines(38, 95, (first, second), 11, "head", 3.4)
+    if writing < 1:
+        x, y = (38 + second, 106) if second else (38 + first, 95)
+        k.glyph("pen", x + 1, y - 17, 17, "accent")
+    k.screen(182, 12, 138, 112)
+    k.plan(192, 20, 48, 58, "edge", 2)
+    over = ease(t, .58, .8)
+    if over:                                                  # it goes over to the game
+        x, y, w, h = _between((28, 84, 122, 32), (192, 84, 80, 28), over)
+        with k.layer(min(1.0, over * 3)):
+            k.box(x, y, w, h, "card", "accent", 5, 1.7)
+            k.lines(x + 9, y + h * .34, (w * .66, w * .44), h * .34, "head", 3)
+
+
+def _style(k: Ink, t: float):
+    """The maps in one look after the other; then a picture of one's own takes the empty place."""
+    looks = (("head", "field", "handle"), ("bg", "dim", "accent"), ("soft", "head", "head"))      # ground, walls, the place marked
+    at = ease(t, .16, .26) + ease(t, .38, .48)
+    for i, (ground, walls, mark) in enumerate(looks):
+        x = 24 + i * 76
+        k.box(x, 22, 62, 78, ground, "edge", 6)
+        with k.layer():
+            before = {name: k.c[name] for name in ("dim", "accent")}
+            k.c["dim"], k.c["accent"] = k.c[walls], k.c[mark]
+            k.plan(x + 4, 28, 54, 66, None, 3 - i, 2)
+            k.c.update(before)
+    x = 24 + at * 76
+    k.box(x - 4, 18, 70, 86, None, "accent", 9, 2)
+    k.box(x + 24, 111, 14, 4, "accent", None, 2)
+    slot = ease(t, .72, .84)
+    k.p.setPen(QPen(k.colour("handle"), 1.6, Qt.DashLine))
+    k.p.setBrush(Qt.NoBrush)
+    if slot < 1:
+        k.p.drawRoundedRect(QRectF(252, 22, 62, 78), 6, 6)
+        with k.layer(1 - slot):
+            k.glyph("plus", 272, 50, 22, "dim")
+    come = ease(t, .56, .84)
+    if come:
+        with k.layer(min(1.0, come * 2), dy=26 * (1 - come), grow=.7 + .3 * come, at=(283, 61)):
+            k.box(252, 22, 62, 78, "card", "accent", 6, 1.8)
+            k.plan(256, 28, 54, 66, None, 0, 2)
+
+
+def _details(k: Ink, t: float):
+    """A tile of the overview is clicked and opens to a page of its own, with the way back above it."""
+    tiles = ((22, 14, 92, 48), (124, 14, 92, 48), (226, 14, 92, 48), (22, 72, 296, 50))
+    for i, (x, y, w, h) in enumerate(tiles):
+        k.box(x, y, w, h, "card", "accent" if i == 1 and t > .26 else "edge", 6, 1.6 if i == 1 and t > .26 else 1.2)
+        if i < 3:
+            k.lines(x + 10, y + 11, (30 + i * 6,), colour="dim", thick=3)
+            k.bars(x + 10, y + 42, ((8, 13, 10, 18, 15), (12, 9, 17, 14, 21), (18, 15, 11, 14, 9))[i], 8, 5, "soft", "accent")
+        else:
+            k.lines(x + 12, y + 14, (110, 84, 128), 11, "edge", 3)
+    opened = ease(t, .3, .54)
+    if opened:
+        x, y, w, h = _between(tiles[1], (22, 12, 296, 112), opened)
+        with k.layer(min(1.0, opened * 3)):
+            k.box(x, y, w, h, "card", "accent", 7, 1.6)
+        inside = ease(t, .42, .54)
+        with k.layer(inside):
+            k.glyph("back", 32, 20, 14, "accent")
+            k.lines(54, 27, (62,), colour="head", thick=4)
+            k.lines(34, 114, (128,), colour="edge", thick=1.4)
+            grown = [h * ease(t, .46 + i * .04, .64 + i * .04) for i, h in enumerate((26, 38, 31, 50, 44, 60, 54))]
+            k.bars(38, 112, grown, 12, 6, "soft", "accent")
+            for i, w in enumerate((56, 40, 64, 34)):
+                come = ease(t, .5 + i * .07, .66 + i * .07)
+                with k.layer(come, dx=8 * (1 - come)):
+                    y = 50 + i * 19
+                    k.lines(186, y, (w,), colour="dim", thick=3.4)
+                    k.lines(268, y, (34 - i * 5,), colour="accent" if i == 0 else "handle", thick=3.4)
+                    if i < 3:
+                        k.lines(184, y + 9.5, (122,), colour="hair", thick=1)
+    way = ease(t, .06, .26)
+    with k.layer(1 - ease(t, .4, .5)):
+        k.pointer(250 - 66 * way, 124 - 82 * way, ease(t, .26, .42))
+
+
+def _filter(k: Ink, t: float):
+    """One filter is set: only the rounds it is about still count."""
+    heights = (30, 52, 38, 64, 46, 70, 34, 58, 42, 66)
+    keep = (1, 3, 5, 7, 9)
+    on, close = ease(t, .3, .38), ease(t, .44, .66)
+    for i, (x, w) in enumerate(((22, 66), (96, 56), (160, 62))):
+        chosen = on if i == 1 else 0
+        k.box(x, 14, w, 22, "field", "edge", 6)
+        if chosen:
+            with k.layer(chosen):
+                k.box(x, 14, w, 22, "hover", "accent", 6, 1.8)
+        if i == 2:
+            k.glyph("filter", x + 8, 18, 14, "dim")
+            k.lines(x + 28, 25, (22,), colour="dim", thick=3.4)
+        else:
+            k.lines(x + 11, 25, (w - 32,), colour="head" if chosen > .5 else "dim", thick=3.4)
+            k.glyph("chevron_down", x + w - 17, 19, 12, "dim")
+    k.lines(24, 122, (292,), colour="edge", thick=1.4)
+    for i, h in enumerate(heights):
+        stays = i in keep
+        x = 30 + i * 29 + (30 + keep.index(i) * 29 - 30 - i * 29) * close if stays else 30 + i * 29
+        h = h if stays else h * (1 - ease(t, .38, .5))
+        if h > .5:
+            k.box(x, 120 - h, 19, h, "soft", None, 3)
+            if stays and on:
+                with k.layer(on):
+                    k.box(x, 120 - h, 19, h, "accent", None, 3)
+    k.number(252, 12, 64, 30, 10 - round(5 * close), 26)
+    way = ease(t, .06, .28)
+    k.pointer(214 - 84 * way, 104 - 78 * way, ease(t, .29, .44))
+
+
+def _match(k: Ink, t: float):
+    """The list of the stats page comes over, and the rounds here know more: perks and points."""
+    k.box(20, 14, 110, 108, "field", "edge", 7)                # a page in the browser
+    k.lines(26, 32, (98,), colour="edge", thick=1.2)
+    for i in range(3):
+        k.box(28 + i * 8, 21, 4, 4, "handle", None, 2)
+    k.box(210, 14, 110, 108, "card", "edge", 7)
+    for i in range(3):
+        y = 41 + i * 27
+        lit = ease(t, .1 + i * .16, .2 + i * .16)
+        k.box(27, y, 96, 20, "card", "accent" if .02 < lit < 1 else "edge", 4)
+        k.lines(35, y + 10, (34 - i * 5,), colour="dim", thick=3)
+        for n in range(3):
+            k.box(84 + n * 11, y + 6.5, 7, 7, "handle", None, 2)
+        go = ease(t, .16 + i * .16, .34 + i * .16)
+        if 0 < go < 1:                                        # its line goes over
+            with k.layer(min(1.0, 4 * go, 4 * (1 - go))):
+                k.box(134 + 60 * go, y + 4, 22, 12, "accent", None, 4)
+        y = 23 + i * 33
+        k.lines(220, y + 5, (44 - i * 6,), colour="dim", thick=3.4)
+        there = ease(t, .32 + i * .16, .46 + i * .16)
+        for n in range(4):                                    # four perks, as the game shows them
+            q = ease(t, .32 + i * .16 + n * .025, .42 + i * .16 + n * .025)
+            with k.layer(grow=.72, at=(225 + n * 15, y + 18)):
+                k.p.save()
+                k.p.translate(225 + n * 15, y + 18)
+                k.p.rotate(45)
+                k.box(-5.5, -5.5, 11, 11, "field", "edge", 2)
+                if q:
+                    with k.layer(q):
+                        k.box(-5.5, -5.5, 11, 11, "accent" if n == i else "soft", None, 2)
+                k.p.restore()
+        k.lines(284, y + 18, (26 * there,), colour="accent", thick=4)
+        if i < 2:
+            k.lines(219, y + 29, (92,), colour="hair", thick=1)
+    for i in range(3):
+        k.glyph("chevron_right", 147 + i * 14, 58, 18, "accent" if i == 2 else "handle")
+
+
 def _search(k: Ink, t: float):
     """Two keys, a few letters – and what was looked for is there."""
     down = ease(t, .08, .14) - ease(t, .22, .28)
@@ -386,7 +692,10 @@ def _search(k: Ink, t: float):
 
 
 SCENES = {"detect": (3.4, _detect), "elements": (2.8, _elements), "streak": (3.0, _streak), "maps": (4.0, _maps),     # name ->
-          "mark": (3.6, _mark), "share": (3.8, _share), "search": (3.2, _search)}                             # (seconds, drawing)
+          "mark": (3.6, _mark), "share": (3.8, _share), "search": (3.2, _search),                             # (seconds, drawing)
+          "arrange": (3.4, _arrange), "size": (4.4, _size), "own": (3.6, _own), "presets": (4.0, _presets),   # the chapters
+          "find": (3.8, _find), "note": (3.8, _note), "style": (3.8, _style),
+          "details": (3.6, _details), "filter": (3.2, _filter), "match": (3.6, _match)}
 
 
 class Picture(QWidget):
@@ -720,10 +1029,11 @@ class TourLayer(QWidget):
             win.nav.scrollToItem(item)
             return win.nav.viewport(), lambda: win.nav.visualItemRect(item)
         if kind == "nav":
-            w = {"search": win.search_btn if win.search.isHidden() else win.search, "status": win.status_btn,
+            w = {"search": win.search_btn if win.search.isHidden() else win.search, "status": win.status_btn, "help": win.nav_foot.help_btn,
                  "log": win.nav_foot if win.nav_foot.log_btn.isHidden() else win.nav_foot.log_btn}[name]
         elif kind == "part":
-            w = getattr(win._page(page), "part", lambda _name: None)(name)
+            shown = win._page(page)
+            w = getattr(getattr(shown, "editor", shown), "part", lambda _name: None)(name)
         else:
             form = win._form(page)
             ctl = form.controls.get(name if kind == "key" else self.model_key(name)) if form is not None else None
@@ -1083,8 +1393,117 @@ class TourLayer(QWidget):
         p.end()
 
 
+# ================================================================== the question in the corner
+class ChapterCard(QFrame):
+    """"Overlay kurz vorstellen?" in the lower right corner of a page opened for the first time (tour.offer): nobody has to
+    answer it, it takes no focus, the page stays usable and another page ends it. ``post``: ("chapter", (id, "show" /
+    "later" / "never"))."""
+    WIDTH, LOW = 420, 800                                     # px at 100 %; in a lower page only the question, not the words below it
+    SETTLE_S = 0.5                                            # it came by itself: a click meant for what was there is not for it
+
+    def __init__(self, win, parent, post):
+        super().__init__(parent)
+        self.setObjectName("tourask")
+        self._win, self._post, self._since = win, post, 0.0
+        shadow = QGraphicsDropShadowEffect(self)              # it lies on the page, whose cards have the same colour
+        shadow.setOffset(0, 4)
+        self.setGraphicsEffect(shadow)
+        self.chapter = None                                   # the id asked about
+        self.sign, self.title, self.text = QLabel(), _label("", "h2", wrap=True), _label("", "dim", wrap=True)
+        self.yes, self.later, self.never = (QPushButton(t) for t in (_("Zeigen"), _("Nicht jetzt"), _("Nie mehr fragen")))
+        self.yes.setObjectName("primary")
+        self.later.setProperty("class", "quiet")
+        self.never.setObjectName("tourskip")
+        for b, tip, answer in ((self.yes, _("Startet die Einführung."), "show"),
+                               (self.later, _("Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung."),
+                                "later"),
+                               (self.never, _("Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen."), "never")):
+            b.setToolTip(tip)
+            b.setFocusPolicy(Qt.TabFocus)                     # a click leaves the focus where it was
+            b.clicked.connect(lambda _c=False, answer=answer: self._answer(answer))
+        self._lay = lay = QHBoxLayout(self)
+        words = QVBoxLayout()
+        words.setSpacing(4)
+        self._row = QWidget()
+        row = FlowRow(self._row, spacing=6)
+        for b in (self.yes, self.later, self.never):
+            row.addWidget(b)
+        for w in (self.title, self.text):
+            words.addWidget(w)
+        words.addSpacing(6)
+        words.addWidget(self._row)
+        lay.addWidget(self.sign, 0, Qt.AlignTop)
+        lay.addLayout(words, 1)
+        parent.installEventFilter(self)
+        win.stack.installEventFilter(self)
+        self.hide()
+
+    def ask(self, chapter):
+        self.chapter, self._since = chapter.id, time.monotonic()
+        self.title.setText(_("„{page}“ kurz vorstellen?", page=_(chapter.title)))
+        self.text.setText(_("Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“."))
+        self.setAccessibleName(self.title.text())
+        self.setAccessibleDescription(self.text.text())
+        self.show()
+        self.look_changed()
+        self.raise_()
+        if QAccessible.isActive():                            # no focus comes here: it is said once
+            QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self, f"{self.title.text()} {self.text.text()}"))
+
+    def close_card(self):
+        """Without an answer: another page, DBD, a question of the program …"""
+        self.chapter = None
+        if self.isAncestorOf(self._win.focusWidget() or self._win):
+            self._win.focusWidget().clearFocus()              # not to whatever comes next on the page
+        self.hide()
+
+    def _answer(self, what):
+        chapter = self.chapter
+        if chapter is not None and time.monotonic() - self._since >= self.SETTLE_S:
+            self.close_card()
+            self._post("chapter", (chapter, what))
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key_Escape:
+            self._answer("later")
+        else:
+            super().keyPressEvent(e)
+
+    def look_changed(self):
+        """Another theme or text size (MainWindow.apply_theme)."""
+        if self.chapter is None:
+            return
+        z, c = qt_theme.current_zoom(), qt_theme.colours(qt_theme.current_dark())
+        self.sign.setPixmap(qt_icons.pixmap("play", c["accent"], qt_theme.icon_px(qt_theme.ICON["m"]), self.devicePixelRatioF() or 1.0))
+        self._lay.setContentsMargins(*(round(v * z) for v in (16, 14, 16, 14)))
+        self._lay.setSpacing(round(12 * z))
+        self.graphicsEffect().setBlurRadius(round(32 * z))
+        self.graphicsEffect().setColor(QColor(0, 0, 0, 200 if qt_theme.current_dark() else 90))
+        self._place()
+
+    def _place(self):
+        """The lower right corner of the page, as high as its words need."""
+        if self.chapter is None:
+            return
+        z, stack = qt_theme.current_zoom(), self._win.stack
+        m = round(tour.MARGIN * z)
+        at = stack.mapTo(self.parent(), QPoint(0, 0))
+        w = min(round(self.WIDTH * z), stack.width() - 2 * m)
+        self.text.setVisible(stack.height() >= self.LOW * z)
+        for part in (self, self.title, self.text, self.yes, self.later, self.never):
+            part.ensurePolished()
+        self._lay.invalidate()
+        h = self._lay.totalHeightForWidth(w)                  # with the border of the style sheet
+        self.setGeometry(at.x() + stack.width() - m - w, at.y() + stack.height() - m - h, w, h)
+
+    def eventFilter(self, _obj, e):
+        if self.chapter is not None and e.type() in (QEvent.Resize, QEvent.Move):
+            self._place()
+        return False
+
+
 # ================================================================== "Hilfe"
-# (what the App opens – App._help –, sign, name, what it is)
+# (what the App opens – App._help_open –, sign, name, what it is). Below the first: a button per chapter of a page
 HELP = (("tour", "play", N_("Einführung starten"), N_("In rund zwei Minuten durch das Wichtigste.")),
         ("match", "download", N_("Match-Daten einrichten"), N_("Für genaue Kills, Escapes und Bloodpoints.")),
         ("setup", "sliders", N_("Einrichtung nochmals starten"), N_("Sprache, Overlay, Hotkeys und mehr.")),
@@ -1136,13 +1555,34 @@ class HelpPanel(QFrame):
             row.installEventFilter(self)
             self.rows[key] = row
             lay.addWidget(row)
+            if key == "tour":
+                lay.addWidget(self._chapters(round(10 * z) + side + round(12 * z), z))
+
+    def _chapters(self, left, z) -> QWidget:
+        """"Einzelne Seiten": what each page has of its own, in one line below the introduction."""
+        box = QWidget()
+        h = QHBoxLayout(box)
+        h.setContentsMargins(left, 0, round(14 * z), round(8 * z))
+        h.setSpacing(round(6 * z))
+        for c in tour.CHAPTERS:
+            if c.page:
+                b = self.rows["tour." + c.id] = QPushButton(_(c.title))
+                b.setProperty("class", "quiet")
+                b.setAccessibleName(_("Einführung: {page}", page=_(c.title)))
+                b.setToolTip(_("Stellt die Seite „{page}“ kurz vor.", page=_(c.title)))
+                b.clicked.connect(lambda _c=False, key="tour." + c.id: self._take(key))
+                b.installEventFilter(self)
+                h.addWidget(b)
+        h.addStretch(1)
+        return box
 
     def open_at(self, button, beside: bool, by_key: bool):
         """Above ``button`` – ``beside``: right of it (the narrow navigation) –, all of it on the screen."""
         self.setStyleSheet(self.parent()._qss)
         for row in self.rows.values():                        # a button does not ask the layout in it for its size
             row.ensurePolished()
-            row.setMinimumSize(row.layout().sizeHint())
+            if row.layout() is not None:
+                row.setMinimumSize(row.layout().sizeHint())
         self.adjustSize()
         at = button.mapToGlobal(QPoint(button.width() + 6, button.height()) if beside else QPoint(0, -4))
         room = button.screen().availableGeometry()

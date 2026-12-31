@@ -8555,8 +8555,8 @@ T = {
         "Ctrl+F trova ogni impostazione, ogni pagina e ogni mappa.",
     "Das war’s schon":
         "Tutto qui",
-    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
-        "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche la guida per i dati partita e il manuale.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche la guida per i dati partita e il manuale. {pages}",
     "Kurze Einführung":
         "Breve introduzione",
     "Hilfe":
@@ -8650,4 +8650,72 @@ T = {
         "Mostra",
     "Startet die Einführung.":
         "Avvia l'introduzione.",
+    "Zieh es, wohin du willst":
+        "Trascinalo dove vuoi",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "Fai clic su «Disponi», poi trascina gli elementi qui nell'anteprima o direttamente nel gioco. Le frecce spostano con precisione l'elemento scelto.",
+    "Schneller Platz, passende Grösse":
+        "Posto rapido, dimensione giusta",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "In «Posto rapido» basta un clic per mettere l'elemento scelto al suo posto. Lì regoli anche dimensione e opacità.",
+    "Jedes Element, wie du es magst":
+        "Ogni elemento come piace a te",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Scegli un elemento nell'elenco e qui compaiono le sue impostazioni. Per i valori di sistema, ad esempio, quali righe vedi.",
+    "Alles auf einmal, ohne Risiko":
+        "Tutto in una volta, senza rischi",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "Una preimpostazione ridispone tutti gli elementi. Se non ti piace, «Annulla modifica» riporta tutto com'era.",
+    "Schnell zur richtigen Karte":
+        "Subito alla mappa giusta",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "Bastano poche lettere, Invio mostra il primo risultato nel gioco. Accanto puoi vedere solo le preferite, le ultime mappe giocate o un realm.",
+    "Deine Notiz spielt mit":
+        "La tua nota gioca con te",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "Apri una mappa e scrivi ciò che vuoi ricordare. Nel prossimo round lì lo trovi nel gioco, sotto la mappa.",
+    "Karten nach deinem Geschmack":
+        "Mappe secondo i tuoi gusti",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "Qui scegli lo stile di tutte le mappe. Con «Aggiungi immagine mappa …» in fondo alla pagina usi un'immagine tua.",
+    "Nach der ersten Runde geht es los":
+        "Si parte dopo il primo round",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "Allora qui vedi a colpo d'occhio come va. «Dettagli» apre di più su ogni parte.",
+    "Vom Überblick ins Detail":
+        "Dalla panoramica ai dettagli",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "«Dettagli» apre di più su un grafico, «Panoramica» ti riporta indietro. Un clic su una mappa o un killer mostra solo quei round.",
+    "Nur die Runden, die du meinst":
+        "Solo i round che ti interessano",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "Periodo e ruolo li scegli subito. «Filtri» offre di più, ad esempio killer, mappa e regione.",
+    "Deine Rekorde":
+        "I tuoi record",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "In «Record» trovi le tue serie più lunghe, la settimana migliore e il round più lungo.",
+    "Noch mehr mit Match-Daten":
+        "Ancora di più con i dati partita",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "Così vedi anche perk e Punti Sangue. «Aiuto» → «Configura i dati partita» ti guida passo dopo passo.",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "Overlay, Mappe e Statistiche si presentano in breve alla prima apertura.",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "Overlay, Mappe e Statistiche hanno lì una breve introduzione ciascuna.",
+    "„{page}“ kurz vorstellen?":
+        "Una breve presentazione di «{page}»?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "Il più importante di questa pagina in un minuto. Lo trovi anche dopo in «Aiuto».",
+    "Nicht jetzt":
+        "Non ora",
+    "Nie mehr fragen":
+        "Non chiedere più",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "Non lo chiede più in questa pagina. Trovi l'introduzione in «Aiuto».",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "Non lo chiede più in nessuna pagina. Trovi tutte le introduzioni in «Aiuto».",
+    "Einführung: {page}":
+        "Introduzione: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "Presenta in breve la pagina «{page}».",
 }

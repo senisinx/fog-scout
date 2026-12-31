@@ -879,7 +879,8 @@ class MainWindow(QMainWindow):
         # 1.26: the command palette over the whole content (Ctrl+F, the navigation's field)
         from .qt_palette import CommandPalette
         self.palette = CommandPalette(central, post)
-        from .qt_tour import TourLayer
+        from .qt_tour import ChapterCard, TourLayer
+        self.chapter_card = ChapterCard(self, central, post)     # below the introduction, over the page
         self.tour = TourLayer(self, central, post)        # FSC-0094: the introduction, over the same content
         self._palette_entries, self._palette_recent, self._palette_claude = [], [], False
         self.resize(1100, 760)
@@ -971,6 +972,7 @@ class MainWindow(QMainWindow):
         if row < 0:
             return
         self.tour.page_left()                                      # FSC-0094: not opened by it – it gives way
+        self.chapter_card.close_card()
         key = self.nav.item(row).data(Qt.UserRole)
         # 1.57.112: before the "page" event, so in none of its times
         t0 = time.perf_counter()
@@ -1245,6 +1247,7 @@ class MainWindow(QMainWindow):
         (``resume``), until it is finished or skipped (``done``)."""
         if on:
             self.tour.page_left()
+            self.chapter_card.close_card()
         self._setup_on = bool(on)
         if on:
             self._setup_open = True
@@ -1638,6 +1641,7 @@ class MainWindow(QMainWindow):
         self._dark = bool(dark)
         self._signs_paint()                               # 1.24: navigation icons, compass, state dot, drawn signs
         self.tour.look_changed()
+        self.chapter_card.look_changed()
         try:
             hints = QApplication.styleHints()
             hints.setColorScheme(Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light)   # title bar (Qt 6.8+)
@@ -1651,7 +1655,7 @@ class MainWindow(QMainWindow):
         if qss == self._qss:
             return
         self._qss = qss
-        for w in (self._side, self.message, self.palette, self.tour, *self.dialogs.values()):   # 1.55.7: open dialogs too
+        for w in (self._side, self.message, self.palette, self.tour, self.chapter_card, *self.dialogs.values()):   # 1.55.7: open dialogs too
             w.setStyleSheet(qss)
         current = self.stack.currentWidget()
         self._stale = [self.stack.widget(i) for i in range(self.stack.count())]

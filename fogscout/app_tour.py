@@ -2,7 +2,8 @@
 question of the program is open – and the end of the first setup, which it follows. The stations are in tour.py, the layer over
 the window in qt_tour.
 
-Mixin of App (app.py). By itself it starts only right after the setup; else "Hilfe", the search or the overview's card do."""
+Mixin of App (app.py). By itself it starts only right after the setup; else "Hilfe", the search or the overview's card do. A
+page opened for the first time offers its chapter in a corner (``_chapter_offer``)."""
 from __future__ import annotations
 
 import ctypes
@@ -44,6 +45,8 @@ class TourMixin:
         layer.model_key = lambda name: str(getattr(self, name, ""))
         layer.fact = lambda name: self._tour_facts().get(name, "")
         layer.keys = lambda name: self._tour_keys().get(name, ())
+        self._chapter_page = ""                               # a page was just opened: ask about its chapter?
+        self._chapter_asked = False                           # one question per start, none after the introduction
 
     def _tour_keys(self) -> dict:
         """The keys a station's picture may show (Station.keys), each by its name; () = none is set."""
@@ -58,14 +61,19 @@ class TourMixin:
             recording = _("Fog Scout nimmt deine Runden selbst auf.")
         else:
             recording = _("Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.")
-        return {"key": "+".join(self._tour_keys()["mark"]), "recording": recording}
+        joined = self._joined()
+        pages = (_("Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.")
+                 if self.settings.get("tour_ask", True) and self._chapter_new() else
+                 _("Overlay, Maps und Statistik haben dort eine eigene kurze Einführung."))
+        return {"key": "+".join(self._tour_keys()["mark"]), "recording": recording, "pages": pages,
+                "rounds": "1" if joined.rounds else "", "matches": "1" if joined.matches else ""}
 
     def _help_open(self, what: str):
         """A line of "Hilfe" (qt_tour.HELP): each only opens what is there anyway."""
-        if what == "tour":
+        if what == "tour" or what.startswith("tour."):    # "tour.maps": the chapter of a page
             if self.qt.current_key() == "setup":
                 self.qt.show_setup(False)                 # put aside, as when leaving it by the navigation
-            self._tour_start(tour.INTRO)
+            self._tour_start(what[5:] or tour.INTRO)
         elif what == "match":
             self._match_guide_open()
         elif what == "setup":
@@ -87,7 +95,10 @@ class TourMixin:
         if chapter is None or self.qt is None or (by_itself and self._playing(now=True)):
             return False
         self.qt.tour.set_state(self._tour_front(), self.qt.message.isVisible())
-        return self.qt.tour.begin(chapter, at)
+        started = self.qt.tour.begin(chapter, at)
+        if started and chapter.id == tour.INTRO:
+            self._chapter_asked = True
+        return started
 
     def _playing(self, now: bool = False) -> bool:
         """``now``: look for the game's window again – ``game`` is up to a second old."""
@@ -125,6 +136,8 @@ class TourMixin:
         (the file could not be read): the overview offers it."""
         if tour.state(self.settings.get("tour_state")) != "new":
             return
+        self.settings.set("tour_new", not self.settings.load_error)
+        self._save_soon()
         try:
             started = not self.settings.load_error and self._tour_start(tour.INTRO, by_itself=True)
         except Exception:
@@ -155,7 +168,42 @@ class TourMixin:
                 self.settings.set(key, value)
                 self._save_soon()
 
+    # ---- a page opened for the first time
+    def _chapter_free(self) -> bool:
+        """Nothing goes on that the question would disturb."""
+        q = self.qt
+        return not (self._playing() or self.settings.get("setup_open") or q._setup_open or self._qt_question is not None
+                    or q.message.isVisible() or q.palette.isVisible() or q.tour.running() or self.overlay.editing)
+
+    def _chapter_new(self) -> bool:
+        """Not for somebody who had rounds before the introduction came: that user knows the pages."""
+        return bool(self.settings.get("tour_new")) or not self._joined().rounds
+
+    def _chapter_offer(self):
+        """The card in the corner: when the page was just opened and nothing is against it (tour.offer). It goes when something
+        comes up."""
+        page, self._chapter_page = self._chapter_page, ""
+        card, free = self.qt.chapter_card, self._chapter_free()
+        if card.chapter is not None:
+            if not free:
+                card.close_card()
+        elif page and page == self.qt.current_key():
+            chapter = tour.offer(page, self.settings, not free, self._chapter_asked)
+            if chapter is not None and self._chapter_new() and not self._playing(now=True):
+                self._chapter_asked = True
+                card.ask(chapter)
+
+    def _chapter_answer(self, chapter_id: str, what: str):
+        """"show", "later", "never": whatever it is, this chapter is not asked about again."""
+        self._tour_event("skipped", chapter_id, "")
+        if what == "never":
+            self.settings.set("tour_ask", False)
+            self._save_soon()
+        elif what == "show":
+            self._tour_start(chapter_id)
+
     def _tour_tick(self):
+        self._chapter_offer()
         layer = self.qt.tour
         if layer.running():
             layer.set_state(self._tour_front(), self.qt.message.isVisible())

@@ -621,6 +621,8 @@ class QtShell:
                 entry[0].destroy()
         elif action == "tour":                       # FSC-0094: a station came on display, the introduction ended
             self._tour_event(*arg)
+        elif action == "chapter":                    # FSC-0094: an answer to "… kurz vorstellen?"
+            self._chapter_answer(*arg)
         elif action == "help":                       # FSC-0094: a line of "Hilfe" at the foot of the navigation
             self._help_open(arg)
         elif action == "mguide":                     # FSC-0095: a click in the guide for the match data
@@ -636,6 +638,7 @@ class QtShell:
                 self._rec_preview_stop()             # "shown": the clip played on, the page was drawn and OBS asked
             if tab is not None and self.nb.select() != str(tab):
                 self.nb.select(tab)                  # its "opened" work runs (statistics computed, pings …)
+            self._chapter_page = arg                 # FSC-0094: _tour_tick may offer its chapter
             if arg == "log":
                 self._log_alert = False
             if arg != "overlay" and getattr(self, "_editor_focus", False):

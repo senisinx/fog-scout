@@ -12,13 +12,13 @@ from dataclasses import dataclass
 from .i18n import N_
 
 # Where a station points: (kind, name). Several are alternatives, the first one on display is taken.
-#   nav    a row of the navigation by its page key; "search", "status", "log" = the field and the foot around it
+#   nav    a row of the navigation by its page key; NAV_SPOTS = the field and the foot around it
 #   key    a control of a hand-made page by its key (qt_window.SPECS, settingspec) – a "tab" means its page
 #   model  a widget of a page made from the model: the App's attribute that holds it ("stats_dash")
 #   tab    the title of a tab of such a page: the App's attribute that holds what is in it ("rec_clips_tab")
-#   part   a named part of the overview or the maps page (``PARTS`` there)
+#   part   a named part of the overview, the maps page or the overlay's editor (``PARTS`` there)
 TARGET_KINDS = ("nav", "key", "model", "tab", "part")
-NAV_SPOTS = ("search", "status", "log")
+NAV_SPOTS = ("search", "status", "help", "log")
 
 
 @dataclass(frozen=True)
@@ -85,8 +85,53 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
             N_("Strg+F findet jede Einstellung, jede Seite und jede Map."), "", (("nav", "search"),), "search", keys="search"),
     Station("intro.end", N_("Das war’s schon"),
             N_("Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die "
-               "Match-Daten und das Handbuch.")),
-)),)
+               "Match-Daten und das Handbuch. {pages}"), facts=("pages",)),
+)),
+    # The pages: asked about when one is opened for the first time (``offer``), else "Hilfe" and the search start them
+    Chapter("overlay", N_("Overlay"), (
+        Station("overlay.arrange", N_("Zieh es, wohin du willst"),
+                N_("Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten "
+                   "rücken das gewählte Element genau zurecht."), "overlay", (("key", "ov.preview"),), "arrange"),
+        Station("overlay.size", N_("Schneller Platz, passende Grösse"),
+                N_("Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du "
+                   "gleich dort ein."), "overlay", (("part", "place"), ("key", "ov.elements")), "size"),
+        Station("overlay.own", N_("Jedes Element, wie du es magst"),
+                N_("Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, "
+                   "welche Zeilen du siehst."), "overlay", (("part", "own"),), "own"),
+        Station("overlay.presets", N_("Alles auf einmal, ohne Risiko"),
+                N_("Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück."),
+                "overlay", (("part", "bar"),), "presets"),
+    ), "overlay"),
+    Chapter("maps", N_("Maps"), (
+        Station("maps.find", N_("Schnell zur richtigen Karte"),
+                N_("Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die "
+                   "zuletzt gespielten Maps oder einen Realm."), "maps", (("part", "find"),), "find"),
+        Station("maps.note", N_("Deine Notiz spielt mit"),
+                N_("Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der "
+                   "Karte."), "maps", (("part", "note"), ("part", "tile"), ("part", "tiles")), "note"),
+        Station("maps.style", N_("Karten nach deinem Geschmack"),
+                N_("Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes "
+                   "Bild."), "maps", (("part", "styles"),), "style"),
+    ), "maps"),
+    Chapter("stats", N_("Statistik"), (
+        # one of the two: before the first round, and with rounds
+        Station("stats.start", N_("Nach der ersten Runde geht es los"),
+                N_("Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu."), "stats",
+                (("model", "stats_empty"),), "details", when="!rounds"),
+        Station("stats.details", N_("Vom Überblick ins Detail"),
+                N_("„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder "
+                   "einen Killer zeigt nur diese Runden."), "stats", (("model", "stats_dash"),), "details", when="rounds"),
+        Station("stats.filter", N_("Nur die Runden, die du meinst"),
+                N_("Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region."), "stats",
+                (("model", "stats_bar"),), "filter", when="rounds"),
+        Station("stats.records", N_("Deine Rekorde"),
+                N_("Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde."), "stats",
+                (("model", "stats_records_btn"), ("model", "stats_empty")), "streak"),
+        Station("stats.match", N_("Noch mehr mit Match-Daten"),
+                N_("Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt "
+                   "durch."), "", (("nav", "help"),), "match", when="!matches"),
+    ), "stats"),
+)
 
 
 def chapter(chapter_id: str, chapters=None) -> Chapter | None:

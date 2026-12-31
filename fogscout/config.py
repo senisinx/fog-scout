@@ -230,7 +230,8 @@ DEFAULTS = {
     "setup_open": False,                # FSC-0094: it was shown by itself and is neither yet: it comes again at the next start
     # FSC-0094: the introduction (tour.py). tour_state: new | offer | running | skipped | done; tour_at: the station it is at
     # (its id); tour_seen: ids of the chapters asked about and answered; tour_ask: ask about a chapter at all
-    "tour_state": "new", "tour_at": "", "tour_seen": [], "tour_ask": True,
+    # tour_new: the first setup was made with the introduction there: this user is new, also once rounds are stored
+    "tour_state": "new", "tour_at": "", "tour_seen": [], "tour_ask": True, "tour_new": False,
     "official_hint": True,              # FSC-0094: the overview's hint about the match data; off once clicked away or a file came
     "ui_motion": "auto",                # FSC-0094: movement in the window: auto (as Windows says) | on | off
     "seen_version": "",                 # 1.8.79: the version last run – the overview lists what is new since
@@ -373,7 +374,7 @@ TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude
          "claude_unpriced": dict, "openai_unpriced": dict, "gemini_unpriced": dict,
          "openai_told": bool, "gemini_model": str, "gemini_spent": dict, "gemini_told": bool,
          "palette_recent": list, "rec_obs_before": dict,
-         "tour_state": str, "tour_at": str, "tour_seen": list, "tour_ask": bool, "ui_motion": str,
+         "tour_state": str, "tour_at": str, "tour_seen": list, "tour_ask": bool, "tour_new": bool, "ui_motion": str,
          "official_hint": bool, "setup_open": bool,
          "discover_dismissed": list}
 
@@ -508,7 +509,7 @@ LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",
               "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
-              "rec_voices_told", "tour_at", "setup_open",
+              "rec_voices_told", "tour_at", "tour_new", "setup_open",
               # FSC-0099: a file never switches the recording by Fog Scout itself on, nor a sound of it
               *OWN_KEYS,
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
@@ -572,7 +573,7 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
             data[k] = copy.deepcopy(current[k])
     if current.get("welcome_seen"):
         data["welcome_seen"] = True
-    for k in TOUR_KEYS + ("tour_at", "setup_open"):
+    for k in TOUR_KEYS + ("tour_at", "tour_new", "setup_open"):
         if k in current:
             data[k] = _typed(k, current[k], DEFAULTS[k])
     _tour_of_before(data, _version(current))

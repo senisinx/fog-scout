@@ -449,6 +449,8 @@ QLabel#tourtext {{ color: {c['fg']}; font-size: {px(TYPE['title'])}; background:
 QPushButton#tourskip {{ background: transparent; border: 1px solid transparent; color: {c['dim']}; padding: 3px 10px; }}
 QPushButton#tourskip:hover {{ color: {c['fg']}; }}
 QPushButton#tourskip:focus {{ border-color: {c['accent']}; }}
+QFrame#tourask {{ background: {c['card']}; border: 1px solid {x['cap_edge']}; border-radius: {RADIUS['xl']}px; }}
+QFrame#tourask QLabel {{ background: transparent; }}
 QPushButton#navhist {{ background: transparent; border: 1px solid transparent; padding: 3px; }}  /* FSC-0012: ‹ › */
 QPushButton#navhist:hover {{ background: {c['hover']}; }}
 QPushButton#navhist:focus {{ border-color: {c['accent']}; }}

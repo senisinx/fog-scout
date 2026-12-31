@@ -558,3 +558,248 @@ def test_the_hint_and_the_last_page_fit(app_root, size, zoom):
             assert b.width() >= b.sizeHint().width()
     finally:
         app.quit()
+
+
+# ---------------------------------------------------------------- a page opened for the first time
+ROUND = {"t": 1.7e9, "seconds": 600, "map_id": "coal-tower", "map": "Coal Tower", "source": "auto"}
+KNOWS = {"settings_version": NOW, "welcome_seen": True, "tour_state": "done", "official_hint": False}
+
+
+def _open(app, page):
+    app.qt.show_page("overview")
+    _turn(app)
+    app.qt.show_page(page)
+    _turn(app)
+    return app.qt.chapter_card.chapter
+
+
+def _answer(app, button):
+    app.qt.chapter_card._since = 0.0                        # not a click meant for the page
+    button.click()
+    _turn(app)
+
+
+def test_a_page_opened_for_the_first_time_asks_once_per_start(app_root):
+    app = _start(app_root, **KNOWS)
+    q = app.qt
+    try:
+        assert q.chapter_card.chapter is None               # the overview has none
+        q.show_page("settings")
+        _turn(app)
+        assert q.chapter_card.chapter is None
+        assert _open(app, "maps") == "maps" and q.chapter_card.isVisible() and not q.tour.running()
+        for page in ("overlay", "stats", "maps"):
+            assert _open(app, page) is None, page           # one question per start, answered or not
+        assert app.settings.get("tour_seen") == [] and app.settings.get("tour_ask") is True
+    finally:
+        app.quit()
+    app = _start(app_root)                                  # nobody answered: at the next start again
+    try:
+        assert _open(app, "maps") == "maps"
+        _answer(app, app.qt.chapter_card.later)
+        assert app.settings.get("tour_seen") == ["maps"] and not app.qt.tour.running()
+    finally:
+        app.quit()
+    app = _start(app_root)
+    try:
+        assert _open(app, "maps") is None                   # answered: not again, the other pages still ask
+        assert _open(app, "stats") == "stats"
+        _answer(app, app.qt.chapter_card.never)
+        assert app.settings.get("tour_ask") is False
+    finally:
+        app.quit()
+    app = _start(app_root)
+    try:
+        assert _open(app, "overlay") is None
+    finally:
+        app.quit()
+
+
+def test_show_starts_the_chapter_and_it_can_be_repeated(app_root):
+    app = _start(app_root, ui_motion="off", **KNOWS)
+    q = app.qt
+    try:
+        assert _open(app, "overlay") == "overlay"
+        _answer(app, q.chapter_card.yes)
+        assert q.tour.running() and q.tour.walk.station.id == "overlay.arrange" and q.chapter_card.isHidden()
+        while q.tour.running():
+            q.tour.go(1)
+            _turn(app)
+        assert q.current_key() == "overlay" and app.settings.get("tour_seen") == ["overlay"]
+        for c in (c for c in tour.CHAPTERS if c.page):      # again and again, by "Hilfe" and by the search
+            for _i in range(2):
+                app._qt_event("help", "tour." + c.id)
+                _turn(app)
+                assert q.tour.running() and q.tour.walk.chapter is c and q.current_key() == c.page
+                q.tour.end()
+            entry = next(e for e in app._palette_actions() if e.action == "tour." + c.id)
+            assert c.title in entry.title
+            app._palette_run(entry, False)
+            assert q.tour.running() and q.tour.walk.chapter is c
+            q.tour.end()
+        _turn(app)
+        assert sorted(app.settings.get("tour_seen")) == ["maps", "overlay", "stats"] and app.settings.get("tour_state") == "done"
+        q.show_setup(True)
+        app._qt_event("help", "tour.maps")                  # over the setup: that is put aside
+        assert q.tour.running() and q.current_key() == "maps"
+        q.tour.end()
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("settings", ({"tour_state": "new"}, {"tour_state": "offer"}, {"tour_state": "running", "tour_at": "intro.maps"},
+                                      {"tour_ask": False}, {"tour_seen": ["maps"]}, {"rounds": 1}))
+def test_who_is_not_asked(app_root, settings):
+    """The introduction is not over, no question is wanted, it was answered – or rounds are stored: that user knows the pages."""
+    settings = dict(KNOWS, **settings)
+    if settings.pop("rounds", 0):
+        (app_root / "rounds.jsonl").write_text(json.dumps(ROUND) + "\n", encoding="utf-8")
+    app = _start(app_root, **settings)
+    try:
+        assert _open(app, "maps") is None and not app._chapter_asked
+    finally:
+        app.quit()
+
+
+def test_a_new_user_is_asked_also_after_the_first_rounds(app_root):
+    """Who plays before opening the pages has rounds stored by then, and does not know the pages yet."""
+    app = _start(app_root)
+    try:
+        app.qt.setup.skip.click()
+        _turn(app)
+        app.qt.tour.end()
+        _turn(app)
+        assert app.settings.get("tour_new") is True and "beim ersten Öffnen" in app._tour_facts()["pages"]
+    finally:
+        app.quit()
+    (app_root / "rounds.jsonl").write_text(json.dumps(ROUND) + "\n", encoding="utf-8")
+    app = _start(app_root)
+    try:
+        assert app._joined().rounds and _open(app, "maps") == "maps"
+    finally:
+        app.quit()
+
+
+def test_who_was_here_before_does_not_become_new(tmp_path):
+    f = tmp_path / "backup.json"
+    f.write_text(json.dumps({"overlay": {}, "hotkeys": {}, "settings_version": NOW, "tour_new": True}), encoding="utf-8")
+    assert config.read_backup(str(f), dict(config.DEFAULTS))["tour_new"] is False           # this PC's own
+    assert config.reset_data(dict(config.DEFAULTS, tour_new=True))["tour_new"] is True
+
+
+def test_the_question_waits_for_a_free_moment(app_root):
+    """Each thing that is against it, alone: no question; and one that comes up while it stands there takes it away."""
+    app = _start(app_root, **KNOWS)
+    q = app.qt
+
+    def setup(on):
+        q._setup_open = on
+
+    def message(on):
+        if on:
+            app._ask("Frage", "Wirklich?", lambda: None)
+        else:
+            app._qt_event("answer", False)
+            q.message.hide()
+
+    def round_(on):
+        app._hist = types.SimpleNamespace() if on else None
+
+    def arranging(on):
+        app.overlay._editing = on
+    against = {"dbd": lambda on: _playing(app, on), "round": round_, "setup": setup, "setup kept": lambda on: app.settings.set("setup_open", on),
+               "message": message, "arranging": arranging}
+    try:
+        for name, turn in against.items():
+            q.show_page("overview")
+            app._chapter_page = ""
+            turn(True)
+            q.show_page("maps")
+            app._qt_event("page", "maps")
+            app._chapter_offer()
+            assert q.chapter_card.chapter is None and not app._chapter_asked, name
+            turn(False)
+            app._chapter_offer()
+            assert q.chapter_card.chapter is None, name     # not later either: the page is in use by now
+            app._qt_event("page", "maps")
+            app._chapter_offer()
+            assert q.chapter_card.chapter == "maps", name
+            turn(True)
+            app._chapter_offer()
+            assert q.chapter_card.chapter is None and q.chapter_card.isHidden(), name
+            turn(False)
+            app._chapter_asked = False                      # the next one
+        assert app.settings.get("tour_seen") == []
+    finally:
+        app._hist = None
+        app.quit()
+
+
+def test_the_question_looks_for_the_game_once_more(app_root, monkeypatch):
+    app = _start(app_root, **KNOWS)
+    try:
+        app.simulate = None                                     # ``game`` still says: none
+        app._game_checked = float("inf")
+        monkeypatch.setattr(app_tour, "find_game_window", lambda *_a: types.SimpleNamespace(minimized=False))
+        assert _open(app, "maps") is None and not app._chapter_asked
+        monkeypatch.setattr(app_tour, "find_game_window", lambda *_a: None)
+        assert _open(app, "maps") == "maps"
+    finally:
+        app.quit()
+
+
+def test_never_in_the_session_of_the_introduction(app_root):
+    app = _start(app_root, **dict(KNOWS, tour_state="offer"))
+    try:
+        app._qt_event("help", "tour")
+        assert app.qt.tour.running()
+        app.qt.tour.end()
+        _turn(app)
+        assert app.settings.get("tour_state") == "skipped" and _open(app, "maps") is None
+    finally:
+        app.quit()
+    app = _start(app_root)
+    try:
+        assert _open(app, "maps") == "maps"
+        app.qt.focus_search()                               # the search over it: it is gone afterwards
+        _turn(app)
+        assert app.qt.chapter_card.isHidden()
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("rounds", (0, 30))
+@pytest.mark.parametrize("zoom", (1.0, 1.5))
+def test_the_chapters_point_at_the_real_pages(app_root, rounds, zoom):
+    """Empty and with rounds, wide and as narrow as it gets: every station finds what it is about; no setting changes."""
+    if rounds:
+        (app_root / "rounds.jsonl").write_text("".join(json.dumps(dict(ROUND, t=time.time() - 9000 * (i + 1))) + "\n" for i in range(rounds)),
+                                               encoding="utf-8")
+    app = _start(app_root, ui_motion="off", ui_zoom=zoom, **KNOWS)
+    q = app.qt
+    pages = []
+    event = app._qt_event
+    app._qt_event = lambda a, arg=None: (pages.append(arg) if a == "page" else None, event(a, arg))[1]
+    want = {"overlay": ["ov.preview", "place", "own", "bar"], "maps": ["find", "tile", "styles"],
+            "stats": ["stats_dash", "stats_bar", "stats_records_btn", "help"] if rounds else ["stats_empty", "stats_empty", "help"]}
+    try:
+        for size in ((1708, 1389), (round(560 * zoom), round(480 * zoom))):
+            q.resize(*size)
+            _turn(app)
+            kept = {k: v for k, v in app.settings.data.items() if k not in ("qt_geometry", "tour_seen")}
+            for c in (c for c in tour.CHAPTERS if c.page):
+                assert app._tour_start(c.id)
+                got = []
+                while q.tour.running():
+                    _turn(app, 6)
+                    s, place = q.tour.walk.station, q.tour.place
+                    assert place.hole is not None, (s.id, size)
+                    spot = q.tour._spot(s)[0]
+                    got.append(next(n for k, n in s.targets if (f := q.tour._find(k, n, s.page or q.current_key())) and f[0] is spot))
+                    q.tour.go(1)
+                assert got == want[c.id], size
+            _turn(app)
+            assert {k: v for k, v in app.settings.data.items() if k not in ("qt_geometry", "tour_seen")} == kept
+        assert "server" not in pages
+    finally:
+        app.quit()

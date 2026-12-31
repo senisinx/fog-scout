@@ -8547,8 +8547,8 @@ T = {
         "Ctrl+F находит любую настройку, страницу и карту.",
     "Das war’s schon":
         "Вот и всё",
-    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
-        "Через «Справку» слева внизу это знакомство можно начать заново в любой момент. Там же есть инструкция по данным матчей и руководство.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "Через «Справку» слева внизу это знакомство можно начать заново в любой момент. Там же есть инструкция по данным матчей и руководство. {pages}",
     "Kurze Einführung":
         "Краткое знакомство",
     "Hilfe":
@@ -8642,4 +8642,72 @@ T = {
         "Показать",
     "Startet die Einführung.":
         "Начинает знакомство.",
+    "Zieh es, wohin du willst":
+        "Перетащите куда угодно",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "Нажмите «Расставить» и перетаскивайте элементы здесь, в предпросмотре, или прямо в игре. Стрелки точно сдвигают выбранный элемент.",
+    "Schneller Platz, passende Grösse":
+        "Быстрое место, нужный размер",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "В разделе «Быстрое место» один щелчок ставит выбранный элемент на место. Там же настраиваются размер и непрозрачность.",
+    "Jedes Element, wie du es magst":
+        "Каждый элемент на ваш вкус",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Выберите элемент в списке, и здесь появятся его настройки. Например, какие строки показывать в системных данных.",
+    "Alles auf einmal, ohne Risiko":
+        "Всё сразу и без риска",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "Шаблон заново расставляет все элементы. Если не понравится, «Отменить» вернёт всё как было.",
+    "Schnell zur richtigen Karte":
+        "Быстро к нужной карте",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "Хватит пары букв, Enter покажет первое совпадение в игре. Рядом можно оставить только избранное, последние сыгранные карты или один мир.",
+    "Deine Notiz spielt mit":
+        "Ваша заметка всегда с вами",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "Откройте карту и запишите, что хотите запомнить. В следующем раунде на ней это будет в игре под картой.",
+    "Karten nach deinem Geschmack":
+        "Карты на ваш вкус",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "Здесь выбирается стиль всех карт. Кнопка «Добавить изображение карты…» внизу страницы позволяет взять своё изображение.",
+    "Nach der ersten Runde geht es los":
+        "Всё начнётся после первого раунда",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "Тогда здесь будет сразу видно, как идут дела. «Подробнее» открывает больше о каждой части.",
+    "Vom Überblick ins Detail":
+        "От обзора к подробностям",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "«Подробнее» открывает больше о диаграмме, «Обзор» возвращает назад. Щелчок по карте или убийце оставляет только эти раунды.",
+    "Nur die Runden, die du meinst":
+        "Только нужные раунды",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "Период и роль выбираются сразу. В «Фильтрах» есть ещё: например, убийца, карта и регион.",
+    "Deine Rekorde":
+        "Ваши рекорды",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "В разделе «Рекорды» собраны ваши самые длинные серии, лучшая неделя и самый долгий раунд.",
+    "Noch mehr mit Match-Daten":
+        "Ещё больше с данными матчей",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "С ними видны ещё навыки и очки крови. «Справка» → «Настроить данные матчей» проведёт вас шаг за шагом.",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "«Оверлей», «Карты» и «Статистика» коротко расскажут о себе при первом открытии.",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "У «Оверлея», «Карт» и «Статистики» там есть своё короткое знакомство.",
+    "„{page}“ kurz vorstellen?":
+        "Коротко о разделе «{page}»?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "Самое важное на этой странице за минуту. Позже это можно найти и в «Справке».",
+    "Nicht jetzt":
+        "Не сейчас",
+    "Nie mehr fragen":
+        "Больше не спрашивать",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "На этой странице больше не спросит. Знакомство есть в «Справке».",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "Больше не спросит ни на одной странице. Все знакомства есть в «Справке».",
+    "Einführung: {page}":
+        "Знакомство: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "Коротко рассказывает о странице «{page}».",
 }

@@ -8513,8 +8513,8 @@ T = {
         "按 Ctrl+F 可以找到每个设置、每个页面和每张地图。",
     "Das war’s schon":
         "就是这些",
-    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
-        "左下角的“帮助”可以随时重新开始这段介绍。那里还有比赛数据的说明和手册。",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "左下角的“帮助”可以随时重新开始这段介绍。那里还有比赛数据的说明和手册。{pages}",
     "Kurze Einführung":
         "简短介绍",
     "Hilfe":
@@ -8608,4 +8608,72 @@ T = {
         "显示",
     "Startet die Einführung.":
         "开始介绍。",
+    "Zieh es, wohin du willst":
+        "拖到你想要的位置",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "点击“排列”，然后在这里的预览中或直接在游戏里拖动元素。方向键可以精确微调所选元素。",
+    "Schneller Platz, passende Grösse":
+        "快速定位，大小合适",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "在“快速位置”中点一下，所选元素就会到位。大小和不透明度也在那里设置。",
+    "Jedes Element, wie du es magst":
+        "每个元素都随你心意",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "在列表中选择一个元素，这里就会显示它自己的设置。例如系统数值要显示哪些行。",
+    "Alles auf einmal, ohne Risiko":
+        "一次排好，毫无风险",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "预设会重新排列所有元素。如果不喜欢，“撤销”会恢复原来的样子。",
+    "Schnell zur richtigen Karte":
+        "快速找到正确的地图",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "输入几个字母就够了，按 Enter 会在游戏中显示第一个结果。旁边可以只看收藏、最近玩过的地图或某个领域。",
+    "Deine Notiz spielt mit":
+        "你的笔记陪你一起玩",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "打开一张地图，写下想记住的内容。下次在那里对局时，它会显示在游戏中的地图下方。",
+    "Karten nach deinem Geschmack":
+        "地图样式随你挑",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "在这里选择所有地图的样式。用页面底部的“添加地图图片…”可以使用你自己的图片。",
+    "Nach der ersten Runde geht es los":
+        "第一局之后就开始",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "到时在这里一眼就能看出战况。“详情”会打开更多内容。",
+    "Vom Überblick ins Detail":
+        "从概览到详情",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "“详情”会打开图表的更多内容，“概览”带你返回。点击一张地图或一名杀手，只显示那些对局。",
+    "Nur die Runden, die du meinst":
+        "只看你想看的对局",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "时间范围和角色可以直接选择。“筛选”里还有更多，例如杀手、地图和区域。",
+    "Deine Rekorde":
+        "你的记录",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "“记录”里有你最长的连胜、最好的一周和最长的一局。",
+    "Noch mehr mit Match-Daten":
+        "有了比赛数据，内容更多",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "这样还能看到技能和血点。“帮助”→“设置比赛数据”会一步步带你完成。",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "“悬浮窗”“地图”和“统计”在第一次打开时会简短介绍自己。",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "“悬浮窗”“地图”和“统计”在那里各有一段简短介绍。",
+    "„{page}“ kurz vorstellen?":
+        "简单介绍一下“{page}”？",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "一分钟了解本页最重要的内容。以后也可以在“帮助”中找到。",
+    "Nicht jetzt":
+        "现在不用",
+    "Nie mehr fragen":
+        "不再询问",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "在本页不再询问。介绍可以在“帮助”中找到。",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "在任何页面都不再询问。所有介绍都可以在“帮助”中找到。",
+    "Einführung: {page}":
+        "介绍：{page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "简短介绍“{page}”页面。",
 }

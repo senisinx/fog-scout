@@ -82,7 +82,10 @@ def test_a_station_that_is_not_shown_now_is_passed_over():
 def test_the_stations_name_the_key_that_is_set_and_how_it_records():
     class Fake(app_tour.TourMixin):
         def __init__(self, **s):
-            self.settings = s
+            self.settings, self.rounds, self.matches = s, [], []
+
+        def _joined(self):
+            return self
     off = Fake(hotkeys={"mark_clip": "f8"})._tour_facts()
     assert off["key"] == "F8" and "noch aus" in off["recording"]
     assert Fake(hotkeys={"mark_clip": "ctrl+alt+numpadplus"})._tour_keys()["mark"] == ("Strg", "Alt", "Num +")
@@ -93,6 +96,25 @@ def test_the_stations_name_the_key_that_is_set_and_how_it_records():
     asked = Fake(rec_on=True, rec_source="own", rec_own_told=False)._tour_facts()["recording"]        # not confirmed: still OBS
     assert "OBS" in obs and "OBS" not in own and "selbst" in own and asked == obs
     assert Fake()._tour_keys()["search"] == ("Strg", "F")
+    # the end says what will happen: who has rounds, or wants no question, finds the chapters under "Hilfe"
+    new, asks_no, plays = Fake(), Fake(tour_ask=False), Fake()
+    plays.rounds, plays.matches = [1], [2]
+    assert "beim ersten Öffnen" in new._tour_facts()["pages"] and not new._tour_facts()["rounds"] and not new._tour_facts()["matches"]
+    assert "beim ersten" not in asks_no._tour_facts()["pages"] and "beim ersten" not in plays._tour_facts()["pages"]
+    assert plays._tour_facts()["rounds"] and plays._tour_facts()["matches"]
+
+
+def test_the_chapters_of_the_pages_are_short():
+    """Three to five stations in whatever state the data are, each with a picture of its own, all on the chapter's page."""
+    pages = {c.id: c for c in tour.CHAPTERS if c.id != tour.INTRO}
+    assert list(pages) == ["overlay", "maps", "stats"] and all(c.page == c.id for c in pages.values()) and INTRO.page == ""
+    for c in pages.values():
+        for facts in ({}, {"rounds": "1"}, {"rounds": "1", "matches": "1"}, {"matches": "1"}):
+            way = tour.Walk(c, fact=lambda n, facts=facts: facts.get(n, "")).stations
+            assert (2 if facts == {"matches": "1"} else 3) <= len(way) <= 5, (c.id, facts)
+            assert len({s.picture for s in way}) == len(way) and all(s.picture and s.counted for s in way), c.id
+        assert {s.page for s in c.stations} <= {c.page, ""}
+    assert ("nav", "help") in pages["stats"].stations[-1].targets and "Hilfe" in pages["stats"].stations[-1].text
 
 
 def test_every_word_of_the_chapters_is_there_in_every_language():
@@ -240,7 +262,8 @@ def _node():
     """The statistics as the model describes them: a notebook, the tiles on its second page."""
     label = lambda k: {"kind": "label", "key": k}                                          # noqa: E731
     return {"kind": "box", "key": "stats", "children": [{"kind": "tabs", "key": "nb", "children": [
-        label("first"), {"kind": "box", "key": "second", "children": [label("dash"), label("empty")]}]}]}
+        label("first"), {"kind": "box", "key": "second", "children": [
+            label("bar"), label("dash"), label("empty"), {"kind": "button", "key": "records", "text": "Rekorde"}]}]}]}
 
 
 @pytest.fixture
@@ -261,7 +284,7 @@ def win(qapp, monkeypatch):
     w.posted, w.seen = posted, types.SimpleNamespace(active=True, minimised=False, exposed=True, motion=False)
     w.tour._window_now = lambda: (w.seen.active, w.seen.minimised, w.seen.exposed)
     w.tour.motion = lambda: w.seen.motion                    # still, unless a test is about the movement
-    w.tour.model_key = {"stats_dash": "dash", "stats_empty": "empty", "rec_card": "card", "rec_setup_btn": "setup",
+    w.tour.model_key = {"stats_dash": "dash", "stats_empty": "empty", "stats_bar": "bar", "stats_records_btn": "records", "rec_card": "card", "rec_setup_btn": "setup",
                         "rec_rounds_tab": "rounds", "rec_clips_tab": "clips"}.get
     w.facts = {"key": "F8", "recording": "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann."}
     w.tour.fact = lambda name: w.facts.get(name, "")
@@ -290,7 +313,10 @@ def _state(w, dash=True, recording="on"):
     w._form("overlay").show_states({"ov.elements": {"visible": True, "data": {"order": order, "rows": {}, "sel": "map"}}})
     form = w._form("stats")
     form.controls["dash"][1].setText("Runden " * 30)
-    form.controls["dash"][1].setVisible(dash)
+    form.controls["bar"][1].setText("Zeitraum")
+    for key in ("bar", "dash", "records"):
+        form.controls[key][1].setVisible(dash)
+    w.facts["rounds"] = "1" if dash else ""
     form.controls["empty"][1].setVisible(not dash)
 
 
@@ -329,9 +355,11 @@ def _fits(w, station):
     assert whole or not t.place.picture, (station, "the picture stays although the words scroll")
 
 
+@pytest.mark.parametrize("rounds", (True, False))
 @pytest.mark.parametrize("zoom", (1.0, 1.5))
-def test_every_station_finds_its_target_and_fits_in_every_size(win, qapp, zoom):
+def test_every_station_finds_its_target_and_fits_in_every_size(win, qapp, zoom, rounds):
     win.apply_theme(True, zoom)
+    _state(win, dash=rounds)
     for w, h in SIZES:
         if w < 560 * zoom or h < 480 * zoom:
             continue
@@ -523,11 +551,32 @@ def test_help_stands_beside_log_and_opens_each_way(win, qapp):
             panel = win._help
             row = panel.rows[key]
             assert panel.isVisible() and row.accessibleName() == name and row.accessibleDescription() == what
-            assert all(r.width() >= r.layout().sizeHint().width() and r.height() >= r.layout().sizeHint().height() for r in panel.rows.values())
+            wanted = {k: r.layout().sizeHint() if r.layout() else r.sizeHint() for k, r in panel.rows.items()}
+            assert all(r.width() >= wanted[k].width() and r.height() >= wanted[k].height() for k, r in panel.rows.items())
             assert panel.screen().availableGeometry().contains(panel.geometry())
             win.posted.clear()
             QTest.mouseClick(row, Qt.LeftButton)
             assert not panel.isVisible() and [a for a in win.posted if a[0] == "help"] == [("help", key)]
+            _settle(qapp)
+
+
+def test_help_offers_the_chapters_below_the_introduction(win, qapp):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    pages = [c for c in tour.CHAPTERS if c.page]
+    for zoom in (1.0, 1.5):
+        win.apply_theme(True, zoom)
+        for c in pages:
+            win._help_clicked()
+            _settle(qapp)
+            panel = win._help
+            b = panel.rows["tour." + c.id]
+            assert list(panel.rows)[:1 + len(pages)] == ["tour"] + ["tour." + p.id for p in pages]
+            assert b.text() == c.title and b.toolTip() and c.title in b.accessibleName()
+            assert panel.rows["tour"].geometry().bottom() < b.mapTo(panel, b.rect().topLeft()).y() < panel.rows["match"].mapTo(panel, b.rect().topLeft()).y()
+            win.posted.clear()
+            QTest.mouseClick(b, Qt.LeftButton)
+            assert not panel.isVisible() and [a for a in win.posted if a[0] == "help"] == [("help", "tour." + c.id)]
             _settle(qapp)
 
 
@@ -821,9 +870,107 @@ def test_only_the_picture_is_drawn_while_it_plays(win, qapp):
     assert drawn == []
 
 
+# ------------------------------------------------------------------ the question in the corner of a page
+def _asked(w):
+    return [arg for a, arg in w.posted if a == "chapter"]
+
+
+def test_the_question_stands_in_the_corner_and_takes_nothing(win, qapp):
+    """In every size and text size: inside the page, lower right, its buttons whole, the focus where it was."""
+    card = win.chapter_card
+    for zoom in (1.0, 1.5):
+        win.apply_theme(zoom == 1.0, zoom)
+        for w, h in SIZES:
+            if w < 560 * zoom or h < 480 * zoom:
+                continue
+            win.resize(w, h)
+            for page in ("overlay", "maps", "stats"):
+                win.show_page(page)
+                _settle(qapp)
+                assert card.isHidden()                                    # the page before ended it
+                win.nav.setFocus()
+                card.ask(tour.chapter(page))
+                _settle(qapp)
+                spot, area = card.geometry(), win.stack.geometry()
+                assert card.isVisible() and win.focusWidget() is win.nav and area.contains(spot), (page, w, h, zoom)
+                right, low = area.right() - spot.right(), area.bottom() - spot.bottom()
+                assert right == low == round(tour.MARGIN * zoom) and spot.height() <= .4 * h, (page, w, h, zoom, spot)
+                assert tour.chapter(page).title in card.title.text() and card.accessibleName() == card.title.text()
+                for b in (card.yes, card.later, card.never):
+                    at = b.mapTo(card, b.rect().topLeft())
+                    assert b.toolTip() and b.width() >= b.minimumSizeHint().width() and b.height() >= b.minimumSizeHint().height()
+                    assert at.y() + b.height() <= card.height() and at.x() + b.width() <= card.width(), (page, w, h, zoom)
+                for label in (card.title, card.text):
+                    assert label.isHidden() or label.height() >= label.heightForWidth(label.width()), (page, w, h, zoom)
+    assert _asked(win) == []
+
+
+def test_the_question_fits_in_every_language(win, qapp, monkeypatch):
+    from fogscout import i18n, qt_tour
+    win.resize(560, 480)
+    for code in i18n.CODES:
+        own = i18n.table("en") if code == "en" else {} if code == "de" else _own(code)
+        monkeypatch.setattr(qt_tour, "_", lambda text, own=own, **kw: own.get(text, text).format(**kw) if kw else own.get(text, text))
+        card = qt_tour.ChapterCard(win, win.centralWidget(), win._post)
+        card.setStyleSheet(win._qss)
+        for c in (c for c in tour.CHAPTERS if c.page):
+            card.ask(c)
+            _settle(qapp)
+            assert win.stack.geometry().contains(card.geometry()), (code, c.id)
+            for b in (card.yes, card.later, card.never):
+                assert b.mapTo(card, b.rect().bottomRight()).x() < card.width() and b.width() >= b.minimumSizeHint().width(), (code, c.id)
+        card.close_card()
+        card.deleteLater()
+
+
+def test_each_answer_is_told_once_and_not_by_a_click_meant_for_the_page(win, qapp):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    card = win.chapter_card
+    win.show_page("maps")
+    for b, what in ((card.yes, "show"), (card.later, "later"), (card.never, "never")):
+        win.posted.clear()
+        win.nav.setFocus()
+        card.ask(tour.chapter("maps"))
+        _settle(qapp)
+        QTest.mouseClick(b, Qt.LeftButton)
+        assert card.isVisible() and _asked(win) == []                     # it has only just come
+        card._since -= 1
+        QTest.mouseClick(b, Qt.LeftButton)
+        assert card.isHidden() and _asked(win) == [("maps", what)] and win.focusWidget() is win.nav
+        card.later.click()
+        assert len(_asked(win)) == 1
+    card.ask(tour.chapter("maps"))
+    card._since -= 1
+    win.posted.clear()
+    card.later.setFocus(Qt.TabFocusReason)                                # by keys: Tab leads there, Esc is "Nicht jetzt"
+    QTest.keyClick(card.later, Qt.Key_Escape)
+    assert _asked(win) == [("maps", "later")] and not card.isAncestorOf(win.focusWidget() or win)
+
+
+def test_the_question_goes_with_its_page_and_follows_the_window(win, qapp):
+    card = win.chapter_card
+    win.show_page("maps")
+    card.ask(tour.chapter("maps"))
+    before = card.geometry()
+    win.resize(1300, 900)
+    _settle(qapp)
+    assert card.isVisible() and card.geometry() != before and win.stack.geometry().contains(card.geometry())
+    small = card.width()
+    win.apply_theme(False, 1.5)
+    _settle(qapp)
+    assert card.width() > small and win.stack.geometry().contains(card.geometry())
+    win.show_page("overlay")
+    assert card.isHidden() and card.chapter is None
+    card.ask(tour.chapter("overlay"))
+    win.show_setup(True)
+    assert card.isHidden() and _asked(win) == []
+    win.show_setup(False, done=True)
+
+
 # ------------------------------------------------------------------ named parts, buttons
 def test_the_named_parts_exist(win):
-    for page in (win.overview, win.maps):
+    for page in (win.overview, win.maps, win._form("overlay").editor):
         assert {name: page.part(name) is not None for name in page.PARTS} == dict.fromkeys(page.PARTS, True)
         assert page.part("gone") is None
 

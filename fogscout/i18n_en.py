@@ -6993,8 +6993,8 @@ EN = {
         "Ctrl+F finds every setting, every page and every map.",
     "Das war’s schon":
         "That's it",
-    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch.":
-        "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the guide for the match data and the manual there.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the guide for the match data and the manual there. {pages}",
     "Kurze Einführung":
         "Short introduction",
     "Hilfe":
@@ -7088,4 +7088,72 @@ EN = {
         "Show",
     "Startet die Einführung.":
         "Starts the introduction.",
+    "Zieh es, wohin du willst":
+        "Drag it where you want it",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "Click \"Arrange\", then drag the elements here in the preview or right in the game. The arrow keys move the chosen element bit by bit.",
+    "Schneller Platz, passende Grösse":
+        "Quick place, right size",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "Under \"Quick place\" one click puts the chosen element in its spot. You set size and opacity right there too.",
+    "Jedes Element, wie du es magst":
+        "Every element the way you like it",
+    "Wähl ein Element in der Liste, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Pick an element in the list and its own settings appear here. For the system values, for example, which lines you see.",
+    "Alles auf einmal, ohne Risiko":
+        "Everything at once, no risk",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "A preset arranges all elements anew. If you do not like it, \"Undo\" brings back what you had.",
+    "Schnell zur richtigen Karte":
+        "Quickly to the right map",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "A few letters are enough, Enter shows the first match in the game. Next to it you can show only your favourites, the maps played last or one realm.",
+    "Deine Notiz spielt mit":
+        "Your note plays along",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "Open a map and write down what you want to remember. In your next round there it stands below the map in the game.",
+    "Karten nach deinem Geschmack":
+        "Maps to your taste",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "Here you choose the style of all maps. With \"Add map picture …\" at the bottom of the page you use a picture of your own.",
+    "Nach der ersten Runde geht es los":
+        "It starts after your first round",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "Then you see here at a glance how it is going. \"Details\" opens more about each part.",
+    "Vom Überblick ins Detail":
+        "From the overview to the details",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "\"Details\" opens more about a chart, \"Overview\" brings you back. A click on a map or a killer shows only those rounds.",
+    "Nur die Runden, die du meinst":
+        "Only the rounds you mean",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "You choose time range and role directly. \"Filters\" has more, for example killer, map and region.",
+    "Deine Rekorde":
+        "Your records",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "Under \"Records\" you find your longest streaks, your best week and your longest round.",
+    "Noch mehr mit Match-Daten":
+        "Even more with match data",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "They also show you perks and bloodpoints. \"Help\" → \"Set up match data\" guides you step by step.",
+    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
+        "Overlay, Maps and Statistics introduce themselves briefly when you first open them.",
+    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
+        "Overlay, Maps and Statistics each have a short introduction of their own there.",
+    "„{page}“ kurz vorstellen?":
+        "A quick look at \"{page}\"?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "The most important things on this page in one minute. You also find it later under \"Help\".",
+    "Nicht jetzt":
+        "Not now",
+    "Nie mehr fragen":
+        "Never ask again",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "Does not ask again on this page. You find the introduction under \"Help\".",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "Does not ask on any page any more. You find all introductions under \"Help\".",
+    "Einführung: {page}":
+        "Introduction: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "Gives a quick look at the page \"{page}\".",
 }
