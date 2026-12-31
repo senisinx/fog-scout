@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   one:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
@@ -21,4 +25,6 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           DBDMS_LANG: de
         run: |
-          for i in 1 2 3; do python -m pytest -q -s -p no:cacheprovider --tb=short tests/test_calcpage.py tests/test_calcfocus.py tests/test_calcshelf.py 2>&1 | grep -a "LOW\|passed\|FAILED\|^E  " | head -40; done
+          one() { for i in 1 2 3 4; do python -X faulthandler -m pytest -q -s -p no:cacheprovider --basetemp=/tmp/b$1 --tb=short tests/test_recordings_layout.py > /tmp/o$1-$i.txt 2>&1; echo "$1 $i exit $?"; done; }
+          for w in 1 2 3 4; do one $w & done; wait
+          for f in /tmp/o*.txt; do if grep -q "Fatal Python\|FAILED" $f; then echo "=== $f"; grep -a -B12 -A3 "Fatal Python" $f | cut -c1-300; grep -a "Current thread" -A4 $f; fi; tail -1 $f | cut -c1-200; done
