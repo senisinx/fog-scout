@@ -6427,4 +6427,45 @@ EN = {
         "probably {result}",
     "{result} (laut Ergebnis)":
         "{result} (per the result screen)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 round needs your result",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} rounds need your result",
+    "Alle ansehen":
+        "Show all",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "The round counts in no streak. You can change this under Statistics → Last rounds.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "Result not saved, the file is locked right now. Please click again.",
+    "Ergebnis unbekannt":
+        "result unknown",
+    "Letzte Antwort zurückgenommen.":
+        "Last answer taken back.",
+    "Nein, gewonnen":
+        "No, won",
+    "Nein, verloren":
+        "No, lost",
+    "Nicht zählen":
+        "Don't count",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "Takes back your last answer: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "Shows all open rounds marked under Statistics → Last rounds.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "Counts the round as won in the streaks until the stats page has it.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "Counts the round as lost in the streaks until the stats page has it.",
+    "als gewonnen gezählt":
+        "counted as won",
+    "als verloren gezählt":
+        "counted as lost",
+    "wird nicht gezählt":
+        "not counted",
+    "gewonnen":
+        "won",
+    "verloren":
+        "lost",
+    "noch {n} offen":
+        "{n} more open",
 }

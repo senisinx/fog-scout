@@ -17,6 +17,9 @@ LIKELY, OPEN = "likely", "open"                    # these do not: the user is a
 SKIPPED, NEVER = "skipped", "never"                # "do not count this one"; custom, farming and lost rounds
 COUNTS = (PAGE, HAND, SURE)
 
+ASK_AFTER_S = 10.0        # after a round's end: the late looks at the result screen are done by then
+ASK_DAYS = 7              # an older round is not asked about any more, it stays open
+
 # the last state of the own row in the survivor list -> (how far it can be trusted, escaped)
 OWN_ROW = {"injured": (LIKELY, True), "hooked": (SURE, False), "dead": (SURE, False),
            "escaped": (LIKELY, True), "downed": (LIKELY, False), "carried": (LIKELY, False), "healthy": (OPEN, None)}
@@ -112,6 +115,23 @@ def decide(r, m=None) -> Call:
         return Call(PAGE, win)
     call = own(r)
     return call if m is None or call.source in (HAND, SKIPPED) else Call(OPEN, None)    # the page names none: no guess
+
+
+def questions(rounds, off: dict, now: float) -> list:
+    """The rounds the user is asked about, newest first: [(round, Call)] – normal ones with a role and without a match,
+    saved by a version that asks (``Round.asks``), whose result does not count by itself; from ASK_AFTER_S after their
+    end for ASK_DAYS. ``rounds`` in time order, ``off``: id(round) -> its official match."""
+    out = []
+    for r in reversed(rounds):
+        if r.t < now - (ASK_DAYS + 1) * 86400:              # called several times a second: not through all the years
+            break
+        if (not r.asks or r.match_only or r.role not in official.ROLES.values() or id(r) in off
+                or not ASK_AFTER_S <= now - (r.t + r.seconds) <= ASK_DAYS * 86400):
+            continue
+        call = decide(r)
+        if call.source in (LIKELY, OPEN):
+            out.append((r, call))
+    return out
 
 
 def check(rounds, tied) -> dict:

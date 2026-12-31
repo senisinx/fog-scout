@@ -7972,4 +7972,45 @@ T = {
         "おそらく{result}",
     "{result} (laut Ergebnis)":
         "{result}（結果画面より）",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 ラウンドの結果を教えてください",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} ラウンドの結果を教えてください",
+    "Alle ansehen":
+        "すべて表示",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "このラウンドはどの連勝にも数えません。統計 → 最近のラウンドで変更できます。",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "結果を保存できませんでした。ファイルがロックされています。もう一度クリックしてください。",
+    "Ergebnis unbekannt":
+        "結果不明",
+    "Letzte Antwort zurückgenommen.":
+        "前の回答を取り消しました。",
+    "Nein, gewonnen":
+        "いいえ、勝ち",
+    "Nein, verloren":
+        "いいえ、負け",
+    "Nicht zählen":
+        "数えない",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "前の回答を取り消します：{round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "未確定のラウンドをすべて、統計 → 最近のラウンドで選択して表示します。",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "統計ページに載るまで、連勝では勝ちとして数えます。",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "統計ページに載るまで、連勝では負けとして数えます。",
+    "als gewonnen gezählt":
+        "勝ちとして記録",
+    "als verloren gezählt":
+        "負けとして記録",
+    "wird nicht gezählt":
+        "数えません",
+    "gewonnen":
+        "勝ち",
+    "verloren":
+        "負け",
+    "noch {n} offen":
+        "未確定：あと {n}",
 }

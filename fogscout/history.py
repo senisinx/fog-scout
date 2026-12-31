@@ -83,6 +83,7 @@ class Round:
     # events counted top right [[second, category, points, the game's own name of the event]]
     events: list | None = None
     points: list | None = None
+    asks: bool | None = None        # FSC-0097: True: saved by a version that asks for an unclear result – older rounds never are
     # FSC-0026: True for a round made from an official match alone (official.alone), in memory only. No annotation on
     # purpose: that makes it no field of the dataclass, so it never reaches rounds.jsonl
     match_only = False
@@ -411,7 +412,7 @@ def _round_line(line: str):
                  killer=str(d.get("killer") or ""), sys=_sys(d.get("sys")), **_stalls(d),
                  balance=_balance(d.get("balance")), score=_score(d.get("score")), chases=_chases(d.get("chases")),
                  verdict=d.get("verdict") if d.get("verdict") in VERDICTS else None, hud=_hud(d.get("hud")),
-                 end=d.get("end") if d.get("end") in ENDS else None,
+                 end=d.get("end") if d.get("end") in ENDS else None, asks=True if d.get("asks") is True else None,
                  events=_events(d.get("events")), points=_points(d.get("points")),
                  **_extra(d))
 

@@ -7975,4 +7975,45 @@ T = {
         "probabilmente {result}",
     "{result} (laut Ergebnis)":
         "{result} (secondo la schermata)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 round aspetta il tuo risultato",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} round aspettano il tuo risultato",
+    "Alle ansehen":
+        "Mostra tutti",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "Il round non conta in nessuna serie. Puoi cambiarlo in Statistiche → Ultimi round.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "Risultato non salvato, il file è bloccato in questo momento. Fai clic di nuovo.",
+    "Ergebnis unbekannt":
+        "risultato sconosciuto",
+    "Letzte Antwort zurückgenommen.":
+        "Ultima risposta annullata.",
+    "Nein, gewonnen":
+        "No, vinto",
+    "Nein, verloren":
+        "No, perso",
+    "Nicht zählen":
+        "Non contare",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "Annulla la tua ultima risposta: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "Mostra tutti i round senza risultato, evidenziati in Statistiche → Ultimi round.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "Conta il round come vinto nelle serie finché la pagina statistiche non lo conosce.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "Conta il round come perso nelle serie finché la pagina statistiche non lo conosce.",
+    "als gewonnen gezählt":
+        "contato come vinto",
+    "als verloren gezählt":
+        "contato come perso",
+    "wird nicht gezählt":
+        "non conta",
+    "gewonnen":
+        "vinto",
+    "verloren":
+        "perso",
+    "noch {n} offen":
+        "altri {n} senza risultato",
 }

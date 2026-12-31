@@ -46,7 +46,7 @@ def program(tmp_path):
         name = ("Mount Ormond Resort", "Father Campbell's Chapel", "Coal Tower")[i % 3]
         history.append(str(tmp_path / "rounds.jsonl"), history.Round(
             now - i * 43_000, 600 + i, ("ormond", "chapel", "coal")[i % 3], name,
-            role="killer" if i % 2 else "survivor", killer="The Skull Merchant", wait=60 + i))
+            role="killer" if i % 2 else "survivor", killer="The Skull Merchant", wait=60 + i, asks=True))   # FSC-0097: with its question
 
     def start(zoom):
         (tmp_path / "settings.json").write_text('{"welcome_seen": true, "ui_zoom": %s}' % zoom, encoding="utf-8")

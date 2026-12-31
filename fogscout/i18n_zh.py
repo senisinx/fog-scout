@@ -7972,4 +7972,45 @@ T = {
         "可能{result}",
     "{result} (laut Ergebnis)":
         "{result}（据结果画面）",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 局需要你填写结果",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} 局需要你填写结果",
+    "Alle ansehen":
+        "查看全部",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "该局不计入任何连胜。可在“统计 → 最近对局”中更改。",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "结果未保存，文件暂时被锁定。请再点一次。",
+    "Ergebnis unbekannt":
+        "结果未知",
+    "Letzte Antwort zurückgenommen.":
+        "已撤销上次的回答。",
+    "Nein, gewonnen":
+        "不对，赢了",
+    "Nein, verloren":
+        "不对，输了",
+    "Nicht zählen":
+        "不计入",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "撤销你上次的回答：{round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "在“统计 → 最近对局”中标出所有未定的对局。",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "在统计页面收录该局之前，连胜中将其计为胜利。",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "在统计页面收录该局之前，连胜中将其计为失败。",
+    "als gewonnen gezählt":
+        "已计为胜利",
+    "als verloren gezählt":
+        "已计为失败",
+    "wird nicht gezählt":
+        "不计入",
+    "gewonnen":
+        "获胜",
+    "verloren":
+        "失败",
+    "noch {n} offen":
+        "还有 {n} 局未定",
 }

@@ -2925,7 +2925,7 @@ class StatsTab:
         if not history.should_record(seconds):
             self.bloodpoints.round_ended(t, counts=False)
             return
-        rnd = history.Round(seconds=seconds, **rec)
+        rnd = history.Round(seconds=seconds, asks=True, **rec)       # FSC-0097: an unclear result is asked for
         if not self._hist_write(rnd.t, False, lambda: history.append(self._hist_path(), rnd)):
             self.bloodpoints.round_ended(t, counts=False)
             return
@@ -2977,6 +2977,42 @@ class StatsTab:
         self._log(_("Letzte Runde ({map}) als Sieg gezählt.", map=shown(last.map)) if win else
                   _("Letzte Runde ({map}) als Niederlage gezählt.", map=shown(last.map)), "Statistik")
         self._update_record()
+
+    def _ask_answer(self, t, verdict) -> None:
+        """FSC-0097: a button of the overview's question (overview.round_question) – ``verdict`` "W" / "L" / "X" for the
+        round that started at ``t``. A file locked just now: nothing is stored, the question stays."""
+        try:
+            r = history.set_verdict(self._hist_path(), t, verdict)
+        except OSError:
+            self._log(_("Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken."),
+                      "Statistik")
+            return
+        if r is None:                                    # deleted meanwhile, or it says so already
+            return
+        now = time.time()
+        self._asked = (t, verdict, now)
+        self._log(overview.round_name(self, r, now) + " · " + _(overview.ANSWERED[verdict]), "Statistik")
+        self._ask_changed()
+
+    def _ask_undo(self) -> None:
+        """"Rückgängig" in the same line: the last answer goes, the round is asked about again."""
+        asked = getattr(self, "_asked", None)
+        if asked is None:
+            return
+        try:
+            history.set_verdict(self._hist_path(), asked[0], None)
+        except OSError:
+            self._log(_("Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken."),
+                      "Statistik")
+            return
+        self._asked = None
+        self._log(_("Letzte Antwort zurückgenommen."), "Statistik")
+        self._ask_changed()
+
+    def _ask_changed(self) -> None:
+        self._update_record()
+        if self.nb.select() == str(self.tab_stats):
+            self._stats_render()
 
     def _hist_stale(self, map_id, source, now=None) -> bool:
         """1.57.192: can the open round still be the one on screen when a map is picked by hand or found by scan? Not

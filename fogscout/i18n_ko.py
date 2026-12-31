@@ -7972,4 +7972,45 @@ T = {
         "아마 {result}",
     "{result} (laut Ergebnis)":
         "{result}(결과 화면 기준)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1라운드의 결과를 알려 주세요",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n}라운드의 결과를 알려 주세요",
+    "Alle ansehen":
+        "모두 보기",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "이 라운드는 어떤 연승에도 집계되지 않습니다. 통계 → 최근 라운드에서 바꿀 수 있습니다.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "결과를 저장하지 못했습니다. 파일이 잠겨 있습니다. 다시 클릭하세요.",
+    "Ergebnis unbekannt":
+        "결과 알 수 없음",
+    "Letzte Antwort zurückgenommen.":
+        "마지막 답변을 취소했습니다.",
+    "Nein, gewonnen":
+        "아니요, 승리",
+    "Nein, verloren":
+        "아니요, 패배",
+    "Nicht zählen":
+        "집계 안 함",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "마지막 답변을 취소합니다: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "미정인 라운드를 모두 통계 → 최근 라운드에서 선택해 보여 줍니다.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "통계 페이지에 나올 때까지 연승에서 승리로 집계합니다.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "통계 페이지에 나올 때까지 연승에서 패배로 집계합니다.",
+    "als gewonnen gezählt":
+        "승리로 집계됨",
+    "als verloren gezählt":
+        "패배로 집계됨",
+    "wird nicht gezählt":
+        "집계 안 함",
+    "gewonnen":
+        "승리",
+    "verloren":
+        "패배",
+    "noch {n} offen":
+        "미정 {n}개 더",
 }
