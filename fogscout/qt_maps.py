@@ -227,6 +227,11 @@ class MapsPage(QWidget):
     """1.66.4 (user picked variant A): realms on the left (with "Alle Maps" and "Zuletzt gespielt" on top), the
     maps of the chosen one as tiles with their picture; a click shows a map big (with "Anzeigen"), a double click
     shows it in the game. The search filters over all realms. Pictures load bit by bit (``thumbs``: key -> path)."""
+    # FSC-0094: what the introduction can point at here (tour.Station, kind "part")
+    PARTS = {"search": "search", "chips": "realms", "tiles": "grid_scroll", "styles": "style_row", "note": "p_note"}
+
+    def part(self, name: str):
+        return getattr(self, self.PARTS.get(name, ""), None)
 
     def __init__(self, post, cache_dir=None):
         super().__init__()
@@ -293,7 +298,7 @@ class MapsPage(QWidget):
         # the same setting as Overlay → Karte → Kartenstil, so the tiles and the game switch together
         self._style = None
         self.style_btns = {}
-        style_row = QWidget()
+        style_row = self.style_row = QWidget()
         styles = FlowRow(style_row, spacing=6)
         style_label = QLabel(_("Kartenstil"))
         style_label.setProperty("class", "dim")

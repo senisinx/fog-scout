@@ -51,6 +51,7 @@ from .app_loadouts import SAMPLE as LOADOUT_SAMPLE, LoadoutsCard, placed as load
 from .app_charts import ChartsCard, picture as charts_picture, samples as charts_samples
 from .app_timers import TimersCard, picture as timers_picture
 from .app_calc import CalcTab
+from .app_tour import TourMixin
 from .pictures import open_picture
 
 LANGS = [("en", "EN"), ("de", "DE"), ("fr", "FR"), ("es", "ES"), ("es-MX", "ES-MX"), ("it", "IT"),
@@ -97,7 +98,7 @@ log = logging.getLogger("fogscout")
 
 
 class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUpNext, YouTubeUpload, LobbyInfo,
-          Hotkeys, SettingsTab, PaletteMixin, CalcTab,
+          Hotkeys, SettingsTab, PaletteMixin, CalcTab, TourMixin,
           SysInfo, InputsCard, LoadoutsCard, ChartsCard, TimersCard, OverlayPlacement, LayoutMemory, OverlayTab, QtShell):
     def __init__(self, root_dir: str, simulate: str | None = None, start_in_tray: bool = False, progress=None,
                  data_dir: str | None = None, start_clock=None):

@@ -8517,4 +8517,14 @@ T = {
         "В браузере откроется вкладка Tampermonkey. Нажмите там «Установить». Если браузер показывает только текст, нет Tampermonkey или выключен переключатель пользовательских скриптов. Поможет инструкция: Настройки → Данные матчей.",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
         "Открывает скрипт в вашем браузере со страницы Fog Scout на GitHub. Затем Tampermonkey спросит, установить ли его. Сам Fog Scout его никогда не загружает. Пока запущен DBD, ничего не открывается.",
+    "Eine Station zurück (Pfeil nach links).":
+        "На один шаг назад (стрелка влево).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "Далее (Enter или стрелка вправо).",
+    "Beendet die Einführung (Esc).":
+        "Завершает знакомство с программой (Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "Знакомство с программой закрыто: ошибка на шаге {name}",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "Знакомство с программой: цель шага {name} не найдена – карточка стоит посередине.",
 }

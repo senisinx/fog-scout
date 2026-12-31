@@ -368,6 +368,7 @@ class QtShell:
                                           os.path.join(self.data_dir, THUMB_CACHE))
         self.qt.on_slow = self.root.note
         self.qt.palette.permit_of = self._palette_permit_of       # FSC-0028 (Codex 04): the key is the one of the click
+        self._tour_init()
         self.qt.setWindowTitle(f"Fog Scout {__version__}")
         if IS_WIN:                        # 1.9.1: the taskbar's icon, name and pin command without a shortcut
             from . import appid, autostart
@@ -615,6 +616,8 @@ class QtShell:
             entry = self._qt_dialogs.get(arg)
             if entry is not None:
                 entry[0].destroy()
+        elif action == "tour":                       # FSC-0094: a station came on display, the introduction ended
+            self._tour_event(*arg)
         elif action == "mguide":                     # FSC-0095: a click in the guide for the match data
             self._match_guide_act(*arg)
         elif action == "file":
@@ -839,6 +842,7 @@ class QtShell:
             front = getattr(self, "game", None) is not None and not getattr(self, "simulate", False) \
                 and is_game_window(foreground_root())
             q.show_question((qq[0], qq[1], qq[2] is not None) + tuple(qq[3:7]), activate=not front)
+        self._tour_tick()                            # FSC-0094: DBD in front, a question open – the introduction waits
 
     def _qt_preview(self, sel):
         """(map_id, variant, name, realm, picture, own note, map profile) of the map selected on the maps page (the

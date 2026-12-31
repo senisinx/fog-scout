@@ -1,0 +1,902 @@
+"""FSC-0094: the introduction over the window – the page goes dark but for what is explained, a card beside it says what it
+is: a small moving picture, a title, a sentence or two, back, on and skip. Built like the command palette (a child of the
+window's content, tour.py holds the stations and says where the card stands); nothing below can be clicked meanwhile and
+no setting changes.
+
+Only the picture's own opaque area moves, and for a moment the cut-out on the way to the next station (never with "Weniger
+Bewegung"). A picture plays ``RUNS`` times and stays on its last frame; without the window in front of the user no timer
+runs. ``SCENES`` are the pictures – drawn with ``Ink`` in the theme's colours, without words (they would need seven
+languages), keys and numbers excepted."""
+from __future__ import annotations
+
+import contextlib
+import logging
+import time
+
+import shiboken6
+from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, QVariantAnimation, Qt
+from PySide6.QtGui import (QAccessible, QAccessibleAnnouncementEvent, QColor, QFont, QPainter, QPainterPath, QPen,
+                           QPolygonF)
+from PySide6.QtWidgets import QApplication, QFrame, QPushButton, QScrollArea, QWidget
+
+from . import qt_icons, qt_theme, tour
+from .i18n import _
+from .qt_common import _label
+from .qt_palette import DIM
+
+log = logging.getLogger("fogscout")
+PIC_W, PIC_H = 340, 136            # the units a scene is drawn in; its area keeps this shape
+PIC_BESIDE = 210                   # px at 100 %: the picture left of the words (a docked card)
+FRAME_MS, RUNS, REST_S = 33, 2, 1.1        # a picture: time between frames, how often it plays, the rest after each run
+GLIDE_MS = 220                     # the way of cut-out and card to the next station
+MISS_MS = 1200                     # a page may still be filling: only then a missing target goes into the log
+EDGE = (20, 18, 20, 14)            # px at 100 %: the card's margins
+SCROLL_ROOM = 28                   # px at 100 %: above and below a target scrolled to
+
+
+# ================================================================== the pictures
+def ease(t: float, start: float, end: float) -> float:
+    """0 … 1 while ``t`` goes from ``start`` to ``end``, slow at both ends."""
+    x = min(1.0, max(0.0, (t - start) / (end - start)))
+    return x * x * (3 - 2 * x)
+
+
+class Ink:
+    """What the pictures are put together from: a painter in units of ``PIC_W`` × ``PIC_H`` and the theme's colours by
+    name (qt_theme.colours, qt_theme.fine)."""
+
+    def __init__(self, p, dark: bool, ratio: float = 1.0):
+        c = qt_theme.colours(dark)
+        self.p, self.c, self.ratio, self.font = p, dict(c, **qt_theme.fine(c)), ratio, QFont(p.font())
+        self.c["soft"] = qt_theme.blend(c["accent"], c["field"], .45)       # the accent, further back
+
+    def colour(self, name, alpha: float = 1.0) -> QColor:
+        q = QColor(self.c.get(name, name))
+        q.setAlphaF(alpha)
+        return q
+
+    @contextlib.contextmanager
+    def layer(self, alpha: float = 1.0, dx: float = 0, dy: float = 0, grow: float = 1.0, at=(0, 0)):
+        """Everything drawn inside: see-through, moved, grown around ``at``."""
+        self.p.save()
+        self.p.setOpacity(self.p.opacity() * max(0.0, min(1.0, alpha)))
+        self.p.translate(at[0] + dx, at[1] + dy)
+        self.p.scale(grow, grow)
+        self.p.translate(-at[0], -at[1])
+        yield
+        self.p.restore()
+
+    def box(self, x, y, w, h, fill="card", edge="edge", r=6, line=1.2):
+        self.p.setPen(QPen(self.colour(edge), line) if edge else Qt.NoPen)
+        self.p.setBrush(self.colour(fill) if fill else Qt.NoBrush)
+        self.p.drawRoundedRect(QRectF(x, y, w, h), r, r)
+
+    def lines(self, x, y, widths, gap=9, colour="edge", thick=4):
+        """Words, as strokes."""
+        self.p.setPen(QPen(self.colour(colour), thick, Qt.SolidLine, Qt.RoundCap))
+        for i, w in enumerate(widths):
+            if w > 0:
+                self.p.drawLine(QPointF(x, y + i * gap), QPointF(x + w, y + i * gap))
+
+    def bars(self, x, base, heights, w=9, gap=5, colour="dim", last=None):
+        """Bars on a line; ``last``: the colour of the newest one."""
+        self.p.setPen(Qt.NoPen)
+        for i, h in enumerate(heights):
+            if h > 0:
+                self.p.setBrush(self.colour(last if last and i == len(heights) - 1 else colour))
+                self.p.drawRoundedRect(QRectF(x + i * (w + gap), base - h, w, h), min(3, w / 2), min(3, w / 2))
+
+    def switch(self, x, y, on: float, w=26):
+        """A switch, ``on`` from 0 to 1."""
+        h = w * .54
+        self.p.setPen(Qt.NoPen)
+        self.p.setBrush(QColor(qt_theme.blend(self.c["accent"], self.c["switch"], on)))
+        self.p.drawRoundedRect(QRectF(x, y, w, h), h / 2, h / 2)
+        self.p.setBrush(QColor(qt_theme.blend(self.c["on_accent"], self.c["knob"], on)))
+        self.p.drawEllipse(QPointF(x + h / 2 + (w - h) * on, y + h / 2), h / 2 - 2, h / 2 - 2)
+
+    def key(self, x, y, text, down: float = 0.0, w=44, h=38):
+        """A key of the keyboard, ``down`` from 0 to 1."""
+        self.box(x, y + 4, w, h, "cap_edge", None, 7)
+        self.box(x, y + 4 * down, w, h, "btn", "accent" if down > .5 else "cap_edge", 7, 1.6)
+        self.number(x, y + 4 * down, w, h, text, 15)
+
+    def number(self, x, y, w, h, text, size, colour="head"):
+        """A number or the name of a key – the only text of a picture."""
+        f = QFont(self.font)
+        f.setPixelSize(size)
+        f.setWeight(QFont.DemiBold)
+        self.p.setFont(f)
+        self.p.setPen(self.colour(colour))
+        self.p.drawText(QRectF(x, y, w, h), Qt.AlignCenter, str(text))
+
+    def glyph(self, name, x, y, size, colour="dim"):
+        ratio = self.ratio * self.p.worldTransform().m11()
+        self.p.drawPixmap(QRectF(x, y, size, size), qt_icons.pixmap(name, self.c.get(colour, colour), round(size), ratio),
+                          QRectF())
+
+    def pointer(self, x, y, click: float = 0.0):
+        """The mouse; ``click`` from 0 to 1: a ring that opens around its tip."""
+        if 0 < click < 1:
+            self.p.setBrush(Qt.NoBrush)
+            self.p.setPen(QPen(self.colour("accent", 1 - click), 2))
+            self.p.drawEllipse(QPointF(x, y), 4 + 12 * click, 4 + 12 * click)
+        path = QPolygonF([QPointF(x + a, y + b) for a, b in ((0, 0), (0, 17), (4.4, 13), (7.4, 19.4), (10.4, 18), (7.5, 11.8), (13, 11.4))])
+        self.p.setPen(QPen(self.colour("field"), 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        self.p.setBrush(self.colour("head"))
+        self.p.drawPolygon(path)
+
+    def screen(self, x, y, w, h):
+        """The game: a dark place with trees and a wall, nothing of the real one."""
+        self.box(x, y, w, h, "bg", "line", 7, 1.4)
+        clip = QPainterPath()
+        clip.addRoundedRect(QRectF(x + 1, y + 1, w - 2, h - 2), 6, 6)
+        self.p.save()
+        self.p.setClipPath(clip, Qt.IntersectClip)
+        self.p.setPen(Qt.NoPen)
+        self.p.setBrush(self.colour("hair"))
+        ground = y + h * .8
+        self.p.drawRect(QRectF(x, ground, w, h))
+        for place, tall in ((.42, .34), (.55, .5), (.78, .42), (.93, .58)):
+            tx = x + w * place
+            self.p.drawPolygon(QPolygonF([QPointF(tx - h * .13, ground), QPointF(tx, ground - h * tall),
+                                          QPointF(tx + h * .13, ground)]))
+        self.p.drawRect(QRectF(x + w * .62, ground - h * .16, w * .11, h * .16))
+        self.p.restore()
+
+    def plan(self, x, y, w, h, edge="accent"):
+        """A callout map: a few rooms and paths on a card."""
+        self.box(x, y, w, h, "card", edge, 5, 1.6)
+        self.p.setPen(QPen(self.colour("dim"), 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        self.p.setBrush(Qt.NoBrush)
+        at = lambda a, b: QPointF(x + w * a, y + h * b)                                # noqa: E731
+        self.p.drawRect(QRectF(at(.16, .16), at(.5, .42)))
+        self.p.drawRect(QRectF(at(.6, .3), at(.84, .56)))
+        self.p.drawRect(QRectF(at(.2, .62), at(.62, .84)))
+        self.p.drawPolyline(QPolygonF([at(.5, .3), at(.6, .4)]))
+        self.p.drawPolyline(QPolygonF([at(.4, .42), at(.4, .62)]))
+        self.p.setPen(Qt.NoPen)
+        self.p.setBrush(self.colour("accent"))
+        self.p.drawEllipse(at(.72, .74), 2.6, 2.6)
+
+
+def _detect(k: Ink, t: float):
+    """The map's name appears, is read, its map comes on the left."""
+    k.screen(52, 10, 236, 116)
+    name = ease(t, .04, .2)
+    with k.layer(name):
+        k.lines(178 - 34 * name, 58, (68 * name,), colour="head", thick=6)
+        k.lines(178 - 62 * name, 71, (124 * name,), colour="dim", thick=1.6)
+        k.lines(178 - 20 * name, 82, (40 * name,), colour="dim", thick=3.4)
+    seen_ = ease(t, .26, .38)
+    if seen_:                                                 # four corners close in on it, a line runs across
+        far = 12 * (1 - seen_)
+        x0, y0, x1, y1 = 106 - far, 42 - far, 250 + far, 94 + far
+        k.p.setPen(QPen(k.colour("accent", seen_), 2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        k.p.setBrush(Qt.NoBrush)
+        for x, y, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+            k.p.drawPolyline(QPolygonF([QPointF(x, y + 9 * sy), QPointF(x, y), QPointF(x + 9 * sx, y)]))
+        run = ease(t, .36, .58)
+        if 0 < run < 1:
+            k.lines(108 + 140 * run, 46, (0.1,), colour="accent", thick=2)
+            k.p.setPen(QPen(k.colour("accent", .8), 1.6))
+            k.p.drawLine(QPointF(108 + 140 * run, 45), QPointF(108 + 140 * run, 91))
+    card = ease(t, .6, .82)
+    if card:
+        with k.layer(card, dx=-22 * (1 - card)):
+            k.plan(60, 20, 38, 50)
+            k.lines(64, 79, (30, 18), 8, "dim", 3)
+
+
+def _elements(k: Ink, t: float):
+    """A switch is turned on, its element appears in the game."""
+    on = ease(t, .42, .52)
+    k.box(22, 14, 140, 108, "card", "edge", 7)
+    for i, (w, state, sign) in enumerate(((46, 1, "tiles"), (58, on, "timer"), (38, 1, "music"))):
+        y = 24 + i * 33
+        if i:
+            k.lines(32, y - 5.5, (120,), colour="hair", thick=1)
+        k.glyph(sign, 33, y + 2, 16, "dim" if state > .5 else "handle")
+        k.lines(60, y + 10, (w,), colour="dim" if state > .5 else "edge")
+        k.switch(126, y + 3, state)
+    k.screen(182, 14, 138, 108)
+    k.plan(190, 22, 30, 38, "edge")
+    k.box(190, 100, 48, 14, "card", "edge", 4)
+    k.lines(196, 107, (30,), colour="dim", thick=3)
+    new = ease(t, .54, .7)
+    if new:
+        with k.layer(new, grow=.8 + .2 * new, at=(284, 40)):
+            k.box(256, 22, 56, 36, "card", "accent", 5, 1.6)
+            k.bars(264, 52, (8, 14, 11, 19, 16), 5, 3.6, "dim", "accent")
+    way = ease(t, .1, .36)
+    k.pointer(96 + 44 * way, 116 - 48 * way, ease(t, .4, .58))
+
+
+def _streak(k: Ink, t: float):
+    """Round after round, the streak counts up."""
+    heights = (26, 38, 33, 50, 58, 70, 88)
+    n = len(heights)
+    grown = [ease(t, .06 + i * .11, .2 + i * .11) for i in range(n)]
+    now = sum(1 for g in grown if g > .5)
+    k.lines(142, 114, (166,), colour="edge", thick=1.6)
+    k.bars(148, 112, [h * g for h, g in zip(heights[:max(1, now)], grown)], 15, 8, "soft", "accent")
+    k.number(26, 22, 92, 62, now, 54)
+    for i in range(n):                                        # a point per round below the number
+        k.p.setPen(Qt.NoPen)
+        k.p.setBrush(k.colour("accent" if i < now else "edge"))
+        k.p.drawEllipse(QPointF(36 + i * 12, 98), 3, 3)
+
+
+SCENES = {"detect": (3.4, _detect), "elements": (2.8, _elements), "streak": (3.0, _streak)}     # name -> (seconds, drawing)
+
+
+class Picture(QWidget):
+    """One of SCENES: ``frame`` is how far it is (1 = its last picture, what stays). Opaque, so a new frame draws this area
+    alone and nothing of the page behind the layer."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setAttribute(Qt.WA_OpaquePaintEvent)
+        self.name, self.frame, self.finished = "", 1.0, False
+        self._since = 0.0
+        self._clock = QTimer(self)
+        self._clock.setTimerType(Qt.PreciseTimer)
+        self._clock.setInterval(FRAME_MS)
+        self._clock.timeout.connect(self._next)
+
+    def show_scene(self, name: str):
+        self._clock.stop()
+        self.name, self.frame, self.finished = name if name in SCENES else "", 1.0, False
+        self.update()
+
+    def playing(self) -> bool:
+        return self._clock.isActive()
+
+    def play(self, on: bool):
+        """Play it (from its beginning) or show its last frame – after ``RUNS`` runs it does not play again."""
+        if on and not self.finished and self.name:
+            if not self._clock.isActive():
+                self._since, self.frame = time.perf_counter(), 0.0
+                self._clock.start()
+                self.update()
+        elif self._clock.isActive() or self.frame != 1.0:
+            self._clock.stop()
+            self.frame = 1.0
+            self.update()
+
+    def _next(self):
+        seconds = SCENES[self.name][0]
+        run, at = divmod(time.perf_counter() - self._since, seconds + REST_S)
+        if run >= RUNS - 1 and at >= seconds or run >= RUNS:
+            self.finished = True
+            self.play(False)
+            return
+        frame = min(1.0, at / seconds)
+        if frame != self.frame:                               # at rest between two runs: nothing to draw
+            self.frame = frame
+            self.update()
+
+    def paintEvent(self, _e):
+        dark = qt_theme.current_dark()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        c = qt_theme.colours(dark)
+        p.fillRect(self.rect(), QColor(c["card"]))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(c["field"] if c["field"] != c["card"] else c["bg"]))
+        p.drawRoundedRect(self.rect(), qt_theme.RADIUS["l"], qt_theme.RADIUS["l"])
+        if self.name:
+            s = min(self.width() / PIC_W, self.height() / PIC_H)
+            p.translate((self.width() - PIC_W * s) / 2, (self.height() - PIC_H * s) / 2)
+            p.scale(s, s)
+            try:
+                SCENES[self.name][1](Ink(p, dark, self.devicePixelRatioF()), self.frame)
+            except Exception:                                 # a broken picture: an empty area, the words stay
+                log.exception("Einführung: Bild %s", self.name)
+                self.name = ""
+                self._clock.stop()
+        p.end()
+
+
+class Dots(QWidget):
+    """How far one is: a point per station, the present one long."""
+    POINT, LONG, SPACE = 6, 18, 6                             # px at 100 %
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.at, self.total = 0, 1
+
+    def show_step(self, at: int, total: int):
+        self.at, self.total = at, total
+        self.setAccessibleName(_("Schritt {n} von {total}", n=at + 1, total=total))
+        self.update()
+
+    def width_wanted(self) -> int:
+        z = qt_theme.current_zoom()
+        return round(((self.total - 1) * (self.POINT + self.SPACE) + self.LONG) * z)
+
+    def paintEvent(self, _e):
+        c = qt_theme.colours(qt_theme.current_dark())
+        z = qt_theme.current_zoom()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        x, d = 0.0, self.POINT * z
+        for i in range(self.total):
+            w = (self.LONG if i == self.at else self.POINT) * z
+            p.setBrush(QColor(c["accent"] if i == self.at else c["handle"]))
+            p.drawRoundedRect(QRectF(x, (self.height() - d) / 2, w, d), d / 2, d / 2)
+            x += w + self.SPACE * z
+        p.end()
+
+
+# ================================================================== the layer
+class TourLayer(QWidget):
+    """Over the whole content of the window ``win``; ``post`` = the window's post: ("tour", (what, chapter id, station
+    id)) with what = "at", "skipped", "done" or "broken"."""
+
+    def __init__(self, win, parent, post):
+        super().__init__(parent)
+        self.win, self._post = win, post
+        self.setObjectName("tour")
+        self.walk = None                      # tour.Walk while it runs
+        self.motion = lambda: True            # app_tour: "Weniger Bewegung" (asked again for every station)
+        self.model_key = lambda _name: ""     # app_tour: the App's attribute -> the key its widget has on the page
+        self.fact = lambda _name: ""          # app_tour: a field of a station's text
+        self._in_front = self._waiting = False      # DBD is; a question of the program is open
+        self._moving = False                  # a page is opened by the tour itself
+        self._return_to = None                # the widget that gets the focus back
+        self._start, self._places, self._bars = "", {}, {}      # what is put back at the end
+        self._watched = []                    # the target and what it lies in: told when one of them moves
+        self._logged = set()                  # stations whose target was missing (once in the log)
+        self._scrolls = 0
+        self.place = None                     # tour.Place now
+        self._hole, self._shade = None, 1.0   # as drawn, on the way to ``place``
+        self._from = (QPoint(), None, 1.0)
+        self._glide_due = False
+
+        self.card = QFrame(self)
+        self.card.setObjectName("tourcard")
+        self.picture = Picture(self.card)
+        self.title = _label("", "h1", wrap=True)
+        self.title.setParent(self.card)
+        self.text = _label("", wrap=True)
+        self.text.setObjectName("tourtext")
+        self.text.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.scroll = QScrollArea(self.card)
+        self.scroll.setObjectName("tourscroll")
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setWidget(self.text)
+        self.dots = Dots(self.card)
+        self.back, self.next, self.skip = (QPushButton(self.card) for _i in range(3))
+        self.back.setText(_("Zurück"))
+        self.back.setProperty("class", "quiet")
+        self.back.setToolTip(_("Eine Station zurück (Pfeil nach links)."))
+        self.next.setObjectName("primary")
+        self.next.setToolTip(_("Weiter (Eingabe oder Pfeil nach rechts)."))
+        self.skip.setText(_("Überspringen"))
+        self.skip.setObjectName("tourskip")
+        self.skip.setToolTip(_("Beendet die Einführung (Esc)."))
+        self.back.clicked.connect(lambda: self.go(-1))
+        self.next.clicked.connect(lambda: self.go(1))
+        self.skip.clicked.connect(lambda: self.end("skipped"))
+        self._stops = (self.next, self.skip, self.back, self.scroll)          # Tab goes round in these
+        for w in self._stops:
+            w.installEventFilter(self)
+        self.scroll.setFocusPolicy(Qt.TabFocus)
+
+        self._anim = QVariantAnimation(self)
+        self._anim.setStartValue(0.0)
+        self._anim.setEndValue(1.0)
+        self._anim.setEasingCurve(QEasingCurve.OutCubic)
+        self._anim.valueChanged.connect(self._glide)
+        self._soon_timer, self._miss_timer = QTimer(self), QTimer(self)
+        for timer, ms, fn in ((self._soon_timer, 0, self._replace), (self._miss_timer, MISS_MS, self._missed)):
+            timer.setSingleShot(True)
+            timer.setInterval(ms)
+            timer.timeout.connect(fn)
+        parent.installEventFilter(self)
+        self.hide()
+
+    # ------------------------------------------------------------------ begin, on, end
+    def running(self) -> bool:
+        return self.walk is not None
+
+    def begin(self, chapter, at: str = "") -> bool:
+        """Show ``chapter`` from its station ``at`` on. False: not now (the setup, the search or another one is open)."""
+        win = self.win
+        if self.walk is not None or not chapter.stations or win.current_key() == "setup" or win.palette.isVisible():
+            return False
+        self._return_to = win.focusWidget()
+        self._start, self._places, self._bars = win.current_key(), {}, {}
+        self._logged.clear()
+        self.place = self._hole = None
+        self._shade = 0.0
+        win.hold_places()
+        self.walk = tour.Walk(chapter, at)
+        QApplication.instance().focusChanged.connect(self._focus_moved)
+        win.installEventFilter(self)
+        if win.windowHandle() is not None:
+            win.windowHandle().installEventFilter(self)       # its Expose events: covered or not
+        self._guarded(self._station)
+        return self.walk is not None
+
+    def go(self, step: int):
+        """The next station (1; at the last one: done) or the one before (-1)."""
+        if self.walk is None or self._waiting:
+            return
+        if self.walk.go(step):
+            self._guarded(self._station)
+        elif step > 0:
+            self.end("done")
+
+    def end(self, how: str = "skipped", stay: bool = False):
+        """Close the layer: tabs and scroll bars as they were, the page of the beginning again (``stay``: somebody else
+        opened another one), the focus where it was. Every step for itself – an error in one never keeps the layer."""
+        walk, self.walk = self.walk, None
+        if walk is None:
+            return
+
+        def stop():
+            for t in (self._soon_timer, self._miss_timer, self._anim):
+                t.stop()
+            self.picture.play(False)
+
+        def quiet():
+            QApplication.instance().focusChanged.disconnect(self._focus_moved)
+            self.win.removeEventFilter(self)
+            if self.win.windowHandle() is not None:
+                self.win.windowHandle().removeEventFilter(self)
+            self._watch(())
+
+        def page():
+            self._moving = True
+            try:
+                self.win.release_places(self._places.values(), "" if stay else self._start)
+            finally:
+                self._moving = False
+
+        def bars():
+            for bar, value in self._bars.items():
+                with contextlib.suppress(RuntimeError):       # its page is gone meanwhile
+                    bar.setValue(value)
+
+        for part in (stop, self.hide, quiet, page, bars, lambda: self._give_focus_back(stay)):
+            try:
+                part()
+            except Exception:
+                log.exception("Einführung: Schliessen")
+        self._places, self._bars, self._return_to = {}, {}, None
+        self._post("tour", (how, walk.chapter.id, walk.station.id))
+
+    def page_left(self):
+        """Another page is opened (MainWindow._page_changed, show_setup) – not by the tour: it gives way."""
+        if self.walk is not None and not self._moving:
+            self.end("skipped", stay=True)
+
+    def _guarded(self, fn):
+        """An error in the introduction closes the introduction, nothing else."""
+        try:
+            fn()
+        except Exception:
+            log.exception(_("Einführung geschlossen: Fehler an der Station {name}",
+                            name=self.walk.station.id if self.walk else "–"))
+            self.end("broken")
+
+    def _give_focus_back(self, stay: bool):
+        w, now = self._return_to, self.win.focusWidget()
+        with contextlib.suppress(RuntimeError):               # the widget is gone meanwhile
+            if w is not None and not stay and w.isVisible() and w.isEnabled():
+                w.setFocus(Qt.OtherFocusReason)
+                return
+        if now is not None:                                   # where Qt put it when the layer went: nobody chose that
+            now.clearFocus()
+
+    # ------------------------------------------------------------------ a station
+    def _station(self):
+        s, walk = self.walk.station, self.walk
+        if s.page and s.page != self.win.current_key():
+            self._moving = True
+            try:
+                self.win.show_page(s.page)
+            finally:
+                self._moving = False
+        key = self.win.current_key()
+        self._places.setdefault(key, self.win._place())       # its tabs before any is opened
+        words = _(s.text, **{k: self.fact(k) for k in s.facts})
+        self.title.setText(_(s.title))
+        self.text.setText(words)
+        self.dots.show_step(walk.index, walk.total)
+        self.next.setFocus(Qt.OtherFocusReason)               # first: a button that goes hands the focus to anyone
+        self.back.setVisible(not walk.first)
+        self.next.setText(_("Fertig") if walk.last else _("Weiter"))
+        self.skip.setVisible(not walk.last)
+        self.scroll.verticalScrollBar().setValue(0)
+        self.picture.show_scene(s.picture)
+        self.card.setAccessibleName(_(s.title))
+        self.card.setAccessibleDescription(words)
+        self.next.setAccessibleDescription(f"{_(s.title)}. {words}")
+        self._scrolls = 0
+        self._miss_timer.stop()
+        self._glide_due = True
+        self._put_on_top()
+        self._replace()
+        if self.walk is None:
+            return
+        self._soon()                                          # the page is laid out now
+        if QAccessible.isActive():
+            QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(
+                self.card, f"{self.dots.accessibleName()}. {_(s.title)}. {words}"))
+        self._post("tour", ("at", walk.chapter.id, s.id))
+
+    def _put_on_top(self):
+        self.show()
+        self.raise_()
+
+    def _spot(self, s):
+        """(widget, function -> its QRect) a station points at – the first of its targets that is on display."""
+        for kind, name in s.targets:
+            found = self._find(kind, name, s.page or self.win.current_key())
+            if found is not None:
+                return found
+        return None
+
+    def _find(self, kind, name, page):
+        win = self.win
+        if kind == "nav" and name not in tour.NAV_SPOTS:
+            item = win.nav.item(win._nav_row(name))
+            if item is None or item.isHidden():
+                return None
+            win.nav.scrollToItem(item)
+            return win.nav.viewport(), lambda: win.nav.visualItemRect(item)
+        if kind == "nav":
+            w = {"search": win.search_btn if win.search.isHidden() else win.search, "status": win.status_btn,
+                 "log": win.nav_foot if win.nav_foot.log_btn.isHidden() else win.nav_foot.log_btn}[name]
+        elif kind == "part":
+            w = getattr(win._page(page), "part", lambda _name: None)(name)
+        else:
+            form = win._form(page)
+            ctl = form.controls.get(self.model_key(name) if kind == "model" else name) if form is not None else None
+            w = None if ctl is None else ctl[2] if ctl[0] == "tab" else ctl[1]
+        if w is None:
+            return None
+        self._open(w)
+        return (w, w.rect) if w.isVisibleTo(self.parent()) else None
+
+    def _open(self, w):
+        """The tabs and folds above ``w``, the filter of the settings – like the search does (MainWindow.reveal)."""
+        from .qt_window import _open_tabs
+        if w.isVisibleTo(self.parent()):
+            return
+        self._moving = True
+        try:
+            areas = getattr(self.win.forms.get("settings"), "areas", None)
+            if areas is not None and areas.isAncestorOf(w):
+                areas.reach(w)
+            _open_tabs(w)
+        finally:
+            self._moving = False
+
+    def _narrow(self) -> bool:
+        from .qt_window import NAV_COMPACT_BELOW
+        return self.parent().width() < NAV_COMPACT_BELOW
+
+    def _scroll_to(self, w, rect):
+        """The target into sight; a narrow window: to the top, the card stands at the lower edge."""
+        room, p = round(SCROLL_ROOM * qt_theme.current_zoom()), w.parentWidget()
+        while p is not None and p is not self.parent():
+            if isinstance(p, QScrollArea) and p.widget() is not None and p.widget().isAncestorOf(w):
+                view, bar = p.viewport().height(), p.verticalScrollBar()
+                y, h = w.mapTo(p.viewport(), rect.topLeft()).y(), rect.height()
+                if self._narrow() or h + 2 * room > view:
+                    move = y - min(room, max(0, y + bar.value()))
+                else:
+                    move = min(0, y - room) + max(0, y + h + room - view)
+                if move and bar.maximum() > 0:
+                    self._bars.setdefault(bar, bar.value())
+                    bar.setValue(bar.value() + move)
+            p = p.parentWidget()
+
+    def _shown(self, w, rect):
+        """The part of ``rect`` (in ``w``) that can be seen, in this layer; None: nothing."""
+        top = self.parent()
+        out = QRect(w.mapTo(top, rect.topLeft()), rect.size())
+        while w is not None and w is not top:
+            out = out.intersected(QRect(w.mapTo(top, QPoint(0, 0)), w.size()))
+            w = w.parentWidget()
+        return (out.x(), out.y(), out.width(), out.height()) if out.width() > 3 and out.height() > 3 else None
+
+    # ------------------------------------------------------------------ place
+    def _soon(self):
+        """Measured again once Qt is through with what just changed."""
+        if self.walk is not None and not self._soon_timer.isActive():
+            self._soon_timer.start()
+
+    def _replace(self):
+        if self.walk is not None:
+            self._guarded(self._measure)
+
+    def _measure(self):
+        s, top = self.walk.station, self.parent()
+        self.setGeometry(0, 0, top.width(), top.height())
+        spot, seen = self._spot(s), None
+        if spot is not None:
+            self._watch(spot[0])
+            if self._scrolls < 12:                            # a page that answers a scroll with another size: not for ever
+                self._scrolls += 1
+                self._scroll_to(spot[0], spot[1]())
+            seen = self._shown(spot[0], spot[1]())
+        elif s.targets:
+            self._watch(self.win._page(s.page or self.win.current_key()))
+        if s.targets and seen is None:
+            if s.id not in self._logged and not self._miss_timer.isActive():
+                self._miss_timer.start()
+        else:
+            self._miss_timer.stop()
+        place = tour.arrange((top.width(), top.height()), seen, self._need, qt_theme.current_zoom(), self._narrow(),
+                             bool(self.picture.name))
+        self._move_to(place)
+        self._motion_check()
+
+    def _missed(self):
+        """Still nothing to point at: the card stands in the middle, the log says so once."""
+        if self.walk is not None and self.walk.station.id not in self._logged:
+            self._logged.add(self.walk.station.id)
+            log.warning(_("Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.",
+                          name=self.walk.station.id))
+
+    def _watch(self, w):
+        """Told when ``w`` or something it lies in moves, changes its size or goes."""
+        chain = []
+        while w and w is not self.parent():
+            chain.append(w)
+            w = w.parentWidget()
+        if chain == self._watched:
+            return
+        for old in self._watched:
+            with contextlib.suppress(RuntimeError):
+                old.removeEventFilter(self)
+        self._watched = chain
+        for new in chain:
+            new.installEventFilter(self)
+
+    # ---- the card: one function measures and places its parts
+    def _parts(self, w: int, pic: bool, docked: bool, h: int | None = None):
+        """(least, wanted) height of a card ``w`` px wide; with ``h`` its parts are put there."""
+        z = qt_theme.current_zoom()
+        px = lambda v: round(v * z)                                                   # noqa: E731
+        left, top, right, foot = (px(v) for v in EDGE)
+        inner = w - left - right
+        for part in (self.title, self.text, self.back, self.next, self.skip):
+            part.ensurePolished()
+        more = not self.skip.isHidden()
+        size = {b: b.sizeHint() for b in (self.back, self.next, self.skip)}
+        least_w = max(px(84), size[self.next].width())
+        bh = max(s.height() for b, s in size.items() if b is not self.skip)
+        dots = self.dots.width_wanted()
+        pair = (0 if self.back.isHidden() else size[self.back].width() + px(8)) + least_w
+        one_line = docked and (size[self.skip].width() + px(8) if more else 0) + dots + px(16) + pair <= inner
+        beside = pic and docked and inner >= px(480)
+        pw = px(PIC_BESIDE) if beside else inner
+        ph = round(pw * PIC_H / PIC_W) if pic else 0
+        x, tw = (left + pw + px(16), inner - pw - px(16)) if beside else (left, inner)
+        head = 0 if beside or not pic else ph + px(14)
+        title_h, text_h = self.title.heightForWidth(tw), self.text.heightForWidth(tw)
+        line = self.text.fontMetrics().lineSpacing()
+        words = title_h + px(6) + text_h
+        below = px(16) + bh + (0 if one_line or not more else px(4) + size[self.skip].height()) + foot
+        wanted = top + head + (max(words, ph) if beside else words) + below
+        least = top + head + max(title_h + px(6) + min(text_h, 3 * line), ph if beside else 0) + below
+        if h is None:
+            return least, wanted
+        self.picture.setVisible(pic)
+        if pic:
+            self.picture.setGeometry(left, top, pw, ph)
+        y = top + head
+        self.title.setGeometry(x, y, tw, title_h)
+        y += title_h + px(6)
+        self.scroll.setGeometry(x, y, tw, max(line, h - below - y))
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff if h - below - y >= text_h else Qt.ScrollBarAsNeeded)
+        y = h - below + px(16)
+        self.next.setGeometry(w - right - least_w, y, least_w, bh)
+        self.back.setGeometry(w - right - pair, y, size[self.back].width(), bh)
+        at = left
+        if more and one_line:                                 # its words, not its edge, below the picture
+            self.skip.setGeometry(left - px(10), y, size[self.skip].width(), bh)
+            at += size[self.skip].width()
+        elif more:
+            self.skip.setGeometry((w - size[self.skip].width()) // 2, y + bh + px(4), *size[self.skip].toTuple())
+        self.dots.setVisible(at + dots <= w - right - pair)
+        self.dots.setGeometry(at, y, dots, bh)
+        return least, wanted
+
+    def _need(self, w, pic, docked):
+        return self._parts(w, pic, docked)
+
+    def _move_to(self, place):
+        """The card and the cut-out at ``place`` – on the way to another station gliding there."""
+        glide, self._glide_due = self._glide_due, False
+        same = place == self.place
+        self.place = place
+        x, y, w, h = place.card
+        if not same or glide:                                 # other words, another size
+            self.card.resize(w, h)
+            self._parts(w, place.picture, place.docked, h)
+        if same and not glide:
+            if self._anim.state() != QVariantAnimation.Running:
+                self._glide(1.0)
+            return
+        running = self._anim.state() == QVariantAnimation.Running
+        if (glide or running) and self._may_move():
+            left = GLIDE_MS if not running else max(60, GLIDE_MS - self._anim.currentTime())
+            first = self._shade == 0.0
+            self._anim.stop()
+            self._from = (QPoint(x, y) if first else self.card.pos(), self._hole, self._shade)
+            self._anim.setDuration(left)
+            self._anim.start()
+            self._glide(0.0)
+        else:
+            self._anim.stop()
+            self._glide(1.0)
+
+    def _glide(self, t):
+        """``t`` of the way from ``_from`` to ``place`` – the end is always drawn (t = 1)."""
+        if self.place is None:
+            return
+        t = float(t)
+        old_card, old_hole = self.card.geometry(), self._hole
+        x, y = self.place.card[:2]
+        hole = self.place.hole
+        if t < 1.0:
+            pos, was, shade = self._from
+            x, y = round(pos.x() + (x - pos.x()) * t), round(pos.y() + (y - pos.y()) * t)
+            if hole is not None:
+                if was is None:                               # it opens around the target
+                    was = (hole[0] - 18, hole[1] - 18, hole[2] + 36, hole[3] + 36)
+                hole = tuple(round(a + (b - a) * t) for a, b in zip(was, hole))
+            shade_now = shade + (1.0 - shade) * t
+        else:
+            shade_now = 1.0
+        full = shade_now != self._shade
+        if (x, y) == (old_card.x(), old_card.y()) and hole == old_hole and not full:
+            return
+        self._hole, self._shade = hole, shade_now
+        self.card.move(x, y)
+        if full:
+            self.update()
+            return
+        for r in (old_card, self.card.geometry()) + tuple(QRect(*q) for q in (old_hole, hole) if q):
+            self.update(r.adjusted(-26, -26, 26, 26))         # with the shadow and the ring's glow
+
+    # ------------------------------------------------------------------ the picture and what stops it
+    def set_state(self, in_front: bool, waiting: bool):
+        """The App's look 4×/s: DBD is in front; a question of the program is open (the tour waits below it). A target
+        that is not there is looked for again: what shows it later need not tell this layer."""
+        if self.walk is not None and self.walk.station.targets and self.place is not None and self.place.hole is None:
+            self._soon()
+        if self.walk is None or (in_front, waiting) == (self._in_front, self._waiting):
+            self._in_front, self._waiting = in_front, waiting
+            return
+        answered = self._waiting and not waiting
+        self._in_front, self._waiting = in_front, waiting
+        if answered:
+            self._take_focus()
+        self._motion_check()
+
+    def _window_now(self) -> tuple:
+        """(active, minimised, some of it on the screen)"""
+        handle = self.win.windowHandle()
+        return self.win.isActiveWindow(), self.win.isMinimized(), handle is not None and handle.isExposed()
+
+    def _may_move(self) -> bool:
+        active, minimised, exposed = self._window_now()
+        return (self.walk is not None and self.isVisible() and active and not minimised and exposed
+                and not self._in_front and not self._waiting and bool(self.motion()))
+
+    def _motion_check(self):
+        """Play the picture or let it stand: asked whenever one of the conditions may have changed – no timer looks."""
+        may = self._may_move()
+        if not may and self._anim.state() == QVariantAnimation.Running:
+            self._anim.stop()
+            self._glide(1.0)
+        self.picture.play(may and self.place is not None and self.place.picture)
+
+    # ------------------------------------------------------------------ keys, mouse, events
+    def _take_focus(self):
+        if self.walk is not None and not self._waiting and not self.isAncestorOf(self.win.focusWidget() or self.win):
+            self.next.setFocus(Qt.OtherFocusReason)
+
+    def _focus_moved(self, _old, new):
+        """The page below may set the focus to one of its own (it was filled, a field appears): not while this is over it."""
+        if self.walk is not None and new is not None and new.window() is self.win and not self.isAncestorOf(new):
+            QTimer.singleShot(0, self, self._take_focus)
+
+    def eventFilter(self, obj, e):
+        kind = e.type()
+        if self.walk is None or not shiboken6.isValid(self.win):      # the program ends in the middle of it
+            return False
+        if kind == QEvent.KeyPress and obj in self._stops:
+            return self._key(obj, e)
+        if obj is self.parent() and kind == QEvent.Resize:
+            self._replace()
+        elif obj is self.win or obj is self.win.windowHandle():
+            if kind in (QEvent.WindowActivate, QEvent.WindowDeactivate, QEvent.ActivationChange, QEvent.WindowStateChange,
+                        QEvent.Show, QEvent.Hide, QEvent.Expose):
+                self._motion_check()
+                if kind == QEvent.WindowActivate:
+                    self._take_focus()
+        elif kind in (QEvent.Resize, QEvent.Move, QEvent.Show, QEvent.Hide, QEvent.LayoutRequest) and obj in self._watched:
+            self._soon()
+        return False
+
+    def _key(self, obj, e) -> bool:
+        key, bar = e.key(), self.scroll.verticalScrollBar()
+        if e.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier):
+            return False                                      # the window's own keys
+        if key == Qt.Key_Escape:
+            self.end("skipped")
+        elif key in (Qt.Key_Left, Qt.Key_Right):
+            if not e.isAutoRepeat():
+                self.go(1 if key == Qt.Key_Right else -1)
+        elif key in (Qt.Key_Return, Qt.Key_Enter):
+            if not e.isAutoRepeat():
+                (obj if isinstance(obj, QPushButton) else self.next).click()
+        elif key in (Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown):
+            step = bar.pageStep() if key in (Qt.Key_PageUp, Qt.Key_PageDown) else self.text.fontMetrics().lineSpacing()
+            bar.setValue(bar.value() + (step if key in (Qt.Key_Down, Qt.Key_PageDown) else -step))
+        elif key in (Qt.Key_Tab, Qt.Key_Backtab):
+            stops = [w for w in self._stops if not w.isHidden() and w.isEnabled() and (w is not self.scroll or bar.maximum() > 0)]
+            at = stops.index(obj) if obj in stops else 0
+            stops[(at + (1 if key == Qt.Key_Tab else -1)) % len(stops)].setFocus(
+                Qt.TabFocusReason if key == Qt.Key_Tab else Qt.BacktabFocusReason)
+        elif key == Qt.Key_Space and isinstance(obj, QPushButton):
+            return False
+        return True
+
+    def event(self, e):
+        """Nothing reaches the page below: every click, wheel and drop ends here."""
+        if e.type() in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease, QEvent.MouseButtonDblClick, QEvent.Wheel,
+                        QEvent.ContextMenu, QEvent.KeyPress, QEvent.KeyRelease, QEvent.DragEnter, QEvent.Drop):
+            e.accept()
+            return True
+        return super().event(e)
+
+    # ------------------------------------------------------------------ look
+    def look_changed(self):
+        """Another theme or text size (MainWindow.apply_theme)."""
+        if self.walk is not None:
+            self.place = None                                 # the words are measured again, whatever the place
+            self._replace()
+            self._soon()
+            self.update()
+
+    def paintEvent(self, _e):
+        dark = qt_theme.current_dark()
+        c = qt_theme.colours(dark)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        shade = QPainterPath()
+        shade.addRect(QRectF(self.rect()))
+        r = qt_theme.RADIUS["xl"]
+        hole = QRectF(*self._hole) if self._hole else None
+        if hole is not None:
+            cut = QPainterPath()
+            cut.addRoundedRect(hole, r, r)
+            shade = shade.subtracted(cut)
+        p.fillPath(shade, QColor(0, 0, 0, round(DIM[dark] * self._shade)))
+        p.setBrush(Qt.NoBrush)
+        if hole is not None:                                  # the ring around the target, with a soft light
+            for width, alpha in ((14, 14), (9, 26), (5, 46), (2, 255)):
+                col = QColor(c["accent"])
+                col.setAlpha(round(alpha * self._shade))
+                p.setPen(QPen(col, width))
+                p.drawRoundedRect(hole, r, r)
+        p.setPen(Qt.NoPen)
+        card = QRectF(self.card.geometry())
+        for i in range(8):                                    # the card's shadow, a little lower than the card
+            p.setBrush(QColor(0, 0, 0, 9))
+            grow = 2 + i * 2.6
+            p.drawRoundedRect(card.adjusted(-grow, 4 - grow, grow, 4 + grow), r + grow, r + grow)
+        p.end()
