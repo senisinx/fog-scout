@@ -286,6 +286,10 @@ class ElementRail(QWidget):
     def rows(self) -> dict:
         return dict(self._rows)
 
+    def _names(self) -> list:
+        """As they are shown: „Allgemein“ first (user, 31.12.2026), then the elements."""
+        return [n for n in ("general", *self._order) if n in self._rows]
+
     def set_compact(self, on: bool, cols: int | None = None):
         """``cols``: chips per line (default COMPACT_COLS)."""
         cols = int(cols or self.COMPACT_COLS)
@@ -295,7 +299,7 @@ class ElementRail(QWidget):
 
     def cols_for(self, width: int) -> int:
         """Chips per line: all of them in one, else in two, where no name is cut off; else as many as fit."""
-        need = [self._rows[n].chip_width() for n in list(self._order) + ["general"] if n in self._rows]
+        need = [self._rows[n].chip_width() for n in self._names()]
         for cols in (len(need), -(-len(need) // 2)):
             wide = [max(need[c::cols]) for c in range(cols)]
             if cols > self.COMPACT_COLS and sum(wide) + self.GAP * (cols - 1) <= width:
@@ -305,7 +309,7 @@ class ElementRail(QWidget):
     def _place(self):
         for row in self._rows.values():
             self.grid.removeWidget(row)
-        names = [n for n in list(self._order) + ["general"] if n in self._rows]
+        names = self._names()
         cols = self._cols if self._compact else 1
         self.grid.setSpacing(self.GAP if self._compact else 2)
         for name in names:
@@ -326,7 +330,7 @@ class ElementRail(QWidget):
         self._data = data
         order = tuple(data.get("order") or ())
         if order != self._order:
-            for name in order + ("general",):
+            for name in ("general",) + order:
                 if name not in self._rows:
                     self._rows[name] = _Row(self, name)
             for name in set(self._rows) - set(order) - {"general"}:
