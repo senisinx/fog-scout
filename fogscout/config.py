@@ -227,6 +227,10 @@ DEFAULTS = {
     "map_favorites": [],                # 1.57.103: map ids with the star on the maps page (chip "Favoriten")
     "killer_notes": {},                 # 1.38.30: own notes per killer, shown below the map's once the killer is known
     "welcome_seen": False,              # the setup assistant of the first start was finished or skipped
+    # FSC-0094: the introduction (tour.py). tour_state: new | offer | running | skipped | done; tour_at: the station it is at
+    # (its id); tour_seen: ids of the chapters asked about and answered; tour_ask: ask about a chapter at all
+    "tour_state": "new", "tour_at": "", "tour_seen": [], "tour_ask": True,
+    "ui_motion": "auto",                # FSC-0094: movement in the window: auto (as Windows says) | on | off
     "seen_version": "",                 # 1.8.79: the version last run – the overview lists what is new since
     "killer_aliases": {},               # killer names as read (skins, new killers): {fold(name): "The Nurse"}
     "stats_mode": "",                   # 1.8.51: game-mode filter of the statistics, "" = all modes
@@ -360,12 +364,14 @@ DEFAULTS = {
 
 
 RECENT_KEPT = 8                         # palette.RECENT_KEPT (palette imports nothing from here)
+TOUR_KEPT = 60                          # tour.SEEN_KEPT: ids of chapters, those of other versions among them
 # 1.28 (audit F11): settings whose type the code relies on – a hand-edited "claude_on": "false" counted as on
 TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude_frame": bool, "claude_stats": bool,
          "claude_model": str, "claude_spent": dict, "ai_service": str, "openai_model": str, "openai_spent": dict,
          "claude_unpriced": dict, "openai_unpriced": dict, "gemini_unpriced": dict,
          "openai_told": bool, "gemini_model": str, "gemini_spent": dict, "gemini_told": bool,
          "palette_recent": list, "rec_obs_before": dict,
+         "tour_state": str, "tour_at": str, "tour_seen": list, "tour_ask": bool, "ui_motion": str,
          "discover_dismissed": list}
 
 
@@ -381,7 +387,7 @@ def _typed(key, value, default):
         return value if isinstance(value, want) else copy.deepcopy(default)
     if not isinstance(value, list):
         return copy.deepcopy(default)
-    return [v for v in value if isinstance(v, str)][:RECENT_KEPT]
+    return [v for v in value if isinstance(v, str)][:TOUR_KEPT if key == "tour_seen" else RECENT_KEPT]
 
 
 # 1.57.70 (deep review STAB-01, 156 of 1 980 fuzzed files): a readable settings.json with a wrong type or an absurd
@@ -496,11 +502,16 @@ LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",
               "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
-              "rec_voices_told",
+              "rec_voices_told", "tour_at",
               # FSC-0099: a file never switches the recording by Fog Scout itself on, nor a sound of it
               *OWN_KEYS,
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
               "youtube_playlist_names", "youtube_playlist_clip", "youtube_playlist_round")
+
+
+# FSC-0094: how far the user is with the introduction. A reset leaves it (like welcome_seen: nothing is shown twice), and a
+# backup from before it says nothing about it – the import keeps what is here
+TOUR_KEYS = ("tour_state", "tour_seen", "tour_ask")
 
 
 def no_bar_defaults(data: dict) -> dict:
@@ -531,6 +542,9 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
             data[k] = copy.deepcopy(current[k])
     if current.get("welcome_seen"):
         data["welcome_seen"] = True
+    for k in TOUR_KEYS + ("tour_at",):
+        if k in current:
+            data[k] = _typed(k, current[k], DEFAULTS[k])
     if keep_content:
         for k in KEPT_CONTENT + KEPT_COSTS:
             if k in current and _fits(k, current[k], DEFAULTS.get(k)) and isinstance(current[k], type(DEFAULTS[k])):
@@ -588,6 +602,9 @@ def read_backup(path: str, current: dict) -> dict:
     for k in LOCAL_KEYS:
         raw.pop(k, None)
     keep_local(raw, current)
+    for k in TOUR_KEYS:
+        if k in current:
+            raw.setdefault(k, copy.deepcopy(current[k]))
     if not isinstance(raw.get("edit_templates", []), list):   # else the default: an empty list, which takes the user's own
         raw["edit_templates"] = [raw["edit_templates"]]       # (FSC-0029, round 3: 6; the import cleans it and finds nothing)
     try:

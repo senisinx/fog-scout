@@ -6921,4 +6921,14 @@ EN = {
         "A Tampermonkey tab opens in the browser. Click \"Install\" there. If the browser only shows text, Tampermonkey is missing or the switch for user scripts is off. The guide under Settings → Match data helps.",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
         "Opens the script in your browser, from Fog Scout's page on GitHub. Tampermonkey then asks whether you want to install it. Fog Scout never downloads it itself. Nothing opens while DBD is running.",
+    "Eine Station zurück (Pfeil nach links).":
+        "One stop back (left arrow).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "Next (Enter or right arrow).",
+    "Beendet die Einführung (Esc).":
+        "Ends the introduction (Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "Introduction closed: error at the stop {name}",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "Introduction: target of the stop {name} not found – the card is in the middle.",
 }

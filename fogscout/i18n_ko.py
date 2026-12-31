@@ -8441,4 +8441,14 @@ T = {
         "브라우저에 Tampermonkey 탭이 열립니다. 거기서 ‘설치’를 클릭합니다. 글자만 보이면 Tampermonkey가 없거나 사용자 스크립트 스위치가 꺼져 있습니다. 설정 → 매치 데이터의 안내를 참고하세요.",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
         "Fog Scout의 GitHub 페이지에 있는 스크립트를 브라우저에서 엽니다. 그러면 Tampermonkey가 설치할지 묻습니다. Fog Scout가 직접 다운로드하지는 않습니다. DBD가 실행 중일 때는 아무것도 열리지 않습니다.",
+    "Eine Station zurück (Pfeil nach links).":
+        "한 단계 뒤로 갑니다(왼쪽 화살표).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "다음(Enter 또는 오른쪽 화살표).",
+    "Beendet die Einführung (Esc).":
+        "소개를 끝냅니다(Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "소개를 닫았습니다: {name} 단계에서 오류",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "소개: {name} 단계의 대상을 찾지 못했습니다. 카드는 가운데에 표시됩니다.",
 }

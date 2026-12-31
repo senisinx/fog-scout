@@ -8438,4 +8438,14 @@ T = {
         "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。如果浏览器只显示文字，说明没有安装 Tampermonkey，或用户脚本的开关未打开。设置 → 比赛数据中的指南可以帮助你。",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
         "在浏览器中打开脚本，来自 Fog Scout 的 GitHub 页面。随后 Tampermonkey 会询问你是否安装。Fog Scout 从不自行下载脚本。DBD 运行期间不会打开任何页面。",
+    "Eine Station zurück (Pfeil nach links).":
+        "返回上一站（左方向键）。",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "下一步（回车键或右方向键）。",
+    "Beendet die Einführung (Esc).":
+        "结束介绍（Esc）。",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "介绍已关闭：站点 {name} 出错",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "介绍：未找到站点 {name} 的目标，卡片显示在中间。",
 }

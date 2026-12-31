@@ -8480,4 +8480,14 @@ T = {
         "Nel browser si apre una scheda di Tampermonkey. Lì fai clic su «Installa». Se il browser mostra solo testo, manca Tampermonkey o l'interruttore per gli script utente è spento. Ti aiuta la guida in Impostazioni → Dati partita.",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
         "Apre lo script nel tuo browser, dalla pagina di Fog Scout su GitHub. Tampermonkey chiede poi se vuoi installarlo. Fog Scout non lo scarica mai da sé. Finché DBD è in esecuzione non si apre nulla.",
+    "Eine Station zurück (Pfeil nach links).":
+        "Una tappa indietro (freccia sinistra).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "Avanti (Invio o freccia destra).",
+    "Beendet die Einführung (Esc).":
+        "Termina l'introduzione (Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "Introduzione chiusa: errore alla tappa {name}",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "Introduzione: elemento della tappa {name} non trovato – la scheda è al centro.",
 }

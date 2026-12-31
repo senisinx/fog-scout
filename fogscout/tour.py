@@ -1,0 +1,239 @@
+"""FSC-0094: the introduction as data and rules, without Qt: chapters and their stations, the way through one, what of it
+is remembered, when a chapter is offered – and where its card stands beside what it explains (``arrange``). The layer
+over the window is qt_tour, start and settings are app_tour.
+
+A new chapter is a new entry in ``CHAPTERS``: per station the page, where to point, a title, a text and the name of a
+picture (qt_tour.SCENES). Titles and texts are marked with ``N_`` and may hold fields (``{key}``) the App fills in
+(``Station.facts`` names them)."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+# Where a station points: (kind, name). Several are alternatives, the first one on display is taken.
+#   nav    a row of the navigation by its page key; "search", "status", "log" = the field and the foot around it
+#   key    a control of a hand-made page by its key (qt_window.SPECS, settingspec) – a "tab" means its page
+#   model  a widget of a page made from the model: the App's attribute that holds it ("stats_dash")
+#   part   a named part of the overview or the maps page (``PARTS`` there)
+TARGET_KINDS = ("nav", "key", "model", "part")
+NAV_SPOTS = ("search", "status", "log")
+
+
+@dataclass(frozen=True)
+class Station:
+    id: str                       # kept in the settings (tour_at): never a number, never used for another station
+    title: str
+    text: str
+    page: str = ""                # "" = the page on display stays
+    targets: tuple = ()           # none: the card stands in the middle (welcome, the end)
+    picture: str = ""             # qt_tour.SCENES
+    facts: tuple = ()             # the fields of ``text``
+
+
+@dataclass(frozen=True)
+class Chapter:
+    id: str                       # kept in the settings (tour_seen)
+    title: str
+    stations: tuple = ()
+    page: str = ""                # asked when this page is opened for the first time; "" = never asked by itself
+
+
+INTRO = "intro"                   # the short introduction after the setup: its state is tour_state, not tour_seen
+CHAPTERS = ()                     # what the program offers – empty until the introduction gets its stations
+
+# The technique is tried out with this one: only a test starts it (it is in no list), so its words are German only
+TRIAL = Chapter("trial", "Probe", (
+    Station("trial.nav", "Das meiste passiert von selbst",
+            "Beim Start der Runde liest Fog Scout den Namen der Map vom Bildschirm und blendet die passende Karte ein. Die "
+            "Übersicht zeigt, was es gerade tut.", "overview", (("nav", "overview"),), "detect"),
+    Station("trial.elements", "Du bestimmst, was im Spiel erscheint",
+            "Jedes Element hat seinen eigenen Schalter: Karte, Infos, Systemwerte, Musik und mehr. Ein Klick auf den Namen "
+            "öffnet seine Einstellungen.", "overlay", (("key", "ov.elements"),), "elements"),
+    Station("trial.stats", "Sieh, wie es läuft",
+            "Fog Scout zählt deine Runden selbst: Maps, Killer, Zeiten und Serien.", "stats",
+            (("model", "stats_dash"), ("model", "stats_empty")), "streak"),
+))
+
+
+def chapter(chapter_id: str, chapters=None) -> Chapter | None:
+    """The chapter with this id – of those the program offers."""
+    return next((c for c in (CHAPTERS if chapters is None else chapters) if c.id == chapter_id), None)
+
+
+# ------------------------------------------------------------------ the way through a chapter
+class Walk:
+    """Where in ``chapter`` one is; ``at``: the station to begin with (an unknown one: the first)."""
+
+    def __init__(self, chapter: Chapter, at: str = ""):
+        self.chapter = chapter
+        self.index = next((i for i, s in enumerate(chapter.stations) if s.id == at), 0)
+
+    @property
+    def station(self) -> Station:
+        return self.chapter.stations[self.index]
+
+    @property
+    def total(self) -> int:
+        return len(self.chapter.stations)
+
+    @property
+    def first(self) -> bool:
+        return self.index == 0
+
+    @property
+    def last(self) -> bool:
+        return self.index >= self.total - 1
+
+    def go(self, step: int) -> bool:
+        """One station on or back; False at either end."""
+        i = self.index + step
+        if not 0 <= i < self.total:
+            return False
+        self.index = i
+        return True
+
+
+# ------------------------------------------------------------------ what is remembered (settings)
+STATES = ("new", "offer", "running", "skipped", "done")
+ENDS = ("skipped", "done")
+SEEN_KEPT = 60                    # ids kept in tour_seen
+
+
+def state(value) -> str:
+    """``tour_state`` as stored; anything unknown: "new"."""
+    return value if value in STATES else "new"
+
+
+def seen(value, chapters=None) -> list:
+    """The chapters of ``tour_seen`` this version knows (an id of another version is passed over)."""
+    known = {c.id for c in (CHAPTERS if chapters is None else chapters)}
+    return [v for v in value if isinstance(v, str) and v in known] if isinstance(value, list) else []
+
+
+def changes(chapter_id: str, what: str, station: str = "", old_seen=()) -> dict:
+    """The settings to write when ``what`` happened to a chapter: "at" (a station came on display), "skipped", "done". An
+    id of another version stays in tour_seen."""
+    if chapter_id == INTRO:
+        if what == "at":
+            return {"tour_state": "running", "tour_at": station}
+        return {"tour_state": what, "tour_at": ""} if what in ENDS else {}
+    if what not in ENDS:
+        return {}
+    old = [v for v in old_seen if isinstance(v, str)] if isinstance(old_seen, (list, tuple)) else []
+    return {} if chapter_id in old else {"tour_seen": (old + [chapter_id])[-SEEN_KEPT:]}
+
+
+def offer(page: str, settings, busy: bool, asked: bool, chapters=None) -> Chapter | None:
+    """The chapter to ask about now that ``page`` was opened: once per chapter, one question per start of the program
+    (``asked``; also after the introduction ran in this session), not before the introduction is over or put aside, never
+    while DBD runs (``busy``) and not after "Nie mehr fragen" (tour_ask)."""
+    if busy or asked or not settings.get("tour_ask", True) or state(settings.get("tour_state")) not in ENDS:
+        return None
+    done = seen(settings.get("tour_seen"), chapters)
+    return next((c for c in (CHAPTERS if chapters is None else chapters)
+                 if c.page and c.page == page and c.id != INTRO and c.stations and c.id not in done), None)
+
+
+# ------------------------------------------------------------------ where the card stands
+# px at 100 % text; rectangles are (x, y, width, height) in the layer
+CARD_W, DOCK_W, BESIDE_W = 380, 620, 300       # the card; docked in a narrow window at most; beside a target at least
+MARGIN, GAP, PAD = 16, 14, 6                   # to the window's edge; card to cut-out; cut-out around its target
+KEEP = 0.5                                     # the picture may cost the cut-out this share of it, not more
+
+
+@dataclass(frozen=True)
+class Place:
+    card: tuple
+    hole: tuple | None            # the cut-out; None: nothing to point at
+    picture: bool
+    docked: bool                  # at an edge of a narrow window (its buttons in one line)
+
+
+def _cut(rect, area):
+    """``rect`` as far as it is inside ``area``; None when nothing is left."""
+    x0, y0 = max(rect[0], area[0]), max(rect[1], area[1])
+    x1, y1 = min(rect[0] + rect[2], area[0] + area[2]), min(rect[1] + rect[3], area[1] + area[3])
+    return (x0, y0, x1 - x0, y1 - y0) if x1 > x0 and y1 > y0 else None
+
+
+def _size(rect) -> int:
+    return rect[2] * rect[3] if rect else 0
+
+
+def _within(v, low, high):
+    return max(low, min(v, high))
+
+
+def arrange(area, target, need, zoom: float = 1.0, narrow: bool = False, picture: bool = True) -> Place:
+    """Card and cut-out in a window of ``area`` = (width, height). ``need(width, picture, docked)`` -> (least, wanted)
+    height of the card. The card never lies on the cut-out: it stands beside, below or above it; where none of that fits
+    (a target as large as the page) the cut-out shows the part of the target next to the card. The picture goes before the
+    text has to scroll."""
+    width, height = area
+    m, gap, pad = (max(1, round(v * zoom)) for v in (MARGIN, GAP, PAD))
+    m = min(m, width // 20, height // 20)
+    room = height - 2 * m
+    hole = _cut((target[0] - pad, target[1] - pad, target[2] + 2 * pad, target[3] + 2 * pad),
+                (2, 2, width - 4, height - 4)) if target else None
+    ways = (True, False) if picture else (False,)
+
+    def tall(w, pic, docked, most=room):
+        least, wanted = need(w, pic, docked)
+        return max(min(least, room), min(wanted, most)), wanted <= most
+
+    w = min(round((DOCK_W if narrow else CARD_W) * zoom), width - 2 * m)
+    if hole is None:                                             # nothing to point at: the middle
+        for pic in ways:
+            h, whole = tall(w, pic, narrow)
+            if whole or not pic:
+                return Place(((width - w) // 2, (height - h) // 2, w, h), None, pic, narrow)
+    if narrow:
+        return _docked(width, height, hole, w, tall, ways, zoom, m, gap)
+    hx, hy, hw, hh = hole
+    sizes = [(pic, h) for pic, (h, whole) in ((pic, tall(w, pic, False)) for pic in ways) if whole or not pic]
+    for pic, h in sizes:                                         # the whole target in sight – rather without the picture
+        beside = _within(hy if hh > h else hy + (hh - h) // 2, m, height - m - h)
+        across = _within(hx, m, width - m - w)
+        for x, y in ((hx + hw + gap, beside), (hx - gap - w, beside), (across, hy + hh + gap), (across, hy - gap - h)):
+            if m <= x <= width - m - w and m <= y <= height - m - h:
+                return Place((x, y, w, h), hole, pic, False)
+    best = None
+    for pic, h in sizes:
+        # on the target's own ground: the part of it left or right of the card, above or below it – the largest
+        for x, y in ((width - m - w, height - m - h), (m, height - m - h), (width - m - w, m), (m, m)):
+            for part in (_cut(hole, (0, 0, x - gap, height)), _cut(hole, (x + w + gap, 0, width, height)),
+                         _cut(hole, (0, 0, width, y - gap)), _cut(hole, (0, y + h + gap, width, height))):
+                if part and (best is None or _size(part) > _size(best.hole)):
+                    best = Place((x, y, w, h), part, pic, False)
+        if best is not None and _size(best.hole) >= KEEP * _size(hole):
+            return best
+    if best is not None:
+        return best
+    pic, h = sizes[-1]
+    return Place(((width - w) // 2, (height - h) // 2, w, h), None, pic, False)
+
+
+def _docked(width, height, hole, w, tall, ways, zoom, m, gap) -> Place:
+    """A narrow window: the card at the lower edge, as wide as the window lets it. The program scrolls the target into the
+    upper half; a row of the navigation low on the left has the card beside it, not on it."""
+    x, half = (width - w) // 2, (height - 2 * m) // 2
+    hx, hy, hw, hh = hole
+    for pic in ways:
+        h, whole = tall(w, pic, True, half if hh > half else height - 2 * m)
+        if pic and not whole:
+            continue
+        if hy + hh + gap <= height - m - h:
+            return Place((x, height - m - h, w, h), hole, pic, True)
+        side = hx + hw + gap                                     # right of it: the navigation, a narrow list
+        wide = min(w, width - m - side)
+        if wide >= round(BESIDE_W * zoom):
+            h2, whole2 = tall(wide, pic, True)
+            if whole2 or not pic:
+                return Place((side, height - m - h2, wide, h2), hole, pic, True)
+        if hy - gap - h >= m:                                    # it is low and could not be scrolled up
+            return Place((x, m, w, h), hole, pic, True)
+        part = _cut(hole, (0, 0, width, height - m - h - gap))
+        if part and (not pic or part[3] >= min(hh, half) * KEEP):
+            return Place((x, height - m - h, w, h), part, pic, True)
+    h, _whole = tall(w, False, True, half)
+    part = _cut(hole, (0, m + h + gap, width, height))
+    return Place((x, m, w, h), part, False, True)

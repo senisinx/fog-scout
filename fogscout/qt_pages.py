@@ -231,6 +231,11 @@ class QuestionLine(QFrame):
 
 class OverviewPage(QWidget):
     PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
+    # FSC-0094: what the introduction can point at here (tour.Station, kind "part"); None while it is not made
+    PARTS = {"map": "map_card", "ops": "ops_card", "switches": "switch_card", "today": "today_box"}
+
+    def part(self, name: str):
+        return getattr(self, self.PARTS.get(name, ""), None)
 
     def _pairs(self) -> TileGrid:
         """The parts of the page above the charts: below each other, in a full-screen window in two columns."""
@@ -275,7 +280,7 @@ class OverviewPage(QWidget):
         page.addWidget(self.ask)
 
         # the map on display: picture, name, values, actions
-        card = _card()
+        card = self.map_card = _card()
         cl = QHBoxLayout(card)
         cl.setContentsMargins(16, 16, 16, 16)
         cl.setSpacing(18)
@@ -416,6 +421,7 @@ class OverviewPage(QWidget):
         days = self._pairs()
         page.addLayout(days)
         today, week = QWidget(), QWidget()
+        self.today_box = today
         parts = []
         for w in (today, week):
             v = QVBoxLayout(w)

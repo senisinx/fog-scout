@@ -8441,4 +8441,14 @@ T = {
         "ブラウザーに Tampermonkey のタブが開きます。そこで「インストール」をクリックします。文字だけが表示される場合は、Tampermonkey がないか、ユーザースクリプトのスイッチがオフです。設定 → マッチデータのガイドを見てください。",
     "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
         "Fog Scout の GitHub ページにあるスクリプトをブラウザーで開きます。インストールするかどうかは Tampermonkey が確認します。Fog Scout が自分でダウンロードすることはありません。DBD の実行中は何も開きません。",
+    "Eine Station zurück (Pfeil nach links).":
+        "1 つ前に戻ります（左矢印キー）。",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "次へ（Enter または右矢印キー）。",
+    "Beendet die Einführung (Esc).":
+        "紹介を終了します（Esc）。",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "紹介を閉じました: ステップ {name} でエラー",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "紹介: ステップ {name} の対象が見つかりません。カードは中央に表示します。",
 }

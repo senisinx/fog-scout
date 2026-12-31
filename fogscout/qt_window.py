@@ -849,7 +849,8 @@ class MainWindow(QMainWindow):
         from PySide6.QtGui import QKeySequence, QShortcut
         QShortcut(QKeySequence.Find, self, activated=self.focus_search)
         # 1.65: undo of place/size on the overlay page (a text field keeps its own Ctrl+Z)
-        QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and self._post("undo"))
+        QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and not self.tour.running()
+                  and self._post("undo"))
         for n in range(1, NAV_KEYS + 1):        # 1.17: Ctrl+1 … Ctrl+9 = the n-th page of the navigation (its order)
             QShortcut(QKeySequence(f"Ctrl+{n}"), self, activated=lambda n=n: self.nav_jump(n - 1))
         # FSC-0012: keys of this window only (no global hotkey). A field that knows the combination itself keeps it:
@@ -870,6 +871,8 @@ class MainWindow(QMainWindow):
         # 1.26: the command palette over the whole content (Ctrl+F, the navigation's field)
         from .qt_palette import CommandPalette
         self.palette = CommandPalette(central, post)
+        from .qt_tour import TourLayer
+        self.tour = TourLayer(self, central, post)        # FSC-0094: the introduction, over the same content
         self._palette_entries, self._palette_recent, self._palette_claude = [], [], False
         self.resize(1100, 760)
         self._min_size()
@@ -959,6 +962,7 @@ class MainWindow(QMainWindow):
         self._setup_on = False                                     # the navigation leaves the assistant
         if row < 0:
             return
+        self.tour.page_left()                                      # FSC-0094: not opened by it – it gives way
         key = self.nav.item(row).data(Qt.UserRole)
         # 1.57.112: before the "page" event, so in none of its times
         t0 = time.perf_counter()
@@ -1027,6 +1031,23 @@ class MainWindow(QMainWindow):
                     self.history.visit(place)
         self._history_buttons()
 
+    def hold_places(self):
+        """FSC-0094: the introduction walks through the pages – none of that is a place until ``release_places``."""
+        self._hist_hold += 1
+
+    def release_places(self, places, page: str = ""):
+        """The introduction is over: the sections of the pages it visited as they were (``places``), ``page`` on display again
+        ("": the one that is there now stays, a place like any other)."""
+        try:
+            for place in places:
+                for tw, body in self._way(place):
+                    tw.setCurrentWidget(body)
+            if page and page != self.current_key():
+                self.nav.setCurrentRow(self._nav_row(page))
+        finally:
+            self._hist_hold -= 1
+            self._note_place(correct=True)
+
     def _page_opened(self):
         self._came += 1
         self._came_new = self._unread = True
@@ -1078,8 +1099,8 @@ class MainWindow(QMainWindow):
                 tw.setCurrentWidget(body)
 
     def _go_by_hand(self, step: int):
-        """The keys and the mouse's side buttons: not behind the open search."""
-        if not self.palette.isVisible():
+        """The keys and the mouse's side buttons: not behind the open search or the introduction."""
+        if not self.palette.isVisible() and not self.tour.running():
             self.go(step)
 
     def _history_buttons(self):
@@ -1155,6 +1176,7 @@ class MainWindow(QMainWindow):
         click)."""
         shown = self.nav_shown()
         if 0 <= row < len(shown):
+            self.tour.end("skipped")
             with self._one_move():
                 if self._setup_on:
                     self.show_setup(False)
@@ -1206,6 +1228,8 @@ class MainWindow(QMainWindow):
         (user: "wenn man beim Einrichtungsassistent den Tab wechselt, kommt man nicht mehr zurück"): left that way,
         it is only put aside – "Einrichtung fortsetzen" above the navigation brings it back at the step it was on
         (``resume``), until it is finished or skipped (``done``)."""
+        if on:
+            self.tour.page_left()
         self._setup_on = bool(on)
         if on:
             self._setup_open = True
@@ -1312,6 +1336,7 @@ class MainWindow(QMainWindow):
     def focus_search(self):
         """1.26: Ctrl+F, the navigation's field or its button – the palette over the window, at once with what it
         knew last; the App fills the pages and sends the entries (``palette_open`` → ``palette.update_entries``)."""
+        self.tour.end("skipped")                          # FSC-0094: before the focus is asked for
         back = QApplication.focusWidget()                 # 1.28: Esc gives the focus back here
         self.search.clearFocus()
         if not self.palette.isVisible():
@@ -1596,6 +1621,7 @@ class MainWindow(QMainWindow):
                 rezoom(w, float(zoom))
         self._dark = bool(dark)
         self._signs_paint()                               # 1.24: navigation icons, compass, state dot, drawn signs
+        self.tour.look_changed()
         try:
             hints = QApplication.styleHints()
             hints.setColorScheme(Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light)   # title bar (Qt 6.8+)
@@ -1609,7 +1635,7 @@ class MainWindow(QMainWindow):
         if qss == self._qss:
             return
         self._qss = qss
-        for w in (self._side, self.message, self.palette, *self.dialogs.values()):   # 1.55.7: open dialogs too
+        for w in (self._side, self.message, self.palette, self.tour, *self.dialogs.values()):   # 1.55.7: open dialogs too
             w.setStyleSheet(qss)
         current = self.stack.currentWidget()
         self._stale = [self.stack.widget(i) for i in range(self.stack.count())]
