@@ -46,7 +46,7 @@ def fake_app(**kw):
         round=RoundTimer(), _hist=None,
         _queue={"state": "idle"}, _unsure=None, _unknown=None, _floor=None, _layouts=lambda: [1], _layout_unsure=False,
         _queue_text=lambda now: "", _killer_of=lambda n: n, _role_name=lambda r: {"killer": "Killer"}.get(r, r),
-        _official_result=lambda m: "–", _joined=lambda: j, sysmon=SimpleNamespace(active=False, snapshot=None))
+        _official_result=lambda m, r=None: "–", _joined=lambda: j, sysmon=SimpleNamespace(active=False, snapshot=None))
     for k, v in kw.items():
         setattr(app, k, v)
     return app
@@ -960,9 +960,10 @@ def test_the_dashboard_has_no_tile_that_would_only_say_nothing():
 
 
 def test_the_settings_are_rows_and_say_how_each_connection_is(qapp, keep):
-    """1.57.89 (draft B of the settings): a switch stands at the right end of its row, a choice too; the cards are
-    at most ROW_COLUMN_W wide; "Verbindungen" starts with one line per connection – off, not set up, or its state."""
-    from fogscout import overview, qt_pages, qt_window
+    """1.57.89 (draft B of the settings): a switch stands at the right end of its row, a choice too. FSC-0118: they end at
+    one line, a column is at most COLUMN_MAX wide; "Verbindungen" has one row per connection – off, not set up, or its state."""
+    from PySide6.QtCore import QPoint
+    from fogscout import overview, qt_settings, qt_window
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Einstellungen", qt_window.SPECS["settings"], "settings"))
     page.resize(1400, 900)
     page.show()
@@ -970,13 +971,19 @@ def test_the_settings_are_rows_and_say_how_each_connection_is(qapp, keep):
                       "st.dark.label": {"text": "Darstellung", "visible": True},
                       "st.dark": {"value": "Dunkel", "values": ["Hell", "Dunkel"], "visible": True, "enabled": True}})
     qapp.processEvents()
-    w = page.controls["st.tray"][1]
-    assert w.box.geometry().left() > w.label.geometry().right() - 2          # the switch after its text
-    label, combo = page.controls["st.dark.label"][1], page.controls["st.dark"][1]
-    assert combo.geometry().left() > label.geometry().right() + 40            # the choice at the row's right end
-    # 1.57.93: a card is still at most that wide – two such columns stand side by side in a wide window, FSC-0116 three
-    assert all(w.maximumWidth() == qt_pages.ROW_COLUMN_W for c in page.columns for w, _lay in c._cols)
-    assert all(c.maximumWidth() == 3 * qt_pages.ROW_COLUMN_W + 2 * c.GAP for c in page.columns)
+    def span(w):
+        left = w.mapTo(page, QPoint(0, 0)).x()
+        return left, left + w.width()
+    rows = page.areas.rows
+    ends = set()
+    for key in ("st.tray", "st.dark"):
+        w = page.controls[key][1]
+        row = qt_window._setting_row(w)
+        assert row in rows.values() and w.isVisibleTo(row)
+        assert span(w)[0] > span(row.name)[1] and span(w)[0] > span(row)[0] + row.width() // 2      # after its name, at the right
+        ends.add(span(w)[1])
+        assert row.width() <= qt_settings.COLUMN_MAX + 2 * qt_settings.EDGE
+    assert len(ends) == 1                                                       # … all at one line
     assert {f"st.link.{k}" for k, _n in overview.LINKS} <= qt_window.page_keys("settings")
 
     def app(**settings):
@@ -996,16 +1003,15 @@ def test_the_tick_boxes_of_the_settings_are_switches(qapp, keep):
     """1.57.88 (draft B of the settings): on the settings page a tick box is the on / off switch of the overview
     and the overlay's list – the same state and clicks; other hand-made pages keep their tick boxes."""
     from PySide6.QtWidgets import QCheckBox
-    from fogscout import qt_overlay, qt_pages, qt_window
+    from fogscout import qt_overlay, qt_pages, qt_rows, qt_window
     posted = []
     page = keep(qt_window.FormPage(lambda a, arg=None: posted.append((a, arg)), "Einstellungen",
                                    qt_window.SPECS["settings"], "settings"))
     checks = {k: w for k, (kind, w, _x) in page.controls.items() if kind == "check"}
-    assert len(checks) > 20 and all(
-        isinstance(w, qt_pages.ChipButton) or isinstance(w.box, qt_overlay.SwitchButton) for w in checks.values())
-    chip = checks["st.more.rec_ov_map"]                       # 1.57.187: several choices in a row are chips
+    assert len(checks) > 20 and all(isinstance(w, (qt_rows.TickButton, qt_overlay.SwitchButton)) for w in checks.values())
+    chip = checks["st.more.rec_ov_map"]                       # 1.57.187: several choices in a row are ticks (FSC-0118)
     page.show_states({"st.more.rec_ov_map": {"text": "Karte", "value": True, "visible": True}})
-    assert isinstance(chip, qt_pages.ChipButton) and chip.isChecked() and chip._glyph_key and not chip.icon().isNull()
+    assert isinstance(chip, qt_rows.TickButton) and chip.isChecked() and chip.accessibleName() == "Karte"
     on = chip.sizeHint()
     chip.click()
     assert posted[-1] == ("act", ("st.more.rec_ov_map", False)) and chip.sizeHint() == on
@@ -1102,7 +1108,7 @@ def test_the_settings_areas_are_a_list_beside_the_open_one(qapp, keep):
     from PySide6.QtWidgets import QLabel
     from fogscout import qt_window
     from fogscout.qt_pages import FitTabs, TabList
-    assert qt_window.SPECS["settings"][0][0] == "tabs" and qt_window.SPECS["settings"][0][2] == "list"
+    assert qt_window.SPECS["settings"][0][0] == "tabs" and qt_window.SPECS["settings"][0][2] == "areas"
     tabs = keep(FitTabs())
     for name in ("Allgemein", "Hotkeys", "Auf && ab"):
         tabs.addTab(QLabel(name), name)
@@ -1432,31 +1438,34 @@ def test_the_settings_list_goes_above_the_tab_when_both_do_not_fit(qapp, keep):
     """1.57.200: in a small window (or with large text) the list of tabs beside the open tab was wider than the page;
     then it stands above it, wrapping, every name readable – and beside it again once there is room. A tab lower
     than the list starts at the top, not in its middle."""
-    from fogscout import qt_pages, qt_window
+    from fogscout import qt_window
     win = keep(qt_window.MainWindow(lambda a, arg=None: None))
     win.resize(1200, 800)
     win.show()
     win.show_page("settings")
     page = win.forms["settings"]
-    box = page.findChild(qt_pages.ListBeside)
-    names = page.tab_list
+    areas = page.areas
+    names, tabs = areas.list, areas.tabs
+    from PySide6.QtCore import QPoint
 
     def rows():
         for _ in range(6):
             qapp.processEvents()
         return {names.visualItemRect(names.item(i)).top() for i in range(names.count())}
-    assert len(rows()) == names.count() and box.beside()
-    box._tabs.setCurrentIndex(box._tabs.count() - 1)                       # "Über": lower than the list
+    def place(w):
+        return w.mapTo(areas, QPoint(0, 0))
+    assert len(rows()) == names.count() and place(areas.scroll).x() >= names.width()
+    tabs.setCurrentIndex(tabs.count() - 1)                                 # "Über": lower than the list
     rows()
-    assert box._tabs.y() == 0
+    assert place(areas.head).y() == 0
     win.resize(560, 800)
     tops = rows()
-    assert not box.beside() and len(tops) < names.count()
+    assert place(areas.scroll).x() == 0 and len(tops) < names.count()
     rects = [names.visualItemRect(names.item(i)) for i in range(names.count())]
     assert all(names.viewport().rect().contains(r) for r in rects)         # nothing of the list is cut off
-    assert box._tabs.y() >= names.height()
+    assert place(areas.head).y() >= names.height()
     win.resize(1200, 800)
-    assert len(rows()) == names.count() and box.beside()
+    assert len(rows()) == names.count() and place(areas.scroll).x() >= names.width()
 
 
 def test_a_checked_button_keeps_the_weight_of_its_text():
@@ -2097,7 +2106,7 @@ def test_reveal_opens_the_page_and_lights_the_card(qapp, keep):
         time.sleep(0.03)
     head = win.forms["settings"].controls["st.more.official"][1]
     card = head.parentWidget()
-    while card is not None and card.property("class") != "card":
+    while card is not None and card.property("class") not in ("card", "setrow"):       # FSC-0118: its group
         card = card.parentWidget()
     assert card is not None and card.property("found") is True
     tabs = qt_window._tab_of(head)                                      # 1.8.90: on the tab "Match-Daten", opened
@@ -2373,7 +2382,8 @@ def test_the_search_finds_settings_on_another_tab_and_opens_it(qapp, keep):
     win.show_states("overlay", {"ov.map_size_reset": {"text": "Eigene Grösse zurücksetzen", "visible": False,
                                                       "enabled": True}})
     win.update_search_index()
-    hit = next(e for e in win._found if e.startswith("„Als nächstes“ aus Spotify"))
+    hit = next(e for e in win._found if e.startswith("„Als nächstes“ zeigen"))
+    assert "aus spotify" in win._search_hits()[hit][3]          # FSC-0118: a short name on show, found by the full one too
     assert win._found[hit][2] is False                          # reachable through its tab: not folded
     assert not any(e.startswith("Eigene Grösse zurücksetzen") for e in win._found)
     assert any(e.startswith("Verbindungen") for e in win._found)   # the tabs themselves are found too
@@ -2391,14 +2401,14 @@ def test_the_search_finds_settings_on_another_tab_and_opens_it(qapp, keep):
 
 
 def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
-    """1.8.90 (user: "Bei Settings ist es riesig geworden"): six tabs, each card on the expected one, the OBS card
-    in five groups; a card inside a tab sits in a draggable column like on the page itself."""
+    """1.8.90 (user: "Bei Settings ist es riesig geworden"): areas, each group on the expected one. FSC-0118: eight of them, and
+    what only counts with the row above lies under it."""
     from fogscout import qt_window
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Einstellungen", qt_window.SPECS["settings"], "settings"))
     tabs = {k: c for k, c in page.controls.items() if c[0] == "tab"}
     tw = next(iter(tabs.values()))[1]
-    assert [tw.tabText(i) for i in range(tw.count())] == ["Allgemein", "Erkennung", "Hotkeys", "Match-Daten",
-                                                          "Aufnahmen", "Verbindungen", "Über"]   # 1.57.85
+    assert [tw.tabText(i) for i in range(tw.count())] == ["Allgemein", "Erkennung", "Meldungen", "Aufnahmen",
+                                                          "Match-Daten", "Verbindungen", "Hotkeys", "Über"]
     where = {}
     for key, (kind, head, _x) in page.controls.items():
         if kind == "title":
@@ -2407,34 +2417,35 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
     recs = ["st.more.rec", "st.rec.when", "st.rec.picture", "st.rec.sound", "st.rec.clips", "st.rec.cleanup"]
     assert where == {"st.look": "Allgemein", "st.start": "Allgemein", "st.updates": "Allgemein",
                      "st.more.backup": "Allgemein",
-                     "st.detect": "Erkennung", "st.det_tech": "Erkennung", "st.langs": "Erkennung", "st.more.own": "Erkennung", "st.notify": "Erkennung",
+                     "st.detect": "Erkennung", "st.det_tech": "Erkennung", "st.langs": "Erkennung", "st.more.own": "Erkennung", "st.notify": "Meldungen",
                      "st.hotkeys": "Hotkeys", "st.more.official": "Match-Daten", "st.more.farming": "Match-Daten",
                      **{k: "Aufnahmen" for k in recs},
                      "st.more.obs": "Verbindungen", "st.more.spotify": "Verbindungen",
                      "st.more.youtube": "Verbindungen", "st.more.claude": "Verbindungen",                                                 # 1.10
                      "st.about": "Über", "st.contact": "Über", "st.links": "Verbindungen"}                                                                                                  # 1.57.85
-    assert [col.ids() for col in page.columns] == [
-        ["st.look", "st.start", "st.updates", "st.more.backup"],
-        ["st.detect", "st.det_tech", "st.langs", "st.more.own", "st.notify"], ["st.hotkeys"],
-        ["st.more.official", "st.more.farming"], recs,
-        ["st.links", "st.more.obs", "st.more.spotify", "st.more.youtube", "st.more.claude"],
-        ["st.about", "st.contact"]]
-    # 1.29.1 (user: "unübersichtlich, was gehört zu was"): six OBS cards instead of one with five sub-headings;
-    # an option that only counts with the one above sits indented under it
-    from PySide6.QtWidgets import QLabel, QWidget
-    rec_body = tw.widget([tw.tabText(i) for i in range(tw.count())].index("Aufnahmen"))
-    assert not [lbl for lbl in rec_body.findChildren(QLabel) if lbl.property("class") == "sub"]
+    from PySide6.QtWidgets import QWidget
 
-    def indented(key):
-        w = page.controls[key][1].parentWidget()
-        while w is not None and w.property("class") not in ("indent", "card"):
+    def below(key):
+        """The names of the rows ``key`` lies under, the outermost first."""
+        w, names = page.controls[key][1], []
+        rows = {r: r for r in page.areas.rows.values()}
+        row = qt_window._setting_row(w)
+        if row in rows:
+            names.append(row.name.text())
+        while w is not None:
+            up = next((r for r in rows if w in (r.body, r.__dict__.get("open_body_w"))), None)
+            names += [up.name.text()] if up is not None else []
             w = w.parentWidget()
-        return w is not None and w.property("class") == "indent"
-    for key in ("st.more.rec_merge", "st.more.rec_game", "st.more.rec_overlay", "st.more.rec_audio_dbd",
-                "st.more.rec_clip_notify", "st.more.rec_clip_dbd", "st.more.yt_pl_clip"):
-        assert indented(key), key
-    for key in ("st.more.rec_pre", "st.more.rec_window", "st.more.rec_audio", "st.more.rec_instant"):
-        assert not indented(key), key
+        return names[::-1]
+    # 1.29.1 (user: "unübersichtlich, was gehört zu was"): an option that only counts with the one above lies under it
+    for key, path in {"st.more.rec_merge": ["Sekunden davor mitspeichern", "Mit der Runde zu einer Datei verbinden"],
+                      "st.more.rec_game": ["Nur das DBD-Fenster", "Spielaufnahme von OBS verwenden"],
+                      "st.more.rec_ov_map": ["Overlay ins Video"], "st.more.rec_audio_dbd": ["Ton"],
+                      "st.more.rec_clip_notify": ["Sofort-Clip mit F8", "Kurze Meldung zeigen"], "st.more.rec_clip_dbd": ["Sofort-Clip mit F8"],
+                      "st.more.yt_pl_clip": ["YouTube", "In Playlists einsortieren"]}.items():
+        assert below(key) == path, (key, below(key))
+    for key in ("st.more.rec_pre", "st.more.rec_window", "st.more.rec_overlay", "st.more.rec_audio", "st.more.rec_instant"):
+        assert len(below(key)) == 1, key
     assert isinstance(page.controls["st.more.rec_on"][1], QWidget)
     # 1.28 (user: "warum ist OBS nicht in Verbindungen"): port, password and the test sit in "OBS-Verbindung"
     obs_tab = tw.widget([tw.tabText(i) for i in range(tw.count())].index("Verbindungen"))
@@ -2972,20 +2983,17 @@ def test_the_pages_are_built_when_first_needed_and_keep_the_users_order(qapp, ke
     assert dict(win.forms) == {} and "overlay" not in win.forms and win.forms.get("overlay") is None
     pending = win.pending_pages()
     assert pending[:2] == ["overlay", "settings"] and "log" in pending and "stats" not in pending   # no layout
-    first = []                                                                # the first column's cards
-    for item in qt_window.SPECS["settings"][0][1][0][2]:                      # 1.8.90: those of the first tab
-        if item[0] != "card":
-            break
-        first.append(item[1])
+    first = [key for key, _title, _groups in qt_window.SPECS["settings"][0][1]]      # FSC-0118: the areas are dragged
     assert len(first) >= 2
-    win.set_card_order({"settings": {"0": list(reversed(first))}})
+    win.set_tab_order({"settings": {first[0]: list(reversed(first))}})
     win.apply_theme(True, 1.0)
     stand_in = win._pages["settings"]
     win.show_page("settings")                                                 # the visit builds it
     page = win.forms["settings"]
     assert isinstance(page, FormPage) and win.stack.currentWidget() is page and win._pages["settings"] is page
     assert win.stack.indexOf(page) == win.stack.indexOf(stand_in) or win.stack.indexOf(stand_in) == -1
-    assert page.columns[0].ids() == list(reversed(first)) and page.styleSheet() == win._qss
+    [(_id, tw, ids)] = page._tabsets
+    assert page._tab_ids(tw, ids) == list(reversed(first)) and page.styleSheet() == win._qss
     assert posted[-1] == ("page", "settings") and "settings" not in win.pending_pages()
     assert win.forms["overlay"] is win.forms["overlay"] and win.stack.indexOf(win.forms["overlay"]) >= 0
     n = len(win.pending_pages())
@@ -3560,7 +3568,12 @@ def test_the_navigation_shows_six_pages_and_the_others_are_reached_from_their_pl
     assert sorted(hidden()) == ["log", "server"] and win.nav_shown()[:2] == ["settings", "calc"]
     win.show_page("settings")
     link = win.forms["settings"].tab_links["server"]
-    assert link.text().startswith("Server") and link.isVisible()
+    assert link.accessibleName().startswith("Spielserver") and "Server" in link.toolTip()
+    win.reveal("settings", "st.links")                      # FSC-0118: a row of "Verbindungen"
+    for _i in range(5):
+        qapp.processEvents()
+        time.sleep(0.03)
+    assert link.isVisible()
     link.click()
     assert win.current_key() == "server"
     from PySide6.QtWidgets import QWidget
@@ -4103,7 +4116,8 @@ def test_the_hotkeys_tab_lists_every_hotkey_once_in_groups():
                                    "timer_1", "timer_2", "timer_3", "timer_4", "timer_clear",
                                    "chase_toggle", "chase_swap", "chase_reset", "streak_win", "streak_loss"])
     spec = str(qt_window.SPECS["settings"])
-    assert all(f"st.hk.{k}" in spec for k in keys) and spec.count("('sub',") >= 3
+    [hotkeys] = [groups for key, _title, groups in qt_window.SPECS["settings"][0][1] if key == "st.tab.hotkeys"]
+    assert all(spec.count(f"'st.hk.{k}'") == 1 for k in keys) and len([g for g in hotkeys if g[0] == "group"]) >= 4
 
 
 def test_claudes_answer_is_plain_text_wraps_long_runs_and_keeps_lines(qapp, keep):
@@ -4246,6 +4260,7 @@ def test_long_explanations_wait_behind_a_fold_that_the_search_opens(qapp, keep):
     win = keep(qt_window.MainWindow(lambda a, arg=None: None))
     win.show()
     page = win.forms["settings"]
+    page.show_states({"st.more.farm_text": {"text": "Farming ist …", "visible": True}})       # an empty one is not there
     for key in ("st.more.rec_text", "st.more.sp_text", "st.more.yt_text", "st.more.cl_text",
                 "st.more.off_text", "st.more.farm_text"):
         w = page.controls[key][1]
@@ -4255,11 +4270,11 @@ def test_long_explanations_wait_behind_a_fold_that_the_search_opens(qapp, keep):
     body = qt_window._folds_of(w)[0]
     assert not body.isVisibleTo(body.parentWidget())
     btn = next(b for b in page.findChildren(QPushButton, "fold") if b.__dict__.get("_dbdms_fold") is body)
-    assert btn.property("glyph") == "chevron_right"
+    assert btn.property("glyph") == "chevron_down"
     win.reveal("settings", "st.more.yt_text")
     qapp.processEvents()
     qt_window._open_tabs(w)                                             # what the delayed reveal does
-    assert body.isVisibleTo(body.parentWidget()) and btn.property("glyph") == "chevron_down"
+    assert body.isVisibleTo(body.parentWidget()) and btn.property("glyph") == "chevron_up"
     btn.click()
     assert not body.isVisibleTo(body.parentWidget())
 

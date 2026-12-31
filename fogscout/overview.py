@@ -11,7 +11,7 @@ import types
 from collections import namedtuple
 from dataclasses import dataclass, field
 
-from . import askai, dashboard, history, obsrec, official, records, regions, sysinfo, sysview, theme
+from . import askai, dashboard, history, obsrec, official, records, regions, roundresult, sysinfo, sysview, theme
 from .catalog import round_map as shown
 from .i18n import N_, _
 from .lobby import killer_label
@@ -72,6 +72,17 @@ class Op:
 
 
 @dataclass
+class Question:
+    """FSC-0097: the line about a round whose result nobody knows for sure (round_question)."""
+    text: str
+    t: float = 0.0                            # the round asked about, 0 = none left (only "Rückgängig")
+    answers: list = field(default_factory=list)        # [(button, Round.verdict it means, tooltip)]
+    more: str = ""                            # "noch 2 offen"
+    every: str = ""                           # target of "Alle ansehen" (dashboard.rounds_target), "" = not shown
+    undo: str = ""                            # tooltip of "Rückgängig", "" = nothing to take back
+
+
+@dataclass
 class Overview:
     status_kind: str = "idle"                 # DOT style: ok | warn | err | info | idle
     status_text: str = ""
@@ -87,6 +98,7 @@ class Overview:
     switches: list = field(default_factory=list)       # 1.14: Switch per feature the overview can flip
     note: str = ""                            # doubtful detection
     unknown: str = ""                         # banner without a known map
+    ask: Question | None = None               # FSC-0097: the newest round without a clear result – the user says it
     today: list = field(default_factory=list)
     today_note: str = ""
     system: list = field(default_factory=list)         # [(label, text, frac | None, colour | None)]
@@ -540,6 +552,49 @@ def today(app, now: float) -> tuple[list, str]:
     return tiles + ([ask] if ask else []), note
 
 
+UNDO_S = 60.0             # FSC-0097: how long the last answer can be taken back in its line
+ANSWERED = {"W": N_("als gewonnen gezählt"), "L": N_("als verloren gezählt"), "X": N_("wird nicht gezählt")}
+
+
+def round_name(app, r, now: float) -> str:
+    """"Coal Tower · Survivor · 22:14" – with the day when it is not today's."""
+    who = killer_label(r.killer) if r.role == "killer" and r.killer else app._role_name(r.role)
+    day = "" if r.t >= history.period_start("day", now) else "%d.%m. "
+    return " · ".join(x for x in (shown(r.map), who, time.strftime(day + "%H:%M", time.localtime(r.t))) if x)
+
+
+def round_question(app, now: float):
+    """FSC-0097: the newest round that counts in no streak yet because its result is not sure (roundresult.questions),
+    with a guess where the screen gave one, and "Rückgängig" for the answer just given (App._asked: start, verdict,
+    when). None: nothing to ask or to take back – the line takes no room. Never over the game: this page only."""
+    j = app._joined()
+    found = roundresult.questions(j.rounds, j.off, now)
+    undo, asked = "", getattr(app, "_asked", None)
+    if asked is not None and 0 <= now - asked[2] <= UNDO_S:
+        r = next((r for r in reversed(j.rounds) if r.t == asked[0]), None)
+        if r is not None and r.verdict == asked[1] and id(r) not in j.off:       # not changed or known since
+            undo = round_name(app, r, now) + " · " + _(ANSWERED[asked[1]])
+    if not found:
+        return Question(undo, undo=_("Nimmt deine letzte Antwort zurück: {round}", round=undo)) if undo else None
+    r, call = found[0]
+    won, lost, out = (_("Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt."),
+                      _("Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt."),
+                      _("Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden."))
+    if call.win is None:
+        guess, answers = _("Ergebnis unbekannt"), [(_("Gewonnen"), "W", won), (_("Verloren"), "L", lost)]
+    elif call.win:
+        guess = _("wahrscheinlich {result}", result=_("entkommen") if r.role == "survivor" else _("gewonnen"))
+        answers = [(_("Stimmt"), "W", won), (_("Nein, verloren"), "L", lost)]
+    else:
+        guess = _("wahrscheinlich {result}", result=_("tot") if r.role == "survivor" else _("verloren"))
+        answers = [(_("Stimmt"), "L", lost), (_("Nein, gewonnen"), "W", won)]
+    more = len(found) - 1
+    return Question(round_name(app, r, now) + " · " + guess, r.t, answers + [(_("Nicht zählen"), "X", out)],
+                    _("noch {n} offen", n=more) if more else "",
+                    dashboard.rounds_target([r.t for r, _c in found]).replace("rounds:", "asked:", 1) if more else "",
+                    _("Nimmt deine letzte Antwort zurück: {round}", round=undo) if undo else "")
+
+
 def farming_question(app):
     """1.8.88: a tile for the rounds that look like farming (StatsTab._stats_farm_candidates: custom games the
     stats page lists as public, runs of short rounds against the same character) – the user decides, nothing
@@ -623,6 +678,10 @@ def session_text(j, now: float, gap: float = records.SESSION_GAP, since: float =
         bits.append(_("{share} entkommen", share=f"{part['escaped']:.0%}"))
     if part["bp"] is not None:
         bits.append(_("{bp} BP", bp=dashboard._bp(part["bp"])))
+    # FSC-0097: asked on the overview – here only that there is something to say, no message of its own
+    ask = sum(r.t >= start for r, _c in roundresult.questions(j.rounds, j.off, now + roundresult.ASK_AFTER_S))
+    if ask:
+        bits.append(_("{n} Runden brauchen dein Ergebnis", n=ask) if ask != 1 else _("1 Runde braucht dein Ergebnis"))
     return _("Sitzung beendet"), " · ".join(bits)
 
 
@@ -810,7 +869,7 @@ def last_rounds(app, n: int = LAST_ROUNDS) -> list:
             who = (who + " · " if who else "") + _("Farming")
         if r.match_only:
             who = (who + " · " if who else "") + _("nur Match-Daten")
-        res = app._official_result(j.off.get(id(r)))
+        res = app._official_result(j.off.get(id(r)), r)      # FSC-0097: the same word as under „Letzte Runden“
         parts = [p for p in (who, res if res != "–" else "", fmt_duration(r.seconds)) if p]
         out.append(RoundRow(shown(r.map), " · ".join(parts), r.t, find(r.t) if find else None, r.map))
     return out
@@ -846,6 +905,7 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
         o.note = _("Unsicher erkannt: {map} (gelesen „{name}“)", map=u["label"], name=u["name"])
     if app._unknown:
         o.unknown = _("Unbekannte Map gelesen: „{text}“", text=app._unknown[0])
+    o.ask = round_question(app, now)
     j = app._joined()                       # today and the last rounds: again only when the files or the minute change
     cache = getattr(app, "_ov_cache", None)
     if cache is None or cache[0] is not j or cache[1] != int(now // 60):

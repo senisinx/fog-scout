@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication,
                                QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QPushButton,
                                QScrollArea, QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
 
-from . import i18n, qt_icons, qt_theme
+from . import i18n, qt_icons, qt_theme, settingspec
 from .status import DOT_STYLE
 from .i18n import N_, _
 from .qt_app import FIRA, application          # 1.14.2: made before the heavy imports (splash)
@@ -104,15 +104,6 @@ PAGES = (("overview", N_("Übersicht")), ("maps", N_("Maps")), ("overlay", N_("O
          ("server", N_("Server")),
          ("settings", N_("Einstellungen")),
          ("log", N_("Log")))          # 1.8.78: "Erkennung" went into the settings (cards) and the log ("Erweitert")
-
-
-HOTKEY_GROUPS = (                  # 1.25: the hotkeys tab in groups (keys and bindings unchanged)
-    (N_("Karte im Spiel"), ("toggle_overlay", "next_variant", "prev_map", "next_map", "edit_position",   # the grid
-                            "bigger", "smaller", "rotate_map", "next_floor")),    # fills by column: pairs stay together
-    (N_("Erkennung"), ("scan_now", "reject_map", "streak_win", "streak_loss")),                 # 1.57.118
-    (N_("Aufnahmen"), ("mark_clip", "record_toggle", "record_pause")),
-    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear")),                # 1.57.116
-    (N_("1v1"), ("chase_toggle", "chase_swap", "chase_reset")))                 # 1.57.117; 1.57.127 its own group
 
 
 NAV_ICON = 18                     # px (logical): every icon of the navigation in the same box
@@ -269,199 +260,7 @@ SPECS = {
                            ("button", "ov.own_preset_save"), ("button", "ov.own_preset_delete"), ("stretch",))),
                   ("hint", "ov.own_preset_hint"))))))),
     ),
-    "settings": (
-        # 1.8.90 (user: "Bei Settings ist es riesig geworden"): six tabs instead of one column of 15 cards and the
-        # fold "Mehr" (shut 1.8 window heights, open 3.9 on a 820-px window) – every tab fits about one screen
-        ("tabs", (
-            ("st.tab.general", N_("Allgemein"), (
-                ("card", "st.look", (
-                    ("row", (("label", "st.lang.label"), ("combo", "st.lang"), ("stretch",))), ("hint", "st.lang_note"),
-                    ("row", (("label", "st.dark.label"), ("combo", "st.dark"), ("stretch",))),   # 1.57.85: one choice
-                    ("swatches", "st.swatches"), ("check", "st.table"),          # 1.57.86: the look „Kartentisch“
-                    ("row", (("label", "st.zoom.label"), ("combo", "st.zoom"), ("stretch",))),
-                    ("row", (("button", "st.card_reset"), ("hint", "st.card_hint"))))),
-                ("card", "st.start", (("check", "st.tray"), ("check", "st.autostart"), ("hint", "st.autostart_info"),
-                                      ("row", (("button", "st.setup_again"), ("stretch",))))),
-                ("card", "st.updates", (
-                    ("check", "st.update"),
-                    ("row", (("label", "st.update_mode.label"), ("combo", "st.update_mode"), ("stretch",))),   # 1.57.180
-                    ("hint", "st.update_note"),
-                    ("row", (("button", "st.upd_btn"), ("button", "st.upd_apply"), ("stretch",))), ("hint", "st.upd_status"))),
-                # 1.29.1 (user: "unübersichtlich, Gemeinsamkeiten zusammentun"): backup and folders in one card
-                ("card", "st.more.backup", (("row", (("button", "st.more.export"), ("button", "st.more.import"),
-                                                     ("button", "st.more.archive"), ("button", "st.more.restore"),
-                                                     ("button", "st.more.dir"), ("button", "st.more.maps_dir"), ("stretch",))),
-                                            ("hint", "st.more.backup_hint"),
-                                            ("row", (("button", "st.more.clear_hist"), ("button", "st.more.reset_all"),
-                                                     ("stretch",))))))),
-            ("st.tab.detect", N_("Erkennung"), (
-                # 1.8.78: the page "Erkennung" is gone – its cards live here, "Erweitert" on the log page
-                ("card", "st.detect", (("check", "st.det_auto"), ("check", "st.det_hide"), ("hint", "st.det_hide_hint"),
-                                       ("check", "st.det_menu"), ("hint", "st.det_menu_hint"),
-                                       ("check", "st.det_score"), ("hint", "st.det_score_hint"),          # 1.57.56
-                                       ("check", "st.det_hud"), ("hint", "st.det_hud_hint"))),            # 1.57.134
-                # 1.38.12: window capture and scan rate came from Log → "Erweitert" (that keeps only the tools)
-                ("card", "st.det_tech", (("check", "st.det_wgc"), ("hint", "st.det_wgc_hint"), ("slider", "st.det_rate"))),
-                ("card", "st.langs", (("chips", tuple(f"det.lang.{code}" for code in GAME_LANGS)),
-                                      ("check", "det.lang_auto"))),                                      # 1.48
-                ("card", "st.more.own", (("row", (("hint", "st.more.aliases"), ("button", "st.more.aliases_clear"))),)),
-                ("card", "st.notify", (
-                    ("sub", N_("Lobby")),
-                    ("check", "st.lobby_notify"), ("check", "st.lobby_remind"), ("check", "st.notify_background_only"),
-                    ("sub", N_("Runden und Match-Daten")),
-                    ("check", "st.bp_cap_notify"), ("check", "st.banner_missed_notify"),
-                    ("check", "st.session_notify"), ("check", "st.official_remind"),        # 1.57.130
-                    ("hint", "st.notify_text"), ("row", (("button", "st.notify_test"), ("stretch",))))))),
-            ("st.tab.hotkeys", N_("Hotkeys"), (
-                ("card", "st.hotkeys", tuple(                    # 1.25: in groups – 14 keys were one block
-                    part for title, keys in HOTKEY_GROUPS for part in (
-                        ("sub", title),
-                        ("grid", 2, tuple(("row", (("label", f"st.hk.{k}.label"), ("stretch",), ("hotkey", f"st.hk.{k}")))
-                                          for k in keys)))) + (
-                    ("row", (("button", "st.hk_defaults"), ("hint", "st.hk_status"))),)),)),
-            ("st.tab.data", N_("Match-Daten"), (
-                ("card", "st.more.official", (("check", "st.more.off_open"), ("check", "st.more.off_notify"),
-                                              ("label", "st.more.off_check.label"), ("hint", "st.more.off_sum"),
-                                              ("row", (("button", "st.more.script"), ("stretch",))),
-                                              ("fold", N_("Einzelheiten"), (("hint", "st.more.off_check"),)),
-                                              ("fold", N_("Weitere Optionen"), (
-                                                  ("row", (("button", "st.more.resave"), ("button", "st.more.structure"),
-                                                           ("stretch",))),)),
-                                              ("fold", N_("Erklärung"), (("hint", "st.more.off_text"),)))),
-                ("card", "st.more.farming", (("check", "st.more.farm_cross"),                       # 1.2.20
-                                             ("row", (("label", "st.more.farm_region.label"), ("combo", "st.more.farm_region"),
-                                                      ("stretch",))),
-                                             ("hint", "st.more.farm_opp"), ("fold", N_("Erklärung"), (("hint", "st.more.farm_text"),)))))),
-            ("st.tab.rec", N_("Aufnahmen"), (
-                # 1.4: OBS recordings – 1.8.90 one card in five groups; 1.29.1 (user: "unübersichtlich, was gehört zu
-                # was") six cards, options that only count with the one above them indented, explanations folded
-                ("card", "st.more.rec", (
-                    ("row", (("label", "st.more.rec_source.label"), ("combo", "st.more.rec_source"), ("stretch",))),   # FSC-0099
-                    ("hint", "st.more.rec_source_hint"),
-                    ("check", "st.more.rec_on"),
-                    ("row", (("button", "st.more.rec_dir"), ("hint", "st.more.rec_folder"))),
-                    ("row", (("label", "st.more.rec_limit.label"), ("combo", "st.more.rec_limit"), ("stretch",))),
-                    ("only", "st.rec.with_obs", (("check", "st.more.rec_obs_start"),)),
-                    ("hint", "st.more.rec_status"), ("hint", "st.more.rec_ffmpeg"),
-                    ("only", "st.rec.with_obs", (("fold", N_("Weitere Optionen"), (      # 1.57.187: what is rarely set, folded
-                        ("check", "st.more.rec_scenes"),                                            # 1.57.119
-                        ("indent", (("row", (("label", "st.more.rec_scene_lobby.label"),
-                                             ("entry", "st.more.rec_scene_lobby"), ("stretch",))),
-                                    ("row", (("label", "st.more.rec_scene_match.label"),
-                                             ("entry", "st.more.rec_scene_match"), ("stretch",))),
-                                    ("hint", "st.more.rec_scenes_hint"))),
-                        ("hint", "st.more.rec_link_hint"))),)),
-                    ("fold", N_("Erklärung"), (("hint", "st.more.rec_text"),)))),
-                ("card", "st.rec.when", (
-                    ("check", "st.more.rec_early"),
-                    ("row", (("label", "st.more.rec_tail.label"), ("combo", "st.more.rec_tail"), ("stretch",))),
-                    ("fold", N_("Weitere Optionen"), (
-                        ("only", "st.rec.with_obs", (("check", "st.more.rec_buffer"),)),
-                        ("check", "st.more.rec_pre"), ("indent", (("check", "st.more.rec_merge"),)))))),
-                ("card", "st.rec.picture", (
-                    ("only", "st.rec.with_own", (("hint", "st.more.rec_own_picture"),)),
-                    ("only", "st.rec.with_obs", (
-                        ("check", "st.more.rec_window"),
-                        ("indent", (("check", "st.more.rec_overlay"),
-                                    ("hint", "st.more.rec_ov_hint"),                                # 1.57.178
-                                    ("chips", ("st.more.rec_ov_map", "st.more.rec_ov_text", "st.more.rec_ov_hud",
-                                               "st.more.rec_ov_today", "st.more.rec_ov_music", "st.more.rec_ov_loadouts",
-                                               "st.more.rec_ov_charts", "st.more.rec_ov_timers", "st.more.rec_ov_duel")))),
-                        ("fold", N_("Weitere Optionen"), (("indent", (("check", "st.more.rec_game"),)),)))))),
-                ("card", "st.rec.sound", (
-                    ("only", "st.rec.with_own", (("check", "st.more.rec_own_pc"), ("check", "st.more.rec_own_discord"),
-                                                 ("check", "st.more.rec_own_mic"), ("hint", "st.more.rec_own_hint"))),
-                    ("only", "st.rec.with_obs", (
-                        ("check", "st.more.rec_audio"),
-                        ("indent", (("chips", ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
-                                               "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),)),
-                        ("fold", N_("Weitere Optionen"), (
-                            ("check", "st.more.rec_tracks"),                                              # 1.8.6
-                            ("indent", (("hint", "st.more.rec_tracks_hint"),)))))))),
-                ("card", "st.rec.clips", (
-                    ("row", (("check", "st.more.rec_instant"), ("combo", "st.more.rec_clip"), ("stretch",))),
-                    ("indent", (("label", "st.more.rec_clip_src.label"),
-                                ("chips", ("st.more.rec_own_clip_pc", "st.more.rec_clip_dbd", "st.more.rec_clip_discord", "st.more.rec_clip_mic",
-                                           "st.more.rec_clip_other")))),
-                    ("fold", N_("Weitere Optionen"), (
-                        ("indent", (("check", "st.more.rec_clip_notify"),)),
-                        ("check", "st.more.rec_autosave"))))),                                     # 1.18.1
-                ("card", "st.rec.cleanup", (
-                    ("check", "st.more.rec_farming"),
-                    ("row", (("label", "st.more.rec_farming_days.label"),           # 1.8.23
-                             ("combo", "st.more.rec_farming_days"), ("stretch",))))))),
-            ("st.tab.links", N_("Verbindungen"), (
-                # 1.57.89 (draft B): one line per connection – its name and its state now
-                # 1.57.90: "Einrichten" at the end of each line leads to that connection's box below
-                ("card", "st.links", (
-                    ("row", (("hint", "st.link.obs"), ("stretch",), ("button", "st.link.obs.go"))),
-                    ("row", (("hint", "st.link.spotify"), ("stretch",), ("button", "st.link.spotify.go"))),
-                    ("row", (("hint", "st.link.youtube"), ("stretch",), ("button", "st.link.youtube.go"))),
-                    ("row", (("hint", "st.link.claude"), ("stretch",), ("button", "st.link.claude.go"))))),
-                # 1.28 (user): the connection to OBS here, the recording settings stay on "Aufnahmen"
-                ("card", "st.more.obs", (("row", (("label", "st.more.rec_port.label"), ("entry", "st.more.rec_port"),
-                                                  ("label", "st.more.rec_pw.label"), ("entry", "st.more.rec_pw"),
-                                                  ("button", "st.more.rec_test"), ("stretch",))),
-                                         ("hint", "st.more.obs_status"))),
-                ("card", "st.more.spotify", (("check", "st.more.sp_on"),                             # 1.8: "Als nächstes"
-                                             ("row", (("label", "st.more.sp_id.label"), ("entry", "st.more.sp_id"),
-                                                      ("button", "st.more.sp_dash"), ("stretch",))),
-                                             ("row", (("button", "st.more.sp_login"), ("button", "st.more.sp_logout"),
-                                                      ("stretch",))),
-                                             ("hint", "st.more.sp_status"), ("fold", N_("Erklärung"), (("hint", "st.more.sp_text"),)))),
-                ("card", "st.more.youtube", (("check", "st.more.yt_on"),                             # 1.10: upload
-                                             ("check", "st.more.yt_sound"),                          # FSC-0021
-                                             ("hint", "st.more.yt_voices"),                          # 1.57.216
-                                             # 1.38.12: ID and secret on two rows (one row was wider than the card)
-                                             ("row", (("label", "st.more.yt_id.label"), ("entry", "st.more.yt_id"),
-                                                      ("stretch",))),
-                                             ("row", (("label", "st.more.yt_secret.label"), ("entry", "st.more.yt_secret"),
-                                                      ("button", "st.more.yt_file"), ("stretch",))),
-                                             ("row", (("button", "st.more.yt_login"), ("button", "st.more.yt_logout"),
-                                                      ("stretch",))),
-                                             ("row", (("label", "st.more.yt_privacy.label"), ("combo", "st.more.yt_privacy"),
-                                                      ("stretch",))),
-                                             ("check", "st.more.yt_pl_on"),                       # 1.11: playlists
-                                             ("indent", (("row", (("label", "st.more.yt_pl_clip.label"), ("combo", "st.more.yt_pl_clip"),
-                                                                  ("label", "st.more.yt_pl_round.label"),
-                                                                  ("combo", "st.more.yt_pl_round"), ("button", "st.more.yt_pl_load"),
-                                                                  ("stretch",))),)),
-                                             ("hint", "st.more.yt_status"),
-                                             ("row", (("button", "st.more.yt_elsewhere"), ("stretch",))),      # FSC-0087
-                                             ("fold", N_("Erklärung"), (("hint", "st.more.yt_text"),
-                                                           ("row", (("button", "st.more.yt_console"), ("stretch",))))))),
-                ("card", "st.more.claude", (("row", (("label", "st.more.cl_service.label"),       # FSC-0016: who answers
-                                                     ("combo", "st.more.cl_service"), ("stretch",))),
-                                            ("hint", "st.more.cl_service.hint"),
-                                            ("hint", "st.more.cl_needs"),        # 1.61.12: paid key, 18 (Gemini)
-                                            ("check", "st.more.cl_on"),                              # 1.26: search
-                                            ("check", "st.more.cl_stats"),                           # 1.35: statistics
-                                            ("check", "st.more.cl_editor"),                          # 1.27: clip editor
-                                            ("indent", (("check", "st.more.cl_frame"),)),            # 1.35: its stills
-                                            ("check", "st.more.cl_image"),                           # 1.35: image editor
-                                            ("hint", "st.more.cl_privacy"),
-                                            ("row", (("label", "st.more.cl_model.label"), ("combo", "st.more.cl_model"),
-                                                     ("stretch",))),                                  # 1.36: model
-                                            ("hint", "st.more.cl_newer"),        # FSC-0022: one whose price is not known
-                                            ("hint", "st.more.cl_cost"),                             # 1.36: this month
-                                            ("row", (("label", "st.more.cl_key.label"), ("entry", "st.more.cl_key"),
-                                                     ("button", "st.more.cl_test"), ("button", "st.more.cl_clear"),
-                                                     ("stretch",))),
-                                            ("row", (("button", "st.more.cl_keys"), ("button", "st.more.cl_billing"),
-                                                     ("stretch",))),                                  # 1.26.1
-                                            ("hint", "st.more.cl_status"),
-                                            ("fold", N_("Erklärung"), (("hint", "st.more.cl_text"),)))))),
-            # 1.57.85 (draft B): what the program is, its version and credits, and the check of the installation
-            ("st.tab.about", N_("Über"), (
-                ("card", "st.about", (("hint", "st.version"),
-                                      ("row", (("button", "st.more.selftest"), ("hint", "st.more.selftest_state"))))),
-                ("card", "st.contact", (("hint", "st.contact.text"),                       # FSC-0096
-                                        ("row", (("button", "st.contact.copy"), ("button", "st.contact.discord"),
-                                                 ("button", "st.contact.github"), ("stretch",))),
-                                        ("hint", "st.contact.said"))))),),
-         "list",           # 1.57.78 (user picked draft B "Liste links"): the tabs as a list beside the open one
-         (("server", N_("Server")),)),     # 1.57.81: under the list – pages reached from here (NAV_PARENT)
-    ),
+    "settings": settingspec.SPEC,
 }
 
 
@@ -489,6 +288,8 @@ def _spec_keys(items):
                 yield from _spec_keys(rows)
         elif kind == "grid":
             yield from _spec_keys(it[2])
+        elif kind in ("group", "item", "part"):     # the settings' areas (settingspec)
+            yield from settingspec.keys((it,))
         elif kind in ("check", "button", "combo", "slider", "label", "hint", "value", "plain", "hotkey", "preview", "entry",
                       "swatches", "elements", "anchors"):
             yield it[1]
@@ -593,6 +394,7 @@ def nav_icon(key: str, colour: str, ratio: float = 1.0, alert: bool = False) -> 
     return pm
 
 
+HOTKEY_GROUPS = settingspec.HOTKEY_GROUPS
 SEARCH_KINDS = ("check", "radio", "button", "title", "label", "slider", "tab")   # what the search finds on a page
 # 1.28 (audit F1): the kinds whose text may go to Claude – never "label" (status lines, paths, pings, statistics)
 STATIC_KINDS = ("check", "radio", "button", "title", "slider", "tab")
@@ -637,6 +439,13 @@ def _open_folds(w):
                 btn.click()
             else:
                 body.show()
+
+
+def _setting_row(w):
+    """The row of the settings ``w`` stands in (qt_rows.SettingRow), or None."""
+    while w is not None and w.property("class") != "setrow":
+        w = w.parentWidget()
+    return w
 
 
 def _reachable(w, page) -> bool:
@@ -1440,7 +1249,7 @@ class MainWindow(QMainWindow):
                     folded = not (tw.isTabVisible(tw.indexOf(w)) and _reachable(tw, page))
                 else:
                     target = extra[0] if kind == "slider" else w
-                    text = target.text()
+                    text = target.__dict__.get("_dbdms_title") or target.text()      # the settings: a short name on show …
                     folded = not _reachable(w, page)
                 text = " ".join(text.split())
                 if text[:1] in ("▸", "▾"):            # 1.23: a fold's button – found without its arrow,
@@ -1450,11 +1259,25 @@ class MainWindow(QMainWindow):
                 if folded:
                     continue
                 static = kind in STATIC_KINDS and i18n.is_program_text(text)
-                found.append((text, key, w, folded, _haystack(text, i18n.other(text)), static, kind))
+                full = ""                                  # … and the full one is found too
+                if kind != "tab" and target.__dict__.get("_dbdms_title") or w.__dict__.get("_dbdms_alias"):
+                    full = " ".join((w.__dict__.get("_dbdms_alias") or target.text()).split())
+                found.append((text, key, w, folded, _haystack(text, i18n.other(text), full, i18n.other(full) if full else ""), static, kind))
         # 1.57.99: a button that only opens a tab of the same name (statistics "Weitere Auswertungen") is no hit of
         # its own – the tab is, and going there opens it; nor is a card named like the tab it stands on
         tabs = {(text, key) for text, key, *_r, kind in found if kind == "tab"}
-        found = [f[:6] for f in found if f[6] not in ("button", "title") or (f[0], f[1]) not in tabs]
+        found = [f for f in found if f[6] not in ("button", "title") or (f[0], f[1]) not in tabs]
+        found, kinds = [f[:6] for f in found], [f[6] for f in found]
+        rows = {}                                          # a row and the control in it with the same name: one place,
+        for f, kind in zip(found, kinds):                  # the control, found by the words of both
+            at = (f[0], f[1], id(_setting_row(f[2]) or f[2]))
+            was, was_kind = rows.get(at, (None, ""))
+            if was is None:
+                rows[at] = (f, kind)
+            else:
+                first, kind = (f, kind) if was_kind in ("label", "title") else (was, was_kind)
+                rows[at] = (first[:4] + (was[4] + " | " + f[4],) + first[5:], kind)
+        found = [f for f, _kind in rows.values()]
         count = collections.Counter((text, key) for text, key, *_rest in found)
         out = {}
         for text, key, w, folded, hay, static in found:
@@ -1538,6 +1361,9 @@ class MainWindow(QMainWindow):
 
         def scroll():
             with self._one_move(correct=came):
+                areas = getattr(self.forms.get("settings"), "areas", None)
+                if areas is not None and areas.isAncestorOf(w):
+                    areas.reach(w)                         # its own filter hides nothing the search leads to
                 _open_tabs(w)
             sa = w.parentWidget()
             while sa is not None and not isinstance(sa, QScrollArea):
@@ -1545,7 +1371,7 @@ class MainWindow(QMainWindow):
             if sa is not None:
                 sa.ensureWidgetVisible(w, 0, 120)
             card = w
-            while card is not None and card.property("class") != "card" and card.objectName() != "formtabs":
+            while card is not None and card.property("class") not in ("card", "setrow") and card.objectName() != "formtabs":
                 card = card.parentWidget()
             target = card or w
             target.setProperty("found", True)
@@ -1570,13 +1396,22 @@ class MainWindow(QMainWindow):
                 if page == self.current_key():
                     self._states_shown()
 
+    def show_facts(self, page, facts):
+        """What a page of rows says about itself besides its controls (settingstate)."""
+        form = self._form(page)
+        if form is not None and form.areas is not None:
+            form.areas.show_facts(facts)
+
     def visible_keys(self, page) -> set:
         f = self._form(page)
         return f.visible_keys() if isinstance(f, AutoPage) else set()
 
     def open_dialog(self, key, title, node):
         self.close_dialog(key)
-        dlg = DialogWindow(self, self._post, key, title, node)
+        self.show_dialog(key, DialogWindow(self, self._post, key, title, node))
+
+    def show_dialog(self, key, dlg):
+        """A window of its own beside this one, in its theme and text size (they follow while it is open)."""
         dlg.setStyleSheet(self._qss)
         self.dialogs[key] = dlg
         dlg.show()

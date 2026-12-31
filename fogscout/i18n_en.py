@@ -289,14 +289,6 @@ EN = {
     "Einstellungen der Sicherung nicht lesbar: {error}": "The backup's settings cannot be read: {error}",
     "Die Sicherung enthält auch Einstellungen – übernehmen ersetzt die aktuellen.": "The backup holds settings too – taking them replaces the current ones.",
     "Installation prüfen": "Check installation",
-    'Weitere Optionen':
-        'More options',
-    'Einzelheiten':
-        'Details',
-    'Lobby':
-        'Lobby',
-    'Runden und Match-Daten':
-        'Rounds and match data',
     'Prüft, ob alle Teile des Programms da sind und laufen.':
         'Checks that every part of the program is there and works.',
     'Alles in Ordnung – {n} Prüfungen bestanden.':
@@ -790,9 +782,9 @@ EN = {
     "Wird eingerichtet …": "Setting up …",
     "Startet ab jetzt mit Windows im Infobereich.": "From now on starts with Windows in the notification area.",
     "Startet nicht mehr mit Windows.": "No longer starts with Windows.",
-    "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und Infobereich).":
-        "From now on starts with Windows in the notification area (can be switched off under Settings → "
-        "Start and notification area).",
+    "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Allgemein).":
+        "From now on starts with Windows in the notification area (can be switched off under "
+        "Settings → General).",
     "Autostart mit Windows fehlgeschlagen: {error}": "Starting with Windows could not be set up: {error}",
     "Fehlgeschlagen: {error}": "Failed: {error}",
     "Nur unter Windows.": "Windows only.",
@@ -1056,9 +1048,9 @@ EN = {
         "no F8 clips – a running recording ends with the round as usual. Everything else under Settings → "
         "Recordings.",
     "Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD "
-    "nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.":
+    "nicht vorne ist“ bleiben unter Einstellungen → Meldungen.":
         "Sound and notification window as soon as DBD has found a lobby. The countdown reminder and “only while "
-        "DBD is not in front” stay under Settings → Detection → Notifications.",
+        "DBD is not in front” stay under Settings → Messages.",
     "Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die "
     "Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.":
         "The card with CPU/GPU temperature, load and memory in the black bar. Switching it on puts it back where "
@@ -1414,8 +1406,6 @@ EN = {
     'Maps – am häufigsten gespielt': 'Maps – most played',
     'Median {time}': 'median {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.': 'No killer round with a result from the stats page yet.',
-    'keine Killer-Runden mit Stats-Daten': 'no killer rounds with stats data',
-    'keine Survivor-Runden mit Stats-Daten': 'no survivor rounds with stats data',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)': '{map} · {killer}: avg. {kills} kills ({n} rounds)',
     '{n} Matches': '{n} matches',
     '{time} gespielt': '{time} played',
@@ -6242,6 +6232,171 @@ EN = {
     "länger als der Gegner": "longer than the opponent",
     "s": "s",
     "weiter darunter": "further below",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "From now on it is enough to open the stats page after playing. Under Settings → Match data, Fog Scout can do that for you.",
+    "Adresse kopieren":
+        "Copy address",
+    "Adresse kopiert.":
+        "Address copied.",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "Replace everything: Ctrl+A, then Ctrl+V. Save with Ctrl+S.",
+    "Anderer":
+        "Other",
+    "Anleitung öffnen":
+        "Open the guide",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Click Tampermonkey and open \"Permissions\".",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "Choose your browser on the page and add the extension.",
+    "Auf der Stats-Seite anmelden":
+        "Sign in on the stats page",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "Click \"Details\" at Tampermonkey.",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "Are you signed in on the stats page, and does it show matches?",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "Setting it up takes a few minutes and is needed only once.",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "The script could not be copied. The log says more.",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "The script only reads what the stats page loads itself. It asks for nothing more and saves no names of other players.",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "Your login stays in the browser, Fog Scout never sees it.",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "Your script is out of date. Copy it again and replace the old one in Tampermonkey with it.",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "Switch on \"Allow User Scripts\" or \"Developer mode\".",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "The folder your browser saves downloads to. Fog Scout reads only its own match files there and deletes them afterwards.",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "Copy the address and paste it at the top of the browser: {address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "The guide shows the steps for this browser.",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "The file could not be deleted. You can remove it yourself.",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "Open the extensions page and look for Tampermonkey.",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "The page could not be opened. Copy the address into your browser.",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "The connection works. But the stats page has no matches yet.",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "This folder is not there right now: {folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "This folder cannot be read: {folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "This window can stay open beside the browser. If you close it, you continue at the same step later.",
+    "Einen Schritt zurück.":
+        "One step back.",
+    "Erledigt, weiter":
+        "Done, next",
+    "Es kommt nichts an?":
+        "Nothing arrives?",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "{n} matches are already saved. You can go through the steps all the same.",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "Exact kills, escapes and bloodpoints",
+    "Geschafft":
+        "All done",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "If there is no such switch: turn on \"Developer mode\" on the extensions page.",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey's help",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "Click the Tampermonkey icon in the browser and choose \"Create a new script\".",
+    "In welchen Ordner speichert dein Browser?":
+        "Which folder does your browser save to?",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "Is the script in Tampermonkey, switched on and pasted completely?",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "Is the switch from step 4 on? Then reload the stats page.",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "The names of the switches differ a little between browser versions.",
+    "Kopiert das Skript in die Zwischenablage.":
+        "Copies the script to the clipboard.",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "Copies the address to the clipboard.",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "Copied. Now paste it in Tampermonkey.",
+    "Match-Daten einrichten":
+        "Set up match data",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "Can't find either? Tampermonkey's help shows the way.",
+    "Nimm das Konto, mit dem du spielst.":
+        "Use the account you play with.",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "Take the one you sign in on the stats page with. The next steps then match it.",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "Allow user scripts. If Firefox asks for it when you add the extension: agree.",
+    "Ohne diesen Schalter passiert nichts.":
+        "Nothing happens without this switch.",
+    "Ordner wählen …":
+        "Choose folder …",
+    "Schalter im Browser umlegen":
+        "Turn on the switch in the browser",
+    "Schalter zeigen":
+        "Show the switch",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "Looks in Windows' download folder again.",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "Set up once before? Then the script saves new matches only. \"Save all matches again\" gets all of them once more.",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "Could not open the page: {error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "Fog Scout counts streaks without this data too. The exact numbers are on the stats page of Dead by Daylight. Your browser saves them to a file, and Fog Scout reads it.",
+    "Skript einfügen":
+        "Paste the script",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "As soon as the file is there, it goes on by itself here. Fog Scout looks every few seconds.",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "Does your browser save elsewhere? Fog Scout looks in this folder: {folder}",
+    "Tampermonkey hinzufügen":
+        "Add Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey is an extension for the browser. It runs the small script that saves your matches.",
+    "Tampermonkey öffnen":
+        "Open Tampermonkey",
+    "Warten auf deine Matches":
+        "Waiting for your matches",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "Wait until your matches are shown. The script then saves them by itself.",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "Go on after the game: Fog Scout opens no page while Dead by Daylight is running.",
+    "Welchen Browser benutzt du?":
+        "Which browser do you use?",
+    "Wieder der Download-Ordner":
+        "Back to the download folder",
+    "Zum nächsten Schritt.":
+        "To the next step.",
+    "Zurück zu Schritt 4.":
+        "Back to step 4.",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} is there but cannot be read yet.",
+    "{n} Matches gelesen, davon {new} neu.":
+        "{n} matches read, {new} of them new.",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "{n} matches read. All of them were known already.",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "Opens the help on tampermonkey.net in your browser.",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "Opens the stats page. The script saves its last 30 matches once more.",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "If another browser than yours opens, copy the address into yours.",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "Opens stats.deadbydaylight.com in your browser.",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "Opens tampermonkey.net in your browser.",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "Switch on \"Allow User Scripts\".",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "Click \"Open stats page\" and sign in there.",
+    "„Tampermonkey öffnen“ klicken.":
+        "Click \"Open Tampermonkey\".",
+    "„Userscript kopieren“ klicken.":
+        "Click \"Copy userscript\".",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "Goes through setting up the match data step by step. It remembers where you are.",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
         'Add-ons: all of the chosen killer. Worked out are those with Haste, Hindered, Mangled or an action speed; the power itself only counts where a chosen add-on strengthens it.',
     # FSC-0115: the calculator's page
@@ -6438,4 +6593,356 @@ EN = {
         "Port or password was changed by hand meanwhile, so nothing was taken over.",
     "Der WebSocket-Server in OBS ist schon eingeschaltet.":
         "The WebSocket server in OBS is already switched on.",
+    # the page "Einstellungen" (FSC-0118)
+    "Zeigt oder verbirgt die Karte.": "Shows or hides the map.",
+    "Nächste Fassung derselben Map.": "Next version of the same map.",
+    "Karte im Spiel mit der Maus ziehen.": "Drag the map with the mouse in the game.",
+    "Dreht um 90 Grad.": "Turns it by 90 degrees.",
+    "Bei Maps mit mehreren Etagen.": "For maps with several floors.",
+    "Sucht den Map-Namen sofort.": "Looks for the map name at once.",
+    "Nimmt die Karte weg und sucht neu.": "Takes the map away and looks again.",
+    "Zählt für deine Serie.": "Counts for your streak.",
+    "Beendet deine Serie.": "Ends your streak.",
+    "Speichert zugleich den Sofort-Clip.": "Saves the instant clip as well.",
+    "Auch ausserhalb einer Runde.": "Also outside a round.",
+    "Stoppt alle vier.": "Stops all four.",
+    "Du wechselst zwischen Killer und Survivor.": "You switch between killer and survivor.",
+    "So sieht Fog Scout aus.": "What Fog Scout looks like.",
+    "Was beim Anmelden und Minimieren geschieht.": "What happens when you sign in and minimise.",
+    "Sicherung": "Backup",
+    "Damit nichts verloren geht.": "So that nothing gets lost.",
+    "Fog Scout fragt vorher nach.": "Fog Scout asks first.",
+    "Im Match": "In the match",
+    "Was Fog Scout vom Bildschirm liest.": "What Fog Scout reads from the screen.",
+    "Sprache im Spiel": "Language in the game",
+    "Map-Namen": "Map names",
+    "Selten nötig.": "Rarely needed.",
+    "Nach der Runde": "After the round",
+    "Womit, wohin und wie viel.": "With what, where to and how much.",
+    "Beginn und Ende": "Start and end",
+    "Bild und Ton": "Picture and sound",
+    "Was im Video zu sehen und zu hören ist.": "What the video shows and what you hear.",
+    "Mehr mit OBS": "More with OBS",
+    "Von stats.deadbydaylight.com.": "From stats.deadbydaylight.com.",
+    "Runden, die nicht als normale zählen.": "Rounds that do not count as normal ones.",
+    "Dienste": "Services",
+    "Jeder ist freiwillig. Fog Scout läuft auch ohne.": "Each is optional. Fog Scout works without them too.",
+    "Gelten auch im Spiel. Zum Ändern die Tasten anklicken und neue drücken.":
+        "They work in the game too. To change one, click the keys and press new ones.",
+    "Pop-up": "Pop-up",
+    "Ganze Platte": "Whole drive",
+    "Sprache / Language": "Language / Sprache",
+    "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.":
+        "For Fog Scout. The language of the game is under Detection.",
+    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "Light, dark or fully black for OLED screens.",
+    "Für Schalter, Knöpfe und Markierungen.": "For switches, buttons and highlights.",
+    "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.":
+        "Dark green surfaces, light paper-like writing, amber as the colour.",
+    "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.":
+        "For all pages of Fog Scout, not for the overlay in the game.",
+    "Anordnung": "Arrangement",
+    "Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge.":
+        "Pages, tabs and boxes back in their original order.",
+    "Startet nach der Anmeldung und wartet unten rechts bei der Uhr.":
+        "Starts after you sign in and waits at the bottom right by the clock.",
+    "Beim Minimieren zur Uhr": "Minimise to the clock",
+    "Das Fenster verschwindet aus der Taskleiste. Doppelklick auf das Symbol holt es zurück.":
+        "The window leaves the taskbar. A double click on the icon brings it back.",
+    "Führt noch einmal Schritt für Schritt durch das Wichtigste.":
+        "Leads you through the most important things again, step by step.",
+    "Version": "Version",
+    "Fragt GitHub, nur bei diesem Klick.": "Asks GitHub, only on this click.",
+    "Neue Version": "New version",
+    "Installiert wird nie, solange DBD läuft.": "Never installs while DBD is running.",
+    "Updates beim Start holen": "Get updates at the start",
+    "Nur über die Verknüpfung. Eigene Änderungen werden nie überschrieben.":
+        "Only via the shortcut. Your own changes are never overwritten.",
+    "Tägliche Kopie": "Daily copy",
+    "Runden und Match-Daten, jeweils die letzten 14 Stände.": "Rounds and match data, the last 14 copies of each.",
+    "Runden, Match-Daten, Einstellungen und eigene Karten in einer Datei. Ohne Aufnahmen.":
+        "Rounds, match data, settings and your own maps in one file. Without recordings.",
+    "In eine Datei speichern oder aus einer Datei laden.": "Save to a file or load from a file.",
+    "Ordner": "Folders",
+    "Deine Daten und die mitgelieferten Karten im Explorer.": "Your data and the supplied maps in Explorer.",
+    "Fragt vorher nach und legt eine Kopie an.": "Asks first and makes a copy.",
+    "Runden, Match-Daten, eigene Bilder und Notizen bleiben. Danach startet Fog Scout neu.":
+        "Rounds, match data, your own pictures and notes stay. Fog Scout restarts afterwards.",
+    "Map automatisch erkennen": "Detect the map automatically",
+    "Die passende Karte erscheint, sobald der Map-Name im Spiel steht.":
+        "The right map appears as soon as its name shows in the game.",
+    "Nach der Runde ausblenden": "Hide after the round",
+    "Auch in der Lobby, beim Laden und wenn DBD zu ist.": "Also in the lobby, while loading and when DBD is closed.",
+    "In Menüs ausblenden": "Hide in menus",
+    "Solange im Spiel der Mauszeiger zu sehen ist, zum Beispiel mit Esc.":
+        "While the mouse pointer is visible in the game, for example with Esc.",
+    "Punkte mitzählen": "Count the points",
+    "Zählt die Punkte oben rechts und speichert sie je Kategorie bei der Runde.":
+        "Counts the points at the top right and saves them by category with the round.",
+    "Ergebnis mitschreiben": "Note the result",
+    "Merkt sich am Ende, wer entkommen ist, bis die offiziellen Daten da sind.":
+        "Remembers at the end who escaped, until the official data is there.",
+    "Sprachen im Spiel": "Languages in the game",
+    "In welchen Sprachen Fog Scout Map-Namen sucht.": "The languages in which Fog Scout looks for map names.",
+    "Sprache selbst erkennen": "Detect the language itself",
+    "Steht das Spiel auf einer anderen Sprache, kommt sie von selbst dazu.":
+        "If the game is set to another language, it is added by itself.",
+    "Auch erkennen, wenn etwas über DBD liegt": "Detect even when something covers DBD",
+    "Zum Beispiel ein Browserfenster. Nur solange DBD im Hintergrund ist.":
+        "A browser window, for example. Only while DBD is in the background.",
+    "Wie oft nachsehen": "How often to look",
+    "Mehr Blicke erkennen die Map etwas früher und brauchen mehr Leistung.":
+        "More looks find the map a little sooner and need more power.",
+    "Verdecktes Fenster, wie oft nachgesehen wird": "Covered window, how often to look",
+    "Mit Ton, damit du in der Wartezeit etwas anderes tun kannst.":
+        "With a sound, so you can do something else while you wait.",
+    "READY nicht vergessen": "Do not forget READY",
+    "Wenn der Countdown abläuft und du noch nicht bereit bist.":
+        "When the countdown runs out and you are not ready yet.",
+    "Runde ohne Blutpunkte": "Round without bloodpoints",
+    "Dein Bestand ist nach der Runde gleich, das Limit ist wohl erreicht.":
+        "You have as many after the round as before, so the limit is probably reached.",
+    "Eine Minute nach Beginn stand noch kein Map-Name im Bild.":
+        "A minute after the start there was still no map name in the picture.",
+    "Bilanz der Sitzung": "Numbers of the session",
+    "Runden, Spielzeit und Kills, sobald du DBD beendest.": "Rounds, play time and kills as soon as you close DBD.",
+    "Match-Daten holen": "Fetch match data",
+    "Wenn viele Runden noch nicht mit der Stats-Seite abgeglichen sind.":
+        "When many rounds are not synced with the stats page yet.",
+    "Match-Daten eingelesen": "Match data read in",
+    "Wie viele Matches dazukamen und dass die Datei gelöscht ist.":
+        "How many matches were added and that the file is deleted.",
+    "Nur wenn DBD im Hintergrund ist": "Only when DBD is in the background",
+    "Solange du im Spiel bist, bleibt es still.": "It stays quiet while you are in the game.",
+    "Meldung ausprobieren": "Try a message",
+    "Im Spiel erscheint ein eigenes Fenster unten rechts, sonst eine Meldung von Windows.":
+        "In the game a window of its own appears at the bottom right, otherwise a Windows message.",
+    "Aufnehmen mit": "Record with",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm.":
+        "OBS offers more choice, Fog Scout needs no second program.",
+    "Startet und stoppt von selbst.": "Starts and stops by itself.",
+    "Ordner für Aufnahmen": "Folder for recordings",
+    "Ist er voll, gehen die ältesten Aufnahmen zuerst.": "When it is full, the oldest recordings go first.",
+    "Schon beim Laden beginnen": "Begin while loading",
+    "Der Anfang der Runde ist sicher drauf, dazu der Ladebildschirm.":
+        "The start of the round is surely in it, and the loading screen too.",
+    "Nach dem Ende weiter aufnehmen": "Keep recording after the end",
+    "So ist das Ergebnis noch zu sehen.": "So the result can still be seen.",
+    "Sekunden davor mitspeichern": "Save the seconds before too",
+    "Nimmt mit, was kurz vor der Aufnahme war.": "Takes along what happened just before the recording.",
+    "Nur das DBD-Fenster": "Only the DBD window",
+    "Ohne Discord, Benachrichtigungen und andere Fenster.": "Without Discord, notifications and other windows.",
+    "Overlay ins Video": "Overlay in the video",
+    "Wähle, was davon im Video zu sehen ist.": "Choose which parts of it the video shows.",
+    "Stellt OBS ein, sobald DBD startet.": "Sets up OBS as soon as DBD starts.",
+    "Sofort-Clip mit F8": "Instant clip with F8",
+    "Speichert die letzten Sekunden als eigenes Video.": "Saves the last seconds as a video of its own.",
+    "Editor-Projekte von selbst speichern": "Save editor projects by themselves",
+    "Ausgeschaltet speichert nur Strg+S.": "Switched off, only Ctrl+S saves.",
+    "Farming-Runden getrennt ablegen": "Keep farming rounds apart",
+    "Im Unterordner „Farming“.": "In the subfolder “Farming”.",
+    "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "Kept recordings and those with a mark stay.",
+    "OBS mit DBD starten": "Start OBS with DBD",
+    "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "If it is not running yet. OBS opens minimised.",
+    "Zwischenspeicher nur beim Spielen": "Replay buffer only while playing",
+    "Startet den Wiederholungspuffer von OBS mit DBD und stoppt ihn danach. F8 braucht ihn.":
+        "Starts OBS's replay buffer with DBD and stops it afterwards. F8 needs it.",
+    "Szene mit dem Spiel wechseln": "Switch scenes with the game",
+    "Zum Beispiel mit Kamera in der Lobby und ohne im Match.":
+        "For example with a camera in the lobby and without one in the match.",
+    "Zugang zu OBS": "Access to OBS",
+    "OBS mitstarten, Zwischenspeicher, Szenen wechseln": "Start OBS too, replay buffer, switch scenes",
+    "Abgleich": "Sync",
+    "Stats-Seite nach dem Spielen öffnen": "Open the stats page after playing",
+    "Holt die letzten 30 Matches, sobald du DBD beendest. Nie während des Spiels.":
+        "Fetches the last 30 matches as soon as you close DBD. Never during the game.",
+    "Im Browser einrichten": "Set up in the browser",
+    "Einmal nötig, damit die Seite deine Matches speichert.": "Needed once, so that the page saves your matches.",
+    "Ohne Crossplay ist Farming": "Without crossplay it is farming",
+    "Runden, bei denen Crossplay in der Lobby aus war.": "Rounds with crossplay switched off in the lobby.",
+    "Alle Runden auf diesem Server": "All rounds on this server",
+    "Zählen ebenfalls als Farming.": "Count as farming too.",
+    "Farming-Gegner": "Farming opponents",
+    "Rechtsklick auf einen Charakter unter Statistik › Gegner.":
+        "Right-click a character under Statistics › Opponents.",
+    "Alle Matches neu holen": "Fetch all matches again",
+    "Die letzten 30, zum Beispiel nach einer Neuinstallation.": "The last 30, for example after a new installation.",
+    "Für die Fehlersuche: nur Feldnamen, keine Werte.": "For troubleshooting: only field names, no values.",
+    "Neu holen, Aufbau speichern": "Fetch again, save the structure",
+    "Nimmt deine Runden auf.": "Records your rounds.",
+    "Zeigt in der Musikkarte, was als Nächstes kommt.": "Shows in the music card what comes next.",
+    "Lädt deine Clips hoch, Runden nur auf Wunsch.": "Uploads your clips, rounds only if you want.",
+    "Hilft in der Suche und in den Editoren, nur auf deinen Klick.":
+        "Helps in the search and the editors, only on your click.",
+    "Spielserver": "Game servers",
+    "Welche Regionen DBD für dich nehmen darf, mit Ping.": "Which regions DBD may use for you, with ping.",
+    "Alle Tasten zurücksetzen": "Reset all keys",
+    "Setzt alle auf die Belegung vom ersten Start.": "Sets them all back to the keys of the first start.",
+    "Fragen und Ideen": "Questions and ideas",
+    "Starten": "Start",
+    "Jetzt suchen": "Search now",
+    "Sichern …": "Back up …",
+    "Wiederherstellen …": "Restore …",
+    "Importieren …": "Import …",
+    "Daten öffnen": "Open data",
+    "Karten öffnen": "Open maps",
+    "Löschen …": "Delete …",
+    "Zurücksetzen …": "Reset …",
+    "{n} pro Sekunde": "{n} per second",
+    "Testen": "Test",
+    "Ändern …": "Change …",
+    "Skript kopieren": "Copy script",
+    "Öffnen": "Open",
+    "Meldungen": "Messages",
+    "Mit der Runde zu einer Datei verbinden": "Join with the round into one file",
+    "Sonst liegt der Anfang als eigene Datei daneben.": "Otherwise the start lies beside it as a file of its own.",
+    "Spielaufnahme von OBS verwenden": "Use OBS's game capture",
+    "Braucht etwas weniger Leistung. OBS hängt sich dafür ins Spiel, nicht Fog Scout.":
+        "Needs a little less power. OBS hooks into the game for it, not Fog Scout.",
+    "Im Video zeigen": "Show in the video",
+    "Aufnehmen": "Record",
+    "Jede Quelle auf eigener Tonspur": "Each source on a track of its own",
+    "So kannst du später im Clip-Editor zum Beispiel Discord ausschalten.":
+        "So you can switch Discord off later in the clip editor, for example.",
+    "Kurze Meldung zeigen": "Show a short message",
+    "Unten rechts, auch im Spiel, ohne Ton.": "At the bottom right, in the game too, without a sound.",
+    "Zugang": "Access",
+    "„Als nächstes“ zeigen": "Show “Up next”",
+    "Unter oder neben dem laufenden Lied.": "Below or beside the current song.",
+    "Einmal einrichten": "Set up once",
+    "Clips von selbst hochladen": "Upload clips by themselves",
+    "Wer sie sehen darf": "Who may see them",
+    "In Playlists einsortieren": "Sort into playlists",
+    "Danach einmal neu verbinden.": "Connect again once afterwards.",
+    "Dienst": "Service",
+    "Jeder hat seinen eigenen Schlüssel, sein Modell und seine Kosten.":
+        "Each has its own key, its own model and its own costs.",
+    "Fragen in der Suche": "Questions in the search",
+    "Fragen zur Statistik": "Questions about the statistics",
+    "Vorschläge im Clip-Editor": "Suggestions in the clip editor",
+    "Dabei Standbilder mitschicken": "Send still pictures along",
+    "Vorschläge im Bild-Editor": "Suggestions in the picture editor",
+    "Was gesendet wird": "What is sent",
+    "Kosten": "Costs",
+    "Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Everyone in the talk must agree to the recording.",
+    "In Lobby und Menü": "In lobby and menu",
+    "Dashboard öffnen": "Open dashboard",
+    "Trennen": "Disconnect",
+    "Datei laden …": "Load file …",
+    "Schlüssel (API-Key)": "Key (API key)",
+    "Übriger PC-Ton": "Other PC sound",
+    "Alles zusammen": "All together",
+    "Ein": "On",
+    "heute": "today",
+    "nichts": "nothing",
+    "gestern": "yesterday",
+    "{n} von {total} Meldungen sind ein.": "{n} of {total} messages are on.",
+    "Kostenlos und offen, ein Fan-Projekt.": "Free and open, a fan project.",
+    "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.":
+        "{used} used, {free} free. Full? Then the oldest go.",
+    "zuletzt {day}": "last {day}",
+    "keine": "none",
+    "ein": "on",
+    "Maps werden von selbst erkannt.": "Maps are detected by themselves.",
+    "Maps werden nicht von selbst erkannt.": "Maps are not detected by themselves.",
+    "{n} fehlen": "{n} missing",
+    "{n} offen": "{n} open",
+    "Noch keine offiziellen Match-Daten.": "No official match data yet.",
+    "{n} von {total} Diensten verbunden, Spielserver: {words}.":
+        "{n} of {total} services connected, game servers: {words}.",
+    "{n} von {total} Diensten verbunden.": "{n} of {total} services connected.",
+    "{n} von {total} Hotkeys belegt, keiner doppelt.": "{n} of {total} hotkeys set, none twice.",
+    "{n} von {total} Hotkeys belegt, {double} doppelt.": "{n} of {total} hotkeys set, {double} twice.",
+    "Letzte Aufnahme": "Last recording",
+    "alles abgeglichen": "all synced",
+    "{n} Runden seit dem letzten Abgleich.": "{n} rounds since the last sync.",
+    "Alle Runden sind abgeglichen.": "All rounds are synced.",
+    "Ohne": "None",
+    "Belegt": "Set",
+    "Ohne Taste": "Without a key",
+    "Doppelt": "Twice",
+    "Nur solange DBD vorne ist": "Only while DBD is in front",
+    "Mehr dazu": "More about it",
+    "Zuklappen": "Close",
+    "{n} geändert": "{n} changed",
+    "In Einstellungen suchen": "Search the settings",
+    "Zeigt nur, was du anders eingestellt hast als beim ersten Start":
+        "Shows only what you set differently from the first start",
+    "Weitere zeigen": "Show more",
+    "Suche": "Search",
+    "Geändert": "Changed",
+    "{n} Einstellungen, ein Klick links öffnet wieder einen Bereich.":
+        "{n} settings, a click on the left opens an area again.",
+    "Wofür": "What for",
+    "Zustand": "State",
+    "Auf Standard: {value}": "To the default: {value}",
+    "Deine Belegung": "Your keys",
+    "Alles wie beim ersten Start.": "Everything as at the first start.",
+    "Noch keine Aufnahme. Die nächste erscheint hier.": "No recording yet. The next one appears here.",
+    "Stand": "State of things",
+    "Anders als beim ersten Start": "Different from the first start",
+    "Runde": "Round",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "Start-up",
+    "Runden werden nicht aufgenommen.": "Rounds are not recorded.",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.": "Every round is recorded with {name}, {size} free.",
+    "Jede Runde wird mit {name} aufgenommen.": "Every round is recorded with {name}.",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}, last backup {day}.",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}, no backup yet.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Streak {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} from the screen or by hand",
+    "keine Killer-Runden mit Ergebnis":
+        "no killer rounds with a result",
+    "keine Survivor-Runden mit Ergebnis":
+        "no survivor rounds with a result",
+    "zählt nicht (von Hand)":
+        "not counted (by hand)",
+    "wahrscheinlich {result}":
+        "probably {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (per the result screen)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 round needs your result",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} rounds need your result",
+    "Alle ansehen":
+        "Show all",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "The round counts in no streak. You can change this under Statistics → Last rounds.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "Result not saved, the file is locked right now. Please click again.",
+    "Ergebnis unbekannt":
+        "result unknown",
+    "Letzte Antwort zurückgenommen.":
+        "Last answer taken back.",
+    "Nein, gewonnen":
+        "No, won",
+    "Nein, verloren":
+        "No, lost",
+    "Nicht zählen":
+        "Don't count",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "Takes back your last answer: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "Shows all open rounds marked under Statistics → Last rounds.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "Counts the round as won in the streaks until the stats page has it.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "Counts the round as lost in the streaks until the stats page has it.",
+    "als gewonnen gezählt":
+        "counted as won",
+    "als verloren gezählt":
+        "counted as lost",
+    "wird nicht gezählt":
+        "not counted",
+    "gewonnen":
+        "won",
+    "verloren":
+        "lost",
+    "noch {n} offen":
+        "{n} more open",
 }

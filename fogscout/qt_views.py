@@ -153,16 +153,17 @@ class FactBox(QWidget):
         lay.addStretch(1)                        # 1.8.8: top-aligned – tiles of one row keep their titles level
         self._colour = None
         self._open = ""                          # 1.38.53: a click on the tile shows what it counts
+        self._note = ""                          # FSC-0097: Tile.tip
 
-    def _set_open(self, key: str):
+    def _set_open(self, key: str, note: str = ""):
         """1.38.53 (user: "auf Rounds 8 heute klicken soll mir diese zeigen"): a tile with a target – pointing hand,
         tooltip, Tab focus, the card lights its border on hover (qt_theme: [link="true"]); a click or Enter posts
-        ("tile_open", key)."""
-        if key == self._open:
+        ("tile_open", key). ``note``: a line of its own above it in the tooltip."""
+        if (key, note) == (self._open, self._note):
             return
-        self._open = key
+        self._open, self._note = key, note
         self.setCursor(Qt.PointingHandCursor if key else Qt.ArrowCursor)
-        self.setToolTip(_("Zeigt, was diese Kachel zählt") if key else "")
+        self.setToolTip("\n".join(x for x in (note, _("Zeigt, was diese Kachel zählt") if key else "") if x))
         self.setFocusPolicy(Qt.TabFocus if key else Qt.NoFocus)
         card = self.parentWidget()
         if card is not None and card.property("class") == "card":
@@ -194,7 +195,7 @@ class FactBox(QWidget):
             self.link.set_full_text(f.action_label if action else "")
             self.link.setToolTip(_tip(f.action_label) if action else "")
             self.link.setVisible(bool(action))
-        self._set_open(getattr(f, "open", "") if self._post else "")
+        self._set_open(getattr(f, "open", "") if self._post else "", getattr(f, "tip", ""))
         colour = qt_theme.readable(f.colour) if f.colour is not None else None    # 1.22.3: readable on light
         if colour != self._colour:
             self._colour = colour
@@ -1498,6 +1499,23 @@ class SwatchView(QWidget):
         self.own.clicked.connect(self._pick)
         self._row.addWidget(self.own)
 
+    def quiet(self, size: int, gap: int):
+        """Small squares close together, the own colour as "+" (a row of the settings)."""
+        self._quiet = size
+        self._row._gap = gap
+        self.own.setText("+")
+        self.own.setAccessibleName(_("Eigene Farbe …"))
+        self.own.setProperty("class", "quiet")
+        self.own.setStyleSheet("padding: 0; min-width: 0;")
+        on_zoom(self, self._sizes)
+
+    def _sizes(self, zoom):
+        for b in [*self._buttons, self.own]:
+            b.setFixedSize(round(self._quiet * zoom), round(self._quiet * zoom))
+        self._current = object()
+
+    _quiet = 0
+
     def show_state(self, st):
         values = tuple(st.get("values") or ())
         current = (st.get("current"), bool(st.get("dark", True)))
@@ -1518,6 +1536,8 @@ class SwatchView(QWidget):
                 self._row.addWidget(b)
                 self._buttons.append(b)
             self._row.addWidget(self.own)
+            if self._quiet:
+                self._sizes(qt_theme.current_zoom())
             self._values, self._current = values, object()
         if current != self._current:
             self._current = current
@@ -1526,7 +1546,11 @@ class SwatchView(QWidget):
                 colour = b.property("swatch")
                 ring = qt_theme.colours(dark)["fg"] if colour == chosen else "transparent"
                 b.setStyleSheet(f"QPushButton {{ background: {colour}; border: 2px solid {ring}; "
-                                f"border-radius: 4px; padding: 0; min-width: 0; }}")
+                                f"border-radius: {2 if self._quiet else 4}px; padding: 0; min-width: 0; }}"
+                                + ("" if not self._quiet else f"QPushButton:focus {{ border-color: {qt_theme.colours(dark)['accent']}; }}"
+                                   if colour == chosen else
+                                   f"QPushButton {{ border: none; }} QPushButton:hover, QPushButton:focus {{ border: 2px solid "
+                                   f"{qt_theme.colours(dark)['dim']}; }}"))
                 b.setAccessibleName(colour)
 
     def _pick(self):

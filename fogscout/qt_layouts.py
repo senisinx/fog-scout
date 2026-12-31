@@ -159,6 +159,7 @@ class FlowRow(_Layout):
     def __init__(self, parent=None, spacing=8):
         super().__init__(parent, spacing)
         self.right = 0                       # how many of the last items go to the right end
+        self.line_gap = None                 # between the lines after a wrap (None: like between the items)
         self.fill_lines = False              # 1.57.207: items with ``_grow_to`` fill their line after a wrap too
 
     def minimumSize(self):
@@ -196,7 +197,7 @@ class FlowRow(_Layout):
                 spare = rect.width() - sum(ws) - self._gap * (len(line) - 1)
                 lines[i] = list(zip(its, _grown(its, ws, spare)))
         n_right = min(self.right, len(items)) if one_line else 0
-        y = rect.y()
+        y, gap = rect.y(), self._gap if self.line_gap is None else self.line_gap
         for line in ([[(it, w) for it, w in zip(items, widths)]] if one_line else lines):
             h = max(_height(it, w) for it, w in line)
             x = rect.x()
@@ -208,8 +209,8 @@ class FlowRow(_Layout):
                     ih = _height(it, w)
                     it.setGeometry(QRect(QPoint(x, y + (h - ih) // 2), QSize(w, ih)))
                 x += w + self._gap
-            y += h + self._gap
-        return y - self._gap - rect.y()
+            y += h + gap
+        return y - gap - rect.y()
 
 
 class HeadRows(FlowRow):

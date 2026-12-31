@@ -310,8 +310,9 @@ def test_the_program_starts_shows_every_page_and_quits(app_root):
             app._qt_post("act", ("ov.edit", None))                   # "Fertig"
             app._qt_post("setup_done")
             app._qt_post("act", ("st.swatches", "#E0508F"))   # a square of the colour palette
-            settings = app.qt.forms["settings"].columns[0]
-            app._qt_post("card_order", ("settings", 0, list(reversed(settings.ids()))))   # a card dragged
+            settings = app.qt.forms["settings"]                # FSC-0118: the areas on the left are dragged, not the cards
+            [(tabs_id, tw, ids)] = settings._tabsets
+            app._qt_post("tab_order", ("settings", tabs_id, list(reversed(settings._tab_ids(tw, ids)))))
         elif i == len(keys) + 1:
             assert len(app.qt.dialogs) == 2
             assert app.settings["welcome_seen"] and any("Overlay" in e for e in app.qt._found)
@@ -327,10 +328,11 @@ def test_the_program_starts_shows_every_page_and_quits(app_root):
             assert app._sel == "map" and app.sel_scale.cget("to") == 90 and app.media_size_var.get() == 200
             assert (app.settings["color_theme"], app.settings["accent_custom"]) == ("custom", "#e0508f")
             assert app.swatches.current == "#e0508f" and app.theme_var.get() == "Eigene Farbe"
-            order = app.settings["card_order"]["settings"]["0"]
-            assert order[0] == "st.more.backup"                # 1.8.90: the last card of the tab "Allgemein" first
+            [order] = app.settings["tab_order"]["settings"].values()
+            assert order[0] == "st.tab.about"                  # the last area first
             app._card_order_reset()                            # "Anordnung zurücksetzen"
-            assert app.settings["card_order"] == {} and app.qt.forms["settings"].columns[0].ids()[0] == "st.look"
+            tabs = app.qt.forms["settings"].areas.tabs
+            assert app.settings["tab_order"] == {} and tabs.tabText(0) == "Allgemein" and tabs.tabText(7) == "Über"
             for key in list(app.qt.dialogs):
                 app._qt_post("dlg_close", key)
             assert app.settings["overlay"]["show_caption"] is False
@@ -1581,7 +1583,7 @@ def test_the_statistics_tabs_are_short_and_the_last_rounds_come_second(app_root)
         app._stats_render_tab()
         assert len(app.stats_last.get_children()) == 1
         tabs = [c[1] for k, c in app.qt.forms["settings"].controls.items() if c[0] == "tab"]   # 1.8.90
-        assert tabs and tabs[0].count() == 7 and not hasattr(app, "more_btn")   # 1.57.85: + "Über"
+        assert tabs and tabs[0].count() == 8 and not hasattr(app, "more_btn")   # 1.57.85: + "Über"
     finally:
         app.quit()
 
@@ -2386,7 +2388,7 @@ def test_an_element_dropped_on_the_map_moves_off_it(app_root):
         app.quit()
 
 
-def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(app_root):
+def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(app_root, monkeypatch):
     """1.8.36 (user's diagnosis: "Rolle/Killer nicht sauber", killer read as "Aeaiily"; "Farming-Runden rutschen
     immer noch als normale Runden in die Statistik"): cross-play off makes a farming round even when the lobby
     looked like a custom game (READY without countdown) – the stats page then shows it public: farming, never a
@@ -2396,6 +2398,8 @@ def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(ap
     from fogscout import app_sysinfo, history, official
     from fogscout.app import App
     from fogscout.lobby import Found
+    real_start = history.period_start                             # run at midnight, the rounds just played were yesterday's
+    monkeypatch.setattr(history, "period_start", lambda period, now: now - 3600 if period == "day" else real_start(period, now))
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     starts, played = [], []
@@ -3477,8 +3481,10 @@ def test_the_search_finds_the_folded_advanced_part_and_opens_it(app_root):
         assert hit in app.qt._found
         hay = app.qt._search_hits()[hit][3]
         assert "debug" in hay and "rundenende" in hay and "fensteraufnahme" not in hay
-        assert any(h.startswith("Auch erkennen, wenn andere Fenster über DBD liegen") and "Einstellungen" in h
-                   for h in app.qt._found), [h for h in app.qt._found if "Fenster" in h]
+        covered = [h for h in app.qt._found if h.startswith("Auch erkennen, wenn etwas über DBD liegt") and "Einstellungen" in h]
+        assert len(covered) == 1, [h for h in app.qt._found if "DBD" in h]
+        # FSC-0118: the row has a short name; the tick box's own words still find it
+        assert "auch erkennen, wenn andere fenster über dbd liegen" in app.qt._search_hits()[covered[0]][3]
         app.qt.go_to_found(hit)
         for _i in range(5):
             app.qapp.processEvents()

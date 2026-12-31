@@ -397,14 +397,6 @@ T = {
         '备份中也包含设置，采用它们将替换当前设置。',
     'Installation prüfen':
         '检查安装',
-    'Weitere Optionen':
-        '更多选项',
-    'Einzelheiten':
-        '详细信息',
-    'Lobby':
-        '大厅',
-    'Runden und Match-Daten':
-        '回合与比赛数据',
     'Prüft, ob alle Teile des Programms da sind und laufen.':
         '检查程序的所有部分是否齐全且能正常运行。',
     'Alles in Ordnung – {n} Prüfungen bestanden.':
@@ -1066,8 +1058,8 @@ T = {
         '从现在起随 Windows 启动到通知区域。',
     'Startet nicht mehr mit Windows.':
         '不再随 Windows 启动。',
-    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und Infobereich).':
-        '从现在起随 Windows 启动到通知区域（可在“设置 → 启动和通知区域”中关闭）。',
+    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Allgemein).':
+        '从现在起随 Windows 启动到通知区域（可在“设置 → 常规”中关闭）。',
     'Autostart mit Windows fehlgeschlagen: {error}':
         '无法设置随 Windows 启动：{error}',
     'Fehlgeschlagen: {error}':
@@ -1484,8 +1476,8 @@ T = {
         '对局开始时从横幅读取地图并显示地图。关闭：仅手动（扫描、选择地图）。“设置 → 识别”中有同一个复选框。',
     'OBS nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
         'OBS 录制每一局：在地图横幅时开始，对局结束时停止。关闭：不开始新录像，也没有 F8 片段；正在进行的录像照常随对局结束。其他所有设置在“设置 → 录像”中。',
-    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
-        'DBD 一找到大厅就播放声音并显示通知窗口。倒计时提醒和“仅当 DBD 不在前台时”仍在“设置 → 识别 → 通知”中。',
+    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Meldungen.':
+        'DBD 一找到大厅就播放声音并显示通知窗口。倒计时提醒和“仅当 DBD 不在前台时”仍在“设置 → 通知”中。',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         '黑边中显示 CPU/GPU 温度、负载和内存的卡片。开启后它会回到上次所在的位置；位置和行在“悬浮窗 → 系统数值”中设置。',
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1886,10 +1878,6 @@ T = {
         '中位数 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '尚无带统计页面结果的杀手对局。',
-    'keine Killer-Runden mit Stats-Daten':
-        '没有带统计数据的杀手对局',
-    'keine Survivor-Runden mit Stats-Daten':
-        '没有带统计数据的幸存者对局',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}：平均 {kills} 击杀（{n} 局）',
     '{n} Matches':
@@ -7789,6 +7777,171 @@ T = {
     "länger als der Gegner": "比对手更长",
     "s": "秒",
     "weiter darunter": "少得更多",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "以后只需在玩完后打开统计页面。也可以在“设置 → 比赛数据”中让 Fog Scout 代劳。",
+    "Adresse kopieren":
+        "复制地址",
+    "Adresse kopiert.":
+        "地址已复制。",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "替换全部内容：先按 Ctrl+A，再按 Ctrl+V。用 Ctrl+S 保存。",
+    "Anderer":
+        "其他",
+    "Anleitung öffnen":
+        "打开指南",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "点击 Tampermonkey，打开“权限”。",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "在页面上选择你的浏览器并添加扩展。",
+    "Auf der Stats-Seite anmelden":
+        "登录统计页面",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "在 Tampermonkey 处点击“详情”。",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "你是否已登录统计页面，页面上是否显示比赛？",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "设置需要几分钟，只需做一次。",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "无法复制脚本。详情见日志。",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "脚本只读取统计页面自己加载的内容，不会额外请求任何数据，也不保存其他玩家的名字。",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "你的登录信息留在浏览器中，Fog Scout 永远看不到。",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "你的脚本已过时。请重新复制，并在 Tampermonkey 中替换旧脚本。",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "开启用户脚本开关（“Allow User Scripts”）或开发者模式（“Developer mode”）。",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "浏览器保存下载内容的文件夹。Fog Scout 只读取其中自己的比赛文件，读取后将其删除。",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "复制地址并粘贴到浏览器顶部的地址栏：{address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "指南会显示适用于此浏览器的步骤。",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "无法删除该文件。你可以自行删除。",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "打开扩展页面，找到 Tampermonkey。",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "无法打开页面。请将地址复制到浏览器中。",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "连接正常，但统计页面上还没有比赛。",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "此文件夹当前不存在：{folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "无法读取此文件夹：{folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "此窗口可以一直开在浏览器旁边。关闭后，下次会从同一步继续。",
+    "Einen Schritt zurück.":
+        "返回上一步。",
+    "Erledigt, weiter":
+        "已完成，下一步",
+    "Es kommt nichts an?":
+        "什么都没收到？",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "已保存 {n} 场比赛。你仍可以按步骤操作。",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "准确的击杀、逃脱和血点",
+    "Geschafft":
+        "完成",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "如果没有这个开关：在扩展页面开启开发者模式，英文为“Developer mode”。",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey 帮助",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "在浏览器中点击 Tampermonkey 图标，选择“添加新脚本”。",
+    "In welchen Ordner speichert dein Browser?":
+        "你的浏览器保存到哪个文件夹？",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "脚本是否已在 Tampermonkey 中、已启用并完整粘贴？",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "第 4 步的开关是否已开启？然后重新加载统计页面。",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "不同版本的浏览器中，开关名称可能略有不同。",
+    "Kopiert das Skript in die Zwischenablage.":
+        "将脚本复制到剪贴板。",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "将地址复制到剪贴板。",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "已复制。现在粘贴到 Tampermonkey 中。",
+    "Match-Daten einrichten":
+        "设置比赛数据",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "都找不到？Tampermonkey 的帮助会告诉你怎么做。",
+    "Nimm das Konto, mit dem du spielst.":
+        "请使用你玩游戏的账号。",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "请选择你用来登录统计页面的浏览器，后续步骤会与之对应。",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "允许用户脚本。如果 Firefox 在添加时就询问：请同意。",
+    "Ohne diesen Schalter passiert nichts.":
+        "不开启这个开关，什么都不会发生。",
+    "Ordner wählen …":
+        "选择文件夹 …",
+    "Schalter im Browser umlegen":
+        "打开浏览器中的开关",
+    "Schalter zeigen":
+        "显示开关",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "重新查看 Windows 的下载文件夹。",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "以前设置过？那么脚本只保存新的比赛。“重新保存所有比赛”会再次获取全部。",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "无法打开页面：{error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "没有这些数据，Fog Scout 也能统计连胜。准确的数字在 Dead by Daylight 的统计页面上。浏览器会把它们保存到文件，由 Fog Scout 读取。",
+    "Skript einfügen":
+        "粘贴脚本",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "文件一到，这里就会自动继续。Fog Scout 每隔几秒查看一次。",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "浏览器保存到了别处？Fog Scout 查看的是这个文件夹：{folder}",
+    "Tampermonkey hinzufügen":
+        "添加 Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey 是一个浏览器扩展。它运行保存比赛的小脚本。",
+    "Tampermonkey öffnen":
+        "打开 Tampermonkey",
+    "Warten auf deine Matches":
+        "正在等待你的比赛",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "等待页面显示你的比赛，脚本随后会自动保存。",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "请在游戏结束后继续：Dead by Daylight 运行期间，Fog Scout 不会打开任何页面。",
+    "Welchen Browser benutzt du?":
+        "你用哪个浏览器？",
+    "Wieder der Download-Ordner":
+        "改回下载文件夹",
+    "Zum nächsten Schritt.":
+        "前往下一步。",
+    "Zurück zu Schritt 4.":
+        "返回第 4 步。",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} 已到达，但暂时无法读取。",
+    "{n} Matches gelesen, davon {new} neu.":
+        "已读取 {n} 场比赛，其中 {new} 场为新比赛。",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "已读取 {n} 场比赛，全部为已有比赛。",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "在浏览器中打开 tampermonkey.net 上的帮助。",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "打开统计页面。脚本会再次保存最近 30 场比赛。",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "如果打开的不是你用的浏览器，请把地址复制过去。",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "在浏览器中打开 stats.deadbydaylight.com。",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "在浏览器中打开 tampermonkey.net。",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "开启允许用户脚本的开关，英文为“Allow User Scripts”。",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "点击“打开统计页面”并在那里登录。",
+    "„Tampermonkey öffnen“ klicken.":
+        "点击“打开 Tampermonkey”。",
+    "„Userscript kopieren“ klicken.":
+        "点击“复制用户脚本”。",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "一步一步引导你设置比赛数据，并记住你进行到哪一步。",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
         '附加品：所选杀手的全部附加品。计算其中带有 Haste、Hindered、Mangled 或动作速度效果的；能力本身只在所选附加品强化它时才计入。',
     # FSC-0115: the calculator's page
@@ -7985,4 +8138,321 @@ T = {
         "端口或密码在此期间已被手动更改，因此没有自动填入。",
     "Der WebSocket-Server in OBS ist schon eingeschaltet.":
         "OBS 中的 WebSocket 服务器已启用。",
+    # the page "Einstellungen" (FSC-0118)
+    "Zeigt oder verbirgt die Karte.": "显示或隐藏地图。",
+    "Nächste Fassung derselben Map.": "同一地图的下一个版本。",
+    "Karte im Spiel mit der Maus ziehen.": "在游戏中用鼠标拖动地图。",
+    "Dreht um 90 Grad.": "旋转 90 度。",
+    "Bei Maps mit mehreren Etagen.": "适用于多层地图。",
+    "Sucht den Map-Namen sofort.": "立即查找地图名称。",
+    "Nimmt die Karte weg und sucht neu.": "移除地图并重新查找。",
+    "Zählt für deine Serie.": "计入你的连胜。",
+    "Beendet deine Serie.": "结束你的连胜。",
+    "Speichert zugleich den Sofort-Clip.": "同时保存即时片段。",
+    "Auch ausserhalb einer Runde.": "对局之外也可用。",
+    "Stoppt alle vier.": "停止全部四个。",
+    "Du wechselst zwischen Killer und Survivor.": "在杀手和幸存者之间切换。",
+    "So sieht Fog Scout aus.": "Fog Scout 的外观。",
+    "Was beim Anmelden und Minimieren geschieht.": "登录和最小化时的行为。",
+    "Sicherung": "备份",
+    "Damit nichts verloren geht.": "确保不会丢失任何内容。",
+    "Fog Scout fragt vorher nach.": "Fog Scout 会先询问。",
+    "Im Match": "比赛中",
+    "Was Fog Scout vom Bildschirm liest.": "Fog Scout 从屏幕读取的内容。",
+    "Sprache im Spiel": "游戏语言",
+    "Map-Namen": "地图名称",
+    "Selten nötig.": "很少需要。",
+    "Nach der Runde": "对局之后",
+    "Womit, wohin und wie viel.": "用什么录、存在哪里、占多少。",
+    "Beginn und Ende": "开始和结束",
+    "Bild und Ton": "画面和声音",
+    "Was im Video zu sehen und zu hören ist.": "视频中看到和听到的内容。",
+    "Mehr mit OBS": "OBS 的更多功能",
+    "Von stats.deadbydaylight.com.": "来自 stats.deadbydaylight.com。",
+    "Runden, die nicht als normale zählen.": "不算作正常对局的对局。",
+    "Dienste": "服务",
+    "Jeder ist freiwillig. Fog Scout läuft auch ohne.": "均为可选。没有它们 Fog Scout 也能运行。",
+    "Gelten auch im Spiel. Zum Ändern die Tasten anklicken und neue drücken.": "在游戏中同样有效。要更改，请点击按键再按下新的按键。",
+    "Pop-up": "弹窗",
+    "Ganze Platte": "整个磁盘",
+    "Sprache / Language": "语言 / Language",
+    "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.": "用于 Fog Scout。游戏语言在“识别”中设置。",
+    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "浅色、深色，或适合 OLED 屏幕的纯黑。",
+    "Für Schalter, Knöpfe und Markierungen.": "用于开关、按钮和高亮。",
+    "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.": "深绿色背景，纸张般的浅色文字，琥珀色点缀。",
+    "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.": "用于 Fog Scout 的所有页面，不影响游戏中的叠加层。",
+    "Anordnung": "排列",
+    "Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge.": "页面、标签和卡片恢复原来的顺序。",
+    "Startet nach der Anmeldung und wartet unten rechts bei der Uhr.": "登录后启动，并在右下角时钟旁等待。",
+    "Beim Minimieren zur Uhr": "最小化到时钟旁",
+    "Das Fenster verschwindet aus der Taskleiste. Doppelklick auf das Symbol holt es zurück.": "窗口从任务栏消失。双击图标即可恢复。",
+    "Führt noch einmal Schritt für Schritt durch das Wichtigste.": "再次逐步引导你完成最重要的设置。",
+    "Version": "版本",
+    "Fragt GitHub, nur bei diesem Klick.": "仅在点击时查询 GitHub。",
+    "Neue Version": "新版本",
+    "Installiert wird nie, solange DBD läuft.": "DBD 运行时绝不安装。",
+    "Updates beim Start holen": "启动时获取更新",
+    "Nur über die Verknüpfung. Eigene Änderungen werden nie überschrieben.": "仅通过快捷方式。你自己的修改永远不会被覆盖。",
+    "Tägliche Kopie": "每日副本",
+    "Runden und Match-Daten, jeweils die letzten 14 Stände.": "对局和比赛数据，各保留最近 14 份。",
+    "Runden, Match-Daten, Einstellungen und eigene Karten in einer Datei. Ohne Aufnahmen.":
+        "对局、比赛数据、设置和自定义地图合为一个文件。不含录像。",
+    "In eine Datei speichern oder aus einer Datei laden.": "保存到文件或从文件加载。",
+    "Ordner": "文件夹",
+    "Deine Daten und die mitgelieferten Karten im Explorer.": "在资源管理器中打开你的数据和自带地图。",
+    "Fragt vorher nach und legt eine Kopie an.": "会先询问并创建副本。",
+    "Runden, Match-Daten, eigene Bilder und Notizen bleiben. Danach startet Fog Scout neu.":
+        "对局、比赛数据、自定义图片和笔记会保留。之后 Fog Scout 重新启动。",
+    "Map automatisch erkennen": "自动识别地图",
+    "Die passende Karte erscheint, sobald der Map-Name im Spiel steht.": "游戏中一出现地图名称，就会显示对应的地图。",
+    "Nach der Runde ausblenden": "对局后隐藏",
+    "Auch in der Lobby, beim Laden und wenn DBD zu ist.": "在大厅、加载时和 DBD 关闭时也会隐藏。",
+    "In Menüs ausblenden": "在菜单中隐藏",
+    "Solange im Spiel der Mauszeiger zu sehen ist, zum Beispiel mit Esc.": "游戏中显示鼠标指针时，例如按下 Esc。",
+    "Punkte mitzählen": "统计分数",
+    "Zählt die Punkte oben rechts und speichert sie je Kategorie bei der Runde.": "统计右上角的分数，并按类别随对局保存。",
+    "Ergebnis mitschreiben": "记录结果",
+    "Merkt sich am Ende, wer entkommen ist, bis die offiziellen Daten da sind.": "结束时记下谁逃脱了，直到有官方数据。",
+    "Sprachen im Spiel": "游戏中的语言",
+    "In welchen Sprachen Fog Scout Map-Namen sucht.": "Fog Scout 用哪些语言查找地图名称。",
+    "Sprache selbst erkennen": "自动识别语言",
+    "Steht das Spiel auf einer anderen Sprache, kommt sie von selbst dazu.": "如果游戏使用其他语言，会自动添加。",
+    "Auch erkennen, wenn etwas über DBD liegt": "DBD 被遮挡时也识别",
+    "Zum Beispiel ein Browserfenster. Nur solange DBD im Hintergrund ist.": "例如浏览器窗口。仅当 DBD 在后台时。",
+    "Wie oft nachsehen": "查看频率",
+    "Mehr Blicke erkennen die Map etwas früher und brauchen mehr Leistung.": "查看越频繁，识别越早，占用也越多。",
+    "Verdecktes Fenster, wie oft nachgesehen wird": "窗口被遮挡时的查看频率",
+    "Mit Ton, damit du in der Wartezeit etwas anderes tun kannst.": "带提示音，等待时你可以做别的事。",
+    "READY nicht vergessen": "别忘了准备",
+    "Wenn der Countdown abläuft und du noch nicht bereit bist.": "倒计时即将结束而你还没准备时。",
+    "Runde ohne Blutpunkte": "没有血点的对局",
+    "Dein Bestand ist nach der Runde gleich, das Limit ist wohl erreicht.": "对局后数量不变，可能已达上限。",
+    "Eine Minute nach Beginn stand noch kein Map-Name im Bild.": "开局一分钟后画面中仍没有地图名称。",
+    "Bilanz der Sitzung": "本次游戏数据",
+    "Runden, Spielzeit und Kills, sobald du DBD beendest.": "关闭 DBD 后显示对局数、游戏时间和击杀。",
+    "Match-Daten holen": "获取比赛数据",
+    "Wenn viele Runden noch nicht mit der Stats-Seite abgeglichen sind.": "当许多对局尚未与统计页面同步时。",
+    "Match-Daten eingelesen": "比赛数据已读入",
+    "Wie viele Matches dazukamen und dass die Datei gelöscht ist.": "新增了多少场比赛，以及文件已删除。",
+    "Nur wenn DBD im Hintergrund ist": "仅当 DBD 在后台时",
+    "Solange du im Spiel bist, bleibt es still.": "你在游戏中时保持安静。",
+    "Meldung ausprobieren": "测试通知",
+    "Im Spiel erscheint ein eigenes Fenster unten rechts, sonst eine Meldung von Windows.":
+        "游戏中在右下角显示独立窗口，否则显示 Windows 通知。",
+    "Aufnehmen mit": "录制方式",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm.": "OBS 选项更多，Fog Scout 不需要其他程序。",
+    "Startet und stoppt von selbst.": "自动开始和停止。",
+    "Ordner für Aufnahmen": "录像文件夹",
+    "Ist er voll, gehen die ältesten Aufnahmen zuerst.": "满了之后先删除最旧的录像。",
+    "Schon beim Laden beginnen": "加载时就开始",
+    "Der Anfang der Runde ist sicher drauf, dazu der Ladebildschirm.": "一定能录到对局开头，也包括加载画面。",
+    "Nach dem Ende weiter aufnehmen": "结束后继续录制",
+    "So ist das Ergebnis noch zu sehen.": "这样还能看到结果。",
+    "Sekunden davor mitspeichern": "同时保存之前的几秒",
+    "Nimmt mit, was kurz vor der Aufnahme war.": "包含录制前不久的内容。",
+    "Nur das DBD-Fenster": "仅 DBD 窗口",
+    "Ohne Discord, Benachrichtigungen und andere Fenster.": "不含 Discord、通知和其他窗口。",
+    "Overlay ins Video": "视频中的叠加层",
+    "Wähle, was davon im Video zu sehen ist.": "选择视频中显示哪些部分。",
+    "Stellt OBS ein, sobald DBD startet.": "DBD 启动后立即设置 OBS。",
+    "Sofort-Clip mit F8": "按 F8 保存即时片段",
+    "Speichert die letzten Sekunden als eigenes Video.": "将最后几秒保存为单独的视频。",
+    "Editor-Projekte von selbst speichern": "自动保存编辑器项目",
+    "Ausgeschaltet speichert nur Strg+S.": "关闭后只有 Ctrl+S 会保存。",
+    "Farming-Runden getrennt ablegen": "单独存放刷分对局",
+    "Im Unterordner „Farming“.": "在“Farming”子文件夹中。",
+    "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "已保留和带标记的录像不会删除。",
+    "OBS mit DBD starten": "随 DBD 启动 OBS",
+    "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "如果尚未运行。OBS 会以最小化方式打开。",
+    "Zwischenspeicher nur beim Spielen": "仅在游戏时使用回放缓存",
+    "Startet den Wiederholungspuffer von OBS mit DBD und stoppt ihn danach. F8 braucht ihn.":
+        "随 DBD 启动 OBS 回放缓存，之后停止。F8 需要它。",
+    "Szene mit dem Spiel wechseln": "随游戏切换场景",
+    "Zum Beispiel mit Kamera in der Lobby und ohne im Match.": "例如在大厅显示摄像头，比赛中不显示。",
+    "Zugang zu OBS": "OBS 访问",
+    "OBS mitstarten, Zwischenspeicher, Szenen wechseln": "启动 OBS、回放缓存、切换场景",
+    "Abgleich": "同步",
+    "Stats-Seite nach dem Spielen öffnen": "游戏结束后打开统计页面",
+    "Holt die letzten 30 Matches, sobald du DBD beendest. Nie während des Spiels.": "关闭 DBD 后获取最近 30 场比赛。游戏期间绝不会。",
+    "Im Browser einrichten": "在浏览器中设置",
+    "Einmal nötig, damit die Seite deine Matches speichert.": "只需一次，让页面保存你的比赛。",
+    "Ohne Crossplay ist Farming": "关闭跨平台即为刷分",
+    "Runden, bei denen Crossplay in der Lobby aus war.": "在大厅中关闭了跨平台的对局。",
+    "Alle Runden auf diesem Server": "此服务器上的所有对局",
+    "Zählen ebenfalls als Farming.": "同样算作刷分。",
+    "Farming-Gegner": "刷分对手",
+    "Rechtsklick auf einen Charakter unter Statistik › Gegner.": "在“统计 › 对手”中右键点击角色。",
+    "Alle Matches neu holen": "重新获取所有比赛",
+    "Die letzten 30, zum Beispiel nach einer Neuinstallation.": "最近 30 场，例如重新安装之后。",
+    "Für die Fehlersuche: nur Feldnamen, keine Werte.": "用于排查问题：只有字段名，没有数值。",
+    "Neu holen, Aufbau speichern": "重新获取、保存结构",
+    "Nimmt deine Runden auf.": "录制你的对局。",
+    "Zeigt in der Musikkarte, was als Nächstes kommt.": "在音乐卡片中显示接下来的歌曲。",
+    "Lädt deine Clips hoch, Runden nur auf Wunsch.": "上传你的片段，对局仅在你需要时上传。",
+    "Hilft in der Suche und in den Editoren, nur auf deinen Klick.": "在搜索和编辑器中提供帮助，仅在你点击时。",
+    "Spielserver": "游戏服务器",
+    "Welche Regionen DBD für dich nehmen darf, mit Ping.": "DBD 可为你使用哪些区域，附带延迟。",
+    "Alle Tasten zurücksetzen": "重置所有按键",
+    "Setzt alle auf die Belegung vom ersten Start.": "全部恢复为首次启动时的按键。",
+    "Fragen und Ideen": "问题和建议",
+    "Starten": "开始",
+    "Jetzt suchen": "立即检查",
+    "Sichern …": "备份…",
+    "Wiederherstellen …": "恢复…",
+    "Importieren …": "导入…",
+    "Daten öffnen": "打开数据",
+    "Karten öffnen": "打开地图",
+    "Löschen …": "删除…",
+    "Zurücksetzen …": "重置…",
+    "{n} pro Sekunde": "每秒 {n} 次",
+    "Testen": "测试",
+    "Ändern …": "更改…",
+    "Skript kopieren": "复制脚本",
+    "Öffnen": "打开",
+    "Meldungen": "通知",
+    "Mit der Runde zu einer Datei verbinden": "与对局合并为一个文件",
+    "Sonst liegt der Anfang als eigene Datei daneben.": "否则开头会作为单独的文件放在旁边。",
+    "Spielaufnahme von OBS verwenden": "使用 OBS 的游戏捕获",
+    "Braucht etwas weniger Leistung. OBS hängt sich dafür ins Spiel, nicht Fog Scout.":
+        "占用略少。接入游戏的是 OBS，而不是 Fog Scout。",
+    "Im Video zeigen": "在视频中显示",
+    "Aufnehmen": "录制",
+    "Jede Quelle auf eigener Tonspur": "每个声源单独一条音轨",
+    "So kannst du später im Clip-Editor zum Beispiel Discord ausschalten.": "这样之后可以在片段编辑器中关闭 Discord 等声音。",
+    "Kurze Meldung zeigen": "显示简短通知",
+    "Unten rechts, auch im Spiel, ohne Ton.": "在右下角，游戏中也显示，无声音。",
+    "Zugang": "访问",
+    "„Als nächstes“ zeigen": "显示“接下来播放”",
+    "Unter oder neben dem laufenden Lied.": "在当前歌曲的下方或旁边。",
+    "Einmal einrichten": "一次性设置",
+    "Clips von selbst hochladen": "自动上传片段",
+    "Wer sie sehen darf": "谁可以观看",
+    "In Playlists einsortieren": "归入播放列表",
+    "Danach einmal neu verbinden.": "之后需要重新连接一次。",
+    "Dienst": "服务",
+    "Jeder hat seinen eigenen Schlüssel, sein Modell und seine Kosten.": "每个服务都有自己的密钥、模型和费用。",
+    "Fragen in der Suche": "在搜索中提问",
+    "Fragen zur Statistik": "关于统计的提问",
+    "Vorschläge im Clip-Editor": "片段编辑器中的建议",
+    "Dabei Standbilder mitschicken": "同时发送静帧",
+    "Vorschläge im Bild-Editor": "图片编辑器中的建议",
+    "Was gesendet wird": "发送的内容",
+    "Kosten": "费用",
+    "Alle im Gespräch müssen mit der Aufnahme einverstanden sein.": "通话中的所有人都必须同意录音。",
+    "In Lobby und Menü": "在大厅和菜单中",
+    "Dashboard öffnen": "打开控制台",
+    "Trennen": "断开",
+    "Datei laden …": "加载文件…",
+    "Schlüssel (API-Key)": "密钥（API key）",
+    "Übriger PC-Ton": "其他电脑声音",
+    "Alles zusammen": "全部合在一起",
+    "Ein": "开",
+    "heute": "今天",
+    "nichts": "无",
+    "gestern": "昨天",
+    "{n} von {total} Meldungen sind ein.": "{total} 个通知中已开启 {n} 个。",
+    "Kostenlos und offen, ein Fan-Projekt.": "免费开源的粉丝项目。",
+    "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.": "已用 {used}，剩余 {free}。满了则删除最旧的。",
+    "zuletzt {day}": "最近：{day}",
+    "keine": "无",
+    "ein": "开",
+    "Maps werden von selbst erkannt.": "自动识别地图。",
+    "Maps werden nicht von selbst erkannt.": "不自动识别地图。",
+    "{n} fehlen": "{n} 未同步",
+    "{n} offen": "{n} 局未定",
+    "Noch keine offiziellen Match-Daten.": "还没有官方比赛数据。",
+    "{n} von {total} Diensten verbunden, Spielserver: {words}.": "已连接 {n}/{total} 个服务，游戏服务器：{words}。",
+    "{n} von {total} Diensten verbunden.": "已连接 {n}/{total} 个服务。",
+    "{n} von {total} Hotkeys belegt, keiner doppelt.": "已设置 {n}/{total} 个快捷键，无重复。",
+    "{n} von {total} Hotkeys belegt, {double} doppelt.": "已设置 {n}/{total} 个快捷键，{double} 个重复。",
+    "Letzte Aufnahme": "最近的录像",
+    "alles abgeglichen": "全部已同步",
+    "{n} Runden seit dem letzten Abgleich.": "上次同步后有 {n} 局。",
+    "Alle Runden sind abgeglichen.": "所有对局均已同步。",
+    "Ohne": "无",
+    "Belegt": "已设置",
+    "Ohne Taste": "无按键",
+    "Doppelt": "重复",
+    "Nur solange DBD vorne ist": "仅当 DBD 在前台时",
+    "Mehr dazu": "更多",
+    "Zuklappen": "收起",
+    "{n} geändert": "已更改 {n} 项",
+    "In Einstellungen suchen": "在设置中搜索",
+    "Zeigt nur, was du anders eingestellt hast als beim ersten Start": "只显示与首次启动不同的设置",
+    "Weitere zeigen": "显示更多",
+    "Suche": "搜索",
+    "Geändert": "已更改",
+    "{n} Einstellungen, ein Klick links öffnet wieder einen Bereich.": "{n} 项设置，点击左侧可重新打开分区。",
+    "Wofür": "用途",
+    "Zustand": "状态",
+    "Auf Standard: {value}": "恢复默认：{value}",
+    "Deine Belegung": "你的按键",
+    "Alles wie beim ersten Start.": "一切与首次启动时相同。",
+    "Noch keine Aufnahme. Die nächste erscheint hier.": "还没有录像。下一个会显示在这里。",
+    "Stand": "概况",
+    "Anders als beim ersten Start": "与首次启动不同",
+    "Runde": "对局",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "启动",
+    "Runden werden nicht aufgenommen.": "不录制对局。",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.": "每一局都用 {name} 录制，剩余 {size}。",
+    "Jede Runde wird mit {name} aufgenommen.": "每一局都用 {name} 录制。",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}，最近备份：{day}。",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}，还没有备份。",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "连胜 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} 局来自屏幕或手动",
+    "keine Killer-Runden mit Ergebnis":
+        "没有带结果的杀手对局",
+    "keine Survivor-Runden mit Ergebnis":
+        "没有带结果的幸存者对局",
+    "zählt nicht (von Hand)":
+        "不计入（手动）",
+    "wahrscheinlich {result}":
+        "可能{result}",
+    "{result} (laut Ergebnis)":
+        "{result}（据结果画面）",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 局需要你填写结果",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} 局需要你填写结果",
+    "Alle ansehen":
+        "查看全部",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "该局不计入任何连胜。可在“统计 → 最近对局”中更改。",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "结果未保存，文件暂时被锁定。请再点一次。",
+    "Ergebnis unbekannt":
+        "结果未知",
+    "Letzte Antwort zurückgenommen.":
+        "已撤销上次的回答。",
+    "Nein, gewonnen":
+        "不对，赢了",
+    "Nein, verloren":
+        "不对，输了",
+    "Nicht zählen":
+        "不计入",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "撤销你上次的回答：{round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "在“统计 → 最近对局”中标出所有未定的对局。",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "在统计页面收录该局之前，连胜中将其计为胜利。",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "在统计页面收录该局之前，连胜中将其计为失败。",
+    "als gewonnen gezählt":
+        "已计为胜利",
+    "als verloren gezählt":
+        "已计为失败",
+    "wird nicht gezählt":
+        "不计入",
+    "gewonnen":
+        "获胜",
+    "verloren":
+        "失败",
+    "noch {n} offen":
+        "还有 {n} 局未定",
 }

@@ -397,14 +397,6 @@ T = {
         'バックアップには設定も含まれています – 取り込むと現在の設定が置き換えられます。',
     'Installation prüfen':
         'インストールを確認',
-    'Weitere Optionen':
-        'その他のオプション',
-    'Einzelheiten':
-        '詳細',
-    'Lobby':
-        'ロビー',
-    'Runden und Match-Daten':
-        'ラウンドとマッチデータ',
     'Prüft, ob alle Teile des Programms da sind und laufen.':
         'プログラムのすべての部分が揃っていて動作するか確認します。',
     'Alles in Ordnung – {n} Prüfungen bestanden.':
@@ -1066,8 +1058,8 @@ T = {
         '今後は Windows と同時に通知領域で起動します。',
     'Startet nicht mehr mit Windows.':
         'Windows と同時に起動しなくなりました。',
-    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und Infobereich).':
-        '今後は Windows と同時に通知領域で起動します（設定 →「起動と通知領域」でオフにできます）。',
+    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Allgemein).':
+        '今後は Windows と同時に通知領域で起動します（設定 →「一般」でオフにできます）。',
     'Autostart mit Windows fehlgeschlagen: {error}':
         'Windows との同時起動を設定できませんでした：{error}',
     'Fehlgeschlagen: {error}':
@@ -1484,8 +1476,8 @@ T = {
         'マッチ開始時にバナーからマップを読み取り、マップを表示します。オフ：手動のみ（スキャン、マップ選択）。同じチェックボックスが「設定」→「検出」にもあります。',
     'OBS nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
         'OBS がすべてのラウンドを録画します：マップバナーで開始、ラウンド終了で停止。オフ：新しい録画も F8 クリップもなし – 実行中の録画は通常どおりラウンドとともに終了します。その他はすべて「設定」→「録画」で。',
-    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
-        'DBD がロビーを見つけるとすぐに音と通知ウィンドウで知らせます。カウントダウンのリマインダーと「DBD が前面にないときのみ」は「設定」→「検出」→「通知」にあります。',
+    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Meldungen.':
+        'DBD がロビーを見つけるとすぐに音と通知ウィンドウで知らせます。カウントダウンのリマインダーと「DBD が前面にないときのみ」は「設定」→「通知」にあります。',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         '黒帯に CPU/GPU の温度、負荷、メモリを表示するカード。オンにすると最後の位置に戻ります。位置と行は「オーバーレイ」→「システム値」で。',
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1886,10 +1878,6 @@ T = {
         '中央値 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '統計ページの結果があるキラーのラウンドはまだありません。',
-    'keine Killer-Runden mit Stats-Daten':
-        '統計データのあるキラーのラウンドなし',
-    'keine Survivor-Runden mit Stats-Daten':
-        '統計データのあるサバイバーのラウンドなし',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}：平均 {kills} キル（{n} ラウンド）',
     '{n} Matches':
@@ -7789,6 +7777,171 @@ T = {
     "länger als der Gegner": "相手より長い",
     "s": "秒",
     "weiter darunter": "それ以上の遅れ",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "これからはプレイ後に統計ページを開くだけです。設定 → マッチデータで Fog Scout に任せることもできます。",
+    "Adresse kopieren":
+        "アドレスをコピー",
+    "Adresse kopiert.":
+        "アドレスをコピーしました。",
+    "Alles ersetzen: Strg+A, dann Strg+V. Mit Strg+S speichern.":
+        "すべて置き換えます：Ctrl+A、続けて Ctrl+V。Ctrl+S で保存します。",
+    "Anderer":
+        "その他",
+    "Anleitung öffnen":
+        "ガイドを開く",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Tampermonkey をクリックして「権限」を開きます。",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "ページで自分のブラウザーを選び、拡張機能を追加します。",
+    "Auf der Stats-Seite anmelden":
+        "統計ページにログイン",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "Tampermonkey の「詳細」をクリックします。",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "統計ページにログインしていて、マッチが表示されていますか？",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "設定は数分で終わり、一度だけで済みます。",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "スクリプトをコピーできませんでした。詳しくはログをご覧ください。",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "スクリプトは統計ページ自身が読み込む内容だけを読みます。追加の要求はせず、他のプレイヤーの名前も保存しません。",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "ログイン情報はブラウザーに残り、Fog Scout が見ることはありません。",
+    "Dein Skript ist veraltet. Kopiere es neu und ersetze damit das alte in Tampermonkey.":
+        "スクリプトが古くなっています。もう一度コピーして、Tampermonkey の古いものと置き換えてください。",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "ユーザースクリプトのスイッチ（「Allow User Scripts」）またはデベロッパーモード（「Developer mode」）をオンにします。",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "ブラウザーがダウンロードを保存するフォルダーです。Fog Scout はそこで自分のマッチファイルだけを読み、その後削除します。",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "アドレスをコピーして、ブラウザー上部に貼り付けます：{address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "ガイドにこのブラウザー用の手順が表示されます。",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "ファイルを削除できませんでした。ご自身で削除できます。",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "拡張機能のページを開き、Tampermonkey を探します。",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "ページを開けませんでした。アドレスをブラウザーにコピーしてください。",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "接続はできています。ただし、統計ページにはまだマッチがありません。",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "このフォルダーは現在ありません：{folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "このフォルダーを読み取れません：{folder}",
+    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
+        "このウィンドウはブラウザーの横に開いたままにできます。閉じても、後で同じステップから続けられます。",
+    "Einen Schritt zurück.":
+        "1 つ前のステップに戻ります。",
+    "Erledigt, weiter":
+        "完了、次へ",
+    "Es kommt nichts an?":
+        "何も届きませんか？",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "すでに {n} 件のマッチが保存されています。それでも手順を進めることはできます。",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "正確なキル数、脱出、ブラッドポイント",
+    "Geschafft":
+        "完了しました",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "このスイッチがない場合：拡張機能のページでデベロッパーモード（英語では「Developer mode」）をオンにします。",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey のヘルプ",
+    "Im Browser auf das Symbol von Tampermonkey klicken und „Neues Skript erstellen“ wählen.":
+        "ブラウザーで Tampermonkey のアイコンをクリックし、「新規スクリプトを作成」を選びます。",
+    "In welchen Ordner speichert dein Browser?":
+        "ブラウザーの保存先フォルダーはどこですか？",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "スクリプトは Tampermonkey にあり、有効で、全体が貼り付けられていますか？",
+    "Ist der Schalter aus Schritt 4 an? Danach die Stats-Seite neu laden.":
+        "ステップ 4 のスイッチはオンですか？その後、統計ページを再読み込みしてください。",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "ブラウザーのバージョンによって、スイッチの名前は少し異なります。",
+    "Kopiert das Skript in die Zwischenablage.":
+        "スクリプトをクリップボードにコピーします。",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "アドレスをクリップボードにコピーします。",
+    "Kopiert. Jetzt in Tampermonkey einfügen.":
+        "コピーしました。次に Tampermonkey に貼り付けてください。",
+    "Match-Daten einrichten":
+        "マッチデータの設定",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "どちらも見つかりませんか？Tampermonkey のヘルプに方法があります。",
+    "Nimm das Konto, mit dem du spielst.":
+        "プレイに使っているアカウントを使ってください。",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "統計ページへのログインに使うものを選んでください。次のステップがそれに合わせて表示されます。",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "ユーザースクリプトを許可します。追加時に Firefox から確認された場合は同意してください。",
+    "Ohne diesen Schalter passiert nichts.":
+        "このスイッチがオンでないと、何も起こりません。",
+    "Ordner wählen …":
+        "フォルダーを選択 …",
+    "Schalter im Browser umlegen":
+        "ブラウザーのスイッチをオンにする",
+    "Schalter zeigen":
+        "スイッチを表示",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "再び Windows のダウンロードフォルダーを確認します。",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "以前に設定したことがありますか？その場合、スクリプトは新しいマッチだけを保存します。「すべてのマッチを再保存」で全件をもう一度取得します。",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "ページを開けませんでした：{error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "連続記録はこのデータがなくても Fog Scout が数えます。正確な数字は Dead by Daylight の統計ページにあります。ブラウザーがそれをファイルに保存し、Fog Scout が読み取ります。",
+    "Skript einfügen":
+        "スクリプトを貼り付ける",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "ファイルが届くと、ここは自動で先へ進みます。Fog Scout は数秒ごとに確認します。",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "ブラウザーの保存先が別の場所ですか？Fog Scout が確認するフォルダー：{folder}",
+    "Tampermonkey hinzufügen":
+        "Tampermonkey を追加",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey はブラウザーの拡張機能です。マッチを保存する小さなスクリプトを実行します。",
+    "Tampermonkey öffnen":
+        "Tampermonkey を開く",
+    "Warten auf deine Matches":
+        "マッチを待っています",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "マッチが表示されるまで待ちます。その後、スクリプトが自動で保存します。",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "ゲーム終了後に続けてください：Dead by Daylight の実行中、Fog Scout はページを開きません。",
+    "Welchen Browser benutzt du?":
+        "どのブラウザーを使っていますか？",
+    "Wieder der Download-Ordner":
+        "ダウンロードフォルダーに戻す",
+    "Zum nächsten Schritt.":
+        "次のステップへ進みます。",
+    "Zurück zu Schritt 4.":
+        "ステップ 4 に戻ります。",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} はありますが、まだ読み取れません。",
+    "{n} Matches gelesen, davon {new} neu.":
+        "{n} 件のマッチを読み込みました（うち新規 {new} 件）。",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "{n} 件のマッチを読み込みました。すべて既知のものでした。",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "tampermonkey.net のヘルプをブラウザーで開きます。",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "統計ページを開きます。スクリプトが直近 30 件のマッチをもう一度保存します。",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "別のブラウザーが開いた場合は、アドレスを自分のブラウザーにコピーしてください。",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "stats.deadbydaylight.com をブラウザーで開きます。",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "tampermonkey.net をブラウザーで開きます。",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "ユーザースクリプトを許可するスイッチ（英語では「Allow User Scripts」）をオンにします。",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "「統計ページを開く」をクリックして、そこでログインします。",
+    "„Tampermonkey öffnen“ klicken.":
+        "「Tampermonkey を開く」をクリックします。",
+    "„Userscript kopieren“ klicken.":
+        "「ユーザースクリプトをコピー」をクリックします。",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "マッチデータの設定を 1 ステップずつ案内します。どこまで進んだかを覚えています。",
     'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
         'アドオン：選んだキラーのすべて。計算されるのはHaste、Hindered、Mangled、アクション速度の効果を持つものです。能力そのものは、選んだアドオンが強化する場合にのみ計上されます。',
     # FSC-0115: the calculator's page
@@ -7985,4 +8138,324 @@ T = {
         "その間にポートまたはパスワードが手動で変更されたため、取り込みませんでした。",
     "Der WebSocket-Server in OBS ist schon eingeschaltet.":
         "OBS の WebSocket サーバーはすでに有効になっています。",
+    # the page "Einstellungen" (FSC-0118)
+    "Zeigt oder verbirgt die Karte.": "マップを表示または非表示にします。",
+    "Nächste Fassung derselben Map.": "同じマップの次のレイアウト。",
+    "Karte im Spiel mit der Maus ziehen.": "ゲーム中にマウスでマップを動かします。",
+    "Dreht um 90 Grad.": "90 度回転します。",
+    "Bei Maps mit mehreren Etagen.": "複数の階があるマップ用。",
+    "Sucht den Map-Namen sofort.": "すぐにマップ名を探します。",
+    "Nimmt die Karte weg und sucht neu.": "マップを消してもう一度探します。",
+    "Zählt für deine Serie.": "連勝に数えます。",
+    "Beendet deine Serie.": "連勝が終わります。",
+    "Speichert zugleich den Sofort-Clip.": "インスタントクリップも保存します。",
+    "Auch ausserhalb einer Runde.": "ラウンド外でも使えます。",
+    "Stoppt alle vier.": "4 つすべてを止めます。",
+    "Du wechselst zwischen Killer und Survivor.": "キラーとサバイバーを切り替えます。",
+    "So sieht Fog Scout aus.": "Fog Scout の見た目。",
+    "Was beim Anmelden und Minimieren geschieht.": "サインイン時と最小化時の動作。",
+    "Sicherung": "バックアップ",
+    "Damit nichts verloren geht.": "何も失わないために。",
+    "Fog Scout fragt vorher nach.": "先に Fog Scout が確認します。",
+    "Im Match": "マッチ中",
+    "Was Fog Scout vom Bildschirm liest.": "Fog Scout が画面から読み取る内容。",
+    "Sprache im Spiel": "ゲームの言語",
+    "Map-Namen": "マップ名",
+    "Selten nötig.": "ほとんど必要ありません。",
+    "Nach der Runde": "ラウンド後",
+    "Womit, wohin und wie viel.": "何で、どこへ、どれだけ。",
+    "Beginn und Ende": "開始と終了",
+    "Bild und Ton": "映像と音声",
+    "Was im Video zu sehen und zu hören ist.": "動画に映るものと聞こえるもの。",
+    "Mehr mit OBS": "OBS でできること",
+    "Von stats.deadbydaylight.com.": "stats.deadbydaylight.com から。",
+    "Runden, die nicht als normale zählen.": "通常のラウンドに数えないもの。",
+    "Dienste": "サービス",
+    "Jeder ist freiwillig. Fog Scout läuft auch ohne.": "どれも任意です。なくても Fog Scout は動きます。",
+    "Gelten auch im Spiel. Zum Ändern die Tasten anklicken und neue drücken.":
+        "ゲーム中も有効です。変更するには、キーをクリックして新しいキーを押します。",
+    "Pop-up": "ポップアップ",
+    "Ganze Platte": "ドライブ全体",
+    "Sprache / Language": "言語 / Language",
+    "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.": "Fog Scout の言語です。ゲームの言語は「検出」にあります。",
+    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "ライト、ダーク、または OLED 画面用の黒。",
+    "Für Schalter, Knöpfe und Markierungen.": "スイッチ、ボタン、強調表示に使います。",
+    "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.": "深緑の面、紙のように明るい文字、琥珀色のアクセント。",
+    "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.": "Fog Scout の全ページ用です。ゲーム内のオーバーレイには影響しません。",
+    "Anordnung": "配置",
+    "Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge.": "ページ、タブ、枠を元の順番に戻します。",
+    "Startet nach der Anmeldung und wartet unten rechts bei der Uhr.": "サインイン後に起動し、右下の時計のそばで待機します。",
+    "Beim Minimieren zur Uhr": "時計のそばに最小化",
+    "Das Fenster verschwindet aus der Taskleiste. Doppelklick auf das Symbol holt es zurück.":
+        "ウィンドウがタスクバーから消えます。アイコンのダブルクリックで戻ります。",
+    "Führt noch einmal Schritt für Schritt durch das Wichtigste.": "大事な設定をもう一度順番に案内します。",
+    "Version": "バージョン",
+    "Fragt GitHub, nur bei diesem Klick.": "クリックしたときだけ GitHub に確認します。",
+    "Neue Version": "新しいバージョン",
+    "Installiert wird nie, solange DBD läuft.": "DBD の実行中は決してインストールしません。",
+    "Updates beim Start holen": "起動時に更新を取得",
+    "Nur über die Verknüpfung. Eigene Änderungen werden nie überschrieben.": "ショートカットからのみ。独自の変更は上書きされません。",
+    "Tägliche Kopie": "毎日のコピー",
+    "Runden und Match-Daten, jeweils die letzten 14 Stände.": "ラウンドとマッチデータ、それぞれ最新の 14 個。",
+    "Runden, Match-Daten, Einstellungen und eigene Karten in einer Datei. Ohne Aufnahmen.":
+        "ラウンド、マッチデータ、設定、自分のマップを 1 つのファイルに。録画は含みません。",
+    "In eine Datei speichern oder aus einer Datei laden.": "ファイルに保存、またはファイルから読み込みます。",
+    "Ordner": "フォルダー",
+    "Deine Daten und die mitgelieferten Karten im Explorer.": "自分のデータと付属マップをエクスプローラーで開きます。",
+    "Fragt vorher nach und legt eine Kopie an.": "先に確認し、コピーを作ります。",
+    "Runden, Match-Daten, eigene Bilder und Notizen bleiben. Danach startet Fog Scout neu.":
+        "ラウンド、マッチデータ、自分の画像とメモは残ります。その後 Fog Scout が再起動します。",
+    "Map automatisch erkennen": "マップを自動で検出",
+    "Die passende Karte erscheint, sobald der Map-Name im Spiel steht.": "ゲームにマップ名が出ると、合ったマップを表示します。",
+    "Nach der Runde ausblenden": "ラウンド後に隠す",
+    "Auch in der Lobby, beim Laden und wenn DBD zu ist.": "ロビー、読み込み中、DBD の終了時も隠します。",
+    "In Menüs ausblenden": "メニューで隠す",
+    "Solange im Spiel der Mauszeiger zu sehen ist, zum Beispiel mit Esc.": "ゲームにマウスポインターが出ている間、たとえば Esc のとき。",
+    "Punkte mitzählen": "ポイントを数える",
+    "Zählt die Punkte oben rechts und speichert sie je Kategorie bei der Runde.": "右上のポイントを数え、カテゴリーごとにラウンドへ保存します。",
+    "Ergebnis mitschreiben": "結果を記録",
+    "Merkt sich am Ende, wer entkommen ist, bis die offiziellen Daten da sind.": "公式データが届くまで、最後に誰が脱出したかを覚えておきます。",
+    "Sprachen im Spiel": "ゲーム内の言語",
+    "In welchen Sprachen Fog Scout Map-Namen sucht.": "Fog Scout がマップ名を探す言語です。",
+    "Sprache selbst erkennen": "言語を自動で検出",
+    "Steht das Spiel auf einer anderen Sprache, kommt sie von selbst dazu.": "ゲームが別の言語なら、自動で追加されます。",
+    "Auch erkennen, wenn etwas über DBD liegt": "DBD が隠れていても検出",
+    "Zum Beispiel ein Browserfenster. Nur solange DBD im Hintergrund ist.": "たとえばブラウザーのウィンドウ。DBD が背面にあるときだけ。",
+    "Wie oft nachsehen": "確認する頻度",
+    "Mehr Blicke erkennen die Map etwas früher und brauchen mehr Leistung.": "回数が多いほど少し早く見つかり、負荷も増えます。",
+    "Verdecktes Fenster, wie oft nachgesehen wird": "隠れたウィンドウを確認する頻度",
+    "Mit Ton, damit du in der Wartezeit etwas anderes tun kannst.": "音付きなので、待ち時間に別のことができます。",
+    "READY nicht vergessen": "READY を忘れない",
+    "Wenn der Countdown abläuft und du noch nicht bereit bist.": "カウントダウンが終わりそうで、まだ準備していないとき。",
+    "Runde ohne Blutpunkte": "ブラッドポイントのないラウンド",
+    "Dein Bestand ist nach der Runde gleich, das Limit ist wohl erreicht.": "ラウンド後も数が同じなら、おそらく上限です。",
+    "Eine Minute nach Beginn stand noch kein Map-Name im Bild.": "開始から 1 分たってもマップ名が出ていません。",
+    "Bilanz der Sitzung": "セッションの数値",
+    "Runden, Spielzeit und Kills, sobald du DBD beendest.": "DBD を閉じるとラウンド数、プレイ時間、キル数を表示。",
+    "Match-Daten holen": "マッチデータを取得",
+    "Wenn viele Runden noch nicht mit der Stats-Seite abgeglichen sind.": "統計ページと未同期のラウンドが多いとき。",
+    "Match-Daten eingelesen": "マッチデータの読み込み",
+    "Wie viele Matches dazukamen und dass die Datei gelöscht ist.": "追加されたマッチ数と、ファイルを削除したこと。",
+    "Nur wenn DBD im Hintergrund ist": "DBD が背面にあるときだけ",
+    "Solange du im Spiel bist, bleibt es still.": "ゲーム中は静かなままです。",
+    "Meldung ausprobieren": "通知を試す",
+    "Im Spiel erscheint ein eigenes Fenster unten rechts, sonst eine Meldung von Windows.":
+        "ゲーム中は右下に専用ウィンドウ、それ以外は Windows の通知が出ます。",
+    "Aufnehmen mit": "録画に使うもの",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm.": "OBS は選択肢が多く、Fog Scout は別のソフトが不要です。",
+    "Startet und stoppt von selbst.": "自動で開始し、停止します。",
+    "Ordner für Aufnahmen": "録画のフォルダー",
+    "Ist er voll, gehen die ältesten Aufnahmen zuerst.": "いっぱいになると古い録画から消えます。",
+    "Schon beim Laden beginnen": "読み込み中から開始",
+    "Der Anfang der Runde ist sicher drauf, dazu der Ladebildschirm.": "ラウンドの始まりが確実に入ります。読み込み画面も入ります。",
+    "Nach dem Ende weiter aufnehmen": "終了後も録画を続ける",
+    "So ist das Ergebnis noch zu sehen.": "結果まで映ります。",
+    "Sekunden davor mitspeichern": "直前の数秒も保存",
+    "Nimmt mit, was kurz vor der Aufnahme war.": "録画の少し前の内容も含めます。",
+    "Nur das DBD-Fenster": "DBD のウィンドウだけ",
+    "Ohne Discord, Benachrichtigungen und andere Fenster.": "Discord、通知、他のウィンドウは映りません。",
+    "Overlay ins Video": "動画にオーバーレイを入れる",
+    "Wähle, was davon im Video zu sehen ist.": "動画に映す部分を選びます。",
+    "Stellt OBS ein, sobald DBD startet.": "DBD が起動すると OBS を設定します。",
+    "Sofort-Clip mit F8": "F8 でインスタントクリップ",
+    "Speichert die letzten Sekunden als eigenes Video.": "直前の数秒を別の動画として保存します。",
+    "Editor-Projekte von selbst speichern": "エディターのプロジェクトを自動保存",
+    "Ausgeschaltet speichert nur Strg+S.": "オフのときは Ctrl+S だけで保存します。",
+    "Farming-Runden getrennt ablegen": "ファーミングのラウンドを分ける",
+    "Im Unterordner „Farming“.": "サブフォルダー「Farming」に入れます。",
+    "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "保持した録画とマーク付きの録画は残ります。",
+    "OBS mit DBD starten": "DBD と一緒に OBS を起動",
+    "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "まだ起動していない場合。OBS は最小化で開きます。",
+    "Zwischenspeicher nur beim Spielen": "プレイ中だけリプレイバッファ",
+    "Startet den Wiederholungspuffer von OBS mit DBD und stoppt ihn danach. F8 braucht ihn.":
+        "DBD と一緒に OBS のリプレイバッファを開始し、終わると停止します。F8 に必要です。",
+    "Szene mit dem Spiel wechseln": "ゲームに合わせてシーンを切り替え",
+    "Zum Beispiel mit Kamera in der Lobby und ohne im Match.": "たとえばロビーではカメラあり、マッチ中はなし。",
+    "Zugang zu OBS": "OBS へのアクセス",
+    "OBS mitstarten, Zwischenspeicher, Szenen wechseln": "OBS の起動、リプレイバッファ、シーン切り替え",
+    "Abgleich": "同期",
+    "Stats-Seite nach dem Spielen öffnen": "プレイ後に統計ページを開く",
+    "Holt die letzten 30 Matches, sobald du DBD beendest. Nie während des Spiels.":
+        "DBD を閉じると直近の 30 マッチを取得します。ゲーム中は決してしません。",
+    "Im Browser einrichten": "ブラウザーで設定",
+    "Einmal nötig, damit die Seite deine Matches speichert.": "ページがマッチを保存できるように、一度だけ必要です。",
+    "Ohne Crossplay ist Farming": "クロスプレイなしはファーミング",
+    "Runden, bei denen Crossplay in der Lobby aus war.": "ロビーでクロスプレイがオフだったラウンド。",
+    "Alle Runden auf diesem Server": "このサーバーの全ラウンド",
+    "Zählen ebenfalls als Farming.": "これもファーミングに数えます。",
+    "Farming-Gegner": "ファーミングの相手",
+    "Rechtsklick auf einen Charakter unter Statistik › Gegner.": "「統計 › 対戦相手」でキャラクターを右クリックします。",
+    "Alle Matches neu holen": "全マッチを取得し直す",
+    "Die letzten 30, zum Beispiel nach einer Neuinstallation.": "直近の 30 件。再インストール後などに。",
+    "Für die Fehlersuche: nur Feldnamen, keine Werte.": "問題の調査用：項目名だけで、値は含みません。",
+    "Neu holen, Aufbau speichern": "再取得、構造の保存",
+    "Nimmt deine Runden auf.": "ラウンドを録画します。",
+    "Zeigt in der Musikkarte, was als Nächstes kommt.": "音楽カードに次の曲を表示します。",
+    "Lädt deine Clips hoch, Runden nur auf Wunsch.": "クリップをアップロードします。ラウンドは希望時のみ。",
+    "Hilft in der Suche und in den Editoren, nur auf deinen Klick.": "検索とエディターで手伝います。クリックしたときだけ。",
+    "Spielserver": "ゲームサーバー",
+    "Welche Regionen DBD für dich nehmen darf, mit Ping.": "DBD が使ってよい地域と ping。",
+    "Alle Tasten zurücksetzen": "すべてのキーをリセット",
+    "Setzt alle auf die Belegung vom ersten Start.": "すべて初回起動時のキーに戻します。",
+    "Fragen und Ideen": "質問とアイデア",
+    "Starten": "開始",
+    "Jetzt suchen": "今すぐ確認",
+    "Sichern …": "バックアップ…",
+    "Wiederherstellen …": "復元…",
+    "Importieren …": "インポート…",
+    "Daten öffnen": "データを開く",
+    "Karten öffnen": "マップを開く",
+    "Löschen …": "削除…",
+    "Zurücksetzen …": "リセット…",
+    "{n} pro Sekunde": "毎秒 {n} 回",
+    "Testen": "テスト",
+    "Ändern …": "変更…",
+    "Skript kopieren": "スクリプトをコピー",
+    "Öffnen": "開く",
+    "Meldungen": "通知",
+    "Mit der Runde zu einer Datei verbinden": "ラウンドと 1 つのファイルにまとめる",
+    "Sonst liegt der Anfang als eigene Datei daneben.": "オフの場合、始まりは別のファイルとして隣に置かれます。",
+    "Spielaufnahme von OBS verwenden": "OBS のゲームキャプチャを使う",
+    "Braucht etwas weniger Leistung. OBS hängt sich dafür ins Spiel, nicht Fog Scout.":
+        "負荷が少し減ります。ゲームに接続するのは OBS で、Fog Scout ではありません。",
+    "Im Video zeigen": "動画に表示",
+    "Aufnehmen": "録音するもの",
+    "Jede Quelle auf eigener Tonspur": "音源ごとに別のトラック",
+    "So kannst du später im Clip-Editor zum Beispiel Discord ausschalten.": "あとでクリップエディターで、たとえば Discord だけを消せます。",
+    "Kurze Meldung zeigen": "短い通知を表示",
+    "Unten rechts, auch im Spiel, ohne Ton.": "右下に、ゲーム中も、音なしで表示します。",
+    "Zugang": "アクセス",
+    "„Als nächstes“ zeigen": "「次の曲」を表示",
+    "Unter oder neben dem laufenden Lied.": "再生中の曲の下か横に。",
+    "Einmal einrichten": "最初に一度だけ設定",
+    "Clips von selbst hochladen": "クリップを自動でアップロード",
+    "Wer sie sehen darf": "公開範囲",
+    "In Playlists einsortieren": "再生リストに振り分ける",
+    "Danach einmal neu verbinden.": "そのあと一度接続し直してください。",
+    "Dienst": "サービス",
+    "Jeder hat seinen eigenen Schlüssel, sein Modell und seine Kosten.": "それぞれにキー、モデル、料金があります。",
+    "Fragen in der Suche": "検索での質問",
+    "Fragen zur Statistik": "統計についての質問",
+    "Vorschläge im Clip-Editor": "クリップエディターでの提案",
+    "Dabei Standbilder mitschicken": "静止画も送る",
+    "Vorschläge im Bild-Editor": "画像エディターでの提案",
+    "Was gesendet wird": "送信される内容",
+    "Kosten": "料金",
+    "Alle im Gespräch müssen mit der Aufnahme einverstanden sein.": "会話の全員が録音に同意している必要があります。",
+    "In Lobby und Menü": "ロビーとメニュー",
+    "Dashboard öffnen": "ダッシュボードを開く",
+    "Trennen": "切断",
+    "Datei laden …": "ファイルを読み込む…",
+    "Schlüssel (API-Key)": "キー（API key）",
+    "Übriger PC-Ton": "その他の PC 音声",
+    "Alles zusammen": "すべて一緒に",
+    "Ein": "オン",
+    "heute": "今日",
+    "nichts": "なし",
+    "gestern": "昨日",
+    "{n} von {total} Meldungen sind ein.": "{total} 件中 {n} 件の通知がオンです。",
+    "Kostenlos und offen, ein Fan-Projekt.": "無料でオープンなファンプロジェクトです。",
+    "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.": "使用 {used}、空き {free}。いっぱいになると古いものから消えます。",
+    "zuletzt {day}": "最新：{day}",
+    "keine": "なし",
+    "ein": "オン",
+    "Maps werden von selbst erkannt.": "マップは自動で検出されます。",
+    "Maps werden nicht von selbst erkannt.": "マップは自動で検出されません。",
+    "{n} fehlen": "未同期 {n}",
+    "{n} offen": "未確定 {n}",
+    "Noch keine offiziellen Match-Daten.": "公式マッチデータはまだありません。",
+    "{n} von {total} Diensten verbunden, Spielserver: {words}.": "{total} 件中 {n} 件のサービスに接続、ゲームサーバー：{words}。",
+    "{n} von {total} Diensten verbunden.": "{total} 件中 {n} 件のサービスに接続。",
+    "{n} von {total} Hotkeys belegt, keiner doppelt.": "{total} 個中 {n} 個のホットキーを設定、重複なし。",
+    "{n} von {total} Hotkeys belegt, {double} doppelt.": "{total} 個中 {n} 個のホットキーを設定、重複 {double} 個。",
+    "Letzte Aufnahme": "最後の録画",
+    "alles abgeglichen": "すべて同期済み",
+    "{n} Runden seit dem letzten Abgleich.": "前回の同期から {n} ラウンド。",
+    "Alle Runden sind abgeglichen.": "全ラウンドが同期済みです。",
+    "Ohne": "なし",
+    "Belegt": "設定済み",
+    "Ohne Taste": "キーなし",
+    "Doppelt": "重複",
+    "Nur solange DBD vorne ist": "DBD が前面のときだけ",
+    "Mehr dazu": "詳細",
+    "Zuklappen": "閉じる",
+    "{n} geändert": "変更 {n} 件",
+    "In Einstellungen suchen": "設定を検索",
+    "Zeigt nur, was du anders eingestellt hast als beim ersten Start": "初回起動時から変えたものだけを表示します",
+    "Weitere zeigen": "さらに表示",
+    "Suche": "検索",
+    "Geändert": "変更済み",
+    "{n} Einstellungen, ein Klick links öffnet wieder einen Bereich.": "{n} 件の設定。左をクリックすると項目に戻ります。",
+    "Wofür": "用途",
+    "Zustand": "状態",
+    "Auf Standard: {value}": "既定値に戻す：{value}",
+    "Deine Belegung": "キーの割り当て",
+    "Alles wie beim ersten Start.": "すべて初回起動時のままです。",
+    "Noch keine Aufnahme. Die nächste erscheint hier.": "録画はまだありません。次の録画がここに出ます。",
+    "Stand": "状況",
+    "Anders als beim ersten Start": "初回起動時との違い",
+    "Runde": "ラウンド",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "起動",
+    "Runden werden nicht aufgenommen.": "ラウンドは録画しません。",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.": "毎ラウンド {name} で録画します。空き {size}。",
+    "Jede Runde wird mit {name} aufgenommen.": "毎ラウンド {name} で録画します。",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}、最新のバックアップ：{day}。",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}、バックアップはまだありません。",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "連勝 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "画面または手動 {n}",
+    "keine Killer-Runden mit Ergebnis":
+        "結果のあるキラーのラウンドなし",
+    "keine Survivor-Runden mit Ergebnis":
+        "結果のあるサバイバーのラウンドなし",
+    "zählt nicht (von Hand)":
+        "数えない（手動）",
+    "wahrscheinlich {result}":
+        "おそらく{result}",
+    "{result} (laut Ergebnis)":
+        "{result}（結果画面より）",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 ラウンドの結果を教えてください",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} ラウンドの結果を教えてください",
+    "Alle ansehen":
+        "すべて表示",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "このラウンドはどの連勝にも数えません。統計 → 最近のラウンドで変更できます。",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "結果を保存できませんでした。ファイルがロックされています。もう一度クリックしてください。",
+    "Ergebnis unbekannt":
+        "結果不明",
+    "Letzte Antwort zurückgenommen.":
+        "前の回答を取り消しました。",
+    "Nein, gewonnen":
+        "いいえ、勝ち",
+    "Nein, verloren":
+        "いいえ、負け",
+    "Nicht zählen":
+        "数えない",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "前の回答を取り消します：{round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "未確定のラウンドをすべて、統計 → 最近のラウンドで選択して表示します。",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "統計ページに載るまで、連勝では勝ちとして数えます。",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "統計ページに載るまで、連勝では負けとして数えます。",
+    "als gewonnen gezählt":
+        "勝ちとして記録",
+    "als verloren gezählt":
+        "負けとして記録",
+    "wird nicht gezählt":
+        "数えません",
+    "gewonnen":
+        "勝ち",
+    "verloren":
+        "負け",
+    "noch {n} offen":
+        "未確定：あと {n}",
 }

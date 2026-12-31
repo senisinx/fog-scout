@@ -1171,12 +1171,11 @@ def test_space_reads_the_index_only_when_it_changed(tmp_path, monkeypatch):
 
 
 def test_the_f8_hotkey_and_the_overview_tile_exist():
-    import inspect
     from types import SimpleNamespace
     from fogscout import config, hotkeys, overview, qt_window
     from fogscout.app_hotkeys import HOTKEY_LABELS
     assert config.DEFAULTS["hotkeys"]["mark_clip"] == "f8" and hotkeys.game_only("f8")
-    assert "mark_clip" in dict(HOTKEY_LABELS) and '"mark_clip"' in inspect.getsource(qt_window)
+    assert "mark_clip" in dict(HOTKEY_LABELS) and "st.hk.mark_clip" in qt_window.page_keys("settings")
     app = SimpleNamespace(settings={"rec_on": False}, recorder=SimpleNamespace(space=obsrec.Space()))
     assert overview.recordings(app) is None
     app.settings = {"rec_on": True, "rec_folder": "D:\\DBD"}

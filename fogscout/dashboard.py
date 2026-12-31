@@ -30,6 +30,7 @@ class Tile:
     colour: object = None              # value in this colour (None = text colour)
     open: str = ""                     # 1.38.54: a click shows what the tile counts (App._open_tile), "" = none
     wrap: bool = False                 # FSC-0061: the value has words – wraps in a narrow tile instead of being cut
+    tip: str = ""                      # FSC-0097: what the tooltip says before "Zeigt, was diese Kachel zählt"
 
 
 def rounds_target(ts) -> str:

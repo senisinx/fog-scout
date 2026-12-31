@@ -93,8 +93,10 @@ def test_no_page_shows_a_title_in_capitals(qapp, keep):
     from fogscout.qt_common import TitleRow
     win = keep(qt_window.MainWindow(lambda *a: None))
     win.build_all()
-    labels = [w for w in win.findChildren(QLabel) if w.property("class") in ("h1", "h2", "sub", "navlab") and w.text()]
-    assert len(labels) > 40 and len(win.findChildren(TitleRow)) > 20
+    labels = [w for w in win.findChildren(QLabel)
+              if w.property("class") in ("h1", "h2", "sub", "navlab", "settitle", "setgroup", "setheading", "setname") and w.text()]
+    groups = [g for b in win.forms["settings"].areas.bodies.values() for g in b.groups]      # FSC-0118: its titles stand over rows
+    assert len(labels) > 140 and len(win.findChildren(TitleRow)) > 10 and len(groups) > 20
     capitals = {w.text() for w in labels if len(w.text()) > 3 and w.text().isupper()}
     assert capitals == set()
 
