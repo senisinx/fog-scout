@@ -73,4 +73,4 @@ def test_the_window_says_whether_windows_ends_the_session(monkeypatch, ends):
     said, event = [], MagicMock()
     monkeypatch.setattr(qt_window, "QApplication", SimpleNamespace(instance=lambda: SimpleNamespace(isSavingSession=lambda: ends)))
     qt_window.MainWindow.closeEvent(SimpleNamespace(allow_close=False, _post=lambda *a: said.append(a)), event)
-    assert said == [("quit", ends)] and event.ignore.called
+    assert said == [("quit", True if ends else None)] and event.ignore.called
