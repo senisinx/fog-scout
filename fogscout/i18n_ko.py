@@ -9047,4 +9047,7 @@ T = {
         "동영상 {n}개 대기 중",
     "1 Video wartet":
         "동영상 1개 대기 중",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "파밍 녹화 드라이브가 연결되지 않았습니다.",
 }

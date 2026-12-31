@@ -9044,4 +9044,7 @@ T = {
         "{n} 个视频等待中",
     "1 Video wartet":
         "1 个视频等待中",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "刷分录像驱动器未连接。",
 }

@@ -7533,4 +7533,7 @@ EN = {
         "{n} videos waiting",
     "1 Video wartet":
         "1 video waiting",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "Farming drive not connected.",
 }

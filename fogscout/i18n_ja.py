@@ -9047,4 +9047,7 @@ T = {
         "{n} 本が待機中",
     "1 Video wartet":
         "1 本が待機中",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "ファーミング用ドライブが接続されていません。",
 }

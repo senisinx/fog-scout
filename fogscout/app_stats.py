@@ -2366,7 +2366,7 @@ class StatsTab:
         self._update_record()
         self._stats_render()
 
-    def _stats_toggle_farming(self, ts=None, file=""):
+    def _stats_toggle_farming(self, ts=None, file="", place=""):
         """1.2.20: mark / unmark the rounds marked in "Letzte Runden" (or the rounds ``ts``, 1.8.60: a recording's
         right click) as farming rounds – all of them become farming unless every one already is (then all become
         normal). The recording follows (1.5.4)."""
@@ -2385,7 +2385,7 @@ class StatsTab:
             return
         self._rec_protect()                                      # which files wait for an upload: they keep their names
         for r in done:
-            self.recorder.set_farming(r.t, on, file)             # the recording moves into/out of "Farming"
+            self.recorder.set_farming(r.t, on, file, **({"place": place} if place else {}))      # the recording moves into/out of "Farming"
         if len(done) == 1:
             r = done[0]
             when = time.strftime("%d.%m.%y %H:%M", time.localtime(r.t))

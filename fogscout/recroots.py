@@ -10,8 +10,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-from . import filekey
-from .fsops import rel_path
+from . import filehash, filekey
+from .fsops import local_media_path, rel_path
 from .recindex import FARMING_SUB, load_index
 
 NORMAL, FARMING, FORMER = "normal", "farming", "former"
@@ -147,3 +147,29 @@ def place_of(r) -> str:
     """Where ``r`` is, "" = the normal folder: with its start and name that says which entry is meant."""
     root = getattr(r, "root", None)
     return root.place if root is not None else ""
+
+
+def which(r) -> dict:
+    """The same as an argument of the recorder's commands; nothing for the normal folder."""
+    place = place_of(r)
+    return {"place": place} if place else {}
+
+
+def moved(srcs, source, recs, folder: str | None) -> dict:
+    """{path: where that video is now} of those of a montage's recordings ``srcs`` that are gone from their path: one of ``recs`` with
+    the same file name and with the size and the quick fingerprint the montage noted (``source``, project.py). Another file of that
+    name is not taken; nor is one the montage could not name either (local_media_path)."""
+    from .project import MEDIA_EXTS
+    items = source.get("items") if isinstance(source, dict) else None
+    base, out = (lambda p: os.path.normcase(os.path.basename(p))), {}
+    for src, item in zip(srcs, items if isinstance(items, list) else ()):
+        if not isinstance(item, dict) or not item.get("size") or not item.get("qfp") or os.path.exists(src):
+            continue
+        for path in {p for r in recs if base(r.file) == base(src) for p in [path_of(r, folder)] if p}:
+            try:
+                if local_media_path(path, MEDIA_EXTS) and os.path.getsize(path) == item["size"] and filehash.qfp(path) == item["qfp"]:
+                    out[src] = path
+                    break
+            except OSError:
+                continue
+    return out

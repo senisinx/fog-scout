@@ -9082,4 +9082,7 @@ T = {
         "Видео в очереди: {n}",
     "1 Video wartet":
         "1 видео в очереди",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "Диск для фарм-записей не подключён.",
 }

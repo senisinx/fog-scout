@@ -402,13 +402,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def __init__(self, path: str, marks: list, clips_dir: str, mode: str = "copy", sound: bool = True, media=None,
                  on_open=None, cache_dir: str | None = None, layout: dict | None = None, registry=None,
-                 autosave: bool = True, round_t=None, montage_file: str | None = None, montage_new=None,
+                 autosave: bool = True, round_t=None, montage_file: str | None = None, montage_new=None, montage_moved=None,
                  models_dir: str | None = None, **kw):
         self._project_init(registry, autosave, round_t)
         self._finder = textfind.Finder(models_dir) if models_dir else None   # 1.41.1: „Text finden“ (local OCR)
         self._text_busy = False
         self._text_src = None             # FSC-0039: the recording searched last
-        self._montage_init(path, montage_file, montage_new)  # 1.22: a montage of several recordings
+        self._montage_init(path, montage_file, montage_new, montage_moved)  # 1.22: a montage of several recordings
         self.media, self.on_open, self.cache_dir = media, on_open, cache_dir
         self._layout = dict(layout or {})
         self._lib_kept = self._layout.get("library") is True      # FSC-0080: folded away until it is asked for (a new key: with

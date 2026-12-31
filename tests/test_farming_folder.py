@@ -177,3 +177,355 @@ def test_a_recording_knows_its_folder_and_no_index_ever_says_so(sticks):
     assert recroots.path_of(recs[1], None) and recroots.path_of(recs[0], None) is None
     recs[1].file = "../b.mkv"
     assert recroots.path_of(recs[1], sticks["D"]) is None
+
+
+# ------------------------------------------------------------------ the page, the editor, the scenes
+T = 1_790_000_000.0                                                                       # (a time the page takes for plausible)
+
+
+class _Table:
+    """The table of the rounds: what was put in."""
+
+    def __init__(self):
+        self.rows, self.marked = {}, []
+
+    def insert(self, _parent, _end, iid, values):
+        self.rows[iid] = values
+
+    def delete(self, *_iids):
+        self.rows = {}
+
+    def free_iid(self, iid):
+        while iid in self.rows:
+            iid += "#"
+        return iid
+
+    def selection(self):
+        return self.marked
+
+    def selection_set(self, iids):
+        self.marked = list(iids)
+
+    def exists(self, iid):
+        return iid in self.rows
+
+    def get_children(self):
+        return list(self.rows)
+
+
+@pytest.fixture
+def page(sticks, tmp_path, monkeypatch):
+    """The recordings page without its window (a mock for every widget): D has a normal round and a farming one, E two farming rounds –
+    one of them with the name and the start of the normal one."""
+    from types import SimpleNamespace as N
+    from unittest.mock import MagicMock
+    from fogscout.app_recordings import RecordingsTab
+    from fogscout.app_scenes import ScenesTab
+    from fogscout.app_youtube import YouTubeUpload
+
+    class Page(RecordingsTab, ScenesTab, YouTubeUpload):
+        def __getattr__(self, name):
+            if name.startswith("__") or name in ("_rec_previews", "_rec_protected", "_mark_job", "_tile_warmer"):
+                raise AttributeError(name)
+            self.__dict__[name] = MagicMock(name=name)
+            return self.__dict__[name]
+    app = Page.__new__(Page)
+    app.settings = type("Settings", (dict,), {"set": dict.__setitem__})()
+    app.settings.update({"rec_on": True, "rec_volume": "D", "rec_rel": "Rec", "rec_folder": sticks["D"],
+                         **recroots.chosen({}, _spot("E"))})
+    app.recorder = _recorder(sticks)
+    app.data_dir, app._clip_windows, app._yt_queued, app._yt_up, app._yt_coming = str(tmp_path / "data"), [], set(), set(), ()
+    app._obs_state = None
+    app._rec_maps = app._rec_killers = app._clip_killers = []
+    app.rec_table, app._joined = _Table(), lambda: N(rounds=[], off={})
+    app.said = []
+    app._log = lambda text, _kind="": app.said.append(text)
+    app.hint = lambda: app.rec_hint_var.set.call_args[0][0]
+    for name, value in (("_rec_filters", lambda: ("all", None, None, None)), ("_farming_hidden", lambda: False), ("_rec_role", lambda *_a: "–"),
+                        ("_sort_key", lambda _v: "old"), ("_clips_render", lambda *_a: None), ("_shots_render", lambda: None),
+                        ("_rec_tiles_sync", lambda: None), ("_rec_buttons", lambda: None), ("_scenes_look", lambda: None),
+                        ("_rec_empty_shown", lambda *_a: None), ("_yt_ready", lambda: True), ("_yt_linking", lambda _rel: False)):
+        setattr(Page, name, staticmethod(value))
+    for folder, name, fill in (("D", "a.mkv", b"D"), ("D", "Farming/f.mkv", b"F"), ("E", "a.mkv", b"E"), ("E", "e.mkv", b"e")):
+        _file(os.path.join(sticks[folder], *name.split("/")), 100, fill)
+    recindex.save_index(sticks["D"], [obsrec.Recording(t=T, file="a.mkv", end=T + 60, size=100),
+                                      obsrec.Recording(t=T + 100, file="Farming/f.mkv", end=T + 160, size=100, farming=True)])
+    recindex.save_index(sticks["E"], [obsrec.Recording(t=T, file="a.mkv", end=T + 60, size=100, farming=True),
+                                      obsrec.Recording(t=T + 200, file="e.mkv", end=T + 260, size=100, farming=True)])
+    app.row = lambda place, name: next(r for r in app._rec_rows.values() if (recroots.place_of(r), r.file) == (place, name))
+    app.mark = lambda place, name: app.rec_table.selection_set([i for i, r in app._rec_rows.items() if r is app.row(place, name)])
+    return app
+
+
+def _paths(sticks, *names):
+    return [os.path.join(sticks[v], *n.split("/")) for v, n in names]
+
+
+def test_the_list_and_the_tiles_show_the_rounds_of_every_folder(page, sticks):
+    page._rec_render()
+    assert sorted(p for p, *_rest in page._rec_tiles) == sorted(_paths(sticks, ("D", "a.mkv"), ("E", "a.mkv"), ("D", "Farming/f.mkv"), ("E", "e.mkv")))
+    assert len(page.rec_table.rows) == 4 and all("fehlt" not in v for v in page.rec_table.rows.values())
+    assert page.hint() == "" and page.rec_summary_var.set.call_args[0][0].startswith("4 Aufnahmen")
+
+
+@pytest.mark.parametrize("choice", ["another", "none", "again"])
+def test_another_choice_leaves_the_rounds_in_the_list(page, sticks, choice):
+    """The folder before stays one of the page, nothing is moved."""
+    before = {p: open(p, "rb").read() for v in "DE" for p in [os.path.join(b, n) for b, _d, ns in os.walk(sticks[v]) for n in ns]}
+    page.settings.update(recroots.chosen(page.settings, _spot("F") if choice != "none" else None))
+    if choice == "again":
+        page.settings.update(recroots.chosen(page.settings, _spot("E")))
+    page.recorder.cfg = dataclasses.replace(page.recorder.cfg, farming=recroots.farming(page.settings), former=recroots.former(page.settings))
+    page._rec_render()
+    assert len(page._rec_rows) == 4 and page._rec_path(page.row("e|rec", "e.mkv")) == os.path.join(sticks["E"], "e.mkv")
+    assert page.row("e|rec", "e.mkv").root.role == (FARMING if choice == "again" else FORMER)
+    assert before == {p: open(p, "rb").read() for p in before} and os.listdir(sticks["F"]) == []
+
+
+def test_with_the_drive_away_the_page_says_so_and_no_entry_is_lost(page, sticks):
+    page._rec_render()
+    there, index = sticks["E"], open(os.path.join(sticks["E"], recindex.INDEX), "rb").read()
+    sticks["E"] = None
+    page.recorder._spot_hits.clear()
+    page._rec_render()
+    assert {r.file for r in page._rec_rows.values()} == {"a.mkv", "Farming/f.mkv"} and page.hint() == "Farming-Laufwerk nicht angeschlossen."
+    sticks["E"] = there
+    page.recorder._spot_hits.clear()
+    page._rec_render()
+    assert len(page._rec_rows) == 4 and page.hint() == "" and open(os.path.join(there, recindex.INDEX), "rb").read() == index
+
+
+def test_with_the_normal_drive_away_the_farming_rounds_are_listed(page, sticks):
+    sticks["D"] = None
+    page._rec_render()
+    assert [r.file for r in page._rec_rows.values()] == ["a.mkv", "e.mkv"]
+    assert page._recording_for(T + 200) == os.path.join(sticks["E"], "e.mkv")
+
+
+def test_the_index_is_read_again_only_where_it_changed(page, sticks, monkeypatch):
+    read, real = [], recroots.load
+    monkeypatch.setattr(recroots, "load", lambda root, **k: read.append(root.place) or real(root, **k))
+    for _ in range(3):
+        page._rec_index(sticks["D"])
+    assert read == ["", "e|rec"]
+    recindex.save_index(sticks["E"], [obsrec.Recording(t=T + 300, file="e.mkv", farming=True, label="Coal Tower")])
+    recs, by_t = page._rec_index(sticks["D"])
+    assert read == ["", "e|rec", "e|rec"] and [r.t for r in recs] == [T, T + 100, T + 300] == list(by_t)
+
+
+def test_a_rounds_recording_is_found_and_played_where_it_is(page, sticks, monkeypatch):
+    assert page._recording_for(T + 200) == os.path.join(sticks["E"], "e.mkv")
+    opened = []
+    page._open = opened.append
+    page._rec_render()
+    for place in ("", "e|rec"):
+        page.mark(place, "a.mkv")
+        page._rec_play()
+    assert opened == _paths(sticks, ("D", "a.mkv"), ("E", "a.mkv"))
+    assert page._rec_key(page.row("", "a.mkv")) != page._rec_key(page.row("e|rec", "a.mkv"))      # the preview is made anew
+
+
+def test_the_editors_library_has_them_and_opens_the_one_meant(page, sticks, monkeypatch):
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    items = page._media_items()
+    assert [i.path for i in items] == _paths(sticks, ("D", "a.mkv"), ("E", "a.mkv"), ("D", "Farming/f.mkv"), ("E", "e.mkv"))
+    made = []
+    page._clip_window = lambda r, path, **k: made.append((recroots.place_of(r), path))
+    page._editor_for = page._editor_show = lambda *_a: None
+    for i in items[:2]:
+        page._editor_open(i)
+    assert made == [("", items[0].path), ("e|rec", items[1].path)]
+
+
+def test_clips_of_a_round_elsewhere_go_into_the_normal_folder(page, sticks, monkeypatch):
+    made = []
+    fake = type(sys)("fogscout.qt_editor")
+    fake.EditorWindow = lambda path, marks, clips, **k: made.append((path, clips)) or (_ for _ in ()).throw(KeyboardInterrupt)
+    monkeypatch.setitem(sys.modules, "fogscout.qt_editor", fake)
+    page.settings.update(clip_censor_boxes=[], clip_censor_formats={})
+    page._rec_render()
+    r = page.row("e|rec", "e.mkv")
+    with pytest.raises(KeyboardInterrupt):
+        page._clip_window(r, page._rec_path(r))
+    assert made == [(os.path.join(sticks["E"], "e.mkv"), os.path.join(sticks["D"], "Clips"))]
+
+
+def test_what_is_known_of_the_sound_is_that_of_this_file(page, sticks):
+    for v, tracks in (("D", 3), ("E", 7)):
+        recs = recindex.load_index(sticks[v])
+        recs[0].extra["tracks"] = tracks
+        recindex.save_index(sticks[v], recs)
+    assert [page._sound_known(p) for p in _paths(sticks, ("D", "a.mkv"), ("E", "a.mkv"))] == [("round", 3), ("round", 7)]
+    sticks["D"] = None
+    assert page._sound_known(os.path.join(sticks["E"], "a.mkv")) == ("round", 7)
+
+
+def test_the_scenes_are_looked_for_beside_the_recording(page, sticks):
+    from fogscout import moments, scenes
+    asked = []
+
+    class Library:
+        def events(self, path):
+            asked.append(path)
+            return ["x"]
+    recs = page._rec_index(sticks["D"])[0]
+    for r in recs:
+        r.events = r.file + moments.EVENTS_SUFFIX
+    found = scenes.find
+    try:
+        scenes.find = lambda *_a: [(1.0, 2.0, 1)]
+        os.remove(os.path.join(sticks["D"], "a.mkv"))
+        hits, known, unknown = scenes.search(sticks["D"], page._scene_recs(recs), "any", 1, 0, Library())
+    finally:
+        scenes.find = found
+    assert [(s.rec.t, s.rec.root.place if s.rec.root else "") for s in hits] == [(T + 200, "e|rec"), (T + 100, ""), (T, "e|rec")]
+    assert (known, unknown) == (4, 0) and {os.path.dirname(p) for p in asked} == {sticks["D"], sticks["E"], os.path.join(sticks["D"], "Farming")}
+
+
+def test_no_upload_is_offered_for_one_of_another_folder_yet(page):
+    """The queue knows the normal folder only: the file of that name there would have gone up."""
+    page._rec_render()
+    assert page._rec_uploadable(page.row("", "a.mkv")) and not page._rec_uploadable(page.row("e|rec", "a.mkv"))
+
+
+# ------------------------------------------------------------------ montages
+def _montage_of(paths, **changed):
+    from fogscout import filehash
+    items = [{"size": os.path.getsize(p), "qfp": filehash.qfp(p), **changed} for p in paths]
+    return {"sources": list(paths), "source": {"kind": "montage", "items": items}}
+
+
+def test_a_montage_finds_a_recording_that_went_to_the_other_folder(page, sticks, tmp_path, monkeypatch):
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    old = os.path.join(sticks["D"], "e.mkv")
+    _file(old, 100, b"e")
+    data = _montage_of([old, os.path.join(sticks["D"], "a.mkv")])
+    os.remove(old)
+    file = tmp_path / "m.json"
+    file.write_text(json.dumps(data), encoding="utf-8")
+    made = []
+    page._montage_window = page._editor_show = lambda *_a: None
+    page._clip_window = lambda _r, path, **k: made.append((path, k["montage_moved"], k["others"]))
+    page._montage_open(str(file))
+    now = os.path.join(sticks["E"], "e.mkv")
+    assert made == [(now, {old: now}, [os.path.join(sticks["D"], "a.mkv")])]
+    os.remove(now)
+    page._montage_open(str(file))
+    assert len(made) == 1 and "e.mkv" in page.said[-1]
+
+
+@pytest.mark.parametrize("changed", [{"size": 99}, {"qfp": "0" * 64}, {"qfp": None}, {"size": 0}])
+def test_a_montage_takes_no_other_file_of_that_name(page, sticks, changed):
+    old = os.path.join(sticks["D"], "e.mkv")
+    now = os.path.join(sticks["E"], "e.mkv")
+    recs = page._rec_index(sticks["D"])[0]
+    same = _montage_of([now])["source"]
+    assert recroots.moved([old], same, recs, sticks["D"]) == {old: now}
+    assert recroots.moved([old], _montage_of([now], **changed)["source"], recs, sticks["D"]) == {}
+    assert recroots.moved([old], {"items": None}, recs, sticks["D"]) == recroots.moved([old], None, recs, sticks["D"]) == {}
+    assert recroots.moved([os.path.join(sticks["D"], "a.mkv")], _montage_of([os.path.join(sticks["E"], "a.mkv")])["source"], recs, sticks["D"]) == {}
+
+
+# ------------------------------------------------------------------ the commands
+def _work(r):
+    while not r.cmds.empty():
+        r._command(*r.cmds.get())
+
+
+def _index(folder):
+    return {r.file: r for r in recindex.load_index(folder)}
+
+
+def _bytes(sticks, volume, name=recindex.INDEX):
+    with open(os.path.join(sticks[volume], name), "rb") as fh:
+        return fh.read()
+
+
+@pytest.mark.parametrize("place, mine, other", [("", "D", "E"), ("e|rec", "E", "D")])
+def test_keep_delete_and_farming_mean_the_row_that_is_marked(page, sticks, place, mine, other):
+    """Two rounds with one name and one start, each in its own folder."""
+    page._ask = lambda *_a, **_k: True
+    page.recorder.protect(())
+    before = _bytes(sticks, other)
+    page._rec_render()
+    page.mark(place, "a.mkv")
+    page._rec_keep()
+    page.recorder.set_farming(T, not place, "a.mkv", **recroots.which(page.row(place, "a.mkv")))
+    _work(page.recorder)
+    entry = next(r for r in _index(sticks[mine]).values() if r.t == T)
+    assert entry.keep and entry.farming is not bool(place) and _bytes(sticks, other) == before
+    page._rec_render()
+    page.rec_table.selection_set([i for i, r in page._rec_rows.items() if r.t == T and recroots.place_of(r) == place])
+    page._rec_delete()
+    _work(page.recorder)
+    assert T not in {r.t for r in _index(sticks[mine]).values()} and not os.path.exists(os.path.join(sticks[mine], *entry.file.split("/")))
+    assert _bytes(sticks, other) == before and os.path.exists(os.path.join(sticks[other], "a.mkv"))
+
+
+def test_the_yes_counts_for_the_drive_it_was_given_for(page, sticks, tmp_path):
+    """Another drive answers for the folder between the question and the click: nothing goes."""
+    r = page.recorder
+    r.protect(())
+    meant = r.meant("a.mkv", "e|rec")
+    other = tmp_path / "X" / "Rec"
+    _file(str(other / "a.mkv"), 100, b"X")
+    os.utime(other / "a.mkv", (1, 1))
+    recindex.save_index(str(other), [obsrec.Recording(t=T, file="a.mkv", farming=True)])
+    sticks["E"] = str(other)
+    r.delete(T, "a.mkv", meant, "e|rec")
+    _work(r)
+    assert os.path.exists(other / "a.mkv") and [k for k, _d in r.said].count("changed") == 0
+
+
+def test_with_the_drive_away_a_command_says_so_and_touches_nothing(page, sticks):
+    r = page.recorder
+    r.protect(())
+    before, meant = _bytes(sticks, "D"), r.meant("a.mkv", "e|rec")
+    there, sticks["E"] = sticks["E"], None
+    r.set_keep(T, True, "a.mkv", "e|rec")
+    r.delete(T, "a.mkv", meant, "e|rec")
+    r.set_farming(T, False, "a.mkv", "e|rec")
+    r.adopt([("x.mkv", "e|rec")])
+    _work(r)
+    said = [d for _k, d in r.said if d.get("text") == "Farming-Laufwerk nicht angeschlossen." and "ok" in d]
+    assert len(said) == 3 and _bytes(sticks, "D") == before and len(_index(there)) == 2 and os.path.exists(os.path.join(there, "a.mkv"))
+
+
+def test_a_recording_open_in_an_editor_is_not_deleted_there_either(page, sticks):
+    r = page.recorder
+    r.roots()
+    for names, stays in (({os.path.join(sticks["E"], "a.mkv")}, True), ({os.path.join(sticks["D"], "a.mkv")}, False)):
+        r.protect(names)
+        r.delete(T, "a.mkv", r.meant("a.mkv", "e|rec"), "e|rec")
+        _work(r)
+        assert os.path.exists(os.path.join(sticks["E"], "a.mkv")) is stays
+
+
+def test_the_statistics_reach_the_round_in_whichever_folder(page, sticks):
+    """They know its start only."""
+    r = page.recorder
+    r.protect(())
+    r.set_farming(T + 200, False)
+    r.set_farming(T + 100, False)
+    r.set_farming(T + 999, True)
+    _work(r)
+    assert not _index(sticks["E"])["e.mkv"].farming and os.path.exists(os.path.join(sticks["E"], "e.mkv"))
+    assert not _index(sticks["D"])["f.mkv"].farming                                       # out of the subfolder, as ever
+
+
+def test_videos_without_an_entry_are_taken_into_the_index_of_their_folder(page, sticks, monkeypatch):
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: None)
+    r, old = page.recorder, __import__("time").time() - 3600
+    for v, name in (("D", "new.mkv"), ("E", "new.mkv"), ("E", "more.mkv")):
+        os.utime(_file(os.path.join(sticks[v], name), 50), (old, old))
+    r.find_unindexed()
+    _work(r)
+    files = [d for k, d in r.said if k == "unindexed"][-1]["files"]
+    assert sorted((f[0], f[3] if len(f) > 3 else "") for f in files) == [("more.mkv", "e|rec"), ("new.mkv", ""), ("new.mkv", "e|rec")]
+    page._ask = lambda *_a, **_k: True
+    page._rec_unindexed({"files": files, "folder": sticks["D"], "busy": False})
+    _work(r)
+    assert set(_index(sticks["D"])) == {"a.mkv", "Farming/f.mkv", "new.mkv"} and not _index(sticks["D"])["new.mkv"].farming
+    mine = _index(sticks["E"])
+    assert set(mine) == {"a.mkv", "e.mkv", "new.mkv", "more.mkv"} and mine["new.mkv"].farming and mine["new.mkv"].extra["adopted"]
+    assert [d["n"] for k, d in r.said if k == "changed" and d["what"] == "adopt"] == [3]

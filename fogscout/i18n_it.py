@@ -9090,4 +9090,7 @@ T = {
         "{n} video in attesa",
     "1 Video wartet":
         "1 video in attesa",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "Unità per il farming non collegata.",
 }
