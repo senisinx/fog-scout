@@ -1022,6 +1022,19 @@ def test_the_sound_plays_in_pieces_on_one_clock_and_leaves_no_wav(qapp, clip, tm
                 played.append((at, wav, w.getnframes()))
     monkeypatch.setitem(sys.modules, "winsound", types.SimpleNamespace(
         PlaySound=play, SND_FILENAME=1, SND_ASYNC=2, SND_NODEFAULT=4, SND_PURGE=8))
+    # The pieces are made beforehand: with other tests beside it ffmpeg took longer for the last one than the
+    # 1.5 s that the one before it plays, and the picture was at its end first (GitHub, 31.12.2026: two pieces of three)
+    ready = {(a, b): clipedit.sound_wav(clip, a, b) for a, b, _off in clipedit.sound_chunks(2.0, 6.0)}
+    wavs = {k: open(p, "rb").read() for k, p in ready.items()}
+    for p in ready.values():
+        os.remove(p)
+
+    def sound_wav(_path, a, b, *_a, **_k):
+        fd, out = tempfile.mkstemp(".wav", "dbdms-clip-")
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(wavs[a, b])
+        return out
+    monkeypatch.setattr(clipedit, "sound_wav", sound_wav)
     win = _window(qapp, clip, tmp_path)
     win._media_off = True               # 1.57.110: the ffmpeg way (stretches with effects/music still take it)
     try:
