@@ -58,6 +58,7 @@ REQUIREMENTS = (("requirements.txt", False), ("requirements-extra.txt", True))  
 # Own small translation table: this script runs before the program and may not import it.
 EN = {
     "Update-Prüfung ist ausgeschaltet.": "Update check is switched off.",
+    "Keine Update-Prüfung: settings.json ist gerade gesperrt.": "No update check: settings.json is locked right now.",
     "Update übersprungen: git ist nicht installiert.": "Update skipped: git is not installed.",
     "Update übersprungen: kein Git-Ordner (entpackte Kopie).": "Update skipped: not a git folder (unpacked copy).",
     "Update übersprungen: {reason}": "Update skipped: {reason}",
@@ -344,12 +345,15 @@ def _no_hooks() -> str:
     return os.devnull
 
 
-def _enabled(root) -> bool:
+def _enabled(root) -> bool | None:
+    """None: the file is there but cannot be read right now (another program holds it) – the choice is not known."""
     if os.environ.get("DBDMS_FORCE_UPDATE") == "1":       # "Aktualisieren und neu starten" in the program
         return True
     try:
         with open(os.path.join(root, "settings.json"), encoding="utf-8") as fh:
             return bool(json.load(fh).get("auto_update", True))
+    except PermissionError:
+        return None
     except (OSError, ValueError, AttributeError):
         return True
 
@@ -1275,8 +1279,10 @@ def update(root: str, branch: str = "main"):
 
 
 def _update(root, branch):
-    if not _enabled(root):
-        return SKIPPED, _t(root, "Update-Prüfung ist ausgeschaltet.")
+    enabled = _enabled(root)
+    if not enabled:
+        return SKIPPED, _t(root, "Keine Update-Prüfung: settings.json ist gerade gesperrt." if enabled is None
+                           else "Update-Prüfung ist ausgeschaltet.")
     problem = _repo_problem(root, branch)
     if problem:
         return SKIPPED, problem
