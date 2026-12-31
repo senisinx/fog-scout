@@ -1434,8 +1434,7 @@ class Uploader(threading.Thread):
                 for k in [k for k in known if not (isinstance(k, tuple) and k[0] in kept)]:
                     del known[k]
         self._sweep_copies()
-        back = [b for b in others if b.folder and before.get(b.place) != b.folder]
-        if folder and ((folder, place) != self._told_in or back):        # another one, or the drive has another letter
+        if folder and (folder, place) != self._told_in:  # another one, or the drive has another letter
             self._told_in = (folder, place)
             self._untold = set(self.told)
             there = {f: bool(obsrec.folder_at(f)) for f in {d.get("folder", "") for d in self.told.values()}
@@ -1817,11 +1816,11 @@ class Uploader(threading.Thread):
         """The queued file's path; "" = not there, and what follows from that was done. FSC-0021: a folder that cannot be
         read (the drive was pulled – Windows may still call it a folder; the app notices up to 5 s later) says nothing
         about the file – the job waits."""
-        home, beside = self._home(job), self._beside(job.folder) is not None
+        home = self._home(job)
         path = (fsops.rel_path(home, job.rel) or "") if home else ""      # 1.38.20: never outside the folder
         if path and os.path.isfile(path):
             return path
-        if self._gone and not beside and self._folder_answers(job):       # FSC-0087: it is back – and maybe not the one of this job
+        if self._gone and self._folder_answers(job):      # FSC-0087: it is back – and maybe not the one of this job
             self._folder_is(self.folder, self.place)
             if self._away(job):
                 return ""

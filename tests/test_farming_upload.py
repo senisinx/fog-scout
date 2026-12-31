@@ -1,6 +1,7 @@
 """FSC-0132: rounds in a folder of their own go up like the others, and each link goes into the index of its folder. Google is the fake one of
 test_ytupload, nothing is ever sent; no thread runs, the steps are driven by hand."""
 import os
+import shutil
 import time
 
 import pytest
@@ -91,6 +92,30 @@ def test_a_copy_of_a_round_that_waits_is_not_queued_once_more(sticks, two):
     st = os.stat(a)
     os.utime(b, ns=(st.st_atime_ns, st.st_mtime_ns))
     assert _queue(app, E) and not _queue(app) and [j.folder for j in d.up.jobs] == [E]
+
+
+def test_a_video_that_waits_for_its_link_blocks_only_its_own_folder(sticks, two):
+    d, app = two()
+    d.up.told = {"v": {"rel": NAME, "kind": "round", "id": "v", "url": "", "ident": "600-1", "folder": "d|rec"}}
+    assert app._yt_linking(NAME) and not app._yt_linking(NAME, E)
+    assert not _queue(app) and _queue(app, E)
+
+
+def test_a_round_that_is_being_deleted_there_is_not_queued(sticks, two):
+    d, app = two()
+    app.recorder.deleting = lambda name: name == (E, NAME)
+    assert not _queue(app, E) and app._yt_queued == set() and _queue(app)
+
+
+def test_an_upload_of_a_folder_that_is_away_is_not_taken_for_a_copy_here(tmp_path, sticks, two):
+    """The normal folder is known by its path only: which drive that is nobody can say."""
+    d, app = two()
+    _queue(app, E)
+    own = tmp_path / "own"
+    shutil.copytree(sticks["E"], own)                                                    # with its times: the very same file
+    sticks["E"] = None
+    app.choose(obsrec.Config(on=True, folder=str(own), farming=_spot("E")))
+    assert [j.folder for j in d.up.jobs] == [E]
 
 
 def test_a_round_that_is_open_or_queued_there_is_kept_there_only(sticks, two):
@@ -228,8 +253,12 @@ def test_the_recorder_asks_no_other_drive_for_a_link_and_none_in_a_round(sticks,
     r.in_round = lambda: False
     app.pump()
     woken.pop()[1]()
+    looks = []
+    r.others.look = lambda: looks.append(1)
+    r.others.wake = lambda places, then: pytest.fail("it is awake")
     app.pump()
-    assert _yt(sticks, "E") == "v1" and _yt(sticks, "D") == ""
+    assert _yt(sticks, "E") == "v1" and _yt(sticks, "D") == "" and looks == [1]          # the list has it then
+    assert set(asked) == {sticks["E"]}                                                   # its folder, and no letter after letter
 
 
 def test_the_newer_of_two_links_stays(sticks, two):

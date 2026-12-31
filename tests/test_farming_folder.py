@@ -35,7 +35,7 @@ def sticks(tmp_path, monkeypatch):
         return folder if folder and os.path.isdir(folder) else None
     monkeypatch.setattr(obsrec, "find_folder", find)
     monkeypatch.setattr(filekey, "volume_of", lambda path: next(
-        ((v, "Rec") for v, f in where.items() if f and os.path.normcase(f) == os.path.normcase(str(path))), ("", str(path))))
+        ((v, "Rec") for v, f in where.items() if isinstance(f, str) and os.path.normcase(f) == os.path.normcase(str(path))), ("", str(path))))
     where["asked"] = asked
     monkeypatch.setattr(recroots, "one_drive", lambda a, b: False)
     return where
@@ -399,6 +399,33 @@ def test_an_upload_is_of_one_folder_in_the_list_too(page):
     type(page)._rec_protect(page)
     _work(page.recorder)
     assert page.recorder._protected == {("", "a.mkv"), ("e|rec", "e.mkv")}
+
+
+def test_what_is_asked_for_an_upload_is_asked_of_its_folder(page):
+    """The button, „Erneut“ and „Aus der Warteschlange nehmen“, for a recording whose name is in the normal folder too."""
+    page._rec_render()
+    page.mark("e|rec", "a.mkv")
+    done = []
+    for name in ("_yt_enqueue", "_yt_ask_round", "_yt_ask_again", "_yt_dequeue"):
+        page.__dict__[name] = lambda *a, _n=name, **k: done.append((_n, a[1] if _n == "_yt_enqueue" else a[0], k.get("at", a[-1])))
+    page._yt_round_text = lambda *_a: ""
+    page._rec_youtube()
+    page._yt_round_text = lambda *_a: "covered"
+    page._rec_youtube()
+    page.row("e|rec", "a.mkv").yt = "v"
+    page._rec_youtube_again()
+    page._rec_menu_act("yt_cancel")
+    assert done == [(n, "a.mkv", "e|rec") for n in ("_yt_enqueue", "_yt_ask_round", "_yt_ask_again", "_yt_dequeue")]
+
+
+def test_a_new_link_is_shown_at_once_at_its_own_row(page):
+    page._rec_render()
+    page._rec_changed({"what": "link", "file": "a.mkv", "item": "round", "id": "v", "here": False, "place": "e|rec"})
+    assert (page.row("", "a.mkv").yt, page.row("e|rec", "a.mkv").yt) == ("", "v")
+    page._rec_changed({"what": "link", "file": "a.mkv", "item": "round", "id": "w"})
+    assert (page.row("", "a.mkv").yt, page.row("e|rec", "a.mkv").yt) == ("w", "v")
+    page._rec_changed({"what": "link", "file": "a.mkv", "item": "round", "id": "x", "here": False})       # of a folder nobody shows
+    assert (page.row("", "a.mkv").yt, page.row("e|rec", "a.mkv").yt) == ("w", "v")
 
 
 # ------------------------------------------------------------------ montages
