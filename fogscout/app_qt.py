@@ -749,8 +749,8 @@ class QtShell:
             self._official_sync()
         elif action in ("discover_open", "discover_hide", "discover_off"):     # 1.57.132: "Schon ausprobiert?"
             self._discover(action, arg)
-        elif action == "news_seen":                  # 1.8.79: "Verstanden" on the card "Neu seit …"
-            self._news_seen()
+        elif action == "news":                       # FSC-0122: "Was ist neu" was closed
+            self._news_go(arg)
         elif action == "ask_answer":                 # FSC-0097: the overview's question about a round's result
             self._ask_answer(*arg)
         elif action == "ask_undo":

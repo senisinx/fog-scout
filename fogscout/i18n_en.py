@@ -1304,7 +1304,6 @@ EN = {
         "to past rounds.",
     "Abgleich mit der Stats-Seite": "Check against the stats page",
     "Noch keine offiziellen Daten.": "No official data yet.",
-    "Neu seit {version}": "New since {version}",
     "sofort": "instant",
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
         'HWiNFO is not running: CPU temperature, CPU power and FPS are missing.',
@@ -1329,8 +1328,6 @@ EN = {
     "Tägliche Kopie von rounds.jsonl und official.jsonl nach {folder}/ (nur bei Änderungen, die letzten {n} Stände je Datei; vor „Alle Runden löschen“ eine zusätzliche): {state}":
         "Daily copy of rounds.jsonl and official.jsonl to {folder}/ (only on changes, the last {n} copies per file; one more before \"Delete all rounds\"): {state}",
     "Verstanden": "Got it",
-    "Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.":
-        "Hides the card \"New since …\" until the next new version arrives.",
     "Offizielle Match-Daten": "Official match data",
     "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
         "1. Install Tampermonkey in the browser (Chrome/Edge: switch on \"Allow User Scripts\" in the extension's details).\n2. Click \"Install script\" and confirm it in Tampermonkey. Or \"Copy script\", paste it there as a new script and save it.\n3. Sign in on stats.deadbydaylight.com.\nWhen the page opens, new matches are added by themselves (the last 30).",
@@ -7359,4 +7356,12 @@ EN = {
         "Overlay, Maps, Statistics and Recordings introduce themselves briefly when you first open them.",
     "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
         "Overlay, Maps, Statistics and Recordings each have a short introduction of their own there.",
+    "Verbinden": "Connect",
+    "Was ist neu": "What’s new",
+    "Die Neuerungen dieser Version und der früheren.":
+        "The news of this version and the earlier ones.",
+    "Ausserdem": "Also new",
+    "Frühere Versionen": "Earlier versions",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} is installed",
+    "Später findest du das unter „Hilfe“.": "You find this later under “Help”.",
 }

@@ -10,7 +10,7 @@ from __future__ import annotations
 import ctypes
 import logging
 
-from . import hotkeys, obsrec, tour
+from . import __version__, hotkeys, i18n, obsrec, tour, whatsnew
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from .i18n import _
 
@@ -71,7 +71,10 @@ class TourMixin:
 
     def _help_open(self, what: str):
         """A line of "Hilfe" (qt_tour.HELP): each only opens what is there anyway."""
-        if what == "tour" or what.startswith("tour."):    # "tour.maps": the chapter of a page
+        self.qt.news.leave()
+        if what == "news":
+            self._news_open()
+        elif what == "tour" or what.startswith("tour."):    # "tour.maps": the chapter of a page
             if self.qt.current_key() == "setup":
                 self.qt.show_setup(False)                 # put aside, as when leaving it by the navigation
             self._tour_start(what[5:] or tour.INTRO)
@@ -176,7 +179,8 @@ class TourMixin:
         """Nothing goes on that the question would disturb."""
         q = self.qt
         return not (self._playing() or self.settings.get("setup_open") or q._setup_open or self._qt_question is not None
-                    or q.message.isVisible() or q.palette.isVisible() or q.tour.running() or self.overlay.editing or self._guide_shown())
+                    or q.message.isVisible() or q.palette.isVisible() or q.tour.running() or q.news.release is not None
+                    or self.overlay.editing or self._guide_shown())
 
     def _chapter_new(self) -> bool:
         """Not for somebody who had rounds before the introduction came: that user knows the pages."""
@@ -220,7 +224,57 @@ class TourMixin:
         elif what == "show" and chapter_id != tour.EDITOR.id:
             self._tour_start(chapter_id)
 
+    # ---- "Was ist neu" (FSC-0122, qt_news)
+    def _news_check(self):
+        """1.8.79: is there a release the user has not been told of (setting ``seen_version``: the version last told of)? A
+        first start only remembers the version."""
+        seen = whatsnew.parse_version(self.settings.get("seen_version") or "")
+        r = whatsnew.newest(self.root_dir, i18n.current(), __version__) if seen else None
+        self._news_due = r is not None and whatsnew.parse_version(r.version) > seen
+        if not self._news_due:
+            self._news_seen()
+
+    def _news_seen(self):
+        self._news_due = False
+        if self.settings.get("seen_version") != __version__:
+            self.settings.set("seen_version", __version__)
+            self._save_soon()
+
+    _news_came = False                       # it opened by itself, not from "Hilfe"
+
+    def _news_open(self, came: bool = False):
+        lang = i18n.current()
+        r = whatsnew.newest(self.root_dir, lang, __version__)
+        if r is not None:
+            self.qt.tour.end(stay=True)
+            self.qt.chapter_card.close_card()
+            self._news_came = came
+            self.qt.news.open(r, lambda: whatsnew.earlier(self.root_dir, lang, r.version))
+
+    def _news_tick(self):
+        """By itself once after an update: when the window is on display and nothing else goes on. DBD starts: it goes, and comes
+        again after the game when it was not answered – asked for under "Hilfe" it stays."""
+        q = self.qt
+        if q.news.release is not None:
+            if self._news_came and self._playing():
+                q.news.close_news()
+        elif self._news_due and q.isVisible() and not q.isMinimized() and self._chapter_free() and not self._playing(now=True):
+            self._news_open(came=True)
+
+    def _news_go(self, place: str):
+        """It was closed; ``place``: by the button of a tile (whatsnew.PLACES), "" = by the others."""
+        self._news_seen()
+        if place == "rec":
+            self._reveal_rec()
+        elif place == "obs":
+            self._guide_open("obs")
+        elif place == "match":
+            self._match_guide_open()
+        elif place in whatsnew.PLACES:
+            self.qt.show_page(place)
+
     def _tour_tick(self):
+        self._news_tick()
         self._chapter_offer()
         layer = self.qt.tour
         if layer.running():

@@ -22,7 +22,7 @@ Fog Scout распознаёт карту Dead by Daylight в начале ма�
 
 ## Установка
 
-1. Скачайте `FogScout-Setup-<версия>.exe` из [последней версии](https://github.com/senisinx/fog-scout/releases/latest).
+1. Скачайте `FogScout-Setup-<версия>.exe` из [последней версии](https://github.com/senisinx/fog-scout/releases/latest). Не через «Code» → «Download ZIP»: такая копия не обновляется.
 2. Запустите файл. Установщик не подписан, поэтому Windows SmartScreen может показать предупреждение: «Подробнее» → «Выполнить в любом случае». Делайте так только с файлом с этой страницы; сначала можно [проверить загрузку](SECURITY.md#check-a-download--download-prüfen). Затем Windows запросит права администратора.
 3. Примите условия использования. Fog Scout запустится с короткой настройкой.
 

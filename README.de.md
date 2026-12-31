@@ -20,7 +20,7 @@ Das Programm spricht Deutsch, Englisch, Italienisch, Russisch, Chinesisch, Japan
 
 ## Installation
 
-1. Lade `FogScout-Setup-<Version>.exe` aus dem [neuesten Release](https://github.com/senisinx/fog-scout/releases/latest).
+1. Lade `FogScout-Setup-<Version>.exe` aus dem [neuesten Release](https://github.com/senisinx/fog-scout/releases/latest). Nicht über „Code“ → „Download ZIP“: Diese Kopie aktualisiert sich nicht.
 2. Starte die Datei. Das Setup ist nicht signiert, darum kann Windows SmartScreen warnen: „Weitere Informationen“ → „Trotzdem ausführen“. Mach das nur mit einer Datei von dieser Seite; vorher kannst du [den Download prüfen](SECURITY.md#check-a-download--download-prüfen). Danach fragt Windows nach Administratorrechten.
 3. Bestätige die Nutzungsbedingungen. Fog Scout startet dann mit einer kurzen Einrichtung.
 

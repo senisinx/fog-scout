@@ -13,6 +13,7 @@ tests/test_image_window.py
 tests/test_imageedit.py
 tests/test_inputs.py
 tests/test_match_guide.py
+tests/test_news.py
 tests/test_pages_fit.py
 tests/test_qt.py
 tests/test_qt_media.py

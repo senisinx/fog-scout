@@ -22,7 +22,7 @@ Fog Scout 会在对局开始时识别 Dead by Daylight 的地图，并在游戏�
 
 ## 安装
 
-1. 从 [最新版本](https://github.com/senisinx/fog-scout/releases/latest) 下载 `FogScout-Setup-<版本>.exe`。
+1. 从 [最新版本](https://github.com/senisinx/fog-scout/releases/latest) 下载 `FogScout-Setup-<版本>.exe`。不要使用“Code” → “Download ZIP”：那样得到的副本不会更新。
 2. 运行该文件。安装程序没有签名，因此 Windows SmartScreen 可能会发出警告：“更多信息” → “仍要运行”。请只对从本页面下载的文件这样做；你可以先 [检查下载的文件](SECURITY.md#check-a-download--download-prüfen)。随后 Windows 会请求管理员权限。
 3. 接受使用条款。之后 Fog Scout 会启动并进入简短的设置向导。
 

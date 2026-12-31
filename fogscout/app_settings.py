@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, regions, settingstate, spotify, status, tooltip, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -1186,6 +1186,7 @@ class SettingsTab:
             self._guide[1].destroy()
         if self.qt is not None:
             self.qt.tour.end(stay=True)               # FSC-0094: this goes first
+            self.qt.news.leave()
         d = ui.Toplevel(self.ui_root)
         d.title(_("{name} verbinden", name=overview.link_name(self, key)))
         body = ui.Frame(d, padding=12)
@@ -2999,17 +3000,6 @@ class SettingsTab:
             return
         self.show_diagnose()
 
-    def _news_check(self):
-        """1.8.79: after an update the overview lists what changed since the version last run (the entries
-        of whatsnew.file_name after it, 1.57.124 in the UI language) until "Verstanden"; a first start or nothing to tell
-        only remembers the version."""
-        seen = str(self.settings.get("seen_version") or "")
-        self._news, self._news_since = [], seen
-        if seen and seen != __version__:
-            self._news = whatsnew.load(os.path.join(self.root_dir, whatsnew.file_name(i18n.current())), seen)
-        if not self._news:
-            self._news_seen()
-
     def _discover(self, action, key):
         """1.57.132: the overview's card "Schon ausprobiert?" – open the place of the feature, click it away, or
         every tip away at once (overview.DISCOVER; clicked away = settings discover_dismissed)."""
@@ -3037,13 +3027,6 @@ class SettingsTab:
             return
         self.settings.set("discover_dismissed", gone)
         self._save_soon()
-
-    def _news_seen(self):
-        """"Verstanden" on the overview's card – and the start without anything to show."""
-        self._news, self._news_since = [], __version__
-        if self.settings.get("seen_version") != __version__:
-            self.settings.set("seen_version", __version__)
-            self._save_soon()
 
     def _show_update_status(self):
         """What start.bat / update.py did before this start (update installed, skipped, packages)."""

@@ -202,7 +202,7 @@ def test_the_window_reports_building_styling_and_switching_a_page():
                         _page=lambda key: "page", _style_page=lambda p: None, _nav_mark=lambda k: None,
                         stack=SimpleNamespace(setCurrentWidget=lambda p: None), _setup_button=lambda: None, _page_opened=lambda: None,
                         _post=lambda *a: posted.append(a), on_slow=lambda what, ms: notes.append(what),
-                        tour=SimpleNamespace(page_left=lambda: None), chapter_card=SimpleNamespace(close_card=lambda: None))
+                        tour=SimpleNamespace(page_left=lambda: None), news=SimpleNamespace(leave=lambda: None), chapter_card=SimpleNamespace(close_card=lambda: None))
     MainWindow._page_changed(w, 0)
     assert notes == ["Seite log: aufbauen", "Seite log: Stil", "Seite log: wechseln"] and posted == [("page", "log")]
 

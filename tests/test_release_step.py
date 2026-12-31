@@ -68,7 +68,7 @@ def _checkout(folder):
         (folder / name).parent.mkdir(exist_ok=True)
         there = os.path.join(ROOT, *name.split("/"))
         (shutil.copytree if os.path.isdir(there) else shutil.copy)(there, folder / name)
-    note = "".join(f"## {code}\n- {code}: neu\n" for code in ("en", "de", "it", "ru", "zh", "ja", "ko"))
+    note = "".join(f"## {code}\n### {code} Kopf\n- {code}: neu\n" for code in ("en", "de", "it", "ru", "zh", "ja", "ko"))
     (folder / "news" / "1.2.3.md").write_text(note, encoding="utf-8")
 
 
@@ -383,7 +383,7 @@ def test_the_page_has_the_note_in_seven_languages_and_nothing_comes_out_without_
     code, out, _calls = publish(("build-11",))
     assert code == 0, out
     notes = (tmp_path / "fake" / "notes").read_text(encoding="utf-8")
-    assert "## What is new\n\n- en: neu\n\n<details><summary>Deutsch</summary>\n\n- de: neu\n\n</details>" in notes
+    assert "## What is new\n\n### en Kopf\n\n- en: neu\n\n<details><summary>Deutsch</summary>\n\n### de Kopf\n\n- de: neu\n\n</details>" in notes
     assert notes.count("<details>") == 6 and notes.index("ko: neu") < notes.index("SHA-256 of") < notes.index("## Guide")
     (tmp_path / "news" / "1.2.3.md").unlink()
     code, out, calls = publish(("build-11",))

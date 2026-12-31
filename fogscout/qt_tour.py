@@ -1325,7 +1325,7 @@ class TourLayer(QWidget):
     # ------------------------------------------------------------------ the window below
     def _free(self) -> bool:
         """Nothing is open there that goes first."""
-        return self.win.current_key() != "setup" and not self.win.palette.isVisible()
+        return self.win.current_key() != "setup" and not self.win.palette.isVisible() and self.win.news.release is None
 
     def _page_now(self) -> str:
         return self.win.current_key()
@@ -1983,6 +1983,7 @@ class EditorCard(ChapterCard):
 # ================================================================== "Hilfe"
 # (what the App opens – App._help_open –, sign, name, what it is). Below the first: a button per chapter of a page
 HELP = (("tour", "play", N_("Einführung starten"), N_("In rund zwei Minuten durch das Wichtigste.")),
+        ("news", "spark", N_("Was ist neu"), N_("Die Neuerungen dieser Version und der früheren.")),
         ("match", "download", N_("Match-Daten einrichten"), N_("Für genaue Kills, Escapes und Bloodpoints.")),
         ("setup", "sliders", N_("Einrichtung nochmals starten"), N_("Sprache, Overlay, Hotkeys und mehr.")),
         ("manual", "file", N_("Handbuch"), N_("Alles im Einzelnen, auf GitHub im Browser.")),

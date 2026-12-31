@@ -22,7 +22,7 @@ Fog Scout は、マッチ開始時に Dead by Daylight のマップを認識し�
 
 ## インストール
 
-1. [最新版](https://github.com/senisinx/fog-scout/releases/latest) から `FogScout-Setup-<バージョン>.exe` をダウンロードします。
+1. [最新版](https://github.com/senisinx/fog-scout/releases/latest) から `FogScout-Setup-<バージョン>.exe` をダウンロードします。「Code」→「Download ZIP」は使わないでください。そのコピーは更新されません。
 2. ファイルを実行します。セットアップは署名されていないため、Windows SmartScreen が警告を出すことがあります：「詳細情報」→「実行」。これはこのページから入手したファイルに限ってください。事前に [ダウンロードを確認](SECURITY.md#check-a-download--download-prüfen) することもできます。続いて Windows が管理者権限を求めます。
 3. 利用規約に同意します。その後 Fog Scout が起動し、短い初期設定が始まります。
 

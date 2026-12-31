@@ -612,7 +612,7 @@ T = {
     'Serverregionen':
         'Регионы серверов',
     'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
-        'Галочка: здесь DBD ищет сейчас. Замок: заблокировано. В рамке: твой выбор. Он действует, как только ты его применишь и перезапустишь DBD.',
+        'Галочка: здесь DBD ищет сейчас. Замок: заблокировано. В рамке: ваш выбор. Он действует, как только вы его примените и перезапустите DBD.',
     'Region':
         'Регион',
     'Ping messen':
@@ -622,7 +622,7 @@ T = {
     'Alles freigeben':
         'Разрешить все',
     'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
-        'С VPN всё равно можно попасть в другое место. BHVR не разрешала и не запрещала такие программы — решать тебе.',
+        'С VPN всё равно можно попасть в другое место. BHVR не разрешала и не запрещала такие программы — решать вам.',
     'Warte auf Windows (Administratorrechte) …':
         'Ожидание Windows (права администратора)…',
     'Aus':
@@ -1720,8 +1720,6 @@ T = {
         'Сверка со страницей статистики',
     'Noch keine offiziellen Daten.':
         'Официальных данных пока нет.',
-    'Neu seit {version}':
-        'Новое с версии {version}',
     'sofort':
         'сразу',
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
@@ -1760,8 +1758,6 @@ T = {
         'Ежедневная копия rounds.jsonl и official.jsonl в {folder}/ (только при изменениях, последние {n} копий каждого файла; ещё одна перед «Удалить все раунды»): {state}',
     'Verstanden':
         'Понятно',
-    'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
-        'Скрывает карточку «Новое с…» до выхода следующей новой версии.',
     'Offizielle Match-Daten':
         'Официальные данные матчей',
     "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
@@ -6081,7 +6077,7 @@ T = {
     'Runde der Sitzung':
         'Раунд сессии',
     'Ergebnis laut Stats-Seite nach Wochentag und Uhrzeit (Blöcke zu {h} Stunden) – ein Feld braucht mindestens {n} Runden. Darunter dasselbe nach der Stelle der Runde in ihrer Sitzung (eine Sitzung endet nach {m} Minuten ohne Runde): Lässt du nach ein paar Runden nach?':
-        'Результат по странице статистики по дням недели и времени суток (блоки по {h} ч) — ячейке нужно не меньше {n} раундов. Ниже то же по месту раунда в сессии (сессия заканчивается после {m} минут без раунда): сдаёшь ли ты после нескольких раундов?',
+        'Результат по странице статистики по дням недели и времени суток (блоки по {h} ч) — ячейке нужно не меньше {n} раундов. Ниже то же по месту раунда в сессии (сессия заканчивается после {m} минут без раунда): сдаёте ли вы после нескольких раундов?',
     'Überleben':
         'Выживание',
     'Ø überlebt':
@@ -6089,7 +6085,7 @@ T = {
     'Gegnerischer Killer':
         'Убийца-противник',
     'Wie viel des Matches du als Survivor erlebt hast: deine Zeit im Match geteilt durch die Gesamtdauer laut Stats-Seite (ab Userscript Version 3). Nur Survivor-Matches, die beide Werte kennen.':
-        'Какую часть матча ты прожил за выжившего: твоё время в матче, делённое на общую длительность по странице статистики (с версии 3 юзерскрипта). Только матчи за выжившего, где известны оба значения.',
+        'Какую часть матча вы прожили за выжившего: ваше время в матче, делённое на общую длительность по странице статистики (с версии 3 юзерскрипта). Только матчи за выжившего, где известны оба значения.',
     'Ping unter {n} ms':
         'Пинг ниже {n} мс',
     'Ping {lo}–{hi} ms':
@@ -6316,7 +6312,7 @@ T = {
     'DIESE MAP':
         'ЭТА КАРТА',
     'Deine Runden auf der Map dieser Runde in derselben Rolle: als Killer wie oft 0 bis 4 Kills, als Survivor tot oder entkommen.':
-        'Твои раунды на карте этого раунда в той же роли: за убийцу – сколько раз 0–4 убийства, за выжившего – погиб или сбежал.',
+        'Ваши раунды на карте этого раунда в той же роли: за убийцу – сколько раз 0–4 убийства, за выжившего – погиб или сбежал.',
     'Der zuletzt in der Lobby gelesene Bloodpoint-Stand als Balken bis zur Obergrenze von 5 Millionen.':
         'Последний считанный в лобби запас очков крови – полосой до предела в 5 миллионов.',
     'Diagramme':
@@ -6330,7 +6326,7 @@ T = {
     'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
         'Температура видеокарты за последние десять минут.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
-        'Очки, подсчитанные справа вверху, по категориям твоей роли, полные при 10 000 – нужен подсчёт очков (Настройки → Распознавание).',
+        'Очки, подсчитанные справа вверху, по категориям вашей роли, полные при 10 000 – нужен подсчёт очков (Настройки → Распознавание).',
     'Dunkle Fläche hinter den Diagrammen':
         'Тёмная область за графиками',
     'Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Diagrammen.':
@@ -6380,7 +6376,7 @@ T = {
     'Welche Diagramme':
         'Какие графики',
     'Wie lange die Runde schon läuft, neben der durchschnittlichen Dauer deiner Runden auf dieser Map.':
-        'Сколько уже идёт раунд, рядом со средней длительностью твоих раундов на этой карте.',
+        'Сколько уже идёт раунд, рядом со средней длительностью ваших раундов на этой карте.',
     'Wie lange die Suche in der Lobby vor jeder Runde heute gedauert hat.':
         'Сколько длился поиск в лобби перед каждым раундом сегодня.',
     'Ziel':
@@ -6449,7 +6445,7 @@ T = {
     'warm':
         'тепло',
     'Öffnet die Seite Aufnahmen mit deinen Runden, Clips und Screenshots.':
-        'Открывает страницу «Записи» с твоими раундами, клипами и снимками.',
+        'Открывает страницу «Записи» с вашими раундами, клипами и снимками.',
     'Details':
         'Подробнее',
     'Verlauf – Runden pro Stunde':
@@ -6459,7 +6455,7 @@ T = {
     'Verlauf – Runden pro Woche':
         'Динамика – раунды в неделю',
     'Wann du spielst – Runden nach Wochentag und Uhrzeit':
-        'Когда ты играешь – раунды по дням недели и времени',
+        'Когда вы играете – раунды по дням недели и времени',
     '{row} · {column}: {n} Runden':
         '{row} · {column}: {n} раундов',
     '{when}: {n} Runden':
@@ -6515,7 +6511,7 @@ T = {
     'Rollen – letzte {n} Tage':
         'Роли – последние {n} дн.',
     'Wann du spielst – letzte {n} Tage':
-        'Когда ты играешь – последние {n} дн.',
+        'Когда вы играете – последние {n} дн.',
     'ohne Rolle':
         'без роли',
     '{when} · {who} · {map}: {n} Kills':
@@ -6638,7 +6634,7 @@ T = {
     "Sieg-Serie {n}":
         "Серия побед {n}",
     "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
-        "Показывает под таймером текущую серию и рекорд с убийцей этого раунда или выжившим – по данным страницы статистики, а пока их нет – по твоим горячим клавишам «Раунд выигран/проигран».",
+        "Показывает под таймером текущую серию и рекорд с убийцей этого раунда или выжившим – по данным страницы статистики, а пока их нет – по вашим горячим клавишам «Раунд выигран/проигран».",
     "{n} × SIEG":
         "{n} × ПОБЕДА",
     "{who}: Serie {n} · Rekord {best}":
@@ -6650,7 +6646,7 @@ T = {
     "OBS-Szene nicht gewechselt: {error}":
         "Сцена OBS не переключена: {error}",
     "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
-        "Переключает OBS на твою сцену матча в начале матча и обратно на сцену лобби после него – только между двумя сценами, которые ты здесь указал.",
+        "Переключает OBS на вашу сцену матча в начале матча и обратно на сцену лобби после него – только между двумя сценами, которые вы здесь указали.",
     "Szene Lobby/Menü":
         "Сцена лобби/меню",
     "Szene im Match":
@@ -7154,7 +7150,7 @@ T = {
     'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur in Runden bis Version 1.57.195. Ergebnis laut Stats-Seite.':
         'Пинг = медиана до региона сервера за раунд, сбои = пропуски в приёме от игрового сервера — и то и другое только в раундах до версии 1.57.195. Результат — по странице статистики.',
     'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
-        'Не больше {n} сразу. Значения берутся из того, что Fog Scout и так измеряет (системные значения, твои раунды и данные матчей, очки, очки крови) – ничего нового из игры, ничего не отправляется. Видны, пока видна карта; FPS только с HWiNFO.',
+        'Не больше {n} сразу. Значения берутся из того, что Fog Scout и так измеряет (системные значения, ваши раунды и данные матчей, очки, очки крови) – ничего нового из игры, ничего не отправляется. Видны, пока видна карта; FPS только с HWiNFO.',
     'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
         'До шести маленьких диаграмм в полосе: очки, убийства за сегодня, последние десять раундов, FPS …',
     '{k} als Killer · {s} als Survivor': '{k} за убийцу · {s} за выжившего',
@@ -8432,7 +8428,7 @@ T = {
         "{result} (по экрану итогов)",
     # FSC-0097: the overview asks for an unclear result
     "1 Runde braucht dein Ergebnis":
-        "1 раунд ждёт твоего результата",
+        "1 раунд ждёт вашего результата",
     "{n} Runden brauchen dein Ergebnis":
         "Раунды без результата: {n}",
     "Alle ansehen":
@@ -8440,7 +8436,7 @@ T = {
     "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
         "Раунд не входит ни в одну серию. Изменить это можно в разделе «Статистика → Последние раунды».",
     "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
-        "Результат не сохранён: файл сейчас занят. Нажми ещё раз.",
+        "Результат не сохранён: файл сейчас занят. Нажмите ещё раз.",
     "Ergebnis unbekannt":
         "результат неизвестен",
     "Letzte Antwort zurückgenommen.":
@@ -8452,7 +8448,7 @@ T = {
     "Nicht zählen":
         "Не считать",
     "Nimmt deine letzte Antwort zurück: {round}":
-        "Отменяет твой последний ответ: {round}",
+        "Отменяет ваш последний ответ: {round}",
     "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
         "Показывает все раунды без результата, выделенные в разделе «Статистика → Последние раунды».",
     "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
@@ -8913,4 +8909,11 @@ T = {
         "«Оверлей», «Карты», «Статистика» и «Записи» коротко расскажут о себе при первом открытии.",
     "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
         "У «Оверлея», «Карт», «Статистики» и «Записей» там есть своё короткое знакомство.",
+    "Verbinden": "Подключить",
+    "Was ist neu": "Что нового",
+    "Die Neuerungen dieser Version und der früheren.": "Новое в этой и прежних версиях.",
+    "Ausserdem": "Кроме того",
+    "Frühere Versionen": "Прежние версии",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} установлен",
+    "Später findest du das unter „Hilfe“.": "Позже вы найдёте это в разделе «Справка».",
 }

@@ -112,17 +112,15 @@ class Overview:
     note: str = ""                            # doubtful detection
     unknown: str = ""                         # banner without a known map
     ask: Question | None = None               # FSC-0097: the newest round without a clear result – the user says it
-    hint: Hint | None = None                  # FSC-0094: of ask, news, hint and discover only one is there (one_card)
+    hint: Hint | None = None                  # FSC-0094: of ask, hint and discover only one is there (one_card)
     today: list = field(default_factory=list)
     today_note: str = ""
     system: list = field(default_factory=list)         # [(label, text, frac | None, colour | None)]
     system_note: str = ""
     rounds: list = field(default_factory=list)         # [RoundRow(map, right-hand text, t, recording path)]
     log_alert: bool = False
-    news: list = field(default_factory=list)           # 1.8.79: [(version, title, detail)] since the version last run
     week: list = field(default_factory=list)           # 1.8.83: this week against the last one (Facts); [] = no rounds
     week_note: str = ""
-    news_since: str = ""                      # the card's title
     discover: tuple | None = None             # 1.57.132: (key, title, sentence) of the card "Schon ausprobiert?"
     charts: object = None                     # 1.57.92: Charts – more diagrams below the numbers
     days: dict = field(default_factory=dict)  # 1.11.14: chart data (trendchart panel "killer") – {} = no round in DAYS
@@ -175,14 +173,12 @@ def discover(settings, in_round: bool = False):
     return None
 
 
-def one_card(settings, ask=None, news=(), matches=(), in_round: bool = False, touring: bool = False) -> str:
-    """FSC-0094: which card the overview shows – one at a time: a round's result to confirm, "Neu seit …", the match data, the
+def one_card(settings, ask=None, matches=(), in_round: bool = False, touring: bool = False) -> str:
+    """FSC-0094: which card the overview shows – one at a time: a round's result to confirm, the match data, the
     introduction, "Schon ausprobiert?"; "" = none. While a round runs, the introduction is open or the first setup is not
     finished ("Einrichtung fortsetzen" stands in the navigation) nothing is offered."""
     if ask:
         return "ask"
-    if news:
-        return "news"
     if in_round or touring or settings.get("setup_open"):
         return ""
     if not matches and settings.get("official_hint", True):
@@ -212,14 +208,12 @@ def hint(key: str, settings) -> Hint | None:
 
 def _cards(app, o: Overview, now: float, j) -> None:
     """The one card on display into ``o`` (one_card)."""
-    ask, news = round_question(app, now), list(getattr(app, "_news", None) or ())
+    ask = round_question(app, now)
     layer = getattr(getattr(app, "qt", None), "tour", None)
-    key = one_card(app.settings, ask, news, getattr(j, "matches", None) or (), getattr(app, "_hist", None) is not None,
+    key = one_card(app.settings, ask, getattr(j, "matches", None) or (), getattr(app, "_hist", None) is not None,
                    layer is not None and layer.running())
     if key == "ask":
         o.ask = ask
-    elif key == "news":
-        o.news, o.news_since = news, _("Neu seit {version}", version=getattr(app, "_news_since", ""))
     elif key == "discover":
         o.discover = discover(app.settings)
     else:
