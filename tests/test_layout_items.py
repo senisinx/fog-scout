@@ -28,6 +28,14 @@ def _listed():
             and not shiboken6.createdByPython(x) and id(x) not in held]
 
 
+def widgets_of(layout) -> list:
+    """The widgets of a layout, for a test: nothing of it stays listed."""
+    from fogscout.qt_layouts import forget_items
+    found = [layout.itemAt(i).widget() for i in range(layout.count())]
+    forget_items(layout)
+    return found
+
+
 def test_a_layout_of_ours_kept_by_python_after_its_window_is_no_leftover(qapp):
     """The editor's tiles: a window that is closed, while something still has the Python side of it (CI only, by the order of the
     tests)."""
@@ -101,6 +109,30 @@ def test_the_windows_leave_no_item_listed(win, qapp):
         win.show_page(page)
         qapp.processEvents()
         assert not _listed(), page
+
+
+def test_every_place_that_asks_for_items_forgets_them():
+    """01.01.2027: the player of the recordings page and the calculator's shelf did not, and the Linux CI crashed."""
+    import ast
+    folder, bad, seen = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fogscout"), [], 0
+    allowed = {("qt_pages.py", "_holder"),                    # HintLabel._decide forgets them
+               ("qt_layouts.py", "itemAt"), ("qt_layouts.py", "takeAt")}
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".py"):
+            continue
+        with open(os.path.join(folder, name), encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for f in ast.walk(tree):
+            if not isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            calls = [c for c in ast.walk(f) if isinstance(c, ast.Call)]
+            asks = [c for c in calls if isinstance(c.func, ast.Attribute) and c.func.attr in ("itemAt", "itemAtPosition")
+                    and not (len(c.args) == 1 and isinstance(c.args[0], ast.Name) and c.args[0].id == "pos")]      # a table's entry at a point
+            if asks and (name, f.name) not in allowed:
+                seen += 1
+                if not any(getattr(c.func, "id", getattr(c.func, "attr", "")) == "forget_items" for c in calls):
+                    bad.append(f"{name}:{asks[0].lineno} {f.name}")
+    assert not bad and seen > 8, bad
 
 
 CRASH = """

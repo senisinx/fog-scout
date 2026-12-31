@@ -1551,7 +1551,9 @@ class ShelfView(QFrame):
     def least(self, width: int) -> int:
         """How high the card must be there: whatever stands above the tiles in this width, and room for some of them."""
         lay = self.layout()
-        return max(px(SHELF_LEAST), lay.totalHeightForWidth(width) - lay.itemAt(lay.count() - 1).minimumSize().height() + px(TILES_LEAST))
+        tiles = lay.itemAt(lay.count() - 1).minimumSize().height()
+        forget_items(lay)
+        return max(px(SHELF_LEAST), lay.totalHeightForWidth(width) - tiles + px(TILES_LEAST))
 
     def _twice(self, i):
         """A double click puts it in where the system opens things with a single one (``activated`` says it otherwise)."""
