@@ -251,7 +251,7 @@ class RecordingsTab:
         self.rec_values_btn = ui.bare(ui.Button(crow, text=_("Qualität und OBS-Werte"), command=self._rec_values_menu), "sliders")
         self.rec_values_btn._dbdms_tip = lambda: _("Qualität und OBS-Werte")
         self.rec_values_btn.pack(side="right")
-        self.rec_obs_btn = ui.Button(crow, text=_("Verbindung prüfen …"), command=lambda: self._reveal_rec("st.more.obs"))
+        self.rec_obs_btn = ui.Button(crow, text=_("Verbindung prüfen …"), command=lambda: self._guide_open("obs"))
         acts = crow
         self.rec_f8_btn = ui.glyph(ui.Button(acts, text=_("Clip speichern (F8)"), command=self.mark_clip), "scissors")
         self.rec_f8_btn._dbdms_like = (_("Clip speichern (F8)"),)
@@ -271,6 +271,8 @@ class RecordingsTab:
         # gives, then its one main action in the accent
         self.rec_offer_label = ui.Label(f, text=OFFER(), wraplength=560)
         self.rec_setup_btn = ui.primary(ui.Button(f, text=_("Aufnahmen einrichten …"), command=self._reveal_rec))
+        self.rec_guide_btn = ui.Button(f, text=_("Mit OBS verbinden …"), command=lambda: self._guide_open("obs"))      # FSC-0100
+        self.rec_guide_btn._dbdms_tip = lambda: _("Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.")
         self.rec_empty_var = ui.StringVar(value="")
         self.rec_empty_label = ui.Label(f, textvariable=self.rec_empty_var, wraplength=560)
 
@@ -1216,6 +1218,7 @@ class RecordingsTab:
         self.rec_offer_label.configure(text=OFFER_OWN() if own else OFFER())
         below = None              # placed in the page's order, from the bottom up: before the next one that is shown
         for w, show in reversed(((self.rec_offer_label, not on and empty), (self.rec_setup_btn, not on and empty),
+                                 (self.rec_guide_btn, not on and empty and not own),
                                  (self.rec_empty_label, on and empty),
                                  (self.rec_empty_shots, empty), (self.rec_nb, not empty))):
             if show and not w.winfo_manager():
@@ -2002,7 +2005,7 @@ class RecordingsTab:
                 items.append(("undo", _("OBS-Werte zurücksetzen"), True))
             items.append(("obs", _("Verbindung prüfen …"), True))
         self._context_menu(items, None, lambda i: {"better": self.rec_quality_open, "undo": self.rec_quality_restore,
-                                                   "obs": lambda: self._reveal_rec("st.more.obs")}[i]())
+                                                   "obs": lambda: self._guide_open("obs")}[i]())
 
     def _rec_more_menu(self):
         items = [("farming", _("Farming ausblenden"), True, self._farming_hidden()), None]

@@ -299,8 +299,12 @@ def test_every_line_of_the_last_page_leads_to_its_place(app_root, monkeypatch):
         _turn(app)
         assert q.dialogs["matchguide"].isVisible() and q.current_key() == "setup"
         q.dialogs["matchguide"].close()
+        ways["obs"].click()                                                                # a window of its own too
+        _turn(app)
+        assert app._guide[0] == "obs" and app._guide[1].winfo_exists() and q.current_key() == "setup"
+        app._guide[1].destroy()
         assert app.settings.get("welcome_seen") and not app.settings.get("setup_open")     # used: it does not come again
-        for way, key, there in (("rec", "st.more.rec", "st.more.rec_source"), ("obs", "st.more.obs_setup", "st.more.obs_setup"),
+        for way, key, there in (("rec", "st.more.rec", "st.more.rec_source"),
                                 ("links", "st.links", "st.links")):
             ways[way].click()
             _turn(app)

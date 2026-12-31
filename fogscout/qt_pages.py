@@ -82,8 +82,7 @@ SETUP = (
              (("match", N_("Anleitung öffnen …"), N_("Öffnet die Anleitung für die Match-Daten.")),)),
             ("video", N_("Aufnahmen"), N_("Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein."),
              (("rec", N_("Auswählen …"), N_("Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.")),
-              ("obs", N_("Mit OBS verbinden …"), N_("Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit "
-                                                   "einem Klick.")))),
+              ("obs", N_("Mit OBS verbinden …"), N_("Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.")))),
             ("link", N_("Verbindungen"), N_("Spotify, YouTube und ein KI-Dienst."),
              (("links", N_("Ansehen …"), N_("Zu den Diensten in den Einstellungen.")),)),
             ("globe", N_("Server"), N_("In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach "

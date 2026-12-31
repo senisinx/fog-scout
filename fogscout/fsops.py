@@ -576,6 +576,34 @@ def _by_handle(h):
     return info
 
 
+def _born_ns(ft) -> int:
+    return (((ft.dwHighDateTime << 32) | ft.dwLowDateTime) - 116444736000000000) * 100
+
+
+def _handle_which(h) -> str:
+    i = _by_handle(h)
+    return f"{i.dwVolumeSerialNumber}-{(i.nFileIndexHigh << 32) | i.nFileIndexLow}-{_born_ns(i.ftCreationTime)}"
+
+
+def _handle_identity(h) -> str:
+    """``identity`` of the open file, not of what has its name."""
+    i = _by_handle(h)
+    return f"{(i.nFileSizeHigh << 32) | i.nFileSizeLow}-{_born_ns(i.ftLastWriteTime)}-{_born_ns(i.ftCreationTime)}"
+
+
+def which(path: str) -> str:
+    """FSC-0100: which file has this name now, also while it is still being written (``identity`` changes with every write). Only to be
+    compared on this PC and soon after; a file system that renumbers its files makes it another one – then it is left alone."""
+    if not WIN:
+        st = os.lstat(path)
+        return f"{st.st_dev}-{st.st_ino}"
+    h = _open_handle(path, FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, FILE_FLAG_OPEN_REPARSE_POINT)
+    try:
+        return _handle_which(h)
+    finally:
+        _k32().CloseHandle(h)
+
+
 def _link_count(h) -> int:
     return _by_handle(h).nNumberOfLinks
 
@@ -613,15 +641,22 @@ def _posix_plain(folder: str, parts: list) -> str:
     return cur
 
 
-def delete_inside(folder: str, path: str) -> None:
+def delete_inside(folder: str, path: str, ident: str = "", key: str = "") -> None:
     """Delete the plain file ``path`` – only when it really lies inside ``folder``: no part below the folder may be a
     link or junction, and the file itself is not one either. Windows: opened without following reparse points, the
     real path checked against the folder's, deleted through that handle (FileDispositionInfo) – a part swapped for a
     junction in between changes nothing. Raises like ``os.remove`` (FileNotFoundError, PermissionError while a
-    player has it open) and NotInside when it is not ours to delete."""
+    player has it open) and NotInside when it is not ours to delete. ``ident`` (identity) and
+    ``key`` (which): only this very file – asked of the open file itself, so that another one that got its name is not meant."""
     parts = _inside_text(folder, path)
+
+    def meant(now, which_now):
+        if ident and not same_file(ident, now()) or key and key != which_now():
+            raise NotInside(errno.EPERM, "another file by now", path)
     if not WIN:
-        os.remove(_posix_plain(folder, parts))
+        at = _posix_plain(folder, parts)
+        meant(lambda: identity(os.stat(at)), lambda: which(at))
+        os.remove(at)
         return
     from ctypes import wintypes
     root = os.path.normcase(_folder_final(folder)).rstrip("\\")
@@ -631,6 +666,7 @@ def delete_inside(folder: str, path: str) -> None:
             raise NotInside(errno.EPERM, "a link or not a plain file", path)
         if not os.path.normcase(_final_path(h)).startswith(root + "\\"):
             raise NotInside(errno.EPERM, "not inside the folder", path)
+        meant(lambda: _handle_identity(h), lambda: _handle_which(h))
 
         class FILE_DISPOSITION_INFO(ctypes.Structure):
             _fields_ = [("DeleteFile", wintypes.BOOLEAN)]

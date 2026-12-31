@@ -162,7 +162,9 @@ class ObsSource:
 
     def foreign(self, c, a, unseen=False) -> bool:
         """OBS records – but no longer what we started: that one is over, or this one is shorter than ours was.
-        ``unseen``: also when ours was never looked at – then its age since the start counts."""
+        ``unseen``: also when ours was never looked at – then its age since the start counts; a trial (``a`` says it) is asked for its age every time (``_younger``)."""
+        if a.get("unseen"):
+            return self._younger(c, a)
         if not (a.get("gone") or a.get("seen_ms") or unseen):
             return False                                # never looked at in between: as before
         status = self._ask(c, "GetRecordStatus")
@@ -170,6 +172,24 @@ class ObsSource:
         if not a.get("seen_ms") and isinstance(dur, (int, float)) and a.get("since") \
                 and 0 < dur + OUTPUT_SLACK_MS < self.rec.rec_elapsed(a) * 1000:
             a["gone"] = True
+        self.note(a, status)
+        return bool(a.get("gone") and status.get("outputActive"))
+
+    def _younger(self, c, a) -> bool:
+        """``foreign`` of a trial: whether what runs began clearly after it (``since``: OBS had answered its start). Told by the moment OBS
+        is asked, so that a slow answer makes nothing younger; and what looks so is asked for once more – taken for the user's, ours is
+        never stopped again. No length yet: it is just beginning, and says nothing."""
+        for _look in range(2):
+            asked = self.rec.time.time()
+            status = self._ask(c, "GetRecordStatus")
+            dur = status.get("outputDuration")
+            if not (status.get("outputActive") and isinstance(dur, (int, float)) and dur > 0
+                    and asked - dur / 1000 > a["since"] + OUTPUT_SLACK_MS / 1000):
+                break
+        else:
+            a["gone"] = True
+        if status.get("outputActive"):
+            a["ran"] = True
         self.note(a, status)
         return bool(a.get("gone") and status.get("outputActive"))
 
@@ -259,6 +279,8 @@ class ObsSource:
         ours. Both threads that may stop it do it this way, with _air_lock held."""
         if self.foreign(c, a):
             return None
+        if a.get("unseen") and a.get("gone"):
+            return ""                                  # a trial that had ended: what begins this very moment is not stopped for it
         try:
             return self._ask(c, "StopRecord").get("outputPath", "")
         except ObsError:
