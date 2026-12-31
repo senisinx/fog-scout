@@ -143,7 +143,7 @@ class Walk:
 
 
 # ------------------------------------------------------------------ what is remembered (settings)
-STATES = ("new", "offer", "running", "skipped", "done")
+STATES = ("new", "offer", "running", "skipped", "done")              # config.TOUR_WAY: the same, in this order
 ENDS = ("skipped", "done")
 SEEN_KEPT = 60                    # ids kept in tour_seen
 

@@ -270,15 +270,10 @@ def _spec_keys(items):
         if kind == "card":
             yield it[1]
             yield from _spec_keys(it[2])
-        elif kind == "only":                        # FSC-0099: (only, key, items)
-            yield it[1]
-            yield from _spec_keys(it[2])
         elif kind in ("row", "panel", "side", "indent"):
             yield from _spec_keys(it[1])
         elif kind == "chips":                       # 1.57.187: (chips, keys)
             yield from it[1]
-        elif kind == "fold":                        # 1.29.1: (fold, title, items)
-            yield from _spec_keys(it[2])
         elif kind in ("split", "editor"):           # 1.11.14: columns of items; 1.46: the overlay editor's parts
             for items in it[1:]:
                 yield from _spec_keys(items)
@@ -1266,7 +1261,8 @@ class MainWindow(QMainWindow):
             self.nav.blockSignals(False)
         else:
             if self.nav.currentRow() < 0:
-                self.nav.setCurrentRow(0)              # posts "page" → the App fills the overview
+                # by its key: the first row may be another page (nav_order), and "server" pings when it opens
+                self.nav.setCurrentRow(self._nav_row("overview"))      # posts "page" → the App fills the overview
             page = self._page(self.current_key()) or self.stack.widget(0)
             self._style_page(page)
             self.stack.setCurrentWidget(page)

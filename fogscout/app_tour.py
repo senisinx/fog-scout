@@ -1,14 +1,15 @@
 """FSC-0094: the introduction in the App – starting one, remembering how far it got, waiting while DBD is in front or a
-question of the program is open. The stations are in tour.py, the layer over the window in qt_tour.
+question of the program is open – and the end of the first setup, which it follows. The stations are in tour.py, the layer over
+the window in qt_tour.
 
-Mixin of App (app.py). Nothing starts by itself yet: "Hilfe" and the search start it."""
+Mixin of App (app.py). By itself it starts only right after the setup; else "Hilfe", the search or the overview's card do."""
 from __future__ import annotations
 
 import ctypes
 import logging
 
 from . import hotkeys, obsrec, tour
-from .capture import IS_WIN, foreground_root, is_game_window
+from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from .i18n import _
 
 log = logging.getLogger("fogscout")
@@ -79,13 +80,72 @@ class TourMixin:
         return self.game is not None and not self.simulate and is_game_window(foreground_root())
 
     def _tour_start(self, chapter, at: str = "", by_itself: bool = False) -> bool:
-        """Show a chapter (its id, or a tour.Chapter in tests). ``by_itself``: nobody asked for it – never while DBD runs."""
+        """Show a chapter (its id, or a tour.Chapter in tests). ``by_itself``: nobody asked for it – never while DBD runs or a
+        round is open."""
         if isinstance(chapter, str):
             chapter = tour.chapter(chapter)
-        if chapter is None or self.qt is None or (by_itself and self.game is not None and not self.simulate):
+        if chapter is None or self.qt is None or (by_itself and self._playing(now=True)):
             return False
         self.qt.tour.set_state(self._tour_front(), self.qt.message.isVisible())
         return self.qt.tour.begin(chapter, at)
+
+    def _playing(self, now: bool = False) -> bool:
+        """``now``: look for the game's window again – ``game`` is up to a second old."""
+        return self._hist is not None or (not self.simulate and (self.game is not None or (now and find_game_window() is not None)))
+
+    # ---- the setup of the first start and what comes after it
+    def _setup_waits(self, visible: bool, now: bool = False):
+        """Started in the notification area: the setup waits behind the window for its first opening – not while DBD runs, then
+        the overview is there and "Einrichtung fortsetzen" in the navigation, and the next opening shows it. ``now``: it is about to be opened."""
+        shown = self.qt.current_key() == "setup"
+        if visible:
+            self._setup_wait = not shown
+        elif self._playing(now) == shown:
+            self.qt.show_setup(not shown, resume=True)
+
+    def _setup_seen(self):
+        """Finished, skipped, or a line of its last page was taken: it does not come by itself again."""
+        self.settings.set("welcome_seen", True)
+        self.settings.set("setup_open", False)
+        self._setup_wait = False
+        self._save_soon()
+
+    def _setup_go(self, what: str):
+        """A line of the setup's last page: to where that is set up. "Einrichtung fortsetzen" leads back."""
+        self._setup_seen()
+        if what == "match":
+            self._match_guide_open()                          # a window of its own: the setup stays
+        elif what == "server":
+            self.qt.show_page("server")
+        else:
+            self._reveal_rec({"rec": "st.more.rec", "obs": "st.more.obs_setup", "links": "st.links"}[what])
+
+    def _tour_after_setup(self):
+        """The introduction follows the first setup. It cannot now (DBD runs, an error), or these are not the user's settings
+        (the file could not be read): the overview offers it."""
+        if tour.state(self.settings.get("tour_state")) != "new":
+            return
+        try:
+            started = not self.settings.load_error and self._tour_start(tour.INTRO, by_itself=True)
+        except Exception:
+            log.exception("Einführung: Start")
+            started = False
+        if not started:
+            self.settings.set("tour_state", "offer")
+            self._save_soon()
+
+    def _hint_answer(self, key: str, yes: bool):
+        """A click in the overview's line (overview.Hint)."""
+        if key == "match":
+            if yes:
+                self._match_guide_open()
+            else:
+                self.settings.set("official_hint", False)
+                self._save_soon()
+        elif yes:
+            self._tour_start(tour.INTRO, self.settings.get("tour_at") or "")
+        else:
+            self._tour_event("skipped", tour.INTRO, "")
 
     def _tour_event(self, what, chapter_id, station):
         """The layer reports: "at", "skipped", "done" ("broken": an error closed it – nothing is remembered of that)."""

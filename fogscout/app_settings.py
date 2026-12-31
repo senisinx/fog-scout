@@ -725,37 +725,6 @@ class SettingsTab:
         self._youtube_init()
         self._claude_card(more)                       # 1.26: the search may ask Claude
 
-        # 1.2.15: the same controls once more for the setup assistant's step "Match-Daten" – the originals sit
-        # under "Mehr" and count as hidden while it is folded (the settings page itself draws only SPECS keys)
-        sx = ui.Frame(f)
-        sx.pack(fill="x")
-        self._reg("setup.install", ui.Button(sx, text=_("Skript installieren"),
-                                              command=self._official_install_script)).pack(side="left")
-        self._reg("setup.script", ui.Button(sx, text=_("Skript kopieren"),
-                                             command=self._official_copy_script)).pack(side="left")
-        self._reg("setup.open_site", ui.Button(sx, text=_("Stats-Seite öffnen"),
-                                                command=lambda: self._official_open(False))).pack(side="left")
-        self._reg("setup.off_notify", ui.Checkbutton(
-            sx, text=_("Meldung, wenn Match-Daten eingelesen und gelöscht wurden"), variable=self.off_notify_var,
-            command=self._official_setting)).pack(anchor="w")
-        self._reg("setup.off_open", ui.Checkbutton(sx, text=_("Stats-Seite öffnen, wenn DBD beendet wird"),
-                                                    variable=self.off_open_var,
-                                                    command=self._official_setting)).pack(anchor="w")
-        # 1.30 (user: "bei erstmaliger Installation soll man angewiesen werden, alles einzurichten"): the last step
-        # of the assistant leads to the server page – the regions are a table there, not a single switch
-        self._reg("setup.server", ui.Button(sx, text=_("Serverregionen auswählen …"),
-                                             command=self._setup_to_server)).pack(side="left")
-        self._reg("setup.off_text", ui.Label(sx, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
-                                                        "in den Details der Erweiterung „Allow User Scripts“ "
-                                                        "einschalten).\n"
-                                                        "2. „Skript installieren“ klicken und in Tampermonkey "
-                                                        "bestätigen. Oder „Skript kopieren“ und dort als neues "
-                                                        "Skript einfügen und speichern.\n"
-                                                        "3. Auf stats.deadbydaylight.com anmelden.\n"
-                                                        "Beim Öffnen der Seite kommen neue Matches von selbst "
-                                                        "dazu (die letzten 30)."),
-                  style="Dim.TLabel", wraplength=420)).pack(anchor="w")
-
         bk = self._reg("st.more.backup", ui.LabelFrame(more, text=_("Sicherung und Ordner"), padding=8))
         bk.pack(fill="x", pady=(8, 0))
         self._reg("st.more.export", ui.Button(bk, text=_("Einstellungen exportieren …"),
@@ -798,14 +767,6 @@ class SettingsTab:
                   style="Dim.TLabel", wraplength=430))
         self.version_label.pack(anchor="w", pady=(10, 0))
         return outer
-
-    def _setup_to_server(self):
-        """1.30: the assistant's "Serverregionen auswählen …" – the assistant counts as done, the server page opens."""
-        self.settings.set("welcome_seen", True)
-        self._save_soon()
-        if self.qt is not None:
-            self.qt.show_setup(False, done=True)
-            self.qt.show_page("server")
 
     def _export_settings(self, path=None):
         if path is None:                            # the window asks for the file and calls again
@@ -1077,7 +1038,7 @@ class SettingsTab:
             return
         if not self._quit_phase1(lambda: self._import_settings_go(path, data)):
             return
-        from .config import keep_local, save_before_reset
+        from .config import keep_local, keep_tour, save_before_reset
         try:                    # 1.57.193: the import replaces the notes and templates too (KEPT_CONTENT) – a copy first
             kept = save_before_reset(self.settings.data, os.path.join(self.data_dir, "backup"))
         except OSError as e:
@@ -1088,6 +1049,7 @@ class SettingsTab:
         from . import askai
         askai.book(self.settings.data)                      # FSC-0036: before this PC's values are taken over
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
+        keep_tour(data, self.settings.data)
         hint = ytupload.keep_sound(data, self.settings.data, getattr(self, "youtube", None))
         if hint:                                            # FSC-0032: queued since the question
             self._log(hint, "System")

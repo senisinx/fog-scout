@@ -2875,8 +2875,6 @@ T = {
         'non configurato',
     'Match-Daten':
         'Dati partita',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'Uccisioni, fughe e Punti Sangue dei tuoi round arrivano da stats.deadbydaylight.com – caricati dal tuo browser, non dal programma. Configurabile anche più tardi (Impostazioni → Dati partita → Dati partita ufficiali).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         "A Impostazioni → Dati partita → Dati partita ufficiali: l'userscript nel browser una volta, poi uccisioni, fughe e Punti Sangue contano nelle statistiche.",
     'CPU DROSSELT (TEMP.)':
@@ -5548,8 +5546,6 @@ T = {
         'Ripristina i valori di OBS di prima di «Imposta in OBS».',
     'Clips und Editor':
         'Clip ed editor',
-    'Erklärung':
-        'Spiegazione',
     'Sicherung und Ordner':
         'Backup e cartelle',
     'Wann aufgenommen wird':
@@ -5578,20 +5574,6 @@ T = {
         'Avvio e notifiche',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione. La notifica della lobby ti avvisa con un suono quando è stata trovata una partita.",
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. In OBS: Strumenti → Impostazioni server WebSocket → spunta «Abilita server WebSocket»; «Mostra informazioni di connessione» mostra porta e password.',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. Inserisci qui porta e password e fai clic su «Prova connessione».',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. Scegli una cartella per le registrazioni e attiva la registrazione.',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        "Quanto nitido registra OBS lo mostra poi la scheda «Registrazione» nella pagina Registrazioni – lì c'è anche «Migliora qualità …».",
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        'Tutto qui è facoltativo e può essere configurato più tardi in Impostazioni → Connessioni. Ogni connessione richiede un tuo ID app o una tua chiave – «Spiegazione» dice dove ottenerli.',
-    'Serverregionen auswählen …':
-        'Scegli regioni server …',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        'Termina la configurazione e apre la pagina Server – seleziona lì le regioni in cui DBD deve cercare partite.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Apre in Esplora file la cartella con impostazioni, round, log e backup.',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6835,8 +6817,6 @@ T = {
         "Non presentare più questa funzione – segue la prossima.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "La scheda «Già provato?» non comparirà più. Tutte le funzioni restano dove sono.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "Altre funzioni come loadout, timer o registrazioni te le presenta poi la panoramica – una dopo l'altra, finché non le provi o le nascondi.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "Mostra perk, oggetti e add-on degli altri sopravvissuti accanto alla loro riga nell'HUD – letti dal menu di pausa, senza che Fog Scout prema un tasto.",
     "Timer und Haken-Stufen":
@@ -7133,8 +7113,6 @@ T = {
         'YouTube: rimosso dalla coda – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         "La cartella dei dati {folder} è un collegamento a un'altra cartella. Fog Scout viene eseguito con diritti di amministratore e quindi non vi scrive.\n\nRimuovi il collegamento e metti i file in una cartella normale al suo posto.",
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'Nella pagina Server puoi scegliere in quali regioni DBD cerca le partite. È facoltativo; solo per questo Windows chiede i diritti di amministratore.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         'Solo il setup o un amministratore può rimuovere la vecchia attività di avvio automatico.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7532,10 +7510,6 @@ T = {
         'Fog Scout avvia la registrazione alla schermata di caricamento o al banner della mappa e la ferma quando rileva la fine del round. Non gli serve OBS.',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         "L'inizio di un round entra nella registrazione anche se questa parte solo al banner della mappa. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve.",
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        'Facoltativo: ogni round viene registrato automaticamente – da OBS Studio, a cui Fog Scout dice solo quando, oppure da Fog Scout stesso. Se non ti serve, clicca semplicemente «Avanti».',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        'Scegli una cartella per le registrazioni e attiva la registrazione.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         "Con ogni registrazione: i tasti premuti durante il round finiscono in un piccolo file accanto alla registrazione – l'editor di clip li mostra come traccia e può imprimere la scheda nel video. Il file viene spostato ed eliminato con la registrazione.",
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -8615,4 +8589,65 @@ T = {
         "Come Windows",
     "An":
         "Attivo",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "Configura altro",
+    "Alles hier ist freiwillig und geht auch später.":
+        "Qui è tutto facoltativo e si può fare anche dopo.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "Per uccisioni, fughe e bloodpoint esatti. Una guida ti accompagna.",
+    "Anleitung öffnen …":
+        "Apri la guida …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "Apre la guida per i dati partita.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "Registra ogni partita da solo, con OBS o solo con Fog Scout.",
+    "Auswählen …":
+        "Scegli …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "Alle impostazioni delle registrazioni: con cosa, dove e quanto.",
+    "Mit OBS verbinden …":
+        "Collega a OBS …",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "Alla riga OBS nelle impostazioni. Lì «Configura OBS» collega i due con un clic.",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube e un servizio di IA.",
+    "Ansehen …":
+        "Guarda …",
+    "Zu den Diensten in den Einstellungen.":
+        "Ai servizi nelle impostazioni.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "In quali regioni DBD cerca le partite. Solo per questo Windows chiede i diritti di amministratore.",
+    "Regionen wählen …":
+        "Scegli le regioni …",
+    "Öffnet die Seite Server.":
+        "Apre la pagina Server.",
+    "Genaue Kills und Escapes":
+        "Uccisioni e fughe esatte",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "I numeri vengono dalla pagina delle statistiche. Una guida ti accompagna passo per passo, ci vogliono pochi minuti.",
+    "Jetzt einrichten":
+        "Configura ora",
+    "Nicht mehr zeigen":
+        "Non mostrare più",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "Il suggerimento non torna più. Trovi la guida sotto «Aiuto».",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "Il suggerimento non torna più. Trovi l'introduzione sotto «Aiuto».",
+    "Einführung fortsetzen?":
+        "Continuare l'introduzione?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "Riprende da dove ti eri fermato.",
+    "Weitermachen":
+        "Riprendi",
+    "Zeigt die nächste Station der Einführung.":
+        "Mostra la prossima tappa dell'introduzione.",
+    "Neu: kurze Einführung":
+        "Novità: breve introduzione",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "Le cose più importanti in circa due minuti. Le tue impostazioni non cambiano.",
+    "Zeigen":
+        "Mostra",
+    "Startet die Einführung.":
+        "Avvia l'introduzione.",
 }

@@ -2875,8 +2875,6 @@ T = {
         '未設定',
     'Match-Daten':
         'マッチデータ',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'ラウンドのキル、脱出、ブラッドポイントは stats.deadbydaylight.com から取得します – 読み込むのはプログラムではなく、お使いのブラウザーです。後からでも設定できます（「設定」→「マッチデータ」→「公式マッチデータ」）。',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '「設定」→「マッチデータ」→「公式マッチデータ」へ：ユーザースクリプトを一度ブラウザーに入れると、キル、脱出、ブラッドポイントが統計に反映されます。',
     'CPU DROSSELT (TEMP.)':
@@ -5548,8 +5546,6 @@ T = {
         '「OBS に設定」の前の OBS の値に戻します。',
     'Clips und Editor':
         'クリップとエディター',
-    'Erklärung':
-        '説明',
     'Sicherung und Ordner':
         'バックアップとフォルダー',
     'Wann aufgenommen wird':
@@ -5578,20 +5574,6 @@ T = {
         '起動と通知',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout は Windows と同時に起動し、DBD が起動するまで通知領域（時計の横）で静かに待機できます。ロビー通知は、マッチが見つかったときに音で知らせます。',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. OBS で：「ツール」→「WebSocket サーバー設定」→「WebSocket サーバーを有効にする」にチェック。「接続情報を表示」でポートとパスワードが表示されます。',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. ここにポートとパスワードを入力し、「接続をテスト」をクリックしてください。',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. 録画用のフォルダーを選択し、録画をオンにしてください。',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        'OBS の録画がどれだけ鮮明かは、後で「録画」ページの「録画」カードに表示されます – そこには「品質を改善…」もあります。',
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        'ここにあるものはすべて任意で、後から「設定」→「接続」で設定できます。各接続には独自のアプリ ID またはキーが必要です – 取得場所は「説明」に記載されています。',
-    'Serverregionen auswählen …':
-        'サーバーリージョンを選択…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        'セットアップを終了し、「サーバー」ページを開きます – そこで DBD がマッチを探すリージョンを選択してください。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '設定、ラウンド、ログ、バックアップのあるフォルダーをエクスプローラーで開きます。',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6835,8 +6817,6 @@ T = {
         "この機能は今後紹介しません – 次の機能に進みます。",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "「もう試しましたか？」カードは今後表示されません。機能はすべてそのままです。",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "ロードアウト、タイマー、録画などのほかの機能は、このあと概要で一つずつ紹介されます。試すか非表示にするまで続きます。",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "ほかのサバイバーのパーク、アイテム、アドオンを HUD の各行の横に表示します。ポーズメニューから読み取り、Fog Scout がキーを押すことはありません。",
     "Timer und Haken-Stufen":
@@ -7133,8 +7113,6 @@ T = {
         'YouTube：キューから削除しました – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'データフォルダー {folder} は別のフォルダーへのリンクです。Fog Scout は管理者権限で動作するため、そこには書き込みません。\n\nリンクを削除し、同じ場所に通常のフォルダーを作成してファイルを入れてください。',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'サーバーページで、DBD がマッチを探す地域を選べます。任意の設定で、Windows が管理者権限を求めるのはこの操作だけです。',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         '以前の自動起動タスクを削除できるのは、セットアップまたは管理者だけです。',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7529,10 +7507,6 @@ T = {
         'Fog Scout はロード画面またはマップのバナーで録画を開始し、ラウンド終了を検出すると停止します。OBS は不要です。',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         '録画がマップのバナーで始まる場合でも、ラウンドの冒頭が録画に入ります。そのため DBD の実行中は Fog Scout が録画フォルダーに書き込み続け、不要な分は自動で削除します。',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        '任意：すべてのラウンドが自動で録画されます。録画するのは OBS Studio（Fog Scout はタイミングを伝えるだけ）か、Fog Scout 自身です。不要な場合は「次へ」をクリックしてください。',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '録画用のフォルダーを選び、録画を有効にします。',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         '録画時：ラウンド中に押していたキーを録画の隣の小さなファイルに保存します – クリップエディターはそれをトラックとして表示し、カードを動画に焼き込めます。ファイルは録画とともに移動・削除されます。',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -8576,4 +8550,65 @@ T = {
         "Windows と同じ",
     "An":
         "オン",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "そのほかの設定",
+    "Alles hier ist freiwillig und geht auch später.":
+        "ここはすべて任意です。あとからでも設定できます。",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "正確なキル数、脱出、ブラッドポイントのために。ガイドが順に案内します。",
+    "Anleitung öffnen …":
+        "ガイドを開く…",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "マッチデータのガイドを開きます。",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "毎ラウンドを自動で録画します。OBS でも、Fog Scout だけでもできます。",
+    "Auswählen …":
+        "選ぶ…",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "録画の設定へ：何で、どこに、どれだけ。",
+    "Mit OBS verbinden …":
+        "OBS とつなぐ…",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "設定の OBS の行へ。そこで「OBS を設定」を押すだけで両方がつながります。",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify、YouTube、AI サービス。",
+    "Ansehen …":
+        "見る…",
+    "Zu den Diensten in den Einstellungen.":
+        "設定のサービスへ。",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "DBD がマッチを探す地域です。Windows が管理者権限を求めるのはこのときだけです。",
+    "Regionen wählen …":
+        "地域を選ぶ…",
+    "Öffnet die Seite Server.":
+        "「サーバー」ページを開きます。",
+    "Genaue Kills und Escapes":
+        "正確なキル数と脱出",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "数字は統計ページから届きます。ガイドが一歩ずつ案内し、数分で終わります。",
+    "Jetzt einrichten":
+        "今すぐ設定",
+    "Nicht mehr zeigen":
+        "今後表示しない",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "このお知らせはもう出ません。ガイドは「ヘルプ」にあります。",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "このお知らせはもう出ません。紹介は「ヘルプ」にあります。",
+    "Einführung fortsetzen?":
+        "紹介を続けますか？",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "前回止めたところから続きます。",
+    "Weitermachen":
+        "続ける",
+    "Zeigt die nächste Station der Einführung.":
+        "紹介の次の場面を表示します。",
+    "Neu: kurze Einführung":
+        "新機能：短い紹介",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "大事なことを約 2 分で。設定は変わりません。",
+    "Zeigen":
+        "見る",
+    "Startet die Einführung.":
+        "紹介を始めます。",
 }

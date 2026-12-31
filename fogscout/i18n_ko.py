@@ -2875,8 +2875,6 @@ T = {
         '설정 안 됨',
     'Match-Daten':
         '매치 데이터',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        '라운드의 처치, 탈출, 블러드포인트는 stats.deadbydaylight.com에서 가져옵니다 – 프로그램이 아니라 브라우저가 불러옵니다. 나중에 설정할 수도 있습니다(설정 → 매치 데이터 → 공식 매치 데이터).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '설정 → 매치 데이터 → 공식 매치 데이터로: 유저스크립트를 브라우저에 한 번 넣으면 처치, 탈출, 블러드포인트가 통계에 집계됩니다.',
     'CPU DROSSELT (TEMP.)':
@@ -5548,8 +5546,6 @@ T = {
         '‘OBS에 설정’ 이전의 OBS 값을 복원합니다.',
     'Clips und Editor':
         '클립 및 편집기',
-    'Erklärung':
-        '설명',
     'Sicherung und Ordner':
         '백업 및 폴더',
     'Wann aufgenommen wird':
@@ -5578,20 +5574,6 @@ T = {
         '시작 및 알림',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout는 Windows와 함께 시작해 DBD가 실행될 때까지 알림 영역(시계 옆)에서 조용히 기다릴 수 있습니다. 로비 알림은 매치를 찾으면 소리로 알려 줍니다.',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. OBS에서: 도구 → WebSocket 서버 설정 → ‘WebSocket 서버 사용’ 체크. ‘연결 정보 표시’에서 포트와 비밀번호를 볼 수 있습니다.',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. 여기에 포트와 비밀번호를 입력하고 ‘연결 테스트’를 클릭하세요.',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. 녹화 폴더를 선택하고 녹화를 켜세요.',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        'OBS가 얼마나 선명하게 녹화하는지는 나중에 녹화 페이지의 ‘녹화’ 카드에 표시됩니다 – 거기에 ‘품질 개선 …’도 있습니다.',
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        '여기 있는 것은 모두 선택 사항이며 나중에 설정 → 연결에서 설정할 수 있습니다. 각 연결에는 직접 받은 앱 ID나 키가 필요합니다 – 어디서 받는지는 ‘설명’에 있습니다.',
-    'Serverregionen auswählen …':
-        '서버 지역 선택 …',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        '설정을 마치고 서버 페이지를 엽니다 – 거기서 DBD가 매치를 찾을 지역을 선택하세요.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '설정, 라운드, 로그, 백업이 있는 폴더를 탐색기에서 엽니다.',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -6835,8 +6817,6 @@ T = {
         "이 기능은 더 이상 소개하지 않습니다 – 다음 기능이 나옵니다.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "'써 보셨나요?' 카드는 더 이상 나오지 않습니다. 모든 기능은 그대로 있습니다.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "로드아웃, 타이머, 녹화 같은 다른 기능은 이후 개요에서 하나씩 소개합니다. 써 보거나 숨길 때까지 이어집니다.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "다른 생존자의 퍽, 아이템, 애드온을 HUD의 각 줄 옆에 보여 줍니다. 일시 정지 메뉴에서 읽으며 Fog Scout가 키를 누르지 않습니다.",
     "Timer und Haken-Stufen":
@@ -7133,8 +7113,6 @@ T = {
         'YouTube: 대기열에서 제거함 – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         '데이터 폴더 {folder}은(는) 다른 폴더로 연결되는 링크입니다. Fog Scout는 관리자 권한으로 실행되므로 그 폴더에 쓰지 않습니다.\n\n링크를 제거하고 같은 위치에 일반 폴더를 만들어 파일을 넣어 주세요.',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        '서버 페이지에서 DBD가 매치를 찾을 지역을 정할 수 있습니다. 선택 사항이며, 이 작업에만 Windows가 관리자 권한을 요청합니다.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         '이전 자동 시작 작업은 설치 프로그램이나 관리자만 제거할 수 있습니다.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7529,10 +7507,6 @@ T = {
         'Fog Scout가 로딩 화면이나 맵 배너에서 녹화를 시작하고 라운드 종료가 감지되면 멈춥니다. OBS는 필요 없습니다.',
     'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
         '녹화가 맵 배너에서야 시작되더라도 라운드의 시작 부분이 함께 담깁니다. 이를 위해 DBD가 실행되는 동안 Fog Scout가 녹화 폴더에 계속 기록하고 필요 없는 부분은 스스로 삭제합니다.',
-    'Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout selbst. Wer das nicht braucht, klickt einfach „Weiter“.':
-        '선택 사항: 모든 라운드가 자동으로 녹화됩니다. OBS Studio가 녹화하고 Fog Scout는 시점만 알려 주거나, Fog Scout가 직접 녹화합니다. 필요 없다면 ‘다음’을 누르세요.',
-    'Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '녹화 폴더를 선택하고 녹화를 켜세요.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         '녹화할 때마다: 라운드 중 누른 키가 녹화 옆의 작은 파일에 저장됩니다 – 클립 편집기는 이를 트랙으로 보여 주고 카드를 동영상에 넣을 수 있습니다. 파일은 녹화와 함께 이동하고 삭제됩니다.',
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
@@ -8576,4 +8550,65 @@ T = {
         "Windows와 같게",
     "An":
         "켜기",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "더 설정하기",
+    "Alles hier ist freiwillig und geht auch später.":
+        "여기는 모두 선택 사항이며 나중에 해도 됩니다.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "정확한 킬, 탈출, 블러드포인트를 위해. 안내가 차례로 도와줍니다.",
+    "Anleitung öffnen …":
+        "안내 열기 …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "매치 데이터 안내를 엽니다.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "모든 라운드를 자동으로 녹화합니다. OBS로도, Fog Scout만으로도 됩니다.",
+    "Auswählen …":
+        "선택 …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "녹화 설정으로: 무엇으로, 어디에, 얼마나.",
+    "Mit OBS verbinden …":
+        "OBS와 연결 …",
+    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
+        "설정의 OBS 줄로 갑니다. 거기서 ‘OBS 설정’을 한 번 누르면 둘이 연결됩니다.",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube, AI 서비스.",
+    "Ansehen …":
+        "보기 …",
+    "Zu den Diensten in den Einstellungen.":
+        "설정의 서비스로 갑니다.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "DBD가 어느 지역에서 매치를 찾을지 정합니다. 이때만 Windows가 관리자 권한을 요청합니다.",
+    "Regionen wählen …":
+        "지역 선택 …",
+    "Öffnet die Seite Server.":
+        "‘서버’ 페이지를 엽니다.",
+    "Genaue Kills und Escapes":
+        "정확한 킬과 탈출",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "수치는 통계 페이지에서 옵니다. 안내가 한 단계씩 도와주며 몇 분이면 됩니다.",
+    "Jetzt einrichten":
+        "지금 설정",
+    "Nicht mehr zeigen":
+        "다시 표시하지 않음",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "이 알림은 다시 나오지 않습니다. 안내는 ‘도움말’에 있습니다.",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "이 알림은 다시 나오지 않습니다. 소개는 ‘도움말’에 있습니다.",
+    "Einführung fortsetzen?":
+        "소개를 계속할까요?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "멈췄던 곳에서 이어집니다.",
+    "Weitermachen":
+        "이어서 하기",
+    "Zeigt die nächste Station der Einführung.":
+        "소개의 다음 단계를 보여 줍니다.",
+    "Neu: kurze Einführung":
+        "새 기능: 짧은 소개",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "약 2분 만에 가장 중요한 것만. 설정은 바뀌지 않습니다.",
+    "Zeigen":
+        "보기",
+    "Startet die Einführung.":
+        "소개를 시작합니다.",
 }

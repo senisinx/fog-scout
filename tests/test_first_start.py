@@ -1,0 +1,560 @@
+"""FSC-0094: the first start – the short setup, what happens when it is left half-way, the introduction after it – and one
+card at a time on the overview."""
+import json
+import os
+import sys
+import time
+import types
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from fogscout import app_tour, config, official, overview, tour  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NOW = config.SETTINGS_VERSION
+CARDS = ("ask", "news", "hint", "discover")
+
+
+@pytest.fixture
+def app_root(tmp_path):
+    if sys.platform == "win32":
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(ROOT, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    return tmp_path
+
+
+def _start(root, tray=False, **settings):
+    """The program as a user starts it; ``settings``: what its file holds before (none: as the last start left it)."""
+    from fogscout.app import App
+    if settings:
+        (root / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+    app = App(str(root), simulate=str(root / "sim"), start_in_tray=tray)
+    app._game_checked = float("inf")                        # a pretended game is not looked for again
+    app.qt.tour._window_now = lambda: (True, False, True)
+    if not tray:
+        _turn(app)
+    return app
+
+
+def _turn(app, n=4):
+    for _i in range(n):
+        app._drain_events()
+        app.qapp.processEvents()
+        app._qt_refresh()
+        app.qapp.processEvents()
+
+
+def _until(app, true, *args):
+    end = time.monotonic() + 10
+    while not true(*args) and time.monotonic() < end:
+        _turn(app, 1)
+        time.sleep(0.01)
+
+
+def _stored(root):
+    return json.loads((root / "settings.json").read_text(encoding="utf-8"))
+
+
+def _playing(app, on):
+    app.simulate, app.game = (None, types.SimpleNamespace(minimized=True)) if on else (app.simulate or "sim", None)
+
+
+def _shown(app):
+    """The cards on the overview, as the window shows them."""
+    page = app.qt.overview
+    return [n for n, w in (("ask", page.ask), ("news", page.news_card), (page.hint._hint and page.hint._hint.key, page.hint),
+                           ("discover", page.disc_card)) if not w.isHidden()]
+
+
+def _match_file(folder, matches):
+    """What the userscript saves."""
+    (folder / "fogscout-matches-1.json").write_text(json.dumps({"format": official.FORMAT, "version": 1, "matches": matches}), encoding="utf-8")
+
+
+def _click(app, button):
+    app.qt.overview.hint._since = 0.0                       # not the second half of a double click
+    button.click()
+    _turn(app)
+
+
+# ---------------------------------------------------------------- who sees the setup
+def test_a_new_user_gets_the_setup_and_then_the_introduction(app_root):
+    app = _start(app_root)
+    q = app.qt
+    try:
+        assert q.current_key() == "setup" and app.settings.get("tour_state") == "new" and not q.tour.running()
+        for _i in range(4):
+            assert q.setup.next.text() == "Weiter"
+            q.setup.next.click()
+        assert q.setup.next.text() == "Fertig"
+        q.setup.next.click()
+        _turn(app)
+        assert q.tour.running() and q.tour.walk.station.id == "intro.welcome" and q.setup_btn.isHidden()
+        assert app.settings.get("welcome_seen") and not app.settings.get("setup_open")
+        q.tour.end("skipped")
+        _turn(app)
+        assert app.settings.get("tour_state") == "skipped" and _shown(app) == ["match"]
+    finally:
+        app.quit()
+    app = _start(app_root)
+    try:
+        assert app.qt.current_key() == "overview" and not app.qt.tour.running() and _shown(app) == ["match"]
+    finally:
+        app.quit()
+
+
+def test_skipping_the_setup_is_enough_for_the_introduction(app_root):
+    app = _start(app_root)
+    try:
+        app.qt.setup.skip.click()
+        _turn(app)
+        assert app.qt.tour.running() and _stored_after(app)["welcome_seen"]
+    finally:
+        app.quit()
+
+
+def _stored_after(app):
+    app.settings.save()
+    return json.loads(open(app.settings.path, encoding="utf-8").read())
+
+
+def test_a_setup_closed_half_way_comes_again(app_root):
+    app = _start(app_root)
+    try:
+        assert app.qt.current_key() == "setup"
+        app.qt.setup.next.click()
+    finally:
+        app.quit()
+    assert _stored(app_root)["qt_geometry"] and not _stored(app_root)["welcome_seen"]
+    for _i in range(2):                                     # as often as it is closed
+        app = _start(app_root)
+        try:
+            assert app.qt.current_key() == "setup" and app.qt.setup.steps.currentIndex() == 0
+            app.qt.show_page("overview")
+            _turn(app)
+            assert not app.qt.setup_btn.isHidden() and _shown(app) == []      # not finished: nothing else is offered
+        finally:
+            app.quit()
+    app = _start(app_root)
+    app.qt.setup.skip.click()
+    _turn(app)
+    app.quit()
+    app = _start(app_root)
+    try:
+        assert app.qt.current_key() == "overview"
+        assert app.settings.get("tour_state") == "running" and not app.qt.tour.running()
+        assert _shown(app) == ["match"]
+        _click(app, app.qt.overview.hint.no)
+        assert _shown(app) == ["tour"] and app.qt.overview.hint.title.text() == "Einführung fortsetzen?"
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("old", ({"welcome_seen": True}, {"qt_geometry": "AAAA"}, {"qt_geometry": "AAAA", "settings_version": 15},
+                                 {"qt_geometry": "AAAA", "settings_version": NOW}))
+def test_who_used_the_program_before_sees_no_setup(app_root, old):
+    app = _start(app_root, **old)
+    try:
+        assert app.qt.current_key() == "overview" and not app.qt.tour.running() and app.qt.setup_btn.isHidden()
+        assert app.settings.get("tour_state") == ("offer" if old.get("settings_version") != NOW else "new")
+        assert len(_shown(app)) == 1
+    finally:
+        app.quit()
+
+
+def test_a_broken_file_starts_as_before(app_root):
+    (app_root / "settings.json").write_text("{broken", encoding="utf-8")
+    app = _start(app_root)
+    try:
+        assert app.settings.load_error and app.qt.current_key() == "setup"
+        app.qt.setup.skip.click()
+        _turn(app)
+        assert app.qt.current_key() == "overview" and not app.qt.tour.running()     # perhaps an old user: only offered
+    finally:
+        app.quit()
+
+
+def test_an_error_in_the_introduction_does_not_stop_anything(app_root, monkeypatch):
+    app = _start(app_root)
+    try:
+        monkeypatch.setattr(app.qt.tour, "begin", lambda *a, **k: 1 / 0)
+        app.qt.setup.skip.click()
+        _turn(app)
+        assert app.qt.current_key() == "overview" and app.settings.get("tour_state") == "offer" and app.settings.get("welcome_seen")
+        monkeypatch.setattr(overview, "one_card", lambda *a, **k: 1 / 0)
+        app._qt_refresh(force=True)
+        assert _shown(app) == []
+    finally:
+        app.quit()
+
+
+# ---------------------------------------------------------------- in the notification area, while playing
+def test_started_in_the_tray_the_setup_waits_for_the_window(app_root):
+    app = _start(app_root, tray=True)
+    q = app.qt
+    try:
+        _turn(app)
+        # without a notification area (Linux) it starts minimized
+        assert (not q.isVisible() or q.isMinimized()) and not q.tour.running()
+        _playing(app, True)
+        _turn(app)
+        app._show_main()
+        _turn(app)
+        assert q.isVisible() and q.current_key() == "overview" and not q.setup_btn.isHidden() and _shown(app) == []
+        q.hide()
+        _turn(app)
+        assert q.current_key() == "overview"
+        _playing(app, False)
+        _turn(app)
+        app._show_main()
+        _turn(app)
+        assert q.current_key() == "setup"                       # the next opening
+        q.show_page("maps")
+        q.hide()
+        _turn(app)
+        app._show_main()
+        _turn(app)
+        assert q.current_key() == "maps"                        # seen and left: it does not jump in again
+    finally:
+        app.quit()
+
+
+def test_opened_in_the_moment_the_game_is_found_the_overview_is_there(app_root, monkeypatch):
+    """The window is asked for before the next look at the setup, or before the next look for the game at all."""
+    app = _start(app_root, tray=True)
+    try:
+        _turn(app)
+        app.simulate = None                                     # ``game`` still says: none
+        monkeypatch.setattr(app_tour, "find_game_window", lambda *_a: types.SimpleNamespace(minimized=False))
+        app._show_main()
+        assert app.qt.isVisible() and app.qt.current_key() == "overview"
+    finally:
+        app.quit()
+
+
+def test_put_aside_in_the_tray_the_setup_never_opens_the_server_page(app_root, monkeypatch):
+    """The first row of the navigation is what the user put there – opening "server" pings, and nobody clicked."""
+    from fogscout.app import App
+    measured = []
+    monkeypatch.setattr(App, "srv_measure", lambda self, *a, **k: measured.append(1))
+    app = _start(app_root, tray=True, settings_version=NOW, setup_open=True, qt_geometry="x", nav_order=["server", "maps"])
+    try:
+        _turn(app)
+        _playing(app, True)
+        _turn(app)
+        assert app.qt.current_key() == "overview" and not measured
+    finally:
+        app.quit()
+
+
+def test_closed_in_the_tray_without_a_look_the_setup_is_still_due(app_root):
+    _start(app_root, tray=True).quit()
+    app = _start(app_root)
+    try:
+        assert app.qt.current_key() == "setup"
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("what", ("game", "game just now", "round"))
+def test_while_playing_the_introduction_is_only_offered(app_root, monkeypatch, what):
+    app = _start(app_root)
+    try:
+        if what == "game":
+            _playing(app, True)
+        elif what == "game just now":                           # ``game`` does not know it yet
+            app.simulate = None
+            monkeypatch.setattr(app_tour, "find_game_window", lambda *_a: types.SimpleNamespace(minimized=False))
+        else:
+            app._hist = {"t": time.time()}
+        app.qt.setup.skip.click()
+        _turn(app)
+        assert not app.qt.tour.running() and app.settings.get("tour_state") == "offer"
+        app._hist = None
+        _playing(app, False)
+        _turn(app)
+        assert not app.qt.tour.running() and _shown(app) == ["match"]
+    finally:
+        app._hist = None
+        app.quit()
+
+
+# ---------------------------------------------------------------- the last page of the setup
+def test_every_line_of_the_last_page_leads_to_its_place(app_root, monkeypatch):
+    app = _start(app_root)
+    q = app.qt
+    shown = []
+    reveal = q.reveal
+    monkeypatch.setattr(q, "reveal", lambda page, key: shown.append((page, key)) or reveal(page, key))
+    try:
+        ways = q.setup.pages[4].ways
+        q.setup.go(4)
+        ways["match"].click()
+        _turn(app)
+        assert q.dialogs["matchguide"].isVisible() and q.current_key() == "setup"
+        q.dialogs["matchguide"].close()
+        assert app.settings.get("welcome_seen") and not app.settings.get("setup_open")     # used: it does not come again
+        for way, key, there in (("rec", "st.more.rec", "st.more.rec_source"), ("obs", "st.more.obs_setup", "st.more.obs_setup"),
+                                ("links", "st.links", "st.links")):
+            ways[way].click()
+            _turn(app)
+            assert q.current_key() == "settings" and shown[-1] == ("settings", key)
+            _until(app, q.forms["settings"].controls[there][1].isVisibleTo, q)                 # its tab opens a moment later
+            assert q.forms["settings"].controls[there][1].isVisibleTo(q), way
+            q.setup_btn.click()                                                             # and back to where one was
+            _turn(app)
+            assert q.current_key() == "setup" and q.setup.steps.currentIndex() == 4
+        ways["server"].click()
+        _turn(app)
+        assert q.current_key() == "server"
+        q.setup_btn.click()
+        q.setup.next.click()
+        _turn(app)
+        assert q.tour.running()                                                             # "Fertig" as ever
+    finally:
+        app.quit()
+
+
+def test_nothing_of_the_long_setup_is_lost():
+    """What its four optional steps held stands in the settings."""
+    from fogscout import qt_window
+    keys = qt_window.page_keys("settings")
+    assert keys >= {"st.more.install", "st.more.script", "st.more.off_notify", "st.more.off_open", "st.more.rec_source", "st.more.rec_dir",
+                    "st.more.rec_on", "st.more.rec_own_pc", "st.more.rec_port", "st.more.rec_pw", "st.more.rec_test",
+                    "st.more.rec_obs_start", "st.more.sp_login", "st.more.yt_login", "st.more.cl_key"}
+
+
+# ---------------------------------------------------------------- settings
+def _load(tmp_path, **stored):
+    f = tmp_path / "settings.json"
+    f.write_text(json.dumps(stored), encoding="utf-8")
+    return config.Settings(str(f))
+
+
+@pytest.mark.parametrize("ver", (1, 9, 15))
+def test_the_migration_offers_the_introduction_to_who_was_here_before(tmp_path, ver):
+    for old in ({"welcome_seen": True}, {"qt_geometry": "AAAA"}):
+        st = _load(tmp_path, settings_version=ver, nav_order=["overview", "maps"], **old)
+        assert st.get("tour_state") == "offer" and st.get("official_hint") is True and st.get("setup_open") is False
+        assert st.get("settings_version") == 16 and bool(st.get("welcome_seen")) == ("welcome_seen" in old)
+    assert _load(tmp_path, settings_version=ver, ui_language="de").get("tour_state") == "new"
+    for state in ("running", "skipped", "done"):
+        assert _load(tmp_path, settings_version=ver, welcome_seen=True, tour_state=state).get("tour_state") == state
+
+
+def test_the_migration_changes_nothing_else(tmp_path, monkeypatch):
+    old = {"settings_version": 15, "welcome_seen": True, "ui_zoom": 1.25, "map_notes": {"coal": "x"}, "rec_on": True}
+    new = _load(tmp_path, **old).data
+    monkeypatch.setattr(config, "_tour_of_before", lambda data, ver: None)
+    before = _load(tmp_path, **old).data
+    assert {k for k in new if new[k] != before[k]} == {"tour_state"}
+
+
+def test_the_names_of_the_states_are_the_introductions():
+    assert config.TOUR_WAY == tour.STATES
+
+
+def test_a_backup_never_takes_the_introduction_back(tmp_path):
+    f = tmp_path / "backup.json"
+    whole = {"overlay": {}, "hotkeys": {}}
+
+    def imported(here, **there):
+        f.write_text(json.dumps(dict(whole, **there)), encoding="utf-8")
+        got = config.read_backup(str(f), dict(config.DEFAULTS, **here))
+        return got["tour_state"], got["tour_seen"], got["tour_ask"], got["official_hint"]
+    ended = {"tour_state": "done", "tour_seen": ["intro"], "tour_ask": False, "official_hint": False}
+    for old in ({"settings_version": 12, "welcome_seen": True}, {"settings_version": 15, "tour_state": "new", "tour_seen": []},
+                {"settings_version": NOW, "tour_state": "offer", "tour_ask": True, "official_hint": True}, {"tour_state": 7}):
+        assert imported(ended, **old) == ("done", ["intro"], False, False), old
+        assert imported(dict(ended, tour_state="skipped"), **old)[0] == "skipped"
+        assert imported({"tour_state": "running"}, **old)[0] == "running"
+    # a new one says how far this user was on the other PC
+    new = {"settings_version": NOW, "tour_state": "done", "tour_seen": ["intro", "maps"], "tour_ask": False, "official_hint": False}
+    assert imported({}, **new) == ("done", ["intro", "maps"], False, False)
+    assert imported({"tour_seen": ["stats"]}, **new)[1] == ["stats", "intro", "maps"]
+    assert imported({}, **dict(new, tour_state="running"))[0] == "offer"                 # its station is not in the backup
+    # an old one in the middle of the first setup: this PC's window size does not make it one who was here before
+    assert imported({"qt_geometry": "x", "setup_open": True}, settings_version=12)[0] == "new"
+    assert imported({"qt_geometry": "x", "setup_open": True}, settings_version=12, welcome_seen=True)[0] == "new"
+    f.write_text(json.dumps(dict(whole, **new, setup_open=True, tour_at="x")), encoding="utf-8")
+    got = config.read_backup(str(f), dict(config.DEFAULTS, tour_at="y"))
+    assert got["setup_open"] is False and got["tour_at"] == "y"                         # this PC's own
+
+
+def test_a_backup_neither_ends_nor_repeats_the_setup_here(tmp_path):
+    f = tmp_path / "backup.json"
+    for here, there, want in (({"setup_open": True}, True, False), ({"welcome_seen": True}, False, True), ({}, True, True), ({}, False, False)):
+        f.write_text(json.dumps({"overlay": {}, "hotkeys": {}, "settings_version": NOW, "welcome_seen": there}), encoding="utf-8")
+        got = config.read_backup(str(f), dict(config.DEFAULTS, **here))
+        assert (got["welcome_seen"], got["setup_open"]) == (want, bool(here.get("setup_open"))), (here, there)
+
+
+def test_a_reset_leaves_the_introduction_and_the_hint():
+    kept = config.reset_data(dict(config.DEFAULTS, tour_state="skipped", official_hint=False, setup_open=True))
+    assert kept["tour_state"] == "skipped" and kept["official_hint"] is False and kept["setup_open"] is True
+    old = config.reset_data({"settings_version": 14, "welcome_seen": True})             # a file that could not be started with
+    assert old["tour_state"] == "offer" and config.reset_data({})["tour_state"] == "new"
+
+
+# ---------------------------------------------------------------- one card at a time
+ALL = {"overlay": {}, "tour_state": "offer", "official_hint": True}
+
+
+def test_every_card_alone_and_the_order_of_all():
+    match = [object()]
+    assert overview.one_card(ALL, ask=object(), news=[1]) == "ask"
+    assert overview.one_card(ALL, news=[1]) == "news"
+    assert overview.one_card(ALL) == "match"
+    assert overview.one_card(ALL, matches=match) == "tour" == overview.one_card(dict(ALL, official_hint=False))
+    for state in tour.ENDS:
+        assert overview.one_card(dict(ALL, tour_state=state), matches=match) == "discover"
+    for state in ("new", "running", "odd"):
+        assert overview.one_card(dict(ALL, tour_state=state), matches=match) == "tour"
+    used = dict(ALL, tour_state="done", discover_dismissed=[k for k, *_r in overview.DISCOVER])
+    assert overview.one_card(used, matches=match) == ""
+    for busy in ({"in_round": True}, {"touring": True}):
+        assert overview.one_card(ALL, **busy) == "" and overview.one_card(ALL, ask=object(), **busy) == "ask"
+    assert overview.one_card(dict(ALL, setup_open=True)) == ""
+
+
+def test_the_overview_shows_one_card_and_the_next_when_it_is_clicked_away(app_root, monkeypatch):
+    asked = overview.Question("Coal Tower: entkommen?", 1.0, [("Ja", "W", ""), ("Nein", "L", "")])
+    app = _start(app_root, settings_version=NOW, welcome_seen=True, tour_state="offer")
+    page = app.qt.overview
+    try:
+        app._news, app._news_since = [("1.0", "Neues", "Etwas.")], "0.9"
+        monkeypatch.setattr(overview, "round_question", lambda app, now: asked)
+        app._qt_refresh(force=True)
+        assert _shown(app) == ["ask"]
+        monkeypatch.setattr(overview, "round_question", lambda app, now: None)
+        app._qt_refresh(force=True)
+        assert _shown(app) == ["news"]
+        app._qt_event("news_seen", None)
+        _turn(app)
+        assert _shown(app) == ["match"] and page.hint.title.text() == "Genaue Kills und Escapes"
+        _click(app, page.hint.no)
+        assert _shown(app) == ["tour"] and page.hint.title.text() == "Neu: kurze Einführung" and page.hint.yes.text() == "Zeigen"
+        page.hint.no.click()                                    # the second half of a double click
+        _turn(app)
+        assert _shown(app) == ["tour"]
+        _click(app, page.hint.no)
+        assert _shown(app) == ["discover"] and app.settings.get("tour_state") == "skipped"
+        app._qt_event("discover_off", None)
+        _turn(app)
+        assert _shown(app) == []
+    finally:
+        app.quit()
+
+
+def test_a_button_held_down_while_the_card_changes_answers_nothing(app_root):
+    app = _start(app_root, settings_version=NOW, welcome_seen=True, tour_state="offer")
+    try:
+        assert _shown(app) == ["match"]
+        app.qt.overview.hint.no.pressed.emit()
+        app.settings.set("official_hint", False)                # a file of matches came
+        _turn(app)
+        assert _shown(app) == ["tour"]
+        app.qt.overview.hint._since = 0.0
+        app.qt.overview.hint.no.clicked.emit()
+        _turn(app)
+        assert _shown(app) == ["tour"] and app.settings.get("tour_state") == "offer"
+        _click(app, app.qt.overview.hint.no)
+        assert app.settings.get("tour_state") == "skipped"
+    finally:
+        app.quit()
+
+
+def test_the_hint_of_the_introduction_starts_and_continues_it(app_root):
+    app = _start(app_root, settings_version=NOW, welcome_seen=True, tour_state="offer", official_hint=False)
+    q = app.qt
+    try:
+        assert not q.tour.running()
+        _click(app, q.overview.hint.yes)
+        assert q.tour.running() and q.tour.walk.station.id == "intro.welcome" and _shown(app) == []
+        q.tour.next.click()
+        _turn(app)
+        at = q.tour.walk.station.id
+    finally:
+        app.quit()
+    app = _start(app_root)
+    q = app.qt
+    try:
+        assert not q.tour.running() and _shown(app) == ["tour"] and q.overview.hint.yes.text() == "Weitermachen"
+        _click(app, q.overview.hint.yes)
+        assert q.tour.running() and q.tour.walk.station.id == at != "intro.welcome"
+    finally:
+        app.quit()
+
+
+def test_the_hint_about_the_match_data(app_root):
+    """TESTFAELLE-001 F1 to F3."""
+    (app_root / "dl").mkdir()
+    app = _start(app_root, settings_version=NOW, welcome_seen=True, tour_state="done", official_dir=str(app_root / "dl"))
+    try:
+        assert _shown(app) == ["match"]
+        _click(app, app.qt.overview.hint.yes)
+        assert app.qt.dialogs["matchguide"].isVisible() and _shown(app) == ["match"]             # not done yet: it stays
+        app.qt.dialogs["matchguide"].close()
+        _match_file(app_root / "dl", [])                        # the page had none yet: set up all the same
+        app._official_take()
+        _turn(app)
+        assert _shown(app) == ["discover"] and app.settings.get("official_hint") is False
+    finally:
+        app.quit()
+    app = _start(app_root)
+    try:
+        assert _shown(app) == ["discover"]                      # F2: also after a restart
+        app.settings.set("official_hint", True)
+        app._qt_refresh(force=True)
+        assert _shown(app) == ["match"]
+        _click(app, app.qt.overview.hint.no)
+        assert _shown(app) == ["discover"] and _stored_after(app)["official_hint"] is False
+        app._qt_reg["st.more.off_guide"].invoke()               # F3: the way through the settings stays
+        assert app.qt.dialogs["matchguide"].isVisible()
+    finally:
+        app.quit()
+
+
+def test_stored_matches_are_enough_without_a_hint(app_root):
+    official.merge(str(app_root / official.FILE), [official.Match(time.time() - 9000, "The Game", role="killer", seconds=600)])
+    app = _start(app_root, settings_version=15, welcome_seen=True)
+    try:
+        assert _shown(app) == ["tour"] and app.settings.get("official_hint") is True
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("size", ((560, 480), (900, 700), (1708, 1389)))
+@pytest.mark.parametrize("zoom", (1.0, 1.5))
+def test_the_hint_and_the_last_page_fit(app_root, size, zoom):
+    from PySide6.QtWidgets import QScrollArea
+    app = _start(app_root, settings_version=NOW, welcome_seen=True, tour_state="offer", ui_zoom=zoom, ui_language="ru")
+    q = app.qt
+    try:
+        q.resize(round(size[0] * zoom), round(size[1] * zoom))
+        for hint in ("match", "tour"):
+            app.settings.set("official_hint", hint == "match")
+            app._qt_refresh(force=True)
+            _turn(app)
+            line = q.overview.hint
+            assert line._hint.key == hint
+            for w in (line.title, line.text):
+                assert w.width() >= 100 and w.height() >= w.heightForWidth(w.width())
+            for b in (line.yes, line.no):
+                assert b.width() >= b.sizeHint().width() and b.toolTip()
+                assert line.rect().contains(b.mapTo(line, b.rect().bottomRight()))
+        q.show_setup(True)
+        q.setup.go(4)
+        _turn(app)
+        page = q.setup.pages[4]
+        for sa in page.findChildren(QScrollArea):
+            assert sa.horizontalScrollBar().maximum() == 0
+        for b in page.ways.values():
+            assert b.width() >= b.sizeHint().width()
+    finally:
+        app.quit()

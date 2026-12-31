@@ -637,7 +637,7 @@ def test_the_settings_open_it_and_the_old_ways_stay(app_root):
     def open_it():
         reg = app._qt_reg
         for key in ("st.more.off_guide", "st.more.install", "st.more.script", "st.more.resave", "st.more.structure",
-                    "st.more.off_open", "st.more.off_notify", "setup.install", "setup.script", "setup.open_site"):
+                    "st.more.off_open", "st.more.off_notify"):
             assert key in reg, key
         reg["st.more.off_guide"].invoke()
         win = app.qt.dialogs["matchguide"]

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
                                QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider, QStackedWidget,
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
-from . import qt_theme
+from . import qt_icons, qt_theme
 from .qt_layouts import FlowRow, HeadRows, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
 from .qt_common import SLIDER_MAX, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
@@ -73,64 +73,22 @@ SETUP = (
                     "läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.")),
         ("check", "st.autostart"), ("hint", "st.autostart_info"), ("check", "st.tray"),
         ("check", "st.lobby_notify"), ("check", "st.notify_background_only"))),
-    # 1.2.15: the stats-page link was only deep in the settings; new users never found it
-    (N_("Match-Daten"), (
-        ("note", N_("Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen "
-                    "von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → "
-                    "Match-Daten → Offizielle Match-Daten).")),
-        ("row", (("button", "setup.install"), ("button", "setup.script"), ("button", "setup.open_site"), ("stretch",))),
-        ("check", "setup.off_notify"), ("check", "setup.off_open"),
-        ("fold", N_("Erklärung"), (("hint", "setup.off_text"),)))),          # 1.38.13: 449 characters, shut
-    (N_("Aufnahmen"), (
-        ("note", N_("Optional: Jede Runde wird von selbst aufgenommen – von OBS Studio, dem Fog Scout nur sagt, wann, oder von Fog Scout "
-                    "selbst. Wer das nicht braucht, klickt einfach „Weiter“.")),
-        ("row", (("label", "st.more.rec_source.label"), ("combo", "st.more.rec_source"), ("stretch",))),       # FSC-0099
-        ("hint", "st.more.rec_source_hint"),
-        ("only", "st.rec.with_obs", (
-            ("note", N_("1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; "
-                        "unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.")),
-            ("note", N_("2. Port und Passwort hier eintragen und „Verbindung testen“.")),
-            ("row", (("label", "st.more.rec_port.label"), ("entry", "st.more.rec_port"),
-                     ("label", "st.more.rec_pw.label"), ("entry", "st.more.rec_pw"),
-                     ("button", "st.more.rec_test"), ("stretch",))),
-            ("hint", "st.more.obs_status"),
-            ("note", N_("3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.")))),
-        ("only", "st.rec.with_own", (("note", N_("Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.")),)),
-        ("row", (("button", "st.more.rec_dir"), ("stretch",))),
-        ("hint", "st.more.rec_folder"),                 # FSC-0061: under the button – a long path has the whole width
-        ("check", "st.more.rec_on"),
-        ("only", "st.rec.with_own", (("sub", N_("Ton")), ("check", "st.more.rec_own_pc"), ("check", "st.more.rec_own_discord"),
-                                     ("check", "st.more.rec_own_mic"))),
-        ("only", "st.rec.with_obs", (
-            ("check", "st.more.rec_obs_start"),
-            ("note", N_("Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort "
-                        "auch „Qualität verbessern …“.")))))),
-    (N_("Verbindungen"), (
-        ("note", N_("Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen "
-                    "einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – "
-                    "„Erklärung“ sagt, wo es sie gibt.")),
-        ("sub", N_("Spotify")), ("check", "st.more.sp_on"),
-        ("row", (("label", "st.more.sp_id.label"), ("entry", "st.more.sp_id"), ("button", "st.more.sp_dash"),
-                 ("button", "st.more.sp_login"), ("stretch",))),
-        ("fold", N_("Erklärung"), (("hint", "st.more.sp_text"),)),
-        ("sub", N_("YouTube")), ("check", "st.more.yt_on"), ("hint", "st.more.yt_voices"),
-        ("row", (("label", "st.more.yt_id.label"), ("entry", "st.more.yt_id"),
-                 ("label", "st.more.yt_secret.label"), ("entry", "st.more.yt_secret"),
-                 ("button", "st.more.yt_file"), ("stretch",))),
-        ("row", (("button", "st.more.yt_login"), ("stretch",))),
-        ("fold", N_("Erklärung"), (("hint", "st.more.yt_text"), ("row", (("button", "st.more.yt_console"),
-                                                                       ("stretch",))))),
-        ("sub", N_("{ki}")), ("check", "st.more.cl_on"), ("check", "st.more.cl_editor"),
-        ("row", (("label", "st.more.cl_key.label"), ("entry", "st.more.cl_key"), ("button", "st.more.cl_test"),
-                 ("button", "st.more.cl_keys"), ("stretch",))),
-        ("fold", N_("Erklärung"), (("hint", "st.more.cl_text"),)))),
-    (N_("Server"), (
-        ("note", N_("Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist "
-                    "freiwillig; nur dafür fragt Windows nach Administratorrechten.")),
-        ("row", (("button", "setup.server"), ("stretch",))),
-        # 1.57.132: what the assistant leaves out comes later, one at a time (overview.DISCOVER)
-        ("note", N_("Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – "
-                    "eine nach der anderen, bis du sie ausprobierst oder ausblendest.")))),
+    # FSC-0094: what is not needed at once is one page of ways (App._setup_go) – match data, recordings, connections and server
+    # were steps of their own (1.2.15, 1.30), with controls that all stand at the places it leads to
+    (N_("Weiteres einrichten"), (
+        ("note", N_("Alles hier ist freiwillig und geht auch später.")),
+        ("ways", (
+            ("download", N_("Match-Daten"), N_("Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin."),
+             (("match", N_("Anleitung öffnen …"), N_("Öffnet die Anleitung für die Match-Daten.")),)),
+            ("video", N_("Aufnahmen"), N_("Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein."),
+             (("rec", N_("Auswählen …"), N_("Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.")),
+              ("obs", N_("Mit OBS verbinden …"), N_("Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit "
+                                                   "einem Klick.")))),
+            ("link", N_("Verbindungen"), N_("Spotify, YouTube und ein KI-Dienst."),
+             (("links", N_("Ansehen …"), N_("Zu den Diensten in den Einstellungen.")),)),
+            ("globe", N_("Server"), N_("In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach "
+                                       "Administratorrechten."),
+             (("server", N_("Regionen wählen …"), N_("Öffnet die Seite Server.")),)))))),
 )
 
 
@@ -229,6 +187,77 @@ class QuestionLine(QFrame):
         self.setVisible(q is not None)
 
 
+class HintLine(QFrame):
+    """FSC-0094: the match data or the introduction, offered in one line at the top (overview.Hint), with a button to go there and
+    one to be asked no more. The buttons go below the words in a narrow window."""
+    SIGNS = {"match": "download", "tour": "play"}
+    WORDS_W = 760                    # px at 100 %: a line of words runs no longer
+
+    def __init__(self, post):
+        super().__init__()
+        self.setProperty("class", "card")
+        self._post, self._hint, self._pressed, self._since = post, None, None, 0.0
+        box = QHBoxLayout(self)
+        box.setContentsMargins(*qt_theme.PAD_CARD)
+        box.setSpacing(12)
+        self.sign = QLabel()
+        box.addWidget(self.sign, alignment=Qt.AlignTop)
+        line = FlowRow(spacing=16)
+        line.right = 1
+        box.addLayout(line, 1)
+        words = QWidget()
+        col = QVBoxLayout(words)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(2)
+        self.title, self.text = _label(cls="h2", wrap=True), _label(cls="dim", wrap=True)
+        col.addWidget(self.title)
+        col.addWidget(self.text)
+        line.addWidget(words)
+        line.fill_lines = True
+        self.buttons = QWidget()
+        row = FlowRow(self.buttons, spacing=8)
+        self.yes, self.no = QPushButton(), QPushButton(_("Nicht mehr zeigen"))
+        self.yes.setObjectName("primary")
+        self.no.setFlat(True)
+        for b, answer in ((self.yes, True), (self.no, False)):
+            b.pressed.connect(self._press)
+            b.clicked.connect(lambda _c=False, answer=answer: self._answer(answer))
+            row.addWidget(b)
+        line.addWidget(self.buttons)
+        on_zoom(self, lambda z: (setattr(words, "_grow_to", round(self.WORDS_W * z)), self._paint_sign()))
+        self.setVisible(False)
+
+    def _press(self):
+        self._pressed = self._hint
+
+    def _answer(self, yes):
+        # the next hint takes the place of this one under the mouse: neither the second half of a double click is for it nor
+        # a button held down since before
+        if self._hint is not None and self._pressed is self._hint and time.monotonic() - self._since >= QuestionLine.SETTLE_S:
+            self._post("hint", (self._hint.key, yes))
+
+    def _paint_sign(self):
+        if self._hint is not None:
+            c = qt_theme.colours(qt_theme.current_dark())
+            self.sign.setPixmap(qt_icons.pixmap(self.SIGNS[self._hint.key], c["accent"], qt_theme.icon_px(qt_theme.ICON["m"]),
+                                                self.devicePixelRatioF() or 1.0))
+
+    def show_hint(self, h):
+        if h == self._hint:
+            return
+        if self._hint is not None:
+            self._since = time.monotonic()
+        self._hint = h
+        if h is not None:
+            _set(self.title, h.title)
+            _set(self.text, h.text)
+            _set(self.yes, h.yes)
+            self.yes.setToolTip(h.yes_tip)
+            self.no.setToolTip(h.no_tip)
+            self._paint_sign()
+        self.setVisible(h is not None)
+
+
 class OverviewPage(QWidget):
     PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
     # FSC-0094: what the introduction can point at here (tour.Station, kind "part"); None while it is not made
@@ -278,6 +307,8 @@ class OverviewPage(QWidget):
 
         self.ask = QuestionLine(post)             # FSC-0097: above the cards, hidden while there is nothing to ask
         page.addWidget(self.ask)
+        self.hint = HintLine(post)                # FSC-0094: the same place – never both (overview.one_card)
+        page.addWidget(self.hint)
 
         # the map on display: picture, name, values, actions
         card = self.map_card = _card()
@@ -570,6 +601,7 @@ class OverviewPage(QWidget):
         if not self.status_line.isHidden():
             self._status_paint()
         self.ask.show_question(getattr(o, "ask", None))
+        self.hint.show_hint(getattr(o, "hint", None))
         _set(self.map_name, getattr(o, "headline", "") or o.map_label or _("Noch keine Map"))
         self.map_title.setVisible(bool(o.map_label))
         self._show_ops(getattr(o, "ops", None) or [])
@@ -2439,15 +2471,11 @@ class FormPage(QWidget, _Arranged):
                 self._add(c, il)
             lay.addWidget(box)
             return
-        if kind == "only":                          # FSC-0099: ("only", key, items) – shown with the model's frame ``key``
+        if kind == "ways":                          # FSC-0094: lines that lead to where something is set up (last page of the setup)
+            from .qt_rows import column
             box = QWidget()
-            ol = QVBoxLayout(box)
-            ol.setContentsMargins(0, 0, 0, 0)
-            ol.setSpacing(6)
-            for c in item[2]:
-                self._add(c, ol)
+            column(box, *(self._way(sign, _(name), _(what), buttons) for sign, name, what, buttons in item[1]))
             lay.addWidget(box)
-            self.__dict__.setdefault("_only", []).append((item[1], box))
             return
         if kind == "chips":                         # 1.57.187: ("chips", keys) – several choices side by side
             row = FlowRow()
@@ -2457,11 +2485,6 @@ class FormPage(QWidget, _Arranged):
                 row.addWidget(w)
                 self.controls[key] = ("check", w, None)
             lay.addLayout(row)
-            return
-        if kind == "fold":                          # 1.29.1: a long explanation behind "Erklärung" – shut at first
-            bl = make_fold(item[1], lay)
-            for c in item[2]:
-                self._add(c, bl)
             return
         if kind == "note":                          # a fixed text of the page itself (setup assistant)
             lay.addWidget(_label(_(item[1]), wrap=True))
@@ -2476,6 +2499,20 @@ class FormPage(QWidget, _Arranged):
         if kind == "slider" and hasattr(self, "_group"):   # 1.8.8: its name lines up with the row labels
             self._group.append((extra[0], extra[1]))
 
+    def _way(self, sign, name, what, buttons):
+        from .qt_rows import Row
+        row = Row(name, what, icon=sign, bare=True)
+        for key, words, tip in buttons:
+            b = QPushButton(_(words))
+            b.setProperty("class", "quiet")
+            b.setFocusPolicy(Qt.TabFocus)
+            b.setToolTip(_(tip))
+            b.setAccessibleName(f"{name}: {_(words)}")
+            b.clicked.connect(lambda _c=False, key=key: self._post("setup_go", key))
+            row.ctl.add(b)
+            self.__dict__.setdefault("ways", {})[key] = b
+        return row
+
     def show_states(self, states):
         if self.areas is not None:
             self.areas.show_states(states)
@@ -2484,10 +2521,6 @@ class FormPage(QWidget, _Arranged):
             st = states.get(key)
             if st is not None:
                 show_control(kind, w, extra, st)
-        for key, box in self.__dict__.get("_only", ()):
-            shown = bool(states.get(key, {}).get("visible", not box.isHidden()))
-            if box.isHidden() == shown:
-                box.setVisible(shown)
         for entry in getattr(self, "_groups", {}).values():   # 1.8.8: after the texts are in
             self._align_group(entry)
         editor = self.__dict__.get("editor")
@@ -3096,7 +3129,7 @@ class MessageBox(QDialog):
         super().done(r)
 
 
-SETUP_OPTIONAL = ("Match-Daten", "Aufnahmen", "Verbindungen", "Server")   # steps one can leave out
+SETUP_OPTIONAL = ("Weiteres einrichten",)   # what one can leave out
 SETUP_SIDE_W = 190                # px (logical) of the step list beside the assistant, at least (its longest name)
 
 
@@ -3215,7 +3248,8 @@ class SetupPage(QWidget):
         col.addStretch(1)
         body.addWidget(side)
         self.steps = QStackedWidget()
-        self.pages = [FormPage(post, _("Einrichtung: {step}", step=_(title)), items) for title, items in SETUP]
+        self.pages = [FormPage(post, _(title) if title in SETUP_OPTIONAL else _("Einrichtung: {step}", step=_(title)), items)
+                      for title, items in SETUP]
         for page in self.pages:
             page.setMaximumWidth(SETUP_W)               # a wide window: the keys stay next to their names
             self.steps.addWidget(page)

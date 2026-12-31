@@ -411,6 +411,28 @@ def test_opening_share_keeps_the_players_width(opened):
 
 
 @needs_ffmpeg
+def test_only_the_page_scrolls_to_what_share_opened(opened):
+    """On a slow PC the tab's own area is still too low when the strip opens: scrolled inside, it looked as if the strip were
+    in view, and with the area high enough it was gone."""
+    from fogscout.qt_recpage import TabArea
+    app = opened()
+    _size(app, 560, 480)
+    win, area = _pick(app), app.split.parentWidget()
+    while not isinstance(area, TabArea):
+        area = area.parentWidget()
+    moved = []
+    area.verticalScrollBar().valueChanged.connect(moved.append)
+    area.setFixedHeight(app.split.page().viewport().height() - 80)      # as if its new height took its time
+    win.share_btn.click()
+    app.pump(s=0.3)
+    assert win.strip.isVisible() and area.verticalScrollBar().maximum() > 0 and not moved
+    area.setMinimumHeight(0)
+    area.setMaximumHeight(16777215)
+    view = app.split.page().viewport()
+    assert app.pump(lambda: 0 < win.strip.mapTo(view, win.strip.rect().bottomLeft()).y() <= view.height(), 15)
+
+
+@needs_ffmpeg
 @pytest.mark.parametrize("lang", ["de", "ru"])
 def test_the_start_of_a_recording_moves_nothing_on_the_page(opened, lang):
     app = opened(1.0, lang)

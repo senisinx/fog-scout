@@ -376,7 +376,10 @@ class QtShell:
                                       ico if os.path.exists(ico) else "", "Fog Scout")
         self._qt_theme()
         # first start: the setup assistant (language, overlay, keys) instead of the overview
-        first = not self.settings.get("welcome_seen") and not self.settings.get("qt_geometry")
+        # FSC-0094: closed half-way it comes again (setup_open) – the size of the window alone does not say it was seen
+        first = not self.settings.get("welcome_seen") and (not self.settings.get("qt_geometry") or bool(self.settings.get("setup_open")))
+        self.settings.set("setup_open", first)
+        self._setup_wait = first and (start_in_tray or updating)
         self.qt.restore_b64(self.settings.get("qt_geometry") or "")
         if first:
             self.qt.show_setup(True)
@@ -656,10 +659,14 @@ class QtShell:
         elif action in ("palette_open", "palette_pick", "palette_ask", "palette_ask_stats"):     # 1.26 (CR-004)
             self._palette_event(action, arg)
         elif action == "setup_done":                 # assistant finished or skipped: not again on the next start
-            self.settings.set("welcome_seen", True)
-            self._save_soon()
+            self._setup_seen()
             self.qt.show_setup(False, done=True)
             self._qt_refresh(force=True)
+            self._tour_after_setup()
+        elif action == "setup_go":                   # FSC-0094: a line of its last page
+            self._setup_go(arg)
+        elif action == "hint":                       # FSC-0094: the overview's line about the match data / the introduction
+            self._hint_answer(*arg)
         elif action == "table_cols":                 # 1.3.6: columns hidden by a right-click on a table's heading
             key, cols = arg
             hidden = dict(self.settings.get("hidden_columns") or {})
@@ -779,8 +786,11 @@ class QtShell:
 
     def _show_main(self):
         """Tray "Öffnen"."""
-        if self.qt is not None:
-            self.qt.bring_to_front()
+        q = self.qt
+        if q is not None:
+            if self.__dict__.get("_setup_wait") and (q.isMinimized() or not q.isVisible()):
+                self._setup_waits(False, now=True)
+            q.bring_to_front()
 
     def _qt_theme(self):
         if self.qt is not None:
@@ -812,6 +822,8 @@ class QtShell:
             if text != self.settings.get("qt_geometry"):
                 self.settings.set("qt_geometry", text)
                 self._save_soon()
+        if self.__dict__.get("_setup_wait"):
+            self._setup_waits(visible)
         if not (visible or force):
             return
         st = self._user_state()                       # 1.24: the state at the foot of the navigation, every page

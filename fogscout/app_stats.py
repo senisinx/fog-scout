@@ -3734,6 +3734,9 @@ class StatsTab:
             self._match_guide_keep()
         if res.files:
             self._off_script = res.script
+            if self.settings.get("official_hint", True):     # FSC-0094: set up – the overview does not offer it any more
+                self.settings.set("official_hint", False)
+                self._save_soon()
         if done:
             self._log(_("Offizielle Match-Daten: {n} Matches gelesen, {new} neu – Datei gelöscht.", n=res.matches,
                         new=res.new), "System")
