@@ -142,6 +142,11 @@ class FakeObs(threading.Thread):
             d = msg["d"]
             kind, rid, data = d["requestType"], d["requestId"], d.get("requestData") or {}
             self.requests.append((kind, data))
+            more = self.more(kind, data)              # FSC-0100: (code, answer) of what only some of these OBS know
+            if more is not None:
+                self._send(conn, {"op": 7, "d": {"requestType": kind, "requestId": rid, "responseData": more[1],
+                                                 "requestStatus": {"result": more[0] == 100, "code": more[0], "comment": ""}}})
+                continue
             ok, out, comment = True, {}, ""
             if kind in ("GetReplayBufferStatus", "StartReplayBuffer", "StopReplayBuffer", "SaveReplayBuffer") \
                     and self.replay is None:          # 1.8.32: the replay buffer is not enabled in OBS's settings
@@ -300,6 +305,9 @@ class FakeObs(threading.Thread):
         return 604 if silent and kind.endswith("InputAudioTracks") else self.refusal
 
     refusal = 204
+
+    def more(self, kind, data):
+        return None
 
     def _item(self, scene, source, enabled=True):
         items = self.scenes.setdefault(scene, [])
@@ -1590,7 +1598,7 @@ def test_every_source_gets_its_own_track_and_the_profile_is_only_read(obs, tmp_p
     finally:
         c.close()
     assert obsrec.profile_hint("Advanced", "31") == "" == obsrec.profile_hint("advanced", "63")
-    assert obsrec.profile_hint("Simple", "31") and obsrec.profile_hint("Advanced", "15") and obsrec.profile_hint("Advanced", "")
+    assert obsrec.profile_hint("Simple", "1") and obsrec.profile_hint("Advanced", "15") and obsrec.profile_hint("Advanced", "")
     assert obsrec.profile_hint("Advanced", "x") and obsrec.profile_hint("", "")
 
 

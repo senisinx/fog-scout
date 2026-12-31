@@ -8507,4 +8507,53 @@ T = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "Один момент …",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "Настройка в OBS",
+    "Einrichtung in OBS:":
+        "Настройка в OBS:",
+    "Meine Einrichtung behalten":
+        "Оставить мою настройку",
+    "Eigenes Profil anlegen":
+        "Создать отдельный профиль",
+    "Meine behalten":
+        "Оставить мою",
+    "Eigenes Profil":
+        "Отдельный профиль",
+    "Zurück zu meiner OBS-Einrichtung":
+        "Вернуться к моей настройке OBS",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "С отдельным профилем твои сцены и настройки не меняются. Записывается окно DBD: выбери в DBD «Оконный полноэкранный», в обычном полноэкранном режиме запись не работает.",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "Действует со следующего нажатия «Настроить OBS». У отдельного профиля «Fog Scout» своя коллекция сцен. OBS переходит на него вместе с DBD и потом возвращается, но никогда во время записи или трансляции.",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS снова использует прежние профиль и коллекцию сцен. Профиль «Fog Scout» остаётся в OBS, удалить его можно там.",
+    "Richte das eigene Profil in OBS ein …":
+        "Настраиваю отдельный профиль в OBS …",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "Профиль «Fog Scout» настроен. OBS переходит на него при запуске DBD и потом возвращается.",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS сейчас использует профиль «Fog Scout» и вернётся обратно после DBD.",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS использует профиль «Fog Scout».",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
+        "OBS сейчас записывает, ведёт трансляцию или хранит последние секунды. В это время Fog Scout не меняет профиль.",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "В OBS вручную выбрано другое, так и останется. «Настроить OBS» снова включит отдельный профиль.",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "Твоего прежнего профиля или коллекции сцен в OBS больше нет. Выбери их в самом OBS.",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "Профиля «Fog Scout» в OBS больше нет. «Настроить OBS» создаст его заново.",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "Не удалось настроить отдельный профиль. Твоя настройка в OBS не изменилась.",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout не может запомнить твою настройку, поэтому OBS остаётся как есть.",
+    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
+        "OBS недоступен. Ничего не настроено.",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS снова использует твою настройку. Профиль «Fog Scout» остаётся в OBS.",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS вернётся к твоей настройке, как только закончит запись и будет доступен.",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Отдельный профиль доступен, только когда записывает OBS. Сначала выбери «Записывать с помощью: OBS».",
 }

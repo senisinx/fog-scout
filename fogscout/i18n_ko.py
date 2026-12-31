@@ -8476,4 +8476,53 @@ T = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "잠시만 기다려 주세요 …",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "OBS 구성",
+    "Einrichtung in OBS:":
+        "OBS 구성:",
+    "Meine Einrichtung behalten":
+        "내 구성 유지",
+    "Eigenes Profil anlegen":
+        "별도 프로필 만들기",
+    "Meine behalten":
+        "내 것 유지",
+    "Eigenes Profil":
+        "별도 프로필",
+    "Zurück zu meiner OBS-Einrichtung":
+        "내 OBS 구성으로 돌아가기",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "별도 프로필을 쓰면 내 장면과 설정은 그대로 유지됩니다. DBD 창을 녹화하므로 DBD를 ‘창 모드 전체 화면’으로 설정하세요. 독점 전체 화면에서는 녹화할 수 없습니다.",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "다음에 ‘OBS 설정’을 누르면 적용됩니다. 별도 프로필 ‘Fog Scout’에는 전용 장면 모음이 있습니다. OBS는 DBD가 시작되면 전환하고 이후 되돌아가며, 녹화나 방송 중에는 전환하지 않습니다.",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS가 이전 프로필과 장면 모음을 다시 사용합니다. 프로필 ‘Fog Scout’는 OBS에 남으며 OBS에서 삭제할 수 있습니다.",
+    "Richte das eigene Profil in OBS ein …":
+        "OBS에 별도 프로필을 설정하는 중…",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "프로필 ‘Fog Scout’가 설정되었습니다. DBD가 시작되면 OBS가 전환하고 이후 되돌아갑니다.",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS가 프로필 ‘Fog Scout’를 사용 중이며 DBD가 끝나면 되돌아갑니다.",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS가 프로필 ‘Fog Scout’를 사용합니다.",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
+        "OBS가 녹화 중이거나 방송 중이거나 마지막 몇 초를 보관 중입니다. 이때 Fog Scout는 프로필을 전환하지 않습니다.",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "OBS에서 직접 전환했으므로 그대로 둡니다. ‘OBS 설정’을 누르면 별도 프로필이 다시 켜집니다.",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "이전 프로필이나 장면 모음이 OBS에 더 이상 없습니다. OBS에서 직접 선택하세요.",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "프로필 ‘Fog Scout’가 OBS에 더 이상 없습니다. ‘OBS 설정’을 누르면 새로 만듭니다.",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "별도 프로필을 설정할 수 없었습니다. OBS의 내 구성은 변경되지 않았습니다.",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout가 내 구성을 기억할 수 없어 OBS를 그대로 둡니다.",
+    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
+        "OBS에 연결할 수 없습니다. 아무것도 설정하지 않았습니다.",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS가 다시 내 구성을 사용합니다. 프로필 ‘Fog Scout’는 OBS에 남습니다.",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS가 녹화를 마치고 연결되면 바로 내 구성으로 되돌아갑니다.",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "별도 프로필은 OBS로 녹화할 때만 쓸 수 있습니다. 먼저 ‘녹화 도구: OBS’를 선택하세요.",
 }

@@ -434,6 +434,17 @@ class WindowsGpu:
         self.cards = self.best = None
 
 
+def card_names() -> list:
+    """The names of the graphics cards, the one with the most memory of its own first; [] when Windows does not tell."""
+    gpu = WindowsGpu()
+    try:
+        if gpu.dll is not None:
+            gpu._look()
+        return [name for _handle, name in gpu.cards or ()]
+    finally:
+        gpu.close()
+
+
 # ------------------------------------------------------------------ CPU, RAM
 def cpu_load(prev, now_times):
     """CPU load in % between two (idle, kernel, user) readings of GetSystemTimes (kernel includes idle)."""

@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, obssetup, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsown, obsrec, obssetup, overview, qt_theme, regions, settingstate, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -488,6 +488,21 @@ class SettingsTab:
         self.obs_setup_label = ui.level(self._reg("st.more.obs_setup_state", ui.Label(
             oc, textvariable=self.obs_setup_var, wraplength=420, style="Dim.TLabel")))
         self.obs_setup_label.pack(anchor="w")
+        ro = ui.Frame(oc)                                              # … and for whom OBS is set up: only the click above counts
+        ro.pack(fill="x", pady=(4, 0))
+        self._reg("st.more.obs_own.label", ui.Label(ro, text=_("Einrichtung in OBS:"))).pack(side="left")
+        self._obs_owns = {"keep": _("Meine Einrichtung behalten"), "own": _("Eigenes Profil anlegen")}
+        self.obs_own_var = ui.StringVar(value=self._obs_owns["keep"])
+        cb = self._reg("st.more.obs_own", ui.Combobox(ro, textvariable=self.obs_own_var, state="readonly", width=28,
+                                                       values=list(self._obs_owns.values())))
+        cb._dbdms_tip = lambda: tooltip.tip_for_label(_("Einrichtung in OBS:"))
+        cb.pack(side="left", padx=6)
+        self.obs_back_btn = self._reg("st.more.obs_back", ui.Button(   # there only while ours is used
+            ro, text=_("Zurück zu meiner OBS-Einrichtung"), command=self.obs_own_back))
+        self.obs_own_state_var = ui.StringVar(value="")
+        self.obs_own_label = ui.level(self._reg("st.more.obs_own_state", ui.Label(
+            oc, textvariable=self.obs_own_state_var, wraplength=420, style="Dim.TLabel")))
+        self.obs_own_label.pack(anchor="w")
         rd = ui.Frame(rc)
         rd.pack(fill="x", pady=(4, 0))
         self._reg("st.more.rec_dir", ui.Button(rd, text=_("Aufnahmeordner wählen …"), command=self._rec_pick_folder)).pack(side="left")
@@ -1784,6 +1799,8 @@ class SettingsTab:
 
     def obs_setup_click(self):
         """The button: it starts, or cancels what is under way. The second click of a double click is none."""
+        if self._obs_own_busy:                              # it is over in a moment
+            return
         if self._obs_setup is None:
             self._obs_setup_at = time.monotonic()
             self.obs_setup_start()
@@ -1807,11 +1824,15 @@ class SettingsTab:
         run = obssetup.Setup(self._obs_open, self._obs_answers, obsrec.obs_exe, is_admin)
         run.said = lambda what: self.events.put(("call", self._obs_setup_said, (run, what)))
         self._obs_setup = run, self._obs_typed()
+        own, typed = self._obs_own_picked(), self._obs_typed()
+
+        def work():
+            end = self._obs_linked(*typed) if own else None      # connected already: nothing of OBS's file is needed
+            self.events.put(("call", self._obs_setup_ended, (run, end or run.run())))
         self.obs_setup_var.set("")
         self.obs_setup_btn_var.set(_("Abbrechen"))
         ui.level(self.obs_setup_label, "")
-        threading.Thread(target=lambda: self.events.put(("call", self._obs_setup_ended, (run, run.run()))),
-                         daemon=True, name="obs-setup").start()
+        threading.Thread(target=work, daemon=True, name="obs-setup").start()
 
     def obs_setup_cancel(self):
         """"Abbrechen". The run ends by itself in a moment (_obs_setup_ended) and says whether the server is on already; until
@@ -1862,6 +1883,48 @@ class SettingsTab:
         self._log(said, "Fehler" if level == "warn" else "System")
         if why == obssetup.DONE:
             self._rec_test()                                    # the line of the connection says it too
+            if self._obs_own_picked():
+                self._obs_own_said(obsown.WORKING)
+                self.recorder.own_make()
+            elif self._obs_own_used:
+                self.obs_own_back()
+
+    # ---- FSC-0100: Fog Scout's own profile and scene collection in OBS (obsown, Recorder.own_make)
+    obs_own_var = None
+    _obs_own_busy = False                   # they are being made
+    _obs_own_used = False                   # OBS goes into them with DBD, or is in them
+
+    def _obs_own_picked(self) -> bool:
+        return self.obs_own_var is not None and self.obs_own_var.get() == self._obs_owns["own"]
+
+    def _obs_linked(self, port, password):
+        """The end of a set-up that is not needed: what stands in the fields works. None: it does not."""
+        if port.isdigit() and self._obs_answers(int(port), password):
+            return obssetup.End(obssetup.DONE, False, int(port), password)
+        return None
+
+    def obs_own_back(self):
+        """"Zurück zu meiner OBS-Einrichtung": at once, or as soon as OBS is free."""
+        self.recorder.own_back()
+
+    def _obs_own_said(self, what):
+        """How it stands (obsown.TEXTS). The choice shows what counts, the way back is there while there is one."""
+        said, self._obs_own_busy = obsown.text(what), what == obsown.WORKING
+        if what in (obsown.READY, obsown.INSIDE, obsown.STAYS):
+            self._obs_own_used = True
+        elif what in (obsown.BACK, obsown.LATER, obsown.CHOSEN, obsown.GONE, obsown.MISSING):
+            self._obs_own_used = False
+        if not self._obs_own_busy:
+            self.obs_own_var.set(self._obs_owns["own" if self._obs_own_used else "keep"])
+        if self._obs_own_used:
+            self.obs_back_btn.pack(side="left")
+        else:
+            self.obs_back_btn.pack_forget()
+        level = "" if self._obs_own_busy else "ok" if what in obsown.GOOD else "warn"
+        if said != self.obs_own_state_var.get():
+            self._log(said, "Fehler" if level == "warn" else "System")
+        self.obs_own_state_var.set(said)
+        ui.level(self.obs_own_label, level)
 
     def _obs_login_take(self, port: int, password: str) -> bool:
         """Port and password of OBS into the fields and the settings – both or none: encrypted first. False: Windows cannot
@@ -1979,6 +2042,8 @@ class SettingsTab:
             self._rec_card_state(d)
         elif kind == "obs_quality":             # 1.29: "In OBS einstellen" / "Zurücksetzen"
             self._rec_quality_event(d)
+        elif kind == "obs_own":                 # FSC-0100
+            self._obs_own_said(d.get("what", ""))
         elif kind == "unindexed":               # "Aufnahmen nachtragen …": what the folder holds beside the index
             self._rec_unindexed(d)
 

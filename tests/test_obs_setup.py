@@ -16,7 +16,7 @@ import pytest
 import test_uimodel
 from test_obsrec import FakeObs
 
-from fogscout import app_settings, capture, config, diagnose, fsops, i18n, obsrec, obssetup, spotify
+from fogscout import app_settings, capture, config, diagnose, fsops, i18n, obsown, obsrec, obssetup, spotify
 from fogscout import uimodel as ui
 from fogscout.app_settings import SettingsTab
 from fogscout.obssetup import (ADMIN, AGAIN, CANCELLED, CLOSE, CONNECT, DONE, FILE_BAD, NO_OBS, NO_PASSWORD, OPEN, PORTABLE,
@@ -779,6 +779,28 @@ def test_the_button_in_the_settings_and_in_the_window_are_one(app_root, tmp_path
     assert run.cancelled                                                    # nothing is written after the program has ended
 
 
+def test_the_choice_and_the_way_back_in_the_whole_program(app_root, monkeypatch):
+    from fogscout import tooltip
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        assert app.recorder.own.path == os.path.join(app.data_dir, "obs_own.json")
+        choice, back = app._qt_reg["st.more.obs_own"], app._qt_reg["st.more.obs_back"]
+        assert choice.get() == "Meine Einrichtung behalten" and not back.winfo_manager()
+        assert "eigene Szenensammlung" in choice._dbdms_tip() and tooltip.missing(app.ui_root) == []
+        sent = []
+        monkeypatch.setattr(app.recorder, "own_back", lambda: sent.append("back"))
+        app._rec_event("obs_own", {"what": obsown.READY})
+        assert choice.get() == "Eigenes Profil anlegen" and back.winfo_manager()
+        assert app._qt_reg["st.more.obs_own_state"].cget("textvariable").get() == obsown.TEXTS[obsown.READY]
+        back.invoke()
+        assert sent == ["back"]
+        app._rec_event("obs_own", {"what": obsown.BACK})
+        assert choice.get() == "Meine Einrichtung behalten" and not back.winfo_manager()
+    finally:
+        app.quit()
+
+
 def test_the_real_settings_keep_the_stored_two_when_windows_cannot_encrypt(app_root, monkeypatch):
     from fogscout.app import App
     app = App(str(app_root), simulate=str(app_root / "sim"))
@@ -818,3 +840,90 @@ def test_every_text_is_there_in_every_language():
                 assert all(i18n._(part) != part for part in parts), (language, what)
     finally:
         i18n.set_language(before)
+
+
+# ------------------------------------------------------------------ Fog Scout's own profile: the choice and the way back
+class Rec:
+    def __init__(self):
+        self.asked = []
+
+    def own_make(self):
+        self.asked.append("make")
+
+    def own_back(self):
+        self.asked.append("back")
+
+
+@pytest.fixture
+def chooser(desk):
+    """The desk with the choice, as the settings make it."""
+    d = desk
+    d._obs_owns = {"keep": "Meine Einrichtung behalten", "own": "Eigenes Profil anlegen"}
+    d.obs_own_var, d.obs_own_state_var = ui.StringVar(value=d._obs_owns["keep"]), ui.StringVar(value="")
+    d.obs_own_label, d.obs_back_btn = ui.Label(None), ui.Button(None)
+    d.recorder = Rec()
+    return d
+
+
+def server_is_on(d, obs):
+    d.pc.file.write_text(json.dumps({**FULL, "server_port": obs.port, "server_enabled": True}), encoding="utf-8")
+    d.pc.is_running = True
+
+
+def test_the_usual_choice_makes_nothing_in_obs(chooser, obs):
+    server_is_on(chooser, obs)
+    chooser.obs_setup_click()
+    chooser.drain(lambda: chooser._obs_setup is None)
+    assert chooser.tests and not chooser.recorder.asked and not chooser._obs_own_busy
+
+
+def test_the_choice_alone_does_nothing_and_the_click_does(chooser, obs):
+    server_is_on(chooser, obs)
+    chooser.obs_own_var.set("Eigenes Profil anlegen")
+    assert not chooser.recorder.asked
+    chooser.obs_setup_click()
+    chooser.drain(lambda: chooser._obs_setup is None)
+    assert chooser.recorder.asked == ["make"] and chooser._obs_own_busy
+    chooser.obs_setup_click()                                   # they are being made: no second one
+    assert chooser._obs_setup is None
+    chooser._obs_own_said(obsown.READY)
+    assert not chooser._obs_own_busy and chooser._obs_own_used and chooser._obs_own_picked()
+
+
+def test_a_connection_that_works_needs_nothing_of_the_file(chooser, obs, monkeypatch):
+    monkeypatch.setattr(obssetup.Setup, "run", lambda self: pytest.fail("the file of OBS was looked at"))
+    chooser.rec_port_var.set(str(obs.port))
+    chooser.rec_pw_var.set(SECRET)
+    chooser.obs_own_var.set("Eigenes Profil anlegen")
+    chooser.obs_setup_click()
+    chooser.drain(lambda: chooser._obs_setup is None)
+    assert chooser.recorder.asked == ["make"] and chooser.rec_pw_var.get() == SECRET
+
+
+def test_a_set_up_that_fails_makes_nothing(chooser, monkeypatch):
+    monkeypatch.setattr(obsrec, "obs_exe", lambda: None)
+    chooser.obs_own_var.set("Eigenes Profil anlegen")
+    chooser.obs_setup_click()
+    chooser.drain(lambda: chooser._obs_setup is None)
+    assert not chooser.recorder.asked and not chooser._obs_own_busy
+
+
+def test_back_by_the_button_and_by_the_choice(chooser, obs):
+    chooser._obs_own_said(obsown.STAYS)
+    chooser.obs_own_back()
+    assert chooser.recorder.asked == ["back"]
+    server_is_on(chooser, obs)
+    chooser.obs_own_var.set("Meine Einrichtung behalten")
+    chooser.obs_setup_click()
+    chooser.drain(lambda: chooser._obs_setup is None)
+    assert chooser.recorder.asked == ["back", "back"]
+
+
+@pytest.mark.parametrize("what", sorted(obsown.TEXTS))
+def test_what_the_settings_say_of_it(chooser, what):
+    chooser._obs_own_said(what)
+    chooser._obs_own_said(what)
+    assert chooser.obs_own_state_var.get() == obsown.TEXTS[what]
+    assert len([1 for _c, line in chooser.logs if line == obsown.TEXTS[what]]) == 1
+    used = what in (obsown.READY, obsown.INSIDE, obsown.STAYS)
+    assert chooser._obs_own_used == used and chooser._obs_own_picked() == used

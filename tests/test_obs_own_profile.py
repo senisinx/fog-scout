@@ -1,0 +1,735 @@
+"""FSC-0100: Fog Scout's own profile and its own scene collection in OBS (obsown, Recorder._own_…). Every OBS in here is made up:
+an imitation with profiles, collections and outputs that behaves like OBS 33 where it matters. No OBS runs, no file of OBS is read."""
+import copy
+import json
+import os
+import queue
+
+import pytest
+from test_obsrec import FakeObs
+
+from fogscout import obsown, obsrec, recquality, sysinfo
+from fogscout.obsown import (AWAY, BACK, BUSY, CHOSEN, DISK, FAILED, GONE, INSIDE, LATER, MISSING, OTHER, READY, STAYS, Own, State)
+
+HOME = ("Main", "My scenes")
+OURS = ("Fog Scout", "Fog Scout")
+MOVES = ("SetCurrentProfile", "SetCurrentSceneCollection", "CreateProfile", "CreateSceneCollection")
+READS = ("GetProfileList", "GetSceneCollectionList", "GetRecordStatus", "GetStreamStatus", "GetVirtualCamStatus",
+         "GetReplayBufferStatus", "GetProfileParameter")
+CAMERA = {"Camera": {"muted": False}}
+
+
+class Obs(FakeObs):
+    """FakeObs with profiles and scene collections. As OBS: a value counts for the outputs only when OBS comes into the profile,
+    an encoder it has not got becomes the processor's then, and while a collection is changed it answers "not ready"."""
+
+    def __init__(self, record_dir, inputs=(), encoders=("nvenc", "x264")):
+        self.at = list(HOME)
+        self.profiles = {HOME[0]: {}}
+        self.collections = {HOME[1]: {"inputs": {}, "scenes": {}}}
+        self.videos = {HOME[0]: {}}
+        self.stream, self.cam = False, None
+        self.encoders, self.wait = encoders, 0
+        self.moved_busy, self.count, self.at_request = [], 0, None
+        super().__init__(record_dir=str(record_dir))
+        self.profile = {("Output", "Mode"): "Advanced", ("AdvOut", "RecTracks"): "31", ("Audio", "SampleRate"): "44100",
+                        ("Audio", "ChannelSetup"): "Mono"}
+        self.inputs = dict({"Desktop-Audio": {"muted": False}, "Mic/Aux": {"muted": False}}, **copy.deepcopy(dict(inputs)))
+        self.replay = None
+
+    profile = property(lambda s: s.profiles[s.at[0]], lambda s, v: s.profiles.__setitem__(s.at[0], v))
+    video = property(lambda s: s.videos[s.at[0]], lambda s, v: s.videos.__setitem__(s.at[0], v))
+    inputs = property(lambda s: s.collections[s.at[1]]["inputs"], lambda s, v: s.collections[s.at[1]].__setitem__("inputs", v))
+    scenes = property(lambda s: s.collections[s.at[1]]["scenes"], lambda s, v: s.collections[s.at[1]].__setitem__("scenes", v))
+
+    @property
+    def busy(self):
+        return bool(self.recording or self.stream or self.cam or self.replay)
+
+    def users(self):
+        """Everything that is the user's, to compare it afterwards."""
+        return copy.deepcopy([(k, v) for part in (self.profiles, self.collections, self.videos) for k, v in part.items()
+                              if not k.startswith("Fog Scout")])
+
+    def come_into(self, name):
+        self.at[0] = name
+        if self.profile.get(("SimpleOutput", "RecEncoder"), "x264") not in self.encoders:
+            self.profile[("SimpleOutput", "RecEncoder")] = "x264"
+        if not self.replay:
+            self.replay = False if self.profile.get(("SimpleOutput", "RecRB")) == "true" else None
+
+    def more(self, kind, data):
+        self.count += 1
+        if self.at_request is not None:
+            said = self.at_request(self.count, kind)
+            if said is not None:
+                return said, {}
+        if kind in MOVES and self.busy:
+            self.moved_busy.append(kind)
+        if self.wait and kind.startswith("Get"):
+            self.wait -= 1
+            return 207, {}
+        if kind == "GetProfileList":
+            return 100, {"currentProfileName": self.at[0], "profiles": list(self.profiles)}
+        if kind == "GetSceneCollectionList":
+            return 100, {"currentSceneCollectionName": self.at[1], "sceneCollections": list(self.collections)}
+        if kind == "GetStreamStatus":
+            return 100, {"outputActive": self.stream}
+        if kind == "GetVirtualCamStatus":
+            return (604, {}) if self.cam is None else (100, {"outputActive": self.cam})
+        if kind == "CreateProfile":
+            name = data["profileName"]
+            if name in self.profiles:
+                return 601, {}
+            self.profiles[name] = {}
+            self.videos[name] = {"baseWidth": 2560, "baseHeight": 1440, "outputWidth": 1280, "outputHeight": 720,
+                                 "fpsNumerator": 30, "fpsDenominator": 1}
+            self.come_into(name)
+            return 100, {}
+        if kind == "SetCurrentProfile":
+            if data["profileName"] not in self.profiles:
+                return 600, {}
+            self.come_into(data["profileName"])
+            return 100, {}
+        if kind in ("CreateSceneCollection", "SetCurrentSceneCollection"):
+            name, new = data["sceneCollectionName"], kind.startswith("Create")
+            if new == (name in self.collections):
+                return 601 if new else 600, {}
+            if new:
+                self.collections[name] = {"inputs": {}, "scenes": {}}
+            self.at[1], self.wait = name, 2
+            return 100, {}
+        if kind == "GetSpecialInputs":
+            return 100, {k: n for k, n in (("desktop1", "Desktop-Audio"), ("mic1", "Mic/Aux")) if n in self.inputs}
+        return None
+
+
+@pytest.fixture(autouse=True)
+def quick(monkeypatch):
+    monkeypatch.setattr(obsown, "POLL_S", 0.001)
+    monkeypatch.setattr(obsown, "ARRIVE_S", 0.2)
+    monkeypatch.setattr(sysinfo, "card_names", lambda: ["NVIDIA GeForce RTX 4070"])
+    monkeypatch.setattr(obsrec, "_top_windows", lambda: [("OBS 33.0.3 - Profil: X", "Qt")])
+
+
+@pytest.fixture
+def make_obs(tmp_path):
+    made = []
+
+    def make(**kw):
+        made.append(Obs(tmp_path, **kw))
+        made[-1].start()
+        return made[-1]
+    yield make
+    for o in made:
+        o.stop()
+
+
+@pytest.fixture
+def fresh(make_obs):
+    """OBS is there for nothing else."""
+    return make_obs()
+
+
+@pytest.fixture
+def shared(make_obs):
+    """The user has a source of their own in it."""
+    return make_obs(inputs=CAMERA)
+
+
+def recorder(obs, tmp_path, **kw):
+    """Fog Scout as it starts: its file is the one an earlier start left."""
+    posted = queue.Queue()
+    r = obsrec.Recorder(lambda kind, **d: posted.put((kind, d)), own=str(tmp_path / obsown.FILE))
+    r.cfg = obsrec.Config(on=True, port=obs.port, folder=str(tmp_path), **kw)
+    r.posted = posted
+    return r
+
+
+def said(r) -> list:
+    out = []
+    while not r.posted.empty():
+        kind, d = r.posted.get()
+        if kind == "obs_own":
+            out.append(d["what"])
+    return out
+
+
+def look(r):
+    """The idle look, now."""
+    r._own_next = 0.0
+    r._own_due()
+
+
+def moves(obs, since=0):
+    return [(k, next(iter(d.values()))) for k, d in obs.requests[since:] if k in MOVES]
+
+
+def stored(tmp_path) -> State:
+    path = tmp_path / obsown.FILE
+    return obsown.read_state(path.read_bytes()) if path.exists() else State()
+
+
+def forget(tmp_path):
+    (tmp_path / obsown.FILE).unlink(missing_ok=True)
+
+
+# ------------------------------------------------------------------ made
+def test_ours_are_made_filled_and_tried_out(fresh, tmp_path):
+    before = fresh.users()
+    r = recorder(fresh, tmp_path, clip_s=60)
+    r._command("own_make", None)
+    assert said(r) == [STAYS]
+    assert moves(fresh) == [("CreateProfile", "Fog Scout"), ("CreateSceneCollection", "Fog Scout"),
+                            ("SetCurrentProfile", "Main"), ("SetCurrentProfile", "Fog Scout")]      # away and back
+    assert fresh.at == list(OURS) and fresh.replay is False and not fresh.moved_busy
+    assert {k for k, _d in fresh.requests} == {*READS, *MOVES[:1], *MOVES[2:], "GetInputList", "GetSpecialInputs", "GetVideoSettings",
+                                               "SetProfileParameter", "SetVideoSettings"}       # docs/regeln/obs.md
+    mark = stored(tmp_path).mark
+    assert len(mark) == 32 and fresh.profiles["Fog Scout"] == {
+        ("FogScout", "Setup"): mark, ("Audio", "SampleRate"): "44100", ("Audio", "ChannelSetup"): "Mono",
+        ("Output", "Mode"): "Simple", ("SimpleOutput", "RecQuality"): "HQ", ("SimpleOutput", "RecTracks"): "31",
+        ("SimpleOutput", "RecRB"): "true", ("SimpleOutput", "RecRBTime"): "70", ("SimpleOutput", "RecRBSize"): "580",
+        ("SimpleOutput", "RecEncoder"): "nvenc"}
+    assert fresh.video == {"baseWidth": 2560, "baseHeight": 1440, "outputWidth": 2560, "outputHeight": 1440,
+                           "fpsNumerator": 60, "fpsDenominator": 1}
+    assert fresh.users() == before
+    assert stored(tmp_path) == State("Fog Scout", "Fog Scout", mark, HOME, True, True, "in", False)
+
+
+def test_an_obs_with_something_else_in_it_goes_back_at_once(shared, tmp_path):
+    before = shared.users()
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    assert said(r) == [READY] and tuple(shared.at) == HOME and shared.users() == before
+    assert stored(tmp_path).place == "out" and not stored(tmp_path).half
+
+
+def test_an_encoder_obs_does_not_have_is_no_failure(make_obs, tmp_path):
+    obs = make_obs(encoders=("x264",))
+    r = recorder(obs, tmp_path)
+    r._command("own_make", None)
+    assert said(r) == [STAYS] and obs.profile[("SimpleOutput", "RecEncoder")] == "x264"
+
+
+def test_sound_obs_brings_along_is_muted_in_ours(fresh, tmp_path):
+    r = recorder(fresh, tmp_path)
+    was = fresh.more
+
+    def more(kind, data):
+        said_ = was(kind, data)
+        if kind == "CreateSceneCollection":
+            fresh.inputs.update({"Desktop-Audio": {"muted": False}, "Mic/Aux": {"muted": False}})
+        return said_
+    fresh.more = more
+    r._command("own_make", None)
+    assert all(i["muted"] for i in fresh.inputs.values()) and len(fresh.inputs) == 2
+
+
+@pytest.mark.parametrize("name", ["Fog Scout", "fog scout"])
+def test_a_name_that_is_there_already_is_not_ours(shared, tmp_path, name):
+    shared.profiles[name], shared.videos[name] = {("Output", "Mode"): "Advanced"}, {}
+    shared.collections[name] = {"inputs": dict(CAMERA), "scenes": {}}
+    theirs = copy.deepcopy((shared.profiles[name], shared.collections[name]))
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    assert shared.at == ["Fog Scout 2", "Fog Scout 2"]
+    assert (shared.profiles[name], shared.collections[name]) == theirs
+    assert not any(name in m for m in moves(shared))
+
+
+def test_a_profile_without_our_mark_is_never_written_to(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    shared.profiles["Fog Scout"] = {("Output", "Mode"): "Advanced"}          # deleted in OBS, and one of the user's has the name
+    r._command("game", True)
+    assert said(r)[-1] == MISSING and tuple(shared.at) == HOME
+    r._command("game", False)
+    r._command("own_make", None)
+    assert said(r)[-1] == READY and stored(tmp_path).profile == "Fog Scout 2"
+    assert shared.profiles["Fog Scout"] == {("Output", "Mode"): "Advanced"}
+
+
+def test_what_cannot_be_kept_is_not_begun(shared, tmp_path, monkeypatch):
+    def full(path, data):
+        raise OSError("disk full")
+    monkeypatch.setattr(obsown.fsops, "write_atomic", full)
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    assert said(r) == [DISK] and not moves(shared) and "SetProfileParameter" not in [k for k, _d in shared.requests]
+
+
+def test_with_fog_scout_recording_by_itself_there_is_none(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._source = type("Own", (), {"name": "own", "can": frozenset()})()
+    r._command("own_make", None)
+    assert said(r) == [OTHER] and not shared.requests
+
+
+def test_an_obs_that_is_not_there(tmp_path, fresh):
+    r = recorder(fresh, tmp_path)
+    r.cfg.port = 1
+    r._command("own_make", None)
+    assert said(r) == [AWAY] and not os.path.exists(tmp_path / obsown.FILE)
+
+
+# ------------------------------------------------------------------ with DBD, and after it
+def test_obs_goes_in_with_dbd_and_back_when_its_buffer_has_ended(shared, tmp_path):
+    before = shared.users()
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    n = len(shared.requests)
+    r._command("game", True)
+    assert tuple(shared.at) == OURS and shared.replay is True and stored(tmp_path).place == "in"
+    assert moves(shared, n) == [("SetCurrentProfile", "Fog Scout"), ("SetCurrentSceneCollection", "Fog Scout")]
+    r._command("game", False)
+    shared.replay = True                                        # it is still being ended
+    look(r)
+    assert tuple(shared.at) == OURS
+    shared.replay = False
+    look(r)
+    assert tuple(shared.at) == HOME and shared.users() == before and not shared.moved_busy
+    assert said(r) == [READY, INSIDE, READY]
+    n = len(shared.requests)
+    look(r)
+    assert len(shared.requests) == n                            # nothing is asked any more
+
+
+def test_an_obs_that_is_only_for_fog_scout_stays(fresh, tmp_path):
+    r = recorder(fresh, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    r._command("game", False)
+    n = len(fresh.requests)
+    look(r)
+    assert tuple(fresh.at) == OURS and not moves(fresh, n)
+    n = len(fresh.requests)
+    look(r)
+    assert len(fresh.requests) == n
+    fresh.profiles["Second"] = {}                               # the user made something of their own meanwhile
+    r._command("game", True)
+    r._command("game", False)
+    look(r)
+    assert tuple(fresh.at) == HOME
+
+
+def test_in_there_it_is_always_the_window_and_the_users_choice_of_sound(shared, tmp_path):
+    r = recorder(shared, tmp_path, window=False, capture="game", audio=False, audio_mic=False, scenes=True, scene_lobby="A",
+                 scene_match="B")
+    plain = r.cfg
+    r._command("own_make", None)
+    r._command("game", True)
+    kinds = [i.get("inputKind") for i in shared.inputs.values()]
+    assert obsrec.WINDOW_SOURCE in shared.inputs and obsrec.GAME_SOURCE not in shared.inputs
+    assert obsrec.video_source("game")[1] not in kinds
+    assert obsrec.AUDIO_APPS["dbd"][0] in shared.inputs and obsrec.AUDIO_APPS["discord"][0] not in shared.inputs
+    assert (r.cfg.window, r.cfg.capture, r.cfg.audio, r.cfg.scenes) == (True, "window", True, False)
+    r._command("config", plain)                                 # the same settings again change nothing
+    assert r.cfg.window
+    r._command("game", False)
+    look(r)
+    assert r.cfg == plain
+    n = len(shared.requests)
+    shared.at = list(HOME)
+    r.own._state = State()
+    r._command("game", True)                                    # and in the user's set-up everything is as chosen
+    assert "CreateInput" not in [k for k, _d in shared.requests[n:]]
+
+
+def test_a_changed_setting_counts_in_there_too(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    r._command("config", obsrec.replace(r._plain, clip_s=120, capture="game"))
+    r._next_check = 0.0
+    r._recheck()
+    assert r.cfg.clip_s == 120 and r.cfg.capture == "window"
+    assert shared.profile[("SimpleOutput", "RecRBTime")] == "130" and int(shared.profile[("SimpleOutput", "RecRBSize")]) > 580
+    assert obsrec.GAME_SOURCE not in shared.inputs
+
+
+def test_a_longer_buffer_of_the_users_stays(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    shared.profiles["Fog Scout"][("SimpleOutput", "RecRBTime")] = "300"
+    r._command("game", True)
+    assert shared.profile[("SimpleOutput", "RecRBTime")] == "300"
+
+
+@pytest.mark.parametrize("what", ["recording", "stream", "cam", "replay"])
+def test_nothing_moves_while_obs_is_busy(shared, tmp_path, what):
+    r = recorder(shared, tmp_path)
+    setattr(shared, what, True)
+    r._command("own_make", None)
+    assert said(r) == [BUSY] and not moves(shared) and tuple(shared.at) == HOME
+    setattr(shared, what, None if what == "replay" else False)
+    r._command("own_make", None)
+    setattr(shared, what, True)
+    n = len(shared.requests)
+    r._command("game", True)
+    assert not moves(shared, n) and BUSY in said(r)
+    assert r._ready                                             # the round is recorded as it is without ours
+
+
+@pytest.mark.parametrize("to", [("Second", HOME[1]), (HOME[0], "Stream"), ("Second", "Stream")])
+def test_a_place_the_user_chose_in_obs_stays(shared, tmp_path, to):
+    shared.profiles["Second"], shared.videos["Second"] = {}, {}
+    shared.collections["Stream"] = {"inputs": {}, "scenes": {}}
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    for inside in (False, True):                                # chosen before DBD, or while it runs
+        if inside:
+            r._command("own_make", None)
+            r._command("game", True)
+            shared.replay = False
+        shared.at = list(to)
+        n = len(shared.requests)
+        r._command("game", not inside)
+        look(r)
+        assert tuple(shared.at) == to and not moves(shared, n) and said(r)[-1] == CHOSEN
+        r._command("game", False)
+        r._command("game", True)
+        look(r)
+        r._command("game", False)
+        shared.replay = None
+        assert tuple(shared.at) == to and not moves(shared, n)          # and nothing moves by itself any more
+        shared.at = list(HOME)
+
+
+def test_the_user_in_ours_by_their_own_choice_is_not_taken_out(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    shared.at = list(OURS)
+    shared.replay = False
+    n = len(shared.requests)
+    r._command("game", True)
+    assert r.cfg.window                                         # what counts in there counts
+    r._command("game", False)
+    look(r)
+    assert tuple(shared.at) == OURS and not moves(shared, n)
+
+
+# ------------------------------------------------------------------ the way back
+def test_the_way_back(fresh, tmp_path):
+    before = fresh.users()
+    r = recorder(fresh, tmp_path)
+    r._command("own_make", None)
+    r._command("own_back", None)
+    assert said(r) == [STAYS, BACK] and tuple(fresh.at) == HOME and fresh.users() == before
+    assert set(fresh.profiles) == {"Main", "Fog Scout"} and "Fog Scout" in fresh.collections       # ours are left there
+    n = len(fresh.requests)
+    r._command("game", True)
+    assert tuple(fresh.at) == HOME and not moves(fresh, n)
+    r._command("game", False)
+    r._command("own_make", None)                                # the same ones again
+    assert said(r)[-1] == STAYS and stored(tmp_path).profile == "Fog Scout" and len(fresh.profiles) == 2
+
+
+def test_the_way_back_waits_for_obs(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    r._command("own_back", None)
+    assert said(r)[-1] == LATER and tuple(shared.at) == OURS
+    look(r)
+    assert tuple(shared.at) == OURS and not shared.moved_busy
+    r._command("game", False)
+    look(r)
+    assert tuple(shared.at) == HOME and said(r)[-1] == BACK and stored(tmp_path).place == ""
+
+
+def test_the_way_back_with_obs_closed(fresh, tmp_path):
+    r = recorder(fresh, tmp_path)
+    r._command("own_make", None)
+    port, r.cfg.port = r.cfg.port, 1
+    r._command("own_back", None)
+    assert said(r)[-1] == LATER
+    r = recorder(fresh, tmp_path)                               # both were started again
+    r.cfg.port = port
+    assert r.own.words() == LATER
+    look(r)
+    assert tuple(fresh.at) == HOME and said(r) == [BACK]
+
+
+def test_a_former_profile_that_is_gone_is_said_and_not_guessed(fresh, tmp_path):
+    r = recorder(fresh, tmp_path)
+    r._command("own_make", None)
+    del fresh.profiles["Main"]
+    fresh.profiles["Other"] = {}
+    n = len(fresh.requests)
+    r._command("own_back", None)
+    assert said(r)[-1] == GONE and tuple(fresh.at) == OURS and not moves(fresh, n)
+
+
+def test_ours_deleted_in_obs_are_said_and_made_anew_only_on_a_click(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    del shared.collections["Fog Scout"]
+    r._command("game", True)
+    assert said(r)[-1] == MISSING and tuple(shared.at) == HOME and "Fog Scout" not in shared.collections
+    r._command("game", False)
+    r._command("own_make", None)
+    assert said(r)[-1] == READY and "Fog Scout" in shared.collections
+
+
+# ------------------------------------------------------------------ whatever happens at any single request
+def session(r, obs, part):
+    """The requests of one part of it: made, in, out."""
+    obs.count, start = 0, len(obs.requests)
+    if part == "make":
+        r._command("own_make", None)
+    elif part == "in":
+        r._command("game", True)
+    else:
+        look(r)
+    return obs.requests[start:]
+
+
+def quiet(obs, tmp_path):
+    """Neither the buffer nor what is set up in the user's own scenes is what this is about."""
+    return recorder(obs, tmp_path, buffer_auto=False, audio=False)
+
+
+def prepared(make_obs, tmp_path, part):
+    obs = make_obs(inputs=CAMERA)
+    for name in ("Second",):
+        obs.profiles[name], obs.videos[name] = {("Output", "Mode"): "Simple"}, {}
+        obs.collections[name] = {"inputs": {}, "scenes": {}}
+    r = quiet(obs, tmp_path)
+    if part != "make":
+        r._command("own_make", None)
+    if part == "out":
+        r._command("game", True)
+        r._command("game", False)
+    said(r)
+    return obs, r
+
+
+def steps(make_obs, tmp_path, part):
+    """How many requests that part takes – only those about ours."""
+    obs, r = prepared(make_obs, tmp_path, part)
+    asked = [k for k, _d in session(r, obs, part)]
+    forget(tmp_path)
+    return asked.index("GetInputList") if part == "in" else len(asked)
+
+
+def settled(obs, r, tmp_path, users):
+    """OBS is where the user had it, nothing of theirs is touched, and the next click brings ours in order."""
+    obs.at_request = None
+    r._command("game", False)
+    for _n in range(3):
+        look(r)
+    assert tuple(obs.at) == HOME and not stored(tmp_path).half and obs.users() == users and not obs.moved_busy
+    r._command("own_make", None)
+    r._command("game", True)
+    assert obs.at[0].startswith("Fog Scout") and obs.at[1].startswith("Fog Scout") and r.cfg.window
+    assert obs.profile[("SimpleOutput", "RecTracks")] == "31" and obs.profile[("FogScout", "Setup")] == stored(tmp_path).mark
+    r._command("game", False)
+    look(r)
+    assert tuple(obs.at) == HOME and obs.users() == users
+
+
+@pytest.mark.parametrize("part", ["make", "in", "out"])
+@pytest.mark.parametrize("how", ["refused", "cut before", "cut after"])
+@pytest.mark.parametrize("again", [False, True])
+def test_any_request_may_fail(make_obs, tmp_path, part, how, again):
+    """``again``: Fog Scout and OBS were started anew before it goes on."""
+    for n in range(1, steps(make_obs, tmp_path, part) + 1):
+        obs, r = prepared(make_obs, tmp_path, part)
+        users = obs.users()
+
+        def fault(count, kind, n=n, obs=obs):
+            if count == n:
+                if how == "refused":
+                    return 702
+                if how == "cut after":
+                    obs.at_request = None
+                    obs.more(kind, obs.requests[-1][1])
+                raise OSError("gone")
+        obs.at_request = fault
+        session(r, obs, part)
+        if again:
+            r = quiet(obs, tmp_path)
+            obs.wait = 0
+        settled(obs, r, tmp_path, users)
+        forget(tmp_path)
+        obs.stop()
+
+
+@pytest.mark.parametrize("part", ["make", "in", "out"])
+def test_the_user_may_choose_another_place_at_any_moment(make_obs, tmp_path, part):
+    for n in range(1, steps(make_obs, tmp_path, part) + 1):
+        obs, r = prepared(make_obs, tmp_path, part)
+        users = obs.users()
+
+        def chosen(count, kind, n=n, obs=obs):
+            if count == n:
+                obs.come_into("Second")
+                obs.at[1] = "Second"
+                obs.since, obs.before = len(obs.requests), moves(obs, obs.start)
+        obs.start = len(obs.requests)
+        obs.at_request = chosen
+        session(r, obs, part)
+        obs.at_request = None
+        r._command("game", False)
+        for _n in range(3):
+            look(r)
+        # the move that was under way already when it was chosen – after the last question – may still come; after it there is none
+        late = any(k in MOVES for k, _d in obs.requests[obs.since - 1:obs.since + 1]) and obs.requests[obs.since - 1][0] in (
+            *MOVES, "GetRecordStatus")
+        assert late or tuple(obs.at) == ("Second", "Second"), (n, obs.requests[obs.since - 1])
+        # (chosen before the first move of the click: then that is where the user came from)
+        assert not moves(obs, obs.since + 1) or part == "make" and not obs.before and not late, n
+        if not late and not obs.requests[obs.since - 1][0].startswith("Set"):       # … and one value that was on its way
+            assert obs.users() == users, n
+        assert not stored(tmp_path).half
+        forget(tmp_path)
+        obs.stop()
+
+
+@pytest.mark.parametrize("part", ["make", "in", "out"])
+def test_a_recording_may_begin_at_any_moment(make_obs, tmp_path, part):
+    for n in range(1, steps(make_obs, tmp_path, part) + 1):
+        obs, r = prepared(make_obs, tmp_path, part)
+        users = obs.users()
+
+        def begins(count, kind, n=n, obs=obs):
+            if count == n:
+                obs.recording, obs.since = "by hand.mkv", len(obs.requests)
+        obs.at_request = begins
+        session(r, obs, part)
+        look(r)
+        late = obs.requests[obs.since - 1][0] in MOVES           # between the question and the move there is nothing to ask
+        assert len(obs.moved_busy) == (1 if late else 0) and not moves(obs, obs.since), n
+        obs.recording, obs.moved_busy = None, []
+        settled(obs, r, tmp_path, users)
+        forget(tmp_path)
+        obs.stop()
+
+
+def test_a_start_in_the_middle_of_a_game_goes_on(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    n = len(shared.requests)
+    r = recorder(shared, tmp_path)                              # Fog Scout ended while DBD ran, and was started again
+    assert r.own.words() == INSIDE
+    r._command("game", True)
+    assert tuple(shared.at) == OURS and not moves(shared, n) and r.cfg.window
+    r._command("game", False)
+    shared.replay = False                                       # not started by this Fog Scout: it ends when the user ends it
+    look(r)
+    assert tuple(shared.at) == HOME
+
+
+def test_a_start_after_the_game_brings_obs_back(shared, tmp_path):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    shared.replay = False
+    r = recorder(shared, tmp_path)
+    look(r)
+    assert tuple(shared.at) == HOME
+
+
+def test_obs_is_looked_for_only_while_its_window_is_open(shared, tmp_path, monkeypatch):
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r._command("game", True)
+    r._command("game", False)
+    monkeypatch.setattr(obsrec, "_top_windows", lambda: [("Explorer", "Qt")])
+    n = len(shared.requests)
+    look(r)
+    assert len(shared.requests) == n
+
+
+# ------------------------------------------------------------------ everybody else
+def test_without_ours_not_one_request_is_new(make_obs, tmp_path):
+    """A whole game with and without the file's place: the same requests, one by one."""
+    lists = []
+    for own in ("", str(tmp_path / obsown.FILE)):
+        obs = make_obs(inputs=CAMERA)
+        obs.profile[("SimpleOutput", "RecRB")] = "true"
+        obs.replay = False
+        users = obs.users()
+        r = recorder(obs, tmp_path, pre=False)
+        r.own = Own(own)
+        for cmd, arg in (("test", None), ("game", True), ("audio", None), ("start", {"t": 1.0, "label": "Map"}), ("poll", None),
+                         ("rec_stop", None), ("quality", {"profile": [("AdvOut", "RecRescale", "false")]}), ("game", False)):
+            r._command(cmd, arg)
+            r._idle_work()
+        lists.append(obs.requests)
+        assert obs.at == list(HOME) and users[0][0] == "Main"
+        assert {"GetProfileList", "GetSceneCollectionList", *MOVES}.isdisjoint(k for k, _d in obs.requests)
+    assert lists[0] == lists[1] and len(lists[0]) > 30
+
+
+def test_the_quality_button_leaves_ours_alone(shared, tmp_path):
+    r = recorder(shared, tmp_path, buffer_auto=False)
+    r._command("own_make", None)
+    r._command("game", True)
+    was = copy.deepcopy(shared.profile)
+    while not r.posted.empty():
+        r.posted.get()
+    r._command("quality", {"profile": [("SimpleOutput", "RecQuality", "Stream")], "restore": True})
+    assert shared.profile == was and "obs_quality" not in [r.posted.get()[0] for _n in range(r.posted.qsize())]
+
+
+# ------------------------------------------------------------------ the tracks of the simple mode
+@pytest.mark.parametrize("quality, form, tracks, mask", [
+    ("HQ", "hybrid_mp4", "31", 31), ("Small", "mkv", "3", 3), ("Stream", "mkv", "31", 0), ("Lossless", "mkv", "31", 0),
+    ("HQ", "flv", "31", 0), ("", "mkv", "31", 0), ("HQ", "mkv", "", 0)])
+def test_the_simple_mode_writes_the_tracks_it_has_ticked(fresh, tmp_path, quality, form, tracks, mask):
+    fresh.profile = {("Output", "Mode"): "Simple", ("AdvOut", "RecTracks"): "31", ("SimpleOutput", "RecQuality"): quality,
+                     ("SimpleOutput", "RecFormat2"): form, ("SimpleOutput", "RecTracks"): tracks}
+    r = recorder(fresh, tmp_path)
+    c = r._client()
+    try:
+        told = r._profile_tracks(c)
+    finally:
+        c.close()
+    assert obsrec.rec_track_mask(*told) == mask
+    assert (obsrec.profile_hint(*told) == "") == (mask == 31)
+
+
+def test_a_round_in_ours_knows_its_tracks(shared, tmp_path):
+    r = recorder(shared, tmp_path, audio_discord=True, pre=False)
+    r._command("own_make", None)
+    r._command("game", True)
+    shared.inputs[obsrec.WINDOW_SOURCE]["video"] = True         # a picture has no sound
+    r._command("start", {"t": 1.0, "label": "Map"})
+    assert r.active["tracks"] == 31 and "dbd" in r.active["sources"]
+    r._command("rec_stop", None)
+
+
+# ------------------------------------------------------------------ the small things
+def test_the_encoder_follows_the_card():
+    assert [obsown.encoder_for(c) for c in (["NVIDIA GeForce RTX 4070", "Intel(R) UHD"], ["AMD Radeon RX 7800"], ["Radeon Pro"],
+                                            ["Intel(R) Arc(TM) 140V"], ["Something"], [])] == ["nvenc", "amd", "amd", "qsv", "x264", "x264"]
+
+
+def test_the_buffer_holds_the_clip_and_never_too_much_memory():
+    assert obsown.buffer_for(30, 1920, 1080) == (40, 512)
+    assert obsown.buffer_for(60, 2560, 1440) == (70, 580)
+    assert obsown.buffer_for(120, 3840, 2160) == (130, 2048)
+
+
+def test_a_picture_larger_than_obs_takes_is_made_smaller_as_a_whole():
+    assert obsown.output_for(2560, 1440) == (2560, 1440)
+    assert obsown.output_for(5120, 1440) == (4096, 1152)
+
+
+@pytest.mark.parametrize("raw", [b"", b"{}", b"[]", b"\xff", b'{"profile": 1}',
+                                 json.dumps(dict(profile="Main", collection="", mark="", before=["a"], only=False, made=True,
+                                                 place="in", half=False)).encode()])
+def test_a_broken_file_is_none(tmp_path, raw):
+    (tmp_path / obsown.FILE).write_bytes(raw)
+    own = Own(str(tmp_path / obsown.FILE))
+    assert own.state == State() and own.words() == ""
+
+
+def test_every_word_has_its_text():
+    words = {v for k, v in vars(obsown).items() if k.isupper() and isinstance(v, str) and v.islower() and len(v) < 10}
+    assert set(obsown.TEXTS) == words and obsown.GOOD < words and FAILED in words
+    assert recquality.SIMPLE_BEST == "HQ"

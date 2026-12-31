@@ -8476,4 +8476,53 @@ T = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "少々お待ちください …",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "OBS の構成",
+    "Einrichtung in OBS:":
+        "OBS の構成:",
+    "Meine Einrichtung behalten":
+        "自分の構成を維持",
+    "Eigenes Profil anlegen":
+        "専用プロファイルを作成",
+    "Meine behalten":
+        "維持",
+    "Eigenes Profil":
+        "専用プロファイル",
+    "Zurück zu meiner OBS-Einrichtung":
+        "自分の OBS 構成に戻す",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "専用プロファイルなら、自分のシーンと設定はそのままです。録画するのは DBD のウィンドウです。DBD を「ウィンドウフルスクリーン」にしてください。排他フルスクリーンでは録画できません。",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "次に「OBS を設定」を押したときに反映されます。専用プロファイル「Fog Scout」には専用のシーンコレクションがあります。OBS は DBD の起動時に切り替わり、終了後に戻ります。録画中や配信中には切り替えません。",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS は以前のプロファイルとシーンコレクションに戻ります。プロファイル「Fog Scout」は OBS に残り、OBS で削除できます。",
+    "Richte das eigene Profil in OBS ein …":
+        "OBS に専用プロファイルを設定しています…",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "プロファイル「Fog Scout」を設定しました。OBS は DBD の起動時に切り替わり、終了後に戻ります。",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS はプロファイル「Fog Scout」を使用中で、DBD の終了後に戻ります。",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS はプロファイル「Fog Scout」を使用しています。",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
+        "OBS は録画中、配信中、または直前の数秒を保持中です。その間 Fog Scout はプロファイルを切り替えません。",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "OBS で自分で切り替えたため、そのままにします。「OBS を設定」で専用プロファイルを再び有効にできます。",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "以前のプロファイルまたはシーンコレクションが OBS にありません。OBS で選んでください。",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "プロファイル「Fog Scout」が OBS にありません。「OBS を設定」で作り直せます。",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "専用プロファイルを設定できませんでした。OBS の構成は変わっていません。",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout が構成を保存できないため、OBS はそのままにします。",
+    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
+        "OBS に接続できません。何も設定していません。",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS は自分の構成に戻りました。プロファイル「Fog Scout」は OBS に残ります。",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS は録画が終わり接続できるようになりしだい、自分の構成に戻ります。",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "専用プロファイルは OBS で録画するときだけ使えます。先に「録画に使うもの: OBS」を選んでください。",
 }

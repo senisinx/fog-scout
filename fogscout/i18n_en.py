@@ -6963,4 +6963,53 @@ EN = {
     # FSC-0100: kurze Pause
     "Einen Moment …":
         "One moment …",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "Setup in OBS",
+    "Einrichtung in OBS:":
+        "Setup in OBS:",
+    "Meine Einrichtung behalten":
+        "Keep my setup",
+    "Eigenes Profil anlegen":
+        "Create a separate profile",
+    "Meine behalten":
+        "Keep mine",
+    "Eigenes Profil":
+        "Separate profile",
+    "Zurück zu meiner OBS-Einrichtung":
+        "Back to my OBS setup",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "With a separate profile your scenes and settings stay untouched. It records the DBD window: set DBD to “Windowed Fullscreen”; exclusive fullscreen does not work.",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "Applies with the next click on “Set up OBS”. The separate profile “Fog Scout” has its own scene collection. OBS switches to it with DBD and back afterwards, never during a recording or a stream.",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS uses the previous profile and scene collection again. The profile “Fog Scout” stays in OBS; you can delete it there.",
+    "Richte das eigene Profil in OBS ein …":
+        "Setting up the separate profile in OBS …",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "The profile “Fog Scout” is set up. OBS switches to it when DBD starts, and back afterwards.",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS is using the profile “Fog Scout” and switches back after DBD.",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS uses the profile “Fog Scout”.",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht.":
+        "OBS is recording, streaming or keeping the last seconds ready. Fog Scout does not switch the profile then.",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "You switched in OBS yourself, and it stays that way. “Set up OBS” turns the separate profile on again.",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "Your previous profile or scene collection no longer exists in OBS. Please choose in OBS yourself.",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "The profile “Fog Scout” no longer exists in OBS. “Set up OBS” creates it again.",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "The separate profile could not be set up. Your setup in OBS is unchanged.",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout cannot remember your setup, so OBS stays as it is.",
+    "OBS ist nicht erreichbar. Es wurde nichts eingerichtet.":
+        "OBS cannot be reached. Nothing was set up.",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS uses your setup again. The profile “Fog Scout” stays in OBS.",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS switches back to your setup as soon as it no longer records and can be reached.",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "The separate profile exists only when OBS records. First choose “Record with: OBS”.",
 }

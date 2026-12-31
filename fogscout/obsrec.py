@@ -36,7 +36,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, replace
 
-from . import filekey, fsops, launch, obsoverlay
+from . import filekey, fsops, launch, obsoverlay, obsown
 from .diagnose import home_masked, tail
 from .filekey import NOT_SEEN, _kernel32, place_of
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
@@ -157,6 +157,7 @@ OBS_EXE = "obs64.exe"
 OBS_ARGS = ("--minimize-to-tray",)
 OBS_START_POLL_S = 3.0
 OBS_START_WAIT_S = 60.0
+OWN_AGAIN_S = 10.0                     # FSC-0100: OBS could not go back to the user's set-up yet: tried again this often
 OBS_TITLE = re.compile(r"^OBS \d+\.\d+")         # the main window ("OBS 31.0.2 - Profil: … - Szenen: …")
 TAILS_S = (0, 3, 5, 8, 10)      # 1.4.1: seconds recorded after the detected end (the result screen)
 DEFAULT_TAIL_S = 5
@@ -1185,13 +1186,13 @@ def _own_sound_args(took: list, n_tracks: int, mask) -> tuple[list, list]:
 
 
 def rec_track_mask(mode: str, rec_tracks: str) -> int:
-    """FSC-0021 (pure): the audio tracks OBS writes into a recording as a bit mask (track 1 = 1), 0 = not known – only
-    the advanced output mode has them in the profile."""
+    """FSC-0021 (pure): the audio tracks OBS writes into a recording as a bit mask (track 1 = 1), 0 = not known.
+    ``rec_tracks``: of this output mode (Recorder._profile_tracks) – "" where the simple mode does not go by them (FSC-0100)."""
     try:
         mask = int(str(rec_tracks).strip() or "0")
     except ValueError:
         return 0
-    return mask if str(mode).strip().lower() == "advanced" and 0 < mask < 64 else 0
+    return mask if str(mode).strip().lower() in ("advanced", "simple") and 0 < mask < 64 else 0
 
 
 class SoundUnknown(ValueError):
@@ -1434,12 +1435,12 @@ def _top_windows() -> list:
 
 def profile_hint(mode: str, rec_tracks: str) -> str:
     """1.8.5 (pure): what the user has to tick in OBS for a second audio track, "" when the profile is fine.
-    ``mode`` = [Output] Mode ("Simple"/"Advanced"), ``rec_tracks`` = [AdvOut] RecTracks (bit mask, track 1 = 1)."""
+    ``mode`` = [Output] Mode ("Simple"/"Advanced"), ``rec_tracks`` = its RecTracks (bit mask, track 1 = 1; as rec_track_mask)."""
     try:
         mask = int(str(rec_tracks).strip() or "1")
     except ValueError:
         mask = 1
-    if str(mode).strip().lower() == "advanced" and mask & REC_TRACKS_NEEDED == REC_TRACKS_NEEDED:
+    if str(mode).strip().lower() in ("advanced", "simple") and mask & REC_TRACKS_NEEDED == REC_TRACKS_NEEDED:
         return ""
     return _("Für die Tonmischung im Clip-Editor in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter "
              "Aufnahme → Audiospur 1 bis 5 anhaken (1 alles, 2 Spiel, 3 Discord, 4 Mikrofon, 5 Hintergrund)")
@@ -1470,8 +1471,9 @@ class Recorder(threading.Thread):
     """Talks to OBS off the UI thread. ``post(kind, **data)`` reports back: status (text, ok), started, saved,
     deleted, error."""
 
-    def __init__(self, post, waiting=""):
-        """``waiting``: the file (recindex.WAITING) for the entries that wait for their index, "" = they end with the program."""
+    def __init__(self, post, waiting="", own=""):
+        """``waiting``: the file (recindex.WAITING) for the entries that wait for their index, "" = they end with the program.
+        ``own``: the file (obsown.FILE) about our own profile in OBS, "" = there is none."""
         super().__init__(name="obs-recorder", daemon=True)
         self._post = post
         self.cmds = queue.Queue()
@@ -1523,6 +1525,10 @@ class Recorder(threading.Thread):
         self._again = set()          # … (index name, identity) of those an earlier start left (_restore)
         self._quitting = False       # 1.55.1: "quit" came – files are filed and indexed, never joined (QUIT_RECORDER_S)
         self._leaving = threading.Event()   # … it was sent: known at once, also while the thread is at another command
+        self.own = obsown.Own(own, self._leaving.is_set)     # FSC-0100: our own profile and scene collection in OBS
+        self._plain = None           # … the settings as they are, while ``cfg`` is what counts in there (_own_enter)
+        self._own_next = 0.0         # … next look whether OBS has to go back
+        self._own_ended = False      # … DBD ended and nobody looked since
         self._left_at = 0.0                 # … and when (time.monotonic)
         # what the thread that stops OBS at the quit and this one both touch – only with _air_lock held:
         self._air_lock = threading.Lock()
@@ -1587,6 +1593,14 @@ class Recorder(threading.Thread):
         wish = getattr(self._own_source, "wish", None)
         if wish is not None and cfg is not None:
             wish([t for t in NAMED_SOURCES if getattr(cfg, "own_" + t)], cfg.on and cfg.wants_buffer and source is self._own_source)
+
+    def own_make(self):
+        """FSC-0100: the user's click: our own profile and scene collection in OBS → event ``obs_own`` (what = obsown's words)."""
+        self.cmds.put(("own_make", None))
+
+    def own_back(self):
+        """… and the way back to the user's own."""
+        self.cmds.put(("own_back", None))
 
     def start_round(self, **meta):
         self.cmds.put(("start", meta))
@@ -1966,6 +1980,7 @@ class Recorder(threading.Thread):
         # check nor MAX_ROUND_S/MAX_MANUAL_S nor the recheck ever ran. Now it is due by time, whatever arrives.
         idle_due = time.monotonic() + self.IDLE_WAIT_S
         self._restore()
+        self._own_say(self.own.words())
         while True:
             wait = max(0.0, idle_due - time.monotonic())
             if self._pending is not None:
@@ -1990,7 +2005,7 @@ class Recorder(threading.Thread):
         # the thread for good: no recording ever again, a running OBS recording never filed, nothing in the
         # log. Every idle step is tried on its own; the thread never dies of one of them.
         for step in (self._due, self._anchor, self._watchdog, self._recheck, self._look_at_space,
-                     self._expire_farming, self._make_room, self._settle_parts, self._late_steps, self._tell_hints, self._finish_left):
+                     self._expire_farming, self._make_room, self._settle_parts, self._late_steps, self._tell_hints, self._finish_left, self._own_due):
             if self._leaving.is_set():                      # "quit" waits: it ends the round and brings the late entries itself
                 break
             try:
@@ -2023,8 +2038,9 @@ class Recorder(threading.Thread):
                         self._late_steps(force=True, which=left)
                 return
             if cmd == "config":
-                changed = arg != self.cfg
-                self.cfg = arg
+                changed = arg != (self._plain or self.cfg)
+                if changed or self._plain is None:
+                    self.cfg, self._plain = arg, None
                 self._look_at_space(force=True)    # the tile follows a new folder/switch at once
                 if changed and self._game:         # 1.8.42 (user: "Fenster wurde nicht hinterlegt"): a setting
                     self._ready = False            # changed while DBD runs – OBS is set up again within seconds,
@@ -2072,6 +2088,10 @@ class Recorder(threading.Thread):
                 self._pause(arg)
             elif cmd == "quality":
                 self._quality(arg)
+            elif cmd == "own_make":
+                self._own_make()
+            elif cmd == "own_back":
+                self._own_back()
             elif cmd == "poll":
                 self._poll_waiting = False
                 self._poll()
@@ -2787,6 +2807,8 @@ class Recorder(threading.Thread):
             if self._while_game and self.status == self._while_game and (by_itself(self) or self._changed):
                 self._say("", True)                     # FSC-0099: "ready" and its like are not true any more
             self._while_game, self._changed = "", False
+            self._own_plain()
+            self._own_ended, self._own_next = True, 0.0
             return
         self._next_check = time.time() + RECHECK_S
         self._setup(quiet=False)
@@ -2945,6 +2967,13 @@ class Recorder(threading.Thread):
             elif not quiet and not self._obs_started:
                 self._warn(_("OBS läuft nicht – die Runden werden nicht aufgenommen. ({error})", error=e), err=True)
             return
+        try:
+            own = self._own_enter(c)
+        except ObsError as e:                           # it is not that far yet, or gone again: once more soon
+            log.info("OBS: eigenes Profil nicht geprüft (%s)", e)
+            self._next_check = time.time() + OBS_START_POLL_S
+            c.close()
+            return
         self._ready = True
         try:
             if not self.cfg.audio:
@@ -2952,7 +2981,7 @@ class Recorder(threading.Thread):
             sound = self._audio(c) if self.cfg.audio else ""     # 1.8.7: a sound problem must stay in the status
             picture = self._video(c)                              # 1.8.41
             picture = " ".join(t for t in (picture, self._overlay_video(c)) if t)   # 1.8.89
-            sound = " ".join(t for t in (sound, picture) if t)
+            sound = " ".join(t for t in (own, sound, picture) if t)
             if self._wants_buffer():
                 try:
                     state = self._buffer_state(c)
@@ -2971,6 +3000,102 @@ class Recorder(threading.Thread):
             self._while_game = self.status
         finally:
             c.close()
+
+    # ---- FSC-0100: our own profile and scene collection (obsown)
+    def _own_say(self, what: str):
+        if what:
+            self._post("obs_own", what=what)
+
+    def _own_plain(self):
+        """The user's settings count as they are."""
+        if self._plain is not None:
+            self.cfg, self._plain = self._plain, None
+
+    def _own_enter(self, c) -> str:
+        """DBD runs: OBS into our set-up when there is one and nobody else needs OBS. In there the picture is always our window
+        capture – never the game capture –, the sources of sound are ours, and the user's scenes are not there; what is heard stays
+        the user's choice. Returns a problem for the status line, else ""."""
+        self._own_plain()
+        if self.active is not None:                     # nothing is moved under a recording
+            return ""
+        inside, told = self.own.enter(c, self.cfg.clip_s)
+        if inside:
+            self._plain = self.cfg
+            self.cfg = replace(self.cfg, window=True, capture="window", audio=True, scenes=False)
+            self._own_say(self.own.words())
+        self._own_say(told)
+        return obsown.text(told)
+
+    def _own_due(self):
+        """OBS goes back after DBD, and what broke off half way is ended – as soon as OBS is there and free. It is asked only when
+        its window is open; in between nothing is waited for."""
+        s = self.own.state
+        left = s.place == "in" and not self._game and (not s.only or self._own_ended)
+        if not (s.half or left) or self.active is not None or time.time() < self._own_next:
+            return
+        self._own_ended = False
+        try:
+            if not obs_window_open(_top_windows()):
+                return
+        except Exception:
+            log.debug("OBS-Fenster nicht geprüft", exc_info=True)
+        self._own_next = time.time() + OWN_AGAIN_S
+        try:
+            c = self._client()
+        except ObsError:
+            return
+        try:
+            told = self.own.settle(c) or (self.own.words() if s.half else self.own.leave(c))
+        except ObsError as e:
+            log.info("OBS: eigenes Profil: später noch einmal (%s)", e)
+            return
+        finally:
+            c.close()
+        if self.own.state.half or told == obsown.BUSY:
+            self._own_ended = s.only
+            return
+        self._own_say(told or obsown.BACK)
+        self._ready, self._next_check = False, 0.0      # while DBD runs: set up again where OBS is now
+
+    def _own_make(self):
+        if by_itself(self) or self.active is not None:
+            self._own_say(obsown.OTHER if by_itself(self) else obsown.BUSY)
+            return
+        told = obsown.FAILED                            # whatever happens: the page hears that it is over
+        try:
+            c = self._client()
+            try:
+                from .sysinfo import card_names
+                told = self.own.make(c, (self._plain or self.cfg).clip_s, card_names(), OWN_SOURCES)
+            finally:
+                c.close()
+        except ObsError as e:
+            log.info("OBS: eigenes Profil nicht eingerichtet (%s)", e)
+            told = obsown.LATER if self.own.state.half else obsown.AWAY
+        finally:
+            self._own_moved(told)
+
+    def _own_back(self):
+        if not self.own.want_back():
+            self._own_say(obsown.DISK)
+            return
+        told = obsown.LATER
+        if self.active is None:
+            try:
+                c = self._client()
+                try:
+                    told = self.own.back(c)
+                finally:
+                    c.close()
+            except ObsError as e:
+                log.info("OBS: eigenes Profil: später zurück (%s)", e)
+        self._own_moved(told)
+
+    def _own_moved(self, told):
+        self._own_plain()
+        self._own_next = self._slow_t = self._next_check = 0.0
+        self._ready = False
+        self._own_say(told)
 
     def _setup_own(self, quiet: bool):
         """FSC-0099: DBD runs and Fog Scout records by itself: whether it can, and the seconds before a recording run along. DBD that is
@@ -4117,6 +4242,9 @@ class Recorder(threading.Thread):
             if c.request("GetRecordStatus").get("outputActive"):
                 self._say(_("OBS nimmt gerade auf – Qualität erst nach der Aufnahme einstellen."), False)
                 return
+            if self.own.on_air(c):                       # FSC-0100: what was there before is of the user's profile, never of ours
+                self._say(_("Nichts einzustellen."), True)
+                return
             before = {}
             if video:
                 v = c.request("GetVideoSettings")
@@ -4613,7 +4741,7 @@ class Recorder(threading.Thread):
             routed.add("mic")
         if background:
             routed.add("other")
-        mode, rec_tracks = self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks")
+        mode, rec_tracks = self._profile_tracks(c)
         self._own_sound, self._routed, self._split = own, routed, split
         if split:
             self._steady = before if not (changed or moved) else None
@@ -4631,6 +4759,16 @@ class Recorder(threading.Thread):
         if value is None:
             value = d.get("defaultParameterValue")
         return "" if value is None else str(value)
+
+    def _profile_tracks(self, c: ObsClient) -> tuple:
+        """(output mode, the audio tracks its recordings get) as the profile says. FSC-0100: the simple mode goes by its own tick
+        boxes only with a quality of its own – with the stream's, without loss, and in an FLV it writes one: ""."""
+        mode, tracks = self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks")
+        if mode.strip().lower() != "simple":
+            return mode, tracks
+        quality, form = (self._profile(c, "SimpleOutput", n).strip().lower() for n in ("RecQuality", "RecFormat2"))
+        plain = quality in ("", "stream", "lossless") or form == "flv"
+        return mode, "" if plain else self._profile(c, "SimpleOutput", "RecTracks")
 
     def _written_tracks(self, c: ObsClient) -> int:
         """FSC-0021: the audio tracks OBS writes as its profile stands now (rec_track_mask; asked when a recording starts and
@@ -4657,7 +4795,7 @@ class Recorder(threading.Thread):
         return mask
 
     def _read_tracks(self, c: ObsClient) -> int:
-        mask = rec_track_mask(self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks"))
+        mask = rec_track_mask(*self._profile_tracks(c))
         names = {i["inputName"] for i in c.request("GetInputList")["inputs"]} if mask else set()
         if not names or not self._own_sound.keys() <= names:
             return 0
