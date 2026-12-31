@@ -8679,4 +8679,32 @@ T = {
         "紹介：{page}",
     "Stellt die Seite „{page}“ kurz vor.":
         "「{page}」ページを短く紹介します。",
+    "Schneiden auf der Zeitleiste":
+        "タイムラインでカット",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "クリップの始まりや終わりをドラッグすると短くできます。「分割」は再生ヘッドの位置で切り、「削除」は選択したクリップを取り除きます。",
+    "Klick ins Bild":
+        "映像をクリック",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "空いている場所をクリックするとメニューが開きます。検閲枠、テキスト、矢印、枠がちょうどその位置に入ります。",
+    "Abspielen, Anfang und Ende":
+        "再生、始まりと終わり",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "スペースキーで再生と一時停止ができます。その隣でクリップの始まりと終わりを決め、カット全体を確認できます。",
+    "Alles Weitere unter „Mehr“":
+        "ほかの機能は「その他」に",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "右の列には「検閲」「文字とズーム」「サウンド」があります。ほかはすべて「その他」にあり、検索（Ctrl+F）がいちばん早いです。",
+    "Fertig? Dann exportieren":
+        "できたらエクスポート",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Discord や YouTube など、クリップの用途を選ぶと、Fog Scout がそれに合う動画を作ります。「保存」は続きを編集するためのプロジェクトだけを保存します。",
+    "Stellt den Editor in einer Minute vor.":
+        "エディターを1分で紹介します。",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "大事なところを1分で。あとから「キーボードショートカット」（? キー）でも見られます。",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "エディターではもう聞きません。紹介は「キーボードショートカット」（? キー）にあります。",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "今後はどこでも聞きません。この紹介は「キーボードショートカット」（? キー）に、ほかの紹介はメインウィンドウの「ヘルプ」にあります。",
 }

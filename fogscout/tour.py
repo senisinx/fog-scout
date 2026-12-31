@@ -16,7 +16,8 @@ from .i18n import N_
 #   key    a control of a hand-made page by its key (qt_window.SPECS, settingspec) – a "tab" means its page
 #   model  a widget of a page made from the model: the App's attribute that holds it ("stats_dash")
 #   tab    the title of a tab of such a page: the App's attribute that holds what is in it ("rec_clips_tab")
-#   part   a named part of the overview, the maps page or the overlay's editor (``PARTS`` there)
+#   part   a named part of the overview, the maps page or the overlay's editor (``PARTS`` there); in the clip editor of
+#          EditorWindow.tour_part
 TARGET_KINDS = ("nav", "key", "model", "tab", "part")
 NAV_SPOTS = ("search", "status", "help", "log")
 
@@ -26,7 +27,7 @@ class Station:
     id: str                       # kept in the settings (tour_at): never a number, never used for another station
     title: str
     text: str
-    page: str = ""                # "" = the page on display stays
+    page: str = ""                # "" = the page on display stays; in the clip editor a page of its column
     targets: tuple = ()           # none: the card stands in the middle (welcome, the end)
     picture: str = ""             # qt_tour.SCENES
     facts: tuple = ()             # the fields of ``title`` and ``text``
@@ -132,10 +133,29 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                    "durch."), "", (("nav", "help"),), "match", when="!matches"),
     ), "stats"),
 )
+# The big clip editor is a window of its own: only that shows this one (qt_tour.EditorTour) – asked about when an editor is
+# opened for the first time, repeated from its key help
+EDITOR = Chapter("editor", N_("Editor"), (
+    Station("editor.timeline", N_("Schneiden auf der Zeitleiste"),
+            N_("Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den "
+               "markierten Clip."), "", (("part", "timeline"),), "cut"),
+    Station("editor.picture", N_("Klick ins Bild"),
+            N_("Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort."), "",
+            (("part", "picture"),), "insert"),
+    Station("editor.buttons", N_("Abspielen, Anfang und Ende"),
+            N_("Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir "
+               "den ganzen Schnitt an."), "", (("part", "buttons"),), "watch"),
+    Station("editor.more", N_("Alles Weitere unter „Mehr“"),
+            N_("In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am "
+               "schnellsten mit der Suche (Strg+F)."), "more", (("part", "more"),), "more"),
+    Station("editor.export", N_("Fertig? Dann exportieren"),
+            N_("Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ "
+               "sichert nur das Projekt zum Weiterarbeiten."), "", (("part", "export"),), "export"),
+), "editor")
 
 
 def chapter(chapter_id: str, chapters=None) -> Chapter | None:
-    """The chapter with this id – of those the program offers."""
+    """The chapter with this id – of those the main window shows."""
     return next((c for c in (CHAPTERS if chapters is None else chapters) if c.id == chapter_id), None)
 
 
@@ -200,7 +220,7 @@ def state(value) -> str:
 
 def seen(value, chapters=None) -> list:
     """The chapters of ``tour_seen`` this version knows (an id of another version is passed over)."""
-    known = {c.id for c in (CHAPTERS if chapters is None else chapters)}
+    known = {c.id for c in (CHAPTERS + (EDITOR,) if chapters is None else chapters)}
     return [v for v in value if isinstance(v, str) and v in known] if isinstance(value, list) else []
 
 
@@ -224,7 +244,7 @@ def offer(page: str, settings, busy: bool, asked: bool, chapters=None) -> Chapte
     if busy or asked or not settings.get("tour_ask", True) or state(settings.get("tour_state")) not in ENDS:
         return None
     done = seen(settings.get("tour_seen"), chapters)
-    return next((c for c in (CHAPTERS if chapters is None else chapters)
+    return next((c for c in (CHAPTERS + (EDITOR,) if chapters is None else chapters)
                  if c.page and c.page == page and c.id != INTRO and c.stations and c.id not in done), None)
 
 

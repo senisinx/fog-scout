@@ -44,7 +44,7 @@ def _apart(a, b):
 
 # ------------------------------------------------------------------ data and rules (pure)
 def test_the_stations_have_ids_of_their_own_and_point_at_something():
-    chapters = tour.CHAPTERS + (TRIAL,)
+    chapters = tour.CHAPTERS + (tour.EDITOR, TRIAL)
     ids = [s.id for c in chapters for s in c.stations]
     assert len(ids) == len(set(ids)) and len({c.id for c in chapters}) == len(chapters)
     for c in chapters:
@@ -117,9 +117,23 @@ def test_the_chapters_of_the_pages_are_short():
     assert ("nav", "help") in pages["stats"].stations[-1].targets and "Hilfe" in pages["stats"].stations[-1].text
 
 
+def test_the_clip_editors_chapter_is_a_short_one_of_its_own():
+    """Five stations, each with a picture, on the parts of that window; the main window does not know it, the question does."""
+    c = tour.EDITOR
+    assert c not in tour.CHAPTERS and tour.chapter(c.id) is None and c.page == "editor" and not any(o.page == c.page for o in tour.CHAPTERS)
+    way = tour.Walk(c).stations
+    assert len(way) == 5 and len({s.picture for s in way}) == 5 and all(s.picture and s.counted and not s.when for s in way)
+    assert [s.targets for s in way] == [(("part", s.id.split(".")[1]),) for s in way]
+    asks = {"tour_state": "done", "tour_ask": True, "tour_seen": []}
+    assert tour.offer("editor", asks, False, False) is c and tour.seen(["editor", "maps"]) == ["editor", "maps"]
+    for other, busy, asked in (({}, True, False), ({}, False, True), ({"tour_seen": ["editor"]}, False, False), ({"tour_ask": False}, False, False),
+                               ({"tour_state": "new"}, False, False)):
+        assert tour.offer("editor", dict(asks, **other), busy, asked) is None
+
+
 def test_every_word_of_the_chapters_is_there_in_every_language():
     fields = lambda text: {f for _l, f, _s, _c in string.Formatter().parse(text) if f}                 # noqa: E731
-    for c in tour.CHAPTERS:
+    for c in tour.CHAPTERS + (tour.EDITOR,):
         for s in c.stations:
             assert fields(s.title) | fields(s.text) == set(s.facts), s.id
         words = [c.title] + [w for s in c.stations for w in (s.title, s.text, s.go_on) if w]
@@ -494,7 +508,7 @@ def test_every_picture_can_be_drawn_and_every_station_has_one_of_them(win):
     from fogscout import qt_tour
     pic = win.tour.picture
     pic.resize(340, 136)
-    for s in (s for c in tour.CHAPTERS + (TRIAL,) for s in c.stations if s.picture):
+    for s in (s for c in tour.CHAPTERS + (tour.EDITOR, TRIAL) for s in c.stations if s.picture):
         assert s.picture in qt_tour.SCENES, s.id
     for name in qt_tour.SCENES:
         pic.show_scene(name)
@@ -1000,7 +1014,7 @@ def test_the_fixed_words_are_in_every_language(win):
     fixed = [t.back.text(), "Weiter", "Fertig", t.skip.text(), t.back.toolTip(), t.next.toolTip(), t.skip.toolTip(), "Schritt {n} von {total}"]
     with open(os.path.join(ROOT, "fogscout", "qt_tour.py"), encoding="utf-8") as fh:
         for node in ast.walk(ast.parse(fh.read())):
-            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_" and isinstance(node.args[0], ast.Constant):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("_", "N_") and isinstance(node.args[0], ast.Constant):
                 fixed.append(node.args[0].value)
     for code in i18n.CODES:
         if code != "de":

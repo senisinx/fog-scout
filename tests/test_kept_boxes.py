@@ -885,7 +885,7 @@ class _App:
         self._hist, self._probe_seq, self.marked = None, {}, None
         self._rec_jump = None
 
-    _claude_editor_key = _log = _rec_dirty = lambda self, *_a: None
+    _claude_editor_key = _log = _rec_dirty = _tour_editor = lambda self, *_a: None
     _rec_on_display = _clips_as_tiles = _recs_as_tiles = lambda self: False
     _rec_selected = _clip_selected = lambda self: self.marked
     _editor_for = _rec_jump_take = lambda self, *_a: None

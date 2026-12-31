@@ -2,6 +2,7 @@
 card at a time on the overview."""
 import json
 import os
+import subprocess
 import sys
 import time
 import types
@@ -803,3 +804,129 @@ def test_the_chapters_point_at_the_real_pages(app_root, rounds, zoom):
         assert "server" not in pages
     finally:
         app.quit()
+
+
+# ---------------------------------------------------------------- the big clip editor, a window of its own (FSC-0094)
+def _editor(app, folder, name="a"):
+    """A recording opened in the big editor, as the table does; back when it could have asked."""
+    from fogscout import obsrec
+    ff = obsrec.ffmpeg_exe()
+    if ff is None:
+        pytest.skip("imageio-ffmpeg not installed")
+    path = str(folder / f"{name}.mkv")
+    if not os.path.exists(path):
+        subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=duration=2:size=320x180:rate=30",
+                        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", path], check=True, timeout=120)
+    win = app._clip_window(obsrec.Recording(t=1.0, file=f"{name}.mkv"), path)
+    app._editor_show(win)
+    _until(app, lambda: win._pstate == "bound" and not win._tour_asks)
+    assert not win._tour_asks
+    return win
+
+
+def _asked(win):
+    return win.tour_card.chapter if win.tour_card is not None else None
+
+
+def _leave(app):
+    """The editors first, each asked nothing: an open one would hold the program."""
+    app._hist = None
+    for win in app._editors():
+        win._closing_asked = True
+        win.close()
+        assert win._closed
+    app.quit()
+
+
+def test_the_editor_asks_once_per_start_and_the_pages_not_beside_it(app_root):
+    app = _start(app_root, **KNOWS)
+    try:
+        win = _editor(app, app_root)
+        assert _asked(win) == "editor" and not win._tour_runs() and app.qt.chapter_card.chapter is None
+        assert _open(app, "maps") is None                   # that was the one of this start
+        other = _editor(app, app_root, "b")
+        assert _asked(other) is None and _asked(win) is None and win.tour_card.isHidden()     # another clip goes first
+        assert app.settings.get("tour_seen") == []
+    finally:
+        _leave(app)
+    app = _start(app_root)                                  # nobody answered: at the next start again
+    try:
+        win = _editor(app, app_root)
+        assert _asked(win) == "editor"
+        win.tour_card._since = 0.0
+        win.tour_card.yes.click()
+        _turn(app)
+        assert win._tour_runs() and not app.qt.tour.running() and app.settings.get("tour_seen") == ["editor"]
+        for _s in tour.EDITOR.stations:
+            win.tour.go(1)
+        _turn(app)
+        assert not win._tour_runs() and app.settings.get("tour_seen") == ["editor"] and app.settings.get("tour_state") == "done"
+    finally:
+        _leave(app)
+    app = _start(app_root)
+    try:
+        assert app.settings.get("tour_seen") == ["editor"]
+        win = _editor(app, app_root)
+        assert _asked(win) is None and _open(app, "maps") == "maps"          # answered; the pages still ask
+        app.qt.chapter_card.close_card()
+        win.toggle_help()
+        win.key_help.tour_btn.click()                       # and it can be seen again
+        assert win._tour_runs()
+        _editor(app, app_root, "b")
+        assert not win._tour_runs()                         # another clip was opened
+    finally:
+        _leave(app)
+
+
+@pytest.mark.parametrize("answer, seen, ask", (("later", ["editor"], True), ("never", ["editor"], False)))
+def test_the_editors_question_is_answered_for_good(app_root, answer, seen, ask):
+    app = _start(app_root, **KNOWS)
+    try:
+        win = _editor(app, app_root)
+        win.tour_card._since = 0.0
+        getattr(win.tour_card, answer).click()
+        _turn(app)
+        assert app.settings.get("tour_seen") == seen and app.settings.get("tour_ask") is ask and not win._tour_runs()
+    finally:
+        _leave(app)
+
+
+@pytest.mark.parametrize("what", ("dbd", "round", "rounds", "no question", "answered", "new", "page"))
+def test_when_the_editor_does_not_ask(app_root, what):
+    """DBD, an open round, a user who knows the program – and the question of a page before it."""
+    settings = dict(KNOWS, **{"no question": {"tour_ask": False}, "answered": {"tour_seen": ["editor"]}, "new": {"tour_state": "offer"}}.get(what, {}))
+    if what == "rounds":
+        (app_root / "rounds.jsonl").write_text(json.dumps(ROUND) + "\n", encoding="utf-8")
+    app = _start(app_root, **settings)
+    try:
+        if what == "dbd":
+            _playing(app, True)
+        elif what == "round":
+            app._hist = dict(ROUND, t=time.time())
+        elif what == "page":
+            assert _open(app, "maps") == "maps"
+        win = _editor(app, app_root)
+        assert _asked(win) is None and app._chapter_asked is (what == "page")
+        _playing(app, False)
+        app._hist = None
+        win._tour_tick()
+        assert _asked(win) is None                          # not later either: it is in use by now
+    finally:
+        _leave(app)
+
+
+@pytest.mark.parametrize("what", ("dbd", "round"))
+def test_the_editors_question_goes_when_a_round_begins(app_root, what):
+    app = _start(app_root, **KNOWS)
+    try:
+        win = _editor(app, app_root)
+        assert _asked(win) == "editor"
+        if what == "dbd":
+            _playing(app, True)
+        else:
+            app._hist = dict(ROUND, t=time.time())
+        win._tour_tick()
+        assert _asked(win) is None and win.tour_card.isHidden() and app.settings.get("tour_seen") == []
+        _playing(app, False)
+    finally:
+        _leave(app)

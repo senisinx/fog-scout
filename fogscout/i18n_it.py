@@ -8718,4 +8718,32 @@ T = {
         "Introduzione: {page}",
     "Stellt die Seite „{page}“ kurz vor.":
         "Presenta in breve la pagina «{page}».",
+    "Schneiden auf der Zeitleiste":
+        "Tagliare sulla timeline",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "Trascina l'inizio o la fine di una clip per accorciarla. «Dividi» la taglia alla testina, «Elimina» rimuove la clip selezionata.",
+    "Klick ins Bild":
+        "Fai clic sull'immagine",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "Un clic su un punto libero apre un menu. Riquadro di censura, testo, freccia o riquadro finiscono proprio lì.",
+    "Abspielen, Anfang und Ende":
+        "Riproduzione, inizio e fine",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "La barra spaziatrice riproduce e mette in pausa. Accanto stabilisci dove inizia e dove finisce la clip, e guardi l'intero montaggio.",
+    "Alles Weitere unter „Mehr“":
+        "Tutto il resto in «Altro»",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "Nella colonna a destra trovi «Censura», «Testo e zoom» e «Suono». Tutto il resto è in «Altro», più in fretta con la ricerca (Ctrl+F).",
+    "Fertig? Dann exportieren":
+        "Finito? Allora esporta",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Scegli a cosa serve la clip, per esempio Discord o YouTube. Fog Scout ne crea il video adatto. «Salva» conserva solo il progetto per continuare più tardi.",
+    "Stellt den Editor in einer Minute vor.":
+        "Presenta l'editor in un minuto.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "Il più importante in un minuto. Lo trovi anche dopo in «Scorciatoie da tastiera» (tasto ?).",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "Non lo chiede più nell'editor. Trovi l'introduzione in «Scorciatoie da tastiera» (tasto ?).",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "Non lo chiede più da nessuna parte. Trovi questa introduzione in «Scorciatoie da tastiera» (tasto ?), tutte le altre nella finestra principale in «Aiuto».",
 }

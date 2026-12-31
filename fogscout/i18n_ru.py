@@ -8710,4 +8710,32 @@ T = {
         "Знакомство: {page}",
     "Stellt die Seite „{page}“ kurz vor.":
         "Коротко рассказывает о странице «{page}».",
+    "Schneiden auf der Zeitleiste":
+        "Монтаж на шкале времени",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "Потяните за начало или конец клипа, чтобы укоротить его. «Разрезать» делит его на позиции воспроизведения, «Удалить» убирает выбранный клип.",
+    "Klick ins Bild":
+        "Щёлкните по изображению",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "Щелчок по свободному месту открывает меню. Область цензуры, текст, стрелка или прямоугольник появятся именно там.",
+    "Abspielen, Anfang und Ende":
+        "Просмотр, начало и конец",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "Пробел запускает и останавливает воспроизведение. Рядом можно задать начало и конец клипа и посмотреть весь монтаж.",
+    "Alles Weitere unter „Mehr“":
+        "Всё остальное — в «Ещё»",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "В колонке справа есть «Цензура», «Текст и зум» и «Звук». Всё остальное — в «Ещё», быстрее всего через поиск (Ctrl+F).",
+    "Fertig? Dann exportieren":
+        "Готово? Тогда экспорт",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Выберите, для чего клип, например Discord или YouTube. Fog Scout сделает подходящее видео. «Сохранить» сохраняет только проект, чтобы продолжить позже.",
+    "Stellt den Editor in einer Minute vor.":
+        "Знакомит с редактором за минуту.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "Самое важное за минуту. Позже это можно найти и в разделе «Сочетания клавиш» (клавиша ?).",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "В редакторе больше не спросит. Знакомство есть в разделе «Сочетания клавиш» (клавиша ?).",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "Больше нигде не спросит. Это знакомство есть в разделе «Сочетания клавиш» (клавиша ?), все остальные — в главном окне в «Справке».",
 }
