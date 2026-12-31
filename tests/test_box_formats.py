@@ -145,7 +145,7 @@ def test_windows_of_two_formats_share_one_box(opened, video, settings):
     later = opened(path=normal.path)
     assert len(later.preview.boxes) == 1
     later.preview.selected = 0
-    later._forget_box()
+    later._remove_box()
     assert boxes._entries(settings) == []
     later.undo()
     assert len(boxes._entries(settings)) == 1

@@ -2584,7 +2584,7 @@ def test_the_overview_shows_the_programs_own_load(app_root):
         rows, note = overview.system(app, 101.0, False)
         assert len(rows) == 1 and "aus" in note
         name, text, frac, colour = rows[0]
-        assert (name, text, colour) == ("Fog Scout", "10.0 % CPU · 160 MB", None) and frac == pytest.approx(0.1)
+        assert (name, text, colour) == ("Fog Scout", "10.0 % CPU · 160 MB", "") and frac == pytest.approx(0.1)
         assert any("Eigene Last (nur dieser Prozess" in line for line in diagnose.collect(app).split("\n"))
         before = app.selfload.current.t
         app._selfload_tick()                                                    # a real reading, a second later

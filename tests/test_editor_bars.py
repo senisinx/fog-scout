@@ -44,7 +44,7 @@ def _tempo(w):
 # ------------------------------------------------------------------ above the timeline
 def test_the_picture_begins_at_the_left_and_cutting_has_its_words(win):
     assert win.preview.x() == 0 and win.preview.width() == win.preview.parentWidget().width()
-    assert [b.text() for b in (win.tl_split_btn, win.tl_delete_btn, win.tl_speed_btn)] == ["Teilen", "Löschen", "Tempo ▾"]
+    assert [b.text() for b in (win.tl_split_btn, win.tl_delete_btn, win.tl_speed_btn)] == ["Teilen", "Löschen", "Tempo"]
     win.goto(3.0)
     win.tl_split_btn.click()
     assert len(win.parts) == 2

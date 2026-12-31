@@ -22,14 +22,14 @@ import time
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolTip, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, encoders, filekey, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
 from .diagnose import home_masked
 from .editorparts import SourceBox
 from .i18n import N_, _
-from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel, steady_text
+from .qt_common import Bridge, Channel, Menu, TitleRow, _label, copy_files, drop_sign, guard_wheel, steady_text
 from .qt_layouts import FlowRow
 from .qt_share import ONE_TRACK
 
@@ -572,11 +572,10 @@ class Timeline(QWidget):
 
     def contextMenuEvent(self, e):
         """1.8.10: right click on the strip: the clip starts/ends here, the playhead here, a still picture."""
-        from PySide6.QtWidgets import QMenu
         if self.duration <= 0:
             return
         t = self._t(e.pos().x())
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         for ident, label in (("seek", _("Abspielkopf hierher")), ("start", _("Clip beginnt hier")),
                              ("end", _("Clip endet hier")), (None, None), ("still", _("Standbild hier speichern"))):
@@ -682,6 +681,7 @@ class PreviewView(QWidget):
         self.accepts = lambda: True       # … be used on it (the clip editor: not before the tool's own picture is there)
         self.whole = False                # … a tool is on in a cut with a zoom: all of the picture, no crop view either
         self._scaled = None               # (size, QImage) cache of the frame at the drawn size
+        self.took_away = False            # boxes_changed: the user took one away (remove_selected, clear_boxes)
         self.boxes = []                   # [[x, y, w, h] …] fractions of the picture
         self.also = lambda boxes, src: []         # FSC-0107: what ``boxes`` hide besides on a picture of recording ``src``: only seen
         self.limit = None                 # FSC-0080: box → what is put for it (the editor: „Nur hier zensieren“)
@@ -877,7 +877,7 @@ class PreviewView(QWidget):
     def _over_tag(self, pt) -> bool:
         """The mouse over a label: a hand on its ×, which says what it does."""
         hit = self._tag_at(pt) if not self._drag else None
-        self.setToolTip(_("Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.") if hit and hit[1] else "")
+        self.setToolTip(_("Entfernen, auch für die nächsten Clips.") if hit and hit[1] else "")
         if hit is None:
             return False
         self.setCursor(Qt.PointingHandCursor if hit[1] else Qt.ArrowCursor)
@@ -913,9 +913,16 @@ class PreviewView(QWidget):
             return False
         del self.boxes[self.selected]
         self.selected = None
-        self.update()
-        self.boxes_changed.emit()
+        self._removed()
         return True
+
+    def _removed(self):
+        self.update()
+        self.took_away = True
+        try:
+            self.boxes_changed.emit()
+        finally:
+            self.took_away = False
 
     def boxes_seen(self) -> list:
         """FSC-0080: the boxes (indices) that are drawn now, in the part of the picture that is shown: with the tool all of them,
@@ -927,8 +934,7 @@ class PreviewView(QWidget):
     def clear_boxes(self):
         if self.boxes:
             self.boxes, self.selected = [], None
-            self.update()
-            self.boxes_changed.emit()
+            self._removed()
 
     # ---- 1.12: crop and drawings
     def image_size(self) -> tuple:
@@ -1967,7 +1973,7 @@ class ClipBase(QWidget):
         self.kept_now = None                # () → the setting as it is now: another editor may have changed it
         self._kept = [list(e) for e in entries]                           # … without that, as this window knows it
         self._keep = keptboxes.KeptBoxes(self._censor_boxes, entries if kept_known is None else kept_known, self._part)  # … whose
-        self._boxes_seen, self._forgets = [], False
+        self._boxes_seen, self._this_clip_only = [], False
         # 1.8.6: sound mix; FSC-0099: the PC's sound only once it was chosen itself (_is_on)
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.EVERY_SOURCE if k in obsrec.SOURCES or k in (mix_on or {})}
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.EVERY_SOURCE if k in obsrec.SOURCES or k in (mix_vol or {})}
@@ -2653,10 +2659,16 @@ class ClipBase(QWidget):
     def _boxes_changed(self):
         before, after = self._boxes_seen, [list(b) for b in self.preview.boxes]
         kept = self._kept_list()
-        new = self._keep.change(kept, before, after, self._forgets)
-        if len(after) == len(before) - 1 and not self._forgets \
-                and any(b not in after and len(b) == 4 and self._keep.near(self._keep.known, b) and self._keep.near(new, b) for b in before):
+        # 1.65 (user: "die sind wieder von alleine gekommen obwohl ich die entfernt habe"): taken away it is gone for the clips
+        # after this one too; for this one only is an entry of the box's menu (_this_clip_only). What an AI takes out stays remembered.
+        # One that was not remembered when the clip was opened (put there now, a project's) goes by whose it is (KeptBoxes).
+        gone = [b for b in before if b not in after and len(b) == 4 and self._keep.near(self._keep.known, b)] if len(after) < len(before) else []
+        forget = bool(gone) and self.preview.took_away and not self._this_clip_only
+        new = self._keep.change(kept, before, after, forget)
+        if any(self._keep.near(new, b) for b in gone):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
+        elif forget:
+            self.status.setText(_("Kasten entfernt, auch für die nächsten Clips."))
         self._boxes_seen = after
         there = [keptboxes.place(b) for b in after]
         self._boxes_given = [p for p in self._boxes_given if p in there]           # FSC-0080: set there again it is a new one
@@ -3583,7 +3595,7 @@ class ClipBase(QWidget):
 
     def _export_menu(self):
         """„Exportieren“: the last choice first, then what clips are made for, the formats under „Datei …“."""
-        menu, seconds, last = QMenu(self), self.edit_plan().seconds(), self._last_purpose()
+        menu, seconds, last = Menu(self), self.edit_plan().seconds(), self._last_purpose()
         menu.setAttribute(Qt.WA_DeleteOnClose)
 
         def entry(to, purpose, key=""):
@@ -3592,6 +3604,9 @@ class ClipBase(QWidget):
             fits = seconds <= most + 0.05
             if not fits:
                 text += " – " + _("zu lang (höchstens {limit} min)", limit=clipedit.fmt_pos(int(most))[:-2])
+            name, comma, size = text.rpartition(", ")
+            if fits and not key and comma and size.endswith("MB"):               # the size in a column of its own
+                text, key = name, size
             line = to.addAction(text.replace("&", "&&") + ("\t" + key if key else ""))
             line.setEnabled(fits)
             line.triggered.connect(lambda _c=False: self.export_for(purpose))
@@ -3611,6 +3626,7 @@ class ClipBase(QWidget):
                 entry(files, purpose)
         self._menu_more(menu)
         self._menu, btn = menu, self._menu_btn()
+        menu.setMinimumWidth(min(btn.width(), 260))
         at = btn.mapToGlobal(btn.rect().bottomRight())
         menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
 
@@ -4173,9 +4189,10 @@ class ClipWindow(ClipBase):
 
     # ---- FSC-0080: „Schnell teilen“
     def _share_btn(self, row):
-        b = self._btn(row, _("Schnell teilen") + " ▾", lambda: self.share(not self.sharing),
+        b = self._btn(row, _("Schnell teilen"), lambda: self.share(not self.sharing),
                       _("Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor."))
         b.setCheckable(True)
+        drop_sign(b)
         return b
 
     def share(self, on: bool):
@@ -4190,7 +4207,7 @@ class ClipWindow(ClipBase):
         self.strip.sync()
         self.share_btn.setChecked(self.sharing)
         if self.look is None:
-            self.share_btn.setText(_("Schnell teilen") + (" ▴" if self.sharing else " ▾"))
+            drop_sign(self.share_btn, up=self.sharing)
         self.strip.answered()
         self.strip.setVisible(self.sharing)
         if not self.player_only:                              # the strip has what the two cards have, but for the format

@@ -820,12 +820,18 @@ class OverviewPage(QWidget):
             if not shown:
                 bar.setVisible(False)
                 continue
-            label, text, frac, col = o.system[i]
+            label, text, frac, level = o.system[i]
             _set(name, label)
             _set(value, text)
             bar.setVisible(frac is not None)
             bar.setValue(round(1000 * min(1.0, max(0.0, frac or 0.0))))
-            want = qt_theme.bar_style(col) if col is not None else ""
+            c = qt_theme.colours(qt_theme.current_dark())     # never the accent: a red one looked like an alarm (1.65)
+            if value.__dict__.get("_level", "") != level:     # a hot spot has no bar: its number says it
+                value._level = level
+                value.setProperty("state", level)
+                value.style().unpolish(value)
+                value.style().polish(value)
+            want = qt_theme.bar_style(c[level or "handle"])
             if want != colour[0]:
                 colour[0] = want
                 bar.setStyleSheet(want)

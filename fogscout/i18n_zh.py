@@ -4898,16 +4898,13 @@ T = {
         '开启：列表中不显示编辑器为 Discord 导出的片段。它们带有“已分享”标签，文件仍保留在“Clips”文件夹中。',
     'vom letzten Mal':
         '沿用上次',
-    'Nicht mehr merken':
-        '不再记住',
-    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
-        '仅在此片段中移除，下一个片段中该框仍会出现。',
+    "Nur in diesem Clip löschen": "仅在此片段中删除",
+    "Entfernen, auch für die nächsten Clips.": "移除，之后的片段也不再出现。",
     'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
         '有一个记住的框来自旧版本，请检查它在这里的位置是否正确。移动一次后，它就适用于所有画面比例。',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         '仅在此片段中移除了该框，下一个片段中仍会出现。',
-    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
-        '不再记住该框，“撤销”可将其恢复。',
+    "Kasten entfernt, auch für die nächsten Clips.": "已移除该框，之后的片段也不再出现。",
     'Art (alle Kästen)':
         '样式（所有框）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
@@ -8731,6 +8728,8 @@ T = {
         "配置文件“Fog Scout”已设置好。DBD 启动时 OBS 会切换过去，之后再切回来。",
     "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
         "OBS 正在使用配置文件“Fog Scout”，DBD 结束后会切回来。",
+    "Fog Scout hat OBS geöffnet": "Fog Scout 已打开 OBS",
+    "Deine Runden werden aufgenommen.": "你的对局会被录制。",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS 使用配置文件“Fog Scout”。",
     "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":

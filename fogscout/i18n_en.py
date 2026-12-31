@@ -3559,12 +3559,12 @@ EN = {
     "Geteilte ausblenden": "Hide shared",
     "An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.": "On: clips the editor exported for Discord are left out of the list. They carry the label “shared” and stay in the folder “Clips”.",
     "vom letzten Mal": "from last time",
-    "Nicht mehr merken": "Stop remembering",
-    "Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.": "Remove in this clip only – the box is back in the next one.",
+    "Nur in diesem Clip löschen": "Delete in this clip only",
+    "Entfernen, auch für die nächsten Clips.": "Remove, for the next clips too.",
     "Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.":
         "A remembered box comes from an older version – please check that it is in the right place here. Once moved, it fits every picture format.",
     "Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.": "Box removed in this clip only – it is back in the next one.",
-    "Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.": "The box is no longer remembered – “Undo” brings it back.",
+    "Kasten entfernt, auch für die nächsten Clips.": "Box removed, for the next clips too.",
     "Art (alle Kästen)": "Style (all boxes)",
     "Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.": "The marked box applies only from the picture at the playhead on – e.g. when a name appears only later.",
     "Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.": "The marked box applies only up to the picture at the playhead.",
@@ -7212,6 +7212,8 @@ EN = {
         "The profile “Fog Scout” is set up. OBS switches to it when DBD starts, and back afterwards.",
     "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
         "OBS is using the profile “Fog Scout” and switches back after DBD.",
+    "Fog Scout hat OBS geöffnet": "Fog Scout has opened OBS",
+    "Deine Runden werden aufgenommen.": "Your rounds are recorded.",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS uses the profile “Fog Scout”.",
     "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":

@@ -4898,16 +4898,13 @@ T = {
         "Attivo: le clip che l'editor ha esportato per Discord non compaiono nell'elenco. Hanno l'etichetta «condivisa» e restano nella cartella «Clips».",
     'vom letzten Mal':
         "dall'ultima volta",
-    'Nicht mehr merken':
-        'Non ricordare più',
-    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
-        "Rimuovi solo in questa clip: nella prossima il riquadro c'è di nuovo.",
+    "Nur in diesem Clip löschen": "Elimina solo in questa clip",
+    "Entfernen, auch für die nächsten Clips.": "Rimuovi, anche per le prossime clip.",
     'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
         "Un riquadro memorizzato viene da una versione precedente: controlla che qui sia nel punto giusto. Una volta spostato, vale per ogni formato dell'immagine.",
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         "Riquadro rimosso solo in questa clip: nella prossima c'è di nuovo.",
-    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
-        'Il riquadro non viene più ricordato: «Annulla» lo riporta.',
+    "Kasten entfernt, auch für die nächsten Clips.": "Riquadro rimosso, anche per le prossime clip.",
     'Art (alle Kästen)':
         'Tipo (tutti i riquadri)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
@@ -8773,6 +8770,8 @@ T = {
         "Il profilo «Fog Scout» è pronto. OBS vi passa quando parte DBD e poi torna indietro.",
     "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
         "OBS sta usando il profilo «Fog Scout» e torna indietro dopo DBD.",
+    "Fog Scout hat OBS geöffnet": "Fog Scout ha aperto OBS",
+    "Deine Runden werden aufgenommen.": "I tuoi round vengono registrati.",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS usa il profilo «Fog Scout».",
     "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":

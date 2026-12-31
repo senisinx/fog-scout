@@ -1508,6 +1508,7 @@ class Recorder(threading.Thread):
         self._buffer_tried = False   # 1.8.42: we asked OBS to start its replay buffer (once per DBD/OBS session)
         self._buffer_check = False   # … and look on the next round whether it really runs
         self._next_check = 0.0
+        self._obs_tell = False       # 1.65: we opened it, and the user has not been told yet
         self._obs_started = False    # 1.8.47: we started OBS for this DBD session (never a second time)
         self._obs_wait = 0.0         # … and look for it often until then
         self._obs_late = False       # … "started, but not reachable" said
@@ -2882,7 +2883,7 @@ class Recorder(threading.Thread):
         self._ready = False
         self._overlay_item = self._overlay_placed = self._picture_scene = None
         self._buffer_tried = self._buffer_check = self._obs_tried = self._fresh = False
-        self._obs_started = self._obs_late = False
+        self._obs_started = self._obs_late = self._obs_tell = False
         self._own_stay, self._own_held, self._buffer_over = on and self.active is not None and not by_itself(self), 0, False
         self._no_window = 0.0
         self._hinted.clear()
@@ -3000,6 +3001,7 @@ class Recorder(threading.Thread):
         except OSError as e:
             self._warn(_("OBS konnte nicht gestartet werden: {error}", error=e))
             return False
+        self._obs_tell = True
         self._obs_wait = time.time() + OBS_START_WAIT_S
         self._next_check = time.time() + OBS_START_POLL_S
         self._say(_("OBS wird gestartet …"), True)
@@ -3123,6 +3125,9 @@ class Recorder(threading.Thread):
             else:
                 self._say(_("OBS bereit – Runden werden aufgenommen"), True)
             self._while_game = self.status
+            if self._obs_tell:                                    # not before: only now it is known which profile it is in
+                self._obs_tell = False
+                self._post("opened", ours=self._own_where == obsown.IN, problem=own)
         finally:
             c.close()
 
