@@ -200,18 +200,16 @@ class KeyHelp(QFrame):
         self.setGeometry((p.width() - w) // 2, (p.height() - h) // 2, w, h)
 
 
-def time_width() -> int:
-    """The room of the time and of the field that takes its place: with a longer time, or while one is typed, the buttons beside
-    them stay where they are."""
-    return round(130 * qt_theme.current_zoom())
-
-
 class ClickLabel(QLabel):
     """1.57.108: a label that says when it is clicked (the time display of the transport)."""
     clicked = Signal()
 
     def minimumSizeHint(self):                              # the time is always read whole, also in a large font
-        return super().minimumSizeHint().expandedTo(QSize(time_width(), 0))
+        return super().minimumSizeHint().expandedTo(QSize(self.room(), 0))
+
+    def room(self) -> int:
+        """Its width for every time up to 99 minutes, in whatever font: with a longer one the buttons beside it stay where they are."""
+        return max(round(130 * qt_theme.current_zoom()), self.fontMetrics().horizontalAdvance("88:88.8 / 88:88.8  ×4") + 2)
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton:
@@ -750,7 +748,6 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         lay.addWidget(self.pos_label)
         self.pos_edit = TimeEdit()
         self.pos_edit.setObjectName("timeedit")
-        self.pos_edit.setFixedWidth(time_width())
         self.pos_edit.setPlaceholderText("1:23.5")
         self.pos_edit.setToolTip(self.pos_label.toolTip())
         self.pos_edit.returnPressed.connect(self._time_typed)
@@ -2334,6 +2331,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         """1.57.108: the time display becomes a field – a typed time (sequence.parse_time) moves the playhead."""
         if not self.parts:
             return
+        self.pos_edit.setFixedWidth(self.pos_label.width())      # in its place, the buttons beside it stay
         self.pos_label.hide()
         self.pos_edit.setText(clipedit.fmt_pos(self.pos))
         self.pos_edit.show()

@@ -431,6 +431,20 @@ def test_the_time_and_the_status_in_the_smallest_window(qapp, clip, tmp_path, co
             w.close()
 
 
+@pytest.mark.parametrize("wider", [0, 1, 4])
+def test_the_time_has_its_room_in_any_font(qapp, wider):
+    """The width of the digits is not the same on every Windows: 4 px too few there, and the buttons moved after all."""
+    from fogscout.qt_editor import ClickLabel
+    line = ClickLabel("0:00.0 / 0:00.0")
+    font = line.font()
+    font.setLetterSpacing(font.SpacingType.AbsoluteSpacing, wider)
+    font.setPixelSize(20)
+    line.setFont(font)
+    short = line.sizeHint().expandedTo(line.minimumSizeHint()).width()
+    line.setText("83:45.6 / 83:45.6  ×4")
+    assert line.sizeHint().expandedTo(line.minimumSizeHint()).width() == short >= line.fontMetrics().horizontalAdvance(line.text())
+
+
 def test_the_name_gives_way_before_what_is_to_be_done(qapp):
     from fogscout.editorparts import StatusLine
     line = StatusLine()
