@@ -20,4 +20,5 @@ jobs:
       - env:
           QT_QPA_PLATFORM: offscreen
           DBDMS_LANG: de
-        run: python -m pytest -q -s -p no:cacheprovider tests/test_calcpage.py -k "read_to_its_end" 2>&1 | grep -a "LOW\|passed\|failed" | awk '!s[$2" "$3" "$4" "$7" "$9" "$10]++' | head -80
+        run: |
+          for i in 1 2 3; do python -m pytest -q -s -p no:cacheprovider --tb=short tests/test_calcpage.py tests/test_calcfocus.py tests/test_calcshelf.py 2>&1 | grep -a "LOW\|passed\|FAILED\|^E  " | head -40; done
