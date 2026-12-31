@@ -19,5 +19,6 @@ tests/test_qt_media.py
 tests/test_quick_share.py
 tests/test_tour.py
 tests/test_uimodel.py
+tests/test_update_offer.py
 tests/test_window_history.py
 tests/test_windows.py

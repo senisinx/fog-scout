@@ -443,7 +443,7 @@ TIPS = {
     "Jede Runde aufnehmen": "Das Programm startet die OBS-Aufnahme beim Map-Banner und stoppt sie beim "
                             "erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.",
     "OBS einrichten": "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal "
-                      "geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.",
+                      "geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.",
     "Einrichtung in OBS:": "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene "
                            "Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.",
     "Zurück zu meiner OBS-Einrichtung": "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ "
@@ -501,7 +501,8 @@ TIPS = {
                              "Anfrage setzen kann (Ausgabeauflösung, Bildrate, einfache Aufnahmequalität), stellt "
                              "„In OBS einstellen“ ein, die alten Werte werden gemerkt.",
     "OBS-Werte zurücksetzen": "Stellt die OBS-Werte von vor „In OBS einstellen“ wieder her.",
-    "Verbindung prüfen …": "Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.",
+    "Verbindung prüfen …": "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.",
+    "Probe aufnehmen": "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.",
     "Farming-Runden im Unterordner „Farming“ ablegen": "Runden, die das Programm als Farming erkennt (Crossplay aus "
                                                         "oder die Farming-Region), landen im Unterordner „Farming“ "
                                                         "des Aufnahmeordners statt zwischen den normalen Runden. "

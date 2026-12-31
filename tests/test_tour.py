@@ -107,7 +107,7 @@ def test_the_stations_name_the_key_that_is_set_and_how_it_records():
 def test_the_chapters_of_the_pages_are_short():
     """Three to five stations in whatever state the data are, each with a picture of its own, all on the chapter's page."""
     pages = {c.id: c for c in tour.CHAPTERS if c.id != tour.INTRO}
-    assert list(pages) == ["overlay", "maps", "stats"] and all(c.page == c.id for c in pages.values()) and INTRO.page == ""
+    assert list(pages) == ["overlay", "maps", "stats", "recordings"] and all(c.page == c.id for c in pages.values()) and INTRO.page == ""
     for c in pages.values():
         for facts in ({}, {"rounds": "1"}, {"rounds": "1", "matches": "1"}, {"matches": "1"}):
             way = tour.Walk(c, fact=lambda n, facts=facts: facts.get(n, "")).stations
@@ -266,9 +266,9 @@ def qapp():
 def _recordings():
     """The recordings: the card of the recorder, the button that sets it up, the tabs."""
     label = lambda k: {"kind": "label", "key": k}                                          # noqa: E731
-    return {"kind": "box", "key": "rec", "children": [
-        {"kind": "box", "key": "card", "children": [label("said")]}, {"kind": "button", "key": "setup", "text": "Aufnahmen einrichten …"},
-        {"kind": "tabs", "key": "recnb", "children": [{"kind": "box", "key": "rounds", "children": [label("r")]},
+    return {"kind": "box", "key": "rec", "children": [label("top"),
+        {"kind": "box", "key": "card", "children": [label("said")]}, {"kind": "button", "key": "setup", "text": "Aufnahmen einrichten …"}, label("none"),
+        {"kind": "tabs", "key": "recnb", "children": [{"kind": "box", "key": "rounds", "children": [{"kind": "host", "key": "tiles"}, label("table")]},
                                                       {"kind": "box", "key": "clips", "children": [label("c")]}]}]}
 
 
@@ -299,7 +299,7 @@ def win(qapp, monkeypatch):
     w.tour._window_now = lambda: (w.seen.active, w.seen.minimised, w.seen.exposed)
     w.tour.motion = lambda: w.seen.motion                    # still, unless a test is about the movement
     w.tour.model_key = {"stats_dash": "dash", "stats_empty": "empty", "stats_bar": "bar", "stats_records_btn": "records", "rec_card": "card", "rec_setup_btn": "setup",
-                        "rec_rounds_tab": "rounds", "rec_clips_tab": "clips"}.get
+                        "rec_rounds_tab": "rounds", "rec_clips_tab": "clips", "rec_top_label": "top", "rec_tiles_host": "tiles", "rec_empty_label": "none"}.get
     w.facts = {"key": "F8", "recording": "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann."}
     w.tour.fact = lambda name: w.facts.get(name, "")
     w.tour.keys = {"mark": ("F8",), "search": ("Strg", "F")}.get
@@ -318,11 +318,18 @@ def win(qapp, monkeypatch):
 
 def _state(w, dash=True, recording="on"):
     """What the App pushes: the elements of the overlay, words in the labels of the statistics, what the recordings show:
-    "on", "off" with recordings of before, "none"."""
+    "on" (as tiles), "list", "filtered" (no tile is left), "off" with recordings of before, "first" (on, none yet), "none"."""
+    from fogscout.qt_gallery import ShotGallery
     controls = w._form("recordings").controls
-    for key, shown in (("card", recording == "on"), ("setup", recording == "none"), ("recnb", recording != "none")):
+    there, on = recording in ("on", "list", "filtered", "off"), recording in ("on", "list", "filtered", "first")
+    for key, shown in (("card", on), ("setup", recording == "none"), ("none", recording == "first"), ("recnb", there),
+                       ("tiles", recording != "list"), ("table", recording == "list")):
         controls[key][1].setVisible(shown)
-    controls["said"][1].setText("Warte auf OBS …")
+    for key, words in (("said", "Warte auf OBS …"), ("top", "12 Aufnahmen · 30 GB"), ("none", "Noch keine Aufnahmen"), ("table", "Runde " * 60)):
+        controls[key][1].setText(words)
+    if controls["tiles"][1].content is None:
+        controls["tiles"][1].set_content(ShotGallery(None))
+    controls["tiles"][1].content.set_items([(f"r{i}.mkv", "Coal Tower", "", "") for i in range(0 if recording == "filtered" else 30)])
     order = ["map", "info", "hud", "today", "media", "inputs", "loadouts", "charts"]
     w._form("overlay").show_states({"ov.elements": {"visible": True, "data": {"order": order, "rows": {}, "sel": "map"}}})
     form = w._form("stats")
@@ -412,6 +419,107 @@ def test_the_recordings_are_pointed_at_in_whatever_state_they_are(win, qapp):
                 _fits(win, (state, wanted, size))
                 t.go(1)
             t.end()
+
+
+@pytest.mark.parametrize("zoom", (1.0, 1.5))
+def test_the_chapter_of_the_recordings_has_a_target_in_every_state(win, qapp, zoom):
+    """With OBS or by itself the page is the same one; on or off, with recordings and without, as tiles or as the list."""
+    t, controls = win.tour, win._form("recordings").controls
+    win.apply_theme(True, zoom)
+    want = {"on": ("card", "tiles", "clips", "top"), "list": ("card", "rounds", "clips", "top"), "filtered": ("card", "rounds", "clips", "top"),
+            "off": ("settings", "tiles", "clips", "top"), "first": ("card", "none", "none", "top"), "none": ("setup", "setup", "setup", "setup")}
+    for size in ((560, 480), (1366, 768), (1920, 1080), (3440, 1440)):
+        if size[0] < 560 * zoom or size[1] < 480 * zoom:
+            continue
+        win.resize(*size)
+        for state, spots in want.items():
+            _state(win, recording=state)
+            for key in ("F8", ""):
+                win.facts["key"] = key
+                _settle(qapp)
+                assert t.begin(tour.chapter("recordings"))
+                assert [s.id for s in t.walk.stations] == ["recordings.source", "recordings.rounds", "recordings.clips" if key else "recordings.clips_no_key",
+                                                           "recordings.keep"]
+                for wanted in spots:
+                    _settle(qapp)
+                    w, rect = t._spot(t.walk.station)
+                    where = (state, wanted, size, key)
+                    if wanted == "settings":                  # where the choice is made, while the page says nothing about it
+                        assert w is win.nav.viewport() and rect() == win.nav.visualItemRect(win.nav.item(win._nav_row("settings"))), where
+                    elif wanted in ("rounds", "clips"):
+                        at = ("rounds", "clips").index(wanted)
+                        assert w is controls["recnb"][1].tabBar() and rect() == w.tabRect(at) and controls["recnb"][1].currentIndex() == at, where
+                    elif wanted == "tiles":                   # one tile, not the whole list: there is room for the picture
+                        view = controls["tiles"][1].content
+                        assert w is view.viewport() and rect() == view.visualItemRect(view.item(0)), where
+                        assert t.place.picture or size[0] < 960 * zoom, where
+                    else:
+                        assert w is controls[wanted][1] and (state in ("first", "none") or controls["recnb"][1].currentIndex() == 0), where
+                    _fits(win, where)
+                    t.go(1)
+                assert not t.running()
+
+
+def test_a_list_that_is_scrolled_down_stays_there(win, qapp):
+    win.resize(1100, 760)
+    _state(win)
+    win.show_page("recordings")
+    _settle(qapp)
+    view = win._form("recordings").controls["tiles"][1].content
+    bar = view.verticalScrollBar()
+    if not bar.maximum():
+        view.setFixedHeight(300)
+        _settle(qapp)
+    bar.setValue(bar.maximum())
+    at = bar.value()
+    assert at > 0 and win.tour.begin(tour.chapter("recordings"), "recordings.rounds")
+    _settle(qapp)
+    w, rect = win.tour._spot(win.tour.walk.station)
+    assert w is view.viewport() and w.rect().contains(rect().center()) and rect() != view.visualItemRect(view.item(0))
+    win.tour.end()
+    assert bar.value() == at
+
+
+def test_going_back_shows_the_room_of_the_rounds_again(win, qapp):
+    """The line on top is about the open tab: the last station is about the one of the rounds, from wherever it is come to."""
+    t, tabs = win.tour, win._form("recordings").controls["recnb"][1]
+    win.show_page("recordings")
+    tabs.setCurrentIndex(1)
+    assert t.begin(tour.chapter("recordings"), "recordings.keep")
+    _settle(qapp)
+    assert tabs.currentIndex() == 0
+    t.go(-1)
+    _settle(qapp)
+    assert t.walk.station.id == "recordings.clips" and tabs.currentIndex() == 1
+    t.go(1)
+    _settle(qapp)
+    assert tabs.currentIndex() == 0
+    t.end()
+    _settle(qapp)
+    assert tabs.currentIndex() == 1 and win.current_key() == "recordings"      # as it was before
+
+
+def test_the_chapter_names_the_key_that_is_set(win, qapp):
+    c = tour.chapter("recordings")
+    for key in ("F8", "Strg+F9"):
+        win.facts["key"] = key
+        win.tour.keys = {"mark": tuple(key.split("+"))}.get
+        assert win.tour.begin(c, "recordings.clips") and f"mit {key} " in win.tour.text.text() and win.tour.picture.pressed == tuple(key.split("+"))
+        win.tour.end()
+    win.facts["key"] = ""
+    assert win.tour.begin(c, "recordings.clips")
+    assert win.tour.walk.station.id == "recordings.clips_no_key" and "Hotkeys" in win.tour.text.text() and "F8" not in win.tour.text.text()
+    win.tour.end()
+
+
+def test_the_chapter_of_the_recordings_names_both_ways_and_the_others_in_the_talk():
+    """OBS and Fog Scout on the same footing; a voice only together with everybody's consent."""
+    c = tour.chapter("recordings")
+    first = c.stations[0]
+    assert "OBS oder Fog Scout" in first.title and "OBS" in first.text and "Fog Scout" in first.text
+    for s in c.stations + tour.chapter(tour.INTRO).stations:
+        assert ("Discord" in s.text or "Mikrofon" in s.text) == (s is first)
+    assert "müssen alle im Gespräch einverstanden sein" in first.text
 
 
 def test_without_a_key_it_says_where_to_choose_one(win, qapp):
@@ -669,7 +777,7 @@ def test_a_missing_target_puts_the_card_in_the_middle_and_says_so_once(win, qapp
 def test_an_unknown_target_or_page_never_keeps_the_user(win, qapp):
     odd = tour.Chapter("odd", "x", tuple(tour.Station(f"odd.{i}", "x", "y", page, targets) for i, (page, targets) in enumerate((
         ("stats", (("model", "gone"),)), ("settings", (("key", "st.gone"),)), ("overview", (("part", "gone"),)),
-        ("timers", (("part", "x"),)), ("", (("nav", "gone"),)), ("", (("nav", "server"),)), ("", ()), ("gone", (("key", "x"),))))))
+        ("timers", (("part", "x"),)), ("", (("nav", "gone"),)), ("", ()), ("gone", (("key", "x"),))))))
     assert win.tour.begin(odd)
     for s in odd.stations:
         _settle(qapp)
@@ -678,6 +786,18 @@ def test_an_unknown_target_or_page_never_keeps_the_user(win, qapp):
         assert win.tour.walk.station is s and win.tour.place.hole is None, s.id
         win.tour.go(1)
     assert not win.tour.running() and win.current_key() == "overview" and win._hist_hold == 0
+
+
+def test_a_row_of_the_navigation_is_shown_without_the_line_above_it(win, qapp):
+    """FSC-0120: "Server" is the first of its group – the light is on the row, as large as on any other."""
+    rows = tour.Chapter("rows", "x", tuple(tour.Station(f"rows.{k}", "x", "y", "", (("nav", k),)) for k in ("overview", "server")))
+    assert win.tour.begin(rows)
+    holes = []
+    for _s in rows.stations:
+        _settle(qapp)
+        holes.append(win.tour.place.hole)
+        win.tour.go(1)
+    assert None not in holes and holes[0][2:] == holes[1][2:] and holes[0][1] < holes[1][1]
 
 
 def test_an_error_closes_the_layer_and_nothing_else(win, qapp, caplog, monkeypatch):
@@ -898,7 +1018,7 @@ def test_the_question_stands_in_the_corner_and_takes_nothing(win, qapp):
             if w < 560 * zoom or h < 480 * zoom:
                 continue
             win.resize(w, h)
-            for page in ("overlay", "maps", "stats"):
+            for page in ("overlay", "maps", "stats", "recordings"):
                 win.show_page(page)
                 _settle(qapp)
                 assert card.isHidden()                                    # the page before ended it

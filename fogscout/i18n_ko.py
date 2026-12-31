@@ -975,10 +975,34 @@ T = {
         "이 업데이트의 자동 설치가 완료되지 않았습니다.",
     "Update auf Fog Scout {version}":
         "Fog Scout {version}(으)로 업데이트",
-    "Herunterladen":
+    "Download":
         "다운로드",
-    "Installieren und neu starten":
-        "설치 및 다시 시작",
+    "Prüfung":
+        "확인",
+    "Installation":
+        "설치",
+    "Wird heruntergeladen":
+        "다운로드 중",
+    "Bereit zum Installieren":
+        "설치 준비 완료",
+    "Wird installiert":
+        "설치 중",
+    "Warten auf deine Zustimmung":
+        "허용을 기다리는 중",
+    "Update unterbrochen":
+        "업데이트가 중단되었습니다",
+    "Erneut versuchen":
+        "다시 시도",
+    "Minimieren":
+        "최소화",
+    "{got} von {total} MB":
+        "{got} / {total} MB",
+    "noch etwa {n} s":
+        "약 {n}초 남음",
+    "noch etwa {n} min":
+        "약 {n}분 남음",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "설치 프로그램이 변경하도록 허용할지 Windows가 묻습니다. “예”를 누르면 계속됩니다.",
     "Windows fragt nach Administratorrechten …": "Windows가 관리자 권한을 묻고 있습니다…",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout가 곧 종료됩니다. 이후 설치 프로그램이 진행 상황을 표시하고 Fog Scout를 다시 시작합니다.",
@@ -3007,8 +3031,6 @@ T = {
         '드라이브 전체(가득 차면 가장 오래된 것부터 삭제)',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         'OBS 리플레이 버퍼로 사전 녹화 유지',
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        '녹화는 OBS가 하고, Fog Scout가 라운드마다 시작하고 멈춥니다.\n1. OBS의 도구 → WebSocket 서버 설정에서 서버를 켭니다.\n2. 연결 → OBS 연결에 포트와 비밀번호를 입력합니다.\n권장: MKV 또는 하이브리드 MP4 형식, 게임 캡처 대신 창 캡처.',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         '녹화 폴더(예: 외장 드라이브)',
     'Aufnahmeordner: {path}':
@@ -5370,8 +5392,6 @@ T = {
         '라운드 · BP/시는 매치 데이터가 필요합니다',
     'Verbindung prüfen …':
         '연결 확인 …',
-    'Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.':
-        '설정 → 연결을 엽니다: OBS 연결(포트, 비밀번호)과 ‘연결 테스트’.',
     '{n} Marken':
         '표시 {n}개',
     '1 Marke':
@@ -6929,10 +6949,6 @@ T = {
         'Redirect URI를 복사했습니다.',
     'Alle Einstellungen zeigen':
         '모든 설정 보기',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        'OBS의 포트와 비밀번호를 여기에 입력합니다(포트는 보통 4455).',
-    'OBS laufen lassen und die Verbindung testen.':
-        'OBS를 실행해 둔 채로 연결을 테스트합니다.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         '개발자 대시보드에서 “Create app”을 선택합니다. 이름은 자유, API는 “Web API”, “Redirect URIs”에는 아래 주소를 정확히 입력합니다.',
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -8433,12 +8449,8 @@ T = {
         "OBS의 WebSocket 서버를 켜고 포트와 비밀번호를 가져옵니다. 클릭할 때만 실행됩니다.",
     "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
         "Fog Scout가 OBS의 WebSocket 서버를 켜고 포트와 비밀번호를 가져옵니다. 이를 위해 OBS를 한 번 닫아야 합니다.",
-    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
-        "또는 직접: OBS에서 “도구 → WebSocket 서버 설정”을 열고 “WebSocket 서버 사용”에 체크한 뒤 “연결 정보 표시”에서 비밀번호를 복사합니다.",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "대기를 중단합니다. 이전 값은 그대로 유지됩니다.",
-    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
-        "OBS 설정에서 한 가지만 바꿉니다. WebSocket 서버를 켭니다. 이를 위해 OBS를 한 번 닫아야 합니다. 그다음 OBS를 열면 Fog Scout가 연결합니다.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "브라우저에서 OBS 다운로드 페이지를 엽니다. Fog Scout는 아무것도 내려받거나 설치하지 않습니다.",
     # FSC-0100: kurze Pause
@@ -8569,8 +8581,6 @@ T = {
         "녹화 설정으로: 무엇으로, 어디에, 얼마나.",
     "Mit OBS verbinden …":
         "OBS와 연결 …",
-    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
-        "설정의 OBS 줄로 갑니다. 거기서 ‘OBS 설정’을 한 번 누르면 둘이 연결됩니다.",
     "Spotify, YouTube und ein KI-Dienst.":
         "Spotify, YouTube, AI 서비스.",
     "Ansehen …":
@@ -8659,10 +8669,6 @@ T = {
         "매치 데이터로 더 많이",
     "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
         "퍽과 블러드포인트도 볼 수 있습니다. ‘도움말’ → ‘매치 데이터 설정’이 단계별로 안내합니다.",
-    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
-        "‘오버레이’, ‘맵’, ‘통계’는 처음 열 때 짧게 소개됩니다.",
-    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
-        "‘오버레이’, ‘맵’, ‘통계’에는 그곳에 각각 짧은 소개가 있습니다.",
     "„{page}“ kurz vorstellen?":
         "‘{page}’을(를) 짧게 소개할까요?",
     "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
@@ -8765,4 +8771,115 @@ T = {
         "OBS가 프로필 ‘Fog Scout’를 사용하고 있지 않습니다. ‘OBS 설정’을 누르면 다시 켜집니다.",
     "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
         "OBS에서 직접 설정한 내용이 녹화됩니다.",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "OBS 설정에서 한 가지만 바꿉니다. WebSocket 서버를 켭니다. 이를 위해 OBS를 한 번 닫아야 합니다. 그다음 Fog Scout가 OBS를 열고 연결합니다.",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "이 포트에서 응답하는 것은 OBS가 아닙니다. ‘OBS 설정’을 클릭하거나 포트를 직접 입력하세요.",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "테스트가 실제 녹화가 되어 계속 진행됩니다.",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "OBS를 다른 용도로도 쓰나요? 별도 프로필을 쓰면 내 장면과 설정은 그대로 유지됩니다.",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "녹화 드라이브가 거의 가득 찼습니다. 공간을 확보하거나 다른 폴더를 선택하세요.",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "비밀번호가 OBS와 맞지 않습니다. ‘OBS 설정’을 클릭하거나 직접 입력하세요.",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "녹화 폴더에 접근할 수 없습니다. 드라이브를 연결하거나 다른 폴더를 선택하세요.",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "OBS에서 소리를 설정할 수 없었습니다. 그래서 Fog Scout는 아무것도 녹화하지 않았습니다.",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "OBS의 리플레이 버퍼가 실행 중이라 테스트가 방해될 수 있습니다. 대신 Fog Scout가 다음 라운드의 파일을 확인합니다.",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "설정이 아직 진행 중입니다. 끝난 뒤 다시 클릭하세요.",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "테스트에 실패했습니다. 자세한 내용은 로그에 있습니다.",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "테스트 녹화가 비어 있거나 읽을 수 없습니다. OBS의 ‘설정 → 출력’에서 다른 인코더를 선택하세요.",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "테스트 녹화가 검은색입니다. DBD를 ‘창 모드 전체 화면’으로 바꾸고 다시 클릭하세요.",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "테스트는 이미 끝났고 OBS는 지금 다른 것을 녹화하고 있습니다. 테스트 파일은 그대로 남습니다.",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "테스트가 중단되었습니다. 다시 클릭하세요.",
+    "Die Probeaufnahme läuft …":
+        "테스트 녹화 중 …",
+    "Die Probedatei bleibt liegen: {file}":
+        "테스트 파일은 그대로 남습니다: {file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Discord와 마이크는 여기에서 켤 때만 녹음됩니다. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "창 하나로 모두 안내합니다: 폴더, 소리, 연결, 테스트 녹화.",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "지금 녹화 중입니다. 끝난 뒤 다시 클릭하세요.",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "완료. OBS가 녹화하며 화면과 오디오 트랙이 있습니다.",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "완료. OBS가 녹화합니다. 화면과 게임 소리는 다음에 DBD가 시작될 때 확인합니다.",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout가 지금은 OBS 없이 녹화합니다. 먼저 ‘녹화 방법: OBS’를 선택하세요.",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout가 테스트를 확인하는 중 …",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "녹화 폴더에 쓸 수 없습니다. 다른 폴더를 선택하세요.",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "테스트에 소리가 빠졌습니다: 오디오 트랙 {want}개 중 {got}개가 있습니다. OBS의 ‘설정 → 출력’에서 오디오 트랙을 확인하세요.",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "먼저 ‘OBS 설정’을 클릭해 별도 프로필을 만드세요.",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "위 방법이 안 될 때만 직접: OBS의 ‘도구 → WebSocket 서버 설정’에서 서버를 켜고, 여기에 포트와 비밀번호를 입력해 테스트하세요.",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
+        "OBS가 더 이상 응답하지 않습니다. 다시 가능해지면 Fog Scout가 테스트를 중지합니다. OBS에서 아직 진행 중이면 그곳에서 직접 중지할 수도 있습니다.",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "사용 중인 OBS에 내 목소리나 Discord를 녹음할 수 있는 직접 추가한 오디오 소스가 있습니다: {names}. Fog Scout는 이 소스를 음소거하지 않으며, 라운드 녹화에서도 마찬가지입니다. 괜찮으면 다시 클릭하세요.",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "별도 프로필에서는 절대 포함되지 않습니다.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "OBS에 연결할 수 없습니다. OBS를 열고 다시 클릭하세요.",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "녹화는 OBS가 하고, Fog Scout가 라운드마다 시작하고 멈춥니다.\n‘연결 → OBS → 설정’에서 창이 모든 단계를 안내하고 마지막에 테스트 녹화를 합니다.\n권장: MKV 또는 하이브리드 MP4 형식, 게임 캡처 대신 창 캡처.",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS가 녹화합니다. ffmpeg가 없어 테스트를 확인할 수 없습니다.",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS가 지금 직접 녹화하고 있습니다. OBS에서 끝내고 다시 클릭하세요.",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS가 최대 5초 동안 녹화합니다. Fog Scout가 파일을 확인한 뒤 다시 삭제합니다.",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS가 다른 폴더에 녹화합니다. OBS의 ‘설정 → 출력’에서 녹화 폴더를 지정하세요.",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS가 녹화를 시작하지 않습니다. 대개 인코더 때문입니다. OBS의 ‘설정 → 출력’에서 다른 것을 선택하세요.",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS가 방송 중이거나 가상 카메라를 사용 중입니다. 끝난 뒤 다시 클릭하세요.",
+    "Probe aufnehmen":
+        "테스트 녹화",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "녹화를 켜고 영상을 저장할 위치를 선택하세요.",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "라운드 중에는 테스트 녹화를 하지 않습니다.",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "‘OBS의 소리 설정’이 꺼져 있습니다. 테스트는 OBS에서 직접 설정한 것을 녹음하며 마이크도 포함될 수 있습니다.",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "OBS 또는 Fog Scout가 녹화합니다",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS는 선택이 더 많고, Fog Scout는 다른 프로그램이 필요 없습니다. 설정 → 녹화에서 고를 수 있습니다. Discord나 마이크 등으로 목소리를 녹음한다면 대화에 참여한 모두가 동의해야 합니다.",
+    "Jede Runde zum Nachschauen":
+        "모든 라운드를 다시 보기",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "라운드를 클릭하면 바로 여기 플레이어에서 열립니다. 필터와 정렬로 쉽게 찾고, 타일과 목록 보기를 바꿀 수 있습니다.",
+    "Hier landen deine Clips":
+        "클립은 여기에 모입니다",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "{key} 키로 저장한 것은 편집기의 클립과 마찬가지로 ‘클립’ 탭에 들어갑니다. 몇 초를 저장할지는 설정 → 녹화에서 정합니다.",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "편집기의 클립을 포함해 모든 클립은 ‘클립’ 탭에 들어갑니다. 마지막 몇 초를 바로 저장하는 키는 설정 → 단축키에서 고를 수 있습니다.",
+    "Behalten, was dir wichtig ist":
+        "소중한 라운드는 보관하기",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "공간이 부족해지면 Fog Scout가 오래된 라운드를 삭제합니다. 플레이어의 별(‘보관’)을 켠 라운드는 그대로 남습니다. 얼마나 쓸지는 설정 → 녹화에서 정합니다.",
+    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
+        "‘오버레이’, ‘맵’, ‘통계’, ‘녹화’는 처음 열 때 짧게 소개됩니다.",
+    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
+        "‘오버레이’, ‘맵’, ‘통계’, ‘녹화’에는 그곳에 각각 짧은 소개가 있습니다.",
 }

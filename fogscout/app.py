@@ -169,6 +169,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._mguide = None              # FSC-0095: matchguide.Guide while its window is open
         self._off_told = set()           # files / statuses already reported in the log
         self.toast = Toast(self.root)
+        self.toast.clear_of = self._note_clear_of
         self._queue = {"state": "idle"}  # lobby (worker "queue" events): search since / role / found lobby
         self.bloodpoints = BloodpointWatch()   # 1.13: balance from the lobby, before/after a round (cap reached?)
         self.game = None
@@ -1303,7 +1304,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._update_checked(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "status_upd":
             self.upd_status.set(ev[1])
-            self._update_say(ev[1], percent=ev[2] if len(ev) > 2 else None)
+            self._update_say(ev[1], percent=ev[2] if len(ev) > 2 else None, amount=ev[3] if len(ev) > 3 else None)
         elif isinstance(ev, tuple) and ev[0] == "upd_ready":
             self._release_ready(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "upd_failed":

@@ -16,9 +16,10 @@ from .i18n import N_
 #   key    a control of a hand-made page by its key (qt_window.SPECS, settingspec) – a "tab" means its page
 #   model  a widget of a page made from the model: the App's attribute that holds it ("stats_dash")
 #   tab    the title of a tab of such a page: the App's attribute that holds what is in it ("rec_clips_tab")
+#   tile   the first tile on display in a gallery of such a page: the App's attribute of its host ("rec_tiles_host")
 #   part   a named part of the overview, the maps page or the overlay's editor (``PARTS`` there); in the clip editor of
 #          EditorWindow.tour_part
-TARGET_KINDS = ("nav", "key", "model", "tab", "part")
+TARGET_KINDS = ("nav", "key", "model", "tab", "tile", "part")
 NAV_SPOTS = ("search", "status", "help", "log")
 
 
@@ -34,6 +35,7 @@ class Station:
     when: str = ""                # a fact: only while it says something; "!fact": only while it does not
     keys: str = ""                # the keys its picture shows (App._tour_keys)
     go_on: str = ""               # the words of the button instead of "Weiter"
+    tab: str = ""                 # what it is about shows only with this tab open (as the kind "tab")
 
     @property
     def counted(self) -> bool:
@@ -52,6 +54,8 @@ class Chapter:
 INTRO = "intro"                   # the short introduction after the setup: its state is tour_state, not tour_seen
 # the page of the recordings: its card; while recording is off the rounds there are, or the button that sets it up
 _RECORDINGS = (("model", "rec_card"), ("tab", "rec_rounds_tab"), ("model", "rec_setup_btn"), ("nav", "recordings"))
+# … where there is no list of them: what the page says or offers then
+_NO_ROUNDS = (("tab", "rec_rounds_tab"), ("model", "rec_empty_label"), ("model", "rec_setup_btn"), ("nav", "recordings"))
 
 # What the program offers. The page "server" is never one of them: opening it pings
 CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
@@ -132,6 +136,30 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                 N_("Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt "
                    "durch."), "", (("nav", "help"),), "match", when="!matches"),
     ), "stats"),
+    # builds on intro.mark and intro.share; each station is there with recording on or off, with recordings and without any
+    Chapter("recordings", N_("Aufnahmen"), (
+        Station("recordings.source", N_("OBS oder Fog Scout nimmt auf"),
+                N_("OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → "
+                   "Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden "
+                   "sein."), "recordings", (("model", "rec_card"), ("model", "rec_setup_btn"), ("nav", "settings")), "source"),
+        Station("recordings.rounds", N_("Jede Runde zum Nachschauen"),
+                N_("Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du "
+                   "wechselst zwischen Kacheln und Liste."), "recordings",
+                (("tile", "rec_tiles_host"),) + _NO_ROUNDS, "rounds", tab="rec_rounds_tab"),
+        # one of the two: with a key for the clip, without one
+        Station("recordings.clips", N_("Hier landen deine Clips"),
+                N_("Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden "
+                   "es sind, stellst du unter Einstellungen → Aufnahmen ein."), "recordings",
+                (("tab", "rec_clips_tab"),) + _NO_ROUNDS, "clips", ("key",), when="key", keys="mark"),
+        Station("recordings.clips_no_key", N_("Hier landen deine Clips"),
+                N_("Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten "
+                   "Sekunden speichert, wählst du unter Einstellungen → Hotkeys."), "recordings",
+                (("tab", "rec_clips_tab"),) + _NO_ROUNDS, "clips", when="!key"),
+        Station("recordings.keep", N_("Behalten, was dir wichtig ist"),
+                N_("Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde "
+                   "trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein."), "recordings",
+                (("model", "rec_setup_btn"), ("model", "rec_top_label"), ("nav", "recordings")), "keep", tab="rec_rounds_tab"),
+    ), "recordings"),
 )
 # The big clip editor is a window of its own: only that shows this one (qt_tour.EditorTour) – asked about when an editor is
 # opened for the first time, repeated from its key help

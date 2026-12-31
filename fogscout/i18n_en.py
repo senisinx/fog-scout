@@ -722,10 +722,34 @@ EN = {
         "The automatic installation of this update did not finish.",
     "Update auf Fog Scout {version}":
         "Update to Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "Download",
-    "Installieren und neu starten":
-        "Install and restart",
+    "Prüfung":
+        "Check",
+    "Installation":
+        "Installation",
+    "Wird heruntergeladen":
+        "Downloading",
+    "Bereit zum Installieren":
+        "Ready to install",
+    "Wird installiert":
+        "Installing",
+    "Warten auf deine Zustimmung":
+        "Waiting for your permission",
+    "Update unterbrochen":
+        "Update interrupted",
+    "Erneut versuchen":
+        "Try again",
+    "Minimieren":
+        "Minimise",
+    "{got} von {total} MB":
+        "{got} of {total} MB",
+    "noch etwa {n} s":
+        "about {n} s left",
+    "noch etwa {n} min":
+        "about {n} min left",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows asks whether the setup may make changes. It goes on with “Yes”.",
     "Windows fragt nach Administratorrechten …": "Windows is asking for administrator rights …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout closes in a moment. The setup then shows the progress and starts Fog Scout again.",
@@ -2306,8 +2330,6 @@ EN = {
     'Platz für Aufnahmen': 'Room for recordings',
     'Ganze Platte (Älteste weg, wenn sie voll wird)': 'Whole drive (oldest go when it fills up)',
     "Vorlauf aus dem OBS-Wiederholungspuffer sichern": "Keep a lead-in from OBS's replay buffer",
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        'OBS records, Fog Scout starts and stops it for each round.\n1. In OBS enable the server under Tools → WebSocket Server Settings.\n2. Enter port and password under Connections → OBS connection.\nRecommended: format MKV or hybrid MP4, window rather than game capture.',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)': 'Folder for the recordings (e.g. on the external drive)',
     'Aufnahmeordner: {path}': 'Recording folder: {path}',
     'Verbinde mit OBS …': 'Connecting to OBS …',
@@ -3982,8 +4004,6 @@ EN = {
     "Runden · BP/h erst mit Match-Daten": "rounds · BP/h needs the match data",
     # 1.24.3 (phase 2): recordings, server, settings, log – states in words and colour, the next step
     "Verbindung prüfen …": "Check connection …",
-    "Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.":
-        "Opens Settings → Connections: the OBS connection (port, password) and “Test connection”.",
     "{n} Marken": "{n} marks",
     "1 Marke": "1 mark",
     "Keine Aufnahme passt zu den Filtern oben.": "No recording matches the filters above.",
@@ -5370,10 +5390,6 @@ EN = {
         'Redirect URI copied.',
     'Alle Einstellungen zeigen':
         'Show all settings',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        'Enter the port and password from OBS here (the port is usually 4455).',
-    'OBS laufen lassen und die Verbindung testen.':
-        'Keep OBS running and test the connection.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         'In the developer dashboard choose “Create app”: any name, “Web API” as the API, and under “Redirect URIs” exactly the address below.',
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -6910,12 +6926,8 @@ EN = {
         "Switches on the WebSocket server in OBS and takes over port and password. Only when you click.",
     "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
         "Fog Scout switches on the WebSocket server in OBS and takes over port and password. OBS has to be closed once for this.",
-    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
-        "Or by hand: in OBS open “Tools → WebSocket Server Settings”, tick “Enable WebSocket server” and copy the password from “Show Connect Info”.",
     "Hört auf zu warten. Deine bisherigen Werte bleiben.":
         "Stops waiting. Your previous values stay.",
-    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
-        "Changes only one thing in the settings of OBS: the WebSocket server goes on. OBS has to be closed once for this. Then you open OBS, and Fog Scout connects.",
     "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
         "Opens the download page of OBS in the browser. Fog Scout downloads and installs nothing.",
     # FSC-0100: kurze Pause
@@ -7046,8 +7058,6 @@ EN = {
         "To the settings for recordings: with what, where to and how much.",
     "Mit OBS verbinden …":
         "Connect to OBS …",
-    "Zur Zeile OBS in den Einstellungen. Dort verbindet „OBS einrichten“ beide mit einem Klick.":
-        "To the row OBS in the settings. There \"Set up OBS\" connects the two with one click.",
     "Spotify, YouTube und ein KI-Dienst.":
         "Spotify, YouTube and an AI service.",
     "Ansehen …":
@@ -7136,10 +7146,6 @@ EN = {
         "Even more with match data",
     "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
         "They also show you perks and bloodpoints. \"Help\" → \"Set up match data\" guides you step by step.",
-    "Overlay, Maps und Statistik stellen sich beim ersten Öffnen kurz vor.":
-        "Overlay, Maps and Statistics introduce themselves briefly when you first open them.",
-    "Overlay, Maps und Statistik haben dort eine eigene kurze Einführung.":
-        "Overlay, Maps and Statistics each have a short introduction of their own there.",
     "„{page}“ kurz vorstellen?":
         "A quick look at \"{page}\"?",
     "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
@@ -7242,4 +7248,115 @@ EN = {
         "OBS is not in the profile “Fog Scout”. “Set up OBS” turns it on again.",
     "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
         "OBS records what you have set up in it yourself.",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "Changes only one thing in the settings of OBS: the WebSocket server goes on. OBS has to be closed once for this. Then Fog Scout opens OBS and connects.",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "It is not OBS that answers on this port. Click “Set up OBS” or enter the port by hand.",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "The test has become a real recording, and it goes on.",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "Do you use OBS for other things too? With a separate profile your scenes and settings stay untouched.",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "The recording drive is almost full. Make room or choose another folder.",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "The password does not match OBS. Click “Set up OBS” or enter it by hand.",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "The recording folder cannot be reached. Connect the drive or choose another folder.",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "The sound could not be set in OBS. That is why Fog Scout recorded nothing.",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "The replay buffer of OBS is running, and a test could disturb it. Fog Scout checks the file of your next round instead.",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "The setup is still running. Click again afterwards.",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "The test did not work. The log says more.",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "The test is empty or cannot be read. Choose another encoder in OBS under “Settings → Output”.",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "The test is black. Set DBD to “Windowed Fullscreen” and click again.",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "The test had already ended, and OBS is recording something else by now. Its file stays where it is.",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "The test was interrupted. Click again.",
+    "Die Probeaufnahme läuft …":
+        "The test recording is running …",
+    "Die Probedatei bleibt liegen: {file}":
+        "The test file stays where it is: {file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Discord and your microphone are recorded only when you switch them on here. Everyone in the call must agree to the recording.",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "One window leads through everything: folder, sound, connection and a test recording.",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "A recording is running. Click again afterwards.",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "Done. OBS records, picture and audio tracks are there.",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "Done. OBS records. Picture and game sound are checked the next time DBD starts.",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout is set to record without OBS. First choose “Record with: OBS”.",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout is checking the test …",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "Nothing can be written to the recording folder. Choose another folder.",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "Sound is missing in the test: {got} of {want} audio tracks are there. Check the audio tracks in OBS under “Settings → Output”.",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "First click “Set up OBS” so that the separate profile is created.",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "Only if that does not work, by hand: in OBS enable the server under “Tools → WebSocket Server Settings”, enter port and password here and test.",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
+        "OBS no longer answers. Fog Scout stops the test as soon as it can again. If it is still running in OBS, you can stop it there too.",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "Your OBS has sources of your own that can record your voice or Discord: {names}. Fog Scout does not mute them, not in your rounds either. If that is all right, click again.",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "With a separate profile they are never included.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "OBS cannot be reached. Open OBS and click again.",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "OBS records, Fog Scout starts and stops it for each round.\nUnder “Connections → OBS → Set up” a window leads you through everything and makes a test recording at the end.\nRecommended: format MKV or hybrid MP4, window rather than game capture.",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS records. The test cannot be checked because ffmpeg is missing.",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS is recording something itself. End that in OBS and click again.",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS records for five seconds at most. Fog Scout checks the file and deletes it again.",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS records to another folder. Set your recording folder in OBS under “Settings → Output”.",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS does not start the recording, mostly because of the encoder. Choose another one in OBS under “Settings → Output”.",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS is streaming or using the virtual camera. Click again afterwards.",
+    "Probe aufnehmen":
+        "Record a test",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "Switch recording on and choose where the videos go.",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "There is no test recording during a round.",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "“Set the sound in OBS” is off: the test records what you have set in OBS yourself, perhaps your microphone too.",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "OBS or Fog Scout records",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS offers more choice, Fog Scout needs no second program. You choose under Settings → Recordings. If you record voices, for example from Discord or your microphone, everyone in the talk must agree.",
+    "Jede Runde zum Nachschauen":
+        "Every round to watch again",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "A click on a round opens it in the player right here. Filters and sorting help you search, and you can switch between tiles and list.",
+    "Hier landen deine Clips":
+        "This is where your clips go",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "What you save with {key} goes to the \"Clips\" tab, just like the clips from the editor. How many seconds it is, you set under Settings → Recordings.",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "All your clips go to the \"Clips\" tab, those from the editor too. A key that saves the last seconds right away is chosen under Settings → Hotkeys.",
+    "Behalten, was dir wichtig ist":
+        "Keep what matters to you",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "When room gets short, Fog Scout deletes old rounds. With the star in the player (\"Keep\") a round stays all the same. How much room it may be, you set under Settings → Recordings.",
+    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
+        "Overlay, Maps, Statistics and Recordings introduce themselves briefly when you first open them.",
+    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
+        "Overlay, Maps, Statistics and Recordings each have a short introduction of their own there.",
 }

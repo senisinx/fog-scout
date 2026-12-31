@@ -9,6 +9,7 @@ import urllib.error
 import pytest
 
 from fogscout import app_settings, config, relupdate
+from fogscout.capture import GameWindow
 
 import test_audit_app
 
@@ -30,6 +31,10 @@ def offer(app, monkeypatch):
     app.qt.show()
     app.game = None
     return app
+
+
+def _dbd():
+    return GameWindow(1, "DeadByDaylight", 0, 0, 2560, 1440)
 
 
 def _found(app, rel=None, quiet=True):
@@ -92,7 +97,7 @@ def test_automatic_asks_when_the_try_cannot_be_kept_on_disk(offer, monkeypatch):
 @pytest.mark.parametrize("auto", [False, True])
 def test_nothing_happens_while_dbd_runs_and_it_follows_after_two_quiet_looks(offer, auto):
     offer.settings.set("update_auto", auto)
-    offer.game = object()
+    offer.game = _dbd()
     _found(offer)
     offer._update_due()
     assert offer._qt_question is None and offer.loads == []
@@ -140,15 +145,16 @@ def test_a_small_window_shows_the_steps_instead_of_the_big_one(offer, monkeypatc
     _found(offer)
     offer._qt_answer(True)
     w = offer._upd_win
-    assert w.isVisible() and not offer.qt.isVisible() and w.line.text() == "Lade Update …"
-    offer._dispatch(("status_upd", "Lade Update … 35 %", 35))
-    assert w.steps[0][2].text() == "35 %" and w.bar.value() == 35 and w.step == 0
+    assert w.isVisible() and not offer.qt.isVisible() and w.head.text() == "Wird heruntergeladen"
+    offer._dispatch(("status_upd", "Lade Update … 35 %", 35, (52 * 1024 ** 2, 149 * 1024 ** 2)))
+    assert w.percent.text() == "35 %" and w.share == 35 and w.step == 0 and w.line.text() == "52 von 149 MB"
     said = []
     monkeypatch.setattr(offer, "_release_install", lambda path, sha="": said.append((w.step, w.line.text()))
                         or offer.upd_status.set("nicht gestartet"))
     _ready(offer)
-    assert said[0][0] == 2 and "schliesst sich" in said[0][1] and w.steps[1][2].text() == "✓"
-    assert w.failed and w.line.text() == "nicht gestartet" and w.close_btn.isVisible()
+    assert said[0][0] == 2 and "schliesst sich" in said[0][1] and w.share == 100 and not w.percent.isVisible()
+    assert w.failed and w.head.text() == "Update unterbrochen" and w.line.text() == "nicht gestartet"
+    assert w.close_btn.isVisible() and w.retry_btn.isVisible()
     w.close_btn.click()
     assert offer._upd_win is None and offer.qt.isVisible() and not offer.toast.shown
 
@@ -165,14 +171,14 @@ def test_the_update_window_closed_early_brings_the_big_one_back_and_the_download
     offer._dispatch(("status_upd", "Lade Update … 45 %", 45))
     assert offer.toast.win is None
     offer._release_failed("kein Netz")
-    assert offer.toast.win.line.text() == "kein Netz" and offer._upd_agreed is None
+    assert offer.toast.win.line.text() == "kein Netz" and offer.toast.win.state == "err" and offer._upd_agreed is None
 
 
 def test_the_update_window_says_that_it_waits_and_hides_no_tray_start(offer, monkeypatch):
     from fogscout import restart
     _found(offer)
     offer._qt_answer(True)
-    offer.game = object()
+    offer.game = _dbd()
     _ready(offer)
     assert offer.installs == [] and "sobald DBD" in offer._upd_win.line.text()
     started = []
@@ -204,12 +210,99 @@ def test_no_at_the_windows_prompt_is_said_in_the_update_window(offer, monkeypatc
         offer._release_wait(path)
     monkeypatch.setattr(offer, "_release_install", install)
     _ready(offer)
-    assert offer._upd_win.line.text() == "Windows fragt" and not offer._upd_win.failed
+    assert "Mit „Ja“ geht es weiter" in offer._upd_win.line.text() and not offer._upd_win.failed
+    assert offer._upd_win.head.text() == "Warten auf deine Zustimmung"
     start.state = "gone"
     waits.pop()()
     assert offer._upd_win.failed and "Administratorrechten" in offer._upd_win.line.text()
     assert not offer._quitting and offer._upd_start is None and not offer._release_busy
     offer._upd_win.close()
+
+
+def _update_window(on_retry=None, zoom=1.0, version="9.9"):
+    from fogscout.splash import UpdateWindow
+    return UpdateWindow(version, True, zoom, None, on_retry)
+
+
+def test_the_update_window_says_how_much_is_here_and_how_long_it_takes(offer, monkeypatch):
+    """FSC-0119: from the speed of this download, not from its first seconds, and anew when it starts again."""
+    from fogscout import splash
+    now, mb = [100.0], 1024 ** 2
+    monkeypatch.setattr(splash.time, "monotonic", lambda: now[0])
+    w = _update_window()
+
+    def at(t, got):
+        now[0] = 100.0 + t
+        w.say("x", 0, got, (got * mb, 100 * mb))
+        return w.line.text()
+    assert at(0, 0) == "0 von 100 MB" and at(1, 10) == "10 von 100 MB"
+    assert at(4, 20) == "20 von 100 MB  ·  noch etwa 20 s"                      # 5 MB/s: 16 s, in steps of five
+    assert at(200, 40) == "40 von 100 MB  ·  noch etwa 5 min"
+    w.say("GitHub antwortet nicht – neuer Versuch 2 von 3 …")
+    assert w.line.text().startswith("GitHub antwortet nicht")
+    assert at(201, 5) == "5 von 100 MB" and at(211, 55) == "55 von 100 MB  ·  noch etwa 10 s"
+    assert at(212, 100) == "100 von 100 MB"
+    w.close()
+
+
+def test_try_again_fetches_the_setup_or_starts_the_one_that_is_here(offer, monkeypatch):
+    from fogscout import restart
+    _found(offer)
+    offer._qt_answer(True)
+    w = offer._upd_win
+    offer._release_failed("kein Netz")
+    assert w.failed and w.retry_btn.isVisible() and w.focusWidget() is w.retry_btn
+    monkeypatch.setattr(restart, "setup_still_ours", lambda *a: False)
+    w.retry_btn.click()
+    assert offer.loads == [200, 200] and offer._upd_win is w and not w.failed and not w.retry_btn.isVisible()
+    asked = []
+    monkeypatch.setattr(offer, "_release_install", lambda path, sha="": asked.append((path, sha))
+                        or offer.upd_status.set("nicht gestartet"))
+    _ready(offer)
+    assert w.failed and len(asked) == 1
+    monkeypatch.setattr(restart, "setup_still_ours", lambda path, sha, folder: sha == "ab" and path.startswith(folder))
+    w.retry_btn.click()                                         # "Nein" at Windows' prompt: nothing is fetched again
+    assert offer.loads == [200, 200] and len(asked) == 2 and asked[1][1] == "ab" and w.failed
+    offer._release_busy = True                                  # one download at a time, whatever is clicked
+    w.retry_btn.click()
+    assert offer.loads == [200, 200] and len(asked) == 2
+    offer._release_busy = False
+    w.close()
+
+
+@pytest.mark.parametrize("zoom", [0.9, 1.0, 1.5])
+def test_the_update_window_fits_its_words_in_every_language(offer, zoom):
+    from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+    from fogscout import i18n
+    from fogscout.i18n import _
+    from fogscout.splash import MARGIN
+    before = i18n.current()
+    try:
+        for code in i18n.CODES:
+            i18n.set_language(code)
+            w = _update_window(lambda: None, zoom)
+            w.show()
+            for words in ("", _("Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind."),
+                          _("Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter."), None):
+                if words is None:
+                    w.fail(_("Das Setup konnte nicht gestartet werden (Abfrage nach Administratorrechten abgebrochen?). "
+                             "Erneut versuchen oder das Setup selbst starten:\n{path}", path="C:\\Ordner" * 12))
+                else:
+                    w.say(words, 1)
+                QApplication.processEvents()
+                w.layout().activate()
+                shown = [x for x in w.findChildren(QLabel) + w.findChildren(QPushButton) if x.isVisible()]
+                for x in shown:
+                    assert w.rect().adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN).contains(x.geometry()), (code, x.text())
+                    if isinstance(x, QLabel) and x.wordWrap():
+                        assert x.heightForWidth(x.width()) <= x.height(), (code, x.text())
+                    else:
+                        assert x.sizeHint().width() <= x.width(), (code, x.text())
+                rows = [x.geometry() for x in shown]
+                assert not any(a.intersects(b) for i, a in enumerate(rows) for b in rows[i + 1:]), code
+            w.close()
+    finally:
+        i18n.set_language(before)
 
 
 def test_a_failed_look_after_the_start_is_tried_again_then_logged(offer, monkeypatch):
