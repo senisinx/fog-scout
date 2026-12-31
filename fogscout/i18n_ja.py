@@ -975,10 +975,34 @@ T = {
         "このアップデートの自動インストールは完了しませんでした。",
     "Update auf Fog Scout {version}":
         "Fog Scout {version} へのアップデート",
-    "Herunterladen":
+    "Download":
         "ダウンロード",
-    "Installieren und neu starten":
-        "インストールして再起動",
+    "Prüfung":
+        "確認",
+    "Installation":
+        "インストール",
+    "Wird heruntergeladen":
+        "ダウンロード中",
+    "Bereit zum Installieren":
+        "インストールの準備ができました",
+    "Wird installiert":
+        "インストール中",
+    "Warten auf deine Zustimmung":
+        "許可を待っています",
+    "Update unterbrochen":
+        "アップデートが中断されました",
+    "Erneut versuchen":
+        "再試行",
+    "Minimieren":
+        "最小化",
+    "{got} von {total} MB":
+        "{got} / {total} MB",
+    "noch etwa {n} s":
+        "残り約 {n} 秒",
+    "noch etwa {n} min":
+        "残り約 {n} 分",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "セットアップによる変更を許可するか、Windows が確認します。「はい」で続行します。",
     "Windows fragt nach Administratorrechten …": "Windows が管理者権限を確認しています…",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout はまもなく終了します。その後、セットアップが進行状況を表示し、Fog Scout を再起動します。",
@@ -8807,8 +8831,10 @@ T = {
         "うまくいかないときだけ手動で：OBS の「ツール」→「WebSocket サーバー設定」でサーバーを有効にし、ここにポートとパスワードを入力してテストします。",
     "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
         "OBS が応答しなくなりました。応答が戻りしだい、Fog Scout がテスト録画を停止します。OBS でまだ続いている場合は、OBS 側で停止することもできます。",
-    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal. Mit eigenem Profil sind sie nie dabei.":
-        "お使いの OBS には、あなたの声や Discord を録音する可能性のある、ご自身で追加した音声ソースがあります：{names}。Fog Scout はこれらをミュートしません。ラウンドの録画でも同じです。問題なければもう一度クリックしてください。専用プロファイルでは録音されることはありません。",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "お使いの OBS には、あなたの声や Discord を録音する可能性のある、ご自身で追加した音声ソースがあります：{names}。Fog Scout はこれらをミュートしません。ラウンドの録画でも同じです。問題なければもう一度クリックしてください。",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "専用プロファイルでは録音されることはありません。",
     "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
         "OBS に接続できません。OBS を開いて、もう一度クリックしてください。",
     "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":

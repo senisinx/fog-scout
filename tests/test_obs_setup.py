@@ -944,13 +944,13 @@ def test_the_trial_at_the_end_of_the_window(app_root, tmp_path_factory, monkeypa
     from fogscout.app import App
     app = App(str(app_root), simulate=str(app_root / "sim"))
     asked = []
-    monkeypatch.setattr(app.recorder, "trial", lambda: asked.append(app.recorder.cfg.folder))
+    monkeypatch.setattr(app.recorder, "trial", lambda known: asked.append(known))
     try:
         app.settings.set("rec_on", True)
         app.settings.set("rec_folder", str(tmp_path_factory.mktemp("rec")))
         app.settings.set("rec_audio_mic", False)
         app._guide_open("obs")
-        assert not asked                                                    # only with the click
+        assert not asked                                                    # only with the click …
         step, state, _label, button = app._guide[2][-1]
         labels = lambda: [w.cget("text") for w in test_uimodel._walk(app._guide[1]) if isinstance(w, ui.Label)]     # noqa: E731
 
@@ -961,7 +961,10 @@ def test_the_trial_at_the_end_of_the_window(app_root, tmp_path_factory, monkeypa
             return state.get(), str(button.cget("state"))
         assert (step, state.get()) == ("trial", "offen")
         button.invoke()
-        assert len(asked) == 1 and app.obs_trial_var.get() == obstrial.text(obstrial.RUNS)
+        assert asked == [()] and app.obs_trial_var.get() == obstrial.text(obstrial.RUNS)
+        assert said(obstrial.VOICES, names=("Headset",)) == ("offen", "normal")
+        button.invoke()                                                     # … and a second one says that it may be heard
+        assert asked.pop() == ("Headset",)
         app._guide_tick()
         assert str(button.cget("state")) == "disabled"
         app.obs_trial_click()

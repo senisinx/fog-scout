@@ -368,7 +368,7 @@ def test_with_obs_the_page_has_nothing_new_but_the_choice(start):
     assert seen & (ONLY_OWN | {"rec_source"}) == {"rec_source"} and app.rec_source_var.get() == "OBS"
     reg = app._qt_reg
     assert reg["st.more.rec"].cget("text") == "Aufnahmen" and reg["st.more.rec_on"].cget("text") == "Jede Runde aufnehmen"
-    assert reg["st.more.rec_pre"].cget("text") == "Vorlauf aus dem OBS-Wiederholungspuffer sichern" and "WebSocket" in reg["st.more.rec_text"].cget("text")
+    assert reg["st.more.rec_pre"].cget("text") == "Vorlauf aus dem OBS-Wiederholungspuffer sichern" and "Probeaufnahme" in reg["st.more.rec_text"].cget("text")
     assert "OBS muss laufen" in reg["st.more.rec_on"]._dbdms_tip() and "Wiederholungspuffer" in reg["st.more.rec_pre"]._dbdms_tip()
 
 

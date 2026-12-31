@@ -2528,9 +2528,9 @@ class SettingsTab:
         if self._upd_win is not None:
             self._upd_win.close()
         w = self._upd_win = UpdateWindow(version, bool(self.settings.get("dark_mode", True)),
-                                         float(self.settings.get("ui_zoom", 1.0)), self._update_window_closed)
+                                         float(self.settings.get("ui_zoom", 1.0)), self._update_window_closed,
+                                         self._update_again)
         w.say(_("Lade Update …"), 0, 0)
-        w.adjustSize()
         w.move(self.qt.frameGeometry().center() - w.rect().center())
         w.show()
         w.raise_()
@@ -2546,12 +2546,29 @@ class SettingsTab:
         self.qt.raise_()
         self.qt.activateWindow()
         if w is not None and not w.failed:
-            self.toast.show(_("Updates"), w.line.text(), self.UPDATE_NOTE_S)
+            self.toast.show(_("Updates"), w.text, self.UPDATE_NOTE_S)
 
-    def _update_say(self, text: str, step=None, percent=None, seconds=None):
+    def _update_again(self):
+        """FSC-0119: "Erneut versuchen" in the update's window. A setup that is here and still ours is only started
+        again (Windows was answered with "Nein"), else it is fetched again; both check it as the first time."""
+        from . import relupdate, restart
+        rel = self._release
+        if rel is None or getattr(self, "_release_busy", False) or self._upd_start is not None:
+            return
+        self._upd_agreed = (rel, False)
+        folder = os.path.join(self.data_dir, relupdate.UPDATE_DIR)
+        path = os.path.join(folder, rel.setup_name)
+        if rel.sha256 and restart.setup_still_ours(path, rel.sha256, folder):
+            self._upd_setup = (path, rel.sha256)
+            self._update_say("", 1)
+            self._update_due()
+        else:
+            self._release_download()
+
+    def _update_say(self, text: str, step=None, percent=None, seconds=None, amount=None, head=""):
         """How the update stands: in its window, else in the note that is on the screen."""
         if self._upd_win is not None:
-            self._upd_win.say(text, step, percent)
+            self._upd_win.say(text, step, percent, amount, head)
         else:
             self.toast.say(_("Updates"), text, seconds or self.UPDATE_NOTE_S)
 
@@ -2586,7 +2603,11 @@ class SettingsTab:
         self._release_install(path, sha256)
         if self._upd_start is not None:           # 1.57.201: Windows asks – _release_wait says it when declined
             self._upd_asked = True
-            self._update_say(self.upd_status.get(), 2)
+            if self._upd_win is not None:
+                self._update_say(_("Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter."), 2,
+                                 head=_("Warten auf deine Zustimmung"))
+            else:
+                self._update_say(self.upd_status.get(), 2)
         elif not self._quitting:                  # not started: why
             self._update_stopped(self.upd_status.get())
 
@@ -2691,9 +2712,9 @@ class SettingsTab:
 
         def progress(got, total):
             pct = int(got * 100 / max(1, total))
-            if pct >= last[0] + 5:
+            if pct > last[0]:
                 last[0] = pct
-                self.events.put(("status_upd", _("Lade Update … {pct} %", pct=pct), pct))
+                self.events.put(("status_upd", _("Lade Update … {pct} %", pct=pct), pct, (got, total)))
 
         def retried(n, total):
             last[0] = 0                             # the next try starts from the beginning

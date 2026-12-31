@@ -975,10 +975,34 @@ T = {
         "Автоматическая установка этого обновления не завершилась.",
     "Update auf Fog Scout {version}":
         "Обновление до Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "Загрузка",
-    "Installieren und neu starten":
-        "Установка и перезапуск",
+    "Prüfung":
+        "Проверка",
+    "Installation":
+        "Установка",
+    "Wird heruntergeladen":
+        "Идёт загрузка",
+    "Bereit zum Installieren":
+        "Готово к установке",
+    "Wird installiert":
+        "Идёт установка",
+    "Warten auf deine Zustimmung":
+        "Ожидается ваше разрешение",
+    "Update unterbrochen":
+        "Обновление прервано",
+    "Erneut versuchen":
+        "Повторить",
+    "Minimieren":
+        "Свернуть",
+    "{got} von {total} MB":
+        "{got} из {total} МБ",
+    "noch etwa {n} s":
+        "осталось примерно {n} с",
+    "noch etwa {n} min":
+        "осталось примерно {n} мин",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows спросит, можно ли программе установки внести изменения. Нажмите «Да», чтобы продолжить.",
     "Windows fragt nach Administratorrechten …": "Windows запрашивает права администратора …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout сейчас закроется. Затем программа установки покажет ход и снова запустит Fog Scout.",
@@ -8838,8 +8862,10 @@ T = {
         "Только если это не получается, вручную: включите сервер в OBS («Сервис → Настройки сервера WebSocket»), введите здесь порт и пароль и проверьте.",
     "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
         "OBS больше не отвечает. Fog Scout остановит пробу, как только это снова станет возможно. Если она ещё идёт в OBS, вы можете остановить её и там.",
-    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal. Mit eigenem Profil sind sie nie dabei.":
-        "В вашем OBS есть собственные источники звука, которые могут записывать ваш голос или Discord: {names}. Fog Scout не отключает их, в ваших раундах тоже. Если это вас устраивает, нажмите ещё раз. С отдельным профилем их в записи нет никогда.",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "В вашем OBS есть собственные источники звука, которые могут записывать ваш голос или Discord: {names}. Fog Scout не отключает их, в ваших раундах тоже. Если это вас устраивает, нажмите ещё раз.",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "С отдельным профилем их в записи нет никогда.",
     "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
         "OBS недоступен. Откройте OBS и нажмите ещё раз.",
     "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":

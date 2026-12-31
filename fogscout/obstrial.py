@@ -6,8 +6,9 @@ What counts (docs/regeln/obs.md):
   begins in the middle takes the running recording over: from then on it is the round's and nothing of the trial's is left.
 * A trial is no round and no clip: it is never the recorder's ``active``, stands in no index and is told to nobody else.
 * Deleted is only the file OBS names in its answer to the stop of this very trial, and only when it lies right in the recordings
-  folder, was not there before, has not changed since it was looked at and stands in no index – and when no other video came there
-  while it ran: then the user may have recorded something themself. In doubt it stays and is named.
+  folder, was not there before, is the very file that was there at the stop (fsops.which), has not changed since it was looked at and
+  stands in no index – and when no other video came there while it ran: then the user may have recorded something themself. An answer
+  of OBS that got lost on the way (``smooth``), or any other doubt: it stays and is named.
 * Voices: what the user switched off is muted where it is ours or OBS's own. A source of the user's own is never touched; before one of
   those with a voice is recorded, the user is told (``VOICES``) and clicks once more.
 
@@ -25,7 +26,7 @@ from .obssource import ObsError, _new_in, buffer_missing
 
 log = logging.getLogger("fogscout")
 
-TRIAL_S = 4.0                       # so long it records: with the way there and back never more than five seconds
+TRIAL_S, MOST_S = 4.0, 5.0         # so long it records: with the way there and back never more than five seconds
 LEAST_S = 1.0                       # … and at least so long, when OBS took its time to answer the start
 GRACE_S, AGAIN_S = 0.3, 1.0         # the recorder's thread is this late: it is stopped beside it, and tried again
 SETTLE_S, POLL_S = 2.0, 0.1         # OBS writes the end of its file after it has answered the stop
@@ -74,22 +75,23 @@ TEXTS = {
     FIRST: N_("Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird."),
     WAIT: N_("Die Einrichtung läuft noch. Klicke danach noch einmal."),
     VOICES: N_("In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie "
-               "nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal. Mit eigenem Profil sind sie nie dabei."),
+               "nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal."),
 }
+NEVER = N_("Mit eigenem Profil sind sie nie dabei.")
 LEFT = N_("Die Probedatei bleibt liegen: {file}")
 GOOD = frozenset({DONE, LATER})
 UNDER_WAY = frozenset({RUNS, CHECKS})
 
 
-def text(what: str, own: str = "", left: str = "", names=(), **more) -> str:
+def text(what: str, own: str = "", left: str = "", names=(), inside: bool = False, **more) -> str:
     """What is told of ``what``. ``own``: why OBS did not go into our profile (obsown's word). ``left``: the file that stays. ``names``: the
-    sources of VOICES."""
+    sources of VOICES, ``inside``: they are in ours."""
     from . import obsown
     from .obsrec import ObsClient
     if names:
         more["names"] = ", ".join(ObsClient.clean(n, 40) for n in names[:3]) + (" …" if len(names) > 3 else "")
     said = obsown.text(own) if what == PROFILE else _(TEXTS[what], **more) if what in TEXTS else ""
-    return " ".join(filter(None, (said, _(LEFT, file=left) if left else "")))
+    return " ".join(filter(None, (said, _(NEVER) if what == VOICES and not inside else "", _(LEFT, file=left) if left else "")))
 
 
 def why(e: ObsError) -> str:
@@ -140,9 +142,18 @@ class Trial:
         self.alone = False                              # only_one, as soon as OBS has stopped it
         self.late = False                               # OBS did not answer the stop: it is asked again
         self.over = threading.Event()                   # it is stopped, or late: nobody has to do it beside the recorder's thread
-        self.path, self.seen, self.thread = "", "", None
+        self.smooth = True                              # OBS has answered the start and the stop: no doubt which file is meant
+        self.short = False                              # its start took so long that there is hardly anything to look at
+        self.path, self.seen, self.key, self.thread = "", "", "", None
         self.begun = time.monotonic()
         self.due = self.begun + TRIAL_S
+
+    def stopped(self, path):
+        """OBS has just stopped it and named ``path``: which file that is, before anything else can get its name."""
+        try:
+            self.key = fsops.which(path) if path else ""
+        except OSError:
+            self.key = ""
 
     def only_one(self) -> bool:
         """No other video came into the folder: what OBS stopped is what it began. (It may make a second file of the same one.)"""
@@ -187,12 +198,12 @@ class Trial:
         path = obsrec.obs_file(self.path, inside=self.folder, since=self.a["since"], strict=True)
         try:
             seen = self.seen or (fsops.identity(os.stat(path)) if path else "")
-            if (not path or not self.alone or not self.is_new(path) or fsops.identity(os.stat(path)) != seen
+            if (not path or not (self.smooth and self.alone and self.key) or not self.is_new(path) or fsops.identity(os.stat(path)) != seen
                     or os.path.normcase(os.path.basename(path)) in indexed(self.folder)):
                 return False
             for left in range(DELETE_TRIES - 1, -1, -1):
                 try:
-                    fsops.delete_inside(self.folder, path, ident=seen)
+                    fsops.delete_inside(self.folder, path, ident=seen, key=self.key)
                     return True
                 except FileNotFoundError:
                     return True

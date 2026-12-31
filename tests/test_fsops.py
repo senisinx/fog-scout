@@ -629,6 +629,20 @@ def test_only_the_very_file_is_deleted_when_it_is_told_which(tmp_path):
     f.write_bytes(b"another one")
     with pytest.raises(fsops.NotInside):
         fsops.delete_inside(str(tmp_path), str(f), ident)
-    assert f.read_bytes() == b"another one"
-    fsops.delete_inside(str(tmp_path), str(f), fsops.identity(os.stat(f)))
+    key = fsops.which(str(f))
+    with open(f, "ab") as fh:                                  # written on: still the same file
+        fh.write(b"more")
+    assert fsops.which(str(f)) == key
+    (tmp_path / "new").write_bytes(b"new")
+    os.replace(tmp_path / "new", f)                            # Windows may give it the first one's time of making
+    with pytest.raises(fsops.NotInside):
+        fsops.delete_inside(str(tmp_path), str(f), key=key)
+    if fsops.WIN:                                              # asked of the open file, in the words of identity()
+        h = fsops._open_handle(str(f), fsops.FILE_READ_ATTRIBUTES, fsops.FILE_SHARE_ALL, 0)
+        try:
+            assert fsops._handle_identity(h) == fsops.identity(os.stat(f))
+        finally:
+            fsops._k32().CloseHandle(h)
+    assert f.read_bytes() == b"new"
+    fsops.delete_inside(str(tmp_path), str(f), fsops.identity(os.stat(f)), fsops.which(str(f)))
     assert not f.exists()
