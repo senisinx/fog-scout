@@ -42,6 +42,7 @@ CENSOR_LABELS = {"pixel": N_("Verpixelt"), "blur": N_("Verwischt"), "black": N_(
 MARK_BEFORE_S, MARK_AFTER_S = 20.0, 10.0          # a clip around an F8 mark (on opening, „Clip um Marke“)
 PLAYER_PREVIEW_H = 320                           # 1.57.93: picture height of the player above the clip tiles
 COMPACT_PREVIEW_H = 360                          # 1.8.8: picture height of the preview beside the recordings
+CELLS_H = 1440                                    # FSC-0126: the picture height the preview counts a box's blocks for
 MIX_MAX = 150                                    # 1.8.6: a source may be raised to 150 %
 SOURCE_LABELS = {"pc": N_("PC-Ton"), "dbd": N_("Spiel"), "discord": N_("Discord"), "mic": N_("Mikrofon"), "other": N_("Hintergrund")}
 SOURCE_TIPS = {"dbd": N_("Nur der Ton von Dead by Daylight – OBS-Spur 2."),
@@ -1382,14 +1383,15 @@ class PreviewView(QWidget):
             p.drawImage(QRectF(src).translated(f.left(), f.top()).topLeft(), look)
             return
         part = scaled.copy(src)
-        if self.style == "blur":
+        k = CELLS_H / max(1.0, self.recording_rect().height())              # FSC-0126: as many blocks as the export makes
+        if self.style == "blur" and not imageedit.too_flat(r.width() * k, r.height() * k, CELLS_H):
             small = part.scaled(max(1, src.width() // 6), max(1, src.height() // 6), Qt.IgnoreAspectRatio,
                                 Qt.SmoothTransformation)
             look = small.scaled(src.size(), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
         else:
-            blk = max(2, min(src.width(), src.height()) // 8)
-            small = part.scaled(max(1, src.width() // blk), max(1, src.height() // blk), Qt.IgnoreAspectRatio,
-                                Qt.SmoothTransformation)
+            across, down = imageedit.pixel_cells(r.width() * k, r.height() * k, CELLS_H)
+            small = part.scaled(max(1, round(across * src.width() / r.width())), max(1, round(down * src.height() / r.height())),
+                                Qt.IgnoreAspectRatio, Qt.SmoothTransformation)        # … of a box half out of view its half
             look = small.scaled(src.size(), Qt.IgnoreAspectRatio, Qt.FastTransformation)
         p.drawImage(QRectF(src).translated(f.left(), f.top()).topLeft(), look)
 
@@ -1904,6 +1906,7 @@ class ClipBase(QWidget):
         self.saved_seconds = {}           # 1.8.13: out path -> length of the clip (the clips list shows it)
         self.saved_within = {}            # FSC-0099: out path -> Clip.within
         self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
+        self.saved_edited = {}            # FSC-0126: out path -> Clip.edited
         self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
         self._save_failed = None                         # what the status said of the last export that failed
@@ -3666,6 +3669,9 @@ class ClipBase(QWidget):
         self.saved_within[out] = self._own_within(edit, mix)
         self.saved_shared[out] = mode == "discord"
         censor = self._censor_args()
+        # FSC-0126: hidden here, or on purpose not: the switch is off in the settings too, not only in this window (a project
+        # brings its own). Else nothing was hidden: the upload does it
+        self.saved_edited[out] = bool(censor) or not (self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
         masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}
         if masks:                                                 # FSC-0076: which tracks the recordings have
             censor = {**censor, "masks": masks}

@@ -3872,8 +3872,8 @@ T = {
         'Загружает с YouTube список ваших плейлистов (1 единица) в оба списка выбора. Новые плейлисты создайте на YouTube, затем загрузите список снова.',
     'YouTube: Fehler – {error}':
         'YouTube: ошибка — {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        'Каждый новый клип (F8 и из редактора) встаёт в очередь и загружается на ваш канал, как только вы не в лобби и не в раунде — с доступом, выбранным справа, по умолчанию частным. Раунды загружаются только по запросу (правый щелчок в «Записи»). Google разрешает 100 загрузок в день, у вашего канала может быть собственный дневной лимит; остальное ждёт следующего дня. Файл остаётся на диске.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        'Каждый новый клип (F8 и из редактора) встаёт в очередь и загружается на ваш канал, как только вы не в лобби и не в раунде — с доступом, выбранным справа, по умолчанию частным. Раунды загружаются только по запросу (правый щелчок в «Записи»). Google разрешает 100 загрузок в день, у вашего канала может быть собственный дневной лимит; остальное ждёт следующего дня. Файл остаётся на диске. Если «Скрыть имена» включено, загружается только копия, в которой закрыты список выживших, имя вверху по центру и ваши области. Она создаётся, пока DBD закрыта.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Открывает страницу учётных данных консоли Google Cloud в браузере: создайте проект, включите «YouTube Data API v3», создайте OAuth-клиент «Desktop app», вставьте сюда Client ID и secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -4862,8 +4862,8 @@ T = {
         'Закрывает области в клипе. Если их ещё нет, одна ставится на имена выживших внизу слева. На изображении: перетаскивание двигает, если потянуть за край, меняется размер, Del удаляет.',
     'Aus = der Clip hat keinen Ton.':
         'Выкл. = клип без звука.',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '«Скрыть имена» включено, но в этом клипе нет ни одной области. Ничего не экспортировано.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '«Скрыть имена» включено, но в этом клипе нет ни одной области. Ничего не экспортировано. «Экспортировать без скрытия» выключает эту функцию, в том числе для загрузок на YouTube.',
     'Kasten auf die Namen setzen':
         'Поставить область на имена',
     'Ohne Zensur exportieren':
@@ -9023,4 +9023,44 @@ T = {
         "Открывает внизу случайный выбор: случайный Убийца или случайные навыки. Ещё один щелчок закрывает его.",
     "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
         "Открывает внизу, откуда взяты значения и по каким правилам ведётся расчёт. Ещё один щелчок закрывает.",
+    'ein gemerkter Kasten ist nicht lesbar':
+        'одну из сохранённых областей не удаётся прочитать',
+    'die Bildgrösse ist nicht bekannt':
+        'размер изображения неизвестен',
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        'на кадрах видно слишком мало, чтобы найти область игры',
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        'область игры расположена не по центру кадра',
+    'die Spielfläche ist sehr klein':
+        'область игры очень мала',
+    'ffmpeg konnte das Bild nicht lesen':
+        'ffmpeg не смог прочитать изображение',
+    'ffmpeg konnte das Bild nicht verdecken':
+        'ffmpeg не смог закрыть области на изображении',
+    'die Festplatte ist voll':
+        'диск заполнен',
+    'Namen liessen sich nicht verdecken: {why}':
+        'не удалось скрыть имена: {why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        'не удалось скрыть имена: {why}. Экспортируйте видео в редакторе клипов со своими областями',
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        'ожидание, пока DBD не будет закрыта (скрытие имён)',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        'на {drive} мало места для копии со скрытыми именами',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube: подготовка загрузки (скрытие имён)',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        'Пока загрузки на YouTube ожидают, «Скрыть имена» и сохранённые области тоже остаются такими, как сейчас.',
+    '{a} bis {b}':
+        '{a}–{b}',
+    'Verdeckt hochladen':
+        'Скрыть и загрузить',
+    'Runde auf YouTube hochladen':
+        'Загрузить раунд на YouTube',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        'Действует и для загрузок на YouTube: список выживших, имя вверху по центру и ваши области.',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        'Раунды загружаются со скрытыми именами. На экране результатов и в лобби имена остаются читаемыми.',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '«Скрыть имена» включено. Перед загрузкой Fog Scout создаёт копию, в которой закрыты список выживших, имя вверху по центру и ваши области.\n\nЭто займёт примерно {minutes} мин, только пока DBD закрыта. Копия займёт примерно {size} ГБ и будет удалена после загрузки.\n\nИмена на экране результатов и в лобби останутся читаемыми. Вырежьте эти части заранее, если их не должно быть видно.',
 }

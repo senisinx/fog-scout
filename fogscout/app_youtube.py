@@ -4,13 +4,15 @@ tab needs (enqueue a clip or a round, links of uploaded videos)."""
 from __future__ import annotations
 
 import dataclasses
+import math
 import os
 import time
 from types import SimpleNamespace
 
-from . import filekey, launch, obsrec, spotify, ytupload
+from . import encoders, filekey, launch, obsrec, spotify, uploadcover, ytupload
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
+from .config import DEFAULTS
 from .i18n import _
 from .lobby import killer_label_en
 
@@ -32,6 +34,8 @@ class YouTubeUpload:
         self._yt_queued = set()              # rels waiting (mirror of the thread's queue, for the tables)
         self.youtube.hold_back = self._yt_round_runs
         self.youtube.awaited = lambda *file: self.recorder.awaited(*file)
+        self.youtube.choice = self._yt_hidden
+        self.youtube.game_open = lambda: getattr(self, "game", None) is not None
         self._youtube_setting(save=False)    # reads the queue, before the thread looks for work
         if not self.settings.get("youtube_client_id"):
             self.youtube.hold()              # started over or not readable: the choice of the sound was another one
@@ -276,6 +280,7 @@ class YouTubeUpload:
         if yt is None:
             return
         now, pause = time.time(), self._yt_pause_wanted()
+        yt.latch()                                        # FSC-0126: the switch counts from here on for all that waits
         if pause and not (self._yt_sent and self._yt_sent[0]):
             yt.set_paused(True)                           # FSC-0073: before the drive is asked – that can take its time
         # 1.38.23 (PERF-7): off, nothing queued, no copy left over and no link to tell – no drive lookup
@@ -286,6 +291,13 @@ class YouTubeUpload:
         if state != self._yt_sent:
             self._yt_sent = state
             yt.set_state(*state[:2], *state[2])           # FSC-0021: at once, never half of it
+
+    def _yt_hidden(self) -> dict:
+        """FSC-0126: what the upload thread asks before it sends anything: whether names are hidden, and how."""
+        return {k: self.settings.get(k, DEFAULTS[k]) for k in uploadcover.KEYS}
+
+    def _yt_hides(self) -> bool:
+        return uploadcover.wanted(self._yt_hidden())
 
     def _yt_pause_wanted(self) -> bool:
         """A round runs, or DBD is open and the lobby state is not idle (search / lobby / custom)."""
@@ -329,6 +341,8 @@ class YouTubeUpload:
             else:
                 self._yt_old_values()
                 self._yt_ask_held()
+        elif kind == "held":                                  # FSC-0126: hidden names were switched on while a round waited
+            self._yt_ask_held()
         elif kind == "done":
             self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""), data.get("ident", ""),
                                    data.get("place", ""))
@@ -433,7 +447,9 @@ class YouTubeUpload:
                   _("Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen "
                     "werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen "
                     "gewählt ist. „Nicht hochladen“ nimmt sie aus der "
-                    "Warteschlange, die Dateien bleiben.", n=len(held), files="\n".join(names)),
+                    "Warteschlange, die Dateien bleiben.", n=len(held), files="\n".join(names))
+                  + ("\n\n" + _("Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.")
+                     if any(j.held and j.hide and j.kind == "round" for j in list(self.youtube.jobs)) else ""),
                   lambda: self._yt_held_answer(True), ok_text=_("Hochladen"), cancel_text=_("Nicht hochladen"),
                   unasked=True, no=lambda: self._yt_held_answer(False))
 
@@ -484,14 +500,16 @@ class YouTubeUpload:
         return killer_label_en(self._killer_of(killer)) if role == "killer" and killer else (self._role_name(role) or "")
 
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                    source: float = 0.0, tracks=0, mix=False, ident="", key=None):
+                    source: float = 0.0, tracks=0, mix=False, ident="", key=None, edited=False, hide=False):
         """A file of the recordings folder into the upload queue (nothing twice). ``tracks``: the audio tracks OBS wrote
         into a round, as its index entry says (FSC-0021, 0/None = it does not; FSC-0099: obsrec.Named). ``mix``: a clip's first track is for
         certain the sound chosen for it (Clip.mix). ``source``: the start of the round
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
         its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again).
         ``key``: the file that was just made (_yt_auto_clip) – this one is queued, whatever its name leads to by now, and the
-        disk is not asked."""
+        disk is not asked. FSC-0126: ``edited``: a clip just exported in an editor (True), or how many bytes that
+        export had (Clip.edited_size): the list may be older than the file there by now. ``hide``: with hidden names, whatever the
+        switch says by now (what the user said yes to)."""
         yt = getattr(self, "youtube", None)
         if yt is None or not rel or rel in self._yt_queued:
             return False
@@ -527,13 +545,14 @@ class YouTubeUpload:
             self._yt_not_queued(rel, _("dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner"), show=show)
             return False
         ident = ident or now
+        edited = edited is True or type(edited) is int and edited > 0 and ident.startswith(f"{edited}-")     # fsops.identity
         start = t if kind == "round" else source
         rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
         stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
                                      ident=ident, tracks=tracks if ytupload.says_tracks(tracks) else 0,
-                                     mix=mix is True, folder=place))
+                                     mix=mix is True, folder=place, hide=hide or self._yt_hides(), edited=edited))
         self._yt_coming = set()
         self._rec_protect()                                       # now with its folder
         self._yt_up = self._yt_up - {rel}
@@ -574,7 +593,7 @@ class YouTubeUpload:
         return bool(self.settings.get("youtube_on", False) and getattr(self, "youtube", None) and self.youtube.linked)
 
     def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                      source: float = 0.0, mix=False, key=None):
+                      source: float = 0.0, mix=False, key=None, edited=False):
         """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there. ``key`` (filekey): the
         file as it was finished; only that one goes up, and none when it is not known. With it the disk is not asked: a drive may
         sleep, and this is the window's thread."""
@@ -591,7 +610,7 @@ class YouTubeUpload:
         if not meant:
             return
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds,
-                         source=source, mix=mix, key=key or filekey.FileKey("", "", filekey.NOT_SEEN))
+                         source=source, mix=mix, key=key or filekey.FileKey("", "", filekey.NOT_SEEN), edited=edited)
 
     def _in_clips(self, path: str) -> bool:
         """``path`` lies in the Clips folder of the recordings folder of now."""
@@ -669,9 +688,10 @@ class YouTubeUpload:
             items += [("youtube", _("Auf YouTube hochladen"), uploadable)]
         return items + [None]
 
-    def _yt_ask_again(self, rel: str, go):
+    def _yt_ask_again(self, rel: str, go, covered=""):
         """FSC-0057: before a file that has a video goes up once more. The video there stays as it is. FSC-0071: the yes is
-        for the file that lay there when it was asked: ``go(ident)`` queues that one."""
+        for the file that lay there when it was asked: ``go(ident)`` queues that one. ``covered``: _yt_round_text, in the same
+        question."""
         asked = self._yt_readable(rel) and self._yt_ident(rel)
         if not asked:
             self._yt_not_queued(rel, self._yt_unread())
@@ -686,7 +706,38 @@ class YouTubeUpload:
         self._ask(_("Erneut auf YouTube hochladen"),
                   _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
                     "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
-                    file=os.path.basename(rel)), yes, ok_text=_("Hochladen"))
+                    file=os.path.basename(rel)) + (covered and "\n\n" + covered), yes,
+                  ok_text=_("Verdeckt hochladen") if covered else _("Hochladen"))
+
+    def _yt_round_text(self, seconds: float, size: int) -> str:
+        """FSC-0126 (user): what is said before a whole round goes up while names are hidden: how long that takes, how large it
+        gets, and what stays readable. "" = they are not."""
+        values = self._yt_hidden()
+        if not uploadcover.wanted(values):
+            return ""
+        minutes, gigabytes = uploadcover.estimate(values, seconds, size, encoders.known(obsrec.ffmpeg_exe()))
+
+        def span(pair, text=str):
+            a, b = map(text, pair)
+            return a if a == b else _("{a} bis {b}", a=a, b=b)
+        return _("„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name "
+                 "oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD "
+                 "geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem "
+                 "Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.",
+                 minutes=span(minutes), size=span(gigabytes, lambda g: str(max(1, math.ceil(g)))))
+
+    def _yt_ask_round(self, rel: str, text: str, go):
+        """… asked for the first upload. „Abbrechen“ is the only other way: from here nothing goes up uncovered. The yes is for
+        the file that lay there then."""
+        asked = self._yt_ident(rel)
+
+        def yes():
+            now = self._yt_ident(rel)
+            if now and now == asked:
+                go()
+            else:
+                self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now and asked else self._yt_unread())
+        self._ask(_("Runde auf YouTube hochladen"), text, yes, ok_text=_("Verdeckt hochladen"))
 
     def _yt_copy_link(self, video_id: str):
         self.root.clipboard_set(ytupload.video_url(video_id))

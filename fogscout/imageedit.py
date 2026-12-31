@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import itertools
+import math
 import os
 import re
 import time
@@ -221,6 +222,25 @@ def shows_other(before: ImageEdit, now: ImageEdit) -> bool:
         *(censored(e.censor, e.censor_style, e.rotate, e.flip_h, e.flip_v) for e in (before, now)))
 
 
+BLOCKS_HIGH = 60                     # FSC-0126: a block of the pixel style is never smaller than this share of the picture's height
+
+
+def pixel_cells(w: float, h: float, height: float) -> tuple[int, int]:
+    """FSC-0126: how many blocks (across, down) the pixel style makes of a box of ``w`` x ``h`` in a picture ``height`` tall.
+    An eighth of its shorter side alone was 4 px in a flat box: the name in it could still be read. The one sum for the
+    export, the preview (its sizes brought to those of the recording) and pictures."""
+    p = max(4, int(min(w, h)) // 8, math.ceil(height / BLOCKS_HIGH))
+    return max(1, int(w) // p), max(1, int(h) // p)
+
+
+BLUR_MIN = 0.05                      # FSC-0126: a box flatter than this share of the picture's height …
+
+
+def too_flat(w: float, h: float, height: float) -> bool:
+    """… is too flat for the blur, whose strength goes with the box: the name in it could still be read. It gets blocks."""
+    return min(w, h) < BLUR_MIN * height
+
+
 def censor_area(img: Image.Image, box, style: str) -> Image.Image:
     """``img`` with ``box`` (fractions) made unreadable: coarse blocks, blurred or black."""
     x0, y0, x1, y1 = box_px(box, img.size)
@@ -228,11 +248,10 @@ def censor_area(img: Image.Image, box, style: str) -> Image.Image:
     pw, ph = part.size
     if style == "black":
         part = Image.new(img.mode, part.size, 0)
-    elif style == "blur":
+    elif style == "blur" and not too_flat(pw, ph, img.height):
         part = part.filter(ImageFilter.GaussianBlur(max(3, min(pw, ph) // 6)))
     else:
-        block = max(4, min(pw, ph) // 8)
-        part = part.resize((max(1, pw // block), max(1, ph // block)), Image.BILINEAR).resize((pw, ph), Image.NEAREST)
+        part = part.resize(pixel_cells(pw, ph, img.height), Image.BILINEAR).resize((pw, ph), Image.NEAREST)
     out = img.copy()
     out.paste(part, (x0, y0))
     return out

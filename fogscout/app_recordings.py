@@ -1657,7 +1657,7 @@ class RecordingsTab:
     def _clip_enqueue(self, c, ident=""):
         self._yt_asked = self._yt_asked | {self._clip_rel(c)}
         self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source,
-                         mix=c.mix, ident=ident)
+                         mix=c.mix, ident=ident, edited=c.edited_size if c.edited is True else 0)
         self._clip_buttons()
 
     def _clip_play(self):
@@ -1907,13 +1907,15 @@ class RecordingsTab:
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
         mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
         shared = win.saved_shared.get(out) is True                  # FSC-0080: made for Discord
+        edited = not still and getattr(win, "saved_edited", {}).get(out) is True       # FSC-0126
+        of = win.saved_key[out].size if edited else 0               # not the disk: it may sleep. 0 = not seen: covered like any other
         self.recorder.add_clip(key=win.saved_key[out], kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
-                               shared=shared, within=list(getattr(win, "saved_within", {}).get(out) or ()) or None)
+                               shared=shared, edited=edited, edited_size=of, within=list(getattr(win, "saved_within", {}).get(out) or ()) or None)
         if not still and not shared:                               # 1.10: by itself, when wanted – none made for a chat
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
-                               source=r.t, mix=mix, key=win.saved_key[out])
+                               source=r.t, mix=mix, key=win.saved_key[out], edited=edited)
 
     def _who_played(self, r, rnd) -> tuple:
         """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a
@@ -2191,22 +2193,28 @@ class RecordingsTab:
     def _rec_youtube(self):
         """1.10: the marked recording into the upload queue (rounds only on request, never by themselves)."""
         r = self._rec_selected()
-        if r is not None and self._rec_uploadable(r):
+        if r is None or not self._rec_uploadable(r):
+            return
+        text = self._yt_round_text(r.end - r.t, r.size)
+        if text:
+            self._yt_ask_round(r.file, text, lambda: self._rec_uploadable(r) and self._rec_enqueue(r, hide=True))
+        else:
             self._rec_enqueue(r)
 
-    def _rec_youtube_again(self, r=None, ident=""):
-        """FSC-0057: as _clip_youtube_again, for a recording."""
+    def _rec_youtube_again(self, r=None, ident="", hide=False):
+        """FSC-0057: as _clip_youtube_again, for a recording. ``hide`` (FSC-0126): he said yes to hidden names."""
         r = r or self._rec_selected()
         if r is None or not self._rec_uploadable(r, again=True):
             return
         if ident:
-            self._rec_enqueue(r, ident)
+            self._rec_enqueue(r, ident, hide)
         else:
-            self._yt_ask_again(r.file, lambda ident: self._rec_youtube_again(r, ident))
+            covered = self._yt_round_text(r.end - r.t, r.size)
+            self._yt_ask_again(r.file, lambda ident: self._rec_youtube_again(r, ident, bool(covered)), covered)
 
-    def _rec_enqueue(self, r, ident=""):
+    def _rec_enqueue(self, r, ident="", hide=False):
         self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0,
-                         tracks=obsrec.round_tracks(r.extra), ident=ident)
+                         tracks=obsrec.round_tracks(r.extra), ident=ident, hide=hide)
         self._rec_buttons()
 
     def _rec_path(self, r):
