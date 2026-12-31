@@ -85,7 +85,8 @@ def test_the_game_alone_is_never_shown_by_the_player_that_has_the_whole_picture_
 def test_the_player_comes_into_view_however_late_the_page_is_high_enough():
     """«Teilen» in the smallest window: the page was tried ten times, then it stayed at the top. The user's own scrolling wins."""
     from types import SimpleNamespace
-    from PySide6.QtWidgets import QScrollArea, QVBoxLayout, QWidget
+    import shiboken6
+    from PySide6.QtWidgets import QAbstractSlider, QScrollArea, QVBoxLayout, QWidget
     from fogscout import qt_window
     from fogscout.qt_recpage import PlayerSplit
     qapp, area, body = qt_window.application(), QScrollArea(), QWidget()
@@ -117,13 +118,19 @@ def test_the_player_comes_into_view_however_late_the_page_is_high_enough():
         body.resize(540, 520)                        # and when it shrinks for a moment
         body.resize(540, 1231)
         assert _pump(qapp, lambda: bar.value() == 300 + 680 - area.viewport().height(), 5)
-        assert _pump(qapp, lambda: not part._owed, 5)
-        bar.setValue(0)
+        _pump(qapp, lambda: not part._calm.isActive(), 5)
+        bar.triggerAction(QAbstractSlider.SliderToMinimum)
+        assert not part._owed
         body.resize(540, 1300)
         _pump(qapp, lambda: False, 0.1)
-        assert bar.value() == 0                      # it was seen: from here on the page is the user's
+        assert bar.value() == 0                      # the user has scrolled: from here on the page is theirs
+        part._bring()                                # … and without „Teilen“ as soon as it was seen
+        assert _pump(qapp, lambda: bar.value() == 300 + 680 - area.viewport().height(), 5)
+        part._more = 0
+        assert _pump(qapp, lambda: not part._owed, 5)
     finally:
         area.close()
+        shiboken6.delete(area)                       # left to the garbage collector it crashed at the end of the process
 
 
 @needs_ffmpeg
@@ -408,6 +415,31 @@ def test_opening_share_keeps_the_players_width(opened):
         win.share_btn.click()
         app.pump(s=0.3)
         assert not win.strip.isVisible() and widths == {wide}, (size, widths, wide)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("scrolled", [False, True])
+def test_what_share_opened_stays_in_view_when_a_line_comes_above_it(opened, scrolled):
+    """The page was at rest, then a line above the tiles came (GitHub's Linux, 31.12.2026): the strip's lower part was cut off.
+    Whoever has scrolled since is left where they are."""
+    from PySide6.QtWidgets import QAbstractSlider, QLabel
+    app = opened()
+    _size(app, 560, 480)
+    win, page = _pick(app), app.split.page()
+    win.share_btn.click()
+    view, bar = page.viewport(), page.verticalScrollBar()
+
+    def seen():
+        return 0 < win.strip.mapTo(view, win.strip.rect().bottomLeft()).y() <= view.height()
+    assert app.pump(seen, 15)
+    app.pump(s=0.8)                          # at rest
+    if scrolled:
+        bar.triggerAction(QAbstractSlider.SliderToMinimum)
+    line = QLabel("x")
+    line.setFixedHeight(52)
+    page.widget().layout().insertWidget(0, line)
+    app.pump(s=0.3)
+    assert (bar.value() == 0 and not seen()) if scrolled else seen(), (bar.value(), bar.maximum())
 
 
 @needs_ffmpeg
