@@ -413,7 +413,8 @@ def test_the_empty_page_keeps_its_order_when_recording_is_switched(app_root, tmp
 
 def test_the_lines_of_the_empty_page_stand_together_at_the_top(app_root):
     """Without its tabs nothing on the page grows: the height went between the lines, 300 px each in a tall window."""
-    app = _app(app_root, app_root / "sim")
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
         app.qt.show()
         app.qt.resize(1100, 1300)

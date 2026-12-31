@@ -107,9 +107,10 @@ def _class_name(hwnd) -> str:
     return buf.value
 
 
-def top_windows() -> list:
+def top_windows(strict: bool = False) -> list:
     """1.8.47: [(title, class)] of every top-level window, hidden ones too (EnumWindows) – window-manager
-    information only, no process is opened. Used to see whether OBS is already open before starting it."""
+    information only, no process is opened. Used to see whether OBS is already open before starting it.
+    ``strict`` (FSC-0100): OSError when Windows did not list them all."""
     if not IS_WIN:
         return []
     out = []
@@ -118,7 +119,8 @@ def top_windows() -> list:
         out.append((_window_text(hwnd), _class_name(hwnd)))
         return True
 
-    user32.EnumWindows(WNDENUMPROC(cb), 0)
+    if not user32.EnumWindows(WNDENUMPROC(cb), 0) and strict:
+        raise OSError("EnumWindows")
     return out
 
 

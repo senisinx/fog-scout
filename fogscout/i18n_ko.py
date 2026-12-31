@@ -6951,8 +6951,6 @@ T = {
         'Redirect URI를 복사했습니다.',
     'Alle Einstellungen zeigen':
         '모든 설정 보기',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        'OBS에서 “도구 → WebSocket 서버 설정”을 열고 “WebSocket 서버 사용”에 체크한 뒤 “연결 정보 표시”에서 비밀번호를 복사합니다.',
     'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
         'OBS의 포트와 비밀번호를 여기에 입력합니다(포트는 보통 4455).',
     'OBS laufen lassen und die Verbindung testen.':
@@ -8105,6 +8103,33 @@ T = {
         "선택한 칸을 비웁니다. 칸을 오른쪽 클릭하거나 Del 키를 눌러도 됩니다.",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "선택한 카드의 빌드(퍽, 아이템, 애드온)를 팀의 모든 생존자에게 적용합니다.",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "직접 하려면: OBS의 도구 → WebSocket 서버 설정에서 서버를 켜고 포트와 비밀번호를 여기에 입력하세요.",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "OBS를 닫아 주세요. 그다음은 자동으로 진행됩니다.",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "이제 OBS를 열어 주세요. Fog Scout가 자동으로 연결합니다.",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS가 응답하지 않습니다. OBS를 닫았다가 다시 열어 주세요.",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS에 연결되었습니다. 포트와 비밀번호를 가져왔습니다.",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout가 관리자 권한으로 실행 중이므로 OBS 설정을 변경하지 않습니다.",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS를 찾을 수 없습니다. obsproject.com에서 무료로 받을 수 있습니다.",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "사용 중인 OBS는 포터블 버전이라 Fog Scout가 설정할 수 없습니다.",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "OBS의 WebSocket 서버가 비밀번호 없이 설정되어 있습니다. 네트워크의 다른 기기가 OBS를 조작할 수 있으므로 Fog Scout는 서버를 켜지 않습니다.",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout가 OBS 설정을 안전하게 변경할 수 없습니다.",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "OBS를 너무 오래 기다렸습니다. 다시 시도해 주세요.",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "그동안 포트나 비밀번호가 직접 변경되어 아무것도 가져오지 않았습니다.",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "OBS의 WebSocket 서버는 이미 켜져 있습니다.",
     # the page "Einstellungen" (FSC-0118)
     "Zeigt oder verbirgt die Karte.": "맵을 표시하거나 숨깁니다.",
     "Nächste Fassung derselben Map.": "같은 맵의 다음 버전.",
@@ -8425,6 +8450,26 @@ T = {
         "패배",
     "noch {n} offen":
         "미정 {n}개 더",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "OBS 설정",
+    "obsproject.com öffnen":
+        "obsproject.com 열기",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "OBS의 WebSocket 서버를 켜고 포트와 비밀번호를 가져옵니다. 클릭할 때만 실행됩니다.",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout가 OBS의 WebSocket 서버를 켜고 포트와 비밀번호를 가져옵니다. 이를 위해 OBS를 한 번 닫아야 합니다.",
+    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
+        "또는 직접: OBS에서 “도구 → WebSocket 서버 설정”을 열고 “WebSocket 서버 사용”에 체크한 뒤 “연결 정보 표시”에서 비밀번호를 복사합니다.",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "대기를 중단합니다. 이전 값은 그대로 유지됩니다.",
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
+        "OBS 설정에서 한 가지만 바꿉니다. WebSocket 서버를 켭니다. 이를 위해 OBS를 한 번 닫아야 합니다. 그다음 OBS를 열면 Fog Scout가 연결합니다.",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "브라우저에서 OBS 다운로드 페이지를 엽니다. Fog Scout는 아무것도 내려받거나 설치하지 않습니다.",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "잠시만 기다려 주세요 …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "브라우저에 Tampermonkey 탭이 열립니다. 거기서 ‘설치’를 클릭합니다.",
     "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":

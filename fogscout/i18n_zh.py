@@ -6951,8 +6951,6 @@ T = {
         'Redirect URI 已复制。',
     'Alle Einstellungen zeigen':
         '显示全部设置',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        '在 OBS 中打开“工具 → WebSocket 服务器设置”，勾选“开启 WebSocket 服务器”，并通过“显示连接信息”复制密码。',
     'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
         '在此填入 OBS 的端口和密码（端口通常是 4455）。',
     'OBS laufen lassen und die Verbindung testen.':
@@ -8105,6 +8103,33 @@ T = {
         "清空所选格子。右键点击格子或按 Del 也可以。",
     "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
         "将所选卡片的配装（技能、道具、附加品）应用到队伍中的所有逃生者。",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "手动设置：在 OBS 中打开 工具 → WebSocket 服务器设置，启用服务器，然后在这里填写端口和密码。",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "请关闭 OBS，之后会自动继续。",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "现在请打开 OBS，Fog Scout 会自动连接。",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS 没有响应。请关闭 OBS 后重新打开。",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS 已连接，端口和密码已自动填入。",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout 正以管理员身份运行，此时不会更改 OBS 的任何设置。",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "未找到 OBS。可在 obsproject.com 免费下载。",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "你的 OBS 是便携版，Fog Scout 无法为它设置。",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "OBS 的 WebSocket 服务器设置为无密码。你网络中的其他设备可能借此控制 OBS，因此 Fog Scout 不会启用它。",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout 无法安全地更改 OBS 的设置。",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "等待 OBS 的时间过长，请再试一次。",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "端口或密码在此期间已被手动更改，因此没有自动填入。",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "OBS 中的 WebSocket 服务器已启用。",
     # the page "Einstellungen" (FSC-0118)
     "Zeigt oder verbirgt die Karte.": "显示或隐藏地图。",
     "Nächste Fassung derselben Map.": "同一地图的下一个版本。",
@@ -8422,6 +8447,26 @@ T = {
         "失败",
     "noch {n} offen":
         "还有 {n} 局未定",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "设置 OBS",
+    "obsproject.com öffnen":
+        "打开 obsproject.com",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "在 OBS 中启用 WebSocket 服务器，并自动填入端口和密码。仅在你点击时执行。",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout 会在 OBS 中启用 WebSocket 服务器，并自动填入端口和密码。为此需要先关闭一次 OBS。",
+    "Oder von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.":
+        "或手动设置：在 OBS 中打开“工具 → WebSocket 服务器设置”，勾选“开启 WebSocket 服务器”，并通过“显示连接信息”复制密码。",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "停止等待。你之前的值保持不变。",
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnest du OBS, und Fog Scout verbindet sich.":
+        "只更改 OBS 设置中的一项：启用 WebSocket 服务器。为此需要先关闭一次 OBS。之后你打开 OBS，Fog Scout 就会连接。",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "在浏览器中打开 OBS 的下载页面。Fog Scout 不会下载或安装任何内容。",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "请稍候 …",
     "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
         "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。",
     "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 3 oder 4.":

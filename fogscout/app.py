@@ -2278,7 +2278,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                                 getattr(self, "duel_win", None))
                     if w is not None]
             # first the clip saves still running: stopped, or done ones into the clips list while the recorder runs
-            steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
+            steps = [self.obs_setup_cancel,                    # FSC-0100: nothing is written to OBS's settings any more
+                     self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
                      self._yt_quit,                              # FSC-0021: before the save – its queue goes with it
                      self._stage_close, self._qt_close,
