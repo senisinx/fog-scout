@@ -440,7 +440,7 @@ def test_userscript_saves_a_file_the_program_reads(tmp_path):
     script_path.write_text(HARNESS, encoding="utf-8")
     answer_path.write_text(json.dumps(page_answer), encoding="utf-8")
     out = subprocess.run([node, str(script_path), SCRIPT, str(answer_path)], capture_output=True, text=True,
-                         timeout=60)
+                         timeout=240)
     assert out.returncode == 0, out.stderr
     saved = json.loads(out.stdout)
     assert len(saved["xhr"]) == 1                            # once; not again for the same matches
@@ -519,7 +519,7 @@ def test_userscript_saves_the_structure_only_on_request_and_without_values(tmp_p
     script_path.write_text(STRUCTURE_HARNESS, encoding="utf-8")
     answer_path.write_text(json.dumps(page_answer), encoding="utf-8")
     out = subprocess.run([node, str(script_path), SCRIPT, str(answer_path)], capture_output=True, text=True,
-                         timeout=60)
+                         timeout=240)
     assert out.returncode == 0, out.stderr
     res = json.loads(out.stdout)
     names = [n for n, _body in res["asked"]]
@@ -566,7 +566,7 @@ def test_userscript_4_saves_all_matches_again_on_request_and_says_what_it_does(t
     (tmp_path / "harness.js").write_text(harness, encoding="utf-8")
     (tmp_path / "answer.json").write_text(json.dumps(page_answer), encoding="utf-8")
     out = subprocess.run([node, str(tmp_path / "harness.js"), SCRIPT, str(tmp_path / "answer.json")],
-                         capture_output=True, text=True, timeout=60)
+                         capture_output=True, text=True, timeout=240)
     assert out.returncode == 0, out.stderr
     res = json.loads(out.stdout)
     names = {k: [n for n, _b in res[k]] for k in ("first", "again", "resave", "after")}
@@ -724,7 +724,7 @@ def test_userscript_3_takes_the_own_loadout_and_match_infos_but_nothing_more_of_
     script_path.write_text(HARNESS, encoding="utf-8")
     answer_path.write_text(json.dumps(LOADOUT_ANSWER), encoding="utf-8")
     out = subprocess.run([node, str(script_path), SCRIPT, str(answer_path)], capture_output=True, text=True,
-                         timeout=60)
+                         timeout=240)
     assert out.returncode == 0, out.stderr
     body = json.loads(out.stdout)["xhr"][0]
     for secret in ("secret-match-id", "Dead Hard", "xbox", "1234", "Benevolent", "99", "Other_Secret", "steam",

@@ -913,6 +913,12 @@ T = {
         'Импорт',
     'Markieren':
         'Отметить',
+    "Runde läuft noch":
+        "Раунд ещё идёт",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "Если сейчас выйти из Fog Scout, этот раунд не будет учтён до конца. Идущая запись закончится здесь и сохранится.",
+    "Weiterlaufen lassen":
+        "Оставить запущенным",
     'Trotzdem beenden':
         'Всё равно выйти',
     'Rundenverlauf gelöscht.':
