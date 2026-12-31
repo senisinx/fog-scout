@@ -3361,6 +3361,8 @@ class Recorder(threading.Thread):
                 return busy, {}
             cfg = self._plain or self.cfg
             where, told = self.own.enter(c, cfg.clip_s, not self._own_stay)
+            if self._own_where == obsown.IN != where:   # as in _own_enter
+                self._own_left()
             self._own_rules(where, cfg)
             if where == obsown.OUT:
                 self._own_say(told)

@@ -685,6 +685,18 @@ def test_in_ours_it_begins_only_when_what_is_off_is_muted_for_certain(shared, tm
     assert told(r) == [RUNS] and ours["Mic/Aux"]["muted"] and shared.recording
 
 
+def test_when_the_user_left_ours_in_the_game_nothing_known_of_it_counts_any_more(shared, tmp_path):
+    r, _ours = loud_in_ours(shared, tmp_path)
+    r._command("game", True)
+    shared.replay = False
+    assert r._own_where == "in" and r._routed is not None
+    shared.at[:] = HOME
+    told(r)
+    r._command("trial", None)
+    assert told(r) == [PROFILE] and tuple(shared.at) == HOME
+    assert r._own_where == "out" and r._routed is None and not r._own_sound
+
+
 def test_an_obs_that_was_busy_when_dbd_started_is_not_moved_for_a_trial_either(obs, tmp_path):
     r = own(obs, tmp_path)
     obs.stream = True
