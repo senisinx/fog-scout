@@ -923,7 +923,7 @@ class MainWindow(QMainWindow):
         from PySide6.QtGui import QKeySequence, QShortcut
         QShortcut(QKeySequence.Find, self, activated=self.focus_search)
         # 1.65: undo of place/size on the overlay page (a text field keeps its own Ctrl+Z)
-        QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and not self.tour.running()
+        QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and not self._covered()
                   and self._post("undo"))
         for n in range(1, NAV_KEYS + 1):        # 1.17: Ctrl+1 … Ctrl+9, Ctrl+0 = the n-th page of the navigation (its order)
             QShortcut(QKeySequence(f"Ctrl+{n % 10}"), self, activated=lambda n=n: self.nav_jump(n - 1))
@@ -948,6 +948,8 @@ class MainWindow(QMainWindow):
         from .qt_tour import ChapterCard, TourLayer
         self.chapter_card = ChapterCard(self, central, post)     # below the introduction, over the page
         self.tour = TourLayer(self, central, post)        # FSC-0094: the introduction, over the same content
+        from .qt_news import NewsLayer
+        self.news = NewsLayer(self, central, post)        # FSC-0122: "Was ist neu"
         self._palette_entries, self._palette_recent, self._palette_claude = [], [], False
         self.resize(1100, 760)
         self._min_size()
@@ -1038,6 +1040,7 @@ class MainWindow(QMainWindow):
         if row < 0:
             return
         self.tour.page_left()                                      # FSC-0094: not opened by it – it gives way
+        self.news.leave()
         self.chapter_card.close_card()
         key = self.nav.item(row).data(Qt.UserRole)
         # 1.57.112: before the "page" event, so in none of its times
@@ -1175,9 +1178,12 @@ class MainWindow(QMainWindow):
                 tw.setCurrentWidget(body)
 
     def _go_by_hand(self, step: int):
-        """The keys and the mouse's side buttons: not behind the open search or the introduction."""
-        if not self.palette.isVisible() and not self.tour.running():
+        """The keys and the mouse's side buttons: not behind the open search, the introduction or "Was ist neu"."""
+        if not self.palette.isVisible() and not self._covered():
             self.go(step)
+
+    def _covered(self) -> bool:
+        return self.tour.running() or self.news.release is not None
 
     def _history_buttons(self):
         for b, step in ((self.back_btn, -1), (self.forward_btn, 1)):
@@ -1252,6 +1258,7 @@ class MainWindow(QMainWindow):
         shown = self.nav_shown()
         if 0 <= row < len(shown):
             self.tour.end("skipped")
+            self.news.leave()
             with self._one_move():
                 if self._setup_on:
                     self.show_setup(False)
@@ -1305,6 +1312,7 @@ class MainWindow(QMainWindow):
         (``resume``), until it is finished or skipped (``done``)."""
         if on:
             self.tour.page_left()
+            self.news.leave()
             self.chapter_card.close_card()
         self._setup_on = bool(on)
         if on:
@@ -1414,6 +1422,7 @@ class MainWindow(QMainWindow):
         """1.26: Ctrl+F, the navigation's field or its button – the palette over the window, at once with what it
         knew last; the App fills the pages and sends the entries (``palette_open`` → ``palette.update_entries``)."""
         self.tour.end("skipped")                          # FSC-0094: before the focus is asked for
+        self.news.leave()
         back = QApplication.focusWidget()                 # 1.28: Esc gives the focus back here
         self.search.clearFocus()
         if not self.palette.isVisible():
@@ -1700,6 +1709,7 @@ class MainWindow(QMainWindow):
         self._signs_paint()                               # 1.24: navigation icons, compass, state dot, drawn signs
         self.tour.look_changed()
         self.chapter_card.look_changed()
+        self.news.look_changed()
         try:
             hints = QApplication.styleHints()
             hints.setColorScheme(Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light)   # title bar (Qt 6.8+)
@@ -1713,7 +1723,7 @@ class MainWindow(QMainWindow):
         if qss == self._qss:
             return
         self._qss = qss
-        for w in (self._side, self.message, self.palette, self.tour, self.chapter_card, *self.dialogs.values()):   # 1.55.7: open dialogs too
+        for w in (self._side, self.message, self.palette, self.tour, self.chapter_card, self.news, *self.dialogs.values()):   # 1.55.7: open dialogs too
             w.setStyleSheet(qss)
         current = self.stack.currentWidget()
         self._stale = [self.stack.widget(i) for i in range(self.stack.count())]

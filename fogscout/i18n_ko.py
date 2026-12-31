@@ -1720,8 +1720,6 @@ T = {
         '통계 페이지와 비교',
     'Noch keine offiziellen Daten.':
         '아직 공식 데이터가 없습니다.',
-    'Neu seit {version}':
-        '{version} 이후 새로운 기능',
     'sofort':
         '즉시',
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
@@ -1760,8 +1758,6 @@ T = {
         'rounds.jsonl과 official.jsonl을 매일 {folder}/에 복사합니다(변경이 있을 때만, 파일마다 최근 사본 {n}개, ‘모든 라운드 삭제’ 전에 하나 더): {state}',
     'Verstanden':
         '확인',
-    'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
-        '다음 새 버전이 나올 때까지 ‘… 이후 새로운 기능’ 카드를 숨깁니다.',
     'Offizielle Match-Daten':
         '공식 매치 데이터',
     "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
@@ -8882,4 +8878,11 @@ T = {
         "‘오버레이’, ‘맵’, ‘통계’, ‘녹화’는 처음 열 때 짧게 소개됩니다.",
     "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
         "‘오버레이’, ‘맵’, ‘통계’, ‘녹화’에는 그곳에 각각 짧은 소개가 있습니다.",
+    "Verbinden": "연결",
+    "Was ist neu": "새로운 기능",
+    "Die Neuerungen dieser Version und der früheren.": "이 버전과 이전 버전의 새로운 내용입니다.",
+    "Ausserdem": "그 밖에",
+    "Frühere Versionen": "이전 버전",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} 설치 완료",
+    "Später findest du das unter „Hilfe“.": "나중에 ‘도움말’에서 다시 볼 수 있습니다.",
 }

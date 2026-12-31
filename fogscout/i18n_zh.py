@@ -1720,8 +1720,6 @@ T = {
         '与统计页面核对',
     'Noch keine offiziellen Daten.':
         '尚无官方数据。',
-    'Neu seit {version}':
-        '{version} 以来的新内容',
     'sofort':
         '即时',
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
@@ -1760,8 +1758,6 @@ T = {
         '每天将 rounds.jsonl 和 official.jsonl 复制到 {folder}/（仅在有更改时，每个文件保留最近 {n} 份副本；“删除所有对局”前会再复制一份）：{state}',
     'Verstanden':
         '知道了',
-    'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
-        '隐藏“…以来的新内容”卡片，直到下一个新版本发布。',
     'Offizielle Match-Daten':
         '官方比赛数据',
     "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
@@ -8879,4 +8875,11 @@ T = {
         "“悬浮窗”“地图”“统计”和“录像”在第一次打开时会简短介绍自己。",
     "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
         "“悬浮窗”“地图”“统计”和“录像”在那里各有一段简短介绍。",
+    "Verbinden": "连接",
+    "Was ist neu": "新功能",
+    "Die Neuerungen dieser Version und der früheren.": "此版本和以前版本的新内容。",
+    "Ausserdem": "此外",
+    "Frühere Versionen": "以前的版本",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} 已安装",
+    "Später findest du das unter „Hilfe“.": "以后可在“帮助”中找到。",
 }

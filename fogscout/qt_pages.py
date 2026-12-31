@@ -91,36 +91,6 @@ SETUP = (
 )
 
 
-class NewsBody(QWidget):
-    """What a version brought, on the card "Neu seit …": a sentence, or the points of a release (whatsnew: a line each,
-    "• …") with the lines of one point under each other and a little air between two."""
-
-    def __init__(self):
-        super().__init__()
-        self.grid = QGridLayout(self)
-        self.grid.setContentsMargins(0, 0, 0, 0)
-        self.grid.setHorizontalSpacing(8)
-        self.grid.setVerticalSpacing(5)
-        self.grid.setColumnStretch(1, 1)
-        self.rows = []                                       # (dot, text) per line
-
-    def setText(self, text: str) -> None:
-        lines = text.splitlines()
-        while len(self.rows) < len(lines):
-            dot, words = _label("•", "dim"), _label(cls="dim", wrap=True)
-            self.grid.addWidget(dot, len(self.rows), 0, Qt.AlignTop)
-            self.grid.addWidget(words, len(self.rows), 1)
-            self.rows.append((dot, words))
-        for i, (dot, words) in enumerate(self.rows):
-            line = lines[i] if i < len(lines) else ""
-            dot.setVisible(line.startswith("• "))
-            words.setVisible(bool(line))
-            _set(words, line.removeprefix("• "))
-
-    def text(self) -> str:
-        return "\n".join(("" if dot.isHidden() else "• ") + words.text() for dot, words in self.rows if not words.isHidden())
-
-
 class QuestionLine(QFrame):
     """FSC-0097: one line about a round whose result is not sure (overview.Question): the round, up to three answers,
     how many more there are, "Alle ansehen" and "Rückgängig". The buttons go below the text in a narrow window; without
@@ -401,20 +371,6 @@ class OverviewPage(QWidget):
         self.switch_card.setVisible(False)
         cards.addWidget(self.switch_card)
 
-        # 1.8.79: what changed since the version last run (HISTORY.md rows), until "Verstanden"
-        self.news_card = _card()
-        self.news_lay = QVBoxLayout(self.news_card)
-        self.news_lay.setContentsMargins(*qt_theme.PAD_CARD)
-        self.news_title = TitleRow()
-        self.news_button = QPushButton(_("Verstanden"))
-        self.news_button.setToolTip(_tip("Verstanden"))
-        self.news_button.clicked.connect(lambda _c=False: self._post("news_seen"))
-        self.news_title.row.addWidget(self.news_button)
-        self.news_lay.addWidget(self.news_title)
-        self.news_rows = []
-        self.news_card.setVisible(False)
-        self.news_lay.addStretch()
-        cards.addWidget(self.news_card)
 
         # 1.57.132: one feature not used yet (overview.discover) – "Ansehen", "Ausblenden", "Keine Tipps mehr"
         self.disc_card = _card()
@@ -658,9 +614,9 @@ class OverviewPage(QWidget):
                 box.show_fact(o.week[i])
             card.setVisible(i < len(o.week))
         self._show_switches(getattr(o, "switches", None) or [])
+        self._show_discover(o)
         self._show_system(o)
         self._show_rounds(o.rounds)
-        self._show_news(o)
         days = getattr(o, "days", None) or {}
         if days:
             self.days_chart.show_state({"data": days, "dark": getattr(o, "dark", True), "panels": ("rounds",)})
@@ -835,23 +791,7 @@ class OverviewPage(QWidget):
                 view["button"].setToolTip(tip)
         self.ops_card.setVisible(bool(ops))
 
-    def _show_news(self, o):
-        while len(self.news_rows) < len(o.news):
-            head, body = _label(wrap=True), NewsBody()
-            pos = 1 + 2 * len(self.news_rows)
-            self.news_lay.insertWidget(pos, head)
-            self.news_lay.insertWidget(pos + 1, body)
-            self.news_rows.append((head, body))
-        for i, (head, body) in enumerate(self.news_rows):
-            shown = i < len(o.news)
-            head.setVisible(shown)
-            body.setVisible(shown and bool(o.news[i][2]))
-            if shown:
-                version, title, detail = o.news[i]
-                _set(head, f"{version} – {title}")
-                _set(body, detail)
-        _set(self.news_title, o.news_since)
-        self.news_card.setVisible(bool(o.news))      # isVisible() lies while the window is hidden
+    def _show_discover(self, o):
         d = getattr(o, "discover", None)
         self._disc_key = d[0] if d else None
         if d:

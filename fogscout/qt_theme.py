@@ -463,6 +463,20 @@ QFrame#navrows {{ background: {c['nav']}; border: none; border-radius: 0; }}
 QLabel[class="navlab"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; background: transparent; }}
 QPushButton#navfootbtn {{ background: transparent; border: 1px solid transparent; color: {c['dim']};
     padding: 2px 6px; font-size: {px(TYPE['small'])}; }}
+QWidget#news {{ background: transparent; }}  /* FSC-0122: "Was ist neu" – its dark layer is painted (qt_news) */
+QFrame#newscard {{ background: {c['panel']}; border: 1px solid {x['cap_edge']}; border-radius: {RADIUS['xl']}px; }}
+QFrame#newshead {{ border: none; border-top-left-radius: {RADIUS['xl'] - 1}px; border-top-right-radius: {RADIUS['xl'] - 1}px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {rgba(c['accent'], 0.27)}, stop:0.6 {rgba(c['accent'], 0.055)}, stop:1 {rgba(c['accent'], 0.0)}); }}
+QLabel#newskicker {{ color: {c['fg']}; font-size: {px(TYPE['body'])}; font-weight: 600; background: transparent; }}
+QLabel#newstitle {{ font-weight: 600; }}
+QFrame#newsfoot {{ background: transparent; border: none; border-top: 1px solid {x['hair']}; border-radius: 0; }}
+QFrame#newstile {{ background: {c['card']}; border: 1px solid {c['border']}; border-radius: {RADIUS['xl']}px; }}
+QLabel#newssign {{ background: {rgba(c['accent'], 0.15)}; }}
+QLabel#newsname {{ color: {c['head']}; font-size: {px(TYPE['title'])}; font-weight: 600; background: transparent; }}
+QPushButton#newsgo {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['s']}px; padding: 4px 6px; margin-left: -7px;
+    color: {c['accent']}; font-size: {px(TYPE['body'])}; font-weight: 600; text-align: left; }}
+QPushButton#newsgo:hover {{ background: {c['hover']}; }}
+QPushButton#newsgo:focus {{ border-color: {c['accent']}; }}
 QFrame#helppanel {{ background: {c['card']}; border: 1px solid {x['cap_edge']}; border-radius: {RADIUS['l']}px; }}  /* FSC-0094: "Hilfe" */
 QPushButton#helprow {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 0; }}
 QPushButton#helprow:hover {{ background: {c['hover']}; }}

@@ -1720,8 +1720,6 @@ T = {
         'Сверка со страницей статистики',
     'Noch keine offiziellen Daten.':
         'Официальных данных пока нет.',
-    'Neu seit {version}':
-        'Новое с версии {version}',
     'sofort':
         'сразу',
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
@@ -1760,8 +1758,6 @@ T = {
         'Ежедневная копия rounds.jsonl и official.jsonl в {folder}/ (только при изменениях, последние {n} копий каждого файла; ещё одна перед «Удалить все раунды»): {state}',
     'Verstanden':
         'Понятно',
-    'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
-        'Скрывает карточку «Новое с…» до выхода следующей новой версии.',
     'Offizielle Match-Daten':
         'Официальные данные матчей',
     "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
@@ -8913,4 +8909,11 @@ T = {
         "«Оверлей», «Карты», «Статистика» и «Записи» коротко расскажут о себе при первом открытии.",
     "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
         "У «Оверлея», «Карт», «Статистики» и «Записей» там есть своё короткое знакомство.",
+    "Verbinden": "Подключить",
+    "Was ist neu": "Что нового",
+    "Die Neuerungen dieser Version und der früheren.": "Новое в этой и прежних версиях.",
+    "Ausserdem": "Кроме того",
+    "Frühere Versionen": "Прежние версии",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} установлен",
+    "Später findest du das unter „Hilfe“.": "Позже вы найдёте это в разделе «Справка».",
 }

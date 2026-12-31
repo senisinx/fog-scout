@@ -1720,8 +1720,6 @@ T = {
         '統計ページと照合',
     'Noch keine offiziellen Daten.':
         '公式データはまだありません。',
-    'Neu seit {version}':
-        '{version} 以降の新機能',
     'sofort':
         '即時',
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
@@ -1760,8 +1758,6 @@ T = {
         'rounds.jsonl と official.jsonl を毎日 {folder}/ にコピー（変更時のみ、ファイルごとに直近 {n} 個のコピー。「すべてのラウンドを削除」の前にもう 1 個）：{state}',
     'Verstanden':
         '了解',
-    'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
-        '次の新バージョンが届くまで「… 以降の新機能」カードを隠します。',
     'Offizielle Match-Daten':
         '公式マッチデータ',
     "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
@@ -8882,4 +8878,11 @@ T = {
         "「オーバーレイ」「マップ」「統計」「録画」は、初めて開いたときに短く紹介されます。",
     "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
         "「オーバーレイ」「マップ」「統計」「録画」には、そこにそれぞれ短い紹介があります。",
+    "Verbinden": "接続する",
+    "Was ist neu": "新機能",
+    "Die Neuerungen dieser Version und der früheren.": "このバージョンと以前のバージョンの新しい点です。",
+    "Ausserdem": "そのほか",
+    "Frühere Versionen": "以前のバージョン",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} をインストールしました",
+    "Später findest du das unter „Hilfe“.": "あとで「ヘルプ」から見られます。",
 }

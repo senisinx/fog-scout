@@ -15,7 +15,7 @@ from fogscout import app_tour, config, official, overview, tour  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = config.SETTINGS_VERSION
-CARDS = ("ask", "news", "hint", "discover")
+CARDS = ("ask", "hint", "discover")
 
 
 @pytest.fixture
@@ -68,7 +68,7 @@ def _playing(app, on):
 def _shown(app):
     """The cards on the overview, as the window shows them."""
     page = app.qt.overview
-    return [n for n, w in (("ask", page.ask), ("news", page.news_card), (page.hint._hint and page.hint._hint.key, page.hint),
+    return [n for n, w in (("ask", page.ask), (page.hint._hint and page.hint._hint.key, page.hint),
                            ("discover", page.disc_card)) if not w.isHidden()]
 
 
@@ -412,8 +412,7 @@ ALL = {"overlay": {}, "tour_state": "offer", "official_hint": True}
 
 def test_every_card_alone_and_the_order_of_all():
     match = [object()]
-    assert overview.one_card(ALL, ask=object(), news=[1]) == "ask"
-    assert overview.one_card(ALL, news=[1]) == "news"
+    assert overview.one_card(ALL, ask=object()) == "ask"
     assert overview.one_card(ALL) == "match"
     assert overview.one_card(ALL, matches=match) == "tour" == overview.one_card(dict(ALL, official_hint=False))
     for state in tour.ENDS:
@@ -432,15 +431,11 @@ def test_the_overview_shows_one_card_and_the_next_when_it_is_clicked_away(app_ro
     app = _start(app_root, settings_version=NOW, welcome_seen=True, tour_state="offer")
     page = app.qt.overview
     try:
-        app._news, app._news_since = [("1.0", "Neues", "Etwas.")], "0.9"
         monkeypatch.setattr(overview, "round_question", lambda app, now: asked)
         app._qt_refresh(force=True)
         assert _shown(app) == ["ask"]
         monkeypatch.setattr(overview, "round_question", lambda app, now: None)
         app._qt_refresh(force=True)
-        assert _shown(app) == ["news"]
-        app._qt_event("news_seen", None)
-        _turn(app)
         assert _shown(app) == ["match"] and page.hint.title.text() == "Genaue Kills und Escapes"
         _click(app, page.hint.no)
         assert _shown(app) == ["tour"] and page.hint.title.text() == "Neu: kurze Einführung" and page.hint.yes.text() == "Zeigen"

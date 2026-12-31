@@ -1,4 +1,4 @@
-"""1.8.79: "Neu seit …" on the overview – the HISTORY(.de).md entries after the version last run (whatsnew.py)."""
+"""What is new: the version history and the note of a release (whatsnew.py). Its window: test_news.py."""
 import os
 
 from fogscout import __version__, whatsnew
@@ -26,37 +26,18 @@ def test_only_version_rows_are_entries_and_their_parts_are_split():
     assert rows[0] == ("1.8.72", "Maps-Seite und Start", "Die Maps-Seite lädt die Kacheln im Hintergrund.")
     assert rows[1] == ("1.8.73", "Farming-Gegner", "")          # nested parentheses, no sentence: nothing shown
     assert rows[2] == ("1.8.74", "Rechtsklick Gegner", "")      # no parentheses at all
-    assert len(rows[3][2]) == whatsnew.DETAIL_CHARS and rows[3][2].endswith("…")   # cut, with an ellipsis
+    assert rows[3][2] == "x" * 400                               # whole
     broken = whatsnew.entries("| Kaputt 1.8.80 (Klammer ohne Ende – Satz | Details … |")
     assert broken == [("1.8.80", "Kaputt", "")]                  # unclosed parentheses: nothing rather than garbage
 
 
-def test_news_is_everything_after_the_version_last_run_newest_first():
-    assert [r[0] for r in whatsnew.news(SAMPLE, "1.8.73")] == ["1.8.78", "1.8.74"]
-    assert whatsnew.news(SAMPLE, "1.8.78") == []                                 # the current version: nothing
-    assert [r[0] for r in whatsnew.news(SAMPLE, "1.8.72", limit=2)] == ["1.8.78", "1.8.74"]
-    # a version without a row of its own (skipped, or a hotfix): by the numbers
-    assert [r[0] for r in whatsnew.news(SAMPLE, "1.8.73.1")] == ["1.8.78", "1.8.74"]
-    assert whatsnew.news(SAMPLE, "") == [] and whatsnew.news(SAMPLE, "kaputt") == []
-    assert whatsnew.news(SAMPLE, "1.9") == []                                    # a downgrade: nothing to tell
-    assert whatsnew.parse_version("1.8.79") == (1, 8, 79) and whatsnew.parse_version("a.b") == ()
-
-
-def test_the_file_is_read_and_a_missing_one_is_no_news(tmp_path):
-    p = tmp_path / "HISTORY.md"
-    p.write_text(SAMPLE, encoding="utf-8")
-    assert [r[0] for r in whatsnew.load(str(p), "1.8.74")] == ["1.8.78"]
-    assert whatsnew.load(str(tmp_path / "nope.md"), "1.8.74") == []
-
-
 def test_the_english_list_is_read_oldest_first():
-    """1.57.115: HISTORY.md is an English list, the newest first; news works as with the table."""
+    """1.57.115: HISTORY.md is an English list, the newest first."""
     text = "# History\n\n- **Third (new) 1.10** – A – sentence with **stars**.\n- **Second 1.9.2** – " + "y" * 400
     text += "\n- **First 1.9**\n- a plain item\n"
     rows = whatsnew.entries(text)
     assert rows[0] == ("1.9", "First", "") and rows[2] == ("1.10", "Third (new)", "A – sentence with **stars**.")
-    assert len(rows[1][2]) == whatsnew.DETAIL_CHARS and rows[1][2].endswith("…")
-    assert [r[0] for r in whatsnew.news(text, "1.9")] == ["1.10", "1.9.2"]
+    assert whatsnew.parse_version("1.8.79") == (1, 8, 79) and whatsnew.parse_version("a.b") == ()
     assert whatsnew.file_name("de") == "HISTORY.de.md"
     assert {whatsnew.file_name(c) for c in ("en", "fr", "")} == {"HISTORY.md"}
     assert [whatsnew.file_name(c) for c in ("it", "ja")] == ["HISTORY.it.md", "HISTORY.ja.md"]       # 1.57.124
@@ -69,14 +50,14 @@ def test_both_histories_tell_the_same_versions():
     both = []
     for lang in ("de", "en"):
         with open(os.path.join(root, whatsnew.file_name(lang)), encoding="utf-8") as fh:
-            both.append([(v, bool(detail)) for v, _title, detail in whatsnew.entries(fh.read(), cut=0)])
+            both.append([(v, bool(detail)) for v, _title, detail in whatsnew.entries(fh.read())])
     assert both[0] == both[1] and both[1][-1] == (__version__, True)
 
 
 def test_every_language_has_its_notes_from_the_first_translated_version_on():
     """1.57.124 (user: "mach die Notizen in allen sieben Sprachen"): each translated list names exactly the English
     list's versions from LANG_FROM on, in the same order, each with a title and a sentence – a new version needs its
-    line in all seven files. The card shows the program's language; older versions come in English."""
+    line in all seven files. The list shows the program's language; older versions come in English."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     with open(os.path.join(root, "HISTORY.md"), encoding="utf-8") as fh:
         english = fh.read()
@@ -88,28 +69,27 @@ def test_every_language_has_its_notes_from_the_first_translated_version_on():
     for code in whatsnew.LANGS:
         path = os.path.join(root, whatsnew.file_name(code))
         with open(path, encoding="utf-8") as fh:
-            own = whatsnew.entries(fh.read(), cut=0)
+            own = whatsnew.entries(fh.read())
         assert [v for v, _t, _d in own] == want, code
         assert all(t and d for _v, t, d in own), code
-        english_rows = {v: (t, d) for v, t, d in whatsnew.entries(english, cut=0)}
+        english_rows = {v: (t, d) for v, t, d in whatsnew.entries(english)}
         assert all((t, d) != english_rows[v] for v, t, d in own), code          # translated, not copied
-        rows = whatsnew.load(path, "1.57.80", limit=9999)
-        assert rows[0][0] == __version__ and rows[-1][0] == "1.57.81"
+        rows = whatsnew.rows(root, code)
+        assert rows[-1][0] == __version__ and len(rows) == len(whatsnew.entries(english))
         assert dict((v, t) for v, t, _d in rows)["1.57.89"] == english_rows["1.57.89"][0]     # older: English
         assert dict((v, t) for v, t, _d in rows)["1.57.90"] == dict((v, t) for v, t, _d in own)["1.57.90"]
 
 
 def test_a_translated_list_without_the_english_one_is_shown_as_it_is(tmp_path):
-    p = tmp_path / "HISTORY.it.md"
-    p.write_text("\n".join(["- **Due 1.2** – b", "- **Uno 1.1** – a"]), encoding="utf-8")
-    assert [r[0] for r in whatsnew.load(str(p), "1.0")] == ["1.2", "1.1"]
-    (tmp_path / "HISTORY.md").write_text("\n".join(["- **Three 1.3** – c", "- **Two 1.2** – b", "- **One 1.1** – a"]),
-                                         encoding="utf-8")
-    assert [(r[0], r[1]) for r in whatsnew.load(str(p), "1.0")] == [("1.3", "Three"), ("1.2", "Due"), ("1.1", "Uno")]
+    (tmp_path / "HISTORY.it.md").write_text("- **Due 1.2** – b\n- **Uno 1.1** – a", encoding="utf-8")
+    assert [r[0] for r in whatsnew.rows(str(tmp_path), "it")] == ["1.1", "1.2"]
+    (tmp_path / "HISTORY.md").write_text("- **Three 1.3** – c\n- **Two 1.2** – b\n- **One 1.1** – a", encoding="utf-8")
+    assert [r[:2] for r in whatsnew.rows(str(tmp_path), "it")] == [("1.1", "Uno"), ("1.2", "Due"), ("1.3", "Three")]
+    assert whatsnew.rows(str(tmp_path), "de") == []                              # no file: nothing to show
 
 
 def test_the_real_history_ends_with_the_current_version():
-    """Every version gets a row in HISTORY.de.md (CLAUDE.md → Arbeitsweise) – the card would otherwise miss it."""
+    """Every version gets a row in HISTORY.de.md (CLAUDE.md → Arbeitsweise) – the list would otherwise miss it."""
     path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "HISTORY.de.md")
     with open(path, encoding="utf-8") as fh:
         rows = whatsnew.entries(fh.read())
@@ -118,10 +98,9 @@ def test_the_real_history_ends_with_the_current_version():
     # 1.14.1: every version from 1.12 on tells the user in one sentence what is new (after the parentheses)
     late = [r for r in rows if whatsnew.parse_version(r[0]) >= (1, 12)]
     assert late and all(r[2] and "Nutzer" not in r[2][:8] for r in late), [r[0] for r in late if not r[2]]
-    assert whatsnew.news(open(path, encoding="utf-8").read(), rows[-2][0]) == [rows[-1]]
 
 
-GOOD = "".join(f"## {code}\n- {code} eins → „zwei“.\n- {code} drei.\n\n" for code in whatsnew.NAMES)
+GOOD = "tiles: rec\n\n" + "".join(f"## {code}\n### {code} Kopf\n- **{code} eins** – → „zwei“.\n- {code} drei.\n\n" for code in whatsnew.NAMES)
 
 
 def _news(root, version, text=GOOD):
@@ -160,7 +139,10 @@ def test_what_is_wrong_with_a_note_is_said():
     bad = {"languages": GOOD[:GOOD.index("## ko")], "not the same number": GOOD.replace("- ja drei.\n", ""),
            "points – wanted": "".join(ln * 1 if not ln.startswith("- ") else "".join(
                f"- {n} {ln[2:]}" for n in range(6)) for ln in lines),
-           "longer than": GOOD.replace("it drei", "x" * 300), "empty or doubled": GOOD.replace("de drei.", "de eins → „zwei“.")}
+           "longer than": GOOD.replace("it drei", "x" * 300), "empty or doubled": GOOD.replace("de drei.", ""),
+           "de: no headline": GOOD.replace("### de Kopf\n", ""), "ja: no headline": GOOD.replace("ja Kopf", "x" * 91),
+           "unknown place: moon": GOOD.replace("rec", "moon"), "ko: the first 1 points": GOOD.replace("**ko eins** – ", ""),
+           "it: the first 1 points": GOOD.replace("- it drei.", "- **it drei** – vier."), "wanted: at most 4": GOOD.replace("rec", "rec, obs, calc, stats, maps")}
     for inner in ("siehe #123", "PR 7", "FSC-0114", "app.py", "HISTORY.md"):
         bad[f"names a file, a task or a pull request: {inner}"] = GOOD.replace("de drei.", inner)
     for words, text in bad.items():
@@ -168,34 +150,47 @@ def test_what_is_wrong_with_a_note_is_said():
     assert whatsnew.problems(GOOD.replace("de drei.", "Aufnahmen ab 1.65 mit 60 FPS und .mp4")) == []
 
 
-def test_the_card_shows_the_points_of_a_release(tmp_path, monkeypatch):
-    """The points in the program's language, one a line, uncut; a version before 1.65 keeps its sentence."""
-    (tmp_path / "HISTORY.md").write_text("- **Big 1.66** – six\n- **Own 1.65** – five\n- **Old 1.64** – four\n", encoding="utf-8")
-    (tmp_path / "HISTORY.de.md").write_text("| Alt 1.64 (x) – vier | x |\n| Eigen 1.65 (x) – fünf | x |\n| Gross 1.66 (x) – sechs | x |\n",
-                                            encoding="utf-8")
-    (tmp_path / "HISTORY.ja.md").write_text("- **J66 1.66** – j6\n- **J65 1.65** – j5\n- **J64 1.64** – j4\n", encoding="utf-8")
+def test_a_note_is_a_headline_tiles_and_lines(tmp_path):
+    """In the program's language, in English where there is none; a point without a place is a line."""
+    r = whatsnew.release(GOOD, "1.65", "ja")
+    assert (r.version, r.headline, r.rest) == ("1.65", "ja Kopf", ["ja drei."])
+    assert r.tiles == [whatsnew.Tile("rec", "ja eins", "→ „zwei“.")]
+    assert whatsnew.release(GOOD, "1.65", "fr").headline == "en Kopf" and whatsnew.release("", "1.65", "de") is None
+    r = whatsnew.release(GOOD.replace("rec", "moon"), "1.65", "de")                 # a place this program does not know
+    assert r.tiles == [] and r.rest == ["de eins – → „zwei“.", "de drei."]
+    for v in ("1.65", "1.66", "1.70", "kaputt"):
+        _news(tmp_path, v)
+    assert whatsnew.versions(str(tmp_path)) == ["1.70", "1.66", "1.65"]             # by number
+    assert whatsnew.newest(str(tmp_path), "de", "1.69.2").version == "1.66" and whatsnew.newest(str(tmp_path), "de", "1.64") is None
+    assert whatsnew.versions(str(tmp_path / "nope")) == []
+
+
+def test_earlier_versions_leave_out_the_steps_a_note_tells(tmp_path):
+    (tmp_path / "HISTORY.md").write_text("".join(f"- **T{v} {v}** – s `{v}`\n" for v in (
+        "1.66", "1.65.2", "1.65", "1.64.16", "1.64.1", "1.64", "1.63.9", "1.63")), encoding="utf-8")
     for v in ("1.65", "1.66"):
         _news(tmp_path, v)
-    for name, code, old in (("HISTORY.md", "en", "four"), ("HISTORY.de.md", "de", "vier"), ("HISTORY.ja.md", "ja", "j4")):
-        rows = whatsnew.load(str(tmp_path / name), "1.63")
-        assert [r[0] for r in rows] == ["1.66", "1.65", "1.64"] and rows[2][2] == old
-        assert rows[0][2] == rows[1][2] == f"• {code} eins → „zwei“.\n• {code} drei."
-    long = "".join(f"## {c}\n" + "".join(f"- {c} {n}\n" for n in range(whatsnew.POINTS)) for c in whatsnew.NAMES)
-    for v in ("1.65", "1.66"):
-        _news(tmp_path, v, long)
-    rows = whatsnew.load(str(tmp_path / "HISTORY.md"), "1.63")            # 10 + 10 are what the card holds
-    assert [(r[0], len(r[2].splitlines())) for r in rows] == [("1.66", 10), ("1.65", 10), ("1.64", 1)]
-    monkeypatch.setattr(whatsnew, "CARD_POINTS", 9)                       # the newest is whole all the same
-    assert [(r[0], len(r[2].splitlines())) for r in whatsnew.load(str(tmp_path / "HISTORY.md"), "1.63")] == [("1.66", 10)]
+    rows = whatsnew.earlier(str(tmp_path), "en", "1.66")
+    assert [r[0] for r in rows] == ["1.65", "1.64", "1.63.9", "1.63"]
+    assert rows[0] == ("1.65", "en Kopf", "• en eins – → „zwei“.\n• en drei.") and rows[1] == ("1.64", "T1.64", "s 1.64")
+    assert [r[0] for r in whatsnew.earlier(str(tmp_path), "en", "1.65")] == ["1.64", "1.63.9", "1.63"]
+    assert len(whatsnew.earlier(str(tmp_path), "en", "1.66", limit=2)) == 2
+
+
+def test_every_place_has_a_sign_and_words_for_its_button():
+    from fogscout import i18n, qt_icons
+    for key, (sign, button) in whatsnew.PLACES.items():
+        assert sign in qt_icons.GLYPHS, key
+        assert all(button in i18n.table(c) for c in i18n.CODES if c != "de"), key
 
 
 def test_the_release_page_is_the_note_with_english_open(tmp_path):
     """Whatever the console can write (1.38.2: with cp1252 the script died on an arrow)."""
     _news(tmp_path, "1.65")
     code, out, err = _script(tmp_path, "1.65", PYTHONIOENCODING="cp1252")
-    assert (code, err) == (0, "") and out.startswith("- en eins → „zwei“.\n- en drei.\n\n<details><summary>Deutsch</summary>\n\n- de")
+    assert (code, err) == (0, "") and out.startswith("### en Kopf\n\n- **en eins** – → „zwei“.\n- en drei.\n\n<details><summary>Deutsch</summary>\n\n### de Kopf\n\n- **de")
     assert out.count("<details>") == out.count("</details>") == 6 and "<summary>한국어</summary>" in out
-    assert out.index("de drei") < out.index("it eins") < out.index("ko drei")
+    assert out.index("de drei") < out.index("it eins") < out.index("ko drei") and "tiles" not in out
 
 
 def test_a_release_without_a_whole_note_is_stopped(tmp_path):
