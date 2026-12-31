@@ -166,7 +166,9 @@ SPECS = {
         # settings tab – the tab row is hidden, the list picks the tab). Before: preview + tools | six tabs (1.11.14).
         ("editor",
          (("button", "ov.edit"), ("button", "ov.undo"), ("label", "ov.preset.label"), ("combo", "ov.preset"),
-          ("button", "ov.preset_apply"), ("button", "ov.preset_save"), ("button", "ov.test"), ("stretch",),
+          ("button", "ov.preset_apply"), ("button", "ov.preset_save"),
+          ("label", "ov.map_screen.label"), ("combo", "ov.map_screen"),     # FSC-0128 (user: "recht versteckt"): was in "Karte"
+          ("button", "ov.test"), ("stretch",),
           ("button", "ov.focus_mode"), ("hint", "ov.preset_state")),     # FSC-0082: the hint stands below the row
          (("elements", "ov.elements"),),
          (("preview", "ov.preview"),),
@@ -181,8 +183,6 @@ SPECS = {
                   ("check", "ov.keep_bar"), ("check", "ov.grow"), ("check", "ov.fill_bar"),
                   ("row", (("hint", "ov.map_size"), ("stretch",), ("button", "ov.map_size_reset"))),
                   ("check", "ov.same_size"),
-                  ("row", (("label", "ov.map_screen.label"), ("combo", "ov.map_screen"), ("stretch",))),  # 1.57.159
-                  ("hint", "ov.map_screen_hint"),       # FSC-0128: the long text last, not between the switches
                   ("sub", N_("Darstellung")),
                   ("row", (("label", "ov.map_style.label"), ("combo", "ov.map_style"), ("stretch",))),
                   ("check", "ov.caption"), ("check", "ov.name"), ("check", "ov.floors"),

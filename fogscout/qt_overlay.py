@@ -502,6 +502,14 @@ class OverlayEditor(QWidget):
         preset = page.controls.get("ov.preset")
         if preset is not None:                          # the presets' names are long: the bar stays one line
             on_zoom(preset[1], lambda z, w=preset[1]: w.setMaximumWidth(round(PRESET_W * z)))   # 1.55.7: and on a change
+        where = page.controls.get("ov.map_screen")
+        if where is not None:
+            on_zoom(where[1], lambda z, w=where[1]: w.setMaximumWidth(round(PRESET_W * z)))
+            _set_tip(where[1], _(
+                "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von "
+                "links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: "
+                "alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – "
+                "im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel."), _("Anzeigen auf"))
         page.title_controls(self.bar)                     # FSC-0128: at the right end of the page's title
         # ---- body: the elements, the canvas + status, the inspector (a grid: arrange() puts them per width)
         self.body = QGridLayout()
