@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushBu
 from . import qt_icons, qt_theme
 from .i18n import _
 from .qt_common import _label, pixmap_from_pil
-from .qt_news import PAD, NewsLayer
+from .qt_news import MARGIN, PAD, TWO_FROM, NewsLayer
 
 PICTURE = (128, 72)                    # px at 100 %: a video's picture
 
@@ -199,6 +199,15 @@ class UploadsLayer(NewsLayer):
             self._show_picture(r.path)
         return box
 
+    def _place(self):
+        if self.release is not None:                          # beside the sentence the two buttons keep one line
+            room, z = self.go.parentWidget(), qt_theme.current_zoom()
+            for b in (self.older, self.go):
+                b.ensurePolished()
+            wide = self.parent().width() - 2 * round(MARGIN * z) >= TWO_FROM * z
+            room.setMinimumWidth(self.older.sizeHint().width() + self.go.sizeHint().width() + round(8 * z) if wide else 0)
+        super()._place()
+
     def _fill(self, r: Row):
         state, bar = self._rows[r.key]
         c = qt_theme.colours(qt_theme.current_dark())
@@ -210,6 +219,9 @@ class UploadsLayer(NewsLayer):
     def _foot(self, z) -> QWidget:
         foot = super()._foot(z)
         self.later.setText(_("Während einer Runde lädt Fog Scout nur hoch, was du selbst startest."))
+        self.later.setWordWrap(True)                          # a long sentence: two lines before it is cut
+        foot.layout().setStretch(0, 1)
+        foot.layout().setStretch(1, 0)
         self.older.setText(_("YouTube-Einstellungen"))
         self.go.setText(_("Schliessen"))
         return foot

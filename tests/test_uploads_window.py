@@ -172,7 +172,10 @@ def test_each_row_has_the_picture_of_its_video(win, qapp, tmp_path):
     app = Page(win, tmp_path, a, b, c, away)
     app._hist = {"map": "x"}                                  # a round runs
     app._yt_list_open()
-    loader = app._yt_pictures
+    loader, end = app._yt_pictures, time.monotonic() + 20
+    while not loader._looked and time.monotonic() < end:      # it has seen that none of them is made yet
+        time.sleep(0.01)
+    assert loader._looked and len(loader._todo) == 3          # … and is not stuck with the first of them
     win.uploads.leave()
     for name, colour in (("b", (200, 30, 30)), ("c", (30, 30, 200))):                 # what the tiles of the page made before
         loader._store(Image.new("RGB", (528, 221), colour), loader._file(_cache_key(str(clips / f"{name}.mp4"))))
@@ -234,6 +237,7 @@ def test_it_fits_every_window(win, qapp, tmp_path, zoom):
                 assert box.rect().contains(w.geometry()), (size, w.text())
                 assert w.width() >= w.minimumSizeHint().width() and w.height() >= (
                     w.heightForWidth(w.width()) if isinstance(w, QLabel) and w.wordWrap() else w.minimumSizeHint().height()), (size, w.text())
+        assert layer.older.y() == layer.go.y(), size          # one line of buttons
         for state, _bar in layer._rows.values():              # the words have the room there is, not a narrow column
             assert state.width() > 0.45 * state.parentWidget().width(), size
         assert layer.scroll.widget().width() <= layer.scroll.viewport().width(), size

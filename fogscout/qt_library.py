@@ -60,6 +60,7 @@ class ThumbLoader:
         self._done: queue.Queue = queue.Queue()
         self._lock = threading.Condition()
         self._todo = []
+        self._looked = False              # beside a round: none of what is asked for is made already
         self._thread = None
         self._stop = False
         self._pruned = False              # 1.16.1: old cache files go once per session (thumbs.prune)
@@ -67,6 +68,7 @@ class ThumbLoader:
     def request(self, items):
         with self._lock:
             self._todo = [(it.path, it.seconds) for it in items]
+            self._looked = False
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, daemon=True, name="clip-library")
                 self._thread.start()
@@ -89,13 +91,21 @@ class ThumbLoader:
 
     def _next(self):
         with self._lock:
-            while not self._todo and not self._stop:
-                if not self._lock.wait(20):
-                    return None
-            if self._stop or not self._todo:
-                return None
-            # beside a running round only what is made already is shown – it does not wait behind one that is not
-            return self._todo.pop(next((i for i, (p, _s) in enumerate(self._todo) if self._made(p)), 0) if self._held() else 0)
+            while not self._stop:
+                if not self._todo:
+                    if not self._lock.wait(20):
+                        return None
+                    continue
+                if not self._held():
+                    return self._todo.pop(0)
+                # beside a running round only what is made already is shown. The others stay on the list, so that a later request
+                # does not wait behind one of them; the disk is asked once for each request
+                at = None if self._looked else next((i for i, (p, _s) in enumerate(self._todo) if self._made(p)), None)
+                if at is not None:
+                    return self._todo.pop(at)
+                self._looked = True
+                self._lock.wait(BUSY_WAIT_S)
+            return None
 
     def _held(self) -> bool:
         return self._busy is not None and not self._warm and bool(self._busy())
