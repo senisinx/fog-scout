@@ -222,8 +222,9 @@ def test_a_video_whose_drive_went_keeps_its_link_until_it_is_back(small, sticks,
     d, app = two()
     folder = sticks["E"]
     _queue(app, E)
-    while not d.up.told:
-        d.tick()
+    for _ in range(9):
+        if not d.up.told:
+            d.tick()
     sticks["E"] = None
     app.tick()
     app.pump()
