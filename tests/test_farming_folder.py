@@ -800,6 +800,22 @@ def test_a_former_folder_is_never_cleaned_up(room):
     assert room.filed(room(former="F", F=GB, limit_gb=1)) == ["D/D0.mkv", "D/D1.mkv", "E/E0.mkv", "E/E1.mkv"]
 
 
+def test_a_folder_that_is_a_former_one_by_now_is_not_cleaned_up_any_more(room):
+    """The command was on its way already."""
+    r = room(E=GB, farming_days=1)
+    r._look_others()
+    r.cfg = dataclasses.replace(r.cfg, farming=Spot(), former=(_spot("E"),))
+    _work(r)
+    assert room.gone == []
+
+
+def test_on_one_drive_only_a_round_makes_room(room):
+    r = room(shared=True, D=8 * GB)
+    r._look_others()
+    _work(r)
+    assert room.gone == []
+
+
 def test_what_is_open_or_kept_or_unknown_stays_there(room, sticks):
     r = room(E=8 * GB)
     r.protect({os.path.join(sticks["E"], "E0.mkv")})
@@ -810,6 +826,8 @@ def test_nothing_goes_there_before_the_files_in_use_are_known(room):
     r = room(E=8 * GB)
     r.protect(None)
     assert room.filed(r) == []
+    r._look_others()
+    assert r.cmds.empty()                                                                # nor is the drive woken for it again and again
     r.protect(())
     r._look_others()
     _work(r)
