@@ -182,6 +182,10 @@ class ShotGallery(QListWidget):
         """px one full row needs."""
         return self._tile.height() + 2 * self.frameWidth() + 4
 
+    def minimumSizeHint(self):                                 # noqa: N802
+        """FSC-0111: one full row; the page scrolls where its window is too low for that."""
+        return QSize(super().minimumSizeHint().width(), self.row_height())
+
     def _fit_tiles(self):
         """As many tiles per row as fit at their least width, widened so that the row ends at the edge. 1.57.94:
         two or more per row always fill it (a tile is then under twice its least width) – before, they widened by

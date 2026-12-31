@@ -6502,8 +6502,6 @@ T = {
         'Плитки',
     'Liste':
         'Список',
-    'Ansicht':
-        'Вид',
     'Hell':
         'Светлое',
     'Über':
@@ -7765,6 +7763,7 @@ T = {
     "Ton aus / an": "Звук выкл. / вкл.",
     "Wartet schon auf das Hochladen zu YouTube.": "Уже ожидает загрузки на YouTube.",
     "{n} Aufnahmen markiert": "Отмечено записей: {n}",
+    "{n} Clips markiert": "Отмечено клипов: {n}",
     "Alle zurücksetzen": "Сбросить все",
     "Anzeige im Spiel": "Показ в игре",
     "Automatik und Farben": "Автоматика и цвета",

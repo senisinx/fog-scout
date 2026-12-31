@@ -119,7 +119,8 @@ class ThumbLoader:
 
     def _run(self):
         from PIL import Image
-        from .thumbs import prune
+        from .recindex import STILL_EXTS
+        from .thumbs import prune, thumbnail
         if not self._pruned and self.cache_dir:
             self._pruned = True
             try:
@@ -168,7 +169,11 @@ class ThumbLoader:
                     except (OSError, ValueError):
                         img = None
             try:
-                if img is None or seconds <= 0:
+                if img is None and path.lower().endswith(STILL_EXTS):      # FSC-0111: a still is a picture itself, it has no length
+                    img = thumbnail(path, self.box).convert("RGB")
+                    if target:
+                        self._store(img, target)
+                elif img is None or seconds <= 0:
                     info = clipedit.probe(path, self.ffmpeg)
                     if info.ok:
                         seconds = seconds or info.duration

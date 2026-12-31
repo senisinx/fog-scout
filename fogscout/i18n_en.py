@@ -4951,8 +4951,6 @@ EN = {
         'Tiles',
     'Liste':
         'List',
-    'Ansicht':
-        'View',
     'Hell':
         'Light',
     'Über':
@@ -6216,6 +6214,7 @@ EN = {
     "Ton aus / an": "Sound off / on",
     "Wartet schon auf das Hochladen zu YouTube.": "Already waiting to be uploaded to YouTube.",
     "{n} Aufnahmen markiert": "{n} recordings marked",
+    "{n} Clips markiert": "{n} clips marked",
     "Alle zurücksetzen": "Reset all",
     "Anzeige im Spiel": "In-game display",
     "Automatik und Farben": "Automation and colours",
