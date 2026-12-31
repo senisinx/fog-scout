@@ -913,6 +913,12 @@ T = {
         '导入',
     'Markieren':
         '标记',
+    "Runde läuft noch":
+        "对局仍在进行",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "如果现在退出 Fog Scout，这场对局将不会完整记录。正在进行的录制会在此处结束并保留。",
+    "Weiterlaufen lassen":
+        "继续运行",
     'Trotzdem beenden':
         '仍然退出',
     'Rundenverlauf gelöscht.':

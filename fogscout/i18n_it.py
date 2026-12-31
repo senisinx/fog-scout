@@ -913,6 +913,12 @@ T = {
         'Importa',
     'Markieren':
         'Segna',
+    "Runde läuft noch":
+        "Partita ancora in corso",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "Se esci ora da Fog Scout, questa partita non viene registrata fino alla fine. Una registrazione in corso termina qui e viene conservata.",
+    "Weiterlaufen lassen":
+        "Continua",
     'Trotzdem beenden':
         'Esci comunque',
     'Rundenverlauf gelöscht.':
