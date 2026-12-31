@@ -1657,7 +1657,7 @@ class RecordingsTab:
     def _clip_enqueue(self, c, ident=""):
         self._yt_asked = self._yt_asked | {self._clip_rel(c)}
         self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source,
-                         mix=c.mix, ident=ident, edited=recindex.as_wanted(c, c.size))
+                         mix=c.mix, ident=ident, edited=c.edited_size if c.edited is True else 0)
         self._clip_buttons()
 
     def _clip_play(self):

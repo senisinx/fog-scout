@@ -507,8 +507,9 @@ class YouTubeUpload:
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
         its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again).
         ``key``: the file that was just made (_yt_auto_clip) – this one is queued, whatever its name leads to by now, and the
-        disk is not asked. FSC-0126: ``edited``: a clip exported in an editor (Clip.edited); ``hide``: with hidden names, whatever
-        the switch says by now (what the user said yes to)."""
+        disk is not asked. FSC-0126: ``edited``: a clip just exported in an editor (True), or how many bytes that
+        export had (Clip.edited_size): the list may be older than the file there by now. ``hide``: with hidden names, whatever the
+        switch says by now (what the user said yes to)."""
         yt = getattr(self, "youtube", None)
         if yt is None or not rel or rel in self._yt_queued:
             return False
@@ -544,13 +545,14 @@ class YouTubeUpload:
             self._yt_not_queued(rel, _("dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner"), show=show)
             return False
         ident = ident or now
+        edited = edited is True or type(edited) is int and edited > 0 and ident.startswith(f"{edited}-")     # fsops.identity
         start = t if kind == "round" else source
         rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
         stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
                                      ident=ident, tracks=tracks if ytupload.says_tracks(tracks) else 0,
-                                     mix=mix is True, folder=place, hide=hide or self._yt_hides(), edited=edited is True))
+                                     mix=mix is True, folder=place, hide=hide or self._yt_hides(), edited=edited))
         self._yt_coming = set()
         self._rec_protect()                                       # now with its folder
         self._yt_up = self._yt_up - {rel}

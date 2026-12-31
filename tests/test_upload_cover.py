@@ -849,6 +849,18 @@ def test_a_clip_takes_its_proof_along(tmp_path, edited):
     assert [(j.hide, j.edited, j.proved) for j in s.up.jobs] == [(True, edited, True)] and not s.app.asked
 
 
+def test_an_export_replaced_since_the_list_was_read_is_no_export(tmp_path):
+    """The page reads the clips every 20 s: what lies there now counts, not the size the list has."""
+    src = tmp_path / "x.mkv"
+    src.write_bytes(b"\x1a\x45\xdf\xa3" + b"v" * 5000)
+    s = _page(tmp_path, str(src), "clip", edited=True)
+    with open(s.path, "wb") as fh:
+        fh.write(b"\x1a\x45\xdf\xa3" + b"another one" * 900)
+    s.app._clip_enqueue(s.app.marked)
+    s.drain()
+    assert [(j.hide, j.edited) for j in s.up.jobs] == [(True, False)] and s.up._wish(s.up.jobs[0]) is not None
+
+
 def test_the_app_tells_the_thread_what_is_chosen_and_whether_dbd_is_open(monkeypatch):
     """The wires of the real start, without its window."""
     from types import SimpleNamespace
