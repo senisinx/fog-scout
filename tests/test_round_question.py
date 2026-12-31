@@ -118,18 +118,20 @@ def test_never_about_a_round_from_before_this_version(desk, tmp_path):
     assert [r.asks for r in history.load(d._hist_path())] == [None] * 5 and ask(d) is None
 
 
-def test_a_round_saved_now_is_asked_about(tmp_path):
+@pytest.mark.parametrize("read", [True, False])
+def test_a_round_saved_now_is_asked_about(tmp_path, read):
+    """``read``: the tick box for the result. Off: not a question after every single round."""
     path = str(tmp_path / history.FILE)
     nothing = types.SimpleNamespace(round_ended=lambda *a, **k: None, round_recorded=lambda: None, stop_round=lambda **k: None)
     app = types.SimpleNamespace(
-        _hist={"t": NOW - 700, "map_id": "coal", "map": "Coal Tower", "role": "survivor"}, _sysrec=None, settings={},
+        _hist={"t": NOW - 700, "map_id": "coal", "map": "Coal Tower", "role": "survivor"}, _sysrec=None, settings={"hud_result": read},
         recorder=nothing, bloodpoints=nothing, _off_open=nothing, _session_end=nothing, _off_remind=nothing,
         _inputs_round_end=lambda: None, _game_round_end=lambda _r: None, _hist_path=lambda: path,
         _hist_write=lambda t, lost, write: write() or True, nb=types.SimpleNamespace(select=lambda: ""), tab_stats="stats")
     app_stats.StatsTab._hist_close(app, NOW - 100)
-    assert [(r.t, c.source) for r, c in roundresult.questions(history.load(path), {}, NOW)] == [(NOW - 700, "open")]
+    assert [(r.t, c.source) for r, c in roundresult.questions(history.load(path), {}, NOW)] == [(NOW - 700, "open")] * read
     history.set_role(path, NOW - 700, "killer")                             # a rewrite keeps it
-    assert history.load(path)[0].asks is True
+    assert bool(history.load(path)[0].asks) is read
 
 
 # ------------------------------------------------------------------ the answers

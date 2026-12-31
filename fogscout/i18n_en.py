@@ -6352,6 +6352,10 @@ EN = {
         "Back to the download folder",
     "Zum nächsten Schritt.":
         "To the next step.",
+    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
+        "Choose a browser first. Then “Next” takes you to the next step.",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "Opens the guide: step by step to kills, escapes and Bloodpoints in the statistics.",
     "Zurück zu Schritt 4.":
         "Back to step 4.",
     "{name} ist da, lässt sich aber noch nicht lesen.":
@@ -7449,6 +7453,9 @@ EN = {
     "Es wirkt bei „{area}“: {row} {b} statt {a}.": "It works on “{area}”: {row} {b} instead of {a}.",
     "Rechnet …": "Calculating …",
     "Für diese Builds gibt es hier nichts vorzuschlagen.": "There is nothing to suggest for these builds here.",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "No perk helps with the free slots here.",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who} has no free slot left. Pick a free slot of another Survivor.",
     "{name} stattdessen: {a} wird {b}.": "{name} instead: {a} becomes {b}.",
     "Setzt diese Perks ein:": "Puts in these perks:",
     "Nur was hier wirkt": "Only what works here",

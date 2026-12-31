@@ -49,7 +49,7 @@ TOGETHER = {
     "st.more.rec_overlay": ("st.more.rec_overlay", tuple(f"st.more.rec_ov_{k}" for k in (
         "map", "text", "hud", "today", "music", "loadouts", "charts", "timers", "duel"))),
     "st.more.rec_audio": ("st.more.rec_audio", tuple(f"st.more.rec_audio_{k}" for k in ("dbd", "discord", "desktop", "mic"))),
-    "st.more.rec_instant": ("st.more.rec_instant", tuple(f"st.more.rec_clip_{k}" for k in ("dbd", "discord", "mic", "other"))),
+    "st.more.rec_instant": ("st.more.rec_instant", tuple(f"st.more.rec_clip_{k}" for k in ("dbd", "other"))),    # voices: never by "back"
 }
 # what does nothing (and is greyed out) without the switch above it: not counted while that one is off, and it goes back with it
 NEEDS = {"st.more.rec_game": "st.more.rec_window", "st.more.rec_overlay": "st.more.rec_window"}

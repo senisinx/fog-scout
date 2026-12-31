@@ -708,7 +708,8 @@ def _stack_count(data: Data, name: str, f: dict, side: str, killer: Killer, scen
         return 0
     if side == "K":
         try:
-            return max(0, min(int(killer.counts.get(name, top)), top))
+            had = killer.counts.get(name)               # not in the build yet (calcadvice, shelf): what it gets when it is put in
+            return max(0, min(int((data.killer[name].get("default", 1) if name in data.killer else top) if had is None else had), top))
         except (TypeError, ValueError):
             return top
     share = owner.stacks if owner is not None and owner.stacks is not None else scen.stacks   # 1.55: per Survivor

@@ -7903,6 +7903,10 @@ T = {
         "다시 다운로드 폴더로",
     "Zum nächsten Schritt.":
         "다음 단계로 갑니다.",
+    "Wähle zuerst einen Browser. Danach geht es mit „Weiter“ zum nächsten Schritt.":
+        "먼저 브라우저를 고르세요. 그런 다음 “다음”을 누르면 다음 단계로 갑니다.",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "안내를 엽니다: 처치, 탈출, 블러드포인트가 통계에 나올 때까지 단계별로 안내합니다.",
     "Zurück zu Schritt 4.":
         "4단계로 돌아갑니다.",
     "{name} ist da, lässt sich aber noch nicht lesen.":
@@ -8964,6 +8968,9 @@ T = {
     "Es wirkt bei „{area}“: {row} {b} statt {a}.": "“{area}”에서 작동: {row} {b} (없으면 {a}).",
     "Rechnet …": "계산 중…",
     "Für diese Builds gibt es hier nichts vorzuschlagen.": "이 빌드에는 여기서 제안할 것이 없습니다.",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "여기서는 빈 칸에 넣어 도움이 되는 퍽이 없습니다.",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who}에게 남은 빈 칸이 없습니다. 다른 생존자의 빈 칸을 고르세요.",
     "{name} stattdessen: {a} wird {b}.": "대신 {name}: {a} → {b}.",
     "Setzt diese Perks ein:": "다음 퍽을 넣습니다:",
     "Nur was hier wirkt": "여기서 작동하는 것만",

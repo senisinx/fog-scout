@@ -108,6 +108,19 @@ def test_nothing_happens_while_dbd_runs_and_it_follows_after_two_quiet_looks(off
     assert bool(offer._qt_question) is not auto and offer.loads == ([200] if auto else [])
 
 
+def test_the_pop_up_waits_behind_what_is_new(offer, monkeypatch):
+    """Two questions on top of each other: the pop-up comes once the page is free."""
+    monkeypatch.setattr(offer.qt, "_covered", lambda: True)
+    _found(offer)
+    for _n in range(3):
+        offer._update_due()
+    assert offer._qt_question is None and offer.loads == []
+    monkeypatch.setattr(offer.qt, "_covered", lambda: False)
+    offer._update_due()
+    offer._update_due()
+    assert offer._qt_question is not None and offer._qt_question[0] == "Update verfügbar"
+
+
 def test_a_round_that_began_during_the_download_holds_the_installation(offer):
     offer.settings.set("update_auto", True)
     _found(offer)

@@ -583,8 +583,7 @@ TIPS = {
     "Server-Tab öffnen": "Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.",
     "Farming prüfen …": "Öffnet die Statistik-Übersicht mit der Zeile, die sagt, warum diese Runden nach Farming "
                         "aussehen – dort markieren oder ignorieren.",
-    "Match-Daten einrichten …": "Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den "
-                                "Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.",
+    "Match-Daten einrichten …": "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.",
     "Einrichten …": "Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, "
                     "danach zählen Kills, Entkommen und Bloodpoints in der Statistik.",
     "Weitere 100 Runden anzeigen": "Die Liste zeigt die neuesten 100 Runden der Auswahl; jeder Klick hängt 100 "

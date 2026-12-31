@@ -76,6 +76,24 @@ def test_the_start_asks_once_per_real_crash_and_copies_on_yes(tmp_path):
     assert len(s.root.later) == 1
 
 
+def test_it_waits_until_nothing_lies_over_the_page(tmp_path):
+    """"Was ist neu", the introduction or the setup after an update: not a second question on top of it."""
+    import types
+    s, over = _stub(tmp_path), [True]
+    s.qt = types.SimpleNamespace(isVisible=lambda: True, _setup_on=False, _covered=lambda: over[0])
+    s.answer = True
+    (tmp_path / diagnose.CRASH_LAST).write_text(REAL, encoding="utf-8")
+    s._crash_check()
+    s.root.later.pop()()
+    assert not s.asked and len(s.root.later) == 1
+    over[0], s.qt._setup_on = False, True
+    s.root.later.pop()()
+    assert not s.asked and len(s.root.later) == 1
+    s.qt._setup_on = False
+    s.root.later.pop()()
+    assert len(s.asked) == 1 and not s.root.later
+
+
 def test_the_next_start_still_knows_which_crash_was_asked_about(tmp_path):
     """The time is far above the limit for other numbers: it was dropped on loading, and every start asked again."""
     from fogscout.config import Settings

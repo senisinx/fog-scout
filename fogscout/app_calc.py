@@ -139,6 +139,9 @@ REPAIR_WHEN = {
     "Hex: Huntress Lullaby": WHEN["hex"],
 }
 PARTLY = {0.5: "½", 0.25: "¼", 0.125: "⅛"}    # what of a perk counts after diminishing returns, on its place
+FIGURES = 4                                   # numbers beside the large one, at most – and every name they can have
+FIGURE_NAMES = (N_("ohne Killer"), N_("der Killer kostet"), N_("fünf, alle zusammen"), N_("ein Generator, alle"), N_("fünf, jeder allein"),
+                N_("Grundwert"), N_("Tempo"))
 TOKENS = N_("Tokens des Perks")               # every other Killer perk that counts Tokens (perkdata.json "max_n")
 
 
@@ -382,6 +385,7 @@ class CalcTab:
         outer, f = self._scroll_tab()
         d, st = self._calc_data(), self._calc_state()
         self._calc_place, self._calc_pick, self._calc_subject, self._calc_only = (0, "perk", 0), "", 0, False
+        self._calc_surv_place = self._calc_place             # the Survivor's place picked last
         self._calc_rev, self._calc_seen, self._calc_store_open, self._calc_loadout_key = 0, None, False, None
         self._calc_open, self._calc_gained, self._calc_undo, self._calc_openers = "", [], None, {}
         self._calc_advice, self._calc_advice_key, self._calc_advice_job, self._calc_advices = None, "", 0, {}
@@ -1029,6 +1033,7 @@ class CalcTab:
             self._calc_rev += 1
         elif what == "area":
             if arg in self.calc_area_ids and arg != self._calc_area():
+                self._calc_side_pick(self._calc_data().areas[arg]["side"])
                 self._calc_area_pick(arg)
         elif arg in self._calc_shelf_names():
             if what == "put":
@@ -1111,6 +1116,19 @@ class CalcTab:
         self.settings.set("calc", st)
         self._save_soon()
         self._calc_render()
+
+    def _calc_side_pick(self, side: str):
+        """FSC-0125: an area is about one side: the place picked is one of its builds, so the shelf and the proposals speak of
+        the same places as the sentence. One of that side stays."""
+        if side == ("K" if self._calc_place[0] == gencalc.KILLER else "S"):
+            return
+        if side == "K":
+            free = (i for i, (v, _nv, _mv) in enumerate(self.calc_kill) if v.get() == NONE)
+            self._calc_place = (gencalc.KILLER, "perk", next(free, 0))
+        else:
+            there = self._calc_surv_place[0] < self._calc_read()["n"]
+            self._calc_place = self._calc_surv_place if there else (0, "perk", 0)
+            self._calc_subject = self._calc_place[0]
 
     def _calc_area_pick(self, area: str):
         self.calc_area_var.set(_(AREAS[area]))
@@ -1276,6 +1294,8 @@ class CalcTab:
         if who != gencalc.KILLER and who >= n:               # a Survivor who is not in the team any more
             self._calc_place, self._calc_pick = (0, "perk", 0), ""
             who, kind, slot = self._calc_place
+        if who != gencalc.KILLER:
+            self._calc_surv_place = self._calc_place
         self._calc_subject = min(self._calc_subject, n - 1)
         lines = []
         chosen = gencalc.Killer(name=self.calc_killer_var.get(), addons=tuple(v.get() for v in self.calc_killer_addons))
@@ -1675,8 +1695,7 @@ class CalcTab:
             if mine is not None and mine.base is not None:
                 figures += [(_("Grundwert"), value_text(d.areas[area]["kind"], mine.base), ""),
                             (_("Tempo"), f"{mine.mult * 100:.4g} %", "")]
-            figures += [(_("Survivor {n}", n=ln.subject + 1), self._calc_number_text(area, metric, num(metric, who=ln.subject)), "")
-                        for ln in lines if ln is not mine]
+            # (the numbers of the others of the team stand on their cards: _calc_cards)
         if old:
             was = gencalc.number(d, area, metric, *old, subject) if metric in gencalc.metrics(d, area, old[1]) else None
             kind = self._calc_kind(area, metric)
@@ -1893,7 +1912,9 @@ class CalcTab:
             if name not in works:
                 works[name] = calcadvice.works_in(d, name)
             return works[name]
-        out["figures"] = {"figures": out["result"]["figures"]}
+        # every name one of them can have and how many there are at most: another area moves nothing (qt_calc.FiguresView)
+        compared = [_("Build A"), _("Unterschied")] if self._calc_now[5] else []
+        out["figures"] = {"figures": out["result"]["figures"], "most": FIGURES + len(compared), "names": [_(t) for t in FIGURE_NAMES] + compared}
         out["says"] = {"text": self._calc_sentence(d, area, metric, team, killer, scen, subject)}
         out["shelf"].update(self._calc_shelf_areas(d, area, team, killer, acts_in, out["shelf"]))
         parts = calcadvice.shares(d, area, team, killer, scen)
@@ -2109,9 +2130,21 @@ class CalcTab:
                     "button": _("Anzeigen"), "tip": _("Öffnet den Bereich „{area}“.", area=_(AREAS[x.area]))})
         if not rows:
             rows.append({"kind": "", "title": "", "says": (
-                _("Rechnet …") if busy else _("Für diese Builds gibt es hier nichts vorzuschlagen."), "", ""), "when": "", "button": "", "tip": ""})
+                _("Rechnet …") if busy else self._calc_no_advice(), "", ""), "when": "", "button": "", "tip": ""})
         return {"title": _("Vorschläge"), "rows": rows[:3], "busy": busy,
                 "buttons": [_("Rückgängig"), _("Füllen"), _("Tauschen"), _("Anzeigen")]}
+
+    def _calc_no_advice(self) -> str:
+        """Why there is no proposal; beside a sentence that counts free places it says why none of them is filled."""
+        _st, area, team, killer = self._calc_now[:4]
+        who = gencalc.KILLER if self._calc_data().areas[area]["side"] == "K" else self._calc_subject
+        mine, others = calcadvice.room(area, team, killer, who)
+        if mine:
+            return _("Für die freien Plätze gibt es hier keinen Perk, der hilft.")
+        if others:
+            return _("{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.",
+                     who=_("Survivor {n}", n=who + 1))
+        return _("Für diese Builds gibt es hier nichts vorzuschlagen.")
 
     @staticmethod
     def _calc_becomes(text: str, number: str) -> tuple:

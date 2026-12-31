@@ -1959,6 +1959,8 @@ class HostView(QWidget):
             old.deleteLater()
         if w is not None:
             self.box.addWidget(w)
+            if self.parentWidget() is not None:              # FSC-0125: who shares out the room does it before w is laid out and
+                QGuiApplication.sendEvent(self.parentWidget(), QEvent(QEvent.LayoutRequest))    # shown, not after (PlayerSplit)
             w.show()
 
     def show_state(self, st):
