@@ -6498,8 +6498,6 @@ T = {
         '타일',
     'Liste':
         '목록',
-    'Ansicht':
-        '보기',
     'Hell':
         '밝게',
     'Über':
@@ -7759,6 +7757,7 @@ T = {
     "Ton aus / an": "소리 끄기 / 켜기",
     "Wartet schon auf das Hochladen zu YouTube.": "이미 YouTube 업로드를 기다리고 있습니다.",
     "{n} Aufnahmen markiert": "녹화 {n}개 선택됨",
+    "{n} Clips markiert": "클립 {n}개 선택됨",
     "Alle zurücksetzen": "모두 초기화",
     "Anzeige im Spiel": "게임 내 표시",
     "Automatik und Farben": "자동 및 색상",

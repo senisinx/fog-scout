@@ -142,9 +142,9 @@ def ui_layout(w, reg: dict):
             "row": not grid and any(n["side"] in ("left", "right") for n in nodes)}
     if getattr(w, "_dbdms_beside", None) and len(nodes) == 2:    # 1.55: two columns beside each other on a wide
         node["beside"] = int(w._dbdms_beside)                    # page (the calculator: choices | result)
-    if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player, beside each other from this page width on
-        node["player"] = int(w._dbdms_player)
-    for name in ("bar", "grow_row", "corner", "steady"):    # FSC-0111: a card of one line; a row that takes the free height of the page
+    if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player; the row takes the free height of the page
+        node["player"] = node["grow_row"] = True
+    for name in ("bar", "corner", "steady"):    # FSC-0111: a card of one line; controls beside the tabs; a row that never wraps
         if getattr(w, "_dbdms_" + name, False):
             node[name] = True
     if getattr(w, "_dbdms_board", None):         # FSC-0113: drawn by qt_boards

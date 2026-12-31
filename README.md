@@ -14,7 +14,7 @@ Fog Scout recognises the Dead by Daylight map when your match starts and shows t
 - **Overlay:** round timer, system values, today's rounds, music and more – each part can be switched off, moved and resized. CPU temperature, CPU power and FPS are only there when the optional program HWiNFO is running.
 - **Statistics:** your rounds by map, role and killer, stored on your PC.
 - **Calculator:** what perks, items and add-ons do to repair and healing times.
-- **Optional:** round recordings with OBS Studio and a clip editor, choosing the server region, connections to Spotify, YouTube and an AI service.
+- **Optional:** round recordings with OBS Studio or without it (new) and a clip editor, choosing the server region, connections to Spotify, YouTube and an AI service.
 
 The program speaks English, German, Italian, Russian, Chinese, Japanese and Korean.
 
@@ -40,7 +40,7 @@ After starting, Fog Scout asks GitHub for a new version and installs it only if 
 | `Ctrl+Alt+X` | wrong map: discard it |
 | `Ctrl+Alt+P` | move the overlay with the mouse |
 | `Ctrl+Alt+R` | rotate the map |
-| `F8` / `F9` | with OBS: save a clip / start and stop recording |
+| `F8` / `F9` | with recording set up: save a clip / start and stop recording |
 
 All hotkeys can be seen and changed under Settings → Hotkeys.
 
