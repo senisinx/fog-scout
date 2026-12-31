@@ -5,10 +5,11 @@
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
 - **Recording without OBS and an easier start 1.65** – Fog Scout records your rounds itself if you like. Setup, settings, recordings and the calculator are rearranged, and a short introduction shows you what matters.
+- **Clearer notes and navigation 1.64.16** – The notes of Fog Scout show with a sign and a colour what they are about. “Server” has its own row on the left, the pages stand in groups, and the update window shows how far it is.
 - **Connect OBS step by step 1.64.15** – A window leads you through setting up OBS and makes a short test recording at the end. Fog Scout opens OBS itself.
 - **Small corrections on several pages 1.64.14** – 1v1 and Timer use a wide screen better. In the clip editor, larger text no longer pushes the buttons aside.
 - **A separate profile in OBS 1.64.13** – If you like, Fog Scout creates a profile and scene collection of its own in OBS, and yours stay as they are. While something is being recorded you cannot switch between OBS and Fog Scout.
-- **A shorter start and an introduction 1.64.12** – The setup has only four steps now. After it a short introduction shows you what matters, also for the overlay, maps, statistics and the clip editor. You can always skip it and repeat it under “Help”.
+- **A shorter start and an introduction 1.64.12** – The setup has only four steps now. After it a short introduction shows you what matters, also for the overlay, maps, statistics, recordings and the clip editor. You can always skip it and repeat it under “Help”.
 - **Connect OBS with one click 1.64.11** – “Set up OBS” switches on the connection in OBS by itself and takes over port and password. You only close and open OBS once.
 - **Settings rearranged 1.64.10** – The settings stand in eight areas with a search of their own. You see what you have changed and put it back one by one.
 - **Streaks without the stats page 1.64.9** – Streaks now count without the stats page too, when the screen shows the result for certain. If it is unclear, the overview asks. Streaks and records can change with this update.
