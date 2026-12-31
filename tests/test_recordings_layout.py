@@ -457,6 +457,23 @@ def test_the_start_of_a_recording_moves_nothing_on_the_page(opened, lang):
 
 
 # ---- every function is there
+@needs_ffmpeg
+def test_every_button_of_the_line_says_what_it_is_also_with_obs_away(opened):
+    """Where the words have no room there is a sign – never an empty button."""
+    app = opened()
+    for obs in (dict(connected=False, error="x"), {}, dict(recording=True, ours=True)):
+        for w in (560, 900, 1280, 1920):
+            app.obs(**obs)
+            _size(app, w, 900)
+            app.obs(**obs)
+            seen = {n: app.qt.forms["recordings"].controls[str(getattr(app, n))][1] for n in (
+                "rec_obs_btn", "rec_start_btn", "rec_pause_btn", "rec_mark_btn", "rec_f8_btn", "rec_values_btn")}
+            shown = {n: b for n, b in seen.items() if b.isVisible()}
+            assert ("rec_obs_btn" in shown) == (obs.get("connected") is False)
+            for n, b in shown.items():
+                assert (b.text() or not b.icon().isNull()) and b.accessibleName(), (n, w)
+
+
 def _menu(app, open_it):
     """The entries of the menu ``open_it`` opens: {id: (label, enabled)}, and how one is chosen."""
     got = []

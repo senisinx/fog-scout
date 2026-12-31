@@ -252,7 +252,7 @@ class RecordingsTab:
         self.rec_values_btn = ui.bare(ui.Button(crow, text=_("Qualität und OBS-Werte"), command=self._rec_values_menu), "sliders")
         self.rec_values_btn._dbdms_tip = lambda: _("Qualität und OBS-Werte")
         self.rec_values_btn.pack(side="right")
-        self.rec_obs_btn = ui.Button(crow, text=_("Verbindung prüfen …"), command=lambda: self._guide_open("obs"))
+        self.rec_obs_btn = ui.glyph(ui.Button(crow, text=_("Verbindung prüfen …"), command=lambda: self._guide_open("obs")), "link")
         acts = crow
         self.rec_f8_btn = ui.glyph(ui.Button(acts, text=_("Clip speichern (F8)"), command=self.mark_clip), "scissors")
         self.rec_f8_btn._dbdms_like = (_("Clip speichern (F8)"),)
