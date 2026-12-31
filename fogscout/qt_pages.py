@@ -2629,22 +2629,15 @@ class AutoPage(QWidget, _Arranged):
                 self.controls[key] = (kind, holder, None)
                 return
             if n.get("player"):
-                # FSC-0080: tiles and the player of the marked one: beside them from this page width on, else above them. Without
+                # FSC-0080: tiles and the player of the marked one: beside them where the window has room (FSC-0111), else above. Without
                 # a player the tiles have the whole width
-                split = bool(n.get("grow_row"))     # FSC-0111: by the window and the picture's shape (qt_recpage.split)
-                if split:
-                    from .qt_recpage import PlayerSplit
-                    sb = PlayerSplit()
-                else:
-                    sb = SideBySide(weights=(1, 1), over=True)
-                    sb.setObjectName("player")
+                from .qt_recpage import PlayerSplit
+                sb = PlayerSplit()
                 for c in kids:
                     hw, _x = make_control("host", c["key"], self._post)
                     self.controls[c["key"]] = ("host", hw, None)
                     keys.append(c["key"])
                     sb.add(hw)
-                if not split:
-                    on_zoom(sb, lambda z, sb=sb, at=n["player"]: sb.set_limits(round(at * z), 0))
                 v.addWidget(sb, 1)
                 lay.addWidget(holder, 1 if top and (_grows(n) or n.get("grow_row")) else 0)
                 self.controls[key] = (kind, holder, None)
@@ -2745,10 +2738,10 @@ class AutoPage(QWidget, _Arranged):
                     pw.setObjectName("page")
                     if tall:
                         from .qt_recpage import TabArea
-                    sa = TabArea(_tall(c)) if tall else QScrollArea()
+                    sa = TabArea() if tall else QScrollArea()
                     sa.setWidgetResizable(True)
                     sa.setFrameShape(QFrame.NoFrame)
-                    if tall and _tall(c):
+                    if tall:
                         sa.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)       # it is as high as what it holds
                     else:
                         steady_scroll(sa)

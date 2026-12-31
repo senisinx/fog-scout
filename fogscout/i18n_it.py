@@ -6502,8 +6502,6 @@ T = {
         'Riquadri',
     'Liste':
         'Elenco',
-    'Ansicht':
-        'Vista',
     'Hell':
         'Chiaro',
     'Über':
@@ -7766,6 +7764,7 @@ T = {
     "Ton aus / an": "Audio off / on",
     "Wartet schon auf das Hochladen zu YouTube.": "È già in attesa di essere caricato su YouTube.",
     "{n} Aufnahmen markiert": "{n} registrazioni selezionate",
+    "{n} Clips markiert": "{n} clip selezionate",
     "Alle zurücksetzen": "Azzera tutti",
     "Anzeige im Spiel": "Visualizzazione nel gioco",
     "Automatik und Farben": "Automatismi e colori",

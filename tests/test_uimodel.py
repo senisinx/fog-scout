@@ -923,7 +923,7 @@ def test_farming_rounds_have_a_tab_of_their_own_whatever_the_role_filter(app_roo
         app._stats_select(str(app.stats_last.master.master))
         app._stats_render()
         assert list(app.stats_last.get_children()) == [repr(t3), repr(t2), repr(t1)]   # 1.11.5: all of them
-        assert len(app._farming_vars) == 3      # statistics, clips, scenes (1.57.177); the recordings have it under „Mehr“
+        assert len(app._farming_vars) == 2      # statistics, scenes (1.57.177); the recordings and the clips have it under „Mehr“
         assert not any(v.get() for v in app._farming_vars)
         app._farming_vars[0].set(True)
         app._farming_switch(app._farming_vars[0])
@@ -2550,16 +2550,15 @@ def test_one_box_hides_farming_rounds_in_statistics_recordings_and_clips(app_roo
         assert app.rec_role_var.get() == "Alle Rollen" and app._rec_filters()[2] is None
         app.rec_role_var.set("Killer")
         assert app._rec_filters()[2] == "killer" and app.clip_role_var.get() == "Alle Rollen"
-        stats_box, clip_box, scene_box = app._farming_vars
+        stats_box, scene_box = app._farming_vars
         assert not app._farming_hidden()
-        app._context_menu = lambda items, pos, act: act("farming")     # FSC-0111: the recordings have it under „Mehr“
+        app._context_menu = lambda items, pos, act: act("farming")     # FSC-0111: the recordings and the clips have it under „Mehr“
         app.rec_more_btn.invoke()
         assert app.rec_more_btn.cget("text") == "Mehr · 1"
-        assert app._farming_hidden() and stats_box.get() and clip_box.get() and scene_box.get()
+        assert app._farming_hidden() and stats_box.get() and scene_box.get()
         app.settings.save()
         assert json.loads((app_root / "settings.json").read_text(encoding="utf-8"))["hide_farming"] is True
-        clip_box.set(False)
-        app._farming_switch(clip_box)
+        app.clip_more_btn.invoke()
         assert not app._farming_hidden() and not stats_box.get() and not scene_box.get()
     finally:
         app.quit()
@@ -3291,7 +3290,7 @@ def test_the_screenshots_tab_lists_pictures_and_opens_the_picture_editor(app_roo
         app.qt.show_page("recordings")
         app._shots_render()
         gallery = app.qt.host(str(app.shot_host)).content
-        assert gallery.paths() == [str(shots / "20261025_1.jpg")] and gallery.minimumHeight() >= 400
+        assert gallery.paths() == [str(shots / "20261025_1.jpg")] and gallery.height() >= gallery.row_height() > 150
         assert gallery.item(0).data(qt_gallery.INFO_ROLE)[2] == ""                         # no badge: not edited
         gallery.load_all()
         assert not gallery.pixmap(str(shots / "20261025_1.jpg")).isNull()

@@ -6502,8 +6502,6 @@ T = {
         'タイル',
     'Liste':
         'リスト',
-    'Ansicht':
-        '表示',
     'Hell':
         'ライト',
     'Über':
@@ -7763,6 +7761,7 @@ T = {
     "Ton aus / an": "音声オフ / オン",
     "Wartet schon auf das Hochladen zu YouTube.": "すでに YouTube へのアップロード待ちです。",
     "{n} Aufnahmen markiert": "{n} 件の録画を選択中",
+    "{n} Clips markiert": "{n} 件のクリップを選択中",
     "Alle zurücksetzen": "すべてリセット",
     "Anzeige im Spiel": "ゲーム内の表示",
     "Automatik und Farben": "自動化と色",
