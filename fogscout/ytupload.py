@@ -1082,6 +1082,16 @@ class Uploader(threading.Thread):
         with self._lock:
             return [asdict(j) for j in self.jobs]
 
+    def waiting(self) -> list:
+        """[(Job, state, why)] for the window that shows the queue, asked without the lock. ``state``: "up" (only its playlist is to
+        come), "busy", "held" (for the user's yes), "away" (its folder is another one), "later" (tried again, ``why``) or ""."""
+        now, busy, out = time.time(), self._busy, []
+        for j in list(self.jobs):
+            until, why = self._waits.get(self._id(j), (0.0, ""))[:2]
+            state = "up" if j.video else "busy" if j is busy else "held" if j.held else "away" if self._away(j) else "later" if until > now else ""
+            out.append((j, state, why if state == "later" else ""))
+        return out
+
     def links(self, ids=None) -> list:
         """FSC-0073: the "done" events of links the index does not have yet, as far as it is known where they belong: with ``place``
         for the entry of this very file in that folder, whatever is chosen (Recorder.set_link). FSC-0087: one whose own folder is

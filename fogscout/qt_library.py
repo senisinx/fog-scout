@@ -94,7 +94,15 @@ class ThumbLoader:
                     return None
             if self._stop or not self._todo:
                 return None
-            return self._todo.pop(0)
+            # beside a running round only what is made already is shown – it does not wait behind one that is not
+            return self._todo.pop(next((i for i, (p, _s) in enumerate(self._todo) if self._made(p)), 0) if self._held() else 0)
+
+    def _held(self) -> bool:
+        return self._busy is not None and not self._warm and bool(self._busy())
+
+    def _made(self, path: str) -> bool:
+        target = self._file(_cache_key(path))
+        return bool(target) and os.path.isfile(target)
 
     def _file(self, key) -> str | None:
         if not self.cache_dir:
@@ -136,7 +144,8 @@ class ThumbLoader:
                         return
                 continue
             path, seconds = job
-            while self._busy is not None and not self._stop and self._busy():
+            made = self._held() and self._made(path)
+            while self._busy is not None and not made and not self._stop and self._busy():
                 time.sleep(BUSY_WAIT_S)                    # never ffmpeg beside a running round
             if self._stop:                                 # 1.57.84: stopped meanwhile – no ffmpeg for this one
                 with self._lock:

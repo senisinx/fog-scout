@@ -6,10 +6,11 @@ from __future__ import annotations
 import dataclasses
 import math
 import os
+import re
 import time
 from types import SimpleNamespace
 
-from . import encoders, filekey, launch, obsrec, spotify, uploadcover, ytupload
+from . import encoders, filekey, fsops, launch, obsrec, spotify, uploadcover, ytupload
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
 from .config import DEFAULTS
@@ -279,6 +280,8 @@ class YouTubeUpload:
         yt = getattr(self, "youtube", None)
         if yt is None:
             return
+        if getattr(getattr(self, "qt", None), "uploads", None) is not None:
+            self._yt_list_show()                          # its window is open
         now, pause = time.time(), self._yt_pause_wanted()
         yt.latch()                                        # FSC-0126: the switch counts from here on for all that waits
         if pause and not (self._yt_sent and self._yt_sent[0]):
@@ -318,6 +321,7 @@ class YouTubeUpload:
 
     _yt_up = frozenset()                 # rels in the queue whose video is up: only the playlist is still to come
     _yt_pct, _yt_sent_pct = 0, None      # how far the last upload came, … and while one runs (overview.upload_row)
+    _yt_pictures = None                  # qt_library.ThumbLoader of the window of what waits
     _yt_asked = frozenset()              # clips put into the queue by hand (a new one goes by itself, quietly)
 
     # ---------------------------------------------------------- events from the thread
@@ -586,11 +590,60 @@ class YouTubeUpload:
                 return
         stored = yt.remove(name, only=lambda j: any(j is m for m in meant))
         self._yt_queued.discard(rel)
+        self._yt_taken(rel, stored)
+
+    def _yt_taken(self, rel: str, stored: bool):
         self._rec_dirty = True
         self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
         if not stored:
             self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start "
                         "wieder in der Warteschlange.", file=os.path.basename(rel)), "Fehler")
+
+    # ---- the window of what waits (qt_uploads)
+    def _yt_list(self):
+        from . import qt_uploads
+        yt, rows, said = self.youtube, [], False
+        jobs, status = yt.waiting(), str(yt.status or "")
+        many = _("YouTube: {n} in der Warteschlange – {why}", n=sum(state != "away" for _j, state, _w in jobs), why="")
+        status = status[len(many):] if status.startswith(many) else re.sub(r"^YouTube\s*[:：]\s*", "", status)
+        for job, state, why in jobs:
+            said = said or state in ("busy", "later")         # the row says it itself
+            pct = self._yt_sent_pct if state == "busy" else None
+            words = {"up": _("ist auf YouTube, die Playlist fehlt noch"), "busy": status, "held": _("wartet auf deine Antwort"),
+                     "away": _("wartet, bis sein Aufnahmeordner wieder gewählt ist"), "later": why}.get(state) or _("wartet")
+            file = os.path.basename(job.rel)
+            rows.append(qt_uploads.Row((id(job), job.rel), job.title or file,
+                                       f"{file} · {_('Namen werden verdeckt')}" if job.hide and not job.edited else file, words,
+                                       "ok" if state in ("busy", "up") else "warn" if state in ("held", "later", "away") else "idle",
+                                       pct, state != "up",
+                                       (fsops.rel_path(yt.folder, job.rel) or "") if yt.folder and state != "away" else ""))
+        n = sum(r.out for r in rows)
+        head = _("{n} Videos warten", n=n) if n > 1 else _("1 Video wartet") if n else _("Kein Video wartet")
+        return qt_uploads.Uploads(head, status[:1].upper() + status[1:] if n and not said else "", tuple(rows))
+
+    def _yt_list_open(self):
+        if getattr(self, "youtube", None) is None:
+            return
+        if self._yt_pictures is None:                             # those of the tiles, from the same cache
+            from .qt_gallery import VIDEO_THUMB
+            from .qt_library import ThumbLoader
+            self._yt_pictures = ThumbLoader(os.path.join(self.data_dir, "cache", "clips"), obsrec.ffmpeg_exe(), self.qt.devicePixelRatioF(),
+                                            size=VIDEO_THUMB, busy=lambda: bool(self._hist))
+        self.qt.open_uploads(self._yt_list(), self._yt_pictures)
+
+    def _yt_list_show(self):
+        if self.qt.uploads is not None:
+            self.qt.uploads.show_uploads(self._yt_list())
+
+    def _yt_list_take(self, key):
+        """„Herausnehmen“: this one, and only while it can be."""
+        job = next((j for j, state, _why in self.youtube.waiting() if (id(j), j.rel) == key and state != "up"), None)
+        if job is not None:
+            stored = self.youtube.remove(job.rel, only=lambda j: j is job)
+            if self._yt_near(job.folder):
+                self._yt_queued -= {job.rel, job.rel.replace("/", os.sep)}
+            self._yt_taken(job.rel, stored)
+        self._yt_list_show()
 
     def _yt_takes_clips(self) -> bool:
         """New clips go up by themselves – what _yt_auto_clip asks, and „Schnell teilen“, to say so before the export."""

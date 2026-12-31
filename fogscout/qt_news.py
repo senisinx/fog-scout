@@ -27,6 +27,8 @@ class NewsLayer(QWidget):
     """Over the whole content of the window ``win``. ``post``: ("news", place or "") when the user closed it – ``place`` = the
     tile whose button it was (whatsnew.PLACES)."""
 
+    WIDE = WIDTH
+
     def __init__(self, win, parent, post):
         super().__init__(parent)
         self.setObjectName("news")
@@ -105,6 +107,14 @@ class NewsLayer(QWidget):
             old.hide()
             old.deleteLater()
 
+    def _sign(self, side: int, ratio: float):
+        return pixmap_from_pil(icon.draw(max(16, round(side * ratio))), side, ratio)
+
+    def _titles(self) -> tuple:
+        """(the line above, the headline)."""
+        return _("Fog Scout {version} ist installiert", version=self.release.version), \
+            _("Frühere Versionen") if self._list else self.release.headline
+
     def _head(self, z) -> QWidget:
         head, low = QFrame(), self.parent().height() < LOW * z
         head.setObjectName("newshead")
@@ -113,12 +123,13 @@ class NewsLayer(QWidget):
         lay.setSpacing(round(16 * z))
         sign, side = QLabel(), round((36 if low else 54) * z)
         ratio = self.devicePixelRatioF() or 1.0
-        sign.setPixmap(pixmap_from_pil(icon.draw(max(16, round(side * ratio))), side, ratio))
+        sign.setPixmap(self._sign(side, ratio))
         words = QVBoxLayout()
         words.setSpacing(1)
-        self.kicker = _label(_("Fog Scout {version} ist installiert", version=self.release.version), wrap=True)
+        above, headline = self._titles()
+        self.kicker = _label(above, wrap=True)
         self.kicker.setObjectName("newskicker")
-        self.title = _label(_("Frühere Versionen") if self._list else self.release.headline, "h1", wrap=True)
+        self.title = _label(headline, "h1", wrap=True)
         self.title.setObjectName("newstitle")
         for w in (self.kicker, self.title):
             words.addWidget(w)
@@ -256,7 +267,7 @@ class NewsLayer(QWidget):
         self.setGeometry(self.parent().rect())
         z = qt_theme.current_zoom()
         m = round(MARGIN * z) if self.width() >= TWO_FROM * z and self.height() >= LOW * z else 10
-        w, most = min(round(WIDTH * z), self.width() - 2 * m), self.height() - 2 * m
+        w, most = min(round(self.WIDE * z), self.width() - 2 * m), self.height() - 2 * m
         two = w >= TWO_FROM * z
         for grid, widgets in self._grids:
             for i, box in enumerate(widgets):

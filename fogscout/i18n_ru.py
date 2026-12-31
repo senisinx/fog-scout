@@ -9092,4 +9092,20 @@ T = {
         "Видео в очереди: {n}",
     "1 Video wartet":
         "1 видео в очереди",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "Убирает видео из очереди. Файл остаётся.",
+    "Während einer Runde lädt Fog Scout nichts hoch.":
+        "Во время раунда Fog Scout ничего не загружает.",
+    "YouTube-Einstellungen":
+        "Настройки YouTube",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "уже на YouTube, осталось добавить в плейлист",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "ждёт, пока снова не будет выбрана его папка записей",
+    "wartet":
+        "ожидает",
+    "Namen werden verdeckt":
+        "имена будут скрыты",
+    "Kein Video wartet":
+        "Нет ожидающих видео",
 }

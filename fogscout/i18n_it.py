@@ -9100,4 +9100,20 @@ T = {
         "{n} video in attesa",
     "1 Video wartet":
         "1 video in attesa",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "Toglie il video dalla coda. Il file resta.",
+    "Während einer Runde lädt Fog Scout nichts hoch.":
+        "Durante una partita Fog Scout non carica nulla.",
+    "YouTube-Einstellungen":
+        "Impostazioni di YouTube",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "è su YouTube, manca ancora la playlist",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "in attesa che la sua cartella delle registrazioni venga scelta di nuovo",
+    "wartet":
+        "in attesa",
+    "Namen werden verdeckt":
+        "i nomi verranno nascosti",
+    "Kein Video wartet":
+        "Nessun video in attesa",
 }

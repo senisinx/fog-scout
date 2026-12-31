@@ -9054,4 +9054,20 @@ T = {
         "{n} 个视频等待中",
     "1 Video wartet":
         "1 个视频等待中",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "将视频移出队列，文件会保留。",
+    "Während einer Runde lädt Fog Scout nichts hoch.":
+        "对局进行时，Fog Scout 不会上传任何内容。",
+    "YouTube-Einstellungen":
+        "YouTube 设置",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "已在 YouTube 上，尚未加入播放列表",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "等待重新选择其录像文件夹",
+    "wartet":
+        "等待中",
+    "Namen werden verdeckt":
+        "名称将被遮住",
+    "Kein Video wartet":
+        "没有等待中的视频",
 }

@@ -754,6 +754,8 @@ class QtShell:
             self._discover(action, arg)
         elif action == "news":                       # FSC-0122: "Was ist neu" was closed
             self._news_go(arg)
+        elif action == "uploads":                    # the window of what waits for YouTube: to be opened, or one of them taken out
+            self._yt_list_take(arg) if arg else self._yt_list_open()
         elif action == "ask_answer":                 # FSC-0097: the overview's question about a round's result
             self._ask_answer(*arg)
         elif action == "ask_undo":

@@ -7543,4 +7543,20 @@ EN = {
         "{n} videos waiting",
     "1 Video wartet":
         "1 video waiting",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "Takes the video out of the queue. The file stays.",
+    "Während einer Runde lädt Fog Scout nichts hoch.":
+        "Fog Scout uploads nothing during a round.",
+    "YouTube-Einstellungen":
+        "YouTube settings",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "is on YouTube, the playlist is still to come",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "waits until its recordings folder is chosen again",
+    "wartet":
+        "waiting",
+    "Namen werden verdeckt":
+        "names will be hidden",
+    "Kein Video wartet":
+        "No video waiting",
 }

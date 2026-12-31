@@ -9057,4 +9057,20 @@ T = {
         "동영상 {n}개 대기 중",
     "1 Video wartet":
         "동영상 1개 대기 중",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "영상을 대기열에서 뺍니다. 파일은 그대로 남습니다.",
+    "Während einer Runde lädt Fog Scout nichts hoch.":
+        "라운드 중에는 Fog Scout가 아무것도 업로드하지 않습니다.",
+    "YouTube-Einstellungen":
+        "YouTube 설정",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "YouTube에 올라감, 재생목록 추가 대기 중",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "해당 녹화 폴더가 다시 선택될 때까지 대기",
+    "wartet":
+        "대기 중",
+    "Namen werden verdeckt":
+        "이름이 가려집니다",
+    "Kein Video wartet":
+        "대기 중인 영상 없음",
 }

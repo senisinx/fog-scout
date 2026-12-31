@@ -9057,4 +9057,20 @@ T = {
         "{n} 本が待機中",
     "1 Video wartet":
         "1 本が待機中",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "動画を待機列から外します。ファイルは残ります。",
+    "Während einer Runde lädt Fog Scout nichts hoch.":
+        "ラウンド中は Fog Scout は何もアップロードしません。",
+    "YouTube-Einstellungen":
+        "YouTube の設定",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "YouTube にアップロード済み、再生リストへの追加待ち",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "録画フォルダーが再び選ばれるまで待機",
+    "wartet":
+        "待機中",
+    "Namen werden verdeckt":
+        "名前は隠されます",
+    "Kein Video wartet":
+        "待機中の動画はありません",
 }
