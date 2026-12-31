@@ -2504,7 +2504,7 @@ class SettingsTab:
             if self._upd_win is not None:         # 1.57.188: nobody asked for it – the program comes up, the note says why
                 self._upd_win.failed = True
                 self._upd_win.close()
-            self.toast.show(_("Updates"), text, 15)
+            self.toast.show(_("Updates"), text, 15, kind="err")
 
     def _update_install(self):
         (path, sha256), (rel, by_itself) = self._upd_setup, self._upd_agreed
