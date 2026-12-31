@@ -8808,8 +8808,10 @@ T = {
         "仅在上述方法无效时手动操作：在 OBS 的“工具 → WebSocket 服务器设置”中启用服务器，在这里填写端口和密码并测试。",
     "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
         "OBS 不再响应。一旦恢复，Fog Scout 就会停止测试录制。如果它在 OBS 中仍在运行，您也可以在那里停止。",
-    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal. Mit eigenem Profil sind sie nie dabei.":
-        "您的 OBS 中有您自己添加的音频来源，可能会录下您的声音或 Discord：{names}。Fog Scout 不会将它们静音，在您的对局中也不会。如果没有问题，请再次点击。使用独立的配置文件时，它们绝不会被录入。",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "您的 OBS 中有您自己添加的音频来源，可能会录下您的声音或 Discord：{names}。Fog Scout 不会将它们静音，在您的对局中也不会。如果没有问题，请再次点击。",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "使用独立的配置文件时，它们绝不会被录入。",
     "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
         "无法连接 OBS。请打开 OBS，然后再次点击。",
     "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":

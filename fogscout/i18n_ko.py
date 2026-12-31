@@ -8811,8 +8811,10 @@ T = {
         "위 방법이 안 될 때만 직접: OBS의 ‘도구 → WebSocket 서버 설정’에서 서버를 켜고, 여기에 포트와 비밀번호를 입력해 테스트하세요.",
     "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
         "OBS가 더 이상 응답하지 않습니다. 다시 가능해지면 Fog Scout가 테스트를 중지합니다. OBS에서 아직 진행 중이면 그곳에서 직접 중지할 수도 있습니다.",
-    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal. Mit eigenem Profil sind sie nie dabei.":
-        "사용 중인 OBS에 내 목소리나 Discord를 녹음할 수 있는 직접 추가한 오디오 소스가 있습니다: {names}. Fog Scout는 이 소스를 음소거하지 않으며, 라운드 녹화에서도 마찬가지입니다. 괜찮으면 다시 클릭하세요. 별도 프로필에서는 절대 포함되지 않습니다.",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "사용 중인 OBS에 내 목소리나 Discord를 녹음할 수 있는 직접 추가한 오디오 소스가 있습니다: {names}. Fog Scout는 이 소스를 음소거하지 않으며, 라운드 녹화에서도 마찬가지입니다. 괜찮으면 다시 클릭하세요.",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "별도 프로필에서는 절대 포함되지 않습니다.",
     "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
         "OBS에 연결할 수 없습니다. OBS를 열고 다시 클릭하세요.",
     "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
