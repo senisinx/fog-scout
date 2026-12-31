@@ -1145,7 +1145,7 @@ class Effect:
     good: bool = True                 # for the one who does what the number is about: faster
 
 
-def _faster(data: Data, area_id: str, row: str, delta: float) -> bool:
+def goes_faster(data: Data, area_id: str, row: str, delta: float) -> bool:
     if area_id == REPAIR:
         return delta < 0
     base = next((r.get("base") for r in data.areas[area_id]["rows"] if r["id"] == row), 1.0)
@@ -1167,11 +1167,11 @@ def _effect(data: Data, area_id: str, metric: str, subject: int, name: str, befo
                         ("row", list(moved))):
         if keys:
             who, row = max(keys, key=lambda k: abs(moved[k]))
-            return Effect(name, state, moved[(who, row)], who, row, _faster(data, area_id, row, moved[(who, row)]))
+            return Effect(name, state, moved[(who, row)], who, row, goes_faster(data, area_id, row, moved[(who, row)]))
     return Effect(name, "zero", 0.0, subject, metric)
 
 
-def _wants_fast(data: Data, area_id: str, who: int) -> bool:
+def wants_fast(data: Data, area_id: str, who: int) -> bool:
     """The side of ``who`` is helped by what makes the number's subject faster."""
     return (who == KILLER) == (data.areas[area_id]["side"] == "K")
 
@@ -1183,7 +1183,7 @@ def shelf(data: Data, area_id: str, metric: str, team, killer: Killer, scen: Sce
     from . import perkinfo
     known = perkinfo.catalogue()
     before = _numbers(data, area_id, metric, team, killer, scen)
-    fast, out = _wants_fast(data, area_id, who), []
+    fast, out = wants_fast(data, area_id, who), []
     for name in names:
         real = calc_name(data, name) if kind == "perk" else name
         if kind == "perk":

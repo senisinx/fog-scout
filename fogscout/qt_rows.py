@@ -67,8 +67,9 @@ class _Slots(_Layout):
 
 
 class QuietSwitch(SwitchButton):
-    """The switch of a row: a grey pill, so that a page full of them stays calm – filled with a white knob when on, a hollow
-    outline when off (never colour alone). Speaks like a tick box; ``label`` is the row's name beside it."""
+    """The switch of a row: a pill filled with the accent when on, a hollow outline when off (never colour alone) – a page
+    full of them stays calm because only what is on has a colour. Speaks like a tick box; ``label`` is the row's name
+    beside it."""
 
     W, H = 30, 16
 
@@ -91,7 +92,7 @@ class QuietSwitch(SwitchButton):
         if not self.isEnabled():
             p.setOpacity(0.45)
         on, hot = self.isChecked(), self.underMouse() and self.isEnabled()
-        p.setPen(QPen(QColor(t["fg"] if hot else t["switch"] if on else t["line"]), 1))
+        p.setPen(QPen(QColor(t["fg"] if hot else t["switch"] if on else t["handle"]), 1))
         p.setBrush(QColor(t["switch"]) if on else Qt.NoBrush)
         p.drawRoundedRect(QRectF(x + 0.5, y + 0.5, w - 1, h - 1), (h - 1) / 2, (h - 1) / 2)
         d = h - px(6)
@@ -158,11 +159,11 @@ class TickButton(QAbstractButton):
         on, able = self.isChecked(), self.isEnabled()
         box = QRectF(0.5, (self.height() - s) / 2 + 0.5, s - 1, s - 1)
         p.setPen(QPen(QColor(t["accent"] if self.hasFocus() else t["fg_dis"] if not able else
-                             t["fg"] if on or self.underMouse() else t["line"]), 1))
-        p.setBrush(QColor(t["fg_dis"] if not able else t["fg"]) if on else Qt.NoBrush)
+                             t["fg"] if self.underMouse() else t["switch"] if on else t["handle"]), 1))
+        p.setBrush(QColor(t["fg_dis"] if not able else t["switch"]) if on else Qt.NoBrush)
         p.drawRoundedRect(box, 2, 2)
         if on:
-            p.drawPixmap(QPointF(box.x() + 0.5, box.y() + 0.5), qt_icons.pixmap("check", t["bg"], s - 2, self.devicePixelRatioF()))
+            p.drawPixmap(QPointF(box.x() + 0.5, box.y() + 0.5), qt_icons.pixmap("check", t["knob"] if able else t["bg"], s - 2, self.devicePixelRatioF()))
         p.setPen(QColor(t["fg_dis"] if not able else t["fg"] if on else t["dim"]))
         room = self.rect().adjusted(px(22), 0, 0, 0)
         p.drawText(room, Qt.AlignLeft | Qt.AlignVCenter,

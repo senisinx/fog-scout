@@ -4898,16 +4898,13 @@ T = {
         '开启：列表中不显示编辑器为 Discord 导出的片段。它们带有“已分享”标签，文件仍保留在“Clips”文件夹中。',
     'vom letzten Mal':
         '沿用上次',
-    'Nicht mehr merken':
-        '不再记住',
-    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
-        '仅在此片段中移除，下一个片段中该框仍会出现。',
+    "Nur in diesem Clip löschen": "仅在此片段中删除",
+    "Entfernen, auch für die nächsten Clips.": "移除，之后的片段也不再出现。",
     'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
         '有一个记住的框来自旧版本，请检查它在这里的位置是否正确。移动一次后，它就适用于所有画面比例。',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         '仅在此片段中移除了该框，下一个片段中仍会出现。',
-    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
-        '不再记住该框，“撤销”可将其恢复。',
+    "Kasten entfernt, auch für die nächsten Clips.": "已移除该框，之后的片段也不再出现。",
     'Art (alle Kästen)':
         '样式（所有框）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
@@ -8071,8 +8068,6 @@ T = {
         "没有可计算的效果。",
     "sortiert nach Wirkung auf dein Ergebnis":
         "按对结果的影响排序",
-    "Wirkt hier":
-        "此处有效",
     "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
         "开：仅显示会改变结果的内容。关：显示全部，包括此处无效或未计算的内容。",
     "Auswahl":
@@ -8747,6 +8742,8 @@ T = {
         "配置文件“Fog Scout”已设置好。DBD 启动时 OBS 会切换过去，之后再切回来。",
     "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
         "OBS 正在使用配置文件“Fog Scout”，DBD 结束后会切回来。",
+    "Fog Scout hat OBS geöffnet": "Fog Scout 已打开 OBS",
+    "Deine Runden werden aufgenommen.": "你的对局会被录制。",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS 使用配置文件“Fog Scout”。",
     "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
@@ -8896,4 +8893,84 @@ T = {
     "Frühere Versionen": "以前的版本",
     "Fog Scout {version} ist installiert": "Fog Scout {version} 已安装",
     "Später findest du das unter „Hilfe“.": "以后可在“帮助”中找到。",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "仅当有其他逃生者在同一台发电机旁",
+    "nach der Performance, solange sie wirkt": "演奏之后，效果持续期间",
+    "nach einem Kick": "踢击之后",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "在彼此最靠近的三台发电机上",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung": "净化或祝福图腾之后，直到下次受伤",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung": "净化或祝福 Hex 图腾之后，直到下次受伤",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "共同修好一台发电机后持续 {s} 秒",
+    "nur mit Great Skill Checks in Folge": "仅在连续完美检定时",
+    "nach der Invocation im Keller": "在地下室完成召唤之后",
+    "mit allen Tokens aus Truhen": "从箱子获得全部标记时",
+    "mit allen Tokens aus Befreiungen": "从救人下钩获得全部标记时",
+    "nur bei verfehlten Skill Checks": "仅在检定失败时",
+    "nach der Performance, nur bei den anderen": "演奏之后，仅对其他人有效",
+    "Bedingung: {what}": "条件：{what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "选择希望改善的方面。数字表示所选技能中有几个在该处有效。",
+    "Gilt immer.": "始终有效。",
+    "Was die Perks tun": "技能说明",
+    "Quellen und Regeln": "来源与规则",
+    "Füllen": "填充",
+    "Tauschen": "替换",
+    "Eingesetzt ({n})": "已放入（{n}）",
+    "Getauscht": "已替换",
+    "{new} statt {old}": "用 {new} 代替 {old}",
+    "Alle Annahmen": "全部假设",
+    "{name} spart am meisten: {t}.": "{name} 节省最多：{t}。",
+    "{name} hilft am meisten: {t}.": "{name} 帮助最大：{t}。",
+    "Keiner der gewählten Perks hilft hier.": "所选技能在此处都没有帮助。",
+    "Der Killer kostet {t}, das meiste durch {what}.": "杀手耗时 {t}，主要来自{what}。",
+    "Der Killer kostet {t}.": "杀手耗时 {t}。",
+    "{name} bremst am meisten: {t}.": "{name} 妨碍最大：{t}。",
+    "Freie Perk-Plätze beim Killer: {n}.": "杀手的空技能格：{n}。",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "逃生者的空技能格：{n}。",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "对此结果影响最大的假设",
+    "So viele Builds zählen mit.": "计入这么多套配置。",
+    "Setzt die Builds zurück auf den Stand davor.": "将配置恢复到之前的状态。",
+    "Freie Plätze des Killers füllen ({n})": "填充杀手的空格（{n}）",
+    "{name} bringt hier wenig": "{name} 在此处作用很小",
+    "gerechnet mit {n} ({what})": "按 {n} 计算（{what}）",
+    "den Kick an jedem Generator": "对每台发电机的踢击",
+    "die {n} Kicks an jedem Generator": "对每台发电机的 {n} 次踢击",
+    "Ohne Wirkung auf „{area}“": "对“{area}”无效",
+    "Sie wirken anderswo.": "它们在别处有效。",
+    "Nicht berechnet": "未计算",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.": "不影响速度或时间，或没有可靠的数值。",
+    "ändert hier nichts": "此处没有变化",
+    "Freie Survivor-Plätze füllen ({n})": "填充逃生者的空格（{n}）",
+    "Freie Plätze von Survivor {i} füllen ({n})": "填充逃生者 {i} 的空格（{n}）",
+    "{name} zählt nur halb": "{name} 只计一半",
+    "{name} zählt nur zu {p} %": "{name} 只计 {p} %",
+    "{name} ist der größere Bonus.": "{name} 是更大的加成。",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "将{who}的 {old} 换成 {new}。",
+    "{name} wirkt hier nicht": "{name} 在此处无效",
+    "Öffnet den Bereich „{area}“.": "打开“{area}”。",
+    "zählt hier nur zu {p} %": "此处只计 {p} %",
+    "So viele der gewählten Perks wirken hier: {n}": "在此处有效的所选技能：{n}",
+    "Mit {v}: {t} schneller": "设为 {v}：快 {t}",
+    "Mit {v}: {t} langsamer": "设为 {v}：慢 {t}",
+    "Gute Perks für „{area}“: {a} wird {b}.": "适合“{area}”的好技能：{a} 变为 {b}。",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "它对“{area}”有效：{row} {b}，而非 {a}。",
+    "Rechnet …": "正在计算……",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "对这些配置没有可建议的内容。",
+    "{name} stattdessen: {a} wird {b}.": "换成 {name}：{a} 变为 {b}。",
+    "Setzt diese Perks ein:": "放入以下技能：",
+    "Nur was hier wirkt": "仅显示此处有效的",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+        "在下方打开全部假设：检定、踢击、路程、收益递减和示例。再次点击即可关闭。",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+        "在下方打开包含全部结果的表格，旁边是已保留的比较。再次点击即可关闭。",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+        "在下方打开每个数字的构成：来源、数值、权重和条件。再次点击即可关闭。",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+        "在下方打开所选技能中对发电机有效者的说明。再次点击即可关闭。",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+        "在下方显示双方下一个最有帮助的单个技能。再次点击即可关闭。",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+        "在下方打开随机功能：随机杀手或随机技能。再次点击即可关闭。",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+        "在下方显示数值来源和计算规则。再次点击即可关闭。",
 }

@@ -4898,16 +4898,13 @@ T = {
         "Attivo: le clip che l'editor ha esportato per Discord non compaiono nell'elenco. Hanno l'etichetta «condivisa» e restano nella cartella «Clips».",
     'vom letzten Mal':
         "dall'ultima volta",
-    'Nicht mehr merken':
-        'Non ricordare più',
-    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
-        "Rimuovi solo in questa clip: nella prossima il riquadro c'è di nuovo.",
+    "Nur in diesem Clip löschen": "Elimina solo in questa clip",
+    "Entfernen, auch für die nächsten Clips.": "Rimuovi, anche per le prossime clip.",
     'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
         "Un riquadro memorizzato viene da una versione precedente: controlla che qui sia nel punto giusto. Una volta spostato, vale per ogni formato dell'immagine.",
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         "Riquadro rimosso solo in questa clip: nella prossima c'è di nuovo.",
-    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
-        'Il riquadro non viene più ricordato: «Annulla» lo riporta.',
+    "Kasten entfernt, auch für die nächsten Clips.": "Riquadro rimosso, anche per le prossime clip.",
     'Art (alle Kästen)':
         'Tipo (tutti i riquadri)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
@@ -8074,8 +8071,6 @@ T = {
         "Senza un effetto calcolabile.",
     "sortiert nach Wirkung auf dein Ergebnis":
         "in ordine di effetto sul tuo risultato",
-    "Wirkt hier":
-        "Ha effetto qui",
     "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
         "Attivo: solo ciò che cambia il risultato. Disattivo: tutto, anche ciò che qui non ha effetto o non è calcolato.",
     "Auswahl":
@@ -8789,6 +8784,8 @@ T = {
         "Il profilo «Fog Scout» è pronto. OBS vi passa quando parte DBD e poi torna indietro.",
     "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
         "OBS sta usando il profilo «Fog Scout» e torna indietro dopo DBD.",
+    "Fog Scout hat OBS geöffnet": "Fog Scout ha aperto OBS",
+    "Deine Runden werden aufgenommen.": "I tuoi round vengono registrati.",
     "OBS nutzt das Profil „Fog Scout“.":
         "OBS usa il profilo «Fog Scout».",
     "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
@@ -8939,4 +8936,87 @@ T = {
     "Frühere Versionen": "Versioni precedenti",
     "Fog Scout {version} ist installiert": "Fog Scout {version} è installato",
     "Später findest du das unter „Hilfe“.": "Più tardi lo trovi in «Aiuto».",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "solo con altri Sopravvissuti allo stesso generatore",
+    "nach der Performance, solange sie wirkt": "dopo l'esibizione, finché dura",
+    "nach einem Kick": "dopo un calcio",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "ai tre generatori più vicini tra loro",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung":
+        "dopo aver purificato o benedetto un totem, fino alla prossima ferita",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung":
+        "dopo aver purificato o benedetto un totem Hex, fino alla prossima ferita",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "per {s} s dopo un generatore completato insieme",
+    "nur mit Great Skill Checks in Folge": "solo con prove di abilità ottime consecutive",
+    "nach der Invocation im Keller": "dopo l'invocazione nel seminterrato",
+    "mit allen Tokens aus Truhen": "con tutti i gettoni dalle casse",
+    "mit allen Tokens aus Befreiungen": "con tutti i gettoni dai salvataggi dal gancio",
+    "nur bei verfehlten Skill Checks": "solo con prove di abilità fallite",
+    "nach der Performance, nur bei den anderen": "dopo l'esibizione, solo per gli altri",
+    "Bedingung: {what}": "Condizione: {what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "Scegli in che cosa deve aiutare. Il numero dice quanti dei perk scelti hanno effetto lì.",
+    "Gilt immer.": "Vale sempre.",
+    "Was die Perks tun": "Che cosa fanno i perk",
+    "Quellen und Regeln": "Fonti e regole",
+    "Füllen": "Riempi",
+    "Tauschen": "Scambia",
+    "Eingesetzt ({n})": "Inseriti ({n})",
+    "Getauscht": "Scambiato",
+    "{new} statt {old}": "{new} al posto di {old}",
+    "Alle Annahmen": "Tutte le ipotesi",
+    "{name} spart am meisten: {t}.": "{name} fa risparmiare di più: {t}.",
+    "{name} hilft am meisten: {t}.": "{name} aiuta di più: {t}.",
+    "Keiner der gewählten Perks hilft hier.": "Nessuno dei perk scelti aiuta qui.",
+    "Der Killer kostet {t}, das meiste durch {what}.": "Il killer costa {t}, soprattutto per {what}.",
+    "Der Killer kostet {t}.": "Il killer costa {t}.",
+    "{name} bremst am meisten: {t}.": "{name} ostacola di più: {t}.",
+    "Freie Perk-Plätze beim Killer: {n}.": "Posti perk liberi del Killer: {n}.",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "Posti perk liberi dei Sopravvissuti: {n}.",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "Ipotesi che cambiano di più questo risultato",
+    "So viele Builds zählen mit.": "Contano altrettante build.",
+    "Setzt die Builds zurück auf den Stand davor.": "Riporta le build a com'erano prima.",
+    "Freie Plätze des Killers füllen ({n})": "Riempi i posti liberi del Killer ({n})",
+    "{name} bringt hier wenig": "{name} qui serve a poco",
+    "gerechnet mit {n} ({what})": "calcolato con {n} ({what})",
+    "den Kick an jedem Generator": "il calcio a ogni generatore",
+    "die {n} Kicks an jedem Generator": "i {n} calci a ogni generatore",
+    "Ohne Wirkung auf „{area}“": "Senza effetto su «{area}»",
+    "Sie wirken anderswo.": "Hanno effetto altrove.",
+    "Nicht berechnet": "Non calcolati",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.":
+        "Nessuna influenza su una velocità o un tempo, oppure senza un numero documentato.",
+    "ändert hier nichts": "qui non cambia nulla",
+    "Freie Survivor-Plätze füllen ({n})": "Riempi i posti liberi dei Sopravvissuti ({n})",
+    "Freie Plätze von Survivor {i} füllen ({n})": "Riempi i posti liberi del Sopravvissuto {i} ({n})",
+    "{name} zählt nur halb": "{name} conta solo a metà",
+    "{name} zählt nur zu {p} %": "{name} conta solo al {p} %",
+    "{name} ist der größere Bonus.": "{name} è il bonus maggiore.",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "Mette {new} al posto di {old}: {who}.",
+    "{name} wirkt hier nicht": "{name} qui non ha effetto",
+    "Öffnet den Bereich „{area}“.": "Apre l'area «{area}».",
+    "zählt hier nur zu {p} %": "qui conta solo al {p} %",
+    "So viele der gewählten Perks wirken hier: {n}": "Perk scelti che hanno effetto qui: {n}",
+    "Mit {v}: {t} schneller": "Con {v}: {t} più veloce",
+    "Mit {v}: {t} langsamer": "Con {v}: {t} più lento",
+    "Gute Perks für „{area}“: {a} wird {b}.": "Buoni perk per «{area}»: {a} diventa {b}.",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "Ha effetto su «{area}»: {row} {b} invece di {a}.",
+    "Rechnet …": "Calcolo …",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "Per queste build non c'è nulla da suggerire qui.",
+    "{name} stattdessen: {a} wird {b}.": "{name} al suo posto: {a} diventa {b}.",
+    "Setzt diese Perks ein:": "Inserisce questi perk:",
+    "Nur was hier wirkt": "Solo ciò che ha effetto qui",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+        "Apre sotto tutte le ipotesi: prove di abilità, calci, tragitti, rendimenti decrescenti e l'esempio. Un altro clic le chiude.",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+        "Apre sotto la tabella con tutti i risultati, con accanto un confronto salvato. Un altro clic la chiude.",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+        "Apre sotto ciò che entra in ogni numero: fonte, valore, peso e condizione. Un altro clic lo chiude.",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+        "Apre sotto le frasi sui perk scelti che hanno effetto sui generatori. Un altro clic le chiude.",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+        "Apre sotto quale singolo perk aiuta di più ciascuna parte come prossimo. Un altro clic lo chiude.",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+        "Apre sotto l'estrazione: un Killer casuale o perk casuali. Un altro clic la chiude.",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+        "Apre sotto la provenienza dei valori e le regole del calcolo. Un altro clic lo chiude.",
 }

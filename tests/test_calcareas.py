@@ -648,7 +648,9 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
         # with a perk that counts some
         assert not shown(app, app.calc_opt_rows["kicks"]) and "stacks" not in app.calc_opt_rows
         assert not shown(app, app.calc_tokens[0][0])
-        assert not shown(app, app.calc_effects_frame)
+        assert app.calc_effects_btn.instate(["disabled"])       # FSC-0125: a card opens on a click; these are about Generators
+        app._calc_open_card("assume")
+        assert shown(app, app.calc_dr_box) and not shown(app, app.calc_opt_rows["kicks"])
         t = app.calc_tree
         assert list(t.cget("columns")) == ["base", "now", "speed"]
         assert list(t.get_children()) == ["0:heal_other", "0:heal_dying", "0:heal_self", "0:recover"]
@@ -662,6 +664,7 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
         assert rows == [("Botany Knowledge", "+50 %", "100 %", "+50 %", ""),
                         ("Ranger Med-Kit", "+50 %", "50 %", "+25 %", ""),
                         ("Coulrophobia", "−30 %", "100 %", "−30 %", "im Terrorradius")]
+        app._calc_open_card("tips")
         tips = "\n".join(app.calc_tip_lines())                 # 1.57.95: a row with "Einsetzen" per proposal
         assert tips.startswith("Survivor: ") and "Killer: " in tips and "→" in tips
         assert "Self-Care" in app.calc_source_var.get()
@@ -702,8 +705,10 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
         # back to the Generators: their assumptions and table are there again
         app.calc_area_var.set("Reparieren (Generatoren)")
         app._calc_changed()
+        app._calc_open_card("assume")
         assert shown(app, app.calc_opt_rows["kicks"]) and not shown(app, app.calc_tokens[0][0])
-        assert shown(app, app.calc_effects_frame)
+        app._calc_open_card("effects")
+        assert shown(app, app.calc_effects_frame) and not shown(app, app._calc_folds["assume"])        # one card at a time
         assert list(t.cget("columns")) == ["calm", "killer"] and list(t.get_children()) == ["k1", "k2", "all", "split"]
         assert "Prove Thyself" in offered(app, 0, "perk", 0)
         parts = app.calc_parts_tree
@@ -828,10 +833,10 @@ def test_the_cards_stand_beside_each_other_on_a_wide_page(app_root):
             at[width] = {k: w.geometry() for k, w in desk.cards.items() if not w.isHidden()}
         one, two, three = at.values()
         assert len({r.x() for r in one.values()}) == 1 and all(r.width() == desk.MID_FROM - 1 for r in one.values())
-        assert two["detail"].top() == two["shelf"].top() and two["detail"].left() > two["shelf"].right()
+        assert two["advice"].top() == two["shelf"].top() and two["detail"].left() == two["advice"].left() > two["shelf"].right()
         assert two["builds"].width() == desk.MID_FROM
         assert three["builds"].left() < three["detail"].left() < three["gains"].left()
-        assert three["builds"].top() == three["detail"].top() == three["gains"].top()
+        assert three["builds"].top() == three["advice"].top() == three["gains"].top()
         for rects in at.values():
             rects = list(rects.values())
             assert not any(a.intersects(b) for i, a in enumerate(rects) for b in rects[i + 1:])
@@ -1044,6 +1049,7 @@ def test_the_build_cards_an_example_the_same_for_all_and_a_proposal_put_in(app_r
         app._calc_same_for_all()
         assert all(p[0].get() == "Prove Thyself" and t.get() == tool.get() for p, t in app.calc_surv)
         # "Einsetzen": the first proposal into the first free place of its build
+        app._calc_open_card("tips")
         rows = [r for r, _tv in app.calc_tip_rows if r.winfo_manager()]
         assert rows and len(app._calc_tips_now) == len(rows) and len(app.calc_tip_lines()) >= len(rows)
         side, tip = app._calc_tips_now[0]

@@ -820,12 +820,18 @@ class OverviewPage(QWidget):
             if not shown:
                 bar.setVisible(False)
                 continue
-            label, text, frac, col = o.system[i]
+            label, text, frac, level = o.system[i]
             _set(name, label)
             _set(value, text)
             bar.setVisible(frac is not None)
             bar.setValue(round(1000 * min(1.0, max(0.0, frac or 0.0))))
-            want = qt_theme.bar_style(col) if col is not None else ""
+            c = qt_theme.colours(qt_theme.current_dark())     # never the accent: a red one looked like an alarm (1.65)
+            if value.__dict__.get("_level", "") != level:     # a hot spot has no bar: its number says it
+                value._level = level
+                value.setProperty("state", level)
+                value.style().unpolish(value)
+                value.style().polish(value)
+            want = qt_theme.bar_style(c[level or "handle"])
             if want != colour[0]:
                 colour[0] = want
                 bar.setStyleSheet(want)
@@ -2608,7 +2614,7 @@ class AutoPage(QWidget, _Arranged):
         self._low = False
         self.columns = []
         fill = _fills(node) if node else False
-        page, lay = _scroll_page(title, scroll=not fill or _tall(node), page_key=page_key)
+        page, lay = _scroll_page(title, scroll=not fill or _tall(node), page_key=page_key, controls=self._title_controls(node))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(page)
@@ -2617,11 +2623,25 @@ class AutoPage(QWidget, _Arranged):
         if not fill:
             lay.addStretch()
 
+    def _title_controls(self, node):
+        """FSC-0125: the row of the page that belongs beside its title (ui: ``_dbdms_titlerow``), taken out of the page."""
+        kids = node.get("children", []) if node else []
+        n = next((c for c in kids if c.get("titlerow")), None)
+        if n is None:
+            return None
+        kids.remove(n)
+        lay = QVBoxLayout()
+        self._build(n, lay, self._all)
+        w = lay.itemAt(0).widget()
+        lay.removeWidget(w)
+        forget_items(lay)
+        return w
+
     def _build(self, n, lay, keys, top=False, column=None):
         kind, key = n["kind"], n["key"]
         if n.get("board"):                             # FSC-0113: the pages "1v1" and "Timer"
             from . import qt_boards
-            lay.addWidget(qt_boards.Builder(self, keys).make(n), 1)
+            lay.addWidget(qt_boards.Builder(self, keys).make(n), 0 if n["board"][0] == "panel" else 1)      # a panel: as high as it needs
             return
         keys.append(key)
         if kind in ("box", "card"):

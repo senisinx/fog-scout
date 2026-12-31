@@ -31,7 +31,7 @@ KINDS = {
     N_("Map nicht erkannt"): ("warn", "scan"), N_("Blutpunkte-Cap erreicht"): ("warn", "warning"),
     N_("Sitzung beendet"): ("info", "flag"), N_("Offizielle Match-Daten"): ("info", "import"),
     N_("Aufnahme"): ("warn", "video"), N_("Runde nicht aufgenommen"): ("err", "video"),
-    N_("Keine Aufnahme"): ("err", "video"), N_("Aufnahme gestartet"): ("ok", "record"),
+    N_("Fog Scout hat OBS geöffnet"): ("ok", "video"), N_("Keine Aufnahme"): ("err", "video"), N_("Aufnahme gestartet"): ("ok", "record"),
     N_("Aufnahme läuft weiter"): ("ok", "record"), N_("Aufnahme pausiert"): ("warn", "pause"),
     N_("Diese Aufnahme lässt sich nicht pausieren."): ("warn", "pause"),
     N_("Aufnahme wird beendet …"): ("info", "video"), N_("Clip wird gespeichert …"): ("info", "scissors"),
