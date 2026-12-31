@@ -677,6 +677,43 @@ def test_what_the_detection_found_counts_before_the_window_comes_to_it(small, tm
     assert _videos(small) == 1 == small.inserts
 
 
+def test_only_the_one_to_go_up_at_once_does_so_during_a_round(small, tmp_path, monkeypatch):
+    d = _desk(tmp_path, tmp_path / "rec")
+    other = str(tmp_path / "rec" / "Clips" / "other.mp4")
+    _file(other)
+    d.up.add(d.job("Clips/other.mp4"))
+    d.up.add(d.job())
+    app = _playing(d, "lobby")
+    app.tick()
+    first, job = d.up.jobs
+    d.run(5)
+    assert small.inserts == 0 and d.up.paused
+    monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
+    d.up.hurry(job, True)
+    d.drain()
+    d.tick()
+    sent = d.up._sent[job.rel]
+    assert small.inserts == 1 and sent > 0 and not first.session                   # queued later, and first all the same
+    d.up._busy = job                                          # a round begins, or ends: nothing to it …
+    d.up.set_paused(True)
+    assert not d.up._must_stop()
+    d.up.set_state(False, d.up.sources, d.up.folder, d.up.place)
+    assert not d.up._must_stop()
+    d.up.set_state(False, ("mic",), d.up.folder, d.up.place)
+    assert d.up._must_stop()                                  # … another sound is
+    d.up._busy = None
+    while not d.up.cmds.empty():
+        d.up.cmds.get_nowait()
+    d.up.hurry(job, False)                                    # it waits again
+    d.drain()
+    d.run(5)
+    assert d.up._sent[job.rel] == sent and _videos(small) == 0
+    d.up.hurry(job, True)
+    d.drain()
+    d.run()
+    assert _videos(small) == 1 == small.inserts and d.up.jobs == [first]
+
+
 # ------------------------------------------------------------------ deleting by hand
 def _by_hand(tmp_path):
     """A recorder that is not started, with one round (and its pre-roll) and one clip; ``said`` = its events."""

@@ -9102,8 +9102,6 @@ T = {
         "1 video in attesa",
     "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
         "Toglie il video dalla coda. Il file resta.",
-    "Während einer Runde lädt Fog Scout nichts hoch.":
-        "Durante una partita Fog Scout non carica nulla.",
     "YouTube-Einstellungen":
         "Impostazioni di YouTube",
     "ist auf YouTube, die Playlist fehlt noch":
@@ -9116,4 +9114,18 @@ T = {
         "i nomi verranno nascosti",
     "Kein Video wartet":
         "Nessun video in attesa",
+    "Jetzt hochladen":
+        "Carica ora",
+    "kommt gleich dran":
+        "tra un attimo",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "Carica subito solo questo video, anche nella lobby e durante una partita. Può aumentare il ping e costare un po' di prestazioni.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "Sospende questo caricamento finché lobby e partita non sono finite.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "Durante una partita Fog Scout carica solo ciò che avvii tu.",
+    "Rechner zurückgesetzt":
+        "Calcolatore reimpostato",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "Tutte le build sono vuote, le ipotesi sono tornate ai valori iniziali.",
 }

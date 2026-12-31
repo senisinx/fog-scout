@@ -9059,8 +9059,6 @@ T = {
         "1 本が待機中",
     "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
         "動画を待機列から外します。ファイルは残ります。",
-    "Während einer Runde lädt Fog Scout nichts hoch.":
-        "ラウンド中は Fog Scout は何もアップロードしません。",
     "YouTube-Einstellungen":
         "YouTube の設定",
     "ist auf YouTube, die Playlist fehlt noch":
@@ -9073,4 +9071,18 @@ T = {
         "名前は隠されます",
     "Kein Video wartet":
         "待機中の動画はありません",
+    "Jetzt hochladen":
+        "今すぐアップロード",
+    "kommt gleich dran":
+        "まもなく開始",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "この動画だけをすぐにアップロードします。ロビーやラウンド中でも行います。Ping が上がり、性能が少し下がることがあります。",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "ロビーとラウンドが終わるまで、このアップロードを止めます。",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "ラウンド中は、自分で開始したものだけをアップロードします。",
+    "Rechner zurückgesetzt":
+        "計算機をリセットしました",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "すべてのビルドは空になり、前提は初期値に戻りました。",
 }

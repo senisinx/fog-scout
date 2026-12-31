@@ -403,6 +403,7 @@ class CalcTab:
         if os.path.isfile(self._official_path()):            # known now: a button that goes after the first look moves the page
             self.calc_loadout_btn.pack(side="left", padx=(8, 0), before=self.calc_store_btn)
         ui.Button(head, text=_("Build speichern"), command=self._calc_store_save).pack(side="left", padx=(8, 0))
+        ui.Button(head, text=_("Rechner zurücksetzen"), command=self._calc_clear).pack(side="left", padx=(8, 0))
         self._calc_store_box(f)
         self._calc_answer_box(f)
 
@@ -494,7 +495,6 @@ class CalcTab:
             if name == "effects":
                 self.calc_effects_btn = b
                 del self._calc_openers[name]                 # greyed in most areas: nothing the search may lead to
-        ui.Button(row, text=_("Rechner zurücksetzen"), command=self._calc_reset).pack(side="right")
         return row
 
     def _calc_open_card(self, name: str):
@@ -1235,6 +1235,17 @@ class CalcTab:
         self._save_soon()
         self._calc_render()
 
+    def _calc_clear(self):
+        """„Rechner zurücksetzen“, which the card "Vorschläge" takes back: builds, assumptions and what was kept for comparison."""
+        rest = [self.calc_n_var, self.calc_dr_var, *(sv for _tr, sv, _nv in self.calc_tokens), *(v for v, _c, _l in self.calc_opts.values())]
+        before, rest = self._calc_snapshot(), [(v, v.get()) for v in rest]
+        kept = (self.settings.get("calc") or {}).get("compare")
+        self._calc_reset()
+        if before != self._calc_snapshot() or kept or any(v.get() != value for v, value in rest):
+            self._calc_undo = {"before": before, "after": self._calc_snapshot(), "title": _("Rechner zurückgesetzt"),
+                               "says": _("Alle Builds sind leer, die Annahmen stehen auf den Startwerten."), "rest": rest, "compare": kept}
+            self._calc_render()
+
     def _calc_reset(self):
         """All builds and assumptions back to the start values (the area stays)."""
         self.calc_n_var.set(str(CALC_DEFAULTS["n"]))
@@ -1744,7 +1755,7 @@ class CalcTab:
         rates = gencalc.one_generator(d, team, killer, scen).rates if area == gencalc.REPAIR else []
         killer_area = d.areas[area]["side"] == "K"
         cards = []
-        for who in (*range(len(team)), gencalc.KILLER):
+        for who in (gencalc.KILLER, *range(len(team))):
             perks, item, addons = self._calc_places(who)
             title = _("Survivor {n}", n=who + 1) if who != gencalc.KILLER else _("Killer")
             places = [("perk", i, v, _("Perk {n}", n=i + 1)) for i, v in enumerate(perks)]
@@ -2177,8 +2188,12 @@ class CalcTab:
         kind = value[0]
         if kind == "undo":
             if self._calc_undo and self._calc_undo["after"] == self._calc_snapshot():
-                before, self._calc_undo = self._calc_undo["before"], None
-                self._calc_restore(before)
+                undo, self._calc_undo = self._calc_undo, None
+                self._calc_restore(undo["before"])
+                for v, value in undo.get("rest", ()):
+                    v.set(value)
+                if undo.get("compare"):
+                    self.settings.set("calc", {**self._calc_read(), "compare": undo["compare"]})
                 self._calc_pick = ""
                 self._calc_changed()
             return

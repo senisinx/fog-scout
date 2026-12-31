@@ -58,6 +58,10 @@ class Page(YouTubeUpload):
         self._yt_queued = {j.rel for j in jobs}
         self.data_dir, self._hist = str(tmp_path / "data"), None
         self.recorder = SimpleNamespace(place="V|rec")
+        self.game, self._queue, self.round = None, None, False
+
+    def _round_running(self):
+        return self.round
 
     def _log(self, text, _tag):
         self.log.append(text)
@@ -115,21 +119,44 @@ def test_it_follows_the_queue_and_takes_out_the_one_meant(win, qapp, tmp_path):
     app._yt_sent_pct, app.youtube.status = 55, "YouTube: lädt hoch (55 %)"
     app._yt_list_show()
     assert layer._rows[(id(a), a.rel)] == (state, bar) and bar.value() == 55 and state.text() == "lädt hoch (55 %)"
-    app._yt_list_take((id(twin), twin.rel))
+    app._yt_list_do("out", (id(twin), twin.rel))
     assert app.youtube.jobs == [a, b] and app._yt_queued == {a.rel, b.rel}            # the same name in the folder of now still waits
     _button(layer, "Herausnehmen: Clip: b").click()
-    assert win.posted[-1] == ("uploads", (id(b), b.rel))
-    app._yt_list_take(win.posted[-1][1])
-    app._yt_list_take(win.posted[-1][1])                      # a second click on it
+    assert win.posted[-1] == ("uploads", ("out", (id(b), b.rel)))
+    app._yt_list_do(*win.posted[-1][1])
+    app._yt_list_do(*win.posted[-1][1])                      # a second click on it
     assert app.youtube.jobs == [a] and app._yt_queued == {a.rel} and len(app.log) == 2
     app.youtube._busy, app._yt_sent_pct = None, None
-    app._yt_list_take((id(a), a.rel))
+    app._yt_list_do("out", (id(a), a.rel))
     _settle(qapp)
     assert layer.title.text() == "Kein Video wartet" and not layer._rows and layer.isVisible()
     a.video = "abcDEF12345"
     app.youtube.jobs = [a]
-    app._yt_list_take((id(a), a.rel))                         # it is up: nothing to take back
+    app._yt_list_do("out", (id(a), a.rel))                         # it is up: nothing to take back
     assert app.youtube.jobs == [a]
+
+
+def test_one_can_go_up_during_a_round_and_wait_again(win, qapp, tmp_path):
+    """The user: „Bau noch eine Option ein das man das Video das man hochladen will auch hochladen kann wenn man in einer dbd runde
+    bzw im spiel ist.“"""
+    a, b, held, away = _job("Clips/a.mp4"), _job("Clips/b.mp4", hide=True), _job("Clips/c.mp4", held=True), _job("d.mkv", folder="W|else")
+    own = _job("Clips/e.mp4", hide=True, edited=True)
+    app = Page(win, tmp_path, a, b, held, away, own)
+    assert [r.now for r in app._yt_list().rows] == [""] * 5   # nothing holds them up
+    app.game = object()                                       # DBD is open: only names to be hidden wait for it
+    assert [r.now for r in app._yt_list().rows] == ["", "now", "", "", ""]
+    app.round = True
+    app._yt_list_open()
+    layer = win.uploads
+    assert [r.now for r in layer.release.rows] == ["now", "now", "", "", "now"]
+    _button(layer, "Jetzt hochladen: Clip: b").click()
+    assert win.posted[-1] == ("uploads", ("now", (id(b), b.rel)))
+    app._yt_list_do(*win.posted[-1][1])
+    assert b.now and not a.now and layer._rows[(id(b), b.rel)][0].text() == "kommt gleich dran"
+    _button(layer, "Nach der Runde: Clip: b").click()
+    app._yt_list_do(*win.posted[-1][1])
+    assert not b.now and app.youtube.jobs == [a, b, held, away, own] and not app.log
+    assert ytupload.Job.from_dict({"rel": "Clips/a.mp4", "now": True}).now is False           # the next start waits again
 
 
 def test_each_row_has_the_picture_of_its_video(win, qapp, tmp_path):
@@ -161,7 +188,7 @@ def test_each_row_has_the_picture_of_its_video(win, qapp, tmp_path):
         spot = layer._spots[str(clips / os.path.basename(job.rel))]
         return spot.pixmap().toImage().pixelColor(spot.pixmap().width() // 2, spot.pixmap().height() // 2).getRgb()[:3]
     assert colour(b)[0] > 180 > 60 > colour(b)[2] and colour(c)[2] > 180 > 60 > colour(c)[0]
-    app._yt_list_take((id(b), b.rel))                         # built anew: the others keep theirs
+    app._yt_list_do("out", (id(b), b.rel))                         # built anew: the others keep theirs
     layer.look_changed()
     assert colour(c)[2] > 180 and layer._spots[str(clips / "c.mp4")].size() == layer._spots[str(clips / "a.mp4")].size()
     loader.stop()

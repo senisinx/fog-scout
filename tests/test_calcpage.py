@@ -304,7 +304,7 @@ def test_the_search_finds_both_names_and_enter_puts_the_first_in(tmp_path, show)
 def test_a_place_is_picked_with_the_mouse_and_the_keyboard_and_emptied(tmp_path, show):
     desk = Desk(tmp_path, TEAM)
     page = show(desk)
-    cards = page.view("builds").cards
+    killer, *cards = page.view("builds").cards
     place = cards[1].places[1]
     assert "leer" in place.accessibleName() and "Built to Last" in cards[1].places[0].accessibleName()
     QTest.mouseClick(place, Qt.LeftButton)
@@ -313,7 +313,7 @@ def test_a_place_is_picked_with_the_mouse_and_the_keyboard_and_emptied(tmp_path,
     assert desk._calc_place == (1, "perk", 0)
     _key(cards[1].places[0], Qt.Key_Delete)
     assert desk.calc_surv[1][0][0].get() == NONE and not cards[1].places[0].name
-    QTest.mouseClick(cards[4].killer, Qt.LeftButton)
+    QTest.mouseClick(killer.killer, Qt.LeftButton)
     assert desk._calc_place == (KILLER, "item", 0) and "The Trapper" in page.view("shelf").shown()
     lst = page.view("shelf").list
     lst.setCurrentIndex(lst.model().index(3, 0))
@@ -337,7 +337,8 @@ def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
 
     def detail():
         return desk._calc_view()["detail"]
-    shelf, cards = page.view("shelf"), page.view("builds").cards
+    shelf, (killer, *cards) = page.view("shelf"), page.view("builds").cards
+    cards.append(killer)
     for i in (0, 1):
         text = said(shelf.list.viewport(), shelf.list.visualRect(shelf.list.model().index(i, 0)).center())
         name = shelf.shown()[i]
@@ -356,7 +357,7 @@ def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
         assert "„Fünf Generatoren, alle zusammen“" in flat and w.accessibleDescription() in flat, text
         if kind != "item":                                                              # (the shelf has it without its add-ons)
             assert "".join(d["says"]) in flat, text
-    assert "Grundgeschwindigkeit" in said(cards[4].killer) and said(cards[3].places[0]) == "Perk 1"
+    assert "Grundgeschwindigkeit" in said(killer.killer) and said(cards[3].places[0]) == "Perk 1"
     QTest.mouseClick(cards[0].places[4], Qt.LeftButton)                                  # items on the shelf
     text = said(shelf.list.viewport(), shelf.list.visualRect(shelf.list.model().index(0, 0)).center())
     assert text.startswith(shelf.shown()[0]) and len(text.split("\n")) >= 2
@@ -424,7 +425,7 @@ def test_a_builds_name_is_never_cut_to_the_same_word_and_the_killers_are_not_sor
     i18n.set_language("ru")
     desk = Desk(tmp_path, TEAM)
     page = show(desk, 1.5, 1423)
-    builds = page.view("builds").cards
+    builds = page.view("builds").cards[1:]
     fm = builds[0].fontMetrics()
     full = [c.heading(fm, 1000) for c in builds[:4]]
     assert len(set(full)) == 4 and [c.heading(fm, fm.horizontalAdvance(full[0]) - 1) for c in builds[:4]] == ["S1", "S2", "S3", "S4"]
@@ -588,6 +589,29 @@ def test_a_proposal_goes_in_with_a_click_and_out_again_with_another(tmp_path, ki
     assert desk._calc_snapshot() == before
 
 
+def test_the_reset_beside_the_title_can_be_taken_back(tmp_path):
+    """The user: „beim calculator noch einen reset button einbauen“ – it was at the page's lower end; now one click away, it must
+    not cost four builds."""
+    desk = Desk(tmp_path, GAPS)
+    desk._calc_keep()
+    desk.calc_opts["kicks"][0].set("0")
+    desk.calc_n_var.set("3")
+    desk._calc_changed()
+    before = desk.settings.get("calc")
+    assert before["compare"]
+    desk._calc_clear()
+    now = desk.settings.get("calc")
+    assert now["killer"] == [] and not any(s[0] for s in now["survivors"]) and now["kicks"] == 1 and now["n"] == 4 and now["compare"] is None
+    assert desk.advised()[0]["title"] == "Rechner zurückgesetzt"
+    desk._calc_advice_act(("undo",))
+    assert desk.settings.get("calc") == before and "undo" not in kinds(desk.advised())
+    desk._calc_clear()
+    desk._calc_advice_act(("undo",))
+    desk._calc_reset()
+    desk._calc_clear()                                        # nothing there to take back
+    assert "undo" not in kinds(desk.advised())
+
+
 def test_undo_is_gone_once_something_else_was_chosen(tmp_path):
     desk = Desk(tmp_path, GAPS)
     desk.advised()
@@ -674,7 +698,7 @@ def test_the_sentence_and_the_marks_say_what_the_number_does(tmp_path):
     view = desk._calc_view()
     text = view["says"]["text"]
     assert text.startswith("Prove Thyself spart am meisten: ") and "das meiste durch den Kick" in text and text.endswith("Survivorn: 10.")
-    assert view["builds"]["cards"][0]["marks"] == {("perk", 1): ("part", "½", "zählt hier nur zu 50 %"),
+    assert view["builds"]["cards"][1]["marks"] == {("perk", 1): ("part", "½", "zählt hier nur zu 50 %"),
                                                    ("perk", 2): ("off", "", "wirkt hier nicht")}
     shares = [r[6] for r in view["gains"]["rows"]]
     assert shares[0] == 1.0 and shares == sorted(shares, reverse=True) and view["gains"]["rows"][-1][4] == "wirkt hier nicht"
@@ -850,7 +874,7 @@ def test_no_number_stands_twice_on_the_page(tmp_path):
         assert len(view["figures"]["figures"]) <= view["figures"]["most"] == 4, area
         assert set(f[0] for f in view["figures"]["figures"]) <= set(view["figures"]["names"]), area
         if desk._calc_data().areas[area]["side"] == "S":
-            assert all(c["right"] for c in view["builds"]["cards"][:4]), area
+            assert all(c["right"] for c in view["builds"]["cards"][1:]), area
 
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])

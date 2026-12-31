@@ -15,7 +15,7 @@ from .i18n import _
 from .qt_common import _label, pixmap_from_pil
 from .qt_news import PAD, NewsLayer
 
-PICTURE = (96, 54)                     # px at 100 %: a video's picture
+PICTURE = (128, 72)                    # px at 100 %: a video's picture
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,7 @@ class Row:
     level: str = "idle"                # … "ok" it goes up, "warn" it waits for the user, else "idle"
     pct: int | None = None             # how far it is, while it goes up
     out: bool = True                   # it can be taken out of the queue
+    now: str = ""                      # "now": it could go up at once, "wait": it does, and can wait again; "": neither is a question
     path: str = ""                     # the video, for its picture; "" = not there
 
 
@@ -90,7 +91,7 @@ class UploadsLayer(NewsLayer):
         if old is None or uploads == old:
             return
         self.release = uploads
-        if [(r.key, r.title, r.out, r.pct is None) for r in old.rows] == [(r.key, r.title, r.out, r.pct is None) for r in uploads.rows] \
+        if [(r.key, r.title, r.out, r.now, r.pct is None) for r in old.rows] == [(r.key, r.title, r.out, r.now, r.pct is None) for r in uploads.rows] \
                 and bool(old.note) == bool(uploads.note):
             self.title.setText(uploads.headline)
             self.note.setText(uploads.note)
@@ -175,14 +176,23 @@ class UploadsLayer(NewsLayer):
             words.addLayout(line)
         lay.addWidget(spot, 0, Qt.AlignTop)
         lay.addLayout(words, 1)
-        if r.out:
-            out = QPushButton(_("Herausnehmen"))
-            out.setObjectName("newsgo")
-            out.setCursor(Qt.PointingHandCursor)
-            out.setAccessibleName(f"{out.text()}: {r.title}")
-            out.setToolTip(_("Nimmt das Video aus der Warteschlange. Die Datei bleibt."))
-            out.clicked.connect(lambda _c=False: self._post("uploads", r.key))
-            lay.addWidget(out, 0, Qt.AlignVCenter)
+        doing = {"now": (_("Jetzt hochladen"), _("Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann "
+                                                 "deinen Ping erhöhen und etwas Leistung kosten.")),
+                 "wait": (_("Nach der Runde"), _("Hält diesen Upload an, bis Lobby und Runde vorbei sind."))}.get(r.now)
+        line = QHBoxLayout()                                  # below the words: beside them they would hold them narrow
+        line.setContentsMargins(0, round(2 * z), 0, 0)
+        for what, (text, tip) in ((r.now, doing),) * bool(doing) + (
+                ("out", (_("Herausnehmen"), _("Nimmt das Video aus der Warteschlange. Die Datei bleibt."))),) * r.out:
+            b = QPushButton(text)
+            b.setObjectName("newsgo")
+            b.setCursor(Qt.PointingHandCursor)
+            b.setAccessibleName(f"{text}: {r.title}")
+            b.setToolTip(tip)
+            b.clicked.connect(lambda _c=False, what=what: self._post("uploads", (what, r.key)))
+            line.addWidget(b)
+        line.addStretch(1)
+        if line.count() > 1:
+            words.addLayout(line)
         self._rows[r.key] = state, bar
         if r.path:
             self._spots[r.path] = spot
@@ -199,7 +209,7 @@ class UploadsLayer(NewsLayer):
 
     def _foot(self, z) -> QWidget:
         foot = super()._foot(z)
-        self.later.setText(_("Während einer Runde lädt Fog Scout nichts hoch."))
+        self.later.setText(_("Während einer Runde lädt Fog Scout nur hoch, was du selbst startest."))
         self.older.setText(_("YouTube-Einstellungen"))
         self.go.setText(_("Schliessen"))
         return foot

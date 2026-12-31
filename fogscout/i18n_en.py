@@ -7545,8 +7545,6 @@ EN = {
         "1 video waiting",
     "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
         "Takes the video out of the queue. The file stays.",
-    "Während einer Runde lädt Fog Scout nichts hoch.":
-        "Fog Scout uploads nothing during a round.",
     "YouTube-Einstellungen":
         "YouTube settings",
     "ist auf YouTube, die Playlist fehlt noch":
@@ -7559,4 +7557,18 @@ EN = {
         "names will be hidden",
     "Kein Video wartet":
         "No video waiting",
+    "Jetzt hochladen":
+        "Upload now",
+    "kommt gleich dran":
+        "up next",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "Uploads only this video at once, also in the lobby and during a round. That can raise your ping and cost some performance.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "Holds this upload until lobby and round are over.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "During a round Fog Scout uploads only what you start yourself.",
+    "Rechner zurückgesetzt":
+        "Calculator reset",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "All builds are empty, the assumptions are back to their start values.",
 }

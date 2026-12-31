@@ -4,6 +4,7 @@ tab needs (enqueue a clip or a round, links of uploaded videos)."""
 from __future__ import annotations
 
 import dataclasses
+import logging
 import math
 import os
 import re
@@ -17,6 +18,7 @@ from .config import DEFAULTS
 from .i18n import _
 from .lobby import killer_label_en
 
+log = logging.getLogger("fogscout")
 FOLDER_EVERY_S = 5.0      # recorder.folder() asks every drive letter on Windows – not four times a second
 
 
@@ -606,16 +608,21 @@ class YouTubeUpload:
         jobs, status = yt.waiting(), str(yt.status or "")
         many = _("YouTube: {n} in der Warteschlange – {why}", n=sum(state != "away" for _j, state, _w in jobs), why="")
         status = status[len(many):] if status.startswith(many) else re.sub(r"^YouTube\s*[:：]\s*", "", status)
+        pause, game = self._yt_pause_wanted(), getattr(self, "game", None) is not None
         for job, state, why in jobs:
+            kept = state in ("", "later", "busy") and (pause or game and job.hide and not job.edited)          # DBD is what it waits for, or would
             said = said or state in ("busy", "later")         # the row says it itself
             pct = self._yt_sent_pct if state == "busy" else None
+            if job.now and kept and state == "":
+                state = "next"
             words = {"up": _("ist auf YouTube, die Playlist fehlt noch"), "busy": status, "held": _("wartet auf deine Antwort"),
-                     "away": _("wartet, bis sein Aufnahmeordner wieder gewählt ist"), "later": why}.get(state) or _("wartet")
+                     "away": _("wartet, bis sein Aufnahmeordner wieder gewählt ist"), "later": why,
+                     "next": _("kommt gleich dran")}.get(state) or _("wartet")
             file = os.path.basename(job.rel)
             rows.append(qt_uploads.Row((id(job), job.rel), job.title or file,
                                        f"{file} · {_('Namen werden verdeckt')}" if job.hide and not job.edited else file, words,
-                                       "ok" if state in ("busy", "up") else "warn" if state in ("held", "later", "away") else "idle",
-                                       pct, state != "up",
+                                       "ok" if state in ("busy", "up", "next") else "warn" if state in ("held", "later", "away") else "idle",
+                                       pct, state != "up", "" if not kept else "wait" if job.now else "now",
                                        (fsops.rel_path(yt.folder, job.rel) or "") if yt.folder and state != "away" else ""))
         n = sum(r.out for r in rows)
         head = _("{n} Videos warten", n=n) if n > 1 else _("1 Video wartet") if n else _("Kein Video wartet")
@@ -635,10 +642,13 @@ class YouTubeUpload:
         if self.qt.uploads is not None:
             self.qt.uploads.show_uploads(self._yt_list())
 
-    def _yt_list_take(self, key):
-        """„Herausnehmen“: this one, and only while it can be."""
+    def _yt_list_do(self, what, key):
+        """„Jetzt hochladen“ ("now"), „Nach der Runde“ ("wait"), „Herausnehmen“ ("out"): this one, and only while it can be."""
         job = next((j for j, state, _why in self.youtube.waiting() if (id(j), j.rel) == key and state != "up"), None)
-        if job is not None:
+        if job is not None and what != "out":
+            log.info("YouTube: one upload %s", "goes up at once, whatever DBD does" if what == "now" else "waits for the round again")
+            self.youtube.hurry(job, what == "now")
+        elif job is not None:
             stored = self.youtube.remove(job.rel, only=lambda j: j is job)
             if self._yt_near(job.folder):
                 self._yt_queued -= {job.rel, job.rel.replace("/", os.sep)}

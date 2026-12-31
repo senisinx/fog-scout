@@ -9094,8 +9094,6 @@ T = {
         "1 видео в очереди",
     "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
         "Убирает видео из очереди. Файл остаётся.",
-    "Während einer Runde lädt Fog Scout nichts hoch.":
-        "Во время раунда Fog Scout ничего не загружает.",
     "YouTube-Einstellungen":
         "Настройки YouTube",
     "ist auf YouTube, die Playlist fehlt noch":
@@ -9108,4 +9106,18 @@ T = {
         "имена будут скрыты",
     "Kein Video wartet":
         "Нет ожидающих видео",
+    "Jetzt hochladen":
+        "Загрузить сейчас",
+    "kommt gleich dran":
+        "сейчас начнётся",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "Загружает сразу только это видео, даже в лобби и во время раунда. Это может повысить пинг и немного снизить производительность.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "Приостанавливает эту загрузку, пока не закончатся лобби и раунд.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "Во время раунда Fog Scout загружает только то, что вы запустите сами.",
+    "Rechner zurückgesetzt":
+        "Калькулятор сброшен",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "Все билды пусты, допущения вернулись к исходным значениям.",
 }

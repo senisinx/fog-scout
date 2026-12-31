@@ -633,6 +633,20 @@ def test_no_ffmpeg_while_dbd_is_open(fake, tmp_path, bright, monkeypatch):
 
 
 @needs_ffmpeg
+def test_one_that_is_to_go_up_at_once_is_covered_beside_dbd(fake, tmp_path, bright):
+    s = _up(tmp_path, bright)
+    s.add(kind="clip")
+    s.up.game_open = s.up.hold_back = lambda: True
+    s.up.paused = True
+    s.tick(n=3)
+    assert fake.inserts == 0
+    s.up.hurry(s.up.jobs[0], True)
+    s.up._command(*s.up.cmds.get_nowait())
+    s.tick()
+    assert s.told("done") and _covered(_sent(fake, tmp_path), _all_boxes((640, 360)))        # never the file itself
+
+
+@needs_ffmpeg
 @pytest.mark.parametrize("what", ["dbd", "box"])
 def test_the_run_ends_when_dbd_starts_or_a_box_moves(fake, tmp_path, monkeypatch, what):
     src = _make(tmp_path / "long.mkv", (1280, 720), seconds=20)
