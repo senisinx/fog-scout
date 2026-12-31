@@ -476,7 +476,7 @@ class OverviewPage(QWidget):
         self.last_lay.setContentsMargins(*qt_theme.PAD_CARD)
         self.last_lay.addWidget(TitleRow(_("Letzte Runden")))
         self.last_rows = []
-        self.last_empty = _label(_("Noch keine Runden gespeichert."), "dim")
+        self.last_empty = _label(_("Noch keine Runden gespeichert."), "dim", wrap=True)
         self.last_lay.addWidget(self.last_empty)
         self.last_lay.addStretch()
         row.addWidget(last)
