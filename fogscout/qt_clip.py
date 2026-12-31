@@ -3956,6 +3956,8 @@ class ClipWindow(ClipBase):
         self.timeline.set_duration(self.info.duration)
         self.timeline.set_signs(self.marks, moments.load_game(self.path + moments.EVENTS_SUFFIX))   # an exported clip has none
         self.timeline.set_range(0.0, self.info.duration)
+        if self.look is not None:
+            self.look.show_events()
         first = self.marks[0] if self.marks else 0.0
         if self.marks and self.start_at is None:              # a mark: the clip starts 20 s before it, ends 10 s after
             self.timeline.set_range(max(0.0, first - MARK_BEFORE_S), min(self.info.duration, first + MARK_AFTER_S))

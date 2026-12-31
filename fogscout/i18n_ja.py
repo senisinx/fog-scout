@@ -7810,8 +7810,22 @@ T = {
         "このフォルダーは現在ありません：{folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "このフォルダーを読み取れません：{folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "このウィンドウはブラウザーの横に開いたままにできます。閉じても、後で同じステップから続けられます。",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Fog Scout はブラウザーの横に開いたままにしてください。ガイドを閉じても、後で同じステップから続けられます。",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "ガイドを閉じます。どこまで進んだかは記憶されます。",
+    "Ereignisse":
+        "イベント",
+    "Notiz":
+        "メモ",
+    "Datum":
+        "日付",
+    "Punkte":
+        "ポイント",
+    "Angaben zur Runde":
+        "ラウンドの情報",
+    "Ein Klick springt kurz davor ins Video.":
+        "クリックすると、動画のその少し前に移動します。",
     "Einen Schritt zurück.":
         "1 つ前のステップに戻ります。",
     "Erledigt, weiter":

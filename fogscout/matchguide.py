@@ -47,7 +47,7 @@ OTHER_BROWSER = N_("Öffnet sich ein anderer Browser als deiner, kopiere die Adr
 POINTS = {
     "why": (N_("Das Einrichten dauert ein paar Minuten und ist nur einmal nötig."),
             N_("Dein Login bleibt im Browser, Fog Scout sieht ihn nie."),
-            N_("Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt "
+            N_("Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt "
                "weiter.")),
     "browser": (),
     "tampermonkey": (N_("„Tampermonkey öffnen“ klicken."), OTHER_BROWSER,

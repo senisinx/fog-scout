@@ -166,7 +166,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._off_watch = FolderWatch()          # 1.38.7: the download folder listed only when it changed
         self._off_next = self._off_fast_until = 0.0     # next look into the download folder / look often until
         self._off_script = 0             # version of the userscript that saved the last file
-        self._mguide = None              # FSC-0095: matchguide.Guide while its window is open
+        self._mguide = None              # FSC-0095: matchguide.Guide while it is open
         self._off_told = set()           # files / statuses already reported in the log
         self.toast = Toast(self.root)
         self.toast.clear_of = self._note_clear_of

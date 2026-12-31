@@ -7810,8 +7810,22 @@ T = {
         "이 폴더는 지금 없습니다: {folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "이 폴더를 읽을 수 없습니다: {folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "이 창은 브라우저 옆에 열어 둘 수 있습니다. 닫아도 나중에 같은 단계에서 이어집니다.",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Fog Scout를 브라우저 옆에 열어 두세요. 안내를 닫아도 나중에 같은 단계에서 이어집니다.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "안내를 닫습니다. 어디까지 했는지 기억합니다.",
+    "Ereignisse":
+        "이벤트",
+    "Notiz":
+        "메모",
+    "Datum":
+        "날짜",
+    "Punkte":
+        "점수",
+    "Angaben zur Runde":
+        "라운드 정보",
+    "Ein Klick springt kurz davor ins Video.":
+        "클릭하면 영상에서 그 직전으로 이동합니다.",
     "Einen Schritt zurück.":
         "한 단계 뒤로 갑니다.",
     "Erledigt, weiter":

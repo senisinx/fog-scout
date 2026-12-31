@@ -6256,8 +6256,22 @@ EN = {
         "This folder is not there right now: {folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "This folder cannot be read: {folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "This window can stay open beside the browser. If you close it, you continue at the same step later.",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Leave Fog Scout open beside the browser. If you close the guide, you continue at the same step later.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "Closes the guide. It remembers where you are.",
+    "Ereignisse":
+        "Events",
+    "Notiz":
+        "Note",
+    "Datum":
+        "Date",
+    "Punkte":
+        "Points",
+    "Angaben zur Runde":
+        "About the round",
+    "Ein Klick springt kurz davor ins Video.":
+        "A click jumps to just before it in the video.",
     "Einen Schritt zurück.":
         "One step back.",
     "Erledigt, weiter":

@@ -18,6 +18,7 @@ tests/test_pages_fit.py
 tests/test_qt.py
 tests/test_qt_media.py
 tests/test_quick_share.py
+tests/test_round_info.py
 tests/test_tour.py
 tests/test_uimodel.py
 tests/test_update_offer.py

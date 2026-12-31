@@ -7810,8 +7810,22 @@ T = {
         "此文件夹当前不存在：{folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "无法读取此文件夹：{folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "此窗口可以一直开在浏览器旁边。关闭后，下次会从同一步继续。",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "让 Fog Scout 一直开在浏览器旁边。关闭指南后，下次会从同一步继续。",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "关闭指南。它会记住你进行到哪一步。",
+    "Ereignisse":
+        "事件",
+    "Notiz":
+        "备注",
+    "Datum":
+        "日期",
+    "Punkte":
+        "分数",
+    "Angaben zur Runde":
+        "对局信息",
+    "Ein Klick springt kurz davor ins Video.":
+        "点击即可跳到视频中该事件稍前的位置。",
     "Einen Schritt zurück.":
         "返回上一步。",
     "Erledigt, weiter":

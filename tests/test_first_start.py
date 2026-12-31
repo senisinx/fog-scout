@@ -297,9 +297,11 @@ def test_every_line_of_the_last_page_leads_to_its_place(app_root, monkeypatch):
         q.setup.go(4)
         ways["match"].click()
         _turn(app)
-        assert q.dialogs["matchguide"].isVisible() and q.current_key() == "setup"
-        q.dialogs["matchguide"].close()
-        ways["obs"].click()                                                                # a window of its own too
+        assert q.match_guide.isVisible() and q.current_key() == "setup"
+        q.match_guide.leave()
+        _turn(app)
+        assert q.match_guide is None and app._mguide is None
+        ways["obs"].click()                                                                # a window of its own
         _turn(app)
         assert app._guide[0] == "obs" and app._guide[1].winfo_exists() and q.current_key() == "setup"
         app._guide[1].destroy()
@@ -498,8 +500,8 @@ def test_the_hint_about_the_match_data(app_root):
     try:
         assert _shown(app) == ["match"]
         _click(app, app.qt.overview.hint.yes)
-        assert app.qt.dialogs["matchguide"].isVisible() and _shown(app) == ["match"]             # not done yet: it stays
-        app.qt.dialogs["matchguide"].close()
+        assert app.qt.match_guide.isVisible() and _shown(app) == ["match"]                       # not done yet: it stays
+        app.qt.match_guide.leave()
         _match_file(app_root / "dl", [])                        # the page had none yet: set up all the same
         app._official_take()
         _turn(app)
@@ -515,7 +517,7 @@ def test_the_hint_about_the_match_data(app_root):
         _click(app, app.qt.overview.hint.no)
         assert _shown(app) == ["discover"] and _stored_after(app)["official_hint"] is False
         app._qt_reg["st.more.off_guide"].invoke()               # F3: the way through the settings stays
-        assert app.qt.dialogs["matchguide"].isVisible()
+        assert app.qt.match_guide.isVisible()
     finally:
         app.quit()
 

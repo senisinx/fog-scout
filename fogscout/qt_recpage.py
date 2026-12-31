@@ -1,17 +1,21 @@
 """FSC-0111: the parts only the recordings page has: the status row (``StatusRow``), its tabs (``TabArea``, ``TabCorners``), where
 the player stands beside the tiles (``split``, ``PlayerSplit``) and what it looks like (``PlayerLook``: title, picture, strip, signs,
-volume). The playing itself is qt_clip.ClipWindow's."""
-from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
-from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QPushButton, QScrollArea, QSizePolicy, QSlider, QWidget
+volume) and what is known of the round under it (``RoundInfo``). The playing itself is qt_clip.ClipWindow's."""
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QListWidget, QListWidgetItem, QPushButton, QScrollArea,
+                               QSizePolicy, QSlider, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
-from . import qt_theme
+from . import qt_theme, roundreport
 from .editorparts import ShortLine
 from .i18n import _
-from .qt_common import be_bare, guard_wheel, on_zoom, set_glyph
+from .qt_common import _label, be_bare, guard_wheel, on_zoom, set_glyph
+from .textnorm import fmt_duration
 
 GAP = 10                     # px between the tiles and the player
 PIC_W, PIC_H = 320, 180      # px the picture keeps at least
 SPARED = 0.7                 # beside them it may be this much smaller than above them: there the tiles would be out of sight
+INFO_LEAST = 110             # px (text zoom 1.0) under the player from which on what is known of the round stands there
 SAME_BOX = 0.012             # two rounds' game parts this close (share of the picture) are one: nothing moves between them
 
 
@@ -341,16 +345,19 @@ class PlayerSplit(QWidget):
             chrome, sides = look.chrome(), look.sides()
             beside, wide, pic = split(width, room, view, look.aspect(), chrome, sides, look.least_width(), column)
             self._beside, self._pic = beside, pic
-            more = look.strip_height(wide)
+            more, info = look.strip_height(wide), 0
             was, moved = self.cards[1].height(), bool(more) != bool(self._more)
             self._more = more
             if beside:                           # „Teilen“ opens into what is free below, then into the picture
                 need = chrome + more + min(pic, PIC_H)
                 have = max(self.height(), need)
-                tall = min(have, chrome + more + pic)
+                # FSC-0124: the picture first, what is left is its – of the page's room: this widget's own height comes later
+                info = look.info_height(max(room, need) - chrome - more - pic)
+                tall = chrome + more + pic + info if info else min(have, chrome + more + pic)
                 tiles.setGeometry(0, 0, width - GAP - wide, have)
                 self.cards[1].setGeometry(QRect(width - wide, 0, wide, tall))
             else:
+                look.info_height(0)
                 tall = chrome + more + pic
                 if tall > self.cards[1].height() and self._in_view():        # it stays wholly in view when its picture grows
                     self._bring()
@@ -409,6 +416,211 @@ class PlayerSplit(QWidget):
             bar.setValue(max(0, top - (free if self._more and free < 0 else max(0, free // 2))))
 
 
+class EventRow(QStyledItemDelegate):
+    """One line of the events: the strip's sign, the time in the file, what happened and to whom."""
+
+    def sizeHint(self, _option, _index):         # noqa: N802
+        return QSize(80, round(26 * qt_theme.current_zoom()))
+
+    def paint(self, p, option, index):
+        from .qt_timeline import paint_game, paint_mark
+        t, kind, what, who = index.data(Qt.UserRole)
+        c, z = qt_theme.colours(qt_theme.current_dark()), qt_theme.current_zoom()
+        r = QRectF(option.rect).adjusted(0, 1, -2, -1)
+        here = bool(option.state & QStyle.State_HasFocus)
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        if here or option.state & QStyle.State_MouseOver:
+            p.setPen(QColor(c["accent"]) if here else Qt.NoPen)
+            p.setBrush(QColor(c["hover"]))
+            p.drawRoundedRect(r.adjusted(.5, .5, -.5, -.5), qt_theme.RADIUS["s"], qt_theme.RADIUS["s"])
+        middle = QPointF(r.left() + 14, r.center().y())
+        paint_mark(p, c, middle.x(), middle.y() - 3.5) if kind == "mark" else paint_game(p, c, middle.x(), kind, middle.y())
+        p.setFont(option.font)
+        fm, x = option.fontMetrics, r.left() + 28
+        time_w = fm.horizontalAdvance("00:00:00" if t >= 3600 else "00:00") + round(12 * z)
+        p.setPen(QColor(c["dim"]))
+        p.drawText(QRectF(x, r.top(), time_w, r.height()), Qt.AlignVCenter | Qt.AlignLeft, fmt_duration(t))
+        x += time_w
+        words = max(0.0, r.right() - 8 - x)
+        p.setPen(QColor(c["fg"]))
+        shown = fm.elidedText(what, Qt.ElideRight, int(words))
+        p.drawText(QRectF(x, r.top(), words, r.height()), Qt.AlignVCenter | Qt.AlignLeft, shown)
+        x += fm.horizontalAdvance(shown) + round(10 * z)
+        if who and x + fm.horizontalAdvance("…") < r.right() - 8:
+            p.setPen(QColor(c["dim"]))
+            p.drawText(QRectF(x, r.top(), r.right() - 8 - x, r.height()), Qt.AlignVCenter | Qt.AlignLeft,
+                       fm.elidedText(who, Qt.ElideRight, int(r.right() - 8 - x)))
+        p.restore()
+
+
+class Events(QListWidget):
+    """What happened in the round; a click, or Enter on the line, goes there in the video (``wanted``: second of the file). The
+    mouse does not take the player's keys away, and what is no key of a list goes on to the player."""
+    KEYS = (Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown, Qt.Key_Home, Qt.Key_End)
+    wanted = Signal(float)
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("setareas")
+        self.setAccessibleName(_("Ereignisse"))
+        self.setItemDelegate(EventRow(self))
+        self.setFocusPolicy(Qt.TabFocus)
+        self.setMouseTracking(True)
+        self.setUniformItemSizes(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setVerticalScrollMode(QListWidget.ScrollPerPixel)
+        self.viewport().setCursor(Qt.PointingHandCursor)
+        self.setToolTip(_("Ein Klick springt kurz davor ins Video."))
+        self.itemClicked.connect(self._go)
+        on_zoom(self, lambda z: self.scheduleDelayedItemsLayout())
+
+    def show_lines(self, lines):
+        self.clear()
+        for line in lines:
+            t, _kind, what, who = line
+            it = QListWidgetItem(" · ".join(b for b in (fmt_duration(t), what, who) if b), self)      # the text: screen readers
+            it.setData(Qt.UserRole, line)
+
+    def _go(self, it):
+        if it is not None:
+            self.wanted.emit(it.data(Qt.UserRole)[0])
+
+    def focusInEvent(self, e):                   # noqa: N802
+        super().focusInEvent(e)
+        if self.currentRow() < 0 and self.count():
+            self.setCurrentRow(0)
+
+    def keyPressEvent(self, e):                  # noqa: N802
+        if e.key() in (Qt.Key_Return, Qt.Key_Enter):
+            self._go(self.currentItem())
+        elif e.key() in self.KEYS and e.modifiers() in (Qt.NoModifier, Qt.KeypadModifier):
+            super().keyPressEvent(e)
+        else:
+            e.ignore()
+
+
+class Facts(QWidget):
+    """What is known, a quiet word before each value; in two columns where there is room for them."""
+    TWO = 560                                    # px (text zoom 1.0) from which on
+
+    def __init__(self):
+        super().__init__()
+        self.rows, self._cols = (), 0
+        self._lay = QHBoxLayout(self)
+        self._lay.setContentsMargins(0, 0, 8, 0)
+        self._lay.setSpacing(28)
+
+    def show_rows(self, rows):
+        self.rows, self._cols = tuple(rows), 0
+        self._build()
+
+    def _build(self):
+        cols = 2 if self.width() >= self.TWO * qt_theme.current_zoom() and len(self.rows) > 3 else 1
+        if cols == self._cols:
+            return
+        self._cols = cols
+        while self._lay.count():
+            old = self._lay.takeAt(0).widget()
+            old.hide()
+            old.deleteLater()
+        half = -(-len(self.rows) // cols)
+        for part in (self.rows[i:i + half] for i in range(0, len(self.rows), max(1, half))):
+            col = QWidget()
+            grid = QGridLayout(col)
+            grid.setContentsMargins(0, 0, 0, 0)
+            grid.setHorizontalSpacing(14)
+            grid.setVerticalSpacing(6)
+            grid.setColumnStretch(1, 1)
+            for i, (what, value) in enumerate(part):
+                name, said = _label(what, "dim"), _label(value, wrap=True)
+                on_zoom(name, lambda z, n=name: n.setContentsMargins(0, round(1.3 * z), 0, 0))       # on the line of its value
+                name.setBuddy(said)
+                said.setMinimumWidth(1)
+                grid.addWidget(name, i, 0, Qt.AlignTop)
+                grid.addWidget(said, i, 1)
+            grid.setRowStretch(len(part), 1)
+            self._lay.addWidget(col, 1)
+            col.show()                           # now: Qt would do it later, and until then the layout counts itself as empty
+        self.measure()
+
+    def measure(self):
+        """The scroll area asks how high this is now. By itself it does so only while it is seen: what was built before that kept the
+        height it had then, cut off and without a bar."""
+        area = self.parentWidget().parentWidget() if self.parentWidget() is not None else None
+        if isinstance(area, QScrollArea):
+            QCoreApplication.postEvent(area, QEvent(QEvent.LayoutRequest))
+
+    def resizeEvent(self, e):                    # noqa: N802
+        super().resizeEvent(e)
+        self._build()
+
+
+class RoundInfo(QFrame):
+    """FSC-0124 (user: half a screen leaves nothing but emptiness under the video): what is known of the round or the clip and,
+    beside it, what happened in it. As high as the room below the player; each side scrolls on its own."""
+    BESIDE = 460                                 # px (text zoom 1.0): narrower, the events stand below the facts
+
+    def __init__(self, on_event):
+        super().__init__()
+        self.setObjectName("newsfoot")           # a hairline above it (qt_theme)
+        self.setAccessibleName(_("Angaben zur Runde"))
+        self._told, self._lines = None, []
+        self.box = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self.box.setContentsMargins(0, 10, 0, 0)
+        self.box.setSpacing(20)
+        self.head, self.facts, self.events = _label("", "h2"), Facts(), Events()
+        self.events.wanted.connect(on_event)
+        self.area = QScrollArea()
+        self.area.setObjectName("tourscroll")
+        self.area.setFrameShape(QScrollArea.NoFrame)
+        self.area.setWidgetResizable(True)
+        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.area.setFocusPolicy(Qt.NoFocus)
+        self.area.setWidget(self.facts)
+        self.left, self.right = QWidget(), QWidget()
+        for side, title, body, share in ((self.left, self.head, self.area, 3), (self.right, _label(_("Ereignisse"), "h2"), self.events, 2)):
+            lay = QVBoxLayout(side)
+            lay.setContentsMargins(0, 0, 0, 0)
+            lay.setSpacing(6)
+            lay.addWidget(title)
+            lay.addWidget(body, 1)
+            body.setMinimumSize(1, 1)
+            self.box.addWidget(side, share)
+        self.right.hide()
+
+    def is_empty(self) -> bool:
+        return not self.facts.rows and self.right.isHidden()
+
+    def show_facts(self, head: str, rows) -> bool:
+        """True: something else than before."""
+        told = head, tuple(rows)
+        if told == self._told:
+            return False
+        self._told = told
+        self.head.setText(head)
+        self.facts.show_rows(rows)
+        self.left.setVisible(bool(rows))
+        return True
+
+    def show_events(self, lines) -> bool:
+        if lines == self._lines:
+            return False
+        self._lines = lines
+        self.events.show_lines(lines)
+        self.right.setVisible(bool(lines))
+        return True
+
+    def showEvent(self, e):                      # noqa: N802
+        super().showEvent(e)
+        self.facts.measure()
+
+    def resizeEvent(self, e):                    # noqa: N802
+        super().resizeEvent(e)
+        beside = self.width() >= self.BESIDE * qt_theme.current_zoom()
+        self.box.setDirection(QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom)
+
+
 def upload_why(d: dict) -> str:
     """The tooltip of „YouTube“: what it does, or why it cannot be pressed."""
     return d.get("youtube_why") or _("Auf YouTube hochladen")
@@ -439,6 +651,9 @@ class PlayerLook(QObject):
         self._head()
         self._controls(row)
         self._actions()
+        self.known = RoundInfo(self._jump)
+        self.known.hide()                    # until PlayerSplit has room for it
+        lay.addWidget(self.known)
         self._box = self.borders.get(self._size())
         if self._box:
             win.timeline.set_view(self._box)
@@ -549,8 +764,8 @@ class PlayerLook(QObject):
         return w * box[2] / max(1.0, h * box[3])
 
     def _parts(self):
-        """The rows of the player that are there, without the picture and „Teilen“."""
-        away = (self.win.preview, self.win.media, self.win.strip)
+        """The rows of the player that are there, without the picture, „Teilen“ and what stands below."""
+        away = (self.win.preview, self.win.media, self.win.strip, self.known)
         for i in range(self.lay.count()):
             it = self.lay.itemAt(i)
             if it.widget() is None or not (it.widget() in away or it.widget().isHidden()):
@@ -588,6 +803,26 @@ class PlayerLook(QObject):
         tall = strip.heightForWidth(inner) if strip.hasHeightForWidth() else -1
         return max(tall, strip.minimumSizeHint().height()) + self.SPACE
 
+    def info_height(self, free: int) -> int:
+        """px what is known of the round takes of the ``free`` ones under the player: all of them, so that another round moves
+        nothing – or none, where there is too little room or nothing to say."""
+        px = free - self.SPACE
+        if px < INFO_LEAST * qt_theme.current_zoom() or self.known.is_empty():
+            self.known.hide()
+            return 0
+        self.known.setFixedHeight(px)
+        self.known.show()
+        return px + self.SPACE
+
+    def show_events(self):
+        """The strip has read what happened in the round: the list names it."""
+        strip = self.win.timeline
+        if self.known.show_events(roundreport.video_lines(strip.game, strip.marks, (self.facts.get("info") or {}).get("role", ""))):
+            self._changed()
+
+    def _jump(self, t: float):
+        self.win.show_at(max(0.0, t - roundreport.LEAD_S))
+
     def _changed(self):
         """The picture has another shape: PlayerSplit shares out anew."""
         self.win.updateGeometry()
@@ -605,6 +840,10 @@ class PlayerLook(QObject):
         self.star.setAccessibleName(tip)
         self.tube.setEnabled(bool(facts["can_youtube"]))
         self.tube.setToolTip(upload_why(facts))
+        info = facts.get("info") or {}
+        if self.known.show_facts(info.get("head", ""), info.get("rows") or ()):
+            self._changed()
+        self.show_events()                   # („Du“ or „Survivor 1“: the role decides)
 
     def playing(self, on: bool):
         set_glyph(self.win.play_btn, "pause" if on else "play", primary=True)

@@ -7813,8 +7813,22 @@ T = {
         "Questa cartella al momento non c'è: {folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "Impossibile leggere questa cartella: {folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "Questa finestra può restare aperta accanto al browser. Se la chiudi, riprendi più tardi dallo stesso passo.",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Lascia Fog Scout aperto accanto al browser. Se chiudi la guida, riprendi più tardi dallo stesso passo.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "Chiude la guida. Ricorda a che punto sei.",
+    "Ereignisse":
+        "Eventi",
+    "Notiz":
+        "Nota",
+    "Datum":
+        "Data",
+    "Punkte":
+        "Punti",
+    "Angaben zur Runde":
+        "Informazioni sul round",
+    "Ein Klick springt kurz davor ins Video.":
+        "Un clic porta nel video poco prima.",
     "Einen Schritt zurück.":
         "Un passo indietro.",
     "Erledigt, weiter":

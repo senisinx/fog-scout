@@ -7812,8 +7812,22 @@ T = {
         "Этой папки сейчас нет: {folder}",
     "Dieser Ordner lässt sich nicht lesen: {folder}":
         "Не удаётся прочитать эту папку: {folder}",
-    "Dieses Fenster kann neben dem Browser offen bleiben. Schliesst du es, geht es später beim selben Schritt weiter.":
-        "Это окно может оставаться открытым рядом с браузером. Если закрыть его, позже вы продолжите с того же шага.",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Оставьте Fog Scout открытым рядом с браузером. Если закрыть инструкцию, позже вы продолжите с того же шага.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "Закрывает инструкцию. Она помнит, где вы остановились.",
+    "Ereignisse":
+        "События",
+    "Notiz":
+        "Заметка",
+    "Datum":
+        "Дата",
+    "Punkte":
+        "Очки",
+    "Angaben zur Runde":
+        "Сведения о раунде",
+    "Ein Klick springt kurz davor ins Video.":
+        "Щелчок переходит в видео чуть раньше этого момента.",
     "Einen Schritt zurück.":
         "На шаг назад.",
     "Erledigt, weiter":

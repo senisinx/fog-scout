@@ -950,6 +950,7 @@ class MainWindow(QMainWindow):
         self.tour = TourLayer(self, central, post)        # FSC-0094: the introduction, over the same content
         from .qt_news import NewsLayer
         self.news = NewsLayer(self, central, post)        # FSC-0122: "Was ist neu"
+        self.match_guide = None                           # FSC-0124: qt_matchguide.MatchGuideLayer while it is open
         self._palette_entries, self._palette_recent, self._palette_claude = [], [], False
         self.resize(1100, 760)
         self._min_size()
@@ -1040,7 +1041,7 @@ class MainWindow(QMainWindow):
         if row < 0:
             return
         self.tour.page_left()                                      # FSC-0094: not opened by it – it gives way
-        self.news.leave()
+        self.leave_layers()
         self.chapter_card.close_card()
         key = self.nav.item(row).data(Qt.UserRole)
         # 1.57.112: before the "page" event, so in none of its times
@@ -1178,12 +1179,35 @@ class MainWindow(QMainWindow):
                 tw.setCurrentWidget(body)
 
     def _go_by_hand(self, step: int):
-        """The keys and the mouse's side buttons: not behind the open search, the introduction or "Was ist neu"."""
+        """The keys and the mouse's side buttons: not behind the open search, the introduction, "Was ist neu" or the guide."""
         if not self.palette.isVisible() and not self._covered():
             self.go(step)
 
     def _covered(self) -> bool:
-        return self.tour.running() or self.news.release is not None
+        return self.tour.running() or self.news.release is not None or self.match_guide is not None
+
+    def leave_layers(self, guide: bool = True):
+        """Another page, the search or the setup is opened: "Was ist neu" and the match data's guide give way."""
+        self.news.leave()
+        if guide and self.match_guide is not None:
+            self.match_guide.leave()
+
+    def open_match_guide(self, post):
+        """FSC-0124: the guide of the match data over the page on display; the layer, to be filled and then opened."""
+        from .qt_matchguide import MatchGuideLayer
+        self.tour.end(stay=True)
+        self.news.leave()
+        self.chapter_card.close_card()
+        self.close_match_guide()
+        self.match_guide = MatchGuideLayer(self, self.centralWidget(), post)
+        self.match_guide.setStyleSheet(self._qss)
+        return self.match_guide
+
+    def close_match_guide(self):
+        layer, self.match_guide = self.match_guide, None
+        if layer is not None:
+            layer.shut()
+            layer.deleteLater()
 
     def _history_buttons(self):
         for b, step in ((self.back_btn, -1), (self.forward_btn, 1)):
@@ -1258,7 +1282,7 @@ class MainWindow(QMainWindow):
         shown = self.nav_shown()
         if 0 <= row < len(shown):
             self.tour.end("skipped")
-            self.news.leave()
+            self.leave_layers()
             with self._one_move():
                 if self._setup_on:
                     self.show_setup(False)
@@ -1312,7 +1336,7 @@ class MainWindow(QMainWindow):
         (``resume``), until it is finished or skipped (``done``)."""
         if on:
             self.tour.page_left()
-            self.news.leave()
+            self.leave_layers()
             self.chapter_card.close_card()
         self._setup_on = bool(on)
         if on:
@@ -1422,7 +1446,7 @@ class MainWindow(QMainWindow):
         """1.26: Ctrl+F, the navigation's field or its button – the palette over the window, at once with what it
         knew last; the App fills the pages and sends the entries (``palette_open`` → ``palette.update_entries``)."""
         self.tour.end("skipped")                          # FSC-0094: before the focus is asked for
-        self.news.leave()
+        self.leave_layers()
         back = QApplication.focusWidget()                 # 1.28: Esc gives the focus back here
         self.search.clearFocus()
         if not self.palette.isVisible():
@@ -1703,18 +1727,23 @@ class MainWindow(QMainWindow):
         self._min_size()
         self._style_lazily(qt_theme.stylesheet(dark, zoom))
         if zoom is not None and float(zoom) != old_zoom:           # 1.55.7: sizes set at build follow (on_zoom)
-            for w in [self.stack.widget(i) for i in range(self.stack.count())] + list(self.dialogs.values()):
+            for w in [self.stack.widget(i) for i in range(self.stack.count())] + [*self.dialogs.values(), *self._guide_layer()]:
                 rezoom(w, float(zoom))
         self._dark = bool(dark)
         self._signs_paint()                               # 1.24: navigation icons, compass, state dot, drawn signs
         self.tour.look_changed()
         self.chapter_card.look_changed()
         self.news.look_changed()
+        for w in self._guide_layer():
+            w.look_changed()
         try:
             hints = QApplication.styleHints()
             hints.setColorScheme(Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light)   # title bar (Qt 6.8+)
         except AttributeError:
             pass
+
+    def _guide_layer(self) -> tuple:
+        return () if self.match_guide is None else (self.match_guide,)
 
     def _style_lazily(self, qss: str):
         """1.3.4: the style sheet per part, not on the window – Qt repolishes every widget of a window whose sheet
@@ -1723,7 +1752,8 @@ class MainWindow(QMainWindow):
         if qss == self._qss:
             return
         self._qss = qss
-        for w in (self._side, self.message, self.palette, self.tour, self.chapter_card, self.news, *self.dialogs.values()):   # 1.55.7: open dialogs too
+        for w in (self._side, self.message, self.palette, self.tour, self.chapter_card, self.news, *self._guide_layer(),
+                  *self.dialogs.values()):   # 1.55.7: open dialogs too
             w.setStyleSheet(qss)
         current = self.stack.currentWidget()
         self._stale = [self.stack.widget(i) for i in range(self.stack.count())]
