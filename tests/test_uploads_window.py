@@ -213,6 +213,9 @@ def test_names_that_went_up_readable_get_no_tick(tmp_path):
     late = Late(rel="Clips/d.mp4", hide=True, folder="V|rec")
     late.__dict__["asked"] = 0
     assert up.steps(late) == [("names", "todo"), ("send", "todo")]
+    d = _job("Clips/d.mp4")                                   # a copy with one track was begun, then the choice was taken back
+    d.made, up.one_sound = "sound", False
+    assert up._copy_of(d, "x", 1, None) is False and up.steps(d) == [("send", "todo")]
     c = _job("Clips/c.mp4", hide=True, edited=True)           # hidden in the editor already
     assert up.steps(c) == [("send", "todo")]
 

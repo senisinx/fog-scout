@@ -576,11 +576,12 @@ def _ffmpeg(args: list, stop, limit=COPY_MAX_S, picture: list | None = None, at=
         finally:
             if says is not None:                           # ffmpeg has its own: the reading ends with it
                 os.close(into)
-        if says is not None:
-            threading.Thread(target=_ffmpeg_says, args=(os.fdopen(says, "rb"), at), name="youtube-progress", daemon=True).start()
         _RUNNING.append(p)
-    end = time.monotonic() + limit
+    end, reader = time.monotonic() + limit, None
     try:
+        if says is not None:
+            reader = threading.Thread(target=_ffmpeg_says, args=(os.fdopen(says, "rb"), at), name="youtube-progress", daemon=True)
+            reader.start()
         if stop():                                         # while it started: Uploader.quit did not wait for that
             raise Interrupted()
         while True:
@@ -607,6 +608,8 @@ def _ffmpeg(args: list, stop, limit=COPY_MAX_S, picture: list | None = None, at=
             log.info("YouTube: ffmpeg did not end (%s)", e.__class__.__name__)
         finally:
             _RUNNING.remove(p)
+            if reader is not None and reader.ident:        # nothing is said any more once this is over
+                reader.join(1)
 
 
 def sound_tracks(path: str, stop=lambda: False, *limit) -> tuple:
@@ -2310,6 +2313,7 @@ class Uploader(threading.Thread):
         box ticked and nothing to hide the file itself goes up only when it has one track and nothing else; which sound that is,
         the index says (Job.mix, Job.tracks), not the file."""
         if not self.one_sound and want is None:
+            job.made = ""
             if job.copy not in ("", PLAIN):
                 self._drop_copy(job)
                 self._queue_changed()

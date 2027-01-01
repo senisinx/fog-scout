@@ -779,6 +779,11 @@ def test_a_buffer_that_stops_growing_is_given_up(talk, monkeypatch):
     begun = now[0]
     t.after("clip", {})
     assert [d["ok"] for _k, d in _posted(t, "clip")][-1] is False and 29 <= now[0] - begun <= 32
+    os.remove(_path)
+    _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)        # … and the program is quit meanwhile: it waits for OBS only so long
+    begun, t.recorder._left_at = now[0], now[0]
+    t.recorder._leaving.set()
+    assert t.recorder._save_replay(t.recorder._client()) == "" and now[0] - begun <= 5
 
 
 def test_a_replay_named_by_the_event_is_taken_too(talk):

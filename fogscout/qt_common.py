@@ -24,6 +24,7 @@ qt_layouts.layouts_forget()
 
 OWN_FILES = [False]          # the setting "own_file_window"
 _files_open: list = []       # the file windows open now: kept alive, and closed before the program ends
+_files_at = [""]            # … the folder the program was in before them
 
 
 def windows_files() -> bool:
@@ -34,7 +35,8 @@ def windows_files() -> bool:
 
 
 def ask_file(parent, mode: str, title: str, start: str, filters: str, done, suffix: str = ""):
-    """Asks for a file ("open", "save"), several ("many") or a folder ("dir"); ``done(path, list or None)`` comes once.
+    """Asks for a file ("open", "save"), several ("many") or a folder ("dir"); ``done(path, list or None)`` comes once,
+    not at all when the window it belongs to goes.
     Only ever ``open()``: Windows' window then has a thread of its own, the program's loop goes on – ``exec()`` and
     Qt's getOpenFileName would stop the overlay and the detection."""
     docs = QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
@@ -49,28 +51,27 @@ def ask_file(parent, mode: str, title: str, start: str, filters: str, done, suff
         dlg.setOption(QFileDialog.ShowDirsOnly, True)
     if suffix:
         dlg.setDefaultSuffix(suffix)
-    at, told = os.getcwd(), []
+    told = []
+    if not _files_open:
+        _files_at[0] = os.getcwd()
 
-    def finish(picked):
-        if told:
-            return
-        told.append(True)
-        if dlg in _files_open:
-            _files_open.remove(dlg)
-        try:
-            if os.getcwd() != at:                     # Windows' window may move it into the folder picked
-                os.chdir(at)
-        except OSError:
-            pass
-        done(picked)
-    dlg.setAttribute(Qt.WA_DeleteOnClose)             # gone when closed (each one stayed until the end)
-    dlg.filesSelected.connect(lambda paths: finish(list(paths) if mode == "many" else paths[0] if paths else None))
-    dlg.rejected.connect(lambda: finish(None))
-
-    def gone(*_a):                                    # with the window it belongs to, unanswered
+    def over():
         told.append(True)
         _files_open[:] = [d for d in _files_open if d is not dlg]
-    dlg.destroyed.connect(gone)
+        try:
+            if os.getcwd() != _files_at[0]:           # Windows' window may move it into the folder picked
+                os.chdir(_files_at[0])
+        except OSError:
+            pass
+
+    def finish(picked):
+        if not told:
+            over()
+            done(picked)
+    dlg.setAttribute(Qt.WA_DeleteOnClose)             # gone when closed (each one stayed until the end)
+    dlg.filesSelected.connect(lambda paths: finish(list(paths) if mode == "many" else paths[0] if paths else None))
+    dlg.finished.connect(lambda *_a: finish(None))    # … also after something without a path was picked (a phone, an address)
+    dlg.destroyed.connect(lambda *_a: told or over())                # with the window it belongs to, unanswered
     _files_open.append(dlg)
     dlg.open()
     return dlg

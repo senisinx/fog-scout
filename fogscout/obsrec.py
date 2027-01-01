@@ -1634,7 +1634,7 @@ class Recorder(threading.Thread):
         self._went = set()           # FSC-0087: (place, index name, t) of the entries whose video was deleted (_not_again)
         self.start_obs = self._start_obs_process       # tests replace it
         self._open_lock, self._obs_opened = threading.Lock(), None     # FSC-0100: when OBS was started from here, and with DBD? (open_obs)
-        self.obs = ObsSource(lambda: self._client())
+        self.obs = ObsSource(lambda: self._client(), self._must_end)
         self._source = self.obs      # FSC-0099: who records
         self._next_source = None     # … and who does from the next recording on (use): the one on air keeps its own
         self._fresh = False          # … the source came while DBD runs and was not set up yet: what is wrong with it is said once

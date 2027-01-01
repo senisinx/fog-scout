@@ -117,8 +117,8 @@ class ObsSource:
     rec = None                            # the module obsrec, set there: its ObsClient (the only way to OBS), clock and times are looked up
     #                                       in it at each use – to import it here would be a circle
 
-    def __init__(self, connect):
-        self._connect = connect
+    def __init__(self, connect, over=lambda: False):
+        self._connect, self._over = connect, over          # ``over()``: the program is being quit, nothing waits any longer
 
     def open(self):
         """The connection for one start or one stop; whoever asked for it closes it."""
@@ -287,7 +287,8 @@ class ObsSource:
         self._ask(c, "SaveReplayBuffer")
         begun, path = rec.time.monotonic(), ""
         most = max(rec.REPLAY_WAIT, rec.REPLAY_START if hurry else rec.REPLAY_LONG)
-        while (gone := rec.time.monotonic() - begun) < rec.REPLAY_WAIT or gone < most and grows.still(gone, rec.REPLAY_GROWS):
+        while (gone := rec.time.monotonic() - begun) < rec.REPLAY_WAIT or (
+                gone < most and grows.still(gone, rec.REPLAY_GROWS) and not self._over()):
             rec.time.sleep(rec.REPLAY_POLL)
             grows.look(rec.time.monotonic() - begun)
             saved = [e for e in c.events if e.get("eventType") == "ReplayBufferSaved"]

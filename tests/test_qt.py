@@ -823,12 +823,18 @@ def test_a_file_window_answers_once_and_none_stays_behind(qapp, keep, tmp_path, 
     assert dlg.defaultSuffix() == "zip" and os.path.normcase(dlg.directory().absolutePath()) != os.path.normcase(os.getcwd())
     qt_common.close_files()                                       # the program ends
     assert picked == [None] and qt_common._files_open == []
+    dlg = qt_common.ask_file(parent, "open", "x", "", "* (*.*)", picked.append)
+    dlg.done(1)                                                   # something without a path: a phone, an address
+    assert picked == [None, None] and qt_common._files_open == []
     other = QWidget()
     qt_common.ask_file(other, "open", "x", "", "* (*.*)", picked.append)
-    other.deleteLater()                                           # its editor is closed
+    os.chdir(tmp_path / "in")
+    dlg = qt_common.ask_file(parent, "open", "x", "", "* (*.*)", picked.append)      # a second one meanwhile
+    other.deleteLater()                                           # the editor of the first is closed
     qapp.sendPostedEvents(None, QEvent.DeferredDelete)
+    assert os.getcwd() == str(tmp_path) and picked == [None, None] and qt_common._files_open == [dlg]
     qt_common.close_files()
-    assert picked == [None] and qt_common._files_open == []
+    assert picked == [None] * 3 and os.getcwd() == str(tmp_path)
 
 
 def test_no_file_window_stops_the_program():
