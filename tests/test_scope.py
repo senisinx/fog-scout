@@ -469,6 +469,45 @@ def test_the_uploader_rests(tmp_path, monkeypatch):
         up.join(timeout=10)
 
 
+# ------------------------------------------------------------------ the settings are replaced, and no restart comes
+@pytest.mark.parametrize("was, now", [("all", "minimal"), ("minimal", "all"), ("minimal", "minimal"), ("all", "all")])
+def test_what_runs_follows_settings_that_were_replaced(tmp_path, monkeypatch, was, now):
+    from fogscout import askai
+    from fogscout.app_settings import SettingsTab
+    monkeypatch.setattr(askai, "block", lambda: None)
+    d = type("Both", (Desk, SettingsTab), {})(tmp_path, scope=was)
+    d._scope_tick()
+    assert d.steps == 0
+    old, d.settings.data = d.settings.data, {**own_settings(15), "scope": now}
+    assert d._settings_replaced(old, "") and d.settings.frozen
+    kept = (tmp_path / "settings.json").read_bytes()
+    d._hist = {"t": 1}
+    d._scope_tick()
+    assert d.steps == 0                                           # never in a round
+    d._hist = None
+    for _ in range(3):
+        d._scope_tick()
+    assert d.told == ([] if was == now else [now]) and d.steps == (0 if was == now else 8) and d._minimal() == (now == "minimal")
+    assert (tmp_path / "settings.json").read_bytes() == kept and json.loads(kept)["scope"] == now
+
+
+def test_a_backup_holds_the_settings_of_the_click(tmp_path, monkeypatch):
+    from fogscout import app_settings
+    later, given = [], []
+    monkeypatch.setattr(app_settings.threading, "Thread", lambda target, **_k: SimpleNamespace(start=lambda: later.append(target)))
+    monkeypatch.setattr(backups, "archive", lambda _dir, _path, data: given.append(copy.deepcopy(data)) or 1)
+    app = _part(tmp_path, app_settings.SettingsTab)
+    app.data_dir, app.events = str(tmp_path), queue.Queue()
+    app._log = lambda *_a: None
+    now = copy.deepcopy(scope.full(app.settings.data))
+    app._archive_all(str(tmp_path / "x.zip"))
+    scope.restore(app.settings.data)                              # the scope changes, and something in it, before the thread gets to it
+    app.settings["overlay"]["show_media"] = not now["overlay"]["show_media"]
+    app.settings["hotkeys"]["scan_now"] = "f20"
+    later[0]()
+    assert given == [now]
+
+
 # ------------------------------------------------------------------ names that are hidden in what waits
 def _waiting(tmp_path, **data):
     from fogscout import ytupload
@@ -956,6 +995,27 @@ def test_the_program_changes_there_and_back_without_a_restart(app_root, monkeypa
             assert {n: getattr(app, n).get() for n in app_scope.BOXES} == shown and app._rec_cfg().on
             assert app.settings.data == before
         assert app.hotkeys.bindings == bound and not [r for r in caplog.records if r.exc_info]
+    finally:
+        _close(app)
+
+
+def test_settings_that_were_replaced_change_what_runs(app_root, monkeypatch, caplog):
+    from fogscout import askai
+    monkeypatch.setattr(askai, "block", lambda: None)
+    data = _usual(rec_on=True, spotify_on=True, youtube_on=True, rec_source="obs")
+    app = _app(app_root, monkeypatch, data)
+    try:
+        for mode, runs in (("minimal", (set(), set())), ("all", (ALL_WINDOWS, {"sysmon", "media", "spotify", "youtube"}))):
+            app._scope_tick()
+            old, app.settings.data = app.settings.data, {**copy.deepcopy(scope.full(app.settings.data)), "scope": mode}
+            app.settings.frozen = False
+            assert app._settings_replaced(old, "")
+            kept = (app_root / "settings.json").read_bytes()
+            app._scope_tick()
+            assert _running(app)[0] == runs[0] and _settle(app, lambda: _running(app)[1] == runs[1]), _running(app)
+            assert app.rec_on_var.get() == app._rec_cfg().on == (mode == "all")
+            assert app.settings.frozen and (app_root / "settings.json").read_bytes() == kept
+        assert not [r for r in caplog.records if r.exc_info]
     finally:
         _close(app)
 

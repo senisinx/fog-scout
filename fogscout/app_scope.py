@@ -36,6 +36,7 @@ WINDOWS = (("sysinfo", "_hud_windows", (("hud", "hud", "hud_rect"), ("today_win"
 class ScopeMixin:
     DONE, WAITS, FAILED = "done", "waits", "failed"            # what set_scope answers
     _scope_next = 0.0
+    _scope_runs = None              # is what runs that of "Minimal"? None = not looked yet (as it was started)
     scope_changed = ()              # called with "minimal"/"all" after every change, in the window's thread (step M2)
 
     def _minimal(self) -> bool:
@@ -99,6 +100,10 @@ class ScopeMixin:
             self._scope_next = time.monotonic() + AGAIN_S
             if self._scope_go(want):
                 self._scope_next = 0.0
+        elif self._scope_runs not in (None, on) and not self._scope_busy():      # the settings were replaced, and no restart came
+            self._scope_apply()
+        if self._scope_runs is None:
+            self._scope_runs = on
         if scope.minimal(data):
             self._scope_game()
 
@@ -119,7 +124,8 @@ class ScopeMixin:
 
     def _scope_apply(self):
         """What runs becomes that of the scope in effect. Saves nothing."""
-        mode = scope.MINIMAL if self._minimal() else scope.ALL
+        self._scope_runs = self._minimal()
+        mode = scope.MINIMAL if self._scope_runs else scope.ALL
         log.info("Umfang: %s", mode)
         self._scope_run(self._scope_boxes, self._scope_lines, self._scope_recorder, self._scope_sources, self._scope_windows,
                         self._scope_links, self._hk_restart, lambda: self._tick_overlay(reschedule=False),

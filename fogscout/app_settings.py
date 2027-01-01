@@ -4,6 +4,7 @@ Mixin of App (app.py) – the methods use App's attributes; split out of app.py 
 from __future__ import annotations
 
 import contextlib
+import copy
 import logging
 import os
 import sys
@@ -886,7 +887,7 @@ class SettingsTab:
                           pattern="ZIP (*.zip)")
             return
         path = fsops.with_ext(path, ".zip")
-        data = dict(self.settings.data)
+        data = copy.deepcopy(scope.full(self.settings.data))    # as it is now: written by another thread
 
         def run():
             from . import backups
@@ -1082,7 +1083,7 @@ class SettingsTab:
         if self.settings.save():
             self.settings.frozen = True
             if scope.wanted(self.settings.data) == scope.MINIMAL:       # FSC-0081: should the restart not come
-                scope.minimise(self.settings.data)
+                scope.minimise(self.settings.data)          # … what runs follows with the next tick (_scope_tick)
             if getattr(self, "youtube", None) is not None:
                 self.youtube.latch()         # names may be hidden from now on
             from . import askai
