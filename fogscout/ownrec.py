@@ -231,6 +231,7 @@ class OwnSource:
         self._fails, self._again = 0, 0.0
         self.gave_up = ""                           # why they are not kept any more though they are wanted
         self._note: tuple | None = None             # (its path, what it says)
+        self._end_by: float | None = None           # the program was quit (end_by)
 
     # ---- what the user wants
     def wish(self, tracks, keep: bool, microphone: str = ""):
@@ -378,6 +379,14 @@ class OwnSource:
         """The tracks of the recording that starts, or – after ``stop`` – of its file."""
         return self._running.tracks if self._running else self._written
 
+    def end_by(self, when: float):
+        """The program was quit (from another thread, whatever this one is at): what ``stop`` joins is broken off at ``when`` (monotonic)
+        – no ffmpeg goes on without us. Its parts stay, as with ``stop_beside``."""
+        self._end_by = when
+
+    def _ends(self) -> bool:
+        return self._end_by is not None and time.monotonic() > self._end_by
+
     def stop(self, c: Connection | None = None, a=None) -> str:
         """Ends the recording, also one that ended by itself, and returns its file; "" when there is none. Later: it could not be
         made one file now, its parts stay."""
@@ -395,11 +404,11 @@ class OwnSource:
         self._jot_pictures(p)
         try:
             told: list = []
-            path = join(p.base, p.numbers.get("pictures") if p.whole else None, told=told)
+            path = join(p.base, p.numbers.get("pictures") if p.whole else None, stop=self._ends, told=told)
             self._written = Named(told)
             return path
         except Refused as e:
-            return Later(str(e))
+            return Later("" if self._ends() else str(e))
 
     def stop_beside(self, a, seconds: float) -> str:
         """The program ends: the recording is over within ``seconds``, its files are joined at the next start (``join``)."""
@@ -655,8 +664,7 @@ def join(base: str, pictures: int | None = None, stop=None, told: list | None = 
     sounds = [path.split(".")[-2] for path in found[1:]]
     tmp = fsops.tmp_name(base + ".mkv")
     try:
-        for names in dict.fromkeys((with_mix(sounds), Named(sounds))):
-            mixed = names[:1] == (MIX,)
+        for names, mixed in (*((with_mix(sounds), m) for m in MIXERS if len(sounds) > 1), (Named(sounds), "")):
             if _joined(ffmpeg, inputs, names, mixed, tmp, len(found), pictures, stop):
                 break
             fsops.discard_tmp(tmp)
@@ -681,15 +689,20 @@ def join(base: str, pictures: int | None = None, stop=None, told: list | None = 
     return out
 
 
-def _joined(ffmpeg: str, inputs: list, names: Named, mixed: bool, tmp: str, count: int, pictures: int | None, stop) -> bool:
+# FSC-0138: who writes the mix. Windows' own encoder, which wrote the tracks too, needs a third of the time of ffmpeg's; that one is there
+# for when it fails, and where there is no Windows.
+MIXERS = ("aac_mf", "aac") if sys.platform == "win32" else ("aac",)
+
+
+def _joined(ffmpeg: str, inputs: list, names: Named, mixed: str, tmp: str, count: int, pictures: int | None, stop) -> bool:
     """The parts ``inputs`` (``count``, the picture first) as the file ``tmp`` with the sound tracks ``names``; ``mixed``: the first of them is made
-    of the others. True: it is whole."""
+    of the others, by this encoder (MIXERS). True: it is whole."""
     behind = len(names) - (count - 1)               # 1 with the mix before the others
     streams, codec = ["-map", "0:v"], ["-c", "copy"]
     if mixed:
         streams = ["-filter_complex", "".join(f"[{i}:a]" for i in range(1, count)) + f"amix=inputs={count - 1}:normalize=0[mix]",
                    *streams, "-map", "[mix]"]
-        codec += ["-c:a:0", "aac", "-b:a:0", "192k", "-disposition:a", "0", "-disposition:a:0", "default"]
+        codec += ["-c:a:0", mixed, "-b:a:0", "192k", "-disposition:a", "0", "-disposition:a:0", "default"]
     for i in range(1, count):
         streams += ["-map", f"{i}:a"]
     for k, name in enumerate(names):

@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Registrazioni pronte prima 2.0.3** – Registrata senza OBS e con Discord o il microfono, una partita è pronta molto prima.
 - **Meno fatica per gli occhi e piccole correzioni 2.0.2** – Il nero OLED ora è un grigio molto scuro e affatica meno gli occhi. La registrazione senza OBS parte subito anche se OBS non risponde. Una registrazione eliminata poco prima di chiudere Fog Scout viene davvero eliminata. Il log non contiene più i nomi di registrazioni, clip e avversari.
 - **Entrambi i piani nell'anteprima 2.0.1** – L'anteprima nella pagina «Overlay» mostra le mappe con più piani, come Midwich, proprio come nel gioco: tutti e due i piani uno sotto l'altro, oppure solo quello scelto.
 - **Registrare senza OBS e un inizio più facile 2.0** – Se vuoi, Fog Scout registra da solo i tuoi round. «Minimale» mostra solo la mappa, il suo nome e la durata del round. Configurazione, impostazioni, registrazioni e calcolatore sono riordinate, e una breve introduzione ti mostra l'essenziale.

@@ -1,7 +1,9 @@
 """FSC-0099: Fog Scout's side of its own recording, with a stand-in for the process: a small Python program that says what the
 real one says. No test waits for a certain time to pass; a deadline that must run out is set to almost nothing."""
+import array
 import os
 import re
+import subprocess
 import sys
 import types
 
@@ -58,7 +60,7 @@ def source(tmp_path, monkeypatch):
     monkeypatch.setattr(ownrec, "elevated", lambda: False)     # GitHub's Windows runs tests as administrator
     joined = []
 
-    def join(base, pictures=None, told=None):
+    def join(base, pictures=None, stop=None, told=None):
         joined.append((base, pictures))
         told[:] = ("mix", "pc", "mic")
         return base + ".mkv"
@@ -299,7 +301,7 @@ def test_the_parts_go_only_when_all_of_them_is_in_the_file(base, tmp_path, monke
 
 def test_what_cannot_be_mixed_is_kept_without_the_mix(base, tmp_path, monkeypatch):
     """The recording comes first: the mix is an extra."""
-    answers = [(1, b"Error while decoding"), (0, said("read", 61, 48, 48) + said("written", 61, 48, 48)), (0, said("written", 61, 48, 48))]
+    answers = [(1, b"Error while decoding")] * len(ownrec.MIXERS) + [(0, said("read", 61, 48, 48) + said("written", 61, 48, 48)), (0, said("written", 61, 48, 48))]
     calls, told = [], []
 
     def run(args, timeout=None, stop=None):
@@ -310,8 +312,52 @@ def test_what_cannot_be_mixed_is_kept_without_the_mix(base, tmp_path, monkeypatc
         return answers[len(calls) - 1]
     monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
     monkeypatch.setattr(obsrec, "_run", run)
-    assert ownrec.join(base, 61, told=told) == base + ".mkv" and told == ["pc", "mic"] and len(calls) == 3
-    assert os.listdir(tmp_path) == ["r.mkv"] and not any("amix" in a for a in calls[1])
+    assert ownrec.join(base, 61, told=told) == base + ".mkv" and told == ["pc", "mic"] and len(calls) == len(answers)
+    assert os.listdir(tmp_path) == ["r.mkv"] and not any("amix" in a for a in calls[-2])
+
+
+@pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
+@pytest.mark.parametrize("encoder", ownrec.MIXERS)
+def test_the_mix_is_not_late(tmp_path, monkeypatch, encoder):
+    """A noise of 20 ms each half second: in the mix it stands where it stands in the track, to 5 ms."""
+    monkeypatch.setattr(ownrec, "MIXERS", (encoder,))
+    base, make = str(tmp_path / "r"), [obsrec.ffmpeg_exe(), "-v", "error", "-f", "lavfi", "-i"]
+    assert obsrec._run([*make, "testsrc=s=64x64:r=60:d=4", "-g", "60", "-pix_fmt", "yuv420p", "-movflags",
+                        "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", ownproc.part_path(base, "picture")])[0] == 0
+    for name, wave in (("pc", r"sin(2*PI*1500*t)*lt(mod(t-0.37\,0.5)\,0.02)*gt(t\,0.37)"), ("mic", "0")):
+        assert obsrec._run([*make, f"aevalsrc='{wave}':s=48000:d=4", "-ac", "2", "-f", "adts", ownproc.part_path(base, name)])[0] == 0
+    out = ownrec.join(base, 240)
+
+    def begins(track):
+        raw = subprocess.run([obsrec.ffmpeg_exe(), "-v", "error", "-i", out, "-map", f"0:a:{track}", "-af", "aresample=async=1:first_pts=0", "-ac", "1",
+                              "-f", "s16le", "-"], stdout=subprocess.PIPE, check=True).stdout
+        loud = [i for i, x in enumerate(array.array("h", raw)) if abs(x) > 6000]
+        return [i / 48000 for i, before in zip(loud, [-9999] + loud) if i - before > 4800]
+    mix, track = begins(0), begins(1)
+    assert len(mix) == len(track) >= 7 and max(abs(a - b) for a, b in zip(mix, track)) < 0.005
+
+
+def test_windows_encoder_writes_the_mix_and_ffmpegs_where_that_fails(base, tmp_path, monkeypatch):
+    """FSC-0138: the mix took three times as long as everything else of it."""
+    monkeypatch.setattr(ownrec, "MIXERS", ("aac_mf", "aac"))
+    whole = said("read", 61, 48, 48) + said("written", 61, 50, 48, 48), said("written", 61, 50, 48, 48)
+    calls, told = fake_ffmpeg(monkeypatch, *whole), []
+    assert ownrec.join(base, 61, told=told) and told == ["mix", "pc", "mic"] and [a[a.index("-c:a:0") + 1] for a in calls[:-1]] == ["aac_mf"]
+    os.rename(base + ".mkv", tmp_path / "first")
+    for name in ("picture", "pc", "mic"):
+        (tmp_path / f"r.{name}.part").write_bytes(b"x")
+    calls, ok = fake_ffmpeg(monkeypatch, *whole), obsrec._run
+    monkeypatch.setattr(obsrec, "_run", lambda args, **k: (ok(args, **k), (1, b"Error while opening encoder"))[1] if "aac_mf" in args else ok(args, **k))
+    assert ownrec.join(base, 61, told=told) and told == ["mix", "pc", "mic"] and [a[a.index("-c:a:0") + 1] for a in calls[:-1]] == ["aac_mf", "aac"]
+    assert sorted(os.listdir(tmp_path)) == ["first", "r.mkv"]
+
+
+def test_one_track_is_never_mixed(base, monkeypatch):
+    os.remove(ownproc.part_path(base, "mic"))
+    calls, told = fake_ffmpeg(monkeypatch, b"", b"", (1, 0)), []
+    with pytest.raises(Refused):
+        ownrec.join(base, 61, told=told)
+    assert len(calls) == 1 and "-c:a:0" not in calls[0]
 
 
 def test_one_that_is_broken_off_is_not_tried_again(base, tmp_path, monkeypatch):
@@ -382,9 +428,13 @@ def test_the_real_ffmpeg_makes_one_file_of_them(tmp_path, cut):
 
 
 @pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
-def test_every_player_hears_all_voices_on_the_first_track(tmp_path):
-    """Test round 1.65: Discord and the microphone lay on tracks that no other player plays."""
-    base, tones = str(tmp_path / "r"), {"pc": 300, "discord": 1000, "mic": 3000}
+@pytest.mark.parametrize("encoder", ownrec.MIXERS)
+@pytest.mark.parametrize("tones", [{"pc": 300, "discord": 1000, "mic": 3000}, {"pc": 300, "mic": 3000}], ids=["three", "two"])
+def test_every_player_hears_all_voices_on_the_first_track(tmp_path, monkeypatch, encoder, tones):
+    """Test round 1.65: Discord and the microphone lay on tracks that no other player plays. FSC-0138: whoever writes the mix; what was
+    not recorded is not in it."""
+    monkeypatch.setattr(ownrec, "MIXERS", (encoder,))
+    base = str(tmp_path / "r")
     make = [obsrec.ffmpeg_exe(), "-v", "error", "-f", "lavfi", "-i"]
     assert obsrec._run([*make, "testsrc=s=64x64:r=60:d=2", "-g", "60", "-pix_fmt", "yuv420p", "-movflags",
                         "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", ownproc.part_path(base, "picture")])[0] == 0
@@ -392,12 +442,12 @@ def test_every_player_hears_all_voices_on_the_first_track(tmp_path):
         assert obsrec._run([*make, f"sine=f={hertz}:r=48000:d=2", "-ac", "2", "-f", "adts", ownproc.part_path(base, name)])[0] == 0
     told = []
     out = ownrec.join(base, 120, told=told)
-    assert told == ["mix", *tones] and obsrec.audio_tracks(out) == 4
+    assert told == ["mix", *tones] and obsrec.audio_tracks(out) == len(told)
 
     def loud(track, hertz):
         said = obsrec._run([obsrec.ffmpeg_exe(), "-hide_banner", "-i", out, "-map", f"0:a:{track}", "-af",
                             f"bandpass=f={hertz}:w=50,volumedetect", "-f", "null", "-"])[1]
         return float(re.search(rb"mean_volume: (-?[\d.]+) dB", said)[1])
     for track, name in enumerate(told):
-        heard = {n for n, hertz in tones.items() if loud(track, hertz) > -35}
+        heard = {n for n, hertz in {"pc": 300, "discord": 1000, "mic": 3000}.items() if loud(track, hertz) > -35}
         assert heard == (set(tones) if name == "mix" else {name})
