@@ -243,6 +243,16 @@ def test_every_control_of_the_hand_made_pages_exists():
     assert qt_window.GAME_LANGS == tuple(code for code, _l in LANGS)
 
 
+def test_the_page_overlay_says_position_once_on_the_tab_of_the_map(qapp, keep):
+    """FSC-0138: a heading "Position" stood right above the row "Position"."""
+    from PySide6.QtWidgets import QLabel
+    from fogscout import qt_window
+    page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"]))
+    page.show_states({"ov.anchor.label": {"text": "Position", "visible": True}})
+    body = page.controls["ov.look"][2]
+    assert [w.text() for w in body.findChildren(QLabel)].count("Position") == 1
+
+
 def test_form_page_shows_states_and_posts_clicks(qapp, keep):
     from fogscout import qt_window
     posted = queue.Queue()
