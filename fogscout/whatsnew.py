@@ -13,7 +13,7 @@ HISTORY.<code>.md in the form of HISTORY.md, translated from ``LANG_FROM`` on; a
 the English list (``rows`` fills it in). Every new version needs its line in all of them
 (tests/test_whatsnew.py).
 
-From 1.65 on a release has one short note of its own, news/<version>.md, with a section per language (news/README.md).
+From 2.0 on a release has one short note of its own, news/<version>.md, with a section per language (news/README.md).
 The window "Was ist neu" (qt_news) shows it once after the update – its first points as tiles, each with a button to where
 that is (``PLACES``) –, and the page of the GitHub release is made of it (``release_page``, tools/release_notes.py)."""
 from __future__ import annotations

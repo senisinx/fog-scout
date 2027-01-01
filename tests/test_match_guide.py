@@ -663,7 +663,7 @@ def test_it_and_the_other_cards_are_never_on_top_of_each_other(app, qapp):
     from fogscout import tour, whatsnew
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     app.win.leave()
-    app.qt.news.open(whatsnew.newest(root, "de", "1.65"), lambda: [])
+    app.qt.news.open(whatsnew.newest(root, "de", "2.0"), lambda: [])
     app._match_guide_open()
     assert app.qt.news.release is None and app.win.isVisible()
     app.win.leave()

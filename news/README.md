@@ -1,6 +1,6 @@
 # Release notes
 
-One file per release from 1.65 on, `<version>.md`. The page of the GitHub release and the window "What's new", which the program shows once after the update, are made of it. `HISTORY.md` stays the chronicle.
+One file per release from 2.0 on, `<version>.md`. The page of the GitHub release and the window "What's new", which the program shows once after the update, are made of it. `HISTORY.md` stays the chronicle.
 
 ```
 tiles: rec, obs
