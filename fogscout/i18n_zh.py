@@ -9298,4 +9298,7 @@ T = {
     # a video cut off on its way is named as what it is
     "das Video ist unvollständig, es endet früher, als die Datei angibt":
         "视频不完整，比文件标明的时长更早结束",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "完成。OBS 可以录制，但测试录制中听不到游戏声音。可能 DBD 当时正好没有声音，例如在后台运行。如果你的录像里也没有声音，请在“连接 → OBS”中检查。",
 }

@@ -9301,4 +9301,7 @@ T = {
     # a video cut off on its way is named as what it is
     "das Video ist unvollständig, es endet früher, als die Datei angibt":
         "영상이 불완전합니다. 파일에 적힌 길이보다 일찍 끝납니다",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "완료. OBS가 녹화하지만 테스트 녹화에서 게임 소리가 들리지 않습니다. DBD가 백그라운드에 있는 등 잠시 소리가 없었을 수 있습니다. 녹화에도 소리가 없으면 연결 → OBS에서 확인하세요.",
 }
