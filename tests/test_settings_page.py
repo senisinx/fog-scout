@@ -19,7 +19,7 @@ BEFORE = {
         st.det_hide_hint st.det_hud st.det_hud_hint st.det_menu st.det_menu_hint st.det_rate st.det_score st.det_score_hint st.det_tech st.det_wgc
         st.det_wgc_hint st.detect st.hk_defaults st.hk_status st.hotkeys st.lang st.lang.label st.lang_note st.langs st.link.claude st.link.claude.go
         st.link.obs st.link.obs.go st.link.spotify st.link.spotify.go st.link.youtube st.link.youtube.go st.links st.lobby_notify st.lobby_remind
-        st.look st.notify st.notify_background_only st.notify_test st.notify_text st.official_remind st.rec.cleanup st.rec.clips st.rec.picture
+        st.look st.notify st.notify_background_only st.notify_test st.notify_text st.official_remind st.own_files st.rec.cleanup st.rec.clips st.rec.picture
         st.rec.sound st.rec.when st.rec.with_obs st.rec.with_own st.session_notify st.setup_again st.start st.swatches st.tab.about st.tab.data
         st.tab.detect st.tab.general st.tab.hotkeys st.tab.links st.tab.rec st.table st.tray st.upd_apply st.upd_btn st.upd_status st.update
         st.update_mode st.update_mode.label st.update_note st.updates st.version st.zoom st.zoom.label""",
@@ -58,7 +58,7 @@ def _page(keep, posted=None):
 def test_every_setting_of_before_is_on_the_page():
     from fogscout import qt_window
     before = {p + k for p, keys in BEFORE.items() for k in keys.split()}
-    assert len(before) == 303
+    assert len(before) == 304
     assert before - qt_window.page_keys("settings") == set()
 
 

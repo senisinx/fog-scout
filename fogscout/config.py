@@ -235,6 +235,7 @@ DEFAULTS = {
     # tour_new: the first setup was made with the introduction there: this user is new, also once rounds are stored
     "tour_state": "new", "tour_at": "", "tour_seen": [], "tour_ask": True, "tour_new": False,
     "official_hint": True,              # FSC-0094: the overview's hint about the match data; off once clicked away or a file came
+    "own_file_window": False,           # test round 2.0: Fog Scout's own file window instead of the one of Windows
     "ui_motion": "auto",                # FSC-0094: movement in the window: auto (as Windows says) | on | off
     "seen_version": "",                 # 1.8.79: the version last run – the overview lists what is new since
     "killer_aliases": {},               # killer names as read (skins, new killers): {fold(name): "The Nurse"}
@@ -386,7 +387,7 @@ TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude
          "claude_unpriced": dict, "openai_unpriced": dict, "gemini_unpriced": dict,
          "openai_told": bool, "gemini_model": str, "gemini_spent": dict, "gemini_told": bool,
          "palette_recent": list, "rec_obs_before": dict,
-         "tour_state": str, "tour_at": str, "tour_seen": list, "tour_ask": bool, "tour_new": bool, "ui_motion": str,
+         "tour_state": str, "tour_at": str, "tour_seen": list, "tour_ask": bool, "tour_new": bool, "ui_motion": str, "own_file_window": bool,
          "official_hint": bool, "setup_open": bool,
          "discover_dismissed": list}
 
@@ -514,7 +515,7 @@ def export_settings(data: dict, path: str) -> None:
 OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_clip_pc")
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
-LOCAL_KEYS = ("rounds_deleted", "rec_own_mic_id", "rec_own_mic_name", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
+LOCAL_KEYS = ("rounds_deleted", "own_file_window", "rec_own_mic_id", "rec_own_mic_name", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
               "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "rec_farming_volume", "rec_farming_rel", "rec_farming_folder", "rec_farming_was", "rec_own_was",
               "rec_clips_volume", "rec_clips_rel", "rec_clips_folder", "rec_clips_was",

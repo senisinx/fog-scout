@@ -49,7 +49,8 @@ def test_a_folder_called_clips_is_taken_as_it_is(asked):
 def test_the_recording_folder_or_its_clips_is_no_folder_of_its_own(asked, name):
     asked._rec_clips_chosen(asked.at("Farm"))
     asked._rec_clips_chosen(asked.at(name))
-    assert not recroots.farming(asked.settings, KEYS).place and asked.said == []
+    assert not recroots.farming(asked.settings, KEYS).place
+    assert len(asked.said) == 1 and "schon der normale Ort" in asked.said[0] and os.path.join(asked.at("rec"), "Clips") in os.path.normpath(asked.said[0])
 
 
 def test_the_folder_for_farming_rounds_may_be_the_same(asked):

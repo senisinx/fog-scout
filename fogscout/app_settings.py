@@ -285,6 +285,10 @@ class SettingsTab:
                                                   state="readonly", width=12))
         mcb.pack(side="left", padx=8)
         mcb.bind("<<ComboboxSelected>>", lambda e: self._motion_changed())
+        self.own_files_var = ui.BooleanVar(value=self.settings.get("own_file_window", False))
+        self._reg("st.own_files", ui.Checkbutton(look, text=_("Eigenes Dateifenster"), variable=self.own_files_var,
+                                                 command=self._own_files_changed)).pack(anchor="w")
+        self._own_files_changed(save=False)
         ar = ui.Frame(look)
         ar.pack(fill="x", pady=(6, 0))
         self._reg("st.card_reset", ui.Button(ar, text=_("Anordnung zurücksetzen"),
@@ -1426,6 +1430,15 @@ class SettingsTab:
         self.settings.set("ui_motion", next((k for k, lbl in self._motions if lbl == self.motion_var.get()), "auto"))
         self._save_soon()
 
+    def _own_files_changed(self, save=True):
+        """Test round 2.0: the file window of Windows, or Fog Scout's own where that one makes trouble (qt_common.ask_file)."""
+        from . import qt_common
+        on = bool(self.own_files_var.get())
+        qt_common.OWN_FILES[0] = on
+        if save:
+            self.settings.set("own_file_window", on)
+            self._save_soon()
+
     def _ui_lang_changed(self):
         code = next((c for c, lbl in self._ui_langs if lbl == self.ui_lang_var.get()), "auto")
         self.settings.set("ui_language", code)
@@ -1974,6 +1987,8 @@ class SettingsTab:
             self._inform(_("Ordner für Farming-Runden"), _(self.CLIPS_NESTED))
             return
         self._rec_farming_set(None if says else new)
+        if says:
+            self._rec_normal_told(_("Ordner für Farming-Runden"), obsrec.FARMING_DIR)
         if not says and fsops.biggest_file(path):
             self._inform(_("Ordner für Farming-Runden"), _("Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und "
                                                            "bleiben im normalen Aufnahmeordner."))
@@ -2002,6 +2017,13 @@ class SettingsTab:
                                                   "Wähle einen anderen Ordner."))
             return
         self._rec_clips_set(None if says else new)
+        if says:
+            self._rec_normal_told(_("Ordner für Clips"), obsrec.CLIPS_DIR)
+
+    def _rec_normal_told(self, title, name):
+        """Test round 2.0: the folder picked is the normal one. Without a word it looked as if the choice was not taken."""
+        self._inform(title, _("Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.",
+                              path=os.path.join(str(self.settings.get("rec_folder", "")), name)))
 
     def _rec_clips_keep(self, new):
         for k, v in recroots.chosen(self.settings, new, recroots.CLIP_KEYS).items():

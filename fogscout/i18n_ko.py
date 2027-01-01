@@ -8164,7 +8164,6 @@ T = {
     "Map-Namen": "맵 이름",
     "Selten nötig.": "거의 필요 없습니다.",
     "Nach der Runde": "라운드 후",
-    "Womit, wohin und wie viel.": "무엇으로, 어디에, 얼마나.",
     "Beginn und Ende": "시작과 끝",
     "Bild und Ton": "화면과 소리",
     "Was im Video zu sehen und zu hören ist.": "영상에서 보이고 들리는 것입니다.",
@@ -8263,7 +8262,6 @@ T = {
     "Editor-Projekte von selbst speichern": "편집기 프로젝트 자동 저장",
     "Ausgeschaltet speichert nur Strg+S.": "끄면 Ctrl+S로만 저장합니다.",
     "Farming-Runden getrennt ablegen": "파밍 라운드 따로 두기",
-    "Im Unterordner „Farming“.": "하위 폴더 ‘Farming’에 둡니다.",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "보관한 녹화와 표시가 있는 녹화는 남습니다.",
     "OBS mit DBD starten": "DBD와 함께 OBS 시작",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "아직 실행 중이 아니면. OBS는 최소화된 상태로 열립니다.",
@@ -9366,4 +9364,18 @@ T = {
         "YouTube에 올라감",
     "fertig":
         "완료",
+    "Speicherorte":
+        "저장 위치",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "폴더마다 다른 드라이브를 쓸 수 있습니다.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "아래에서 따로 저장하도록 켜면 하위 폴더 ‘Farming’에 저장됩니다.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "이미 기본 위치입니다: {path}\n\n다른 위치를 쓰려면 녹화 폴더 밖의 폴더를 선택하세요.",
+    "Eigenes Dateifenster":
+        "자체 파일 창",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "저장하거나 선택할 때 Windows 창에 문제가 있을 때만 필요합니다.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "파일을 저장하거나 폴더를 선택할 때 Windows 창 대신 Fog Scout의 자체 창을 씁니다. 관리자 권한으로 실행 중이면 항상 자체 창을 씁니다.",
 }

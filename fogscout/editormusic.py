@@ -16,11 +16,12 @@ import threading
 from dataclasses import replace
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFileDialog, QGridLayout, QLabel, QSlider, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QLabel, QSlider, QVBoxLayout, QWidget
 
 from . import launch, musictrack
 from .editorparts import grid
 from .i18n import N_, _
+from . import qt_common
 from .qt_common import guard_wheel
 from .qt_layouts import FlowRow
 
@@ -335,18 +336,14 @@ class MusicMixin:
 
     # ---- adding a file
     def _music_add_dialog(self, at=None):
-        """Qt's own non-modal file dialog (no second message loop, like the library's import)."""
+        """A file of one's own for A2 (qt_common.ask_file)."""
         at = self.pos if at is None else at
         start = os.path.dirname(self._music.clips[-1].path) if self._music and self._music.clips else \
             os.path.join(os.path.expanduser("~"), "Music")
         if not os.path.isdir(start):
             start = os.path.expanduser("~")
-        dlg = QFileDialog(self, _("Musik hinzufügen"), start, _("Ton und Video") + f" ({FILTER});;* (*.*)")
-        dlg.setOption(QFileDialog.DontUseNativeDialog, True)
-        dlg.setFileMode(QFileDialog.ExistingFile)
-        dlg.fileSelected.connect(lambda path: self._music_add(path, at))
-        dlg.open()
-        self._music_dialog = dlg
+        self._music_dialog = qt_common.ask_file(self, "open", _("Musik hinzufügen"), start, _("Ton und Video") + f" ({FILTER});;* (*.*)",
+                                                lambda path: path and self._music_add(path, at))
 
     def _music_add(self, path, at):
         """A file for A2 at output second ``at``: its length is read in a thread, ``_music_probed`` places it."""

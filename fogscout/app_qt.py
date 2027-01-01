@@ -540,7 +540,7 @@ class QtShell:
             self.qt.show_dialog_states(key, {k: ui_state(self._qt_auto[k]) for k in keys if k in self._qt_auto})
 
     def _qt_file(self, mode, title, initial, callback, pattern="JSON (*.json)"):
-        """Ask for a file (Qt's own non-modal dialog); ``callback(path)`` runs once one is chosen."""
+        """Ask for a file (not modal: qt_common.ask_file); ``callback(path)`` runs once one is chosen."""
         self._qt_file_cb = callback
         if self.qt is not None:
             self.qt.choose_file(mode, title, initial, pattern)
@@ -1042,6 +1042,11 @@ class QtShell:
         """On quit: remember the size, then really close."""
         if self.qt is None:
             return
+        try:
+            from . import qt_common
+            qt_common.close_files()
+        except Exception:
+            log.error("Qt: %s", traceback.format_exc())
         try:
             note = self.qt.maps.pending_note()       # 1.57.174: typed within the last moment before the end
             if note is not None and note[0] in self.catalog.maps:

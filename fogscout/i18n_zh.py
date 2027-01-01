@@ -8164,7 +8164,6 @@ T = {
     "Map-Namen": "地图名称",
     "Selten nötig.": "很少需要。",
     "Nach der Runde": "对局之后",
-    "Womit, wohin und wie viel.": "用什么录、存在哪里、占多少。",
     "Beginn und Ende": "开始和结束",
     "Bild und Ton": "画面和声音",
     "Was im Video zu sehen und zu hören ist.": "视频中看到和听到的内容。",
@@ -8261,7 +8260,6 @@ T = {
     "Editor-Projekte von selbst speichern": "自动保存编辑器项目",
     "Ausgeschaltet speichert nur Strg+S.": "关闭后只有 Ctrl+S 会保存。",
     "Farming-Runden getrennt ablegen": "单独存放刷分对局",
-    "Im Unterordner „Farming“.": "在“Farming”子文件夹中。",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "已保留和带标记的录像不会删除。",
     "OBS mit DBD starten": "随 DBD 启动 OBS",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "如果尚未运行。OBS 会以最小化方式打开。",
@@ -9363,4 +9361,18 @@ T = {
         "已在 YouTube 上",
     "fertig":
         "完成",
+    "Speicherorte":
+        "保存位置",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "每个文件夹都可以放在不同的驱动器上。",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "位于子文件夹“Farming”中（需在下方启用单独存放）。",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "这已经是默认位置：{path}\n\n如需其他位置，请选择录像文件夹以外的文件夹。",
+    "Eigenes Dateifenster":
+        "使用自带的文件窗口",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "仅当 Windows 的保存或选择窗口出现问题时才需要。",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "保存文件或选择文件夹时，Fog Scout 使用自带的窗口，而不是 Windows 的窗口。以管理员权限运行时始终使用自带的窗口。",
 }

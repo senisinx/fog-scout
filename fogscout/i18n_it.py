@@ -8167,7 +8167,6 @@ T = {
     "Map-Namen": "Nomi delle mappe",
     "Selten nötig.": "Serve di rado.",
     "Nach der Runde": "Dopo il round",
-    "Womit, wohin und wie viel.": "Con cosa, dove e quanto.",
     "Beginn und Ende": "Inizio e fine",
     "Bild und Ton": "Immagine e suono",
     "Was im Video zu sehen und zu hören ist.": "Cosa si vede e si sente nel video.",
@@ -8288,7 +8287,6 @@ T = {
     "Editor-Projekte von selbst speichern": "Salva da soli i progetti dell'editor",
     "Ausgeschaltet speichert nur Strg+S.": "Se disattivato, salva solo Ctrl+S.",
     "Farming-Runden getrennt ablegen": "Tieni separati i round di farming",
-    "Im Unterordner „Farming“.": "Nella sottocartella «Farming».",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "Quelle tenute e quelle con un segno restano.",
     "OBS mit DBD starten": "Avvia OBS con DBD",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.":
@@ -9409,4 +9407,18 @@ T = {
         "è su YouTube",
     "fertig":
         "fatto",
+    "Speicherorte":
+        "Posizioni di salvataggio",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "Ogni cartella può trovarsi su un disco diverso.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "Nella sottocartella «Farming», se qui sotto le separi.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "È già la posizione normale: {path}\n\nPer un'altra posizione scegli una cartella fuori dalla cartella delle registrazioni.",
+    "Eigenes Dateifenster":
+        "Finestra dei file propria",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "Serve solo se la finestra di Windows per salvare o scegliere dà problemi.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "Fog Scout usa la propria finestra invece di quella di Windows quando salvi un file o scegli una cartella. Con i diritti di amministratore usa sempre la propria.",
 }

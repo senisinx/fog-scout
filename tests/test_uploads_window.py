@@ -163,7 +163,9 @@ def test_each_step_has_its_circle_and_its_tick(win, qapp, tmp_path, monkeypatch)
         assert layer._turning.isActive() == runs and state.isVisible() != runs       # the step that runs says it
         return _steps(row)
     assert shown() == [("Namen verdecken", "run"), ("Hochladen", "todo"), ("In die Playlist", "todo")]
-    a.copy = "0011223344556677.mp4"                           # one in which they can be read (the switch came later): no tick
+    a.far = 35
+    assert shown()[0] == ("Namen verdecken", "run") and layer._rows[(id(a), a.rel)][2][0][1].text() == "Namen verdecken · 35 %"
+    a.far, a.copy = None, "0011223344556677.mp4"                           # one in which they can be read (the switch came later): no tick
     assert shown() == [("Namen verdecken", "run"), ("Hochladen", "todo"), ("In die Playlist", "todo")]
     a.copy_cover, app._yt_sent_pct, up.status = "boxes", 40, "YouTube: lädt hoch (40 %)"
     assert shown() == [("Namen verdecken", "done"), ("Hochladen", "run"), ("In die Playlist", "todo")]
@@ -194,6 +196,23 @@ def test_names_that_went_up_readable_get_no_tick(tmp_path):
     assert up.steps(a) == [("send", "done")]
     b = _job("Clips/b.mp4", copy="0011223344556677.mp4")
     assert up.steps(b) == [("sound", "done"), ("send", "todo")]
+    b = ytupload.Job.from_dict({"rel": "Clips/b.mp4", "hide": True, "copy": "../x", "copy_cover": "boxes"})        # a damaged file
+    up._has, up._playlist_step, up._tell = (lambda _j: True), (lambda *_a: None), (lambda *_a: None)
+    up._uploaded(b, "abcDEF12345", "")
+    assert up.steps(b) == [("send", "done")]
+
+    class Late(ytupload.Job):                                 # the thread sets it while the window asks
+        @property
+        def video(self):
+            self.__dict__["asked"] = self.__dict__.get("asked", 0) + 1
+            return "abcDEF12345" if self.__dict__["asked"] > 1 else ""
+
+        @video.setter
+        def video(self, _v):
+            pass
+    late = Late(rel="Clips/d.mp4", hide=True, folder="V|rec")
+    late.__dict__["asked"] = 0
+    assert up.steps(late) == [("names", "todo"), ("send", "todo")]
     c = _job("Clips/c.mp4", hide=True, edited=True)           # hidden in the editor already
     assert up.steps(c) == [("send", "todo")]
 

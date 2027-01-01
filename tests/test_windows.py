@@ -752,6 +752,68 @@ def test_the_player_decodes_with_media_foundation_and_never_loads_qts_ffmpeg(roo
     assert qt_media.qt_ffmpeg_loaded() == []
 
 
+FILE_WINDOW = r"""
+import ctypes, os, sys, time
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication, QWidget
+from fogscout import launch, qt_common
+launch.elevated = lambda: False                     # the runner is an administrator; the window belongs to this test
+mode, start, how = sys.argv[1:4]
+app = QApplication([])
+win = QWidget(); win.resize(600, 400); win.show()
+user, ticks, got, seen = ctypes.windll.user32, [], [], []
+user.FindWindowExW.restype = user.GetParent.restype = ctypes.c_void_p
+def mine():
+    h, pid = None, ctypes.c_ulong()
+    while True:
+        h = user.FindWindowExW(None, ctypes.c_void_p(h), "#32770", None)
+        if not h:
+            return None
+        user.GetWindowThreadProcessId(ctypes.c_void_p(h), ctypes.byref(pid))
+        if pid.value == os.getpid() and user.IsWindowVisible(ctypes.c_void_p(h)):
+            return h
+def tick():
+    ticks.append(time.monotonic())
+    h = mine()
+    if h and not seen:
+        seen.append(len(ticks))
+    if seen and len(ticks) == seen[0] + 20:          # open for a second, the loop went on
+        if how == "close":
+            qt_common.close_files()
+        else:
+            user.PostMessageW(ctypes.c_void_p(h), 0x0111, 1, 0)      # its own button: save, choose
+    if got and len(ticks) > got[0][0] + 20:
+        app.quit()
+qt_common.ask_file(win, mode, "Fog Scout", start, "" if mode == "dir" else "ZIP (*.zip);;* (*.*)",
+                   lambda p: got.append((len(ticks), p)), suffix="zip" if mode == "save" else "")
+timer = QTimer(); timer.timeout.connect(tick); timer.start(50)
+QTimer.singleShot(40000, app.quit)
+at = os.getcwd()
+app.exec()
+print("RESULT", bool(seen), len(got), repr(got[0][1]) if got else "-", os.getcwd() == at, flush=True)
+"""
+
+
+@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS"), reason="opens real windows: only on GitHub")
+@pytest.mark.parametrize("mode, how", [("save", "ok"), ("dir", "ok"), ("open", "close"), ("dir", "close")])
+def test_the_file_window_of_windows_leaves_the_program_running(tmp_path, mode, how):
+    """Test round 2.0 (the user wants it): the real one opens, the program's loop goes on, and it answers once."""
+    import subprocess
+    start = tmp_path / "a.zip" if mode == "save" else tmp_path
+    env = dict(os.environ, QT_QPA_PLATFORM="windows", PYTHONPATH=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    run = subprocess.run([sys.executable, "-X", "utf8", "-c", FILE_WINDOW, mode, str(start), how], env=env, capture_output=True, timeout=90)
+    out = run.stdout.decode("utf-8", "replace")
+    said = [line for line in out.splitlines() if line.startswith("RESULT")]
+    assert run.returncode == 0 and said, (run.returncode, out, run.stderr.decode("utf-8", "replace")[-2000:])
+    seen, n, rest = said[0].split(" ", 3)[1:]
+    assert (seen, n) == ("True", "1") and rest.endswith(" True"), said
+    path = rest[:-len(" True")]
+    if how == "close":
+        assert path == "None"
+    else:
+        assert os.path.normcase(os.path.abspath(eval(path))) == os.path.normcase(str(start)), said
+
+
 def test_windows_names_its_screens_from_the_left():
     """1.57.159 (map on another screen): EnumDisplayMonitors answers – at least one screen, each with a size, in
     the order the setting counts them (from the left, then from the top)."""

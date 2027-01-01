@@ -336,11 +336,17 @@ def test_only_the_covered_copy_reaches_google(fake, tmp_path, bright, entry, mon
         _index(s, **{k: v for k, v in entry.items() if k in kinds})
     before = open(s.path, "rb").read()
     s.add(kind="clip", mix=True)
-    made = []
+    made, far = [], []
     keep = yt.write_copy
-    monkeypatch.setattr(yt, "write_copy", lambda src, dst, *a, **k: (keep(src, dst, *a, **k), made.append(open(dst, "rb").read()))[0])
+
+    def copy(src, dst, *a, tell, **k):
+        out = keep(src, dst, *a, tell=lambda pct: (far.append(pct), tell(pct)), **k)
+        made.append(open(dst, "rb").read())
+        return out
+    monkeypatch.setattr(yt, "write_copy", copy)
     s.tick()
     assert [d["id"] for d in s.told("done")] == ["vids1"] and fake.inserts == 1 and len(made) == 1
+    assert far and far == sorted(far) and 50 < far[-1] <= 99                  # the window says how far it is
     got, boxes = _sent(fake, tmp_path), _all_boxes((640, 360), [MINE])
     assert open(got, "rb").read() == made[0]                                  # not one byte of anything else
     assert _covered(got, boxes) and not _covered(bright, boxes)

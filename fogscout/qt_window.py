@@ -1639,26 +1639,14 @@ class MainWindow(QMainWindow):
             dlg.page.show_states(states)
 
     def choose_file(self, mode, title, initial, pattern="JSON (*.json)"):
-        """Non-modal file dialog (Qt's own, not the system one: no second message loop); the result goes out as
-        post("file", path or None)."""
-        from PySide6.QtWidgets import QFileDialog
-        dlg = QFileDialog(self, title, initial, "" if mode == "dir" else f"{pattern};;* (*.*)")
-        dlg.setOption(QFileDialog.DontUseNativeDialog, True)
-        dlg.setAcceptMode(QFileDialog.AcceptSave if mode == "save" else QFileDialog.AcceptOpen)
-        if mode == "dir":                             # 1.4: a folder (the recordings)
-            dlg.setFileMode(QFileDialog.Directory)
-            dlg.setOption(QFileDialog.ShowDirsOnly, True)
-        else:
-            dlg.setFileMode(QFileDialog.AnyFile if mode == "save" else QFileDialog.ExistingFile)
-        if mode == "save":
-            import re                                 # 1.57.174: of the kind asked for – a ZIP came out as ".json.zip"
-            ext = re.search(r"\*\.(\w+)", pattern)
-            dlg.setDefaultSuffix(ext.group(1) if ext else "json")
-        dlg.setAttribute(Qt.WA_DeleteOnClose)         # … and gone when closed (each one stayed until the end)
-        dlg.fileSelected.connect(lambda path: self._post("file", path))
-        dlg.rejected.connect(lambda: self._post("file", None))
-        dlg.open()
-        self._file_dialog = dlg                       # keep it alive while it is open
+        """Asks for a file or a folder (qt_common.ask_file); the result goes out as post("file", path or None)."""
+        import re
+
+        from . import qt_common                       # 1.57.174: of the kind asked for – a ZIP came out as ".json.zip"
+        ext = re.search(r"\*\.(\w+)", pattern)
+        self._file_dialog = qt_common.ask_file(
+            self, mode, title, initial, "" if mode == "dir" else f"{pattern};;* (*.*)", lambda path: self._post("file", path),
+            suffix=(ext.group(1) if ext else "json") if mode == "save" else "")
 
     def show_question(self, q, activate: bool = True):
         """q = (title, text, ask[, ok_text, danger, cancel_text, unasked]) or None; ask False = only a note with OK.

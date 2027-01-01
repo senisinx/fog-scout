@@ -416,6 +416,7 @@ class Job:
     known = True                     # FSC-0073 (no field, never stored): queued in this session, from the index; else _proof
     proved = True                    # FSC-0126 (as ``known``): so was ``edited``; else _proof_edited
     made = ""                        # (no field, never stored) the copy made of it, or that went up: "names", "sound" (Uploader.steps)
+    far = None                       # (no field, never stored) … how much of it is written (0–100), while that is known
     now = False                      # (no field, never stored) „Jetzt hochladen“: neither a lobby, a round nor DBD holds it up
 
     @classmethod
@@ -543,19 +544,40 @@ class Interrupted(Exception):
     """The copy was not finished: a round began, the job was taken out, the program ends."""
 
 
-def _ffmpeg(args: list, stop, limit=COPY_MAX_S, picture: list | None = None) -> tuple:
+def _ffmpeg_says(stream, at):
+    """``at(seconds)`` for each place in the video ffmpeg says it has reached (-progress)."""
+    with stream:
+        for line in stream:
+            key, _eq, value = line.partition(b"=")
+            if key == b"out_time_us" and value.strip().isdigit():
+                at(int(value) / 1e6)
+
+
+def _ffmpeg(args: list, stop, limit=COPY_MAX_S, picture: list | None = None, at=None) -> tuple:
     """(exit code, stderr) of an ffmpeg run that ``stop()`` ends (Interrupted); after ``limit`` seconds it hangs. FSC-0126:
-    ``picture`` = it works on the picture: below every other program, what it writes to its output is put into that list."""
+    ``picture`` = it works on the picture: below every other program, what it writes to its output is put into that list.
+    ``at``: _ffmpeg_says, in a thread – then nothing else comes out of it."""
     exe = obsrec.ffmpeg_exe()
     if not exe:
         raise YouTubeError(_("ffmpeg fehlt"), "wait")
     with _RUN_LOCK:                                        # starting it can take long (a virus scanner looks at it)
         if stop():
             raise Interrupted()
-        p = subprocess.Popen([exe, "-hide_banner", "-nostdin", *args], stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL if picture is None else subprocess.PIPE, stderr=subprocess.PIPE,
-                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
-                             | (0 if picture is None else getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)))
+        says, into = (None, subprocess.DEVNULL if picture is None else subprocess.PIPE) if at is None else os.pipe()
+        try:
+            p = subprocess.Popen([exe, "-hide_banner", "-nostdin", *(["-progress", "pipe:1"] if at else []), *args],
+                                 stdin=subprocess.DEVNULL, stdout=into, stderr=subprocess.PIPE,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                                 | (0 if picture is None else getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)))
+        except BaseException:
+            if says is not None:
+                os.close(says)
+            raise
+        finally:
+            if says is not None:                           # ffmpeg has its own: the reading ends with it
+                os.close(into)
+        if says is not None:
+            threading.Thread(target=_ffmpeg_says, args=(os.fdopen(says, "rb"), at), name="youtube-progress", daemon=True).start()
         _RUNNING.append(p)
     end = time.monotonic() + limit
     try:
@@ -604,16 +626,17 @@ def sound_tracks(path: str, stop=lambda: False, *limit) -> tuple:
 EVERY = "0:a?"                     # ``sound`` of write_copy, its map: every audio track as it is
 
 
-def write_copy(src: str, dst: str, sound: tuple, seconds: float, stop=lambda: False, hold=None, cover=None, tracks: int = 0) -> str:
+def write_copy(src: str, dst: str, sound: tuple, seconds: float, stop=lambda: False, hold=None, cover=None, tracks: int = 0,
+               tell=None) -> str:
     """``src`` with its picture and the one ``sound`` (obsrec.one_sound; or none) as ``dst``; only a mix is encoded, never
     the picture. The result must have as many tracks and be as long as the original – what is heard in it is not
     checked. ``hold``: opens ``dst`` so that nobody changes it while it is looked at; its ``identity`` is returned (""
     without). FSC-0126: ``cover`` (uploadcover.Cover) = the picture is encoded with these places hidden, in the same run; the
-    sound may then be EVERY one of the ``tracks`` there are."""
+    sound may then be EVERY one of the ``tracks`` there are. ``tell(percent)``: how far that is."""
     flt, amap = sound
     want = tracks if amap == EVERY else 1 if amap else 0
     if cover is not None:
-        rc, err = _covered(src, dst, sound, seconds, stop, cover)
+        rc, err = _covered(src, dst, sound, seconds, stop, cover, tell)
     else:
         args = ["-loglevel", "error", "-y", *obsrec.media_input(src)]
         args += (["-filter_complex", flt] if flt else []) + ["-map", "0:v:0"] + (["-map", amap] if amap else ["-an"])
@@ -631,7 +654,7 @@ def write_copy(src: str, dst: str, sound: tuple, seconds: float, stop=lambda: Fa
         return identity(os.fstat(fh.fileno())) if fh is not None else ""
 
 
-def _covered(src: str, dst: str, sound: tuple, seconds: float, stop, cover) -> tuple:
+def _covered(src: str, dst: str, sound: tuple, seconds: float, stop, cover, tell=None) -> tuple:
     """The one run that hides ``cover`` in the picture and takes the ``sound`` along: (exit code, stderr). A graphics-card
     encoder that gives up is followed by the CPU, once (encoders.gave_up)."""
     flt, amap = sound
@@ -642,7 +665,7 @@ def _covered(src: str, dst: str, sound: tuple, seconds: float, stop, cover) -> t
     def run(how):
         args = ["-loglevel", "error", "-y", *obsrec.media_input(src), *graph_args, *rest, *how.video_args(ext)]
         args += ["-c:a", "aac", "-b:a", "160k"] if flt else ["-c:a", "copy"]
-        rc, err = _ffmpeg([*args, dst], stop, uploadcover.limit(seconds), [])
+        rc, err = _ffmpeg([*args, dst], stop, uploadcover.limit(seconds), [], tell and (lambda at: tell(min(99, int(100 * at / seconds))) if seconds > 0 else None))
         return args, rc, err
     try:
         graph_args = ["-filter_complex", graph]
@@ -1147,17 +1170,17 @@ class Uploader(threading.Thread):
     def steps(self, job: Job) -> list:
         """[(step, state)] of one upload for that window, asked without the lock. Steps: "names" (they are hidden in a copy), "sound" (a
         copy with one track), "send", "list" (into its playlist); states: "done", "run", "todo"."""
-        busy, copied = job is self._busy, job.copy not in ("", PLAIN)
-        if job.video:                                     # only what went up for certain: never a tick at names that are to be read
+        up, busy, copied = job.video, job is self._busy, job.copy not in ("", PLAIN)       # (``up`` once: the thread may set it any moment)
+        if up:                                     # only what went up for certain: never a tick at names that are to be read
             first = job.made
         else:
             first = "names" if job.hide and not (job.edited and job.proved) else "sound" if copied or job.made == "sound" else ""
             copied = copied and (first != "names" or bool(job.copy_cover))
-        out = [(first, "done" if job.video or copied else "run" if busy else "todo")] if first else []
+        out = [(first, "done" if up or copied else "run" if busy else "todo")] if first else []
         ready = not out or out[0][1] == "done"
-        out.append(("send", "done" if job.video else "run" if busy and ready else "todo"))
+        out.append(("send", "done" if up else "run" if busy and ready else "todo"))
         if self._playlist_for(job):
-            out.append(("list", "run" if busy and job.video else "todo"))
+            out.append(("list", "run" if busy and up else "todo"))
         return out
 
     def links(self, ids=None) -> list:
@@ -2333,7 +2356,7 @@ class Uploader(threading.Thread):
             raise YouTubeError(_("wartet, bis DBD geschlossen ist (Namen verdecken)"), "game")
         seconds, only, sound, tracks = looked or original()
         if sound is None and only and want is None:       # a session open for it sends this very file: it goes on
-            job.copy, job.copy_mix, job.copy_cover = PLAIN, mix, ""
+            job.copy, job.copy_mix, job.copy_cover, job.made = PLAIN, mix, "", ""
             if not self._queue_changed():
                 raise NotStored()
             return False
@@ -2345,7 +2368,7 @@ class Uploader(threading.Thread):
         if shutil.disk_usage(self.cache).free < size * (1 if want is None else COVER_TIMES) + COPY_RESERVE:
             raise YouTubeError(_("zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur", drive=drive) if want is None else
                                _("zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen", drive=drive), "wait")
-        job.made = "sound" if want is None else "names"
+        job.made, job.far = "sound" if want is None else "names", None
         self._say(_("YouTube: bereitet den Upload vor (nur eine Tonspur)") if want is None else
                   _("YouTube: bereitet den Upload vor (Namen verdecken)"), True)
 
@@ -2358,7 +2381,8 @@ class Uploader(threading.Thread):
             except uploadcover.CoverError:
                 return False
             return now is not None and now.key == want.key
-        more = {} if want is None else {"cover": self._cover(job, path, want, seconds, stop), "tracks": tracks}
+        more = {} if want is None else {"cover": self._cover(job, path, want, seconds, stop), "tracks": tracks,
+                                        "tell": lambda pct: setattr(job, "far", pct)}
         ext = os.path.splitext(path)[1].lower()
         name = secrets.token_hex(8) + (ext if ext in COPY_EXTS else ".mkv")
         copy = os.path.join(self.cache, name)
@@ -2374,6 +2398,8 @@ class Uploader(threading.Thread):
         except BaseException:
             self._delete_copy(name)
             raise
+        finally:
+            job.far = None
         job.copy, job.copy_ident, job.copy_mix, job.copy_cover = name, ident, mix, cover
         self._checked.add(key())
         if not self._queue_changed():
@@ -2430,7 +2456,7 @@ class Uploader(threading.Thread):
 
     def _uploaded(self, job: Job, video_id: str, access: str):
         """The video is up: the app learns the id at once; the playlist step follows (and finishes the job)."""
-        job.made = "names" if job.copy_cover else "sound" if job.copy not in ("", PLAIN) else ""
+        job.made = "" if job.copy in ("", PLAIN) else "names" if job.copy_cover else "sound"
         job.video = video_id
         with self._lock:
             self._note(_done_event(job))                  # stored with it: the link outlives this start (FSC-0071)

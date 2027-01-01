@@ -4,6 +4,7 @@ import json
 import os
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -722,6 +723,62 @@ def test_a_replay_that_never_comes_is_not_the_one_from_before(talk, monkeypatch)
     assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and open(old, "rb").read() == b"old"
     asked = t.after("start", ROUND)
     assert asked[:6] == START + SAVE and asked[-1] == "StartRecord" and t.recorder.active["pre"] == ""
+
+
+def _slow_replay(t, steps, name="Replay long.mp4"):
+    """OBS writes a big buffer: the file grows with every look, and it is named only when it is whole (``steps``: how many looks)."""
+    path, left, t.saved = os.path.join(t.folder, name), [steps], 0
+    t.obs.replay_delay = 10 ** 6
+
+    def grow(answer):
+        if not any(k == "SaveReplayBuffer" for k, _d in t.obs.requests[t.saved:]):
+            return answer                                     # asked before the saving
+        with open(path, "ab") as fh:
+            fh.write(b"x" * 1000)
+        left[0] -= 1
+        if left[0] <= 0:
+            t.obs._pending, t.obs.last_replay = None, path
+        return answer
+    return path, grow
+
+
+@pytest.mark.parametrize("what", ["clip", "start"])
+def test_a_long_buffer_is_waited_for_while_it_still_grows(talk, monkeypatch, what):
+    """Test round 2.0: 448 MB took OBS 4.4 s, Fog Scout gave up after 4.0 – the clip was lost, the file stayed."""
+    t = talk(instant=True, pre=True, replay=True)
+    now = [1000.0]                                            # every look costs 0.5 s
+    clock = SimpleNamespace(**{k: getattr(time, k) for k in ("time", "strftime", "localtime", "time_ns", "perf_counter")},
+                            monotonic=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + 0.5))
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 4.0)
+    monkeypatch.setattr(obsrec, "time", clock)
+    path, grow = _slow_replay(t, 15)                          # 7.5 s
+    _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)
+    t.obs.last_replay = ""
+    if what == "clip":
+        t.after("clip", {})
+        [(_kind, d)] = _posted(t, "clip")
+        assert d["ok"] is True and now[0] - 1000.0 >= 7
+    else:
+        t.after("start", ROUND)
+        assert t.recorder.active["pre"] == path
+
+
+def test_a_buffer_that_stops_growing_is_given_up(talk, monkeypatch):
+    t = talk(instant=True, replay=True)
+    now = [0.0]
+    clock = SimpleNamespace(**{k: getattr(time, k) for k in ("time", "strftime", "localtime", "time_ns", "perf_counter")},
+                            monotonic=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + 0.5))
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 4.0)
+    monkeypatch.setattr(obsrec, "time", clock)
+    _path, grow = _slow_replay(t, 10 ** 6)
+    _on(t, "GetLastReplayBufferReplay", grow, 10)             # 5 s, then nothing more comes
+    t.after("clip", {})
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and 6 <= now[0] <= 8
+    os.remove(_path)
+    _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)        # … and one that never ends
+    begun = now[0]
+    t.after("clip", {})
+    assert [d["ok"] for _k, d in _posted(t, "clip")][-1] is False and 29 <= now[0] - begun <= 32
 
 
 def test_a_replay_named_by_the_event_is_taken_too(talk):

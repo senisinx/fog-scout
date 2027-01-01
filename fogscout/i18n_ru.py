@@ -8166,7 +8166,6 @@ T = {
     "Map-Namen": "Названия карт",
     "Selten nötig.": "Нужно редко.",
     "Nach der Runde": "После раунда",
-    "Womit, wohin und wie viel.": "Чем, куда и сколько.",
     "Beginn und Ende": "Начало и конец",
     "Bild und Ton": "Изображение и звук",
     "Was im Video zu sehen und zu hören ist.": "Что видно и слышно в видео.",
@@ -8284,7 +8283,6 @@ T = {
     "Editor-Projekte von selbst speichern": "Сохранять проекты редактора автоматически",
     "Ausgeschaltet speichert nur Strg+S.": "Если выключено, сохраняет только Ctrl+S.",
     "Farming-Runden getrennt ablegen": "Хранить фарм-раунды отдельно",
-    "Im Unterordner „Farming“.": "В подпапке «Farming».",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "Оставленные записи и записи с меткой не удаляются.",
     "OBS mit DBD starten": "Запускать OBS вместе с DBD",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "Если он ещё не запущен. OBS откроется свёрнутым.",
@@ -9401,4 +9399,18 @@ T = {
         "уже на YouTube",
     "fertig":
         "готово",
+    "Speicherorte":
+        "Места сохранения",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "Каждая папка может быть на своём диске.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "В подпапке «Farming», если ниже включено отдельное хранение.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "Это уже обычное место: {path}\n\nЧтобы сохранять в другом месте, выберите папку вне папки записей.",
+    "Eigenes Dateifenster":
+        "Собственное окно файлов",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "Нужно, только если окно Windows для сохранения или выбора работает с ошибками.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "Fog Scout открывает своё окно вместо окна Windows, когда вы сохраняете файл или выбираете папку. С правами администратора всегда открывается своё.",
 }

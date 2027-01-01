@@ -298,7 +298,7 @@ class YouTubeUpload:
             return
         if getattr(getattr(self, "qt", None), "uploads", None) is not None:
             self._yt_list_show()                          # its window is open
-        elif self._yt_seen is not None:
+        elif getattr(self, "_yt_seen", None) is not None:
             self._yt_seen = None
         now, pause = time.time(), self._yt_pause_wanted()
         yt.latch()                                        # FSC-0126: the switch counts from here on for all that waits
@@ -645,7 +645,8 @@ class YouTubeUpload:
         for step, state in self.youtube.steps(job):
             if up:
                 state = "miss" if step == "list" and why else "done"
-            out.append(Step(names[step], state, f"{pct} %" if step == "send" and state == "run" and pct is not None else "",
+            far = pct if step == "send" else job.far if step == "names" else None
+            out.append(Step(names[step], state, f"{far} %" if state == "run" and far is not None else "",
                             why if state == "miss" else ""))
         return tuple(out)
 

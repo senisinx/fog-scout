@@ -84,6 +84,9 @@ QUIT_STOP_S = 6.0               # … then our recording is stopped beside it (_
 CLIP_QUIT_S = 2.0               # 1.62.9: … and what an instant clip still gets once the program is quit: a cut is done by then,
 STOP_POLL_S = 0.2               # one that hangs left app.QUIT_RECORDER_S no time to stop OBS (how often it is asked)
 REPLAY_WAIT = 4.0               # 1.5.4: s to wait for OBS to finish writing the replay buffer (it saves asynchronously)
+REPLAY_LONG = 30.0              # test round 2.0: … while the file still grows, and for a clip until it is there; a round that begins: REPLAY_START
+REPLAY_START = 10.0
+REPLAY_GROWS = 2.0              # … it grows: bigger than so many seconds ago
 REPLAY_POLL = 0.2
 MAX_INPUT_EVENTS = 100_000      # 1.39.1: input changes kept per recording (= inputs.MAX_EVENTS)
 MAX_MESSAGE = 16 * 1024 * 1024  # 1.8.38: a WebSocket message larger than this ends the connection (OBS sends KBs)
@@ -4428,7 +4431,7 @@ class Recorder(threading.Thread):
                 try:
                     if self._buffer_state(c):
                         saved = time.monotonic()
-                        pre = self._save_replay(c)
+                        pre = self._save_replay(c, hurry=True)
                         pre_tracks = self._saved_tracks(c)
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
@@ -4479,8 +4482,8 @@ class Recorder(threading.Thread):
             if t is None or not self._trial_here(t) or not c.request("GetRecordStatus").get("outputActive"):
                 raise
 
-    def _save_replay(self, c: ObsClient) -> str:
-        return self._source.save_buffer(c, self.folder())
+    def _save_replay(self, c: ObsClient, hurry: bool = False) -> str:
+        return self._source.save_buffer(c, self.folder(), hurry=hurry)
 
     def _saved_tracks(self, c):
         """ObsSource.saved_tracks. The file is saved: when only its tracks cannot be told, it is one of which they are not known."""
