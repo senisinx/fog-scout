@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Less memory 2.0.4** – With several game languages switched on, Fog Scout needs noticeably less memory after a round.
 - **Recordings ready sooner 2.0.3** – Recorded without OBS and with Discord or your microphone, a round is ready much sooner.
 - **Easier on the eyes and small fixes 2.0.2** – OLED black is now a very dark grey and easier on the eyes. Recording without OBS starts quickly even when OBS does not answer. A recording you delete right before closing Fog Scout is really gone. The log no longer names your recordings, your clips or your opponents.
 - **Both floors in the preview 2.0.1** – The preview on the “Overlay” page shows maps with several floors, such as Midwich, just as they stand in the game: both floors one below the other, or only the one you chose.
