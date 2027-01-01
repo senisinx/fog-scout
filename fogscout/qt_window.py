@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout,
                                QScrollArea, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
-from . import i18n, qt_icons, qt_theme, settingspec
+from . import i18n, qt_icons, qt_theme, scope, settingspec
 from .qt_settings import LIST_FROM
 from .status import DOT_STYLE
 from .i18n import N_, _
@@ -265,7 +265,7 @@ SPECS = {
                            ("button", "ov.own_preset_save"), ("button", "ov.own_preset_delete"), ("stretch",))),
                   ("hint", "ov.own_preset_hint"))))))),
     ),
-    "settings": settingspec.SPEC,
+    "settings": settingspec.PAGE,
 }
 
 
@@ -288,6 +288,10 @@ def _spec_keys(items):
                 yield from _spec_keys(rows)
         elif kind == "grid":
             yield from _spec_keys(it[2])
+        elif kind == "scope":                       # FSC-0081: there with one scope only
+            yield from _spec_keys(it[2])
+        elif kind == "choices":
+            yield from (key for key, _what in it[1])
         elif kind in ("group", "item", "part"):     # the settings' areas (settingspec)
             yield from settingspec.keys((it,))
         elif kind in ("check", "button", "combo", "slider", "label", "hint", "value", "plain", "hotkey", "preview", "entry",
@@ -851,6 +855,8 @@ class MainWindow(QMainWindow):
         self._unread = False              # the page on display has not shown the App's state since it was opened
         self._led = False                 # a tab was opened here in the window (not by the App's state) …
         self._goal = None                 # … and the App's state has not followed to this place yet
+        self.minimal = False              # FSC-0081: set_scope
+        self.gone, self._gone_rows = frozenset(), settingspec.gone(False)
         self._nav_hide()
         self.nav.setCurrentRow(0)
         self.nav.currentRowChanged.connect(self._page_changed)
@@ -1014,6 +1020,8 @@ class MainWindow(QMainWindow):
             old.deleteLater()
         if self._qss:
             page.setStyleSheet(self._qss)
+        if getattr(page, "areas", None) is not None:
+            page.areas.set_gone(self._gone_rows, first=True)
         self._pages[key] = page
         self._parts[key] = _sections(page.controls)             # FSC-0012: from here on a tab opened is a place
         for tw in {id(way[-1][0]): way[-1][0] for _k, way in self._parts[key]}.values():
@@ -1029,8 +1037,36 @@ class MainWindow(QMainWindow):
         return self._form(key) or self._pages.get(key)
 
     def pending_pages(self) -> list:
-        """The form pages not built yet, in navigation order."""
-        return [k for k in self.nav_keys() if self._form_kind(k) and not dict.__contains__(self.forms, k)]
+        """The form pages not built yet, in navigation order – none that the scope hides (FSC-0081)."""
+        return [k for k in self.nav_keys() if self.page_there(k) and self._form_kind(k) and not dict.__contains__(self.forms, k)]
+
+    # ------------------------------------------------------------- "Minimal / Alles" (FSC-0081)
+    def page_there(self, key) -> bool:
+        """Does the scope in effect have the page ``key``? Every way to a page asks here (show_page)."""
+        return key not in self.gone
+
+    def place_there(self, place) -> bool:
+        """… and what a tile of "Was ist neu" leads to (whatsnew.PLACES)?"""
+        return not self.minimal or place not in scope.HIDDEN_PLACES or place == scope.SERVER and self.page_there(place)
+
+    def set_scope(self, minimal: bool, pages, rows):
+        """What is to be seen now: ``pages`` and ``rows`` (settingspec.row_id) are not. A page on display that is gone gives
+        way to the overview; pages already built stay as they are and are not filled any more."""
+        minimal, pages, rows = bool(minimal), frozenset(pages), frozenset(rows)
+        if (minimal, pages, rows) == (self.minimal, self.gone, self._gone_rows):
+            return
+        self.minimal, self.gone, self._gone_rows = minimal, pages, rows
+        if not self._setup_on and not self.page_there(self.current_key()):
+            self.show_page("overview")
+        self._nav_hide()
+        self._nav_texts()
+        self.overview.set_minimal(minimal)
+        self.maps.set_minimal(minimal)
+        self.setup.set_minimal(minimal)
+        settings = dict.get(self.forms, "settings")
+        if settings is not None:
+            settings.areas.set_gone(rows)
+        self._history_buttons()
 
     def build_next(self) -> bool:
         """Build one more page (the idle warm-up); False when all are there."""
@@ -1087,7 +1123,7 @@ class MainWindow(QMainWindow):
 
     def _leads(self, place) -> bool:
         """Going to ``place`` would change what is on display."""
-        return self._nav_row(place[0]) >= 0 and (place[0] != self.current_key() or any(
+        return self._nav_row(place[0]) >= 0 and self.page_there(place[0]) and (place[0] != self.current_key() or any(
             tw.currentWidget() is not body for tw, body in self._way(place)))
 
     @contextlib.contextmanager
@@ -1289,15 +1325,16 @@ class MainWindow(QMainWindow):
     def _nav_hide(self):
         """1.57.81: the pages off the navigation (NAV_HIDDEN) keep their row – hidden; a hidden row is a row of the
         view, so this runs again after the rows were put into another order. In an order of the user's own the groups say nothing:
-        no lines."""
+        no lines. FSC-0081: nor the pages the scope hides."""
         self.nav.groups = NAV_GROUPS if self.nav_shown() == [k for k, _l in PAGES if k not in NAV_HIDDEN] else ()
         self.nav.scheduleDelayedItemsLayout()                  # rows get higher or lower with it
         for row in range(self.nav.count()):
-            self.nav.setRowHidden(row, self.nav.item(row).data(Qt.UserRole) in NAV_HIDDEN)
+            key = self.nav.item(row).data(Qt.UserRole)
+            self.nav.setRowHidden(row, key in NAV_HIDDEN or not self.page_there(key))
 
     def nav_shown(self) -> list:
         """The page keys the navigation shows, in its order."""
-        return [k for k in self.nav_keys() if k not in NAV_HIDDEN]
+        return [k for k in self.nav_keys() if k not in NAV_HIDDEN and self.page_there(k)]
 
     def nav_jump(self, row: int):
         """1.17: Ctrl+<n> – the page in the n-th shown row of the navigation (leaves the setup assistant like a
@@ -1396,6 +1433,8 @@ class MainWindow(QMainWindow):
         found = []
         labels = dict(PAGES)
         for key, page in self.forms.items():
+            if not self.page_there(key):
+                continue
             for ckey, (kind, w, extra) in page.controls.items():
                 if kind not in SEARCH_KINDS:
                     continue
@@ -1495,7 +1534,12 @@ class MainWindow(QMainWindow):
         if hit is None:
             return
         key, w, folded = hit
-        self.show_page(key)
+        areas = getattr(dict.get(self.forms, key), "areas", None)
+        if areas is not None and not areas.has(w):     # FSC-0081: the scope changed since
+            self.reveal(key, "st.scope")
+            return
+        if not self.show_page(key):
+            return
         self.search.clearFocus()
         if isinstance(w, QPushButton) and w.property("glyph") == "chevron_right":   # 1.24: the fold's sign
             w.click()                                  # 1.23: a closed fold opens (Log → Erweitert)
@@ -1506,8 +1550,14 @@ class MainWindow(QMainWindow):
 
     def reveal(self, page: str, key: str):
         """1.2.15: open ``page``, scroll to the control ``key`` of a hand-made page and light up its card (the
-        overview's "Match-Daten einrichten" leads to the card on the tab "Match-Daten"; its tab is opened)."""
+        overview's "Match-Daten einrichten" leads to the card on the tab "Match-Daten"; its tab is opened). FSC-0081: a row
+        the scope hides leads to the row "Umfang"."""
+        if not self.page_there(page):
+            self.show_page(page)                       # says so
+            return
         form = self._form(page)
+        if form is not None and page == "settings" and not form.areas.leads_to(key):
+            key = "st.scope"
         ctl = form.controls.get(key) if form is not None else None
         if ctl is None:
             return
@@ -1670,7 +1720,11 @@ class MainWindow(QMainWindow):
             page.layout().activate()
 
     def show_page(self, key, search=None):
-        """Go to a page (e.g. the maps with a search: a scan found only the realm)."""
+        """Go to a page (e.g. the maps with a search: a scan found only the realm). FSC-0081: the net under every way
+        there – a page the scope hides is not opened (False), the App says why."""
+        if not self.page_there(key):
+            self._post("page_gone", key)
+            return False
         with self._one_move():
             if self._setup_on:
                 self.show_setup(False)
@@ -1681,6 +1735,7 @@ class MainWindow(QMainWindow):
             row = self._nav_row(key)
             if row >= 0:
                 self.nav.setCurrentRow(row)
+        return True
 
     def popup_menu(self, items, pos):
         """1.8.10: a context menu at screen ``pos``; a picked line posts ("menu_act", id). Not modal (popup).
@@ -1711,13 +1766,13 @@ class MainWindow(QMainWindow):
 
     def host(self, key: str):
         """1.8.8: the HostView of a model Host (recordings tab: the clip preview), None if no page holds it.
-        1.8.72: the page that holds it is built for it when it is not yet (only that one)."""
+        1.8.72: the page that holds it is built for it when it is not yet (only that one; FSC-0081: none the scope hides)."""
         for page in self.findChildren(AutoPage):
             ctl = page.controls.get(key)
             if ctl is not None and ctl[0] == "host":
                 return ctl[1]
         for page_key, node in self._layouts.items():
-            if _node_has(node, key):
+            if _node_has(node, key) and self.page_there(page_key):
                 form = self._form(page_key)
                 ctl = form.controls.get(key) if form is not None else None
                 if ctl is not None and ctl[0] == "host":
@@ -1727,7 +1782,7 @@ class MainWindow(QMainWindow):
     def open_tab(self, page: str, frame: str):
         """1.2.12 (analysis point 10): open the tab of a hand-made page that holds ``frame`` (an element picked in
         the overlay preview opens its settings)."""
-        form = self._form(page)
+        form = self._form(page) if self.page_there(page) else None
         ctl = form.controls.get(frame) if form is not None else None
         if ctl is not None and ctl[0] == "tab" and ctl[1].currentWidget() is not ctl[2]:
             ctl[1]._by_app = True          # 1.46: the overlay editor does not report it back (it was a loop)

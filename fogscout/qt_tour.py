@@ -1986,6 +1986,8 @@ HELP = (("tour", "play", N_("Einführung starten"), N_("In rund zwei Minuten dur
         ("setup", "sliders", N_("Einrichtung nochmals starten"), N_("Sprache, Overlay, Hotkeys und mehr.")),
         ("manual", "file", N_("Handbuch"), N_("Alles im Einzelnen, auf GitHub im Browser.")),
         ("contact", "people", N_("Kontakt"), N_("Fragen, Fehler und Ideen.")))
+# FSC-0081: with "Minimal" in the place of "match"
+HELP_SCOPE = ("scope", "eye", N_("Umfang"), N_("Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten."))
 
 
 class HelpPanel(QFrame):
@@ -2009,7 +2011,7 @@ class HelpPanel(QFrame):
         lay.setContentsMargins(6, 6, 6, 6)
         lay.setSpacing(2)
         side = qt_theme.icon_px(qt_theme.ICON["m"])
-        for key, sign, name, what in HELP:
+        for key, sign, name, what in (HELP_SCOPE if h[0] == "match" and win.minimal else h for h in HELP):
             row = QPushButton()
             row.setObjectName("helprow")
             row.setCursor(Qt.PointingHandCursor)
@@ -2042,7 +2044,7 @@ class HelpPanel(QFrame):
         h = QGridLayout(box)
         h.setContentsMargins(left, 0, round(14 * z), round(8 * z))
         h.setSpacing(round(6 * z))
-        for i, c in enumerate(c for c in tour.CHAPTERS if c.page):
+        for i, c in enumerate(c for c in tour.CHAPTERS if c.page and self.parent().page_there(c.page)):
             b = self.rows["tour." + c.id] = QPushButton(_(c.title))
             b.setProperty("class", "quiet")
             b.setAccessibleName(_("Einführung: {page}", page=_(c.title)))

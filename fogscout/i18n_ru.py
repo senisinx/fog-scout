@@ -9336,4 +9336,47 @@ T = {
     'Clips löschen ({n})': 'Удалить клипы ({n})',
     'Diese {n} Dateien von der Platte löschen?': 'Удалить эти файлы с диска ({n})?',
     'Löscht alles Markierte von der Platte – nach Rückfrage.': 'Удаляет с диска всё отмеченное – после вопроса.',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "Набор функций",
+    "Minimal":
+        "Минимум",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "«Минимум» показывает в игре только карту, её название и время раунда, а по желанию и снаряжение. Раунды по-прежнему считаются, настроенные данные матчей по-прежнему загружаются. Очки и результат с экрана не считываются.",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
+        "Скрыты: статистика, записи, калькулятор, 1v1, таймеры, сервер и остальные части оверлея. Ваши данные сохраняются.",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "Переключить: Настройки → Общие → Набор функций.",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "«{page}» есть только в режиме «Всё».",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "Переключится, как только закончатся раунд и запись.",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "Не удалось переключить набор функций. Всё остаётся как было.",
+    "Karte zeigen":
+        "Показывать карту",
+    "Rundenzeit zeigen":
+        "Показывать время раунда",
+    "Status und aktuelle Map auf einen Blick":
+        "Состояние и текущая карта с первого взгляда",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}, размер {size} %, непрозрачность {opacity} %",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "Ваша заметка к этой карте – сохраняется при вводе. Пусто = нет заметки.",
+    "Gilt für alle Maps.":
+        "Действует для всех карт.",
+    "Nur bei „Alles“":
+        "Только в режиме «Всё»",
+    "Wie viel soll Fog Scout zeigen?":
+        "Сколько должен показывать Fog Scout?",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "Только карта, её название и время раунда. Снаряжение можно включить дополнительно.",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "А также статистика, записи, калькулятор, таймеры, 1v1, сервер и больше в игре.",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "Без выбора остаётся «Всё».",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout может запускаться вместе с Windows и тихо ждать в области уведомлений (рядом с часами), пока не запустится DBD.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "Через «Справку» слева внизу это знакомство можно начать заново в любой момент. Там же есть руководство. {pages}",
 }

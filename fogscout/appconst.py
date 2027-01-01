@@ -6,7 +6,7 @@ working. Pure – only texts marked for translation (N_).
 """
 from __future__ import annotations
 
-from .i18n import N_
+from .i18n import N_, _
 
 # from app_sysinfo
 HUD_SIDES = [("off", N_("Aus")), ("above", N_("Direkt über der Karte (wandert mit)")),
@@ -129,3 +129,12 @@ HOTKEY_LABELS = [("toggle_overlay", N_("Karte ein/aus")), ("next_variant", N_("L
                  ("chase_toggle", N_("Chase starten/stoppen")), ("chase_swap", N_("Chase: andere Seite")),  # 1.57.117
                  ("chase_reset", N_("Chase zurücksetzen")),
                  ("streak_win", N_("Runde gewonnen")), ("streak_loss", N_("Runde verloren"))]          # 1.57.118
+
+WARM_STEP_MS = 40                    # 1.8.72: pause between building two pages in the warm-up (each 20–70 ms)
+
+ANCHORS = [("auto", N_("automatisch")), ("top-left", N_("oben links")), ("top-right", N_("oben rechts")),
+           ("bottom-left", N_("unten links")), ("bottom-right", N_("unten rechts")), ("custom", N_("eigene Position"))]
+
+
+def anchor_label(key: str) -> str:
+    return _(dict(ANCHORS).get(key, "automatisch"))

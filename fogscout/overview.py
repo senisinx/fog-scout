@@ -12,7 +12,7 @@ import types
 from collections import namedtuple
 from dataclasses import dataclass, field
 
-from . import askai, dashboard, history, obsrec, official, records, regions, roundresult, sysview, theme, tour
+from . import askai, dashboard, history, obsrec, official, records, regions, roundresult, scope, sysview, theme, tour
 from .catalog import round_map as shown
 from .i18n import N_, _
 from .lobby import killer_label
@@ -53,6 +53,7 @@ class Switch:
 
 
 # 1.57.128 (user picked draft E – "neun Schalter ohne Ordnung"): the card "Funktionen" in three groups
+# FSC-0081: the switches of "Minimal" stand in no group, their card is called "Im Spiel"
 SWITCH_GROUPS = (
     (N_("Erkennung und Aufnahme"), ("detect", "rec", "notify")),
     (N_("Im Spiel sichtbar"), ("sysinfo", "today", "media", "inputs", "timers", "duel")),
@@ -125,6 +126,8 @@ class Overview:
     charts: object = None                     # 1.57.92: Charts – more diagrams below the numbers
     days: dict = field(default_factory=dict)  # 1.11.14: chart data (trendchart panel "killer") – {} = no round in DAYS
     dark: bool = True
+    scope: str = ""                           # FSC-0081: what was chosen last, and why it is not there yet
+    scope_note: str = ""
 
 
 # 1.57.132 (analysis: much is off by default and the setup assistant names none of it): one feature at a time on
@@ -204,6 +207,14 @@ def hint(key: str, settings) -> Hint | None:
     return Hint(key, _("Neu: kurze Einführung"),
                 _("In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts."), _("Zeigen"),
                 _("Startet die Einführung."), gone)
+
+
+def _tour_card(app, o: Overview) -> None:
+    """With "Minimal" (FSC-0081): of the cards only the introduction."""
+    layer = getattr(getattr(app, "qt", None), "tour", None)
+    if getattr(app, "_hist", None) is None and not app.settings.get("setup_open") and not (layer is not None and layer.running()) \
+            and tour.state(app.settings.get("tour_state")) not in tour.ENDS:
+        o.hint = hint("tour", app.settings)
 
 
 def _cards(app, o: Overview, now: float, j) -> None:
@@ -300,7 +311,10 @@ def regions_words(app) -> tuple:
 def status_rows(app, now: float, is_win: bool) -> list:
     """1.57.80 (user picked draft D "Einklappbar"): the rows under the state at the navigation's foot –
     [(title, words, level)] for OBS and the server regions; level "ok"/"warn"/"err"/"off". Only values held anyway.
-    FSC-0099: the first is "Aufnahme" while Fog Scout records by itself; a click goes by the place (qt_window.NavFoot)."""
+    FSC-0099: the first is "Aufnahme" while Fog Scout records by itself; a click goes by the place (qt_window.NavFoot).
+    FSC-0081: none with "Minimal"."""
+    if scope.minimal(app.settings):
+        return []
     if not app.settings.get("rec_on", False):
         obs = (_("aus"), "off")
     elif getattr(app.recorder, "recording", False):
@@ -524,6 +538,12 @@ def switches(app, is_win: bool = True) -> list:
     OBS has a folder or is on – a switch that can do nothing useful is not shown (like actions())."""
     st = app.settings
     o = st.get("overlay") or {}
+    if scope.minimal(st):                                      # FSC-0081
+        timer = bool(o.get("show_timer", True)) and bool(o.get("show_info", True))
+        level, words = switch_state(app, "detect", bool(st.get("auto_detect", True)), is_win)
+        return [Switch(key, name, on, level="ok" if on else "off", state=_("an") if on else _("aus")) for key, name, on in (
+            ("map", _("Karte zeigen"), bool(o.get("show_map", True))), ("timer", _("Rundenzeit zeigen"), timer))] \
+            + [Switch("detect", _("Automatische Erkennung"), bool(st.get("auto_detect", True)), level=level, state=words)]
     out = [Switch("detect", _("Automatische Erkennung"), bool(st.get("auto_detect", True)))]
     if st.get("rec_on", False) or st.get("rec_folder"):
         out.append(Switch("rec", _("Aufnahmen mit Fog Scout") if obsrec.by_itself(getattr(app, "recorder", None))
@@ -974,7 +994,10 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
     o.thumb_rev = getattr(app, "_thumb_rev", 0)
     o.facts = map_facts(app, now)
     o.headline = headline(app, label)
-    o.ops = ops(app, now, is_win)
+    minimal = scope.minimal(app.settings)
+    o.scope, o.scope_note = scope.wanted(app.settings), app._scope_words() if hasattr(app, "_scope_words") else ""
+    if not minimal:
+        o.ops = ops(app, now, is_win)
     o.actions = actions(app)
     o.primary = primary_action(app, o.actions)
     o.switches = switches(app, is_win)
@@ -983,6 +1006,11 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
         o.note = _("Unsicher erkannt: {map} (gelesen „{name}“)", map=u["label"], name=u["name"])
     if app._unknown:
         o.unknown = _("Unbekannte Map gelesen: „{text}“", text=app._unknown[0])
+    o.dark = bool(app.settings.get("dark_mode", True))
+    o.log_alert = bool(getattr(app, "_log_alert", False))
+    if minimal:                             # FSC-0081: no round is counted or joined for what is not shown
+        _tour_card(app, o)
+        return o
     j = app._joined()                       # today and the last rounds: again only when the files or the minute change
     cache = getattr(app, "_ov_cache", None)
     if cache is None or cache[0] is not j or cache[1] != int(now // 60):
@@ -990,9 +1018,7 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
                                  days(app, now), charts(app, now))
     (o.today, o.today_note), o.rounds, (o.week, o.week_note), o.days = cache[2], cache[3], cache[4], cache[5]
     o.charts = cache[6]
-    o.dark = bool(app.settings.get("dark_mode", True))
     o.system, o.system_note = system(app, now, is_win)
-    o.log_alert = bool(getattr(app, "_log_alert", False))
     try:
         _cards(app, o, now, j)
     except Exception as e:                   # never the end of the start: the page without a card

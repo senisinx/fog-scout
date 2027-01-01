@@ -437,7 +437,8 @@ class MapsPage(QWidget):
         self.p_media.addWidget(self.p_profile)
         il.addLayout(self.p_media, 1)
         # 1.8.54 (user: "Notizen für die Map"): the own note, saved while typing, shown in the game with the map
-        il.addWidget(_label(_("Eigene Notiz (im Spiel unter dem Timer)"), "dim", wrap=True))
+        self.p_note_head = _label(_("Eigene Notiz (im Spiel unter dem Timer)"), "dim", wrap=True)
+        il.addWidget(self.p_note_head)
         self.p_note = QPlainTextEdit()
         self.p_note.setPlaceholderText(_("z. B. Shack links vom Main, Gen im Keller …"))
         self.p_note.setToolTip(_tip("Eigene Notiz"))
@@ -1006,6 +1007,12 @@ class MapsPage(QWidget):
         self.p_empty.hide()
         self.p_stats.hide()
         return panel
+
+    def set_minimal(self, on: bool):
+        """FSC-0081: with "Minimal" the note is not shown in the game – its words do not say so then."""
+        self.p_note_head.setText(_("Eigene Notiz") if on else _("Eigene Notiz (im Spiel unter dem Timer)"))
+        self.p_note.setToolTip(_("Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.") if on
+                               else _tip("Eigene Notiz"))
 
     def show_profile(self, profile):
         """``profile``: mapprofile.Profile of the chosen map (None: no map, or the app sent none)."""
