@@ -3,9 +3,9 @@ it needs the desktop to itself (tests/one_at_a_time.txt), the rest of the calcul
 import pytest
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QAbstractScrollArea  # noqa: E402
+from PySide6.QtWidgets import QAbstractScrollArea, QComboBox  # noqa: E402
 
 import test_calcpage  # noqa: E402
 from fogscout import qt_boards  # noqa: E402
@@ -67,6 +67,59 @@ def test_the_keys_stay_on_a_proposal_while_nothing_was_clicked_and_elsewhere_whe
     desk.advised()
     page.refresh()
     assert page.window().focusWidget() is search
+
+
+def _team_box(tmp_path, show, width, height=860, zoom=1.0, opened="assume"):
+    """(calculator, page, its scroll bar, the choice "Survivor im Team", how far down the window that is)"""
+    desk = Desk(tmp_path, GAPS)
+    page = show(desk, zoom, width, height)
+    desk._calc_open_card(opened) if opened else desk._calc_area_pick(desk.calc_area_ids[1])
+    page.refresh()
+    page.settle(12)
+    box = next(b for b in page.findChildren(QComboBox) if b.accessibleName() == "Survivor im Team" and b.isVisible())
+    area = _scroller(page, box)
+    area.ensureWidgetVisible(box)
+    box.setFocus()
+    page.settle()
+    return desk, page, area.verticalScrollBar(), box, lambda: box.mapTo(area.viewport(), QPoint(0, 0)).y()
+
+
+def _choose(page, box, text):
+    box.setCurrentText(text)
+    box.activated.emit(box.currentIndex())
+    page.refresh()
+    page.settle()
+
+
+@pytest.mark.parametrize("opened", ["assume", ""])
+@pytest.mark.parametrize("width, height, zoom", [(560, 480, 1.0), (700, 860, 1.0), (900, 700, 1.0), (900, 700, 1.5), (1280, 720, 1.5)])
+def test_the_choice_of_the_team_stays_where_it_is(tmp_path, show, width, height, zoom, opened):
+    """One build more or less is often one row of cards more or less above it: it moved away under the mouse."""
+    desk, page, _bar, box, where = _team_box(tmp_path, show, width, height, zoom, opened)
+    high, at, seen = page.findChild(qt_boards.Desk).minimumHeight(), where(), set()
+    for n in ("1", "2", "3", "4", "1", "4"):
+        _choose(page, box, n)
+        assert desk.calc_n_var.get() == n and where() == at, n
+        seen.add(page.findChild(qt_boards.Desk).minimumHeight())
+    assert len(seen) > 1 and high in seen                                                # there was something to follow
+
+
+def test_the_page_follows_nothing_that_is_out_of_view_nor_another_width(tmp_path, show):
+    _desk, page, bar, box, _where = _team_box(tmp_path, show, 700)
+    bar.setValue(0)
+    page.settle()
+    _choose(page, box, "1")
+    assert bar.value() == 0
+    _choose(page, box, "4")
+    assert bar.value() == 0
+    bar.setValue(bar.maximum() // 2)
+    page.view("shelf").search.setFocus()
+    page.settle()
+    _scroller(page, box).ensureWidgetVisible(page.view("shelf").search)
+    at = bar.value()
+    page.resize(820, 860)
+    page.settle()
+    assert bar.value() == at
 
 
 def test_a_speed_is_never_broken_at_its_slash():
