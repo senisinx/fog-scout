@@ -1106,3 +1106,71 @@ def test_every_box_of_a_switch_follows(app_root, monkeypatch):
             assert bool(getattr(app, name).get()) == bool(scope.now(app.settings.data, path)), name
     finally:
         _close(app)
+
+
+@pytest.mark.parametrize("change, calm", [
+    ({}, True), ({"minimal": False}, False), ({"live": False}, False), ({"in_match": False}, False), ({"session": True}, False),
+    ({"candidate": "Ladebildschirm"}, False), ({"since_start": 29.0}, False)])
+def test_when_every_second_tick_goes_without_a_picture(change, calm):
+    from fogscout.worker import is_calm
+    now = dict(minimal=True, live=True, in_match=True, session=False, candidate=None, since_start=30.0)
+    assert is_calm(**{**now, **change}) is calm
+
+
+@pytest.mark.parametrize("minimal", [True, False])
+def test_well_into_a_round_minimal_takes_half_the_pictures_and_still_sees_the_end(tmp_path, monkeypatch, minimal):
+    """The real worker loop on a clock of its own: 40 s of a round, then its end. Counted are the pictures, never the time."""
+    import numpy as np
+    from fogscout import detector, worker
+    from fogscout.catalog import Catalog
+    from fogscout.detector import EndObservation
+    W, H = 640, 360
+    clock, grabs, ends, banners, over = [1000.0], [], [], [], [None]
+
+    def grab(x, y, w, h):
+        grabs.append((clock[0], (w, h) == (W, H)))
+        return np.full((h, w, 3), 40, np.uint8)
+
+    def observe(self, frame, ignore=None):
+        ends.append(clock[0])
+        end = over[0] is not None and clock[0] >= over[0]
+        return EndObservation(reason="Lobby/Menü" if end else None, currency_groups=3 if end else 0)
+    game = SimpleNamespace(hwnd=1, left=0, top=0, width=W, height=H, minimized=False)
+    for name, value in {"ScreenGrabber": lambda *a, **k: SimpleNamespace(grab=grab, primary_monitor=lambda: (0, 0, W, H),
+                                                                         close=lambda: None),
+                        "find_game_window": lambda *a, **k: game, "foreground_root": lambda: 1,
+                        "cursor_state": lambda: (False, 1, 1), "windows_above": lambda *a, **k: []}.items():
+        monkeypatch.setattr(worker, name, value)
+    monkeypatch.setattr(worker.LazyRecognizer, "load", lambda self: None)
+    monkeypatch.setattr(worker.BannerReader, "load", lambda self: None)
+    monkeypatch.setattr(worker.BannerReader, "read", lambda *a, **k: banners.append(clock[0]) or (None, None))
+    monkeypatch.setattr(detector.OutOfMatchWatcher, "observe", observe)
+    data = {"scope": "minimal" if minimal else "all", "score_track": False}
+    events = queue.Queue()
+    wk = worker.DetectionWorker(ROOT, settings_of(tmp_path, data), Catalog(ROOT, ["en"]), events, data_dir=str(tmp_path))
+    wk.ui_ready.set()
+
+    class Commands(queue.Queue):                                  # the wait for the next tick moves the clock
+        def get(self, block=True, timeout=None):
+            if block and not self.qsize():
+                clock[0] += timeout + 0.01
+                if clock[0] >= 1045 and over[0] is None:
+                    over[0] = clock[0]
+                if clock[0] >= 1060:
+                    wk.running = False
+                raise queue.Empty
+            return super().get(block, timeout)
+    wk.commands = Commands()
+    monkeypatch.setattr(worker.time, "time", lambda: clock[0])
+    wk.watch_gen, wk.map_on_screen = (1, "auto"), True
+    wk.running = True
+    wk._run()
+    early, calm = [[t for t in ends if a <= t < b] for a, b in ((1002, 1029), (1032, 1045))]
+    assert 25 <= len(early) <= 28                                 # the first half minute is looked at as ever
+    assert len(calm) in ((6, 7) if minimal else (12, 13, 14))
+    assert sum(1032 <= t < 1045 for t, _whole in grabs) == len(calm)           # no second grab for the banner …
+    assert [t for t in banners if 1032 <= t < 1045] == calm                    # … which is looked for in the same picture
+    said = [e for e in iter(lambda: events.get_nowait() if events.qsize() else None, None) if e.kind == "match_end"]
+    assert len(said) == 1
+    after = [t for t in ends if t >= over[0]]
+    assert after[1] - over[0] <= (3.2 if minimal else 2.2)        # two looks in a row, the second a second after the first

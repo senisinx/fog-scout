@@ -445,6 +445,29 @@ def test_what_share_opened_stays_in_view_when_a_line_comes_above_it(opened, scro
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("what", ["a jump was waiting", "the player got another height"])
+def test_who_scrolls_is_not_taken_back_to_what_share_opened(opened, what):
+    """GitHub's Linux, 01.01.2027: a moment after scrolling up the page jumped down again."""
+    from PySide6.QtWidgets import QAbstractSlider
+    app = opened()
+    _size(app, 560, 480)
+    win, page = _pick(app), app.split.page()
+    win.share_btn.click()
+    bar = page.verticalScrollBar()
+    app.pump(s=0.8)
+    assert app.split._more and bar.value() > 0
+    if what == "a jump was waiting":
+        app.split._page_changed(0, 0)
+    bar.triggerAction(QAbstractSlider.SliderToMinimum)
+    if what != "a jump was waiting":
+        card = app.split.cards[1]
+        card.resize(card.width(), card.height() + 9)              # what it has now is no longer what it was
+        app.split._arrange()
+    app.pump(s=0.5)
+    assert bar.value() == 0
+
+
+@needs_ffmpeg
 def test_only_the_page_scrolls_to_what_share_opened(opened):
     """On a slow PC the tab's own area is still too low when the strip opens: scrolled inside, it looked as if the strip were
     in view, and with the area high enough it was gone."""
