@@ -769,6 +769,30 @@ def test_the_moment_under_the_mouse_is_read_ahead_and_the_click_there_needs_no_f
         win.close()
 
 
+def test_a_closed_window_takes_no_more_key_pictures(clip, tmp_path, monkeypatch):
+    """FSC-0139: a window let go of its key pictures when it closed, and the thread still reading filled them again –
+    from ffmpeg as from the cache."""
+    import threading
+    import types
+    from fogscout import clipedit
+    from fogscout.qt_clip import ClipBase
+    win = types.SimpleNamespace(_closed=False, info=clipedit.probe(clip, FF), ffmpeg=FF, path=clip,
+                                _analysis_dir=str(tmp_path / "none"), _key_lock=threading.Lock(), _key_times=[],
+                                _key_pics=[], _strip_wait=lambda: None, _round_over=lambda: True,
+                                _round_runs=lambda: False)
+
+    def closing(*a, **k):                                           # closed between two pictures
+        yield 1.0, b"one"
+        win._closed, win._key_times, win._key_pics = True, [], []
+        yield 2.0, b"two"
+    monkeypatch.setattr(clipedit, "key_pictures", closing)
+    ClipBase._key_loop(win)
+    assert win._key_times == [] and win._key_pics == []
+    monkeypatch.setattr(clipedit, "keys_cached", lambda *a: ([1.0], [b"kept"]))
+    ClipBase._key_loop(win)
+    assert win._key_times == [] and win._key_pics == []
+
+
 def test_key_pictures_with_a_stretch_that_broke_off_are_shown_but_not_kept(clip, tmp_path, monkeypatch):
     """1.57.173 (code review, reproduced: 90 of 120 pictures, a gap of a minute, also at every later opening): four
     ffmpeg runs read the file side by side; when one of them ended early, what the others had read was kept as the

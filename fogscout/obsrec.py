@@ -1037,8 +1037,8 @@ def _sure_tracks(n_tracks: int, mask) -> bool:
 
 
 def _takes_all(srcs: dict, mix) -> bool:
-    """audio_graph takes the track with everything for ``mix``."""
-    return any(srcs.get(s) in (LEGACY, WHOLE) and float(mix.get(s, 0) or 0) > 0 for s in SOURCES)
+    """audio_graph takes the track with everything for ``mix`` – without one (None) the file's first, which is that track."""
+    return any(srcs.get(s) in (LEGACY, WHOLE) and (mix is None or float(mix.get(s, 0) or 0) > 0) for s in SOURCES)
 
 
 def own_within(n_tracks: int, mix, mask, within=()) -> tuple:

@@ -1526,6 +1526,40 @@ def test_the_tiles_of_videos_get_pictures_in_tile_size(tmp_path):
         g.close()
 
 
+def test_the_small_pictures_are_kept_in_memory_as_the_files_bytes(tmp_path, monkeypatch):
+    """FSC-0139: up to 400 decoded pictures (0.19 MB each) stayed until the program ended. Kept are the bytes of the
+    cache file, so a picture looks the same made, from memory and from the file – and is there without the file."""
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from types import SimpleNamespace
+    from PIL import Image
+    from fogscout import qt_library
+    monkeypatch.setattr(qt_library, "_MEM", {})
+    path, cache = tmp_path / "still.png", tmp_path / "cache"
+    Image.linear_gradient("L").resize((1280, 720)).convert("RGB").save(path)
+
+    def load():
+        loader = qt_library.ThumbLoader(str(cache), None, 1.0)
+        try:
+            loader.request([SimpleNamespace(path=str(path), seconds=1.0)])
+            got, end = [], time.monotonic() + 20
+            while not got and time.monotonic() < end:
+                got = loader.take()
+                time.sleep(0.01)
+            return got[0][1]
+        finally:
+            loader.stop()
+    first = load()
+    (file,) = cache.iterdir()
+    data = file.read_bytes()
+    assert list(qt_library._MEM.values()) == [data] and len(data) * 5 < len(first.tobytes())
+    file.unlink()
+    from_memory = load()
+    assert not list(cache.iterdir())                         # answered from memory: nothing made again
+    qt_library._MEM.clear()
+    file.write_bytes(data)
+    assert load().tobytes() == from_memory.tobytes() and list(qt_library._MEM.values()) == [data]
+
+
 @pytest.mark.parametrize("name", ["still.png", "STILL.JPG"])
 def test_a_still_shows_itself_on_its_tile_without_ffmpeg(tmp_path, name):
     """FSC-0111: the tiles' loader looked for the length of a video in it and gave up: „Kein Vorschaubild“."""

@@ -6,6 +6,7 @@ editor shows them at once. The list itself is medialib.py (pure)."""
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import queue
 import threading
@@ -30,7 +31,8 @@ THUMB_MAX_S = 20.0                  # … but at most this many seconds in
 BUSY_WAIT_S = 5.0                   # 1.57.100: a loader with busy() looks again this often while a round runs
 CACHE_DIR = os.path.join("cache", "clipthumbs")
 ITEM_ROLE = Qt.UserRole + 1
-_MEM = {}                           # (path, size, mtime) -> PIL image, for the editors of one program run
+# (path, size, mtime) -> JPEG bytes, for the editors of one program run (FSC-0139: 400 decoded ones held 75 MB)
+_MEM = {}
 _MEM_LOCK = threading.Lock()        # CR-011: the loaders of several editors share _MEM
 
 
@@ -125,20 +127,20 @@ class ThumbLoader:
         name = hashlib.sha1(f"{key[0]}|{key[1]}|{key[2]}|{self.box}".encode("utf-8")).hexdigest()[:24] + ".jpg"
         return os.path.join(self.cache_dir, name)
 
-    def _store(self, img, target: str) -> None:
+    def _store(self, img, target: str) -> bytes:
         """CR-011 (code review): the cache picture complete or not at all – written under a temp name of its own
-        (two editors' loaders made the same picture at once) and only into a cache folder that is no link."""
-        import io
+        (two editors' loaders made the same picture at once) and only into a cache folder that is no link. Returns
+        what such a file holds, written or not."""
         from . import fsops
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=85)
         try:
-            if fsops.linked_root(self.cache_dir, 2):
-                return
-            os.makedirs(self.cache_dir, exist_ok=True)
-            buf = io.BytesIO()
-            img.save(buf, "JPEG", quality=85)
-            fsops.write_atomic(target, buf.getvalue())
+            if target and not fsops.linked_root(self.cache_dir, 2):
+                os.makedirs(self.cache_dir, exist_ok=True)
+                fsops.write_atomic(target, buf.getvalue())
         except (OSError, ValueError):
             pass
+        return buf.getvalue()
 
     def _run(self):
         from PIL import Image
@@ -183,20 +185,21 @@ class ThumbLoader:
                     pass
                 continue
             with _MEM_LOCK:
-                img = _MEM.get(key) if self._small else None       # a small picture is no answer for a tile
-            if img is None:
-                target = self._file(key)
-                if target and os.path.isfile(target):
-                    try:
-                        with open_picture(target) as im:
-                            img = im.convert("RGB")
-                    except (OSError, ValueError):
-                        img = None
+                data = _MEM.get(key) if self._small else None      # a small picture is no answer for a tile
+            img, target = None, self._file(key)
+            try:
+                if data is None and target and os.path.isfile(target):
+                    with open(target, "rb") as fh:
+                        data = fh.read()
+                if data is not None:
+                    with open_picture(io.BytesIO(data)) as im:
+                        img = im.convert("RGB")
+            except (OSError, ValueError):
+                img = None
             try:
                 if img is None and path.lower().endswith(STILL_EXTS):      # FSC-0111: a still is a picture itself, it has no length
                     img = thumbnail(path, self.box).convert("RGB")
-                    if target:
-                        self._store(img, target)
+                    data = self._store(img, target)
                 elif img is None or seconds <= 0:
                     info = clipedit.probe(path, self.ffmpeg)
                     if info.ok:
@@ -206,12 +209,10 @@ class ThumbLoader:
                             img = clipedit.frame_at(path, at, self.box[1], info, self.ffmpeg, keyframe=True)
                             if img is not None:
                                 img.thumbnail(self.box, Image.LANCZOS)
-                                target = self._file(key)
-                                if target:
-                                    self._store(img, target)
+                                data = self._store(img, target)
                 if img is not None and self._small:
                     with _MEM_LOCK:
-                        _MEM[key] = img
+                        _MEM[key] = data
                         if len(_MEM) > 400:
                             _MEM.pop(next(iter(_MEM)))
             except Exception:                              # one broken file never ends the thread

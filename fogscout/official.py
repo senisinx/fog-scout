@@ -22,6 +22,7 @@ import logging
 import math
 import os
 import re
+import sys
 import threading
 from dataclasses import asdict, dataclass, field, fields
 from functools import lru_cache
@@ -240,6 +241,9 @@ MAX_PAIRS = 8                    # perks, add-ons, emblems of one stored match (
 MAX_BP = 10_000_000              # a match gives some 100,000 at most; charts draw a tick per step up to the largest
 
 
+_one = sys.intern                # FSC-0139: the same few hundred names stand in every match – each kept once
+
+
 def _match_line(line: str):
     """One stored line → Match, None for a gap line or another value."""
     d = json.loads(line)
@@ -249,7 +253,7 @@ def _match_line(line: str):
     seconds = float(d.get("seconds") or 0)
     if not history.plausible(t, seconds):   # 1.46.4: NaN/Infinity; red-team RS-001: and values no date can hold
         raise ValueError("start or length is not a date the program can show")
-    opp = [Player(**{k: str(o.get(k) or "") for k in ("role", "character", "status", "img")})
+    opp = [Player(**{k: _one(str(o.get(k) or "")) for k in ("role", "character", "status", "img")})
            for o in d.get("opp") or [] if isinstance(o, dict)]
     return Match(t=t, map=str(d.get("map") or ""), custom=bool(d.get("custom")),
                  role=str(d.get("role") or ""), character=str(d.get("character") or ""),
@@ -276,11 +280,11 @@ def _stored_extra(d) -> dict:
     """1.8.48: the extra fields of a stored line (lines from before have none – the defaults)."""
     def pairs(v, width=2):
         # 1.57.174 (audit): as many as a match can have – 5000 perks in a damaged line made 12 million pairs
-        return [[str(x) for x in r[:width]] for r in (v[:MAX_PAIRS] if isinstance(v, list) else [])
+        return [[_one(str(x)) for x in r[:width]] for r in (v[:MAX_PAIRS] if isinstance(v, list) else [])
                 if isinstance(r, list) and len(r) >= width]
 
     def pair(v):
-        return [str(x) for x in v[:2]] if isinstance(v, list) and len(v) >= 2 else []
+        return [_one(str(x)) for x in v[:2]] if isinstance(v, list) and len(v) >= 2 else []
 
     def opt_int(v):     # CR-009: finite, no bool
         return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) \
@@ -294,7 +298,7 @@ def _stored_extra(d) -> dict:
                 duration=min(max(num(d.get("duration")) or 0.0, 0.0), _max_round_s()),
                 perks=pairs(d.get("perks")), addons=pairs(d.get("addons")),
                 offering=pair(d.get("offering")), power=pair(d.get("power")), emblems=pairs(d.get("emblems"), 3),
-                score={str(k): num(v) for k, v in score.items() if num(v) is not None},
+                score={_one(str(k)): num(v) for k, v in score.items() if num(v) is not None},
                 prestige=opt_int(d.get("prestige")), level=opt_int(d.get("level")),
                 killer_status=str(d.get("killer_status") or ""))
 
