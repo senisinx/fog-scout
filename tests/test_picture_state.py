@@ -742,7 +742,7 @@ def test_a_saved_picture_is_the_one_on_the_screen(editor, qapp, tmp_path, held):
 
 
 @pytest.mark.parametrize("at, begin", [(1.033, 1.03333), (1.02, 1.03333), (1.067, 1.06667), (1.0, 1.03333)])
-def test_the_preview_and_the_clip_hide_the_same_on_a_still(editor, qapp, tmp_path, at, begin):
+def test_the_preview_and_the_clip_hide_the_same_on_a_still(editor, qapp, tmp_path, monkeypatch, at, begin):
     win = editor()
     _look(qapp, win, [Part(at, at, hold=2.0), Part(2, 4)], 0.5)
     _timed(win, (begin, 1.5))
@@ -750,9 +750,12 @@ def test_the_preview_and_the_clip_hide_the_same_on_a_still(editor, qapp, tmp_pat
     bare = at == 1.0
     assert bool(zoomed._where(zoomed._drawn(win), GREEN)) == bare
     assert bool(zoomed._where(zoomed._export(win, tmp_path, [1.0])[0], GREEN)) == bare
-    win.toggle_play()                                                         # and while it is played
-    assert _pump(qapp, lambda: win.preview.shown.head is not None, 20)
-    assert bool(zoomed._where(zoomed._drawn(win), GREEN)) == bare
+    first, show = [], win._show_played                                        # and while it is played: as its picture comes, for
+    monkeypatch.setattr(win, "_show_played", lambda *a: (show(*a), first or first.append((win.preview.shown, zoomed._drawn(win)))))
+    win.toggle_play()                                                         # on a busy computer the next part is on by the next look
+    assert _pump(qapp, lambda: first, 20)
+    shown, drawn = first[0]
+    assert shown.still and shown.head is not None and bool(zoomed._where(drawn, GREEN)) == bare
     win._stop_player()
 
 

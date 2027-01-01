@@ -207,9 +207,9 @@ def _once(recs) -> list:
     away = [(r, m) for r in recs if (m := move_of(r)) is not None and m.files]
     if not away:
         return recs
-    known, gone = {(place_of(r), r.file): r for r in recs}, set()
+    known, gone = {(place_of(r), r.file, r.t): r for r in recs}, set()
     for r, m in away:                                         # one of the two is always the normal folder
-        copy = known.get(("" if place_of(r) else m.to, m.files[0][1]))
+        copy = known.get(("" if place_of(r) else m.to, m.files[0][1], r.t))
         if copy is not None and copy is not r:
             # the page does not ask the normal folder: on one drive the video is not there as long as it is here
             there = getattr(copy, "there", True) if place_of(copy) else not (m.renamed and getattr(r, "there", True))
