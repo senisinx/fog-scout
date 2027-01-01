@@ -13,10 +13,10 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
                                QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider, QSpacerItem, QStackedWidget,
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
-from . import qt_icons, qt_theme
+from . import qt_icons, qt_theme, scope
 from .qt_layouts import BlockColumns, FlowRow, HeadRows, RowBlock, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
-from .qt_common import OVERVIEW_MINIMAL, PAGE_SUBTITLES, SLIDER_MAX, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
+from .qt_common import OVERVIEW_MINIMAL, PAGE_SUBTITLES, SLIDER_MAX, _beside_title, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
 from .qt_views import ElideLabel, FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
@@ -238,6 +238,30 @@ class HintLine(QFrame):
         self.setVisible(h is not None)
 
 
+class ScopeSwitch(QWidget):
+    """FSC-0081: "Minimal | Alles" beside the overview's title – the same choice as the row "Umfang" of the settings."""
+
+    def __init__(self, post):
+        super().__init__()
+        from .qt_rows import Segment
+        self.seg = Segment()
+        self.seg.addItems([_("Minimal"), _("Alles")])
+        for b, name in zip(self.seg.findChildren(QPushButton), ("Minimal", "Alles")):
+            b.setToolTip(_tip(name))
+        self.seg.setAccessibleName(_("Umfang"))
+        self.seg.activated.connect(lambda i: post("scope", scope.MINIMAL if i == 0 else scope.ALL))
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.seg)
+        row.addStretch(1)
+
+    def natural_width(self) -> int:
+        return self.seg.natural_width()
+
+    def show_scope(self, mode: str):
+        self.seg.setCurrentIndex({scope.MINIMAL: 0, scope.ALL: 1}.get(mode, -1))
+
+
 class OverviewPage(QWidget):
     PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
     # FSC-0094: what the introduction can point at here (tour.Station, kind "part"); None while it is not made
@@ -282,7 +306,11 @@ class OverviewPage(QWidget):
         head = page_head(_("Übersicht"), "overview")
         self.subtitle = head.itemAt(1).widget()
         forget_items(head)
-        page.addLayout(head)
+        self.scope_switch = ScopeSwitch(post)      # FSC-0081 (user): to "Minimal" and back from the first page
+        page.addLayout(_beside_title(head, self.scope_switch))
+        self.scope_note = _label(cls="dim", wrap=True)
+        self.scope_note.hide()
+        page.addWidget(self.scope_note)
         # 1.24.5 (review): narrow window – the navigation shows only the state's sign; here the words again
         self.status_line = _label(cls="dim", wrap=True)
         self.status_line.setVisible(False)
@@ -648,6 +676,9 @@ class OverviewPage(QWidget):
             self._status_paint()
         self.ask.show_question(getattr(o, "ask", None))
         self.hint.show_hint(getattr(o, "hint", None))
+        self.scope_switch.show_scope(getattr(o, "scope", ""))
+        _set(self.scope_note, getattr(o, "scope_note", ""))
+        self.scope_note.setVisible(bool(self.scope_note.text()))
         _set(self.map_name, getattr(o, "headline", "") or o.map_label or _("Noch keine Map"))
         self.map_title.setVisible(bool(o.map_label))
         self._show_ops(getattr(o, "ops", None) or [])

@@ -16,7 +16,7 @@ Fog Scout erkennt beim Match-Start die Map von Dead by Daylight und blendet die 
 - **Rechner:** wie Perks, Items und Add-ons Reparatur- und Heilzeiten verändern, mit Vorschlägen für freie Plätze.
 - **Aufnehmen, jetzt auch ohne OBS (neu, freiwillig):** Fog Scout nimmt deine Runden selbst auf, du brauchst kein anderes Programm dafür. Es startet und stoppt mit jeder Runde, schreibt die Map in den Dateinamen und speichert mit `F8` die letzten Sekunden als Clip. Im Bild ist nur das DBD-Fenster; PC-Ton, Discord und Mikrofon bekommen je eine eigene Spur. Schneiden, Namen verdecken und teilen kannst du gleich im Clip-Editor. Geht im „Fenster-Vollbild“. Wer OBS Studio lieber mag, nimmt weiter damit auf.
 - **Freiwillig:** Wahl der Serverregion, Verbindungen zu Spotify, YouTube und einem KI-Dienst.
-- **Minimal oder Alles:** Auf Wunsch zeigt Fog Scout nur Karte, Map-Name und Rundenzeit, Loadouts kannst du dazuschalten. Umschalten geht jederzeit in den Einstellungen.
+- **Minimal oder Alles:** Auf Wunsch zeigt Fog Scout nur Karte, Map-Name und Rundenzeit, Loadouts kannst du dazuschalten. Umschalten geht jederzeit oben auf der Übersicht.
 
 Das Programm spricht Deutsch, Englisch, Italienisch, Russisch, Chinesisch, Japanisch und Koreanisch.
 

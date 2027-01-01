@@ -750,6 +750,8 @@ class QtShell:
                 from .picturedlg import PictureDialog
                 self._picture_from_unknown = False
                 PictureDialog(self, "", "", map_id=mid, variant=v)
+        elif action == "scope":                      # FSC-0081: the switch beside the overview's title
+            self._scope_ask(arg)
         elif action == "page_gone":                  # FSC-0081: MainWindow.show_page
             self._page_gone(arg)
         elif action == "server_page":                # 1.2.15: "Server aus" on the overview → the server tab

@@ -181,6 +181,73 @@ def test_what_is_hidden_is_not_counted():
 
 
 # ------------------------------------------------------------------ the overview
+def _switch(page):
+    from PySide6.QtWidgets import QPushButton
+    return page.scope_switch.seg.findChildren(QPushButton)
+
+
+def test_the_first_page_changes_the_scope_with_one_click(app_root, monkeypatch):
+    """The user: "a switch right on the first page" – there and back, and what it waits for stands below the title."""
+    app = test_scope._app(app_root, monkeypatch, test_scope._usual())
+    try:
+        app.qt.show()
+        app.qt.show_page("overview")
+        app._qt_refresh(force=True)
+        page = app.qt.overview
+        small, full = _switch(page)
+        assert full.isChecked() and not small.isChecked() and page.scope_note.isHidden()
+
+        def click(b):
+            b.click()
+            for _i in range(3):
+                app._poll()
+            app._qt_refresh(force=True)
+        click(small)
+        assert app._minimal() and small.isChecked() and app.qt.nav_shown() == SHOWN and app.qt.current_key() == "overview"
+        click(full)
+        assert not app._minimal() and full.isChecked() and "stats" in app.qt.nav_shown()
+        monkeypatch.setattr(app, "_scope_busy", lambda: ("round",))
+        click(small)
+        assert not app._minimal() and small.isChecked() and page.scope_note.isVisible() and "sobald" in page.scope_note.text()
+        click(full)                                             # taken back
+        assert full.isChecked() and page.scope_note.isHidden()
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("lang", ["de", "en", "it", "ru", "zh", "ja", "ko"])
+def test_the_switch_has_its_room_in_every_window(qapp, keep, lang):
+    from PySide6.QtCore import QPoint, QRect
+    from fogscout import i18n, qt_theme, qt_window
+    old = qt_theme.current_dark(), qt_theme.current_zoom()
+    i18n.set_language(lang)
+    w = None
+    try:
+        for zoom in (1.0, 1.5):
+            w = keep(qt_window.MainWindow(lambda a, arg=None: None))
+            w.apply_theme(True, zoom)
+            w.show()
+            w.overview.update_page(overview.Overview(scope="all", scope_note=i18n._("Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.")))
+            for size in ((round(560 * zoom), round(480 * zoom)), (1708, 1389)):
+                w.resize(*size)
+                for _i in range(5):
+                    qapp.processEvents()
+                page = w.overview
+                place = lambda x: QRect(x.mapTo(page, QPoint(0, 0)), x.size())                                      # noqa: E731
+                seg, title = place(page.scope_switch.seg), place(page.subtitle)
+                for b in _switch(page):
+                    assert b.width() >= b.sizeHint().width() and b.text()
+                assert page.rect().contains(seg) and not seg.intersects(title), (zoom, size, seg, title)
+                assert seg.bottom() < place(page.scope_note).top() <= place(page.scope_note).bottom() < place(page.map_card).top()
+                assert page.scope_note.height() >= page.scope_note.heightForWidth(page.scope_note.width())
+                if size[0] > 1500:
+                    assert seg.left() > title.left() + 300 and seg.right() > page.width() - 80                     # at the right end
+    finally:
+        if w is not None:
+            w.apply_theme(*old)
+        i18n.set_language("de")
+
+
 def test_the_overview_counts_no_round_for_what_it_does_not_show(app_root, monkeypatch):
     app = test_scope._app(app_root, monkeypatch, test_scope._usual(scope="minimal"))
     try:

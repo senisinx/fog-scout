@@ -126,6 +126,8 @@ class Overview:
     charts: object = None                     # 1.57.92: Charts – more diagrams below the numbers
     days: dict = field(default_factory=dict)  # 1.11.14: chart data (trendchart panel "killer") – {} = no round in DAYS
     dark: bool = True
+    scope: str = ""                           # FSC-0081: what was chosen last, and why it is not there yet
+    scope_note: str = ""
 
 
 # 1.57.132 (analysis: much is off by default and the setup assistant names none of it): one feature at a time on
@@ -993,6 +995,7 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
     o.facts = map_facts(app, now)
     o.headline = headline(app, label)
     minimal = scope.minimal(app.settings)
+    o.scope, o.scope_note = scope.wanted(app.settings), app._scope_words() if hasattr(app, "_scope_words") else ""
     if not minimal:
         o.ops = ops(app, now, is_win)
     o.actions = actions(app)

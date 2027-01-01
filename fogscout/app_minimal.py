@@ -70,11 +70,8 @@ class MinimalMixin:
                          (self.minimal_loadouts_size, round(self._sel_range("loadouts")[2]))):
             if var.get() != now:
                 var.set(now)
-        waits = self._minimal() != (scope.wanted(st) == scope.MINIMAL)
-        if waits:
-            self.scope_note.set(_("Wird umgestellt, sobald Runde und Aufnahme zu Ende sind."))
-        elif self.scope_note.get() != _(FAILED):
-            self.scope_note.set("")
+        if self.scope_note.get() != (words := self._scope_words()):
+            self.scope_note.set(words)
         self.scope_open.set("" if self._scope_chosen() else _("Ohne Auswahl bleibt es bei „Alles“."))
         setup = self.qt.setup if self.qt is not None and self.qt.current_key() == "setup" else None
         if setup is not None and setup.wants_map():
@@ -86,6 +83,12 @@ class MinimalMixin:
     def _scope_chosen(self) -> str:
         """The choice the setup shows: none before the first one ("" works as "Alles")."""
         return scope.named(self.settings) or (scope.ALL if self.settings.get("welcome_seen") else "")
+
+    def _scope_words(self) -> str:
+        """Below the choice, in the settings and on the overview: what it waits for, or that it could not be saved."""
+        if self._minimal() != (scope.wanted(self.settings) == scope.MINIMAL):
+            return _("Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.")
+        return _(FAILED) if self.scope_note.get() == _(FAILED) else ""
 
     def _scope_picked(self):
         self._scope_ask(dict((t, k) for k, t in self._scopes).get(self.scope_var.get(), scope.ALL))
