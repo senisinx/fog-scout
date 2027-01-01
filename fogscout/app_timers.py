@@ -619,6 +619,7 @@ class TimersCard:
         o = self.settings["overlay"]
         board = ui.board(ui.LabelFrame(f, text=_("Anzeigetafel"), padding=8), "rows")
         board.pack(fill="x")
+        self.duel_board = board                            # what the introduction points at (tour), as the others of this page
         self._page_switch(board, "duel.on", _("Im Spiel"), _("1v1-Anzeigetafel im Spiel zeigen"), self.duel_on_var,
                           self._duel_on_changed, head=True)
         self.duel_me_var = ui.StringVar(value=str(o.get("duel_me", "")))
@@ -644,7 +645,7 @@ class TimersCard:
             clock.pack(side="right")
             ui.fill(row, lambda side=side: self._duel_share(side))
             self.duel_rows.append((points, says, clock))
-        row = ui.board(ui.Frame(board), "shares", shares=(2, 1, 1))
+        self.duel_keys = row = ui.board(ui.Frame(board), "shares", shares=(2, 1, 1))
         row.pack(fill="x")
         self.duel_btns = []
         for text, key, cmd in ((_("Chase starten"), "chase_toggle", self.chase_toggle), (_("Seite wechseln"), "chase_swap", self.chase_swap),
@@ -665,7 +666,7 @@ class TimersCard:
         self.duel_rounds = ui.Rounds(last)
         self.duel_rounds.pack(fill="x")
 
-        self._page_place(f, "duel", duel.SPOTS, self.duel_pos_var, self._duel_spot_changed)
+        self.duel_place = self._page_place(f, "duel", duel.SPOTS, self.duel_pos_var, self._duel_spot_changed)
 
         auto = ui.board(ui.LabelFrame(f, text=_("Automatik und Farben"), padding=8), "rows")
         auto.pack(fill="x")
@@ -721,7 +722,7 @@ class TimersCard:
         o = self.settings["overlay"]
         from .appconst import CHART_LOOKS
         starts = dict(HOTKEY_LABELS)                       # "Timer 1 starten" … – the hotkeys' own names
-        card = ui.board(ui.LabelFrame(f, text=_("Countdowns"), padding=8), "rows")
+        self.timers_card = card = ui.board(ui.LabelFrame(f, text=_("Countdowns"), padding=8), "rows")
         card.pack(fill="x")
         self._page_switch(card, "timers.on", _("Im Spiel"), _("Timer-Karte im Spiel zeigen"), self.timers_on_var, self._timers_on_changed,
                           head=True)
@@ -758,6 +759,8 @@ class TimersCard:
             self.timer_own_rows.append(own)
             right = ui.board(ui.Frame(row), "part")
             right.pack(side="right")
+            if i == 0:
+                self.timers_keys = right
             live = ui.look(ui.Label(right, text=""), "figure", "00:00")
             live.pack(side="left")
             self.timer_live.append(live)
@@ -776,13 +779,13 @@ class TimersCard:
         b.pack(side="left")
         self._page_chip(both, "timer_clear")
 
-        place = self._page_place(f, "timers", TIMER_SPOTS, self.timers_pos_var, self._timers_spot_changed,
+        self.timers_place = place = self._page_place(f, "timers", TIMER_SPOTS, self.timers_pos_var, self._timers_spot_changed,
                                  lambda c: self._page_choice(c, "timers.look", _("Aussehen"), self.timers_look_var, CHART_LOOKS,
                                                              self._timers_look_changed))
         self._page_switch(place, "timers.backdrop", _("Dunkle Fläche"), _("Dunkle Fläche hinter den Timern"), self.timers_backdrop_var,
                           self._timers_backdrop_changed)
 
-        auto = ui.board(ui.LabelFrame(f, text=_("Automatik"), padding=8), "rows")
+        self.timers_auto = auto = ui.board(ui.LabelFrame(f, text=_("Automatik"), padding=8), "rows")
         auto.pack(fill="x")
         self.timers_sound_var = ui.BooleanVar(value=bool(o.get("timers_sound", True)))
         self._page_switch(auto, "timers.sound", _("Ton am Ende"), _("Ton, wenn ein Timer abgelaufen ist"), self.timers_sound_var,

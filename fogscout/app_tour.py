@@ -62,11 +62,12 @@ class TourMixin:
             recording = _("Fog Scout nimmt deine Runden selbst auf.")
         else:
             recording = _("Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.")
-        joined = self._joined()
-        pages = (_("Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.")
+        joined, qt = self._joined(), getattr(self, "qt", None)
+        pages = (_("Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.")
                  if self.settings.get("tour_ask", True) and self._chapter_new() else
-                 _("Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung."))
+                 _("Jede Seite hat dort auch eine eigene kurze Einführung."))
         return {"key": "+".join(self._tour_keys()["mark"]), "recording": recording, "pages": pages,
+                "roomy": "1" if qt is not None and qt.settings_roomy() else "",
                 "rounds": "1" if joined.rounds else "", "matches": "1" if joined.matches else ""}
 
     def _help_open(self, what: str):

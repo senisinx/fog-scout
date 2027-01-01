@@ -21,7 +21,7 @@ import shiboken6
 from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, QVariantAnimation, Qt
 from PySide6.QtGui import (QAccessible, QAccessibleAnnouncementEvent, QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen,
                            QPolygonF, QShortcut)
-from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsDropShadowEffect, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QTabWidget, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme, tour
@@ -29,6 +29,7 @@ from .i18n import N_, _
 from .qt_common import _label
 from .qt_layouts import FlowRow
 from .qt_palette import DIM
+from .qt_tourpics import SCENES as PAGE_SCENES, ease
 
 log = logging.getLogger("fogscout")
 PIC_W, PIC_H = 340, 136            # the units a scene is drawn in; its area keeps this shape
@@ -40,13 +41,7 @@ EDGE = (20, 18, 20, 14)            # px at 100 %: the card's margins
 SCROLL_ROOM = 28                   # px at 100 %: above and below a target scrolled to
 
 
-# ================================================================== the pictures
-def ease(t: float, start: float, end: float) -> float:
-    """0 … 1 while ``t`` goes from ``start`` to ``end``, slow at both ends."""
-    x = min(1.0, max(0.0, (t - start) / (end - start)))
-    return x * x * (3 - 2 * x)
-
-
+# ================================================================== the pictures (those of FSC-0135: qt_tourpics)
 class Ink:
     """What the pictures are put together from: a painter in units of ``PIC_W`` × ``PIC_H`` and the theme's colours by
     name (qt_theme.colours, qt_theme.fine). ``pressed``: the keys a picture is about (Station.keys)."""
@@ -1048,7 +1043,7 @@ SCENES = {"detect": (3.4, _detect), "elements": (2.8, _elements), "streak": (3.0
           "details": (3.6, _details), "filter": (3.2, _filter), "match": (3.6, _match),
           "source": (4.4, _source), "rounds": (3.8, _rounds), "clips": (3.6, _clips), "keep": (4.4, _keep),
           "cut": (4.4, _cut), "insert": (4.0, _insert), "watch": (4.2, _watch), "more": (4.0, _more_page),    # the clip editor
-          "export": (4.2, _export)}
+          "export": (4.2, _export), **PAGE_SCENES}
 
 
 class Picture(QWidget):
@@ -1412,7 +1407,8 @@ class TourLayer(QWidget):
                  "log": win.nav_foot if win.nav_foot.log_btn.isHidden() else win.nav_foot.log_btn}[name]
         elif kind == "part":
             shown = win._page(page)
-            w = getattr(getattr(shown, "editor", shown), "part", lambda _name: None)(name)
+            holder = getattr(shown, "editor", None) or getattr(shown, "areas", None) or shown      # overlay, settings, the page itself
+            w = getattr(holder, "part", lambda _name: None)(name)
         else:
             form = win._form(page)
             ctl = form.controls.get(name if kind == "key" else self.model_key(name)) if form is not None else None
@@ -1995,6 +1991,7 @@ HELP = (("tour", "play", N_("Einführung starten"), N_("In rund zwei Minuten dur
 class HelpPanel(QFrame):
     """What "Hilfe" opens beside the navigation: a line per way. A popup (Esc or a click elsewhere closes it), not modal;
     the arrow keys walk through it. ``post``: the window's – ("help", which)."""
+    PER_ROW = 4
 
     def __init__(self, win, post):
         super().__init__(win, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
@@ -2040,21 +2037,19 @@ class HelpPanel(QFrame):
                 lay.addWidget(self._chapters(round(10 * z) + side + round(12 * z), z))
 
     def _chapters(self, left, z) -> QWidget:
-        """"Einzelne Seiten": what each page has of its own, in one line below the introduction."""
+        """"Einzelne Seiten": what each page has of its own, in rows of ``PER_ROW`` below the introduction."""
         box = QWidget()
-        h = QHBoxLayout(box)
+        h = QGridLayout(box)
         h.setContentsMargins(left, 0, round(14 * z), round(8 * z))
         h.setSpacing(round(6 * z))
-        for c in tour.CHAPTERS:
-            if c.page:
-                b = self.rows["tour." + c.id] = QPushButton(_(c.title))
-                b.setProperty("class", "quiet")
-                b.setAccessibleName(_("Einführung: {page}", page=_(c.title)))
-                b.setToolTip(_("Stellt die Seite „{page}“ kurz vor.", page=_(c.title)))
-                b.clicked.connect(lambda _c=False, key="tour." + c.id: self._take(key))
-                b.installEventFilter(self)
-                h.addWidget(b)
-        h.addStretch(1)
+        for i, c in enumerate(c for c in tour.CHAPTERS if c.page):
+            b = self.rows["tour." + c.id] = QPushButton(_(c.title))
+            b.setProperty("class", "quiet")
+            b.setAccessibleName(_("Einführung: {page}", page=_(c.title)))
+            b.setToolTip(_("Stellt die Seite „{page}“ kurz vor.", page=_(c.title)))
+            b.clicked.connect(lambda _c=False, key="tour." + c.id: self._take(key))
+            b.installEventFilter(self)
+            h.addWidget(b, i // self.PER_ROW, i % self.PER_ROW)
         return box
 
     def open_at(self, button, beside: bool, by_key: bool):

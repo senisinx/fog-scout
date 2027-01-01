@@ -7374,10 +7374,113 @@ EN = {
         "Keep what matters to you",
     "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
         "When room gets short, Fog Scout deletes old rounds. With the star in the player (\"Keep\") a round stays all the same. How much room it may be, you set under Settings → Recordings.",
-    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
-        "Overlay, Maps, Statistics and Recordings introduce themselves briefly when you first open them.",
-    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
-        "Overlay, Maps, Statistics and Recordings each have a short introduction of their own there.",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "Which map is on right now?",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "It is always at the very top. If the detection missed it, \"Scan\" helps. With \"Choose map …\" you pick it yourself.",
+    "Ist alles bereit?":
+        "Is everything ready?",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "Detection, recording, PC and server are together here. If something does not work, you see it here first.",
+    "Schnell ein und aus":
+        "Quickly on and off",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "Here you switch the most important things directly, without looking for them in the settings.",
+    "Dein Tag auf einen Blick":
+        "Your day at a glance",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "Here Fog Scout counts your rounds of today. Below are the last rounds and the values of your PC.",
+    "Wer hält länger durch?":
+        "Who lasts longer?",
+    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
+        "\"Start chase\" starts the clock. After the down you press \"Change side\", then it is the other side's turn. The longer chase gets the point.",
+    "Im Spiel mit Tasten":
+        "With keys in the game",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "Click on the small field in the button and press your key. That way you run the clock without leaving DBD.",
+    "Die Tafel im Spiel":
+        "The board in the game",
+    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "The switch \"In game\" at the very top shows it. Place, size and opacity are chosen here.",
+    "Vier Timer, deine Wahl":
+        "Four timers, your choice",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "Click on a name and choose what it counts: the unhook protection, a perk or a time of your own.",
+    "Ein Tastendruck genügt":
+        "One key press is enough",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
+        "Click on the small field on the right and press your key. In the game it starts the timer.",
+    "Manches geht von selbst":
+        "Some of it happens by itself",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
+        "If you like, the unhook timer starts as soon as somebody comes off the hook. As the Killer you also see the hook stages.",
+    "Die Timer im Spiel":
+        "The timers in the game",
+    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "The switch \"In game\" at the very top shows them. Place, look and size are chosen here.",
+    "Stell ein Team zusammen":
+        "Put a team together",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "Click on a place and choose a perk below, a double click puts it in. With a right click you copy it or take it out.",
+    "Wer repariert mit wem?":
+        "Who repairs with whom?",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "A click on the letter beside \"Survivor\" splits the team. The same letter means the same Generator.",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "The perks are sorted by how much they change your result. Above them you choose what it is about, healing for example.",
+    "Das Ergebnis":
+        "The result",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "The large number follows every change. \"Keep for comparison\" holds on to the current state, and you see the difference.",
+    "Gute Builds behalten":
+        "Keep good builds",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "\"Save build\" puts everything away, \"My builds\" brings it back.",
+    "Wo soll DBD suchen?":
+        "Where should DBD search?",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "Each tile shows your ping. Click on the regions you want to play in. The fewer there are, the longer the search can take.",
+    "Erst anwenden, dann gilt es":
+        "It counts once you apply it",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "Windows asks for your consent then. Restart DBD afterwards so that it takes over the selection.",
+    "Alles wieder wie vorher":
+        "Everything as it was before",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "\"Allow all\" takes the selection back. Then DBD searches in all regions again.",
+    "Nach Themen geordnet":
+        "Sorted by topic",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "Choose an area here. If there is enough room, you see right beside it how it is set.",
+    "Ein Wort genügt":
+        "One word is enough",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "Type what you are looking for, and only the lines that fit stay. The button beside it shows what you have changed.",
+    "Was hast du geändert?":
+        "What have you changed?",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "This button shows only the lines you have set differently from the first start.",
+    "Damit nichts verloren geht":
+        "So that nothing gets lost",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
+        "\"Back up …\" puts rounds, match data, settings and your own maps into one file. That way you take everything along to a new PC.",
+    "Was Fog Scout gemacht hat":
+        "What Fog Scout has done",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "Every detection and every message is here with its time, the newest at the bottom.",
+    "Nur das, was du suchst":
+        "Only what you are looking for",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "The buttons show only one kind of line, errors for example. Beside them you can search for a word.",
+    "Etwas klappt nicht?":
+        "Something does not work?",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "\"Copy diagnostics\" gathers what helps to find the fault. Paste it into your message, the way to us is under \"Help\" → \"Contact\".",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "The other pages introduce themselves briefly when you first open them, one per start.",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "Every page also has a short introduction of its own there.",
     "Verbinden": "Connect",
     "Was ist neu": "What’s new",
     "Die Neuerungen dieser Version und der früheren.":

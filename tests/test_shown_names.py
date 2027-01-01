@@ -63,11 +63,11 @@ def test_the_maps_page_finds_a_map_by_its_name_in_another_script(lang):
 def test_killer_names_follow_the_language_of_the_interface_and_youtube_stays_english(lang):
     """1.50 (user: "mach die Killernamen auch"): every listed killer has its name in every language of the interface
     (from DBD's own Steam achievements) – except the three Steam has no "Adept" achievement for: these are from the user's lists
-    (01.01.2027) as far as they go, the rest stays English.
+    (01.01.2027) and the Japanese press as far as they go, the rest stays English.
     1.57.102: The Judgment translated by now, The Terrifier new."""
     from fogscout import lobby
     assert set(lobby.KILLER_NAMES) == set(lobby.KILLERS)
-    langs, missing = set(i18n.CODES) - {"en"}, {"The Shape": {"ko"}, "The Cenobite": {"ja", "ko"}, "The Demogorgon": {"it", "ko"}}
+    langs, missing = set(i18n.CODES) - {"en"}, {"The Shape": {"ko"}, "The Cenobite": {"ko"}, "The Demogorgon": {"it", "ko"}}
     assert all(set(v) == langs - missing.get(k, set()) and all(v.values()) for k, v in lobby.KILLER_NAMES.items())
     for code in langs:                                                      # no two killers share a name
         names = [v[code] for v in lobby.KILLER_NAMES.values() if code in v]
@@ -78,7 +78,7 @@ def test_killer_names_follow_the_language_of_the_interface_and_youtube_stays_eng
     assert lobby.killer_label("The Demogorgon") == "Демогоргон"
     assert lobby.killer_label_en("The Hillbilly") == "Hillbilly"
     lang("ja")
-    assert lobby.killer_label("The Nurse") == "ナース" and lobby.killer_label("The Cenobite") == "Cenobite"
+    assert lobby.killer_label("The Nurse") == "ナース" and lobby.killer_label("The Cenobite") == "セノバイト"
     assert lobby.killer_label("The Demogorgon") == "デモゴルゴン"
     assert lobby.killer_label("The Terrifier") == "テリファー"
     lang("de")

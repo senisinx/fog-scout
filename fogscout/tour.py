@@ -17,7 +17,7 @@ from .i18n import N_
 #   model  a widget of a page made from the model: the App's attribute that holds it ("stats_dash")
 #   tab    the title of a tab of such a page: the App's attribute that holds what is in it ("rec_clips_tab")
 #   tile   the first tile on display in a gallery of such a page: the App's attribute of its host ("rec_tiles_host")
-#   part   a named part of the overview, the maps page or the overlay's editor (``PARTS`` there); in the clip editor of
+#   part   a named part of the overview, the maps page, the settings or the overlay's editor (``PARTS`` there); in the clip editor of
 #          EditorWindow.tour_part
 TARGET_KINDS = ("nav", "key", "model", "tab", "tile", "part")
 NAV_SPOTS = ("search", "status", "help", "log")
@@ -48,7 +48,8 @@ class Chapter:
     id: str                       # kept in the settings (tour_seen)
     title: str
     stations: tuple = ()
-    page: str = ""                # asked when this page is opened for the first time; "" = never asked by itself
+    page: str = ""                # the page it is about; "" = none
+    asks: bool = True             # asked when that page is opened for the first time; else "Hilfe" and the search alone start it
 
 
 INTRO = "intro"                   # the short introduction after the setup: its state is tour_state, not tour_seen
@@ -57,7 +58,7 @@ _RECORDINGS = (("model", "rec_card"), ("tab", "rec_rounds_tab"), ("model", "rec_
 # … where there is no list of them: what the page says or offers then
 _NO_ROUNDS = (("tab", "rec_rounds_tab"), ("model", "rec_empty_label"), ("model", "rec_setup_btn"), ("nav", "recordings"))
 
-# What the program offers. The page "server" is never one of them: opening it pings
+# What the program offers. Opening the page "server" pings: only the chapter about it goes there, never the introduction
 CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
     Station("intro.welcome", N_("Willkommen bei Fog Scout"),
             N_("In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts."),
@@ -92,7 +93,34 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
             N_("Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die "
                "Match-Daten und das Handbuch. {pages}"), facts=("pages",)),
 )),
-    # The pages: asked about when one is opened for the first time (``offer``), else "Hilfe" and the search start them
+    # The pages in the order of the navigation: asked about when one is opened for the first time (``offer``), else "Hilfe" and
+    # the search start them. FSC-0135 (user: "Jede seite soll ein tutorial erhalten"): every page has one. The overview does not
+    # ask (the introduction begins there, and it is the page of every start), nor does the log (one looks for a fault there)
+    Chapter("overview", N_("Übersicht"), (
+        Station("overview.map", N_("Welche Map läuft gerade?"),
+                N_("Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst "
+                   "du sie selbst."), "overview", (("part", "map"),), "detect"),
+        Station("overview.state", N_("Ist alles bereit?"),
+                N_("Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst."),
+                "overview", (("part", "ops"),), "state"),
+        Station("overview.switches", N_("Schnell ein und aus"),
+                N_("Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen."), "overview",
+                (("part", "switches"),), "elements"),
+        Station("overview.today", N_("Dein Tag auf einen Blick"),
+                N_("Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs."),
+                "overview", (("part", "today"),), "streak"),
+    ), "overview", asks=False),
+    Chapter("maps", N_("Maps"), (
+        Station("maps.find", N_("Schnell zur richtigen Karte"),
+                N_("Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die "
+                   "zuletzt gespielten Maps oder einen Realm."), "maps", (("part", "find"),), "find"),
+        Station("maps.note", N_("Deine Notiz spielt mit"),
+                N_("Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der "
+                   "Karte."), "maps", (("part", "note"), ("part", "tile"), ("part", "tiles")), "note"),
+        Station("maps.style", N_("Karten nach deinem Geschmack"),
+                N_("Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes "
+                   "Bild."), "maps", (("part", "styles"),), "style"),
+    ), "maps"),
     Chapter("overlay", N_("Overlay"), (
         Station("overlay.arrange", N_("Zieh es, wohin du willst"),
                 N_("Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten "
@@ -107,17 +135,31 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                 N_("Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück."),
                 "overlay", (("part", "bar"),), "presets"),
     ), "overlay"),
-    Chapter("maps", N_("Maps"), (
-        Station("maps.find", N_("Schnell zur richtigen Karte"),
-                N_("Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die "
-                   "zuletzt gespielten Maps oder einen Realm."), "maps", (("part", "find"),), "find"),
-        Station("maps.note", N_("Deine Notiz spielt mit"),
-                N_("Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der "
-                   "Karte."), "maps", (("part", "note"), ("part", "tile"), ("part", "tiles")), "note"),
-        Station("maps.style", N_("Karten nach deinem Geschmack"),
-                N_("Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes "
-                   "Bild."), "maps", (("part", "styles"),), "style"),
-    ), "maps"),
+    Chapter("duel", N_("1v1"), (
+        Station("duel.race", N_("Wer hält länger durch?"),
+                N_("„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die "
+                   "längere Chase bekommt den Punkt."), "duel", (("model", "duel_board"),), "race"),
+        Station("duel.keys", N_("Im Spiel mit Tasten"),
+                N_("Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen."),
+                "duel", (("model", "duel_keys"),), "press"),
+        Station("duel.place", N_("Die Tafel im Spiel"),
+                N_("Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier."), "duel",
+                (("model", "duel_place"),), "size"),
+    ), "duel"),
+    Chapter("timers", N_("Timer"), (
+        Station("timers.slots", N_("Vier Timer, deine Wahl"),
+                N_("Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit."), "timers",
+                (("model", "timers_card"),), "countdowns"),
+        Station("timers.keys", N_("Ein Tastendruck genügt"),
+                N_("Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer."), "timers",
+                (("model", "timers_keys"),), "press"),
+        Station("timers.auto", N_("Manches geht von selbst"),
+                N_("Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen."),
+                "timers", (("model", "timers_auto"),), "by_itself"),
+        Station("timers.place", N_("Die Timer im Spiel"),
+                N_("Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier."), "timers",
+                (("model", "timers_place"),), "size"),
+    ), "timers"),
     Chapter("stats", N_("Statistik"), (
         # one of the two: before the first round, and with rounds
         Station("stats.start", N_("Nach der ersten Runde geht es los"),
@@ -160,6 +202,58 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                    "trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein."), "recordings",
                 (("model", "rec_setup_btn"), ("model", "rec_top_label"), ("nav", "recordings")), "keep", tab="rec_rounds_tab"),
     ), "recordings"),
+    Chapter("calc", N_("Rechner"), (
+        Station("calc.builds", N_("Stell ein Team zusammen"),
+                N_("Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst "
+                   "du ihn oder nimmst ihn heraus."), "calc", (("model", "calc_builds"),), "build"),
+        Station("calc.groups", N_("Wer repariert mit wem?"),
+                N_("Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator."),
+                "calc", (("model", "calc_builds"),), "groups"),
+        Station("calc.shelf", N_("Was bringt am meisten?"),
+                N_("Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum "
+                   "Beispiel Heilen."), "calc", (("model", "calc_shelf"),), "details"),
+        Station("calc.result", N_("Das Ergebnis"),
+                N_("Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den "
+                   "Unterschied."), "calc", (("model", "calc_answer"),), "sum"),
+        Station("calc.store", N_("Gute Builds behalten"),
+                N_("„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück."), "calc", (("model", "calc_head"),), "store"),
+    ), "calc"),
+    Chapter("server", N_("Server"), (
+        Station("server.pick", N_("Wo soll DBD suchen?"),
+                N_("Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto "
+                   "länger kann die Suche dauern."), "server", (("model", "srv_cards"),), "regions"),
+        Station("server.apply", N_("Erst anwenden, dann gilt es"),
+                N_("Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt."), "server",
+                (("model", "srv_apply_btn"),), "apply"),
+        Station("server.free", N_("Alles wieder wie vorher"),
+                N_("„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen."), "server",
+                (("model", "srv_release_btn"),), "free"),
+    ), "server"),
+    Chapter("settings", N_("Einstellungen"), (
+        Station("settings.areas", N_("Nach Themen geordnet"),
+                N_("Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist."), "settings",
+                (("part", "areas"), ("part", "find")), "areas"),
+        Station("settings.find", N_("Ein Wort genügt"),
+                N_("Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert "
+                   "hast."), "settings", (("part", "find"), ("part", "changed")), "find", when="roomy"),
+        Station("settings.changed", N_("Was hast du geändert?"),                 # a narrow page has no room for the search field
+                N_("Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start."), "settings",
+                (("part", "changed"),), "find", when="!roomy"),
+        Station("settings.backup", N_("Damit nichts verloren geht"),
+                N_("„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen "
+                   "neuen PC mit."), "settings", (("key", "st.more.archive"),), "backup"),
+    ), "settings"),
+    Chapter("log", N_("Log"), (
+        Station("log.lines", N_("Was Fog Scout gemacht hat"),
+                N_("Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten."), "log", (("model", "log_text"),),
+                "entries"),
+        Station("log.sort", N_("Nur das, was du suchst"),
+                N_("Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen."),
+                "log", (("model", "log_top"),), "sieve"),
+        Station("log.report", N_("Etwas klappt nicht?"),
+                N_("„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest "
+                   "du unter „Hilfe“ → „Kontakt“."), "log", (("model", "log_diagnose_btn"),), "report"),
+    ), "log", asks=False),
 )
 # The big clip editor is a window of its own: only that shows this one (qt_tour.EditorTour) – asked about when an editor is
 # opened for the first time, repeated from its key help
@@ -273,7 +367,7 @@ def offer(page: str, settings, busy: bool, asked: bool, chapters=None) -> Chapte
         return None
     done = seen(settings.get("tour_seen"), chapters)
     return next((c for c in (CHAPTERS + (EDITOR,) if chapters is None else chapters)
-                 if c.page and c.page == page and c.id != INTRO and c.stations and c.id not in done), None)
+                 if c.asks and c.page and c.page == page and c.id != INTRO and c.stations and c.id not in done), None)
 
 
 # ------------------------------------------------------------------ where the card stands
