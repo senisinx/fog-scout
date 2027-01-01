@@ -8945,32 +8945,34 @@ T = {
         "Здесь Fog Scout считает ваши сегодняшние раунды. Ниже стоят последние раунды и показатели ПК.",
     "Wer hält länger durch?":
         "Кто продержится дольше?",
-    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
-        "«Начать погоню» запускает часы. Когда выживший упал, нажмите «Сменить сторону», и очередь другой стороны. Очко получает более долгая погоня.",
+    "Erklärung":
+        "Пояснение",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "Сначала включите «В игре» в самом верху. «Начать погоню» запускает часы, а когда выживший упал, нажмите «Сменить сторону». Очко получает более долгая погоня.",
     "Im Spiel mit Tasten":
         "В игре — клавишами",
     "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
         "Щёлкните по маленькому полю на кнопке и нажмите свою клавишу. Так вы управляете часами, не выходя из DBD.",
     "Die Tafel im Spiel":
         "Табло в игре",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
-        "Его показывает переключатель «В игре» в самом верху. Место, размер и непрозрачность выбираются здесь.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "Его включает переключатель «В игре» в самом верху. Место, размер и непрозрачность выбираются здесь.",
     "Vier Timer, deine Wahl":
         "Четыре таймера на выбор",
     "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
         "Щёлкните по названию и выберите, что он отсчитывает: защиту после снятия с крюка, навык или своё время.",
     "Ein Tastendruck genügt":
         "Достаточно одной клавиши",
-    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
-        "Щёлкните по маленькому полю справа и нажмите свою клавишу. В игре она запускает таймер.",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "Щёлкните по маленькому полю справа и нажмите свою клавишу. Если в самом верху включено «В игре», она запускает таймер.",
     "Manches geht von selbst":
         "Кое-что происходит само",
-    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
-        "По желанию таймер запускается, как только кого-то сняли с крюка. За убийцу вы видите и стадии крюка.",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "По желанию таймер запускается, как только кого-то сняли с крюка. За убийцу можно показывать и стадии крюка.",
     "Die Timer im Spiel":
         "Таймеры в игре",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
-        "Их показывает переключатель «В игре» в самом верху. Место, вид и размер выбираются здесь.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "Их включает переключатель «В игре» в самом верху. Место, вид и размер выбираются здесь.",
     "Stell ein Team zusammen":
         "Соберите команду",
     "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
@@ -9015,8 +9017,8 @@ T = {
         "Эта кнопка показывает только строки, где установлено не то, что при первом запуске.",
     "Damit nichts verloren geht":
         "Чтобы ничего не пропало",
-    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
-        "«Сохранить…» складывает раунды, данные матчей, настройки и свои карты в один файл. Так вы перенесёте всё на новый ПК.",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "«Сохранить…» складывает раунды, данные матчей, настройки и свои карты в один файл, например для нового ПК. Записи и клипы туда не входят.",
     "Was Fog Scout gemacht hat":
         "Что сделал Fog Scout",
     "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":

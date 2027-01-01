@@ -8911,32 +8911,34 @@ T = {
         "Fog Scout 在这里统计你今天的对局。下面是最近的对局和电脑的数值。",
     "Wer hält länger durch?":
         "谁坚持得更久？",
-    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
-        "“开始追逐”启动计时。被击倒后按“换另一方”，就轮到对方。追逐时间更长的一方得分。",
+    "Erklärung":
+        "说明",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "请先打开最上方的“游戏中”。“开始追逐”启动计时，被击倒后按“换另一方”。追逐时间更长的一方得分。",
     "Im Spiel mit Tasten":
         "在游戏里用按键",
     "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
         "点击按钮里的小框，再按下你的按键。这样不用离开 DBD 就能操作计时。",
     "Die Tafel im Spiel":
         "游戏里的记分牌",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
-        "最上方的“游戏中”开关会显示它。位置、大小和不透明度在这里选择。",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "最上方的“游戏中”开关用来打开它。位置、大小和不透明度在这里选择。",
     "Vier Timer, deine Wahl":
         "四个计时器，由你决定",
     "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
         "点击名称，选择它要计什么：解救保护、某个技能或你自己的时间。",
     "Ein Tastendruck genügt":
         "按一下就够了",
-    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
-        "点击右侧的小框，再按下你的按键。在游戏里它会启动计时器。",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "点击右侧的小框，再按下你的按键。最上方的“游戏中”打开时，它会启动计时器。",
     "Manches geht von selbst":
         "有些会自动进行",
-    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
-        "需要的话，有人从钩子上被救下时计时器会自动开始。玩杀手时还能看到挂钩阶段。",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "需要的话，有人从钩子上被救下时计时器会自动开始。玩杀手时还可以显示挂钩阶段。",
     "Die Timer im Spiel":
         "游戏里的计时器",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
-        "最上方的“游戏中”开关会显示它们。位置、外观和大小在这里选择。",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "最上方的“游戏中”开关用来打开它们。位置、外观和大小在这里选择。",
     "Stell ein Team zusammen":
         "组一支队伍",
     "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
@@ -8981,8 +8983,8 @@ T = {
         "这个按钮只显示与首次启动时设置不同的行。",
     "Damit nichts verloren geht":
         "避免丢失",
-    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
-        "“备份…”把对局、比赛数据、设置和你自己的地图放进一个文件。换新电脑时可以全部带走。",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "“备份…”把对局、比赛数据、设置和你自己的地图放进一个文件，例如换新电脑时使用。录像和片段不包含在内。",
     "Was Fog Scout gemacht hat":
         "Fog Scout 做了什么",
     "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":

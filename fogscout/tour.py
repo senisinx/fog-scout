@@ -137,13 +137,13 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
     ), "overlay"),
     Chapter("duel", N_("1v1"), (
         Station("duel.race", N_("Wer hält länger durch?"),
-                N_("„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die "
-                   "längere Chase bekommt den Punkt."), "duel", (("model", "duel_board"),), "race"),
+                N_("Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du "
+                   "„Seite wechseln“. Die längere Chase bekommt den Punkt."), "duel", (("model", "duel_board"),), "race"),
         Station("duel.keys", N_("Im Spiel mit Tasten"),
                 N_("Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen."),
                 "duel", (("model", "duel_keys"),), "press"),
         Station("duel.place", N_("Die Tafel im Spiel"),
-                N_("Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier."), "duel",
+                N_("Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier."), "duel",
                 (("model", "duel_place"),), "size"),
     ), "duel"),
     Chapter("timers", N_("Timer"), (
@@ -151,13 +151,14 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                 N_("Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit."), "timers",
                 (("model", "timers_card"),), "countdowns"),
         Station("timers.keys", N_("Ein Tastendruck genügt"),
-                N_("Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer."), "timers",
+                N_("Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer."), "timers",
                 (("model", "timers_keys"),), "press"),
         Station("timers.auto", N_("Manches geht von selbst"),
-                N_("Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen."),
+                N_("Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die "
+                   "Hook-Stufen zeigen lassen."),
                 "timers", (("model", "timers_auto"),), "by_itself"),
         Station("timers.place", N_("Die Timer im Spiel"),
-                N_("Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier."), "timers",
+                N_("Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier."), "timers",
                 (("model", "timers_place"),), "size"),
     ), "timers"),
     Chapter("stats", N_("Statistik"), (
@@ -240,8 +241,8 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                 N_("Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start."), "settings",
                 (("part", "changed"),), "find", when="!roomy"),
         Station("settings.backup", N_("Damit nichts verloren geht"),
-                N_("„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen "
-                   "neuen PC mit."), "settings", (("key", "st.more.archive"),), "backup"),
+                N_("„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen "
+                   "neuen PC. Aufnahmen und Clips sind nicht dabei."), "settings", (("key", "st.more.archive"),), "backup"),
     ), "settings"),
     Chapter("log", N_("Log"), (
         Station("log.lines", N_("Was Fog Scout gemacht hat"),

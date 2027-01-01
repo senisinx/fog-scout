@@ -8953,32 +8953,34 @@ T = {
         "Qui Fog Scout conta le tue partite di oggi. Sotto trovi le ultime partite e i valori del tuo PC.",
     "Wer hält länger durch?":
         "Chi resiste di più?",
-    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
-        "«Avvia chase» fa partire il cronometro. Dopo l’atterramento premi «Cambia lato», poi tocca all’altro lato. La chase più lunga prende il punto.",
+    "Erklärung":
+        "Spiegazione",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "Prima attiva «Nel gioco» in cima. «Avvia chase» fa partire il cronometro, dopo l’atterramento premi «Cambia lato». La chase più lunga prende il punto.",
     "Im Spiel mit Tasten":
         "Con i tasti, nel gioco",
     "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
         "Fai clic sul piccolo campo nel pulsante e premi il tuo tasto. Così usi il cronometro senza lasciare DBD.",
     "Die Tafel im Spiel":
         "Il tabellone nel gioco",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
-        "L’interruttore «Nel gioco» in cima lo mostra. Posizione, dimensione e opacità le scegli qui.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "L’interruttore «Nel gioco» in cima lo attiva. Posizione, dimensione e opacità le scegli qui.",
     "Vier Timer, deine Wahl":
         "Quattro timer a tua scelta",
     "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
         "Fai clic su un nome e scegli che cosa conta: la protezione dopo lo sgancio, un perk o un tempo tuo.",
     "Ein Tastendruck genügt":
         "Basta premere un tasto",
-    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
-        "Fai clic sul piccolo campo a destra e premi il tuo tasto. Nel gioco fa partire il timer.",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "Fai clic sul piccolo campo a destra e premi il tuo tasto. Se in cima «Nel gioco» è attivo, fa partire il timer.",
     "Manches geht von selbst":
         "Qualcosa va da sé",
-    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
-        "Se vuoi, il timer parte appena qualcuno viene sganciato. Da killer vedi anche le fasi di gancio.",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "Se vuoi, il timer parte appena qualcuno viene sganciato. Da killer puoi far mostrare anche le fasi di gancio.",
     "Die Timer im Spiel":
         "I timer nel gioco",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
-        "L’interruttore «Nel gioco» in cima li mostra. Posizione, aspetto e dimensione li scegli qui.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "L’interruttore «Nel gioco» in cima li attiva. Posizione, aspetto e dimensione li scegli qui.",
     "Stell ein Team zusammen":
         "Componi una squadra",
     "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
@@ -9023,8 +9025,8 @@ T = {
         "Questo pulsante mostra solo le righe che hai impostato diversamente dal primo avvio.",
     "Damit nichts verloren geht":
         "Perché nulla vada perso",
-    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
-        "«Salva …» mette partite, dati partita, impostazioni e mappe tue in un solo file. Così porti tutto su un nuovo PC.",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "«Salva …» mette partite, dati partita, impostazioni e mappe tue in un solo file, per esempio per un nuovo PC. Registrazioni e clip non sono incluse.",
     "Was Fog Scout gemacht hat":
         "Che cosa ha fatto Fog Scout",
     "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":

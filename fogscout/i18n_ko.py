@@ -8914,32 +8914,34 @@ T = {
         "Fog Scout가 오늘의 라운드를 여기서 셉니다. 아래에는 최근 라운드와 PC 수치가 있습니다.",
     "Wer hält länger durch?":
         "누가 더 오래 버틸까요?",
-    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
-        "‘추격 시작’으로 시계가 시작됩니다. 쓰러지면 ‘쪽 바꾸기’를 누르세요. 이제 상대 차례입니다. 더 긴 추격이 점수를 얻습니다.",
+    "Erklärung":
+        "설명",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "먼저 맨 위의 ‘게임에서’를 켜세요. ‘추격 시작’으로 시계가 시작되고, 쓰러지면 ‘쪽 바꾸기’를 누릅니다. 더 긴 추격이 점수를 얻습니다.",
     "Im Spiel mit Tasten":
         "게임에서는 키로",
     "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
         "버튼 안의 작은 칸을 클릭하고 원하는 키를 누르세요. DBD를 벗어나지 않고 시계를 다룰 수 있습니다.",
     "Die Tafel im Spiel":
         "게임 속 점수판",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
-        "맨 위의 ‘게임에서’ 스위치로 표시합니다. 위치, 크기, 불투명도는 여기서 고릅니다.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "맨 위의 ‘게임에서’ 스위치로 켭니다. 위치, 크기, 불투명도는 여기서 고릅니다.",
     "Vier Timer, deine Wahl":
         "네 개의 타이머, 원하는 대로",
     "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
         "이름을 클릭하고 무엇을 잴지 고르세요. 언훅 보호, 퍽 또는 직접 정한 시간입니다.",
     "Ein Tastendruck genügt":
         "키 한 번이면 충분",
-    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
-        "오른쪽의 작은 칸을 클릭하고 원하는 키를 누르세요. 게임에서 그 키로 타이머가 시작됩니다.",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "오른쪽의 작은 칸을 클릭하고 원하는 키를 누르세요. 맨 위의 ‘게임에서’가 켜져 있으면 그 키로 타이머가 시작됩니다.",
     "Manches geht von selbst":
         "저절로 되는 것도 있습니다",
-    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
-        "원하면 누군가 갈고리에서 구출될 때 타이머가 저절로 시작됩니다. 살인마일 때는 갈고리 단계도 보입니다.",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "원하면 누군가 갈고리에서 구출될 때 타이머가 저절로 시작됩니다. 살인마일 때는 갈고리 단계도 표시할 수 있습니다.",
     "Die Timer im Spiel":
         "게임 속 타이머",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
-        "맨 위의 ‘게임에서’ 스위치로 표시합니다. 위치, 모양, 크기는 여기서 고릅니다.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "맨 위의 ‘게임에서’ 스위치로 켭니다. 위치, 모양, 크기는 여기서 고릅니다.",
     "Stell ein Team zusammen":
         "팀을 꾸려 보세요",
     "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
@@ -8984,8 +8986,8 @@ T = {
         "이 버튼은 처음 시작할 때와 다르게 설정한 줄만 보여 줍니다.",
     "Damit nichts verloren geht":
         "아무것도 잃지 않도록",
-    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
-        "‘백업 …’은 라운드, 매치 데이터, 설정, 직접 추가한 맵을 파일 하나에 담습니다. 새 PC로 전부 가져갈 수 있습니다.",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "‘백업 …’은 라운드, 매치 데이터, 설정, 직접 추가한 맵을 파일 하나에 담습니다. 새 PC로 옮길 때 쓸 수 있습니다. 녹화와 클립은 들어 있지 않습니다.",
     "Was Fog Scout gemacht hat":
         "Fog Scout가 한 일",
     "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
