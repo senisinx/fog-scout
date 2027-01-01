@@ -1429,6 +1429,37 @@ def test_a_buffer_obs_did_not_stop_is_asked_again(shared, tmp_path):
     assert not shared.replay and tuple(shared.at) == HOME and said(r) == [READY]
 
 
+@pytest.mark.parametrize("who", ["fog scout", "the user"])
+def test_a_buffer_ended_for_minimal_with_the_second_stop_starts_again(shared, tmp_path, who):
+    """FSC-0138: OBS refused the first stop, and the second counted as none: back on "Alles" F8 was gone until the next DBD start. What
+    the user ended meanwhile stays off."""
+    r = in_game(shared, tmp_path)
+
+    def asked():
+        return [k for k, _d in shared.requests].count("StartReplayBuffer")
+    n = asked()
+    refuses(shared, "StopReplayBuffer")
+    r._command("rest", True)
+    assert r._buffer_over and shared.replay is True
+    shared.at_request = None
+    if who == "the user":
+        shared.replay = False
+        c = r._client()
+        try:
+            assert r._buffer_state(c) is False                  # the recordings page asked
+        finally:
+            c.close()
+    r._own_next = 0.0
+    r._idle_work()
+    assert not shared.replay and not r._buffer_over
+    r._command("game", True)
+    assert asked() == n + (who == "fog scout") and bool(shared.replay) is (who == "fog scout")
+    shared.replay = False                                       # once for each such stop, not more often
+    r._next_check = 0
+    r._recheck()
+    assert asked() == n + (who == "fog scout")
+
+
 def test_one_the_user_started_while_ours_was_still_to_be_stopped_goes_on(shared, tmp_path):
     """The recordings page asked meanwhile and heard that ours had ended."""
     r = in_game(shared, tmp_path)

@@ -2510,31 +2510,33 @@ class Recorder(threading.Thread):
         self._slow = {}
         log.info("Aufnahme: ab jetzt mit %s", "Fog Scout" if by_itself(self) else "OBS")
 
-    def _stop_buffer(self):
-        """The buffer ends, when it is ours. FSC-0100: in our own profile it would keep OBS from going back. Refused by OBS it stays ours
-        there, and OBS is asked again (_end_buffer). When OBS is not reached it may be another one that answers next time, and a buffer in
+    def _stop_buffer(self) -> bool:
+        """The buffer ends, when it is ours; True: OBS did it now. FSC-0100: in our own profile it would keep OBS from going back.
+        Refused by OBS it stays ours there, and OBS is asked again (_end_buffer). When OBS is not reached it may be another one that answers next time, and a buffer in
         that one is not ours. Only a connection that was cut is opened again right away: nobody starts another OBS and a buffer in it
         meanwhile."""
         self._buffer_over = False
         again = (self.own.state.place == "in" or self.own.state.half) and not self._leaving.is_set()      # half: "Zurück" was clicked
         if not self._buffer_ours:
-            return
+            return False
+        ended = False
         if by_itself(self):                             # FSC-0099: also without the game's window – it would begin again by itself
             self._buffer_ours = False
             self._source.stop_buffer(None)
-            return
+            return False
         for _n in range(1 + again):
             try:
                 c = self._source.open()
                 try:
                     self._source.stop_buffer(c)
+                    ended = True
                     break
                 except Refused as e:
                     if not again:
                         raise
                     log.info("OBS: Wiederholungspuffer nicht gestoppt (%s)", e)
                     self._buffer_ours = self._buffer_over = bool(self._source.buffer(c))      # not: it had ended already
-                    return
+                    return False
                 finally:
                     c.close()
             except NotThere as e:
@@ -2543,10 +2545,11 @@ class Recorder(threading.Thread):
             except ObsError as e:
                 log.info("OBS: Wiederholungspuffer nicht gestoppt (%s)", e)
         self._buffer_ours = False
+        return ended
 
     def _end_buffer(self):
-        if self._buffer_over and not self._game:
-            self._stop_buffer()
+        if self._buffer_over and not self._game and self._stop_buffer() and self._rested:
+            self._rested["_obs_tried"] = False          # FSC-0138: as in _rest – it ran, and only "Minimal" ended it, a moment later
 
     def _mark(self, wall=None):
         if self.active is None:
