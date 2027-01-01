@@ -195,6 +195,13 @@ def OFFER_OWN() -> str:        # noqa: N802
              "Editor schneidet ihn.")
 
 
+def editors_asked(app, done: bool):
+    """``done``: the editors' states are secured and the program ends, closing one asks and saves nothing more. Until it really ends
+    each asks and saves as ever: an update or a restart may still not come."""
+    for w in app._editors():
+        w._closing_asked = done
+
+
 def show_in_explorer(path: str):
     """Windows Explorer with the file marked (nothing else runs the file; 1.33.3: launch.show_in_folder)."""
     launch.show_in_folder(path)
@@ -1877,7 +1884,8 @@ class RecordingsTab:
         iid = repr(c.source)
         if not self.rec_table.exists(iid):
             for var, opts in ((self.rec_period_var, self._rec_periods), (self.rec_map_var, self._rec_maps),
-                              (self.rec_role_var, self._rec_roles), (self.rec_only_var, self._rec_onlys)):
+                              (self.rec_role_var, self._rec_roles), (self.rec_killer_var, self._rec_killers),
+                              (self.rec_only_var, self._rec_onlys)):
                 var.set(opts[0][1])
             self._farming_set(False)                                  # 1.11.5: "Farming ausblenden" off too
             self._rec_render()
@@ -2620,6 +2628,7 @@ class RecordingsTab:
         """True when quitting/updating may go on now; else the states are secured first and ``then`` runs again
         once they are (or the user chose to go on without them)."""
         if getattr(self, "_secure_force", False) or self._editors_secure(flush=getattr(self, "_secure_job", None) is None):
+            editors_asked(self, False)
             return True
         self._secure_then = then
         if getattr(self, "_secure_job", None) is None:
@@ -2642,6 +2651,7 @@ class RecordingsTab:
         if self._editors_secure(flush=False):
             DEFERRED.discard(self)
             then, self._secure_then = self._secure_then, None
+            editors_asked(self, False)               # a round may have begun meanwhile: ``then`` goes no further
             if then is not None:
                 then()
             return
@@ -2662,11 +2672,11 @@ class RecordingsTab:
                            "oder der Ordner ist nicht erreichbar). Trotzdem beenden? Die ungesicherten Änderungen "
                            "gehen dann verloren."), self._secure_give_up,
                          ok_text=_("Trotzdem beenden"), danger=True):
-            for w in self._editors():
-                w._closing_asked = False                 # 1.57.173: running on – closing an editor asks again
+            editors_asked(self, False)                   # 1.57.173: running on – closing an editor asks again
             return
         DEFERRED.discard(self)
         then, self._secure_then = self._secure_then, None
+        editors_asked(self, False)
         if then is None:
             return
         self._secure_force = True

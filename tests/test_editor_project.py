@@ -1422,3 +1422,95 @@ def test_a_rescue_copy_of_the_save_the_file_holds_is_no_news(qapp, clip, tmp_pat
         _close(qapp, win)
         later.wait_idle(10)
         later.stop()
+
+
+# ---- what the bar says of the project file, and its answers
+def _said_of(qapp, clip, tmp_path, reg, how, autosave):
+    """An open editor whose project file was changed (``conflict``) or removed (``missing``) elsewhere, after Strg+S."""
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+    path = os.path.join(_folder(tmp_path), _files(tmp_path)[0])
+    win = _window(qapp, clip, tmp_path, reg, autosave=autosave)
+    assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+    if how == "conflict":
+        _changed_elsewhere(path)
+    else:
+        os.remove(path)
+    _cut(win, 8.0)
+    win.save_project()
+    assert _pump(qapp, lambda: win._slot.status == how and win.notice.key == how)
+    return win, path
+
+
+def _ticks(win, n=3):
+    for _i in range(n):
+        win._status_tick()
+
+
+@pytest.mark.parametrize("autosave", [True, False])
+def test_doing_nothing_about_a_project_changed_elsewhere_is_an_answer(qapp, clip, tmp_path, reg, autosave):
+    win, _path = _said_of(qapp, clip, tmp_path, reg, "conflict", autosave)
+    try:
+        win.notice.buttons["nothing"].click()
+        _ticks(win)
+        assert win.notice.key is None and "ausserhalb geändert" in win.save_status.text()       # said there all the same
+        _cut(win, 9.0)
+        win.save_project()
+        assert reg.wait_idle(30)
+        _ticks(win)
+        assert win.notice.key is None
+        win._slot.status = "saved"                                       # settled …
+        _ticks(win)
+        win._slot.status = "conflict"                                    # … and changed elsewhere once more
+        _ticks(win)
+        assert win.notice.key == "conflict"
+    finally:
+        win._closing_asked = True
+        _close(qapp, win)
+
+
+@pytest.mark.parametrize("answer", ["ignore", "close_anyway"])
+@pytest.mark.parametrize("how", ["conflict", "missing"])
+def test_the_question_about_closing_stays_until_it_is_answered(qapp, clip, tmp_path, reg, how, answer):
+    win, _path = _said_of(qapp, clip, tmp_path, reg, how, False)
+    try:
+        win.close()
+        _ticks(win)
+        assert not win._closed and win.notice.key == "close" and "save_close" in win.notice.buttons
+        win.notice.buttons[answer].click()
+        assert win._closed == (answer == "close_anyway")
+        if answer == "ignore":
+            _ticks(win)
+            assert win.notice.key == how                                 # nobody answered that one yet
+    finally:
+        if not win._closed:
+            win._closing_asked = True
+            _close(qapp, win)
+
+
+def test_the_next_mark_passes_over_one_that_was_cut_out(qapp, clip, tmp_path, reg):
+    """The playhead stayed before it, and every further click looked for the same one."""
+    from fogscout import qt_editor
+    from fogscout.clipedit import Part
+    win = qt_editor.EditorWindow(clip, [2.0, 6.0, 10.0], str(tmp_path / "Clips"), sound=False, registry=reg)
+    win.resize(1400, 860)
+    win.show()
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound")
+
+        def walk(*parts):
+            win.parts = list(parts)
+            win.timeline.set_parts(win.parts)
+            win._commit()
+            win.goto(0.0)
+            out = []
+            for _i in range(4):
+                win.next_mark()
+                out.append(win.pos)
+            return out
+        assert walk(Part(0.0, 12.0)) == pytest.approx([2.0, 6.0, 10.0, 2.0], abs=0.05)
+        assert walk(Part(0.0, 5.0), Part(7.0, 12.0)) == pytest.approx([2.0, 8.0, 2.0, 8.0], abs=0.05)
+        assert walk(Part(7.0, 12.0), Part(0.0, 5.0)) == pytest.approx([3.0, 7.0, 3.0, 7.0], abs=0.05)      # as they are played
+        assert walk(Part(3.0, 5.0)) == [0.0] * 4 and "keinem Clip" in win.status.text()      # none is on it: its picture, as before
+    finally:
+        win._closing_asked = True
+        _close(qapp, win)

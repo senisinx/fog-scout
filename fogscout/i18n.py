@@ -133,6 +133,11 @@ def current() -> str:
     return _lang
 
 
+def decimal(text: str) -> str:
+    """A number written with a point, as the language writes it: "2,9" in German, Italian and Russian."""
+    return text.replace(".", ",") if _lang in ("de", "it", "ru") else text
+
+
 def _(msg: str, /, **kw) -> str:
     out = fill_ai(_table.get(msg, msg))
     if kw:

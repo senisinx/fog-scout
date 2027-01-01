@@ -156,6 +156,7 @@ class ProjectMixin:
         self._manual_seq = None
         self._migrated_from = None
         self._closing_asked = False
+        self._notice_done = None          # (slot, its status) that „Nichts tun“ was the answer to: the status line says it alone
         self._project_loaded = False
         self._boxes_unchecked = ""        # FSC-0039: the loaded project's boxes are to be looked at – until „Verstanden“
         self._rescue_offer = None         # a rescue copy the user is asked about …
@@ -808,6 +809,8 @@ class ProjectMixin:
                 self._detach(_("Kein Projekt – Strg+S legt ein neues an."))
             elif key == "ambiguous" and self._open_choice is not None:
                 self._choice_over()
+            elif key == "conflict" and self._slot is not None:
+                self._notice_done = self._slot, self._slot.status
             return
         if ident == "new":
             self._lock_editing(False)
@@ -1141,9 +1144,11 @@ class ProjectMixin:
             lib.view.viewport().update()
 
     def _notice_from_slot(self, slot):
-        """What became of the project file, in the bar. A question about an export (QUESTIONS) stays there until it is answered:
-        this waits behind it (_asked_over) and is said then."""
-        asked = self.notice.key in QUESTIONS
+        """What became of the project file, in the bar. A question about an export (QUESTIONS) or about closing stays there until it
+        is answered: this waits behind it (_asked_over) and is said then. „Nichts tun“ counts until the slot is in another state."""
+        asked = self.notice.key in (*QUESTIONS, "close")
+        if self._notice_done != (slot, slot.status):
+            self._notice_done = None
         if not asked:
             self._asked_over = None                      # its question is gone without an answer: said here again if still so
         said = self._asked_over[0] if self._asked_over else self.notice.key
@@ -1161,7 +1166,7 @@ class ProjectMixin:
                          "lokal gesichert.")
             say("missing", text, [("ignore", _("Nicht wiederherstellen")), ("restore_file", _("Projekt wiederherstellen")),
                                   ("as_new", _("Als neues Projekt speichern"))])
-        elif slot.status in ("conflict", "ambiguous") and said != "conflict":
+        elif slot.status in ("conflict", "ambiguous") and said != "conflict" and self._notice_done is None:
             say("conflict", _("Das Projekt wurde ausserhalb geändert oder liegt doppelt vor. "
                               "Deine Fassung liegt unter Sicherungen und lokal."),
                 [("nothing", _("Nichts tun")), ("as_new", _("Als neues Projekt speichern"))])

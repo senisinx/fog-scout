@@ -13,7 +13,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw
 
 from . import charts, sysinfo
-from .i18n import N_, _
+from .i18n import N_, _, decimal
 from .overlay_render import draw_text, text_length
 
 VIEWS = ("curves", "meters", "compact", "bar")
@@ -51,7 +51,7 @@ def colour(kind: str, v, base=FG) -> tuple:
 def _num(v, unit: str = "", digits: int = 0) -> str:
     if v is None:
         return ""
-    text = f"{v:.{digits}f}".replace(".", ",")
+    text = decimal(f"{v:.{digits}f}")
     return f"{text}{unit}"
 
 

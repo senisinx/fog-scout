@@ -2729,13 +2729,14 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         return min([r for r in rows if r[0] == cur] or rows, key=lambda r: abs(r[1] - src))
 
     def next_mark(self):
-        if self._montage:                               # 1.22: the next mark on the timeline, of any recording
-            rows = self._mark_rows()
-            times = sorted(t for s, m in rows for t in sequence.occurrences(self.parts, m, source=s))
-            if times:
-                later = [t for t in times if t > self.pos + 0.05]
-                self.goto(later[0] if later else times[0])
-            elif rows:
+        rows = self._mark_rows()                        # 1.22: the next mark on the timeline, of any recording
+        times = sorted(t for s, m in rows for t in sequence.occurrences(self.parts, m, source=s))
+        if times:                                       # one that was cut out is passed over: the playhead would stay before it
+            later = [t for t in times if t > self.pos + 0.05]
+            self.goto(later[0] if later else times[0])
+            return
+        if self._montage:
+            if rows:
                 self.goto_src(rows[0][1], rows[0][0])
             return
         src = self._src_pos()
