@@ -92,7 +92,12 @@ def test_a_reset_remembers_where_recordings_lie_outside_the_normal_folder(monkey
         assert not recroots.farming(data).place and not recroots.farming(data, recroots.CLIP_KEYS).place       # chosen is none of them
         assert [x.folder for x in recroots.former(data)] == ["F:/Farm", "E:/Old"]
         assert [x.folder for x in recroots.former(data, recroots.CLIP_KEYS)] == ["G:/C"]
+        assert not data.get("rec_own_was")                                                      # Fog Scout itself never recorded
     assert saved == [1, 1]
+    s.settings.data = {"rec_volume": "V3", "rec_rel": "R", "rec_folder": "H:/R", "rec_own_told": True, "rec_own_was": [["V4", "Q", "I:/Q"]]}
+    for _again in range(2):                                                                     # parts of its recordings may be left there
+        app_settings.SettingsTab._reset_all_settings_go(s)
+        assert not s.settings.data.get("rec_folder") and [row[2] for row in s.settings.data["rec_own_was"]] == ["H:/R", "I:/Q"]
 
 
 def test_a_new_spotify_client_id_clears_the_stored_sign_in():

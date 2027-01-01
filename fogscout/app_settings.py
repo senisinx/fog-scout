@@ -1033,7 +1033,8 @@ class SettingsTab:
         from . import askai
         old = self.settings.data
         self.settings.data = reset_data(old)
-        for keys in (recroots.FARMS, recroots.CLIP_KEYS):       # where recordings lie is no setting: without it they left the list
+        own = (SettingsTab.REC_WAS,) if old.get("rec_own_told") is True or old.get("rec_own_was") else ()     # parts of a recording may be left there
+        for keys in (recroots.FARMS, recroots.CLIP_KEYS, *own):       # where recordings lie is no setting: without it they left the list
             self.settings.data.update(recroots.chosen(old, None, keys))
         askai.book(old, self.settings.data)             # FSC-0036: the old ones stay when the new cannot be saved
         self._no_bar_defaults(self.settings.data)       # 1.46.8: the defaults of this screen, like a first start
