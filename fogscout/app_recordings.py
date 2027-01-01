@@ -16,7 +16,8 @@ import time
 import weakref
 from types import SimpleNamespace
 
-from . import encoders, history, launch, mapnotes, obsrec, official, project, recindex, recquality, recroots, roundreport, steamshots, uimodel as ui
+from . import encoders, history, launch, mapnotes, obsrec, official, project, recindex, recquality, recroots, roundreport, steamshots, tooltip
+from . import uimodel as ui
 from .catalog import shown as map_shown
 from .medialib import montage_items
 from .appconst import STATS_PERIODS
@@ -35,6 +36,7 @@ CLIP_KINDS = [("all", N_("Alle Arten")), ("clip", N_("Clips")), ("instant", N_("
               ("still", N_("Standbilder"))]
 CLIP_KIND_NAMES = {"clip": N_("Clip"), "instant": N_("Sofort-Clip"), "still": N_("Standbild")}
 REC_REFRESH_S = 20            # the table re-reads the index this often while the tab is on display
+DELETE_NAMES = 8                # so many names stand in the question about several files
 PREVIEW_DELAY_MS = 180               # 1.8.11: the clip preview is built once the marking stays
 SHOT_KINDS = [("all", N_("Alle Bilder")), ("taken", N_("Aufgenommen (F12)")), ("edited", N_("Bearbeitet"))]   # 1.12
 CLIP_THUMBS = os.path.join("cache", "clips")   # 1.57.83: the clip tiles' pictures (qt_library.ThumbLoader)
@@ -370,6 +372,7 @@ class RecordingsTab:
         self.rec_keep_btn = ui.Button(sel, text=_("Behalten"), command=self._rec_keep, state="disabled")
         self.rec_delete_btn = ui.danger(ui.Button(sel, text=_("Aufnahme löschen"), command=self._rec_delete,
                                                   state="disabled"))
+        self.rec_delete_btn._dbdms_tip = lambda: self._delete_tip("Aufnahme löschen", self._recs_selected())
         self.rec_clip_btn = ui.Button(sel, text=_("Clip bearbeiten …"), command=self._rec_clip, state="disabled")   # 1.5.1
         self.rec_yt_btn = ui.Button(sel, text=_("Auf YouTube hochladen"), command=self._rec_youtube, state="disabled")  # 1.10
         for b in (self.rec_play_btn, self.rec_show_btn, self.rec_keep_btn, self.rec_delete_btn, self.rec_clip_btn, self.rec_yt_btn):
@@ -516,6 +519,7 @@ class RecordingsTab:
         self.clip_show_btn.pack(side="left", padx=(6, 0))
         self.clip_delete_btn = ui.danger(ui.Button(sel, text=_("Clip löschen"), command=self._clip_delete,
                                                    state="disabled"))
+        self.clip_delete_btn._dbdms_tip = lambda: self._delete_tip("Clip löschen", self._clips_selected())
         self.clip_delete_btn.pack(side="left", padx=(6, 0))
         self.clip_yt_btn = ui.Button(sel, text=_("Auf YouTube hochladen"), command=self._clip_youtube, state="disabled")
         self.clip_yt_btn.pack(side="left", padx=(6, 0))                                                      # 1.10
@@ -1639,6 +1643,7 @@ class RecordingsTab:
         self.clip_round_btn.configure(state="normal" if self._clip_has_round(c) else "disabled")    # 1.57.131/136
         n, tiles = len(self._clips_selected()), self._clips_as_tiles()
         self.clip_many_var.set(_("{n} Clips markiert", n=n) if n > 1 else "")
+        self.clip_delete_btn.configure(text=self._delete_words("clip", n) if n > 1 else _("Clip löschen"))
         self._clip_filter_marks()
         self._montage_button(self.clip_montage_btn, n)
         # 1.57.93: the preview beside the tiles too – a click on a tile plays the clip there at once; several
@@ -1684,8 +1689,8 @@ class RecordingsTab:
     def _clip_menu_items(self):
         if self._clip_selected() is None:
             return []
-        if len(self._clips_selected()) > 1:                                     # 1.22
-            return [("montage", _("Als Montage öffnen …"), True)]
+        if (n := len(self._clips_selected())) > 1:                              # 1.22
+            return [("montage", _("Als Montage öffnen …"), True), None, ("delete", self._delete_words("clip", n), True)]
         c = self._clip_selected()
         items = [("play", _("Abspielen"), True), ("edit", _("Im Editor öffnen …"), True),   # a still: picture editor
                  ("explorer", _("Im Explorer zeigen"), True), ("copy", _("Datei kopieren (zum Einfügen)"), True),
@@ -1913,6 +1918,9 @@ class RecordingsTab:
         """``asked`` = (clip, Recorder.meant of its file): what the question named – the yes counts for exactly that, whatever is
         marked by then."""
         if asked is None:
+            if len(many := self._clips_selected()) > 1:
+                self._delete_many("clip", many)
+                return
             c = self._clip_selected()
             if c is None:
                 return
@@ -1927,6 +1935,44 @@ class RecordingsTab:
             return
         self._rec_protect()                              # FSC-0073: what is in use now, not at the last tick
         self.recorder.delete_clip(c.file, meant, **recroots.which(c))
+
+    def _delete_many(self, tab: str, rows):
+        """All that are marked, in one question: until now only the first went. Each yes counts for the very file that was looked at
+        before the question, as for one; a drive that does not come is said, and then nothing is asked or deleted."""
+        rel, there, asked = self._clip_rel if tab == "clip" else lambda r: r.file, {}, []
+        for x in rows:
+            there.setdefault(recroots.place_of(x), []).append(x)
+
+        def on(now):
+            asked.extend(now)
+            if there:
+                place, those = there.popitem()
+                self.recorder.ask_there(place, lambda: [(x, self.recorder.meant(rel(x), place)) for x in those], on)
+            else:
+                self._delete_asked(tab, sorted(asked, key=lambda a: -a[0].t))
+        on([(x, self.recorder.meant(rel(x))) for x in there.pop("", ())])
+
+    @staticmethod
+    def _delete_words(tab: str, n: int) -> str:
+        return _("Clips löschen ({n})", n=n) if tab == "clip" else _("Aufnahmen löschen ({n})", n=n)
+
+    @staticmethod
+    def _delete_tip(one: str, marked) -> str:
+        return _("Löscht alles Markierte von der Platte – nach Rückfrage.") if len(marked) > 1 else tooltip.tip_for_label(_(one))
+
+    def _delete_asked(self, tab: str, asked: list):
+        names = [x.file for x, _meant in asked[:DELETE_NAMES]]
+        if len(asked) > DELETE_NAMES:
+            names.append(_("… und {n} weitere", n=len(asked) - DELETE_NAMES))
+        if not self._ask(self._delete_words(tab, len(asked)), _("Diese {n} Dateien von der Platte löschen?", n=len(asked)) + "\n\n" +
+                         "\n".join(names), lambda: self._delete_asked(tab, asked), ok_text=_("Löschen"), danger=True):
+            return
+        self._rec_protect()                              # (as in _clip_delete)
+        for x, meant in asked:
+            if tab == "clip":
+                self.recorder.delete_clip(x.file, meant, **recroots.which(x))
+            else:
+                self.recorder.delete(x.t, x.file, meant, **recroots.which(x))
 
     def _clip_open_folder(self):
         # FSC-0133: the one for new clips, once its drive is awake
@@ -2256,6 +2302,7 @@ class RecordingsTab:
         self.rec_keep_btn.configure(text=_("Nicht mehr behalten") if r is not None and r.keep else _("Behalten"))
         self.rec_yt_btn.configure(state="normal" if r is not None and self._rec_uploadable(r) else "disabled")
         self.rec_many_var.set(_("{n} Aufnahmen markiert", n=n) if n > 1 else "")
+        self.rec_delete_btn.configure(text=self._delete_words("rec", n) if n > 1 else _("Aufnahme löschen"))
         self._rec_filter_marks()
         marks = r is not None and bool(r.marks) and n == 1         # 1.57.131
         if marks and not self.rec_marks_btn.winfo_manager():
@@ -2301,8 +2348,8 @@ class RecordingsTab:
         r = self._rec_selected()
         if r is None:
             return []
-        if len(self._recs_selected()) > 1:                                      # 1.22
-            return [("montage", _("Als Montage öffnen …"), True)]
+        if (n := len(self._recs_selected())) > 1:                               # 1.22
+            return [("montage", _("Als Montage öffnen …"), True), None, ("delete", self._delete_words("rec", n), True)]
         items = [("play", _("Abspielen"), True), ("clip", _("Clip bearbeiten …"), True),
                  ("explorer", _("Im Explorer zeigen"), True), ("copy", _("Datei kopieren (zum Einfügen)"), True), None,
                  ("keep", _("Behalten"), True, bool(r.keep)), ("farming", _("Farming-Runde"), True, bool(r.farming)),
@@ -2433,6 +2480,9 @@ class RecordingsTab:
     def _rec_delete(self, asked=None):
         """``asked`` as in _clip_delete."""
         if asked is None:
+            if len(many := self._recs_selected()) > 1:
+                self._delete_many("rec", many)
+                return
             r = self._rec_selected()
             if r is None:
                 return

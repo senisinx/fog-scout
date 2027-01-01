@@ -9294,4 +9294,8 @@ T = {
     # FSC-0100: a trial recording in which nothing of the game was heard
     "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
         "完成。OBS 可以录制，但测试录制中听不到游戏声音。可能 DBD 当时正好没有声音，例如在后台运行。如果你的录像里也没有声音，请在“连接 → OBS”中检查。",
+    'Aufnahmen löschen ({n})': '删除录像（{n}）',
+    'Clips löschen ({n})': '删除片段（{n}）',
+    'Diese {n} Dateien von der Platte löschen?': '要从驱动器中删除这 {n} 个文件吗？',
+    'Löscht alles Markierte von der Platte – nach Rückfrage.': '询问后，从驱动器中删除所有选中的文件。',
 }

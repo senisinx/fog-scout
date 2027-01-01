@@ -32,7 +32,7 @@ datas = [
     (os.path.join(ROOT, "HISTORY.zh.md"), "."),
     (os.path.join(ROOT, "HISTORY.ja.md"), "."),
     (os.path.join(ROOT, "HISTORY.ko.md"), "."),
-    (os.path.join(ROOT, "news"), "news"),                  # the notes of each release from 1.65 on, for that card
+    (os.path.join(ROOT, "news"), "news"),                  # the notes of each release from 2.0 on, for that card
     (os.path.join(ROOT, "THIRD_PARTY.md"), "."),
     (os.path.join(ROOT, "PRIVACY.md"), "."),
     (os.path.join(ROOT, "LICENSE"), "."),               # 1.38.43: the terms, next to the program

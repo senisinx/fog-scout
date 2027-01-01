@@ -77,7 +77,7 @@ def test_the_figures_beside_a_plot_stay_out_of_the_title_above(monkeypatch):
         cs = [charts.sample(k) for k in ("kills", "wait", "fps")]
         charts.draw(cs, width)
         titles = [b for t, b in texts if t in {c.title for c in cs} | {c.value for c in cs}]
-        ticks = [(t, b) for t, b in texts if t in {charts._tick(v) for c in cs for v in c.ticks}]
+        ticks = [(t, b) for t, b in texts if t in {charts.clock(v) if c.id == "wait" else charts._tick(v) for c in cs for v in c.ticks}]
         assert len(titles) == 6 and len(ticks) == sum(len(c.ticks) for c in cs)
         for t, b in ticks:
             over = [o[3] for o in titles if b[0] < o[2] and o[0] < b[2] and o[1] < b[1]]
@@ -366,3 +366,20 @@ def test_the_three_columns_say_how_detection_recording_and_the_pc_are():
     assert overview.ops(app, 101.0, False)[2].state == "keine Werte ohne Spiel"      # not on Windows
     app.settings["auto_detect"] = False
     assert overview.ops(app, 101.0, True)[0].level == "off"
+
+def test_the_waiting_times_beside_their_bars_are_minutes(monkeypatch):
+    """"180" stood beside "avg. 1:42"."""
+    said, real = [], charts.draw_text
+    monkeypatch.setattr(charts, "draw_text", lambda d, xy, text, *a, **k: said.append(text) or real(d, xy, text, *a, **k))
+    charts.draw([charts.wait_chart([95, 170, 41])], 220)
+    assert "3:00" in said and "0:00" in said and "180" not in said
+
+
+@pytest.mark.parametrize("width", [200, 460, 900])
+def test_ten_minutes_of_waiting_fit_beside_the_bars(monkeypatch, width):
+    left, real = [], charts.draw_text
+    monkeypatch.setattr(charts, "draw_text", lambda d, xy, text, font, *a, **k: (
+        left.append((text, d.textbbox(xy, text, font, anchor=k.get("anchor"))[0])), real(d, xy, text, font, *a, **k)))
+    charts.draw([charts.wait_chart([95, 655, 41])], width)
+    edge = next(x for t, x in left if ":" not in t)                 # the title's
+    assert min(x for t, x in left if ":" in t) >= edge - width * 0.01, left

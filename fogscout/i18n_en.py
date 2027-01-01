@@ -7778,4 +7778,8 @@ EN = {
     # FSC-0100: a trial recording in which nothing of the game was heard
     "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
         "Done. OBS records, but nothing of the game was heard in the test recording. Maybe DBD was silent just then, for example in the background. If the sound is missing in your recordings too, check it under “Connections → OBS”.",
+    'Aufnahmen löschen ({n})': 'Delete recordings ({n})',
+    'Clips löschen ({n})': 'Delete clips ({n})',
+    'Diese {n} Dateien von der Platte löschen?': 'Delete these {n} files from the drive?',
+    'Löscht alles Markierte von der Platte – nach Rückfrage.': 'Deletes everything marked from the drive – after asking.',
 }

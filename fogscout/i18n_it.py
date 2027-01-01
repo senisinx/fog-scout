@@ -9340,4 +9340,8 @@ T = {
     # FSC-0100: a trial recording in which nothing of the game was heard
     "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
         "Fatto. OBS registra, ma nella registrazione di prova non si è sentito nulla del gioco. Forse DBD era muto in quel momento, per esempio in secondo piano. Se l'audio manca anche nelle tue registrazioni, controllalo in «Connessioni → OBS».",
+    'Aufnahmen löschen ({n})': 'Elimina registrazioni ({n})',
+    'Clips löschen ({n})': 'Elimina clip ({n})',
+    'Diese {n} Dateien von der Platte löschen?': 'Eliminare questi {n} file dal disco?',
+    'Löscht alles Markierte von der Platte – nach Rückfrage.': 'Elimina dal disco tutto ciò che è selezionato, dopo una conferma.',
 }

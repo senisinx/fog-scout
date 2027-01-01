@@ -9297,4 +9297,8 @@ T = {
     # FSC-0100: a trial recording in which nothing of the game was heard
     "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
         "完了。OBS は録画できますが、テスト録画にゲームの音が入っていません。DBD がバックグラウンドなどで、ちょうど無音だったのかもしれません。録画にも音がない場合は、「接続」→「OBS」で確認してください。",
+    'Aufnahmen löschen ({n})': '録画を削除（{n}件）',
+    'Clips löschen ({n})': 'クリップを削除（{n}件）',
+    'Diese {n} Dateien von der Platte löschen?': 'この {n} 個のファイルをドライブから削除しますか？',
+    'Löscht alles Markierte von der Platte – nach Rückfrage.': '確認のあと、選択したものをすべてドライブから削除します。',
 }

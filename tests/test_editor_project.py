@@ -608,7 +608,7 @@ def test_a_deleted_project_file_is_never_made_again(qapp, clip, tmp_path, reg):
         assert reg.wait_idle(30) and not os.path.exists(path)
         local = os.listdir(str(tmp_path / "local"))
         assert any(".fehlt." in n for n in local)
-        assert "fehlt" in win.save_status.text()
+        assert _pump(qapp, lambda: "fehlt" in win.save_status.text())    # the line may follow the bar by one look
         win.notice.choose("ignore")                                      # „Nicht wiederherstellen“: no project now
         assert win._slot is not None and win._slot.pid is None and not os.path.exists(path)
     finally:
@@ -1454,15 +1454,45 @@ def test_doing_nothing_about_a_project_changed_elsewhere_is_an_answer(qapp, clip
         _ticks(win)
         assert win.notice.key is None and "ausserhalb geändert" in win.save_status.text()       # said there all the same
         _cut(win, 9.0)
-        win.save_project()
+        assert not autosave or _pump(qapp, lambda: win._slot.rescued_seq >= win._slot.latest_seq and not win._pdirty)
         assert reg.wait_idle(30)
         _ticks(win)
-        assert win.notice.key is None
+        assert win.notice.key is None                                    # Autosave does not ask again
         win._slot.status = "saved"                                       # settled …
         _ticks(win)
         win._slot.status = "conflict"                                    # … and changed elsewhere once more
         _ticks(win)
         assert win.notice.key == "conflict"
+    finally:
+        win._closing_asked = True
+        _close(qapp, win)
+
+
+@pytest.mark.parametrize("by", ["key", "button"])
+@pytest.mark.parametrize("autosave", [True, False])
+def test_saving_by_hand_offers_the_new_project_again(qapp, clip, tmp_path, reg, autosave, by):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    win, path = _said_of(qapp, clip, tmp_path, reg, "conflict", autosave)
+    before = open(path, encoding="utf-8").read()
+    try:
+        win.notice.buttons["nothing"].click()
+        _ticks(win)
+        assert win.notice.key is None
+        if by == "button":
+            win.project_btn.click()
+        else:
+            QTest.keyClick(win, Qt.Key_S, Qt.ControlModifier)
+        assert _pump(qapp, lambda: win.notice.key == "conflict")
+        win.notice.buttons["nothing"].click()                            # an answer again …
+        _ticks(win)
+        assert win.notice.key is None
+        win.save_project()                                               # … and asked for again
+        _ticks(win)
+        win.notice.buttons["as_new"].click()
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot is not None and win._slot.status == "saved" and win._slot.has_file)
+        assert len(_files(tmp_path)) == 2 and open(path, encoding="utf-8").read() == before     # the other one's stays as it is
     finally:
         win._closing_asked = True
         _close(qapp, win)
