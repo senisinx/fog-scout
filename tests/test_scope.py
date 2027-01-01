@@ -7,7 +7,6 @@ import queue
 import random
 import re
 import sys
-import threading
 import time
 from types import SimpleNamespace
 
@@ -248,8 +247,10 @@ def test_import_and_reset_keep_the_scope_and_the_choice(tmp_path):
     (tmp_path / "other.json").write_text(json.dumps({**old, "scope": "all", "minimal_loadouts": False}), encoding="utf-8")
     got = config.read_backup(str(tmp_path / "other.json"), s.data)
     assert got["scope"] == "all" and got["minimal_loadouts"] is False
-    config.keep_local(got, s.data)
-    assert all(got[k] == data[k] for k in config.LOCAL_KEYS if k in scope.OFF)
+    own = settings_of(tmp_path, {**data, "rec_source": "own", "scope": "minimal"}, "own.json").data
+    got = {"rec_on": True}
+    config.keep_local(got, own)                                   # "Minimal" is not "switched off here" (FSC-0099)
+    assert own["rec_on"] is False and got["rec_on"] is True
     fresh = Settings(str(tmp_path / "none.json"))
     assert config.read_backup(str(tmp_path / "old.json"), fresh.data)["scope"] == "all"      # had it on another PC
     reset = config.reset_data(s.data)
@@ -376,6 +377,80 @@ def test_a_step_that_fails_does_not_keep_the_others_running(tmp_path):
     d = Desk(tmp_path)
     d._scope_lines = lambda: 1 / 0
     assert d.set_scope("minimal") == d.DONE and d.steps == 7 and d.told == ["minimal"]
+
+
+# ------------------------------------------------------------------ the ways in from elsewhere
+def _part(tmp_path, *parts, **data):
+    """Some of App's parts with real settings in "Minimal"; what they would need to do anything is not there."""
+    app = type("Part", (*parts, app_scope.ScopeMixin), {})()
+    app.settings = settings_of(tmp_path, {**own_settings(14), "scope": "minimal", **data})
+    return app
+
+
+def test_no_quick_way_switches_something_on_in_minimal(tmp_path):
+    from fogscout.app_layout import LayoutMemory
+    from fogscout.app_settings import SettingsTab
+    app = _part(tmp_path, SettingsTab, LayoutMemory)
+    app._overview_switches = lambda: [SimpleNamespace(key=k, on=False, enabled=True, label=k)
+                                      for k in ("rec", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel", "spotify", "youtube")]
+    app._el_shown = lambda _name: False
+    for sw in app._overview_switches():                           # (without the question each of them fails here)
+        app.quick_switch(sw.key, True)
+    for name in ("hud", "today", "music", "inputs", "loadouts", "charts", "timers", "duel"):
+        app._el_show_switch(name, True)
+    app.record_toggle()
+    app.mark_clip()
+
+
+def test_default_hotkeys_are_those_that_are_seen(tmp_path):
+    from fogscout.app_hotkeys import Hotkeys
+    app = _part(tmp_path, Hotkeys)
+    default = DEFAULTS["hotkeys"]
+    app.settings["hotkeys"].update(mark_clip="ctrl+alt+9", scan_now="f13", next_map="f14", timer_1=default["next_map"])
+    app._hk_rec = None
+    app._save_soon = app._hk_show_all = app._hk_restart = lambda: None
+    app.hk_status = SimpleNamespace(set=lambda _text: None)
+    app._log = lambda *_a: None
+    app._hk_defaults()
+    now = app.settings["hotkeys"]
+    assert now["mark_clip"] == "ctrl+alt+9" and now["scan_now"] == default["scan_now"]
+    assert now["next_map"] == "f14" and now["timer_1"] == default["next_map"]      # never the same keys twice, unseen
+
+
+def test_settings_replaced_before_the_restart_stay_minimal(tmp_path, monkeypatch):
+    from fogscout import askai
+    from fogscout.app_settings import SettingsTab
+    monkeypatch.setattr(askai, "block", lambda: None)
+    app = _part(tmp_path, SettingsTab)
+    old, app.settings.data = app.settings.data, config.reset_data(app.settings.data)
+    assert app._settings_replaced(old, "") and scope.minimal(app.settings) and app.settings["sysinfo"] == "off"
+    stored = json.loads((tmp_path / "settings.json").read_text(encoding="utf-8"))
+    assert stored["scope"] == "minimal" and stored["sysinfo"] == DEFAULTS["sysinfo"]
+
+
+def test_the_uploader_rests(tmp_path, monkeypatch):
+    from fogscout import ytupload
+    up = ytupload.Uploader(lambda *_a: None, store=str(tmp_path / "q.json"))
+    ticks = []
+    monkeypatch.setattr(up, "_tick", lambda: ticks.append(1))
+    up._busy = SimpleNamespace(now=True)                          # one that was to go up at once
+    assert not up._must_stop()
+    up.rest(True)
+    up.cmds.get()
+    assert up._must_stop()
+    up.start()
+    try:
+        time.sleep(1.2)
+        assert ticks == []
+        up.rest(False)
+        deadline = time.time() + 20
+        while not ticks and time.time() < deadline:
+            time.sleep(0.05)
+        assert ticks
+    finally:
+        up._busy = None
+        up.quit()
+        up.join(timeout=10)
 
 
 # ------------------------------------------------------------------ what the detection looks at
@@ -543,17 +618,20 @@ def _close(app):
 
 
 def test_the_program_starts_minimal_without_the_threads_and_windows_of_the_rest(app_root, monkeypatch, caplog):
+    from fogscout.app import App
+    called = []
+    for name in ("_joined_preload", "timer_start", "timer_clear", "chase_toggle", "chase_swap", "chase_reset", "streak_verdict",
+                 "record_pause_toggle", *scope.IDLE_STEPS):
+        monkeypatch.setattr(App, name, lambda *_a, name=name: called.append(name))
     app = _app(app_root, monkeypatch, _usual(scope="minimal", rec_on=True, spotify_on=True))
     try:
         app._tick_overlay(reschedule=False)
         assert _running(app) == (set(), set()) and len([w for w in Window.made if not w.gone]) == 1     # the infos
-        assert getattr(app, "_join_thread", None) is None and not app.worker.loadouts_wanted and not app.worker.hook_wanted
+        assert not app.worker.loadouts_wanted and not app.worker.hook_wanted
         assert _settle(app, lambda: app.recorder.cfg.port and not app.recorder.cfg.on)
-        for name in scope.IDLE_STEPS:
-            monkeypatch.setattr(app, name, lambda: 1 / 0)
-        app._tick_overlay(reschedule=False)                       # none of them is called
-        for name in scope.HIDDEN_HOTKEYS:
+        for name in scope.HIDDEN_HOTKEYS:                         # one pressed just before its key was given back
             app._hotkey(name)
+        assert called == []
         app.record_toggle()
         app.quick_switch("media", True)
         app._el_show_switch("hud", True)
@@ -584,6 +662,7 @@ def test_the_program_changes_there_and_back_without_a_restart(app_root, monkeypa
             assert app.set_scope("minimal") == app.DONE
             assert _running(app)[0] == set() and _settle(app, lambda: _running(app)[1] == set()), _running(app)
             assert not any(getattr(app, n).get() for n in app_scope.BOXES)
+            assert len([w for w in Window.made if not w.gone]) == 1                                # the infos
             assert app.sysinfo_var.get() != "" and not app._rec_cfg().on
             assert app.settings["hotkeys"] == before["hotkeys"]
             assert app.hotkeys.bindings == {k: v for k, v in bound.items() if k not in scope.HIDDEN_HOTKEYS}

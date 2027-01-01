@@ -15,7 +15,8 @@ AGAIN_S = 30.0                  # a wish that could not be saved when its time h
 # the tick boxes of scope.OFF: App's variable -> path (the messages: App.notify_vars, by key; "sysinfo": a list)
 BOXES = {"waiting_var": "overlay.show_waiting", "record_var": "overlay.show_record", "streak_var": "overlay.show_streak",
          "last_round_var": "overlay.show_last_round", "notes_var": "overlay.show_notes", "score_show_var": "overlay.show_score",
-         "score_var": "score_track", "hook_row_var": "overlay.hook_row", "timers_auto_unhook_var": "overlay.timers_auto_unhook",
+         "score_var": "score_track", "hud_result_var": "hud_result",
+         "hook_row_var": "overlay.hook_row", "timers_auto_unhook_var": "overlay.timers_auto_unhook",
          "chase_stop_on_down_var": "overlay.chase_stop_on_down", "today_var": "overlay.show_today",
          "media_var": "overlay.show_media", "inputs_on_var": "overlay.show_inputs", "loadouts_on_var": "overlay.show_loadouts",
          "charts_on_var": "overlay.show_charts", "timers_on_var": "overlay.show_timers", "duel_on_var": "overlay.show_duel",

@@ -72,10 +72,9 @@ FEATURES = (
        hotkeys="streak_win streak_loss"),
     _f("notes", off={"overlay.show_notes": False}),
     _f("score", off={"overlay.show_score": False, "score_track": False}, rows="st.det_score"),
-    # the word of the result screen is read from a picture the round's end has anyway; what looks at the survivor list again
-    # and again is asked for by App._hooks_want
-    _f("hooks", off={"overlay.hook_row": False, "overlay.timers_auto_unhook": False, "overlay.chase_stop_on_down": False},
-       keys="hud_result", rows="st.det_hud"),
+    # hud_result: the survivor list looked at all through the round, and the word of the result screen
+    _f("hooks", off={"hud_result": False, "overlay.hook_row": False, "overlay.timers_auto_unhook": False,
+                     "overlay.chase_stop_on_down": False}, rows="st.det_hud"),
     # ---- the other elements
     _f("elements", pages="overlay", places="overlay", chapters="overlay"),
     _f("sysinfo", off={"sysinfo": "off"}, keys=_ov("hud_backdrop")),

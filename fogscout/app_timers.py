@@ -279,7 +279,7 @@ class TimersCard:
                 or (self._chase_on() and bool(o.get("chase_stop_on_down", False))))
         # 1.57.134: the round's result from the list, measured against the stats page (setting hud_result) –
         # alone it looks every HOOK_RESULT_INTERVAL instead of twice a second
-        result = bool(self.settings.get("hud_result", True)) and scope.has(self.settings, "hooks")          # FSC-0081
+        result = bool(self.settings.get("hud_result", True))
         role = self._hook_role()
         # 1.57.138: a round being recorded reads the list at full rate – its events (".events.json") land at most
         # HOOK_INTERVAL late instead of HOOK_RESULT_INTERVAL

@@ -74,7 +74,7 @@ def test_an_old_backup_is_migrated_like_an_old_settings_file(tmp_path):
                overlay=dict(config.DEFAULTS["overlay"], show_record=True))
     path = tmp_path / "backup.json"
     path.write_text(json.dumps(old), encoding="utf-8")
-    back = config.read_backup(str(path), {"setup_root": "D:/Example/Here"})
+    back = config.read_backup(str(path), {"setup_root": "D:/Example/Here", "scope": ""})
     assert back["settings_version"] == config.SETTINGS_VERSION
     assert back["tab_order"] == {"settings": [1, 0]} and back["nav_order"] == ["overview", "maps"]
     assert "detect" not in back["card_order"]
