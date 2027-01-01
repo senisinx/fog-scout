@@ -292,7 +292,7 @@ Since 1.8.8 choice boxes and tick boxes have their own style like buttons and fi
 
 **Fewer boxes, colour theme "Map table"** (since 1.57.86): in the dark look the cards of the pages have **no outline** any more – just a quiet area (light and OLED black keep it, the fill hardly differs from the page there). Settings → General has the colour theme **"Map table"**: dark green surfaces, paper-coloured text, amber accent (in light too); a colour square brings back the normal look.
 
-**Settings: appearance and "About"** (since 1.57.85): **light, dark and OLED black** are one choice ("Appearance") instead of two tick boxes. The colour is picked on the **colour squares** only (the first one is the standard gold); the list "Colour theme" is gone. Version, notes and "Check installation" are in the new area **About**.
+**Settings: appearance and "About"** (since 1.57.85): **light, dark and OLED black** are one choice ("Appearance") instead of two tick boxes. The colour is picked on the **colour squares** only (the first one is the standard gold); the list "Colour theme" is gone. Version, notes and "Check installation" are in the new area **About**. The **contact** is there too: "Report a bug" and "Idea or feedback" each open a form on GitHub in the browser (account needed); without GitHub, use Discord. Fog Scout itself sends nothing.
 
 **Rounds as tiles** (since 1.57.84): under Recordings › Rounds the recordings are tiles with a picture too (map, date, role, result; ★ = kept, ⚑ = marks). "View" on the top right switches back to the list.
 

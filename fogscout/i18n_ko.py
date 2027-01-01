@@ -7460,16 +7460,24 @@ T = {
         '이름 복사',
     'Discord-Profil öffnen':
         'Discord 프로필 열기',
-    'GitHub öffnen':
-        'GitHub 열기',
+    'Fehler melden':
+        '오류 신고',
+    'Idee oder Feedback':
+        '아이디어 또는 피드백',
+    'Feedback auf GitHub':
+        'GitHub에서 피드백',
+    'Öffnet ein Formular im Browser. Du brauchst dafür ein GitHub-Konto.':
+        '브라우저에서 양식을 엽니다. GitHub 계정이 필요합니다.',
     'Kopiert: {name}':
         '복사됨: {name}',
     'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
         'Discord 이름을 복사합니다. Discord의 ‘친구 추가’에 붙여 넣으세요.',
     'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
         '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
-    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
-        '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
+    'Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '브라우저에서 오류 신고용 GitHub 양식을 엽니다. Fog Scout는 아무것도 직접 보내지 않습니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
+    'Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.':
+        '브라우저에서 아이디어와 피드백용 GitHub 양식을 엽니다. Fog Scout는 아무것도 직접 보내지 않습니다.',
     'Diese Aufnahme hat keinen Ton.':
         '이 녹화에는 소리가 없습니다.',
     'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':

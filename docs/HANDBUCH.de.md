@@ -292,7 +292,7 @@ Seit 1.8.8 haben Auswahllisten und Häkchen einen eigenen Stil wie Knöpfe und F
 
 **Weniger Kästen, Farbthema „Kartentisch“** (seit 1.57.86): Die Kästen der Seiten haben im dunklen Look **keinen Rahmen** mehr – nur noch eine ruhige Fläche (in Hell und OLED-Schwarz bleibt der Rahmen, weil die Fläche sich dort kaum von der Seite abhebt). Unter Einstellungen → Allgemein gibt es das Farbthema **„Kartentisch“**: dunkelgrüne Flächen, papierfarbene Schrift, bernsteinfarbener Akzent (auch in Hell); ein Farbfeld wählt wieder den normalen Look.
 
-**Einstellungen: Darstellung und „Über“** (seit 1.57.85): **Hell, Dunkel und OLED-Schwarz** sind eine Auswahl („Darstellung“) statt zweier Häkchen. Die Farbe wählst du nur noch über die **Farbfelder** (das erste ist das Standard-Gold); die Liste „Farbthema“ entfällt. Version, Hinweise und „Installation prüfen“ stehen im neuen Bereich **Über**.
+**Einstellungen: Darstellung und „Über“** (seit 1.57.85): **Hell, Dunkel und OLED-Schwarz** sind eine Auswahl („Darstellung“) statt zweier Häkchen. Die Farbe wählst du nur noch über die **Farbfelder** (das erste ist das Standard-Gold); die Liste „Farbthema“ entfällt. Version, Hinweise und „Installation prüfen“ stehen im neuen Bereich **Über**. Dort steht auch der **Kontakt**: „Fehler melden“ und „Idee oder Feedback“ öffnen je ein Formular auf GitHub im Browser (Konto nötig), ohne GitHub geht es über Discord. Fog Scout sendet selbst nichts.
 
 **Runden als Kacheln** (seit 1.57.84): Auch unter Aufnahmen › Runden stehen die Aufnahmen als Kacheln mit Vorschaubild (Map, Datum, Rolle, Ergebnis; ★ = behalten, ⚑ = Marken). „Ansicht“ oben rechts schaltet auf die Liste zurück.
 

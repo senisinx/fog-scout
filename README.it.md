@@ -88,8 +88,9 @@ Se registri le voci di altre persone, per esempio da Discord, tutti i partecipan
 
 ## Segnalare un problema
 
-- **Errori e idee:** [apri una issue](https://github.com/senisinx/fog-scout/issues) e incolla il testo di «Copia diagnostica» (pagina Registro).
-- **Contatti:** `senisin` su Discord oppure la pagina qui sopra.
+- **Errori:** [compila il modulo](https://github.com/senisinx/fog-scout/issues/new?template=bug.yml) e incolla il testo di «Copia diagnostica» (pagina Registro).
+- **Idee e feedback:** [usa questo modulo](https://github.com/senisinx/fog-scout/issues/new?template=idea.yml) oppure scrivi nelle [Discussions](https://github.com/senisinx/fog-scout/discussions). Per entrambi serve un account GitHub.
+- **Senza GitHub:** scrivi a `senisin` su Discord.
 - **Le immagini di debug** possono mostrare nomi di giocatori. Guardale prima di condividerle.
 - **Problemi di sicurezza:** segnalali in privato, vedi [`SECURITY.md`](SECURITY.md).
 
