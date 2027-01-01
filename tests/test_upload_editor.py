@@ -41,7 +41,7 @@ class _App(RecordingsTab, YouTubeUpload):
         self.recs, self.clips, self.saved, self.queued, self.wins = [], [], [], [], []
         self.recorder = types.SimpleNamespace(folder=lambda: self.folder, add_clip=lambda **m: self.saved.append(m),
                                               protect=lambda *_a: None, deleting=lambda _p: False)
-        self._clip_windows = []
+        self._clip_windows, self._hist = [], None                   # no round runs (the player asks)
 
     def _log(self, *_a):
         pass
