@@ -9306,4 +9306,7 @@ T = {
         "Non tra i round normali.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "I round di farming vanno di nuovo nella sottocartella «Farming» della cartella registrazioni. Quelli nella cartella propria restano lì e nell'elenco.",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "il video è incompleto, finisce prima di quanto indicato nel file",
 }

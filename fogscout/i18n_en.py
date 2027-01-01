@@ -7749,4 +7749,7 @@ EN = {
         "Not among the normal rounds.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "Farming rounds go into the subfolder “Farming” of the recording folder again. What lies in their own folder stays there and in the list.",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "the video is incomplete, it ends earlier than the file says",
 }

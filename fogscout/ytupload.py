@@ -625,7 +625,8 @@ def write_copy(src: str, dst: str, sound: tuple, seconds: float, stop=lambda: Fa
             raise YouTubeError(_("die Festplatte ist voll") if b"No space left" in err else _("ffmpeg konnte das Bild nicht verdecken"), "file")
         if n != want or length < seconds - max(obsrec.JOIN_SLACK_S, seconds * obsrec.JOIN_SLACK):
             log.info("YouTube: copy failed (%s, %s tracks, %.1f of %.1f s, %s bytes of messages)", rc, n, length, seconds, len(err))
-            raise YouTubeError(_("die Kopie mit nur einer Tonspur ist nicht gelungen"), "file")
+            raise YouTubeError(_("die Kopie mit nur einer Tonspur ist nicht gelungen") if n != want else
+                               _("das Video ist unvollständig, es endet früher, als die Datei angibt"), "file")
         return identity(os.fstat(fh.fileno())) if fh is not None else ""
 
 

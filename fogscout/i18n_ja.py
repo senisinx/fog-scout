@@ -9263,4 +9263,7 @@ T = {
         "通常のラウンドとは分けて保存します。",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "ファーミングラウンドは再び録画フォルダーのサブフォルダー「Farming」に入ります。専用フォルダーにあるものはそのまま残り、一覧にも表示されます。",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "動画が不完全です。ファイルに記録された長さより早く終わっています",
 }

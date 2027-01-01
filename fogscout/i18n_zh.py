@@ -9260,4 +9260,7 @@ T = {
         "不与普通对局混在一起。",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "刷分对局重新存入录像文件夹的子文件夹“Farming”。单独文件夹里的录像留在原处，也仍在列表中。",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "视频不完整，比文件标明的时长更早结束",
 }
