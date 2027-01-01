@@ -302,6 +302,7 @@ def test_an_entry_that_cannot_be_written_now_waits(clips, sticks, monkeypatch, w
         r.others.look()
     else:
         locked.append(1)
+    _work(r)
     sticks["asked"].clear()
     r.add_clip(key, kind="clip", label="Map")
     _work(r)

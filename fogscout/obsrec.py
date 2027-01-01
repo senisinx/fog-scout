@@ -2015,6 +2015,24 @@ class Recorder(threading.Thread):
                 self._post("asked", then=functools.partial(then, ask()))
         self.others.wake([place], awake)
 
+    def clip_folder(self, then) -> bool:
+        """FSC-0133: where a clip that is made now goes. False: into the normal folder, as ever. Else ``then(the Clips/ for it)`` once that
+        drive is awake, as in ``ask_there``; None = it is away, or nothing can be made there."""
+        place = next((spot.place for spot, role in self._clip_spots() if role == recroots.CLIPS), "")
+
+        def awake():
+            folder = self.folder_of(place)
+            try:
+                if folder is not None:
+                    os.makedirs(clips_dir(folder), exist_ok=True)
+            except OSError as e:
+                log.info("Clip-Ordner nicht anlegbar: %s", type(e).__name__)
+                folder = None
+            self._post("asked", then=functools.partial(then, folder and clips_dir(folder)))
+        if place:
+            self.others.wake([place], awake)
+        return bool(place)
+
     @property
     def _at_rest(self) -> bool:
         """FSC-0132: no round and no recording: the other folders may be looked at."""

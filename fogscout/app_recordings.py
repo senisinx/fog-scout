@@ -1915,13 +1915,10 @@ class RecordingsTab:
         self.recorder.delete_clip(c.file, meant, **recroots.which(c))
 
     def _clip_open_folder(self):
-        place = recroots.farming(self.settings, recroots.CLIP_KEYS).place
-        if place and place != self.recorder.place:            # FSC-0133: the one for new clips, once its drive is awake
-            self.recorder.ask_there(place, lambda: self.recorder.folder_of(place), self._clip_folder_show)
-        else:
-            self._clip_folder_show(self.recorder.folder())
-
-    def _clip_folder_show(self, folder):
+        # FSC-0133: the one for new clips, once its drive is awake
+        if self.recorder.clip_folder(lambda cdir: self._open(cdir) if cdir else self._log(_("Clip-Laufwerk nicht angeschlossen."), "Fehler")):
+            return
+        folder = self.recorder.folder()
         if not folder:
             self._log(_("Aufnahme-Laufwerk nicht angeschlossen."), "Fehler")
             return
@@ -2478,18 +2475,22 @@ class RecordingsTab:
         def progress(done, total):
             self.events.put(("call", self._rec_marks_progress, (done, total)))
 
-        def run():
+        def run(out=None, away=False):
             keys = {}
             try:
                 info = clipedit.probe(path)
                 spans = clipedit.mark_spans(r.marks, clip_s, info.duration if info.ok else 0.0)
-                res = clipedit.cut_marks(path, spans, cdir, cancel=cancel, progress=progress,
+                res = clipedit.cut_marks(path, spans, out or cdir, cancel=cancel, progress=progress,
                                          taken=running_saves, keys=keys)
             except Exception as e:                    # an answer, never a dead thread with the job still "running"
                 log.exception("Marken-Clips")
                 res = e
-            self.events.put(("call", self._rec_marks_done, (r, res, cancel.is_set(), keys)))
-        threading.Thread(target=run, daemon=True, name="mark-clips").start()
+            self.events.put(("call", self._rec_marks_done, (r, res, cancel.is_set(), keys, *([away] if away else []))))
+
+        def begin(*there):
+            threading.Thread(target=run, args=there, daemon=True, name="mark-clips").start()
+        if not self.recorder.clip_folder(lambda out: begin(out, not out)):                 # FSC-0133
+            begin()
 
     def _rec_marks_progress(self, done, total):
         if getattr(self, "_mark_job", None) is not None:
@@ -2501,7 +2502,7 @@ class RecordingsTab:
             job.set()
             self.rec_job_var.set(_("Marken-Clips werden abgebrochen …"))
 
-    def _rec_marks_done(self, r, res, cancelled, keys):
+    def _rec_marks_done(self, r, res, cancelled, keys, away=False):
         self._mark_job = None
         self.rec_marks_btn.configure(state="normal")
         if self.rec_job_cancel_btn.winfo_manager():
@@ -2523,6 +2524,8 @@ class RecordingsTab:
                  made=len(made), there=sum(1 for x in res if x[3] == "there"), failed=len(failed))
         if cancelled:
             text += " " + _("Abgebrochen.")
+        if away and made:
+            text += " " + _("Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.")
         self.rec_job_var.set(text)
         self._log(text, "Fehler" if failed else "System")
         self._rec_dirty = True
@@ -2841,6 +2844,7 @@ class RecordingsTab:
         win.round_now = lambda: bool(self._hist)
         win.uploads_now = lambda: self._yt_takes_clips()
         win.moved_now = self._names_moved
+        win.out_now = lambda then: bool(recroots.farming(self.settings, recroots.CLIP_KEYS).place) and self.recorder.clip_folder(then)     # FSC-0133
         if obsrec.by_itself(self.recorder) and hasattr(win, "library"):         # FSC-0099
             win.library.empty.setText(_("Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere "
                                         "Videodatei."))

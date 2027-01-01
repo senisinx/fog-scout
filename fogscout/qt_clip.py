@@ -1905,6 +1905,10 @@ class ClipBase(QWidget):
         super().__init__(parent, flags)
         self._analysis_dir = analysis_dir   # 1.55.8: waveform and track levels kept there (clipedit._analysis_file)
         self.path, self.marks, self.clips_dir = path, sorted(float(m) for m in marks or ()), clips_dir
+        self.out_now = None               # FSC-0133: (then) → False, or True and then(the folder for clips, None = away) a moment later …
+        self.out_dir = clips_dir          # … where the one being saved goes; projects and montages stay in ``clips_dir``
+        self._out = self._out_asked = None     # … (that answer, is it away), while it is used; asked and not answered yet
+        self._beside = set()              # … what went into ``clips_dir`` because the other one was away
         self.on_saved, self.on_setting, self.log = on_saved, on_setting, (log or (lambda text, kind="System": None))
         self.saved_seconds = {}           # 1.8.13: out path -> length of the clip (the clips list shows it)
         self.saved_within = {}            # FSC-0099: out path -> Clip.within
@@ -3695,18 +3699,15 @@ class ClipBase(QWidget):
         if not edit.parts:
             self.status.setText(_("Keine Clips auf der Zeitleiste."))
             return
-        if self._unhidden(lambda: self.save(purpose=purpose), self._clip_of, purpose):
+        if self._unhidden(lambda: self.save(purpose=purpose), self._clip_of, purpose) \
+                or not self._out_ready(lambda: self.save(purpose=purpose)):
             return
-        try:
-            os.makedirs(self.clips_dir, exist_ok=True)
-        except OSError as e:
-            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=home_masked(e)))
-            return
-        out = clipedit.unique_path(self.clips_dir, name, ".gif" if mode == "gif" else ".mp4",
+        out = clipedit.unique_path(self.out_dir, name, ".gif" if mode == "gif" else ".mp4",
                                    taken=[job.out for job in _SAVES])       # CR-005: queued exports' names too
         self.status.file = os.path.basename(out)          # what gives way in the status where it is short (StatusLine)
         self.status.setText(_("Schreibe {file} …", file=os.path.basename(out)))
         self.saved_seconds[out] = round(edit.seconds(), 1)
+        self._beside |= {out} if self._out_away else set()
 
         target, info, mix = target or self._target_mb, self.info, self.mix()
         self.saved_mix[out] = self._sound_certain(edit, mix)
@@ -3795,6 +3796,49 @@ class ClipBase(QWidget):
         job.thread.start()
         self._saving(True)
 
+    def _out_ready(self, again) -> bool:
+        """The folder a clip, a still goes into now is there (``out_dir``). FSC-0133: another one than ``clips_dir`` has its drive asked
+        first, which may sleep: False, and ``again()`` once it has answered – what is on the timeline then counts, with all questions."""
+        if self._out_asked:                                       # clicked once more meanwhile
+            return False
+
+        def there(folder):
+            self._out_asked = None
+            if self._closed:
+                self.log(_("Clip nicht gespeichert: {why}", why=_("das Fenster wurde vorher geschlossen")), "Fehler")
+                return
+            self._out = folder or self.clips_dir, not folder
+            try:
+                again()
+            finally:
+                self._out = None
+        if self._out is None and self.out_now is not None:
+            self._out_asked = True
+            self.status.setText(_("Warte auf das Clip-Laufwerk …"))
+            if self.out_now(there):
+                return False
+            self._out_asked = None
+        (self.out_dir, self._out_away), self._out = self._out or (self.clips_dir, False), None
+        try:
+            os.makedirs(self.out_dir, exist_ok=True)
+        except OSError as e:
+            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=home_masked(e)))
+            return False
+        return True
+
+    def _out_told(self, out) -> str:
+        """What the log says of ``out``: the path, as ever; of another folder's only the name."""
+        return out if os.path.dirname(out) == self.clips_dir else os.path.basename(out)
+
+    def _where(self, out) -> str:
+        """FSC-0133: for the status, and logged: that ``out`` lies elsewhere than it was to. "" = it does not."""
+        if out not in self._beside:
+            return ""
+        text = _("Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.",
+                 file=os.path.basename(out))
+        self.log(text, "Fehler")
+        return " " + text
+
     def _save_check(self):
         """What the export's thread asks right before it begins: are the recordings still the files they were when it was asked
         for? What the user said yes to, and what is known of their tracks, is about those."""
@@ -3819,18 +3863,15 @@ class ClipBase(QWidget):
         m:ss.png). 1.12.7: cut like the clip when a crop is chosen – "Ohne schwarze Ränder" kept the borders. 1.22:
         of ``part``'s recording (a montage)."""
         if not self.info.ok or not self.ffmpeg or self._box_in_hand() \
-                or self._unhidden(lambda: self.save_still(t, part), self._still_of, t, part):
+                or self._unhidden(lambda: self.save_still(t, part), self._still_of, t, part) \
+                or not self._out_ready(lambda: self.save_still(t, part)):
             return
         crop = self.edit_plan().crop
         name = clipedit.NAME_CHARS.sub("", "{} – {} {}".format(
             os.path.splitext(os.path.basename(self._src_path(part)))[0], _("Bild"),
             clipedit.fmt_pos(t).replace(":", "-")))
-        try:
-            os.makedirs(self.clips_dir, exist_ok=True)
-        except OSError as e:
-            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=home_masked(e)))
-            return
-        out = clipedit.unique_path(self.clips_dir, name, ".png", taken=running_saves())   # 1.57.174: two in a row
+        out = clipedit.unique_path(self.out_dir, name, ".png", taken=running_saves())   # 1.57.174: two in a row
+        self._beside |= {out} if self._out_away else set()
         path, info, ffmpeg, b = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge
         # 1.57.174 (audit): what the boxes hide in the clip is hidden in its still too – the PNG showed the names
         hide = self._censor_args()
@@ -3862,14 +3903,15 @@ class ClipBase(QWidget):
 
     def _still_saved(self, ok, out):
         _forget_save(self, out)
+        where = ""
         if ok:
-            self._last_out = out
+            self._last_out, where = out, self._where(out)
         if not self._closed:                        # closed: a compact editor may be deleted, widgets and all
             self.show_btn.setEnabled(bool(self._last_out))
-            self.status.setText(_("Standbild gespeichert: {file}", file=os.path.basename(out)) if ok
+            self.status.setText(_("Standbild gespeichert: {file}", file=os.path.basename(out)) + (where and "." + where) if ok
                                 else _("Standbild nicht gespeichert."))
         if ok:
-            self.log(_("Standbild gespeichert: {file}", file=out), "System")
+            self.log(_("Standbild gespeichert: {file}", file=self._out_told(out)), "System")
             if self.on_saved:                       # 1.8.13: stills are in the clips list too
                 self.on_saved(out)
 
@@ -3907,8 +3949,9 @@ class ClipBase(QWidget):
             why = _("beim Beenden abgebrochen")
         elif why == REPLACED:                       # asked for anew by the user only: the timeline may be another one by now
             why = _("eine Aufnahme wurde inzwischen ersetzt")
+        where = ""
         if ok:
-            self._last_out = out
+            self._last_out, where = out, self._where(out)
         if not self._closed:                        # closed: a compact editor may be deleted, widgets and all
             self._saving(any(j.win is self and not j.out.lower().endswith(".png") for j in _SAVES))
             if ok:
@@ -3923,12 +3966,14 @@ class ClipBase(QWidget):
                 if job is not None and job.hid:
                     line += ("" if line.endswith((".", "。")) else ".") + " " + \
                         _("Die Survivor-Liste und der Name oben sind darin verdeckt.")
+                if where:
+                    line += ("" if line.endswith((".", "。")) else ".") + where
                 self.status.setText(line)
             else:
                 self._save_failed = _("Clip nicht gespeichert: {why}", why=home_masked(why) or "ffmpeg")
                 self.status.setText(self._save_failed)
         if ok:
-            self.log(_("Clip gespeichert: {file}", file=out), "System")
+            self.log(_("Clip gespeichert: {file}", file=self._out_told(out)), "System")
             if self.on_saved:
                 self.on_saved(out)
         else:
@@ -3952,12 +3997,18 @@ class ClipBase(QWidget):
             self.status.setText(self._last_out)
 
     def _open_clips(self):
+        if self.out_now is None or not self.out_now(lambda folder: self._open_dir(folder or self.clips_dir)):
+            self._open_dir(self.clips_dir)
+
+    def _open_dir(self, folder):
+        if self._closed:
+            return
         try:
-            os.makedirs(self.clips_dir, exist_ok=True)
+            os.makedirs(folder, exist_ok=True)
             if os.name == "nt":
-                launch.open_path(self.clips_dir)                 # opens Explorer (1.33.3: without the bundle)
+                launch.open_path(folder)                         # opens Explorer (1.33.3: without the bundle)
             else:
-                self.status.setText(self.clips_dir)
+                self.status.setText(folder)
         except OSError as e:
             self.status.setText(home_masked(e))
 
