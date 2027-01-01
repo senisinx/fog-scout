@@ -1457,6 +1457,7 @@ class SettingsTab:
                              clip_sources=obsrec.clip_choice({"rec_own_clip_pc": self.settings.get("rec_own_clip_pc"),
                                                               "rec_clip_sources": [k for k, v in self.rec_clip_src_vars.items() if v.get()]}),
                              own_told=self.settings.get("rec_own_told") is True,                       # FSC-0099
+                             own_was=recroots.former(self.settings, self.REC_WAS),
                              **{"own_" + t: self.settings.get("rec_own_" + t, t == "pc") is True for t in obsrec.NAMED_SOURCES},
                              own_mic_id=str(self.settings.get("rec_own_mic_id") or ""),
                              farming_days=next((d for d, lbl in self._rec_farming_days
@@ -1921,6 +1922,8 @@ class SettingsTab:
             return
         if beside:                                                                  # their folder is the one in here now
             self._rec_clips_keep(None)
+        if self.settings.get("rec_own_told") is True:                               # parts of a recording may be left in the one of before
+            self.settings.set(self.REC_WAS[3], recroots.chosen(self.settings, new, self.REC_WAS)[self.REC_WAS[3]][:self.REC_WAS_KEPT])
         self.settings.set("rec_volume", new.volume)
         self.settings.set("rec_rel", new.rel)
         self.settings.set("rec_folder", new.folder)
@@ -1931,6 +1934,9 @@ class SettingsTab:
         else:
             self._rec_setting()
         self._log(_("Aufnahmeordner: {path}", path=os.path.abspath(path)), "System")
+
+    REC_WAS = ("rec_volume", "rec_rel", "rec_folder", "rec_own_was")                # as recroots.FARMS
+    REC_WAS_KEPT = 5
 
     REC_NESTED = N_("Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.")
 

@@ -834,8 +834,8 @@ class Track(threading.Thread):
         if now - self._looked >= MIC_LOOK_S:
             self._looked = now
             try:
-                self._default = default_microphone()
-            except com.ComError:                                       # Windows did not answer: the one before goes on
+                self._default = default_microphone() or self._default      # "": it names none for a moment, the one before goes on
+            except com.ComError:                                       # Windows did not answer: it goes on as well
                 pass
         return self._default
 
