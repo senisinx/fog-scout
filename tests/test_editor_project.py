@@ -1485,3 +1485,32 @@ def test_the_question_about_closing_stays_until_it_is_answered(qapp, clip, tmp_p
         if not win._closed:
             win._closing_asked = True
             _close(qapp, win)
+
+
+def test_the_next_mark_passes_over_one_that_was_cut_out(qapp, clip, tmp_path, reg):
+    """The playhead stayed before it, and every further click looked for the same one."""
+    from fogscout import qt_editor
+    from fogscout.clipedit import Part
+    win = qt_editor.EditorWindow(clip, [2.0, 6.0, 10.0], str(tmp_path / "Clips"), sound=False, registry=reg)
+    win.resize(1400, 860)
+    win.show()
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound")
+
+        def walk(*parts):
+            win.parts = list(parts)
+            win.timeline.set_parts(win.parts)
+            win._commit()
+            win.goto(0.0)
+            out = []
+            for _i in range(4):
+                win.next_mark()
+                out.append(win.pos)
+            return out
+        assert walk(Part(0.0, 12.0)) == pytest.approx([2.0, 6.0, 10.0, 2.0], abs=0.05)
+        assert walk(Part(0.0, 5.0), Part(7.0, 12.0)) == pytest.approx([2.0, 8.0, 2.0, 8.0], abs=0.05)
+        assert walk(Part(7.0, 12.0), Part(0.0, 5.0)) == pytest.approx([3.0, 7.0, 3.0, 7.0], abs=0.05)      # as they are played
+        assert walk(Part(3.0, 5.0)) == [0.0] * 4 and "keinem Clip" in win.status.text()      # none is on it: its picture, as before
+    finally:
+        win._closing_asked = True
+        _close(qapp, win)
