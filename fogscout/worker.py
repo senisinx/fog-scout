@@ -1027,7 +1027,7 @@ class DetectionWorker(threading.Thread):
                                 with self.times.measure("loadouts"):
                                     # 1.57.29: names only for alike portraits, only in memory (never logged)
                                     board = loadout_reader.read(
-                                        look, text=lambda img: rec.text(rec.probs(img)),
+                                        look, text=lambda img: loadouts.LateLine(img, lambda cut: rec.text(rec.probs(cut))),
                                         avoid=(self._recent_boxes(look.shape, origin[0], origin[1])
                                                if from_screen() else ()))
                                 self.loadout_info = f"{time.strftime('%H:%M:%S')} {loadout_reader.last}"
