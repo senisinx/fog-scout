@@ -5,6 +5,8 @@ import copy
 import json
 import pathlib
 import queue
+import threading
+import time
 
 import pytest
 from test_obsrec import FakeObs
@@ -1017,6 +1019,35 @@ def test_fog_scouts_own_recording_goes_by_the_settings_as_they_are(shared, tmp_p
     r._game_changed(False)
     r._game_changed(True)                                       # … and the next game
     assert r.cfg == plain and obsrec.by_itself(r)
+
+
+def test_a_way_back_obs_does_not_answer_holds_up_no_recording_of_our_own(shared, tmp_path, monkeypatch):
+    """FSC-0138: a change of the profile broke off, and OBS hangs in the next one. A round or F8 waited for the 30 s such a change may take,
+    though Fog Scout records without OBS. Cut short, it is half done still and ends with a later look."""
+    r = recorder(shared, tmp_path)
+    r._command("own_make", None)
+    r.own._save(half=True, place="")
+    shared.at = list(OURS)
+    r._source = type("Own", (), {"name": "own", "can": frozenset(), "buffer": lambda *_a: None})()
+    monkeypatch.setattr(obsrec, "OWN_SHORT_S", 0.5, raising=False)
+    going = threading.Event()
+    shared.at_request = lambda _n, kind: going.wait(60) and None if kind in MOVES else None
+    try:
+        began = time.monotonic()
+        look(r)
+        took = time.monotonic() - began
+        assert took < 15 and stored(tmp_path).half and r._own_next > time.time()
+    finally:
+        going.set()
+        shared.at_request = None
+
+    def home():
+        look(r)
+        return not stored(tmp_path).half
+    end = time.monotonic() + 30
+    while not home() and time.monotonic() < end:
+        time.sleep(0.05)
+    assert tuple(shared.at) == HOME and not stored(tmp_path).half and r.own.within is None
 
 
 def test_a_way_back_that_waits_sets_up_nothing_either(shared, tmp_path):

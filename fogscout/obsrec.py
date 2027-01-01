@@ -161,6 +161,7 @@ OBS_ARGS = ("--minimize-to-tray",)
 OBS_START_POLL_S = 3.0
 OBS_START_WAIT_S = 60.0
 OBS_OPENING_S = 20.0                   # FSC-0100: so long one that was started may be without a window
+OWN_SHORT_S = 4.0                      # FSC-0138: … and while Fog Scout records by itself a try takes this long at most: a round waits
 OWN_AGAIN_S = 10.0                     # FSC-0100: OBS could not go back to the user's set-up yet: tried again this often
 SIZE_S, SIZE_TRIES = 1.0, 5            # FSC-0127: a window of DBD that has just come may still grow: measured again until it stays the same
 LEAST_PICTURE = 360                    # FSC-0127: px, a window of DBD lower or narrower than that does not show the game (yet)
@@ -3739,6 +3740,7 @@ class Recorder(threading.Thread):
             c = self._client()
         except ObsError:
             return
+        self.own.within = OWN_SHORT_S if by_itself(self) else None      # cut short, it stays half done, and the next try looks where OBS is
         try:
             told = self.own.settle(c) or (self.own.words() if s.half else self.own.leave(c))
             held = told == obsown.BUSY and (by_itself(self) or not self._buffer_ours) and self.obs.buffer(c)
@@ -3746,6 +3748,7 @@ class Recorder(threading.Thread):
             log.info("OBS: eigenes Profil: später noch einmal (%s)", e)
             return
         finally:
+            self.own.within = None
             c.close()
         if self.own.state.half or told == obsown.BUSY:
             self._own_ended = s.only

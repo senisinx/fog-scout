@@ -167,6 +167,7 @@ class Own:
     def __init__(self, path: str = "", leaving=lambda: False, source: str = "", begin=None, size=lambda screen: (0, 0), fitted=None):
         self.path, self.leaving, self.source, self.begin, self.size, self.fitted = path, leaving, source, begin, size, fitted
         self._state = None
+        self.within = None           # FSC-0138: … s for all of it together (the recorder, while it must not wait for OBS)
         self._beginning = False      # our new collection has no mark yet: it gets it with its first source
 
     # ---- our file
@@ -330,7 +331,7 @@ class Own:
         (then ``half`` stays, and settle does it). An ObsError without a code is a lost connection: it goes to the caller, and
         ``half`` stays as well."""
         patience, c.timeout = c.timeout, max(c.timeout, ANSWER_S)
-        c.limit(None)
+        c.limit(self.within)
         try:
             return self._stopped(c, work)
         finally:
