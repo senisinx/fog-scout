@@ -28,6 +28,7 @@ VOLUME, REL, FOLDER, WAS = FARMS = "rec_farming_volume", "rec_farming_rel", "rec
 CLIP_KEYS = "rec_clips_volume", "rec_clips_rel", "rec_clips_folder", "rec_clips_was"      # FSC-0133
 SUB, INSIDE, AROUND = "sub", "inside", "around"        # verdict
 HANGS_S = 20.0               # a drive that did not answer for so long counts as away (Others.give_up)
+AWAKE_S = 30.0                        # … a drive that answered is not asleep again so soon
 
 
 @dataclass(frozen=True)
@@ -315,7 +316,7 @@ class Others:
     def __init__(self, spots, find, main, told, clips=tuple):
         self._spots, self._find, self._main, self._told, self._clips = spots, find, main, told, clips
         self._seen, self._jobs, self._now, self._thread = {}, collections.deque(), None, None
-        self._fresh = set()               # the places whose drive has just answered (``fresh``)
+        self._fresh = {}                  # {place: when its drive answered} (``fresh``)
         self._lock = threading.Lock()
 
     def _all(self) -> list:
@@ -336,9 +337,10 @@ class Others:
         return self.seen() + [one for one in self._known() if not one.root.role]
 
     def fresh(self) -> list:
-        """… with clips whose drive has answered since this was asked last: it is awake."""
-        places, self._fresh = self._fresh, set()
-        return [one for one in self.clips() if one.root.place in places]
+        """… with clips whose drive answered a moment ago: it is awake. Each once."""
+        with self._lock:
+            when, self._fresh = self._fresh, {}
+        return [one for one in self.clips() if time.monotonic() - when.get(one.root.place, float("-inf")) < AWAKE_S]
 
     def _known(self) -> list:
         out, folders = [], {os.path.normcase(self._main() or "")}
@@ -403,7 +405,9 @@ class Others:
             one = self._ask(spot, role, main, old, clips)
             new = new or old is None or one != old
             self._seen = {**self._seen, spot.place: one}
-            self._fresh = self._fresh | {spot.place} if one.root.folder else self._fresh
+            if one.root.folder:
+                with self._lock:
+                    self._fresh[spot.place] = time.monotonic()
         if new:
             self._told()
 

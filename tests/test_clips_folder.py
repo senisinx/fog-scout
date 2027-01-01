@@ -213,6 +213,11 @@ def test_only_a_drive_that_has_just_answered_is_asked_for_clips_left_over(sticks
     r._command("others", None)
     r._command("others", None)
     assert looked == [sticks["F"]]
+    looked.clear()
+    r.others._look(["e|rec", F])
+    r.others._fresh["e|rec"] -= 60.0                      # nothing was new there, so nobody was told: it may sleep again by now
+    r._command("others", None)
+    assert looked == [sticks["F"]]
 
 
 # ------------------------------------------------------------------ the commands
