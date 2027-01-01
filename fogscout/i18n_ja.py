@@ -7460,16 +7460,24 @@ T = {
         '名前をコピー',
     'Discord-Profil öffnen':
         'Discord プロフィールを開く',
-    'GitHub öffnen':
-        'GitHub を開く',
+    'Fehler melden':
+        '不具合を報告',
+    'Idee oder Feedback':
+        '提案・感想',
+    'Feedback auf GitHub':
+        'GitHub でフィードバック',
+    'Öffnet ein Formular im Browser. Du brauchst dafür ein GitHub-Konto.':
+        'ブラウザーでフォームを開きます。GitHub アカウントが必要です。',
     'Kopiert: {name}':
         'コピーしました：{name}',
     'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
         'Discord の名前をコピーします。Discord の「フレンドに追加」に貼り付けてください。',
     'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
         'Discord のプロフィールをブラウザーで開きます。ブラウザーで Discord にログインしている必要があります。',
-    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
-        '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
+    'Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '不具合を報告する GitHub のフォームをブラウザーで開きます。Fog Scout 自体は何も送信しません。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
+    'Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.':
+        '提案や感想のための GitHub のフォームをブラウザーで開きます。Fog Scout 自体は何も送信しません。',
     'Diese Aufnahme hat keinen Ton.':
         'この録画には音声がありません。',
     'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':

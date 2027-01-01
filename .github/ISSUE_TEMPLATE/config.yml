@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and talk / Fragen und Austausch
+    url: https://github.com/senisinx/fog-scout/discussions
+    about: Ask something or just talk about Fog Scout. / Etwas fragen oder einfach über Fog Scout reden.

@@ -55,7 +55,7 @@ FEATURES = (
             "tour_ask tour_new",
        rows=_rows("st.", "lang dark swatches table zoom motion card_hint autostart tray setup_again upd_status update_mode "
                          "update more.backup_hint more.archive more.export more.dir more.clear_hist more.reset_all hk_defaults "
-                         "version more.selftest_state contact.text")),
+                         "version more.selftest_state contact.text contact.github")),
     _f("detection", True, hotkeys="scan_now reject_map", commands="confirm scan choose reject power",
        keys="auto_detect hide_after_match pause_in_menus window_capture game_lang_auto save_debug_images corpus_save",
        rows="st.det_auto st.det_hide st.det_menu languages det.lang_auto st.more.aliases st.det_wgc st.det_rate"),

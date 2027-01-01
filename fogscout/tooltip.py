@@ -715,8 +715,9 @@ TIPS = {
                           "gleich danach an.",
     "Namen kopieren": "Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.",
     "Discord-Profil öffnen": "Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.",
-    "GitHub öffnen": "Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) "
-                     "hilft beim Suchen.",
+    "Fehler melden": "Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus "
+                     "„Diagnose kopieren“ (Seite Log) hilft beim Suchen.",
+    "Idee oder Feedback": "Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.",
     "Alle löschen": "Alle eigenen Map-Zuordnungen löschen (die Namen werden dann wieder als unbekannt "
                     "gemeldet).",
     "Datenordner öffnen": "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.",

@@ -87,8 +87,9 @@ Discord 등에서 다른 사람의 목소리를 녹음하는 경우 통화에 �
 
 ## 문제 신고
 
-- **오류와 아이디어:** [이슈를 열고](https://github.com/senisinx/fog-scout/issues) ‘진단 정보 복사’(로그 페이지)의 텍스트를 붙여 넣으세요.
-- **연락처:** Discord의 `senisin` 또는 위 페이지.
+- **오류:** [양식을 작성하고](https://github.com/senisinx/fog-scout/issues/new?template=bug.yml) ‘진단 정보 복사’(로그 페이지)의 텍스트를 붙여 넣으세요.
+- **아이디어와 피드백:** [이 양식](https://github.com/senisinx/fog-scout/issues/new?template=idea.yml)을 사용하거나 [Discussions](https://github.com/senisinx/fog-scout/discussions)에 자유롭게 글을 남겨 주세요. 둘 다 GitHub 계정이 필요합니다.
+- **GitHub 없이:** Discord에서 `senisin`에게 연락해 주세요.
 - **디버그 이미지**에는 플레이어 이름이 보일 수 있습니다. 공유하기 전에 확인하세요.
 - **보안 문제:** 비공개로 신고해 주세요. [`SECURITY.md`](SECURITY.md)를 참조하세요.
 

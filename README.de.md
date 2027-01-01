@@ -85,8 +85,9 @@ Nimmst du die Stimmen anderer auf, zum Beispiel aus Discord, müssen alle im Ges
 
 ## Fehler melden
 
-- **Fehler und Ideen:** [Issue öffnen](https://github.com/senisinx/fog-scout/issues) und den Text aus „Diagnose kopieren“ (Seite Log) einfügen.
-- **Kontakt:** `senisin` auf Discord oder die Seite oben.
+- **Fehler:** [Formular ausfüllen](https://github.com/senisinx/fog-scout/issues/new?template=bug.yml) und den Text aus „Diagnose kopieren“ (Seite Log) einfügen.
+- **Ideen und Feedback:** [dieses Formular](https://github.com/senisinx/fog-scout/issues/new?template=idea.yml) nehmen oder einfach in den [Discussions](https://github.com/senisinx/fog-scout/discussions) schreiben. Beides braucht ein GitHub-Konto.
+- **Ohne GitHub:** an `senisin` auf Discord schreiben.
 - **Debug-Bilder** können Spielernamen zeigen. Sieh sie dir an, bevor du sie weitergibst.
 - **Sicherheitsprobleme:** bitte vertraulich melden, siehe [`SECURITY.md`](SECURITY.md).
 

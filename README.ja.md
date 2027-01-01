@@ -87,8 +87,9 @@ Discord など、ほかの人の声を録音する場合は、通話の参加者
 
 ## 問題を報告する
 
-- **不具合と提案：** [issue を作成](https://github.com/senisinx/fog-scout/issues) し、「診断情報をコピー」（ログページ）のテキストを貼り付けてください。
-- **連絡先：** Discord の `senisin`、または上のページ。
+- **不具合：** [フォームに記入](https://github.com/senisinx/fog-scout/issues/new?template=bug.yml) し、「診断情報をコピー」（ログページ）のテキストを貼り付けてください。
+- **提案と感想：** [こちらのフォーム](https://github.com/senisinx/fog-scout/issues/new?template=idea.yml) を使うか、[Discussions](https://github.com/senisinx/fog-scout/discussions) に気軽に書いてください。どちらも GitHub アカウントが必要です。
+- **GitHub を使わない場合：** Discord の `senisin` にご連絡ください。
 - **デバッグ画像** にはプレイヤー名が写っていることがあります。共有する前に確認してください。
 - **セキュリティの問題：** 非公開で報告してください。[`SECURITY.md`](SECURITY.md) をご覧ください。
 
