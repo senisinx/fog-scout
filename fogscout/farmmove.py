@@ -273,6 +273,7 @@ class Moves:
         self._due, self._later = 0.0, {}
         self._tries, self._errors, self._said = 0, collections.Counter(), set()
         self._ready, self._sure, self._compared, self._to = None, {}, {}, ""
+        self._read = {}               # key in _sure -> {name of a copy: the file that was read back (fsops.identity)}
 
     def poke(self, key=None):
         """Something is new: look again with the next idle step."""
@@ -498,13 +499,24 @@ class Moves:
     def _names(self, job, names) -> dict:
         """{index name here: its name there}, all of them free; inputs and events are called after their video, as the editor looks for
         them."""
+        def norm(name):
+            return os.path.normcase(name.replace("\\", "/"))
+        # an entry whose file is gone keeps its name: the copy would be taken for that one
+        listed = {norm(n) for x in load_index(job.dst, strict=True) for n in (x.file, x.pre, x.inputs, x.events) if n}
+
+        def other(name):
+            (stem, ext), new, n = os.path.splitext(name), self.rec._unique(job.dst, name), 2
+            while norm(new) in listed:
+                new = self.rec._unique(job.dst, f"{stem} ({n}){ext}")
+                n += 1
+            return new
         video, taken = job.hit.file, True
         first = base = os.path.basename(video)
         n = 2
         while taken:
             out = {name: base + os.path.basename(name)[len(first):] if name != video and os.path.basename(name).startswith(first)
-                   else base if name == video else self.rec._unique(job.dst, os.path.basename(name)) for name in names}
-            taken = any(os.path.lexists(os.path.join(job.dst, new)) for new in out.values()) or len(set(out.values())) < len(out)
+                   else base if name == video else other(os.path.basename(name)) for name in names}
+            taken = any(norm(new) in listed or os.path.lexists(os.path.join(job.dst, new)) for new in out.values()) or len(set(out.values())) < len(out)
             base = "{0} ({2}){1}".format(*os.path.splitext(first), n)
             n += 1
         return out
@@ -530,7 +542,7 @@ class Moves:
         """The entry of the copy, once; it learns what became of the one here since it was made."""
         r, hit, new = self.rec, job.hit, {f[0]: f[1] for f in job.move.files}
         recs = load_index(job.dst, strict=True)
-        there = next((x for x in recs if x.file == new[hit.file]), None)
+        there = next((x for x in recs if x.file == new[hit.file] and x.t == hit.t), None)
         before = there and (there.keep, there.farming, there.yt)
         if there is None:
             there = replace(hit, extra={k: v for k, v in hit.extra.items() if k != "move"}, **{k: new.get(getattr(hit, k), "") for k in
@@ -578,7 +590,7 @@ class Moves:
             return
         names = self._names(job, [p.name for p in parts])
         self._note(job, [(p.name, names[p.name], p.size, p.sha256, p.ident) for p in parts])
-        placed = []
+        placed, lie = [], {}
         try:
             for p in reversed(parts):                               # the video last
                 path = os.path.join(job.dst, names[p.name])
@@ -586,6 +598,7 @@ class Moves:
                 placed.append((path, fsops.identity(os.stat(path))))
                 with open(path, "r+b") as fh:                       # its name is on the drive, too
                     os.fsync(fh.fileno())
+                lie[names[p.name]] = fsops.identity(os.stat(path))
         except OSError:
             self._drop(parts)
             for path, ident in placed:
@@ -595,7 +608,7 @@ class Moves:
                     pass
             self._failed(job.key)                                   # the next look finds no copy (_anew)
             return
-        self._sure[job.key] = time.monotonic()
+        self._sure[job.key], self._read[job.key] = time.monotonic(), lie
         self._enter(job)
         self._told(job)
 
@@ -621,11 +634,11 @@ class Moves:
             if not all(found.values()):
                 self._anew(job, found)
                 return
-            self._sure[key] = time.monotonic() - SETTLE_S
+            self._sure[key], self._read[key] = time.monotonic() - SETTLE_S, found
 
         def lies(f):
             path = fsops.rel_path(job.dst, f[1])
-            return bool(path) and os.path.isfile(path) and os.path.getsize(path) == f[2]
+            return bool(path) and os.path.isfile(path) and fsops.identity(os.stat(path)) == self._read[key].get(f[1])
         if key not in self._sure or not all(map(lies, files)):      # of an earlier start, or somebody was at it: read in full once more
             self._sure.pop(key, None)
             self._to = job.to
@@ -675,7 +688,7 @@ class Moves:
             if found[f[1]] and here(f):
                 fsops.delete_inside(job.dst, fsops.rel_path(job.dst, f[1]), found[f[1]])
         recs = load_index(job.dst, strict=True)
-        left = [x for x in recs if x.file != files[0][1]]
+        left = [x for x in recs if (x.file, x.t) != (files[0][1], job.hit.t)]
         if len(left) < len(recs):
             r = self.rec
             r._still_there(job.dst, job.dst_at)
@@ -706,7 +719,7 @@ class Moves:
                     pass
             recs = load_index(job.dst, strict=True)
             self.rec._still_there(job.dst, job.dst_at)
-            save_index(job.dst, [x for x in recs if x.file != job.move.files[0][1]])
+            save_index(job.dst, [x for x in recs if (x.file, x.t) != (job.move.files[0][1], job.hit.t)])
             self._forget(job)
             if isinstance(e, PermissionError):                      # somebody has it open
                 self._wait(job.key)

@@ -961,3 +961,71 @@ def test_the_recorders_own_threads_do_it(sticks, monkeypatch):
     finally:
         r.quit()
         r.join(10)
+
+
+# ------------------------------------------------------------------ what the copy is taken for
+def test_another_file_of_that_size_is_not_taken_for_the_copy(sticks, monkeypatch):
+    """Within the minute it stays beside its original: what lies there is read again before that goes."""
+    monkeypatch.setattr(farmmove, "SETTLE_S", 60.0)
+    _round(sticks["D"])
+    r = _start(sticks)
+    _go(r)
+    copy = os.path.join(sticks["E"], "a.mkv")
+    assert _whole(copy) and os.path.exists(os.path.join(sticks["D"], "a.mkv"))
+    os.remove(copy)
+    with open(copy, "wb") as fh:
+        fh.write(b"x" * len(FULL["a.mkv"]))
+    _later(r, monkeypatch)
+    _go(r, 1)
+    assert _whole(os.path.join(sticks["D"], "a.mkv"))
+    _go(r)
+    path = dict(_listed(r))[T]
+    with open(path, "rb") as fh:
+        assert fh.read() == FULL["a.mkv"]
+    with open(copy, "rb") as fh:
+        assert fh.read() == b"x" * len(FULL["a.mkv"])                            # somebody's: it stays
+
+
+@pytest.mark.parametrize("renamed", [False, True])
+@pytest.mark.parametrize("old", [dict(file="a.mkv"), dict(file="A.MKV"), dict(file="b.mkv", pre="a (Vorlauf).mkv"), dict(file="b.mkv", inputs="a.mkv.inputs.json"),
+                                 dict(file="b.mkv", events="a.mkv.events.json")])
+def test_an_entry_whose_file_is_gone_is_not_the_one_of_the_copy(sticks, monkeypatch, renamed, old):
+    monkeypatch.setattr(recroots, "one_drive", lambda *_a: renamed)
+    save_index(sticks["E"], [obsrec.Recording(t=T - 5000, end=T - 4000, size=9, farming=True, **old)])
+    _round(sticks["D"])
+    r = _start(sticks)
+    _go(r)
+    was, mine = sorted(load_index(sticks["E"]), key=lambda x: x.t)
+    assert (was.t, was.file) == (T - 5000, old["file"]) and mine.t == T
+    assert not {os.path.normcase(getattr(mine, k)) for k in NAMES} & {os.path.normcase(v) for v in old.values()}
+    assert load_index(sticks["D"]) == [] and _files(sticks["D"]) == [] and len(_files(sticks["E"])) == 4
+    assert dict(_listed(r))[T] == os.path.join(sticks["E"], mine.file) and os.path.exists(dict(_listed(r))[T])
+
+
+def test_a_name_of_its_own_beside_the_video_is_free_in_the_index_too(sticks):
+    """A file that is not called after the video (an old recording) gets another name as well, and that ends."""
+    save_index(sticks["E"], [obsrec.Recording(t=T - 5000, end=T - 4000, size=9, file="b.mkv", pre="vorlauf.mkv", farming=True)])
+    _round(sticks["D"], only=True)
+    [x] = load_index(sticks["D"])
+    _file(os.path.join(sticks["D"], "vorlauf.mkv"), 50)
+    x.pre = "vorlauf.mkv"
+    save_index(sticks["D"], [x])
+    r = _start(sticks)
+    _go(r)
+    mine = next(x for x in load_index(sticks["E"]) if x.t == T)
+    assert (mine.file, mine.pre) == ("a.mkv", "vorlauf (2).mkv") and _files(sticks["E"]) == ["a.mkv", "vorlauf (2).mkv"]
+
+
+def test_with_two_entries_of_one_name_its_own_is_taken(sticks, monkeypatch):
+    """A copy an earlier version named like an entry there: the round keeps one of its own, and both stay in the list."""
+    monkeypatch.setattr(farmmove, "SETTLE_S", 60.0)
+    _round(sticks["D"])
+    r = _start(sticks)
+    _go(r)
+    [x] = load_index(sticks["E"])
+    save_index(sticks["E"], [dataclasses.replace(x, t=T - 5000)])
+    r = _start(sticks)
+    assert sorted(t for t, _p in _listed(r)) == [T - 5000, T]
+    monkeypatch.setattr(farmmove, "SETTLE_S", 0.0)
+    _go(r)
+    assert sorted(x.t for x in load_index(sticks["E"])) == [T - 5000, T] and load_index(sticks["D"]) == []
