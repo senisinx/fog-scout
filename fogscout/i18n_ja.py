@@ -9330,4 +9330,18 @@ T = {
         "このマップのメモ。入力中に保存されます。空欄 = メモなし。",
     "Gilt für alle Maps.":
         "すべてのマップに適用されます。",
+    "Nur bei „Alles“":
+        "「すべて」のみ",
+    "Wie viel soll Fog Scout zeigen?":
+        "Fog Scout にどこまで表示させますか？",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "マップ、マップ名、ラウンド時間だけ。ロードアウトも追加できます。",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "さらに統計、録画、計算機、タイマー、1v1、サーバー、ゲーム内のその他の表示。",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "選ばない場合は「すべて」のままです。",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout は Windows と同時に起動し、DBD が起動するまで通知領域（時計の横）で静かに待機できます。",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "左下の「ヘルプ」から、この紹介をいつでももう一度始められます。マニュアルもそこにあります。{pages}",
 }

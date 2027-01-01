@@ -71,13 +71,14 @@ def test_the_introduction_is_the_welcome_seven_stations_and_the_end():
 
 
 def test_a_station_that_is_not_shown_now_is_passed_over():
-    none, some = (lambda _n: ""), (lambda _n: "F8")
+    none, some = (lambda _n: ""), (lambda n: "F8" if n == "key" else "")
     assert tour.Walk(INTRO, "intro.mark", some).station.id == "intro.mark" and tour.Walk(INTRO, "intro.mark", some).index == 4
     assert tour.Walk(INTRO, "intro.mark", none).station.id == "intro.mark_no_key"          # the key was taken away meanwhile
     assert tour.Walk(INTRO, "intro.mark_no_key", some).station.id == "intro.share"
     assert tour.Walk(INTRO, "gone.with.another.version", none).index == 0
     assert tour.holds("", none) and tour.holds("!key", none) and tour.holds("key", some)
     assert not tour.holds("key", none) and not tour.holds("!key", some)
+    assert tour.holds("!minimal key", some) and not tour.holds("!minimal key", none) and not tour.holds("minimal key", some)
 
 
 def test_the_stations_name_the_key_that_is_set_and_how_it_records():

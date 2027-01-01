@@ -444,6 +444,18 @@ def rows(items, area=None):
 MAP_ROWS = frozenset(row_id(item) for _area, item in rows(MAP))
 
 
+def gone_names(rows_gone):
+    """(title, names of its rows) of what a scope without ``rows_gone`` does not show: an area with nothing left, else each
+    row by itself (FSC-0081: the search says where they went)."""
+    for _frame, title, groups in SPEC[0][1]:
+        items = [(row_id(it), it[1]) for g in groups for it in g[4]]
+        names = [name for rid, name in items if rid in rows_gone and name]
+        if all(rid in rows_gone for rid, _name in items):
+            yield title, names
+        else:
+            yield from ((name, []) for name in names)
+
+
 def gone(minimal: bool, region: bool = False) -> frozenset:
     """The rows that are not there with this scope. ``region``: a server region is set (scope.visible)."""
     return scope.HIDDEN_SETTINGS - ({scope.SERVER} if region else set()) if minimal else MAP_ROWS

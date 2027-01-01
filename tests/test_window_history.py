@@ -384,7 +384,7 @@ def test_the_mouse_side_buttons_work_over_lists_and_not_behind_the_search(win, q
 def test_the_search_offers_the_way_that_exists(win, qapp, monkeypatch):
     from fogscout import app_palette, overview
     monkeypatch.setattr(overview, "actions", lambda _app: {})
-    app = types.SimpleNamespace(qt=win, settings={}, _claude_stats_ready=lambda: False)
+    app = types.SimpleNamespace(qt=win, settings={}, _claude_stats_ready=lambda: False, _palette_there=lambda _a: True)
     offered = lambda: {e.action: e for e in app_palette.PaletteMixin._palette_actions(app)      # noqa: E731
                        if e.action in ("back", "forward")}
     assert offered() == {}
@@ -392,8 +392,8 @@ def test_the_search_offers_the_way_that_exists(win, qapp, monkeypatch):
     assert {k: e.title for k, e in offered().items()} == {"back": "Zurück"}
     # _palette_run reads the App's other actions while it builds its table
     app = type("App", (), {"__getattr__": lambda self, name: (lambda *a: None)})()
-    app.qt = win
-    app_palette.PaletteMixin._palette_run(app, types.SimpleNamespace(action="back"), False)
+    app.qt, app._palette_there = win, lambda *_a: True
+    app_palette.PaletteMixin._palette_run(app, types.SimpleNamespace(action="back", arg=None), False)
     assert win.current_key() == "maps"
-    app_palette.PaletteMixin._palette_run(app, types.SimpleNamespace(action="forward"), False)
+    app_palette.PaletteMixin._palette_run(app, types.SimpleNamespace(action="forward", arg=None), False)
     assert win.current_key() == "settings"

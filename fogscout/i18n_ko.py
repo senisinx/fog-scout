@@ -9330,4 +9330,18 @@ T = {
         "이 맵에 대한 메모입니다. 입력하는 동안 저장됩니다. 비워 두면 메모가 없습니다.",
     "Gilt für alle Maps.":
         "모든 맵에 적용됩니다.",
+    "Nur bei „Alles“":
+        "‘전체’에서만",
+    "Wie viel soll Fog Scout zeigen?":
+        "Fog Scout가 얼마나 보여 줄까요?",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "맵, 맵 이름, 라운드 시간만. 로드아웃을 추가로 켤 수 있습니다.",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "통계, 녹화, 계산기, 타이머, 1v1, 서버와 게임 내 더 많은 표시도 포함됩니다.",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "선택하지 않으면 ‘전체’로 유지됩니다.",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout는 Windows와 함께 시작해 DBD가 실행될 때까지 알림 영역(시계 옆)에서 조용히 기다릴 수 있습니다.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "왼쪽 아래 ‘도움말’에서 이 소개를 언제든 다시 시작할 수 있습니다. 설명서도 그곳에 있습니다. {pages}",
 }

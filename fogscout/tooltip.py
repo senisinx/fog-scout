@@ -751,6 +751,8 @@ TIPS = {
     "Loadouts der Mitspieler": "Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre "
         "Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.",
     "Karte zeigen": "Zeigt oder verbirgt die Karte.",
+    "Minimal": "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.",
+    "Alles": "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.",
     "Rundenzeit zeigen": "Rundentimer unter der Karte anzeigen",
     "Automatische Erkennung":
         "Erkennt die Map beim Match-Start am Banner und blendet die Karte ein. Aus: nur noch von Hand (Scannen, "

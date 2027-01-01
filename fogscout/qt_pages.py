@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
 from . import qt_icons, qt_theme
 from .qt_layouts import BlockColumns, FlowRow, HeadRows, RowBlock, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
-from .qt_common import PAGE_SUBTITLES, SLIDER_MAX, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
+from .qt_common import OVERVIEW_MINIMAL, PAGE_SUBTITLES, SLIDER_MAX, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
 from .qt_views import ElideLabel, FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
@@ -47,6 +47,12 @@ SETUP = (
         ("grid", 5, tuple(("check", f"det.lang.{code}") for code in GAME_LANGS), "fewer"),
         ("note", N_("Sprache dieses Programms:")),
         ("row", (("combo", "st.lang"), ("stretch",))), ("hint", "st.lang_note"))),
+    (N_("Umfang"), (                        # FSC-0081: nothing is chosen for the user
+        ("choices", (("st.scope_minimal", N_("Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.")),
+                     ("st.scope_all", N_("Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.")))),
+        ("hint", "st.scope_note"),
+        ("hint", "st.scope_open"),
+        ("note", N_("Umstellen unter Einstellungen → Allgemein → Umfang.")))),
     (N_("Overlay"), (
         ("note", N_("Die Karte erscheint beim Match-Start von selbst und verschwindet nach der Runde. „automatisch“ "
                     "legt sie in den schwarzen Rand neben dem Spielbild (Ultrawide) bzw. neben das DBD-Fenster.")),
@@ -59,9 +65,10 @@ SETUP = (
         ("slider", "ov.size"),
         ("row", (("button", "ov.test"), ("button", "ov.edit"), ("stretch",))),
         ("note", N_("„Overlay testen“ zeigt die Karte sofort, mit „Anordnen“ ziehst du sie hin.")),
-        ("sub", N_("Systemwerte")),              # 1.8.2: "Position" alone did not say what it places
-        ("row", (("label", "ov.sysinfo.label"), ("combo", "ov.sysinfo"), ("stretch",))),
-        ("check", "ov.today"), ("check", "ov.media"))),
+        ("scope", False, (
+            ("sub", N_("Systemwerte")),          # 1.8.2: "Position" alone did not say what it places
+            ("row", (("label", "ov.sysinfo.label"), ("combo", "ov.sysinfo"), ("stretch",))),
+            ("check", "ov.today"), ("check", "ov.media"))))),
     (N_("Hotkeys"), (                       # 1.38.10: the name of the settings tab (was „Tasten“)
         ("note", N_("Die wichtigsten Tasten – zum Ändern draufklicken und die neue Kombination drücken. Alle "
                     "Tasten findest du später unter Einstellungen.")),
@@ -70,10 +77,13 @@ SETUP = (
     # 1.30 (user: "bei erstmaliger Installation soll man angewiesen werden, alles einzurichten"): start, recording,
     # connections and server got steps of their own – the same controls as on the settings/server pages
     (N_("Start und Meldungen"), (
-        ("note", N_("Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD "
-                    "läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.")),
+        ("scope", False, (
+            ("note", N_("Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD "
+                        "läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.")),)),
+        ("scope", True, (
+            ("note", N_("Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.")),)),
         ("check", "st.autostart"), ("hint", "st.autostart_info"), ("check", "st.tray"),
-        ("check", "st.lobby_notify"), ("check", "st.notify_background_only"))),
+        ("scope", False, (("check", "st.lobby_notify"), ("check", "st.notify_background_only"))))),
     # FSC-0094: what is not needed at once is one page of ways (App._setup_go) – match data, recordings, connections and server
     # were steps of their own (1.2.15, 1.30), with controls that all stand at the places it leads to
     (N_("Weiteres einrichten"), (
@@ -515,7 +525,7 @@ class OverviewPage(QWidget):
         self.thumb.setFixedSize(self._thumb_h + 12, self._thumb_h + 12)
         self._map_side(False)
         self.switch_title.setText(_("Im Spiel") if on else _("Funktionen"))
-        self.subtitle.setText(_("Status und aktuelle Map auf einen Blick") if on else _(PAGE_SUBTITLES["overview"]))
+        self.subtitle.setText(_(OVERVIEW_MINIMAL if on else PAGE_SUBTITLES["overview"]))
         for w in (self.today_box, self.sys_card, self.last_card):
             w.setVisible(not on)
         # the switches stand under the words beside the large picture: one card fills the page, no second one below it
@@ -2276,6 +2286,14 @@ class FormPage(QWidget, _Arranged):
         if self._beside_title is None:                        # an editor takes all the room itself
             lay.addStretch()
 
+    def set_minimal(self, on: bool):
+        """FSC-0081: the lines of the scope in effect ("scope" in the spec)."""
+        for minimal, box in self.__dict__.get("scoped", ()):
+            box.setVisible(minimal == bool(on))
+
+    def set_title(self, text: str):
+        _set(next(w for w in self.findChildren(QLabel) if w.property("class") == "h1"), text)
+
     def title_controls(self, bar):
         """The part an editor puts at the right end of the page's title (below it where both do not fit)."""
         holder = self._beside_title
@@ -2533,6 +2551,27 @@ class FormPage(QWidget, _Arranged):
             from .qt_rows import column
             box = QWidget()
             column(box, *(self._way(sign, _(name), _(what), buttons) for sign, name, what, buttons in item[1]))
+            lay.addWidget(box)
+            return
+        if kind == "scope":                         # FSC-0081: ("scope", minimal, items) – there with this scope only
+            box = QWidget()
+            inner = QVBoxLayout(box)
+            inner.setContentsMargins(0, 0, 0, 0)
+            inner.setSpacing(lay.spacing())
+            for c in item[2]:
+                self._add(c, inner)
+            lay.addWidget(box)
+            self.__dict__.setdefault("scoped", []).append((item[1], box))
+            if item[1]:
+                box.hide()
+            return
+        if kind == "choices":                       # FSC-0081: ((key, what it means), …) – one of them, side by side where there is room
+            box = ChoiceBox()
+            for key, what in item[1]:
+                w = ChoiceCard(_(what), key == "st.scope_all")
+                w.clicked.connect(lambda _c=False, key=key: self._post("act", (key, True)))
+                box.grid.addWidget(w)
+                self.controls[key] = ("radio", w, None)
             lay.addWidget(box)
             return
         if kind == "chips":                         # 1.57.187: ("chips", keys) – several choices side by side
@@ -3202,6 +3241,8 @@ class MessageBox(QDialog):
 
 
 SETUP_OPTIONAL = ("Weiteres einrichten",)   # what one can leave out
+SETUP_TITLES = {"Umfang": N_("Wie viel soll Fog Scout zeigen?")}      # a title of its own above the step
+SETUP_MINIMAL = {"Start und Meldungen": N_("Programmstart"), "Weiteres einrichten": ""}      # FSC-0081: with "Minimal"; "" = not there
 SETUP_SIDE_W = 190                # px (logical) of the step list beside the assistant, at least (its longest name)
 
 
@@ -3266,6 +3307,156 @@ class StepRow(QPushButton):
         p.end()
 
 
+class ChoiceScene(QWidget):
+    """What a choice shows in the game, without words: the map, a real one (show_map), its name and the time – ``more``: and what else
+    there is. Dark in every look, as the game is: the names in the maps are white. Where the cards stand below each other (ChoiceBox)
+    it is not there: both choices are seen at once."""
+    W, H = 320, 144                                  # its units
+
+    def __init__(self, more: bool):
+        super().__init__()
+        self.more, self.pic, self._pm = more, None, None
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return round(w * self.H / self.W)
+
+    def sizeHint(self):
+        return QSize(0, 0)
+
+    def paintEvent(self, _e):
+        c, s = qt_theme.colours(True), self.width() / self.W
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(c["bg"]))
+        p.drawRoundedRect(self.rect(), qt_theme.RADIUS["m"], qt_theme.RADIUS["m"])
+        p.scale(s, s)
+
+        def bar(x, y, w, h=4.0, alpha=.55):
+            q = QColor(c["dim"])
+            q.setAlphaF(alpha)
+            p.setPen(Qt.NoPen)
+            p.setBrush(q)
+            p.drawRoundedRect(QRectF(x, y, w, h), min(h / 2, 2), min(h / 2, 2))
+        side = 84.0
+        box = QRectF(14, 14, side, side)
+        if self.pic is None:
+            bar(box.x(), box.y(), side, side, .18)
+        else:
+            if self._pm is None or self._pm.height() != round(side * s * self.devicePixelRatioF()):
+                self._pm = pixmap_from_pil(self.pic, round(side * s), self.devicePixelRatioF())
+            w = side * self._pm.width() / max(1, self._pm.height())
+            p.setRenderHint(QPainter.SmoothPixmapTransform)
+            p.drawPixmap(QRectF(14, 14, w, side), self._pm, QRectF(self._pm.rect()))
+        bar(14, 106, 58, 5)                                         # its name, the time
+        bar(14, 117, 30, 4, .35)
+        if self.more:
+            for i, w in enumerate((46, 38, 42)):                    # the system values
+                bar(262 - w + 44, 16 + i * 9, w, 4, .4)
+            pen = QPen(QColor(c["dim"]), 2.4)
+            pen.setCapStyle(Qt.RoundCap)
+            for i, part in enumerate((.8, .55, .3)):                # the timers
+                p.setBrush(Qt.NoBrush)
+                p.setPen(pen)
+                p.drawArc(QRectF(276, 54 + i * 24, 15, 15), 90 * 16, -round(360 * 16 * part))
+                bar(246, 59 + i * 24, 22, 4, .4)
+            for i, h in enumerate((9, 15, 11, 20, 14, 24, 18)):      # the statistics
+                bar(122 + i * 12, 130 - h, 7, h, .4)
+            p.setPen(Qt.NoPen)                                      # a recording
+            p.setBrush(QColor(c["err"]))
+            p.drawEllipse(QRectF(122, 16, 7, 7))
+            bar(134, 17.5, 26, 4, .4)
+        p.end()
+
+
+class ChoiceBox(QWidget):
+    """The cards, side by side where there is room."""
+
+    def __init__(self):
+        super().__init__()
+        from .qt_layouts import TileGrid
+        self.grid = TileGrid(self, min_width=250, columns=2, spacing=12)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        beside = self.grid.cols_for(self.width()) > 1
+        for s in self.findChildren(ChoiceScene):
+            s.setVisible(beside)
+
+
+class ChoiceCard(QPushButton):
+    """FSC-0081: one of a few large choices – a picture, a ring, its name (the model's, like a round button) and what it means."""
+
+    def __init__(self, what: str, more: bool = False):
+        super().__init__()
+        self.setObjectName("choicecard")
+        self.setCheckable(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAccessibleDescription(what)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)      # as tall as its words
+        lay = QVBoxLayout(self)
+        self.scene, self.words = ChoiceScene(more), QVBoxLayout()
+        self.name, self.what = _label(cls="title", wrap=True), _label(what, "dim", wrap=True)
+        for w in (self.name, self.what):
+            w.setAttribute(Qt.WA_TransparentForMouseEvents)
+            self.words.addWidget(w)
+        self.words.setSpacing(4)
+        lay.setSpacing(0)
+        lay.addWidget(self.scene)
+        lay.addLayout(self.words)
+        lay.addStretch(1)
+        on_zoom(self, self._zoomed)
+
+    def _zoomed(self, z):
+        m = round(10 * z)
+        self.layout().setContentsMargins(m, m, m, m)
+        self.words.setContentsMargins(round(34 * z), round(10 * z), round(8 * z), round(6 * z))
+
+    def nextCheckState(self):
+        self.setChecked(True)                     # a click on the chosen one does not take it back
+
+    def text(self):
+        return self.name.text()
+
+    def setText(self, text):
+        self.name.setText(text)
+        self.setAccessibleName(text)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return self.layout().heightForWidth(w)
+
+    def sizeHint(self):
+        return self.layout().sizeHint()
+
+    def minimumSizeHint(self):
+        return self.layout().minimumSize()
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        c, z = qt_theme.colours(qt_theme.current_dark()), qt_theme.current_zoom()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        d = 16.0 * z
+        ring = QRectF(18 * z, self.name.geometry().y() + (self.name.fontMetrics().height() - d) / 2, d, d)
+        p.setPen(QPen(QColor(c["accent"] if self.isChecked() else c["dim"]), 1.6 * z))
+        p.drawEllipse(ring.adjusted(1, 1, -1, -1))
+        if self.isChecked():
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(c["accent"]))
+            p.drawEllipse(ring.adjusted(d * .28, d * .28, -d * .28, -d * .28))
+        p.end()
+
+
 class SetupPage(QWidget):
     """The setup assistant (first start, or "Einrichtung starten" in the settings): SETUP's steps one at a time,
     "Zurück" / "Weiter" / "Fertig" and "Überspringen". Done or skipped: post("setup_done"). 1.57.98 (user chose
@@ -3304,15 +3495,14 @@ class SetupPage(QWidget):
         self.seen_label = _label(cls="dim")
         self.seen_label.setContentsMargins(14, 0, 14, 8)
         col.addWidget(self.seen_label)
-        self.rows = []
-        opt_shown = False
+        self.rows, self.optional = [], []
         for i, (title, _items) in enumerate(SETUP):
             optional = title in SETUP_OPTIONAL
-            if optional and not opt_shown:
-                opt_shown = True
+            if optional and not self.optional:
                 lab = _label(_("Optional"), cls="navlab")
                 lab.setContentsMargins(14, 10, 14, 2)
                 col.addWidget(lab)
+                self.optional.append(lab)
             row = StepRow(_(title), optional)
             row.clicked.connect(lambda _c=False, i=i: self.go(i))
             self.rows.append(row)
@@ -3320,8 +3510,8 @@ class SetupPage(QWidget):
         col.addStretch(1)
         body.addWidget(side)
         self.steps = QStackedWidget()
-        self.pages = [FormPage(post, _(title) if title in SETUP_OPTIONAL else _("Einrichtung: {step}", step=_(title)), items)
-                      for title, items in SETUP]
+        self.pages = [FormPage(post, _(SETUP_TITLES.get(title, title)) if title in SETUP_OPTIONAL or title in SETUP_TITLES
+                               else _("Einrichtung: {step}", step=_(title)), items) for title, items in SETUP]
         for page in self.pages:
             page.setMaximumWidth(SETUP_W)               # a wide window: the keys stay next to their names
             self.steps.addWidget(page)
@@ -3333,7 +3523,7 @@ class SetupPage(QWidget):
         self.skip.clicked.connect(lambda: self._post("setup_done"))
         self.where = _label(cls="dim")
         self.back = QPushButton(_("Zurück"))
-        self.back.clicked.connect(lambda: self.go(self.steps.currentIndex() - 1))
+        self.back.clicked.connect(lambda: self._step(-1))
         self.next = QPushButton()
         self.next.setObjectName("primary")
         self.next.clicked.connect(self._next)
@@ -3346,7 +3536,24 @@ class SetupPage(QWidget):
         foot.addWidget(self.next)
         lay.addLayout(foot)
         self.seen = set()
+        self.scenes = self.findChildren(ChoiceScene)
+        self.there = list(range(len(SETUP)))             # the steps the scope in effect has (FSC-0081)
         self.go(0)
+
+    def set_minimal(self, on: bool):
+        """FSC-0081: the steps and lines of the scope in effect. The step on display stays – the choice is one of them."""
+        self.there = [i for i, (title, _items) in enumerate(SETUP) if not (on and SETUP_MINIMAL.get(title) == "")]
+        for i, (title, _items) in enumerate(SETUP):
+            name = on and SETUP_MINIMAL.get(title) or title
+            self.rows[i].setText(_(name))
+            self.rows[i].setVisible(i in self.there)
+            self.pages[i].set_minimal(on)
+            if name != title or not on and title in SETUP_MINIMAL and title not in SETUP_OPTIONAL:
+                self.pages[i].set_title(_("Einrichtung: {step}", step=_(name)))
+        for lab in self.optional:
+            lab.setVisible(any(i in self.there for i, (title, _items) in enumerate(SETUP) if title in SETUP_OPTIONAL))
+        self.seen &= set(self.there)
+        self.go(self.steps.currentIndex())
 
     def restart(self):
         """A new run of the assistant (not a resume): no step seen yet, back at the first."""
@@ -3354,23 +3561,38 @@ class SetupPage(QWidget):
         self.go(0)
 
     def go(self, i: int):
-        i = max(0, min(len(self.pages) - 1, i))
+        i = i if i in self.there else self.there[-1]
+        at, total = self.there.index(i), len(self.there)
         self.seen.add(i)
         self.steps.setCurrentIndex(i)
-        _set(self.where, _("Schritt {n} von {total}", n=i + 1, total=len(self.pages)))
-        self.back.setEnabled(i > 0)
-        _set(self.next, _("Fertig") if i == len(self.pages) - 1 else _("Weiter"))
+        _set(self.where, _("Schritt {n} von {total}", n=at + 1, total=total))
+        self.back.setEnabled(at > 0)
+        _set(self.next, _("Fertig") if at == total - 1 else _("Weiter"))
         for k, row in enumerate(self.rows):
             row.setChecked(k == i)
             row.set_done(k in self.seen)
+        self.bar.setRange(0, total)
         self.bar.setValue(len(self.seen))
-        _set(self.seen_label, _("{n} von {total} angesehen", n=len(self.seen), total=len(self.pages)))
+        _set(self.seen_label, _("{n} von {total} angesehen", n=len(self.seen), total=total))
+
+    def wants_map(self) -> bool:
+        """The choice is on display and has no map picture yet."""
+        return any(s.pic is None for s in self.scenes) and self.pages[self.steps.currentIndex()].isAncestorOf(self.scenes[0])
+
+    def show_map(self, pic):
+        if pic is not None:
+            for s in self.scenes:
+                s.pic = pic
+                s.update()
+
+    def _step(self, by: int):
+        self.go(self.there[max(0, min(len(self.there) - 1, self.there.index(self.steps.currentIndex()) + by))])
 
     def _next(self):
-        if self.steps.currentIndex() == len(self.pages) - 1:
+        if self.steps.currentIndex() == self.there[-1]:
             self._post("setup_done")
         else:
-            self.go(self.steps.currentIndex() + 1)
+            self._step(1)
 
     def show_states(self, states):
         for page in self.pages:

@@ -62,6 +62,16 @@ def test_groups_follow_their_best_hit_and_the_limits_hold():
     assert len(palette.rank("map", many, limit=3)) == 3
 
 
+def test_what_the_scope_does_not_have_is_named_only_where_nothing_else_fits():
+    rest = [Entry("only", f"o:{i}", f"Spotify {i}") for i in range(6)] + [Entry("only", "o:scan", "Scannen")]
+
+    def found(query):
+        return [e.id for e in palette.rank(query, _entries() + rest)]
+    assert found("scannen") == ["a:scan"]
+    assert found("spotify") == ["o:0", "o:1", "o:2"] and len(found("spotify")) == palette.ONLY_MAX
+    assert not [i for i in found("") if i.startswith("o:")]
+
+
 def test_an_empty_query_shows_the_recent_picks_then_the_actions():
     recent = palette.remember(palette.remember([], "m:gid"), "s:size")
     assert recent == ["s:size", "m:gid"]

@@ -11,7 +11,7 @@ import ctypes
 import logging
 import time
 
-from . import __version__, hotkeys, i18n, obsrec, tour, whatsnew
+from . import __version__, hotkeys, i18n, obsrec, scope, tour, whatsnew
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from .i18n import _
 
@@ -70,13 +70,18 @@ class TourMixin:
                  _("Jede Seite hat dort auch eine eigene kurze Einführung."))
         return {"key": "+".join(self._tour_keys()["mark"]), "recording": recording, "pages": pages,
                 "roomy": "1" if qt is not None and qt.settings_roomy() else "",
-                "rounds": "1" if joined.rounds else "", "matches": "1" if joined.matches else ""}
+                "rounds": "1" if joined.rounds else "", "matches": "1" if joined.matches else "",
+                "minimal": "1" if scope.minimal(self.settings) else ""}
 
     def _help_open(self, what: str):
         """A line of "Hilfe" (qt_tour.HELP): each only opens what is there anyway."""
         self.qt.leave_layers(guide=what != "match")
         if what == "news":
             self._news_open()
+        elif what == "scope":
+            self._reveal_rec("st.scope")
+        elif what.startswith("tour.") and not self.qt.page_there(what[5:]):
+            self.qt.show_page(what[5:])                       # FSC-0081: says why not
         elif what == "tour" or what.startswith("tour."):    # "tour.maps": the chapter of a page
             if self.qt.current_key() == "setup":
                 self.qt.show_setup(False)                 # put aside, as when leaving it by the navigation
@@ -280,7 +285,9 @@ class TourMixin:
     def _news_go(self, place: str):
         """It was closed; ``place``: by the button of a tile (whatsnew.PLACES), "" = by the others."""
         self._news_seen()
-        if place == "rec":
+        if place and not self.qt.place_there(place):          # FSC-0081: changed while it was open
+            self._reveal_rec("st.scope")
+        elif place == "rec":
             self._reveal_rec()
         elif place == "obs":
             self._guide_open("obs")

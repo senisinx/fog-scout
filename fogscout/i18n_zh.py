@@ -9327,4 +9327,18 @@ T = {
         "你对这张地图的备注，输入时即保存。留空 = 无备注。",
     "Gilt für alle Maps.":
         "适用于所有地图。",
+    "Nur bei „Alles“":
+        "仅限“全部”",
+    "Wie viel soll Fog Scout zeigen?":
+        "Fog Scout 应显示多少内容？",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "只有地图、地图名称和对局时间。可以另外开启配装。",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "还有统计、录像、计算器、计时器、1v1、服务器以及游戏中的更多内容。",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "不选择则保持“全部”。",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout 可以随 Windows 启动，并在通知区域（时钟旁边）静静等待，直到 DBD 运行。",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "左下角的“帮助”可以随时重新开始这段介绍。那里还有手册。{pages}",
 }
