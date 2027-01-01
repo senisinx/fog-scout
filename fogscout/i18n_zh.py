@@ -2111,7 +2111,7 @@ T = {
     'Rechner zurücksetzen':
         '重置计算器',
     'Leert alle Builds und setzt die Annahmen auf die Startwerte.':
-        '清空所有配置，并将假设恢复为初始值。',
+        '清空所有配装，并将假设恢复为初始值。',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert.':
         '从地图横幅到回合结束的回合（1 分钟起），仅保存在本机。',
     ' für Survivor {n}':
@@ -2135,9 +2135,9 @@ T = {
     'Bewegung (Haste, Hindered)':
         '移动（Haste、Hindered）',
     'Build A':
-        '配置 A',
+        '配装 A',
     'Build A ist gemerkt: die Spalten „Build A“ und „Unterschied“ zeigen ihn neben dem, was jetzt gewählt ist (− = jetzt schneller bzw. kürzer).':
-        '已记住配置 A：“配置 A”和“差值”两列将它显示在当前选择旁边（− = 现在更快或更短）。',
+        '已记住配装 A：“配装 A”和“差值”两列将它显示在当前选择旁边（− = 现在更快或更短）。',
     'Ducken':
         '蹲行',
     'Ein Generator braucht 90 Ladungen, ein Survivor schafft 1 pro Sekunde; jeder weitere am selben Generator kostet alle 15 % Tempo.':
@@ -2239,7 +2239,7 @@ T = {
     'Vaults (Fenster, Paletten)':
         '翻越（窗户、木板）',
     'Vergisst Build A; die Tabelle zeigt wieder nur die jetzige Auswahl.':
-        '忘记配置 A；表格重新只显示当前选择。',
+        '忘记配装 A；表格重新只显示当前选择。',
     'Vergleich beenden':
         '结束比较',
     'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
@@ -2289,7 +2289,7 @@ T = {
     '{n} Tokens':
         '{n} 个标记',
     '{side}: kein freier Platz im Build.':
-        '{side}：配置中没有空位。',
+        '{side}：配装中没有空位。',
     '{side}: kein weiterer Perk ändert hier etwas.':
         '{side}：没有其他技能能在此产生变化。',
     '{s} s lang':
@@ -4142,7 +4142,7 @@ T = {
     'ohne':
         '不带',
     'Ergebnis: als Killer Ø Kills, als Survivor Anteil entkommen – daneben dasselbe in deinen Runden ohne diesen Eintrag. Builds und Perk-Paare ab {n} Runden. Embleme: 0 (keins) bis 4 (Iri), voll = {max} Punkte.':
-        '结果：作为杀手为平均击杀数，作为逃生者为逃脱比例；旁边是不含该项的对局的同一数值。配置和技能组合至少需要 {n} 局。徽章：0（无）到 4（彩虹），满分 = {max} 分。',
+        '结果：作为杀手为平均击杀数，作为逃生者为逃脱比例；旁边是不含该项的对局的同一数值。配装和技能组合至少需要 {n} 局。徽章：0（无）到 4（彩虹），满分 = {max} 分。',
     'Event-Modus':
         '活动模式',
     'keins':
@@ -6221,21 +6221,21 @@ T = {
         '加载画面结束一分钟后仍没有地图横幅时，Fog Scout 每局提醒一次如何用“扫描屏幕”补救——带提示音和通知，即使 DBD 在前台；自定义对局中从不提醒。',
     # 1.57: the other survivors' loadouts
     'Als Survivor zeigt Dead by Daylight im Pausenmenü (Esc), was die anderen Survivor mitnehmen. Fog Scout liest das nur aus dem Bild, solange das Menü offen ist (ein paar Blicke je Runde), und zeigt die Perks danach als Raute neben jedem Mitspieler – Item und Add-ons auf Wunsch daneben. Als Killer zeigt das Menü nur die Opfergaben der Survivor – die stehen dann neben ihnen. Nichts wird gespeichert oder gesendet; Spielernamen liest es nur, um gleich aussehende Survivor auseinanderzuhalten, und nur im Arbeitsspeicher. Einmal kurz Esc drücken reicht.':
-        '作为幸存者时，Dead by Daylight 的暂停菜单（Esc）会显示其他幸存者携带的配置。Fog Scout 只在菜单打开时从画面读取（每局看几眼），之后在每位队友旁以菱形显示技能——可选在旁边显示道具和配件。作为杀手时菜单只显示幸存者的祭品——随后显示在他们旁边。不保存、不发送任何东西；只为区分外观相同的幸存者才读取玩家名字，且只在内存中。按一次 Esc 即可。',
+        '作为幸存者时，Dead by Daylight 的暂停菜单（Esc）会显示其他幸存者携带的配装。Fog Scout 只在菜单打开时从画面读取（每局看几眼），之后在每位队友旁以菱形显示技能——可选在旁边显示道具和配件。作为杀手时菜单只显示幸存者的祭品——随后显示在他们旁边。不保存、不发送任何东西；只为区分外观相同的幸存者才读取玩家名字，且只在内存中。按一次 Esc 即可。',
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
-        '比赛中按一次 Esc——Fog Scout 从菜单画面读取其他幸存者的配置（作为杀手时读取他们的祭品），之后显示在他们旁边。不保存也不发送任何内容。',
+        '比赛中按一次 Esc——Fog Scout 从菜单画面读取其他幸存者的配装（作为杀手时读取他们的祭品），之后显示在他们旁边。不保存也不发送任何内容。',
     'Opfergabe neben den Perks':
         '在技能旁显示祭品',
     'Item und Add-ons neben den Perks':
         '在技能旁显示道具和配件',
     'LOADOUTS':
-        '配置',
+        '配装',
     'Loadouts':
-        '配置',
+        '配装',
     'Loadouts der Mitspieler':
-        '队友配置',
+        '队友配装',
     'Loadouts der Mitspieler aus dem Menü gelesen ({n} Perks).':
-        '已从菜单读取队友配置（{n} 个技能）。',
+        '已从菜单读取队友配装（{n} 个技能）。',
     'Opfergaben der Survivor aus dem Menü gelesen ({n}).':
         '已从菜单读取幸存者祭品（{n} 个）。',
     'Neben der Survivor-Liste':
@@ -6528,7 +6528,7 @@ T = {
     'Perk {n}':
         '技能 {n}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
-        '把这个技能放进为其推荐的配置中第一个空位。',
+        '把这个技能放进为其推荐的配装中第一个空位。',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         '用一个常见情形填满计算器（四名逃生者修发电机，对抗一名杀手）——用于试用。当前的选择会丢失。',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
@@ -7993,7 +7993,7 @@ T = {
     "Meine Builds":
         "我的配装",
     "Letztes Loadout übernehmen":
-        "使用上次配置",
+        "使用上次配装",
     "So kommt die Zeit zustande":
         "时间的构成",
     "So kommt das Tempo zustande":
@@ -9041,8 +9041,8 @@ T = {
     "Freie Perk-Plätze beim Killer: {n}.": "杀手的空技能格：{n}。",
     "Freie Perk-Plätze bei den Survivorn: {n}.": "逃生者的空技能格：{n}。",
     "Annahmen, die dieses Ergebnis am meisten ändern": "对此结果影响最大的假设",
-    "So viele Builds zählen mit.": "计入这么多套配置。",
-    "Setzt die Builds zurück auf den Stand davor.": "将配置恢复到之前的状态。",
+    "So viele Builds zählen mit.": "计入这么多套配装。",
+    "Setzt die Builds zurück auf den Stand davor.": "将配装恢复到之前的状态。",
     "Freie Plätze des Killers füllen ({n})": "填充杀手的空格（{n}）",
     "{name} bringt hier wenig": "{name} 在此处作用很小",
     "gerechnet mit {n} ({what})": "按 {n} 计算（{what}）",
@@ -9068,7 +9068,7 @@ T = {
     "Gute Perks für „{area}“: {a} wird {b}.": "适合“{area}”的好技能：{a} 变为 {b}。",
     "Es wirkt bei „{area}“: {row} {b} statt {a}.": "它对“{area}”有效：{row} {b}，而非 {a}。",
     "Rechnet …": "正在计算……",
-    "Für diese Builds gibt es hier nichts vorzuschlagen.": "对这些配置没有可建议的内容。",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "对这些配装没有可建议的内容。",
     "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "这里没有对空格有帮助的技能。",
     "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
         "{who} 已没有空格。请选择另一名逃生者的空格。",
