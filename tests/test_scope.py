@@ -17,7 +17,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from fogscout import app_scope, backups, config, layoutmem, scope  # noqa: E402
 from fogscout.config import DEFAULTS, Settings  # noqa: E402
+import test_upload_queue  # noqa: E402
 
+fake, small = test_upload_queue.fake, test_upload_queue.small             # the fixtures
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -507,6 +509,98 @@ def test_an_import_that_hides_names_counts_for_what_waits(tmp_path, monkeypatch)
     app, up, _said = _waiting(tmp_path, clip_censor_on=False)
     old, app.settings.data = app.settings.data, {**own_settings(16), "scope": "minimal", "clip_censor_on": True}
     assert SettingsTab._settings_replaced(app, old, "") and all(j.hide for j in up.jobs)
+
+
+# ------------------------------------------------------------------ the uploads rest
+def _looks(up, seconds=0.6):
+    """How often the thread looks for a command in that time."""
+    n, get = [0], up.cmds.get
+
+    def counted(*a, **k):
+        n[0] += 1
+        return get(*a, **k)
+    up.cmds.get = counted
+    up.start()
+    time.sleep(seconds)
+    return n[0]
+
+
+def test_resting_uploads_wait_for_a_command(tmp_path):
+    from fogscout import ytupload
+    up = ytupload.Uploader(lambda *_a: None, store=str(tmp_path / "q.json"))
+    up._active = True                                             # it stopped between two parts of a video
+    up.rest(True)
+    try:
+        assert _looks(up) == 2                                    # the command itself, and the one it waits for
+    finally:
+        up.quit()
+        up.join(timeout=10)
+    assert not up.is_alive()
+
+
+def _resting_at(monkeypatch, up, name):
+    """ytupload.``name`` (a request) is the last one before the uploads rest."""
+    from fogscout import ytupload
+    real = getattr(ytupload, name)
+
+    def then(*a, **k):
+        out = real(*a, **k)
+        if name != "send_chunk" or out[0] == "done":
+            up.rest(True)
+        return out
+    monkeypatch.setattr(ytupload, name, then)
+    return lambda: monkeypatch.setattr(ytupload, name, real)
+
+
+@pytest.mark.parametrize("last", ["send_chunk", "start_upload", "refresh"])
+def test_a_video_goes_up_once_and_gets_its_playlist_later(small, tmp_path, monkeypatch, last):
+    from fogscout import ytupload
+    small.scope = ytupload.SCOPE_MANAGE
+    d = test_upload_queue.Desk(tmp_path, playlist=True)
+    assert d.up.add(d.job())
+    again = _resting_at(monkeypatch, d.up, last)
+    d.tick(4 if last == "send_chunk" else 1)
+    with open(d.store, encoding="utf-8") as fh:
+        kept = json.load(fh)
+    assert small.playlist_items == [] and len(d.up.jobs) == 1 and d.up._resting
+    assert kept["jobs"][0]["video"] == ("vids1" if last == "send_chunk" else "") and small.inserts == (0 if last == "refresh" else 1)
+    assert bool(d.told("done")) == (last == "send_chunk")
+    units = d.up.quota.used
+    again()
+    asked = len(small.grants), small.inserts, {k: bytes(s["data"]) for k, s in small.sessions.items()}
+    d.up.list_playlists()
+    d.up.login()
+    d.tick(3)                                                     # whatever comes: nothing goes out
+    assert asked == (len(small.grants), small.inserts, {k: bytes(s["data"]) for k, s in small.sessions.items()})
+    assert d.up._login is None and not d.told("playlists") and d.up.quota.used == units and small.playlist_items == []
+    d.up.rest(False)
+    d.run()
+    assert small.playlist_items == [("PL1", "vids1")] and small.inserts == 1 and not d.up.jobs
+    assert [p["ok"] for p in d.told("playlists")] == [True]       # the list that was asked for meanwhile
+
+
+def test_nothing_is_asked_of_an_earlier_upload_at_rest(small, tmp_path, monkeypatch):
+    """The session of an earlier start, the login's first answer, and a playlist that was counted already."""
+    from fogscout import ytupload
+    small.scope = ytupload.SCOPE_MANAGE
+    d = test_upload_queue.Desk(tmp_path, playlist=True)
+    d.up._resting = True
+    d.tick()                                                      # nothing waits: what the login allows is not asked either
+    assert small.grants == [] and d.up.state != "error"
+    d.up._resting = False
+    d.up._access()
+    job = d.job(size=600)
+    job.session, job.size = small.base + "/upload/youtube/v3/videos?upload_id=s9", 600
+    assert d.up.add(job)
+    monkeypatch.setattr(ytupload, "resume_point", lambda *_a: pytest.fail("asked"))
+    d.up._resting = True
+    d.tick()
+    assert d.up.jobs[0].session
+    d.up.jobs[0].video, d.up._resting = "v", False
+    count, before = d.up._count, d.up.quota.used
+    monkeypatch.setattr(d.up, "_count", lambda *a: (count(*a), d.up.rest(True)))
+    d.tick()
+    assert small.playlist_items == [] and d.up.jobs and d.up.quota.used == before
 
 
 # ------------------------------------------------------------------ what the detection looks at

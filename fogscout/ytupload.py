@@ -917,6 +917,7 @@ class Uploader(threading.Thread):
         self._lock = threading.RLock()    # jobs and quota with their file: the app's thread adds and takes out
         self._leaving = False
         self._resting = False             # FSC-0081: "Minimal" (rest)
+        self._lists = False              # … the playlists were asked for meanwhile
         self.told = {}                    # video id -> "done" event whose link the index does not have yet (in the file, too)
         self.reason = ""                  # why the last try failed (YouTubeError.kind) – for the diagnosis
         self._active = False              # 1.11.2: a chunk loop stopped only because its tick budget was up
@@ -1347,6 +1348,11 @@ class Uploader(threading.Thread):
         self._resting = bool(on)
         self.cmds.put(("rest", None))
 
+    def _awake(self):
+        """Before every request but those of an upload under way, which ask _must_stop: at rest none goes out."""
+        if self._resting:
+            raise Interrupted()
+
     def quit(self):
         self._leaving = True
         self.cmds.put(("quit", None))
@@ -1390,7 +1396,8 @@ class Uploader(threading.Thread):
             try:
                 # 1.11.2: mid-upload the next tick follows at once – waiting the 0.5 s here after every
                 # TICK_BUDGET_S of sending idled a fifth of the time (measured in the tests with a fake Google)
-                cmd, arg = self.cmds.get(timeout=0.0 if self._active else 0.5)
+                # (FSC-0081: at rest it waits for a command, without looking)
+                cmd, arg = self.cmds.get(timeout=None if self._resting else 0.0 if self._active else 0.5)
             except queue.Empty:
                 cmd, arg = None, None
             if cmd == "quit":
@@ -1431,8 +1438,11 @@ class Uploader(threading.Thread):
             self.paused = arg
         elif cmd == "rest":
             self._stop_login()
+            if self._lists and not self._resting:
+                self._list_playlists()
         elif cmd == "login":
-            self._start_login()
+            if not self._resting:
+                self._start_login()
         elif cmd == "playlists":
             self._list_playlists()
         elif cmd == "logout":
@@ -1609,6 +1619,8 @@ class Uploader(threading.Thread):
             return
         if srv.done():
             self._stop_login()
+            if self._resting:                             # as "rest" ends it
+                return
             if srv.error:
                 self.state = "login_needed"
                 self._say(_("YouTube: Anmeldung abgelehnt ({error})", error=known_reason(srv.error) or "?"), False)
@@ -1655,6 +1667,7 @@ class Uploader(threading.Thread):
             return self._token.access
         if not self._refresh:
             raise YouTubeError(_("nicht angemeldet"), "auth")
+        self._awake()
         try:
             tok = refresh(self.client_id, self.secret, self._refresh)
         except YouTubeError as e:
@@ -1701,12 +1714,16 @@ class Uploader(threading.Thread):
             self._say(_("YouTube: {error} – neuer Versuch in {s} s", error=e, s=int(RETRY_S)), False)
 
     def _list_playlists(self):
+        self._lists = False
         try:
             access = self._access()
             if not self._has_manage():
                 raise YouTubeError(_("Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken"), "forbidden",
                                    "insufficientPermissions")
             items = list_playlists(access, self._count_page)
+        except Interrupted:
+            self._lists = True                            # once it works again
+            return
         except Spent:
             self._tell("playlists", {"ok": False, "why": _("Tageskontingent aufgebraucht"), "items": []})
             return
@@ -1723,6 +1740,7 @@ class Uploader(threading.Thread):
         self._tell("playlists", {"ok": True, "why": "", "items": [[pid, title] for pid, title in items]})
 
     def _count_page(self):
+        self._awake()
         if not self.quota.allows(time.time(), 0, LIST_COST, sending=False):
             raise Spent()
         self._count(0, LIST_COST)
@@ -1739,9 +1757,13 @@ class Uploader(threading.Thread):
             note["why"] = _("Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken")
             self._tell("playlist", note)
         elif pid:
+            before = asdict(self.quota)
             self._count(0, PLAYLIST_COST)
             if not self._has(job):
                 return
+            if self._resting:                             # the job stays, with its video: only this step is left (_work)
+                self._not_sent(before)
+                raise Interrupted()
             try:
                 add_to_playlist(access, pid, job.video)
             except YouTubeError as e:
@@ -1808,6 +1830,8 @@ class Uploader(threading.Thread):
                     self._probed = True                   # once: an answer without "scope" must not loop
                 except YouTubeError as e:
                     self._access_failed(e)
+                    return
+                except Interrupted:
                     return
             self.state = "linked"
             self._say(self._linked_status(), True)
@@ -1903,6 +1927,7 @@ class Uploader(threading.Thread):
             # a session from before a restart: Google says where it got. FSC-0021: first of all, whatever became of the
             # file and its copy since – the program may have ended after the last bytes and before that was stored, and
             # the video went up a second time
+            self._awake()
             self._asked_at = time.time()
             how, at = resume_point(access, job.session, job.size)
             if how == "done":
