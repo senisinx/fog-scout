@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout,
                                QVBoxLayout, QWidget)
 
 from . import i18n, qt_icons, qt_theme, settingspec
+from .qt_settings import LIST_FROM
 from .status import DOT_STYLE
 from .i18n import N_, _
 from .qt_app import FIRA, application          # 1.14.2: made before the heavy imports (splash)
@@ -725,6 +726,14 @@ class _NavList(QListWidget):
             self.viewport().update()
             return
         super().focusInEvent(e)
+
+    def keyPressEvent(self, e):
+        """Home and End: the first and the last row that is shown. Qt takes the last one there is, and opened the log."""
+        shown = [r for r in range(self.count()) if not self.isRowHidden(r)]
+        if e.key() in (Qt.Key_Home, Qt.Key_End) and not e.modifiers() & ~Qt.KeypadModifier and shown:
+            self.setCurrentRow(shown[0 if e.key() == Qt.Key_Home else -1])
+            return
+        super().keyPressEvent(e)
 
     groups = ()                       # page keys with a line above their row (MainWindow._nav_hide)
 
@@ -1888,6 +1897,10 @@ class MainWindow(QMainWindow):
 
     def _want_compact(self) -> bool:
         return self._focus_nav or self._nav_user or self.width() < NAV_COMPACT_BELOW
+
+    def settings_roomy(self) -> bool:
+        """Whether the settings have room for their search field (qt_settings: with the list beside the area)."""
+        return self.stack.width() >= round(LIST_FROM * qt_theme.current_zoom())
 
     def set_nav_collapsed(self, on: bool):
         """1.57.80: the user's choice (the arrow at the navigation's foot) – only icons until opened again."""

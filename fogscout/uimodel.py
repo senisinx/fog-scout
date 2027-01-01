@@ -11,6 +11,8 @@ from __future__ import annotations
 import itertools
 from types import SimpleNamespace
 
+from .i18n import N_
+
 _ids = itertools.count(1)
 
 
@@ -287,7 +289,7 @@ def pressed(w, fn):
     return w
 
 
-def folded(w, title: str = "Erklärung"):
+def folded(w, title: str = N_("Erklärung")):
     """1.38.13: a long explanation (a label) shut behind a fold "› title" on its page (qt_pages.make_fold); ``title``
     is the German key, translated where it is drawn. The search still finds the text and opens the fold."""
     w._dbdms_fold = title

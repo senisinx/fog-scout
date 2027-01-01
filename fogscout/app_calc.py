@@ -429,6 +429,7 @@ class CalcTab:
                  "shelf": self._calc_painted(desk, "shelf", self._calc_shelf_act),
                  "advice": self._calc_painted(desk, "advice", self._calc_advice_act), "detail": self._calc_detail_box(desk),
                  "gains": self._calc_painted(desk, "gains", self._calc_place_act)}
+        self.calc_builds, self.calc_shelf = cards["builds"], cards["shelf"]      # the introduction points at them (tour)
         self._calc_choices(st)
         cards.update(levers=self._calc_levers_box(desk), more=self._calc_more_box(desk))
         self._calc_folds = {"assume": self._calc_assume_box(desk, st), "times": self._calc_times_box(desk),
@@ -447,7 +448,7 @@ class CalcTab:
         """The number with its name, the sentence beside it, the figures at its right; below them how it comes about."""
         rf = ui.Frame(parent)
         rf.pack(fill="x", pady=(8, 0))
-        box = ui.Frame(rf)
+        self.calc_answer = box = ui.Frame(rf)
         box.pack(fill="x")
         self.calc_metric_var = ui.StringVar(value="")
         self.calc_metric_box = c = ui.Combobox(box, textvariable=self.calc_metric_var, values=[], state="readonly", width=30)

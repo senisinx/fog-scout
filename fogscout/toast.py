@@ -35,7 +35,7 @@ KINDS = {
     N_("Aufnahme läuft weiter"): ("ok", "record"), N_("Aufnahme pausiert"): ("warn", "pause"),
     N_("Diese Aufnahme lässt sich nicht pausieren."): ("warn", "pause"),
     N_("Aufnahme wird beendet …"): ("info", "video"), N_("Clip wird gespeichert …"): ("info", "scissors"),
-    N_("Clip gespeichert ✓"): ("ok", "scissors"), N_("Clip nicht geschnitten"): ("warn", "scissors"),
+    N_("Clip gespeichert"): ("ok", "scissors"), N_("Clip nicht geschnitten"): ("warn", "scissors"),
     N_("Export läuft weiter"): ("info", "scissors"),
     N_("Kein Clip"): ("err", "scissors"), N_("Updates"): ("info", "download"),
     N_("Update verfügbar"): ("info", "download"), N_("YouTube"): ("info", "youtube"),

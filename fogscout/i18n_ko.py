@@ -4012,8 +4012,8 @@ T = {
         '클립 저장 중 …',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS 버퍼의 마지막 {n}초',
-    'Clip gespeichert ✓':
-        '클립 저장됨 ✓',
+    'Clip gespeichert':
+        '클립 저장됨',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n}초 · 녹화 → 클립 탭에 있음',
     'Kein Clip':
@@ -4530,8 +4530,8 @@ T = {
         'OBS가 프레임을 건너뛰고 있습니다({total}개 중 {n}개, 인코더 과부하) – OBS에서 프리셋이나 해상도를 낮추세요.',
     'OBS nicht erreichbar':
         'OBS에 연결할 수 없음',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'OBS를 시작하고 WebSocket 서버를 켜고 포트/비밀번호를 확인하세요(설정 → 연결 → OBS 연결 → 연결 테스트). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'OBS를 시작하고 WebSocket 서버를 켜고 포트/비밀번호를 확인하세요(설정 → 연결 → OBS → 연결 테스트). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS가 렌더링 중 프레임을 놓치고 있습니다({total}개 중 {n}개, 그래픽 카드 사용량 높음).',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         '제안',
     'OBS-Verbindung':
         'OBS 연결',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS 포트와 비밀번호는 연결 → OBS 연결에 있습니다.',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS 포트와 비밀번호는 연결 → OBS에 있습니다.',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '품질: {word} – {size}에서 {mbps}Mbit/s',
     'Qualität: Einstellungen prüfen':
@@ -6622,6 +6622,8 @@ T = {
         "한 킬러 최고 연승",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "지난 판({map})을 패배로 기록했습니다.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "지난 판({map})에 기록했습니다. 단, 파밍 라운드와 사용자 지정 게임은 연승에 포함되지 않습니다.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "지난 판({map})을 승리로 기록했습니다.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -8893,10 +8895,115 @@ T = {
         "소중한 라운드는 보관하기",
     "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
         "공간이 부족해지면 Fog Scout가 오래된 라운드를 삭제합니다. 플레이어의 별(‘보관’)을 켠 라운드는 그대로 남습니다. 얼마나 쓸지는 설정 → 녹화에서 정합니다.",
-    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
-        "‘오버레이’, ‘맵’, ‘통계’, ‘녹화’는 처음 열 때 짧게 소개됩니다.",
-    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
-        "‘오버레이’, ‘맵’, ‘통계’, ‘녹화’에는 그곳에 각각 짧은 소개가 있습니다.",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "지금 어떤 맵일까요?",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "항상 맨 위에 나옵니다. 인식되지 않았다면 ‘스캔’이 도움이 됩니다. ‘맵 선택 …’으로 직접 고를 수도 있습니다.",
+    "Ist alles bereit?":
+        "모두 준비됐나요?",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "인식, 녹화, PC, 서버가 여기 모여 있습니다. 문제가 있으면 여기서 가장 먼저 보입니다.",
+    "Schnell ein und aus":
+        "빠르게 켜고 끄기",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "가장 중요한 기능은 설정에서 찾지 않고 여기서 바로 켜고 끕니다.",
+    "Dein Tag auf einen Blick":
+        "오늘을 한눈에",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "Fog Scout가 오늘의 라운드를 여기서 셉니다. 아래에는 최근 라운드와 PC 수치가 있습니다.",
+    "Wer hält länger durch?":
+        "누가 더 오래 버틸까요?",
+    "Erklärung":
+        "설명",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "먼저 맨 위의 ‘게임에서’를 켜세요. ‘추격 시작’으로 시계가 시작되고, 쓰러지면 ‘쪽 바꾸기’를 누릅니다. 더 긴 추격이 점수를 얻습니다.",
+    "Im Spiel mit Tasten":
+        "게임에서는 키로",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "버튼 안의 작은 칸을 클릭하고 원하는 키를 누르세요. DBD를 벗어나지 않고 시계를 다룰 수 있습니다.",
+    "Die Tafel im Spiel":
+        "게임 속 점수판",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "맨 위의 ‘게임에서’ 스위치로 켭니다. 위치, 크기, 불투명도는 여기서 고릅니다.",
+    "Vier Timer, deine Wahl":
+        "네 개의 타이머, 원하는 대로",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "이름을 클릭하고 무엇을 잴지 고르세요. 언훅 보호, 퍽 또는 직접 정한 시간입니다.",
+    "Ein Tastendruck genügt":
+        "키 한 번이면 충분",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "오른쪽의 작은 칸을 클릭하고 원하는 키를 누르세요. 맨 위의 ‘게임에서’가 켜져 있으면 그 키로 타이머가 시작됩니다.",
+    "Manches geht von selbst":
+        "저절로 되는 것도 있습니다",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "원하면 누군가 갈고리에서 구출될 때 타이머가 저절로 시작됩니다. 살인마일 때는 갈고리 단계도 표시할 수 있습니다.",
+    "Die Timer im Spiel":
+        "게임 속 타이머",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "맨 위의 ‘게임에서’ 스위치로 켭니다. 위치, 모양, 크기는 여기서 고릅니다.",
+    "Stell ein Team zusammen":
+        "팀을 꾸려 보세요",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "칸을 클릭하고 아래에서 퍽을 고르세요. 더블 클릭하면 들어갑니다. 오른쪽 클릭으로 복사하거나 뺄 수 있습니다.",
+    "Wer repariert mit wem?":
+        "누가 누구와 수리할까요?",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "‘생존자’ 옆의 글자를 클릭하면 팀을 나눌 수 있습니다. 같은 글자는 같은 발전기라는 뜻입니다.",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "퍽은 결과를 얼마나 바꾸는지에 따라 정렬됩니다. 그 위에서 치료처럼 무엇을 계산할지 고릅니다.",
+    "Das Ergebnis":
+        "계산 결과",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "큰 숫자는 바꿀 때마다 다시 계산됩니다. ‘비교용으로 기억’으로 지금 상태를 남기면 차이를 볼 수 있습니다.",
+    "Gute Builds behalten":
+        "좋은 빌드 간직하기",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "‘빌드 저장’으로 전부 보관하고, ‘내 빌드’로 다시 불러옵니다.",
+    "Wo soll DBD suchen?":
+        "DBD가 어디서 찾게 할까요?",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "타일마다 내 핑이 나옵니다. 플레이하고 싶은 지역을 클릭하세요. 적을수록 검색이 오래 걸릴 수 있습니다.",
+    "Erst anwenden, dann gilt es":
+        "적용해야 효력이 생깁니다",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "이때 Windows가 동의를 묻습니다. 그다음 DBD를 다시 시작하면 선택이 반영됩니다.",
+    "Alles wieder wie vorher":
+        "모두 원래대로",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "‘모두 허용’은 선택을 되돌립니다. 그러면 DBD가 다시 모든 지역에서 찾습니다.",
+    "Nach Themen geordnet":
+        "주제별로 정리",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "여기서 영역을 고르세요. 공간이 충분하면 바로 옆에 현재 설정이 보입니다.",
+    "Ein Wort genügt":
+        "한 단어면 충분",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "찾는 것을 입력하면 맞는 줄만 남습니다. 옆의 버튼은 무엇을 바꿨는지 보여 줍니다.",
+    "Was hast du geändert?":
+        "무엇을 바꿨나요?",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "이 버튼은 처음 시작할 때와 다르게 설정한 줄만 보여 줍니다.",
+    "Damit nichts verloren geht":
+        "아무것도 잃지 않도록",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "‘백업 …’은 라운드, 매치 데이터, 설정, 직접 추가한 맵을 파일 하나에 담습니다. 새 PC로 옮길 때 쓸 수 있습니다. 녹화와 클립은 들어 있지 않습니다.",
+    "Was Fog Scout gemacht hat":
+        "Fog Scout가 한 일",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "모든 인식과 메시지가 시각과 함께 여기 있습니다. 가장 새로운 것이 아래입니다.",
+    "Nur das, was du suchst":
+        "찾는 것만 보기",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "버튼은 오류처럼 한 종류의 줄만 보여 줍니다. 옆에서 단어로 검색할 수도 있습니다.",
+    "Etwas klappt nicht?":
+        "무언가 안 되나요?",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "‘진단 정보 복사’는 문제를 찾는 데 도움이 되는 내용을 모읍니다. 메시지에 붙여 넣으세요. 연락 방법은 ‘도움말’ → ‘연락처’에 있습니다.",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "다른 페이지는 처음 열 때 짧게 소개됩니다. 한 번 시작할 때마다 하나씩입니다.",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "모든 페이지에는 그곳에 각각 짧은 소개도 있습니다.",
     "Verbinden": "연결",
     "Was ist neu": "새로운 기능",
     "Die Neuerungen dieser Version und der früheren.": "이 버전과 이전 버전의 새로운 내용입니다.",

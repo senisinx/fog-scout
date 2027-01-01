@@ -4012,8 +4012,8 @@ T = {
         'クリップを保存中…',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS のバッファの直近 {n} 秒',
-    'Clip gespeichert ✓':
-        'クリップを保存しました ✓',
+    'Clip gespeichert':
+        'クリップを保存しました',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} 秒 · 「録画」→「クリップ」タブ',
     'Kein Clip':
@@ -4530,8 +4530,8 @@ T = {
         'OBS がフレームをスキップしています（{total} 中 {n}、エンコーダーの過負荷）– OBS でプリセットまたは解像度を下げてください。',
     'OBS nicht erreichbar':
         'OBS に接続できません',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'OBS を起動し、WebSocket サーバーを有効にして、ポート/パスワードを確認してください（「設定」→「接続」→「OBS 接続」→「接続をテスト」）。{why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'OBS を起動し、WebSocket サーバーを有効にして、ポート/パスワードを確認してください（「設定」→「接続」→「OBS」→「接続をテスト」）。{why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS がレンダリング中にフレームを落としています（{total} 中 {n}、グラフィックカードが高負荷）。',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         '候補',
     'OBS-Verbindung':
         'OBS 接続',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS のポートとパスワードは「接続」→「OBS 接続」にあります。',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS のポートとパスワードは「接続」→「OBS」にあります。',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '品質：{word} – {size} で {mbps} Mbit/s',
     'Qualität: Einstellungen prüfen':
@@ -6622,6 +6622,8 @@ T = {
         "1 キラーでの最高連勝",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "前の試合（{map}）を負けとして記録しました。",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "前の試合（{map}）に記録しました。ただし、ファーミングラウンドとカスタムマッチは連勝に数えません。",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "前の試合（{map}）を勝ちとして記録しました。",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -8893,10 +8895,115 @@ T = {
         "大切なものを残す",
     "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
         "空きが少なくなると、Fog Scout は古いラウンドを削除します。プレーヤーの星（「保持」）を付けたラウンドは残ります。使う容量は「設定」→「録画」で決められます。",
-    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
-        "「オーバーレイ」「マップ」「統計」「録画」は、初めて開いたときに短く紹介されます。",
-    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
-        "「オーバーレイ」「マップ」「統計」「録画」には、そこにそれぞれ短い紹介があります。",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "今のマップは？",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "いつも一番上に表示されます。認識できなかったときは「スキャン」が役立ちます。「マップを選択…」なら自分で選べます。",
+    "Ist alles bereit?":
+        "準備はできている？",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "認識、録画、PC、サーバーの状態がここにまとまっています。うまくいかないことがあれば、まずここに表示されます。",
+    "Schnell ein und aus":
+        "すばやくオン・オフ",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "大事な機能は、設定を探さなくてもここで直接切り替えられます。",
+    "Dein Tag auf einen Blick":
+        "今日をひと目で",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "今日のラウンドを Fog Scout がここで数えます。その下に最近のラウンドと PC の値があります。",
+    "Wer hält länger durch?":
+        "どちらが長く逃げ切る？",
+    "Erklärung":
+        "説明",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "まず一番上の「ゲーム内」をオンにします。「チェイス開始」で計測が始まり、ダウンしたら「相手側へ」を押します。長く続いたほうに点が入ります。",
+    "Im Spiel mit Tasten":
+        "ゲーム中はキーで",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "ボタンの中の小さな枠をクリックして、使いたいキーを押します。DBD を離れずに計測を操作できます。",
+    "Die Tafel im Spiel":
+        "ゲーム内のボード",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "一番上の「ゲーム内」スイッチでオンにします。位置、大きさ、不透明度はここで選びます。",
+    "Vier Timer, deine Wahl":
+        "4つのタイマーを自由に",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "名前をクリックして、何を計るか選びます。フック救助後の保護、パーク、または自分で決めた時間です。",
+    "Ein Tastendruck genügt":
+        "キーを押すだけ",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "右の小さな枠をクリックして、使いたいキーを押します。一番上の「ゲーム内」がオンなら、そのキーでタイマーが始まります。",
+    "Manches geht von selbst":
+        "自動でできること",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "希望すれば、誰かがフックから救助されるとタイマーが自動で始まります。キラーのときはフック段階も表示できます。",
+    "Die Timer im Spiel":
+        "ゲーム内のタイマー",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "一番上の「ゲーム内」スイッチでオンにします。位置、見た目、大きさはここで選びます。",
+    "Stell ein Team zusammen":
+        "チームを組む",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "枠をクリックして下からパークを選び、ダブルクリックで入れます。右クリックでコピーや取り出しができます。",
+    "Wer repariert mit wem?":
+        "誰と誰が一緒に修理する？",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "「サバイバー」の横の文字をクリックすると、チームを分けられます。同じ文字は同じ発電機です。",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "パークは、結果をどれだけ変えるかの順に並んでいます。その上で、治療など何について計算するかを選びます。",
+    "Das Ergebnis":
+        "計算の結果",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "大きな数字は変更のたびに計算し直されます。「比較用に記憶」で今の状態を残すと、違いがわかります。",
+    "Gute Builds behalten":
+        "良いビルドを残す",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "「ビルドを保存」で全部しまっておき、「マイビルド」で呼び戻せます。",
+    "Wo soll DBD suchen?":
+        "DBD にどこで探させる？",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "各タイルにあなたの ping が表示されます。プレイしたい地域をクリックしてください。少ないほど、検索に時間がかかることがあります。",
+    "Erst anwenden, dann gilt es":
+        "適用して初めて有効に",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "このとき Windows が許可を求めます。そのあと DBD を再起動すると、選択が反映されます。",
+    "Alles wieder wie vorher":
+        "すべて元どおりに",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "「すべて許可」で選択を取り消します。DBD はまたすべての地域で検索します。",
+    "Nach Themen geordnet":
+        "テーマごとに整理",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "ここで分野を選びます。幅に余裕があれば、今の設定がすぐ横に表示されます。",
+    "Ein Wort genügt":
+        "ひと言で見つかる",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "探しているものを入力すると、合う行だけが残ります。横のボタンは、変更したものを表示します。",
+    "Was hast du geändert?":
+        "何を変更した？",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "このボタンは、最初の起動時と設定が違う行だけを表示します。",
+    "Damit nichts verloren geht":
+        "何も失わないために",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "「バックアップ…」は、ラウンド、マッチデータ、設定、自分のマップを1つのファイルにまとめます。新しい PC に移るときなどに使えます。録画とクリップは含まれません。",
+    "Was Fog Scout gemacht hat":
+        "Fog Scout がしたこと",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "認識やメッセージがすべて時刻つきで並びます。一番新しいものが下です。",
+    "Nur das, was du suchst":
+        "探しているものだけ",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "ボタンで、エラーなど1種類の行だけを表示できます。横では言葉で検索できます。",
+    "Etwas klappt nicht?":
+        "うまくいかない？",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "「診断情報をコピー」は、原因を探すのに役立つ情報を集めます。メッセージに貼り付けてください。連絡方法は「ヘルプ」→「連絡先」にあります。",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "ほかのページは、初めて開いたときに短く紹介されます（1回の起動につき1ページ）。",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "どのページにも、そこに短い紹介があります。",
     "Verbinden": "接続する",
     "Was ist neu": "新機能",
     "Die Neuerungen dieser Version und der früheren.": "このバージョンと以前のバージョンの新しい点です。",

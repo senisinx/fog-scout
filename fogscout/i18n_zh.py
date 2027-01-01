@@ -4012,8 +4012,8 @@ T = {
         '正在保存片段…',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS 缓存中的最后 {n} 秒',
-    'Clip gespeichert ✓':
-        '片段已保存 ✓',
+    'Clip gespeichert':
+        '片段已保存',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} 秒 · 位于“录像 → 片段”选项卡',
     'Kein Clip':
@@ -4530,8 +4530,8 @@ T = {
         'OBS 正在跳帧（{total} 帧中 {n} 帧，编码器过载），请在 OBS 中降低预设或分辨率。',
     'OBS nicht erreichbar':
         '无法连接 OBS',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        '请启动 OBS，启用其 WebSocket 服务器，检查端口/密码（设置 → 连接 → OBS 连接 → 测试连接）。{why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        '请启动 OBS，启用其 WebSocket 服务器，检查端口/密码（设置 → 连接 → OBS → 测试连接）。{why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS 渲染时丢帧（{total} 帧中 {n} 帧，显卡繁忙）。',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         '建议',
     'OBS-Verbindung':
         'OBS 连接',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS 端口和密码在“连接 → OBS 连接”中。',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS 端口和密码在“连接 → OBS”中。',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '画质：{word} – {size} 下 {mbps} Mbit/s',
     'Qualität: Einstellungen prüfen':
@@ -6622,6 +6622,8 @@ T = {
         "单个杀手最佳连胜",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "上一局（{map}）记为失败。",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "已记录到上一局（{map}）。但刷分对局和自定义对局不计入任何连胜。",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "上一局（{map}）记为胜利。",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -8890,10 +8892,115 @@ T = {
         "保留你看重的对局",
     "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
         "空间不足时，Fog Scout 会删除旧的对局。在播放器中点亮星标（“保留”），这一局就会留下。最多占用多少空间，可以在“设置 → 录像”中设定。",
-    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
-        "“悬浮窗”“地图”“统计”和“录像”在第一次打开时会简短介绍自己。",
-    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
-        "“悬浮窗”“地图”“统计”和“录像”在那里各有一段简短介绍。",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "现在是哪张地图？",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "始终显示在最上方。如果没有识别出来，点“扫描”。用“选择地图…”可以自己选。",
+    "Ist alles bereit?":
+        "一切就绪了吗？",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "识别、录制、电脑和服务器集中显示在这里。哪里出了问题，这里最先看到。",
+    "Schnell ein und aus":
+        "快速开关",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "最重要的功能在这里直接开关，不用去设置里找。",
+    "Dein Tag auf einen Blick":
+        "今天一目了然",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "Fog Scout 在这里统计你今天的对局。下面是最近的对局和电脑的数值。",
+    "Wer hält länger durch?":
+        "谁坚持得更久？",
+    "Erklärung":
+        "说明",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "请先打开最上方的“游戏中”。“开始追逐”启动计时，被击倒后按“换另一方”。追逐时间更长的一方得分。",
+    "Im Spiel mit Tasten":
+        "在游戏里用按键",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "点击按钮里的小框，再按下你的按键。这样不用离开 DBD 就能操作计时。",
+    "Die Tafel im Spiel":
+        "游戏里的记分牌",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "最上方的“游戏中”开关用来打开它。位置、大小和不透明度在这里选择。",
+    "Vier Timer, deine Wahl":
+        "四个计时器，由你决定",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "点击名称，选择它要计什么：解救保护、某个技能或你自己的时间。",
+    "Ein Tastendruck genügt":
+        "按一下就够了",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "点击右侧的小框，再按下你的按键。最上方的“游戏中”打开时，它会启动计时器。",
+    "Manches geht von selbst":
+        "有些会自动进行",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "需要的话，有人从钩子上被救下时计时器会自动开始。玩杀手时还可以显示挂钩阶段。",
+    "Die Timer im Spiel":
+        "游戏里的计时器",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "最上方的“游戏中”开关用来打开它们。位置、外观和大小在这里选择。",
+    "Stell ein Team zusammen":
+        "组一支队伍",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "点击一个空格，在下面选择技能，双击即可放入。用右键可以复制或取出。",
+    "Wer repariert mit wem?":
+        "谁和谁一起修？",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "点击“逃生者”旁边的字母可以把队伍分开。相同的字母表示同一台发电机。",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "技能按对结果的影响大小排序。在上面选择要算什么，例如治疗。",
+    "Das Ergebnis":
+        "结果",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "大数字会随每次更改重新计算。“留作比较”会记住当前状态，让你看到差别。",
+    "Gute Builds behalten":
+        "保留好配装",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "“保存配装”会保存全部内容，“我的配装”可以取回。",
+    "Wo soll DBD suchen?":
+        "让 DBD 在哪里匹配？",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "每个方块上都有你的延迟。点击你想玩的地区。选得越少，匹配可能越久。",
+    "Erst anwenden, dann gilt es":
+        "应用之后才生效",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "这时 Windows 会征求你的同意。之后重新启动 DBD，选择才会生效。",
+    "Alles wieder wie vorher":
+        "恢复原样",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "“全部允许”会撤销选择。之后 DBD 又会在所有地区匹配。",
+    "Nach Themen geordnet":
+        "按主题整理",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "在这里选择一个部分。空间足够时，旁边会直接显示当前的设置。",
+    "Ein Wort genügt":
+        "一个词就够了",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "输入你要找的内容，只会留下符合的行。旁边的按钮显示你改过什么。",
+    "Was hast du geändert?":
+        "你改过什么？",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "这个按钮只显示与首次启动时设置不同的行。",
+    "Damit nichts verloren geht":
+        "避免丢失",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "“备份…”把对局、比赛数据、设置和你自己的地图放进一个文件，例如换新电脑时使用。录像和片段不包含在内。",
+    "Was Fog Scout gemacht hat":
+        "Fog Scout 做了什么",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "每次识别和每条消息都带时间列在这里，最新的在最下面。",
+    "Nur das, was du suchst":
+        "只看你要找的",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "这些按钮只显示一类行，例如错误。旁边可以搜索某个词。",
+    "Etwas klappt nicht?":
+        "有什么不正常？",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "“复制诊断信息”会收集有助于查找问题的内容。把它粘贴到你的消息里，联系我们请看“帮助”→“联系方式”。",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "其他页面在第一次打开时会简短介绍自己，每次启动一个。",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "每个页面在那里也有自己的简短介绍。",
     "Verbinden": "连接",
     "Was ist neu": "新功能",
     "Die Neuerungen dieser Version und der früheren.": "此版本和以前版本的新内容。",

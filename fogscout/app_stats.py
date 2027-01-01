@@ -2991,7 +2991,8 @@ class StatsTab:
         except OSError as e:
             self._report_once("history", f"{e}")
             return
-        self._log(_("Letzte Runde ({map}) als Sieg gezählt.", map=shown(last.map)) if win else
+        self._log(_("Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.", map=shown(last.map))
+                  if not history.normal(last) else _("Letzte Runde ({map}) als Sieg gezählt.", map=shown(last.map)) if win else
                   _("Letzte Runde ({map}) als Niederlage gezählt.", map=shown(last.map)), "Statistik")
         self._update_record()
 

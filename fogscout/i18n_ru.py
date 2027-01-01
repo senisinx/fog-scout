@@ -4012,8 +4012,8 @@ T = {
         'Сохранение клипа…',
     'Die letzten {n} s aus dem Puffer von OBS':
         'Последние {n} с из буфера OBS',
-    'Clip gespeichert ✓':
-        'Клип сохранён ✓',
+    'Clip gespeichert':
+        'Клип сохранён',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} с · на вкладке «Записи → Клипы»',
     'Kein Clip':
@@ -4530,8 +4530,8 @@ T = {
         'OBS пропускает кадры ({n} из {total}, кодировщик перегружен) — понизьте предустановку или разрешение в OBS.',
     'OBS nicht erreichbar':
         'OBS недоступен',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'Запустите OBS, включите его сервер WebSocket, проверьте порт/пароль (Настройки → Подключения → Подключение к OBS → Проверить подключение). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'Запустите OBS, включите его сервер WebSocket, проверьте порт/пароль (Настройки → Подключения → OBS → Проверить подключение). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS теряет кадры при рендеринге ({n} из {total}, видеокарта занята).',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         'Предложения',
     'OBS-Verbindung':
         'Подключение к OBS',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'Порт и пароль OBS — в «Подключения → Подключение к OBS».',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'Порт и пароль OBS — в «Подключения → OBS».',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         'Качество: {word} — {mbps} Мбит/с при {size}',
     'Qualität: Einstellungen prüfen':
@@ -6622,6 +6622,8 @@ T = {
         "Лучшая серия одним убийцей",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "Последний раунд ({map}) засчитан как поражение.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "Записано для последнего раунда ({map}). Но фарм-раунды и свои игры не входят ни в одну серию.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "Последний раунд ({map}) засчитан как победа.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -8924,10 +8926,115 @@ T = {
         "Сохраните то, что вам важно",
     "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
         "Когда места становится мало, Fog Scout удаляет старые раунды. Раунд, отмеченный звёздочкой в плеере («Сохранять»), всё равно останется. Сколько места можно занять, задаётся в «Настройки → Записи».",
-    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
-        "«Оверлей», «Карты», «Статистика» и «Записи» коротко расскажут о себе при первом открытии.",
-    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
-        "У «Оверлея», «Карт», «Статистики» и «Записей» там есть своё короткое знакомство.",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "Какая карта сейчас?",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "Это всегда в самом верху. Если карта не распозналась, поможет «Сканировать». Кнопкой «Выбрать карту…» вы выберете её сами.",
+    "Ist alles bereit?":
+        "Всё готово?",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "Распознавание, запись, ПК и сервер собраны здесь. Если что-то не работает, вы увидите это сначала здесь.",
+    "Schnell ein und aus":
+        "Быстро включить и выключить",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "Здесь самое важное переключается сразу, не нужно искать в настройках.",
+    "Dein Tag auf einen Blick":
+        "Ваш день одним взглядом",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "Здесь Fog Scout считает ваши сегодняшние раунды. Ниже стоят последние раунды и показатели ПК.",
+    "Wer hält länger durch?":
+        "Кто продержится дольше?",
+    "Erklärung":
+        "Пояснение",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "Сначала включите «В игре» в самом верху. «Начать погоню» запускает часы, а когда выживший упал, нажмите «Сменить сторону». Очко получает более долгая погоня.",
+    "Im Spiel mit Tasten":
+        "В игре — клавишами",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "Щёлкните по маленькому полю на кнопке и нажмите свою клавишу. Так вы управляете часами, не выходя из DBD.",
+    "Die Tafel im Spiel":
+        "Табло в игре",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "Его включает переключатель «В игре» в самом верху. Место, размер и непрозрачность выбираются здесь.",
+    "Vier Timer, deine Wahl":
+        "Четыре таймера на выбор",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "Щёлкните по названию и выберите, что он отсчитывает: защиту после снятия с крюка, навык или своё время.",
+    "Ein Tastendruck genügt":
+        "Достаточно одной клавиши",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "Щёлкните по маленькому полю справа и нажмите свою клавишу. Если в самом верху включено «В игре», она запускает таймер.",
+    "Manches geht von selbst":
+        "Кое-что происходит само",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "По желанию таймер запускается, как только кого-то сняли с крюка. За убийцу можно показывать и стадии крюка.",
+    "Die Timer im Spiel":
+        "Таймеры в игре",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "Их включает переключатель «В игре» в самом верху. Место, вид и размер выбираются здесь.",
+    "Stell ein Team zusammen":
+        "Соберите команду",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "Щёлкните по месту и выберите ниже навык, двойной щелчок поставит его. Правой кнопкой его можно скопировать или убрать.",
+    "Wer repariert mit wem?":
+        "Кто с кем чинит?",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "Щелчок по букве рядом с «Выживший» делит команду. Одинаковая буква означает один и тот же генератор.",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "Навыки отсортированы по тому, насколько они меняют результат. Выше вы выбираете, о чём речь, например о лечении.",
+    "Das Ergebnis":
+        "Результат",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "Большое число пересчитывается при каждом изменении. «Запомнить для сравнения» сохраняет текущее состояние, и вы видите разницу.",
+    "Gute Builds behalten":
+        "Сохраняйте удачные билды",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "«Сохранить билд» откладывает всё, «Мои билды» возвращает.",
+    "Wo soll DBD suchen?":
+        "Где DBD искать матчи?",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "На каждой плитке ваш пинг. Щёлкните по регионам, где хотите играть. Чем их меньше, тем дольше может идти поиск.",
+    "Erst anwenden, dann gilt es":
+        "Действует после применения",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "Windows попросит вашего согласия. Затем перезапустите DBD, чтобы выбор подействовал.",
+    "Alles wieder wie vorher":
+        "Всё как раньше",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "«Разрешить все» отменяет выбор. Тогда DBD снова ищет во всех регионах.",
+    "Nach Themen geordnet":
+        "По темам",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "Выберите здесь раздел. Если хватает места, рядом видно, что установлено.",
+    "Ein Wort genügt":
+        "Достаточно одного слова",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "Введите, что ищете, и останутся только подходящие строки. Кнопка рядом показывает, что вы изменили.",
+    "Was hast du geändert?":
+        "Что вы изменили?",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "Эта кнопка показывает только строки, где установлено не то, что при первом запуске.",
+    "Damit nichts verloren geht":
+        "Чтобы ничего не пропало",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "«Сохранить…» складывает раунды, данные матчей, настройки и свои карты в один файл, например для нового ПК. Записи и клипы туда не входят.",
+    "Was Fog Scout gemacht hat":
+        "Что сделал Fog Scout",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "Здесь каждое распознавание и каждое сообщение со временем, самое новое внизу.",
+    "Nur das, was du suchst":
+        "Только то, что вы ищете",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "Кнопки показывают один вид строк, например ошибки. Рядом можно искать по слову.",
+    "Etwas klappt nicht?":
+        "Что-то не работает?",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "«Копировать диагностику» собирает то, что помогает найти ошибку. Вставьте это в сообщение, написать нам можно через «Справка» → «Контакты».",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "Остальные страницы коротко расскажут о себе при первом открытии, по одной за запуск.",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "У каждой страницы там есть и своё короткое знакомство.",
     "Verbinden": "Подключить",
     "Was ist neu": "Что нового",
     "Die Neuerungen dieser Version und der früheren.": "Новое в этой и прежних версиях.",

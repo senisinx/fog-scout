@@ -1047,7 +1047,7 @@ def test_the_match_start_and_f8_reach_the_recorder(app_root):
         assert toasts == [("Clip wird gespeichert …", "Die letzten 30 s aus dem Puffer von OBS", 6)]
         app._rec_event("clip", {"ok": True, "file": "x.mp4", "seconds": 30})
         app._rec_event("clip", {"ok": False, "why": "Wiederholungspuffer in OBS läuft nicht"})
-        assert toasts[1:] == [("Clip gespeichert ✓", "30 s · im Tab Aufnahmen → Clips", 3),
+        assert toasts[1:] == [("Clip gespeichert", "30 s · im Tab Aufnahmen → Clips", 3),
                               ("Kein Clip", "Wiederholungspuffer in OBS läuft nicht", 5)]
         app.rec_clip_notify_var.set(False)
         app._rec_setting()
