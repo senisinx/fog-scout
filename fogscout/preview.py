@@ -168,7 +168,7 @@ def music_rows(now: media.NowPlaying, wall: float):
 def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, map_pic, caption: str,
            info: dict, height_frac: float, music=None, today=None, editing: bool = False, accent=None,
            upnext=None, fits=None, inputs=None, loadouts=None, charts=None, hud_pic=None, timers=None, duel=None,
-           zones=None):
+           zones=None, stacked=1):
     """[(name, picture, x, y)] in screen pixels, bottom to top, + the map's (x, y, w, h) for clicks.
     ``o`` = settings["overlay"], ``hud_side`` = settings["sysinfo"] ("" for none), ``info`` = timer/server/ping/
     record lines, ``music`` = (rows, cover) or None, ``today`` = rows of "today" (its own card, 1.2.6) or None,
@@ -181,7 +181,8 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
     ``upnext`` = (label, items) of the Spotify queue on the music card (1.8) or None, ``fits`` (1.8.24): a dict
     that gets {element: shown size / asked size} – "map", "text", "hud", "today", "music". ``zones`` (FSC-0082): a
     dict that gets {"text": ("map", dx, dy, w, h)} while the lines are drawn with the map – the part of the layer
-    "map" they stand in (a click there means the element "Infos", the layer is still the map's)."""
+    "map" they stand in (a click there means the element "Infos", the layer is still the map's). ``stacked`` (2.0.1):
+    how many floors ``map_pic`` shows one below the other (Midwich: 2)."""
     fits = {} if fits is None else fits
     margin = int(gh * o["margin"])
     bar = layout.bar_width(gw, gh)
@@ -321,7 +322,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
                                              height_frac, o["margin"], o.get("keep_in_bar", True), aspect, rows,
                                              drop, bool(o.get("grow_past_bar", False)), lift,
                                              bool(o.get("fill_bar", False)) and bar >= layout.MIN_BAR,
-                                             bool(o.get("same_size", False)))
+                                             bool(o.get("same_size", False)), stacked)
     def map_pic_at(h, th):
         return fitted(lambda hh: overlay_picture(map_pic, hh, caption, o.get("transparent", True),
                                                  lines.get("timer", ""), lines.get("server", ""), lines.get("ping"),
@@ -360,7 +361,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
             break
         mh = max(80, mh - (over.height - over_h_room))
         over = map_pic_at(mh, th)
-    asked = gh * min(0.9, max(0.05, height_frac))
+    asked = gh * min(0.9, max(0.05, height_frac)) * stacked      # the slider is the size of one floor
     fits["map"] = mh / max(1.0, asked)
     if not apart:
         fits["text"] = th / max(1, text_h)

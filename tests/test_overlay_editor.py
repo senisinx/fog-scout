@@ -386,3 +386,39 @@ def test_the_preview_shows_the_system_values_above_the_map_without_black_bars():
 def test_a_window_with_bars_above_and_below_is_not_without_bars():
     assert layout.no_bars(2560, 1440) and layout.no_bars(1920, 1080) and layout.no_bars(1920, 1200)
     assert not layout.no_bars(3440, 1440) and not layout.no_bars(1720, 1440) and not layout.no_bars(0, 0)
+
+
+def test_the_preview_shows_the_floors_as_the_game_does(app_root):
+    """2.0.1 (user: Midwich stands in the game with both floors one below the other, the preview showed one): the
+    preview takes the picture and the size the overlay has now – all floors, or the one chosen."""
+    app = _app(app_root)
+    try:
+        o = app.settings["overlay"]
+        mid = next(m for m in app.catalog.maps if "midwich" in m.lower())
+        app.show_map(mid, 1, "manual")
+        assert app.overlay.stacked() == 2
+
+        def both(floors, **kw):
+            o.update(dict(fade=False, anchor="top-left", height=0.36, same_size=False), **kw)
+            app._force_until = time.time() + 30
+            app._place_overlay()
+            game, seen = app._last_place, _layer(app, "map")
+            assert app.overlay.stacked() == floors
+            assert max(abs(a - b) for a, b in zip(game, seen)) <= 4, (kw, game, seen)
+            return seen
+        two = both(2)
+        assert two[3] > 1.8 * two[2]
+        both(2, grow_past_bar=True)
+        app._game_rect = lambda: (0, 0, 1920, 1080)        # no black bars: the slider alone decides
+        both(2)
+        both(2, same_size=True)
+        app._game_rect = lambda: GAME
+        o["grow_past_bar"] = False
+        app.next_floor()                                   # the button: one floor alone
+        one = both(1)
+        assert one[2] == pytest.approx(two[2], abs=3) and one[3] < 0.6 * two[3]
+        coal = next(m for m in app.catalog.maps if "coal" in m.lower())
+        app.show_map(coal, 1, "manual")                    # a map without floors: as before
+        assert app._preview_map() == (app._overview_thumb(), 1) and app._preview_floors is None
+    finally:
+        app.quit()
