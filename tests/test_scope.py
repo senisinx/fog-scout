@@ -775,6 +775,37 @@ def test_a_recording_that_was_asked_for_counts_until_it_is_known(tmp_path, monke
         r.join(timeout=10)
 
 
+# ------------------------------------------------------------------ Spotify's pause
+@pytest.mark.parametrize("same", [True, False])
+def test_a_pause_spotify_asked_for_outlives_the_change(tmp_path, monkeypatch, same):
+    from fogscout import spotify
+    from fogscout.app_spotify import SpotifyUpNext
+    monkeypatch.setattr(spotify.SpotifyLink, "start", lambda self: None)
+    ids = ["0123456789abcdef0123456789abcdef", "f" * 32]
+    app = _part(tmp_path, SpotifyUpNext, scope="all", spotify_on=True)
+    app.events = queue.Queue()
+    app.sp_on_var, app.sp_id_var = SimpleNamespace(get=lambda: True), SimpleNamespace(get=lambda: ids[0])
+
+    def configured():
+        cmds = []
+        while not app.spotify.cmds.empty():
+            cmds.append(app.spotify.cmds.get())
+        for c in [*cmds, ("quit", None)]:
+            app.spotify.cmds.put(c)
+        app.spotify.run()
+    monkeypatch.setattr(spotify.SpotifyLink, "_tick", lambda self: None)
+    app._spotify_init()
+    configured()
+    until = time.time() + 900
+    app.spotify._retry_at, app.spotify._rate_wait = until, 60.0
+    app._spotify_init()                                           # twice: the one between never got to its settings
+    if not same:
+        ids.pop(0)
+    app._spotify_init()
+    configured()
+    assert (app.spotify._retry_at, app.spotify._rate_wait) == ((until, 60.0) if same else (0.0, 0.0))
+
+
 # ------------------------------------------------------------------ what the detection looks at
 def _counted(tmp_path, monkeypatch, data):
     """The real worker loop on a fake screen: the lobby, then a round with the pause menu opened once. Which extra looks
