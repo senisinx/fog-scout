@@ -338,7 +338,9 @@ ABOUT = (
        _i(N_("Installation prüfen"), "", ("button", "st.more.selftest", N_("Prüfen")), live=("st.more.selftest_state",))),
     _g("st.contact", N_("Kontakt"), "",
        _i(N_("Fragen und Ideen"), "", ("button", "st.contact.copy", None), ("button", "st.contact.discord", N_("Discord")),
-          ("button", "st.contact.github", "GitHub"), live=("st.contact.text",), more=("st.contact.said",))),
+          live=("st.contact.text",), more=("st.contact.said",)),
+       _i(N_("Feedback auf GitHub"), N_("Öffnet ein Formular im Browser. Du brauchst dafür ein GitHub-Konto."),
+          ("button", "st.contact.github", None), ("button", "st.contact.idea", None))),
 )
 
 SPEC = (("tabs", (

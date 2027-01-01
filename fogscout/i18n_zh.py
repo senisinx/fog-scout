@@ -7460,16 +7460,24 @@ T = {
         '复制名称',
     'Discord-Profil öffnen':
         '打开 Discord 个人资料',
-    'GitHub öffnen':
-        '打开 GitHub',
+    'Fehler melden':
+        '报告错误',
+    'Idee oder Feedback':
+        '建议或反馈',
+    'Feedback auf GitHub':
+        '在 GitHub 上反馈',
+    'Öffnet ein Formular im Browser. Du brauchst dafür ein GitHub-Konto.':
+        '在浏览器中打开一个表单。需要 GitHub 账号。',
     'Kopiert: {name}':
         '已复制：{name}',
     'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
         '复制 Discord 名称。在 Discord 的“添加好友”中粘贴。',
     'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
         '在浏览器中打开 Discord 个人资料。需要先在那里登录 Discord。',
-    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
-        '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    'Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '在浏览器中打开 GitHub 上的错误报告表单。Fog Scout 本身不会发送任何内容。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    'Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.':
+        '在浏览器中打开 GitHub 上的建议和反馈表单。Fog Scout 本身不会发送任何内容。',
     'Diese Aufnahme hat keinen Ton.':
         '此录像没有声音。',
     'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':

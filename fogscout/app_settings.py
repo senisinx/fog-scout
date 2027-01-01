@@ -28,6 +28,7 @@ STORED_FORMS = ("dpapi:", "plain:")      # spotify.protect's encrypted form and 
 DISCORD_NAME = "senisin"
 DISCORD_PROFILE = "https://discord.com/users/1179512486270095392"
 ISSUES = "https://github.com/senisinx/fog-scout/issues"
+BUG_FORM, IDEA_FORM = (f"{ISSUES}/new?template={f}.yml" for f in ("bug", "idea"))        # .github/ISSUE_TEMPLATE
 MANUAL = "https://github.com/senisinx/fog-scout/blob/main/docs/{file}"       # FSC-0094: German or English, as the README has it
 MOTIONS = (("auto", N_("Wie Windows")), ("on", N_("An")), ("off", N_("Aus")))       # FSC-0094: ui_motion
 MAX_LOAD_S = 900.0               # lobby found → end of the loading screen: longer is no loading time (a lobby is kept 15 min)
@@ -373,8 +374,10 @@ class SettingsTab:
         self._reg("st.contact.copy", ui.Button(ct, text=_("Namen kopieren"), command=self._contact_copy)).pack()
         self._reg("st.contact.discord", ui.Button(ct, text=_("Discord-Profil öffnen"),
                                                   command=lambda: launch.open_url(DISCORD_PROFILE))).pack()
-        self._reg("st.contact.github", ui.Button(ct, text=_("GitHub öffnen"),
-                                                 command=lambda: launch.open_url(ISSUES))).pack()
+        self._reg("st.contact.github", ui.Button(ct, text=_("Fehler melden"),
+                                                 command=lambda: launch.open_url(BUG_FORM))).pack()
+        self._reg("st.contact.idea", ui.Button(ct, text=_("Idee oder Feedback"),
+                                               command=lambda: launch.open_url(IDEA_FORM))).pack()
         self.contact_said = ui.StringVar(value="")
         self._reg("st.contact.said", ui.Label(ct, textvariable=self.contact_said, style="Dim.TLabel")).pack(anchor="w")
         own = self._reg("st.more.own", ui.LabelFrame(more, text=_("Eigene Map-Zuordnungen"), padding=8))

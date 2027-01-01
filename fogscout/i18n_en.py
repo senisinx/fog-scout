@@ -5902,16 +5902,24 @@ EN = {
         'Copy name',
     'Discord-Profil öffnen':
         'Open Discord profile',
-    'GitHub öffnen':
-        'Open GitHub',
+    'Fehler melden':
+        'Report a bug',
+    'Idee oder Feedback':
+        'Idea or feedback',
+    'Feedback auf GitHub':
+        'Feedback on GitHub',
+    'Öffnet ein Formular im Browser. Du brauchst dafür ein GitHub-Konto.':
+        'Opens a form in the browser. You need a GitHub account for it.',
     'Kopiert: {name}':
         'Copied: {name}',
     'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
         'Copies the Discord name. In Discord, paste it under “Add Friend”.',
     'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
         'Opens the Discord profile in the browser. You must be signed in to Discord there.',
-    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
-        'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Opens the form for bugs on GitHub in the browser. Fog Scout itself sends nothing. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.':
+        'Opens the form for ideas and feedback on GitHub in the browser. Fog Scout itself sends nothing.',
     'Diese Aufnahme hat keinen Ton.':
         'This recording has no sound.',
     'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
