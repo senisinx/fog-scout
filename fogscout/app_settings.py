@@ -1083,6 +1083,8 @@ class SettingsTab:
             self.settings.frozen = True
             if scope.wanted(self.settings.data) == scope.MINIMAL:       # FSC-0081: should the restart not come
                 scope.minimise(self.settings.data)
+            if getattr(self, "youtube", None) is not None:
+                self.youtube.latch()         # names may be hidden from now on
             from . import askai
             askai.block()                    # FSC-0022 (F05): from here to the restart nothing is sent
             if hasattr(self, "_ai_replaced"):

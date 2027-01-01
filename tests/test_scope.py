@@ -453,6 +453,62 @@ def test_the_uploader_rests(tmp_path, monkeypatch):
         up.join(timeout=10)
 
 
+# ------------------------------------------------------------------ names that are hidden in what waits
+def _waiting(tmp_path, **data):
+    from fogscout import ytupload
+    from fogscout.app_recordings import RecordingsTab
+    from fogscout.app_youtube import YouTubeUpload
+    app, said = _part(tmp_path, RecordingsTab, YouTubeUpload, **data), []
+    app.youtube = up = ytupload.Uploader(lambda *a: said.append(a), store=str(tmp_path / "q.json"))
+    up._jobs_loaded, up.choice = True, app._yt_hidden
+    up.jobs = [ytupload.Job("Clips/a.mp4", ident="a"), ytupload.Job("b.mkv", kind="round", ident="b")]
+    up.rest(True)
+    return app, up, said
+
+
+def test_the_switch_for_names_counts_at_once_for_what_waits(tmp_path, monkeypatch):
+    """Its window is open while the uploads rest; on and off again between two looks counts too."""
+    from fogscout import qt_clip
+
+    class Stop(Exception):
+        pass
+    got = {}
+
+    def window(*_a, **kw):
+        got.update(kw)
+        raise Stop
+    monkeypatch.setattr(qt_clip, "ClipWindow", window)
+    app, up, said = _waiting(tmp_path, clip_censor_on=False)
+    app.recorder, app.data_dir, app.qt = SimpleNamespace(folder=lambda: str(tmp_path)), str(tmp_path), None
+    app._rec_protect = lambda *_a: False
+    app._log = app._sound_known = lambda *_a: None
+    with pytest.raises(Stop):
+        app._clip_window(SimpleNamespace(marks=[], extra={}), str(tmp_path / "a.mkv"), compact=True)
+    got["on_setting"]("clip_sound", False)
+    assert not any(j.hide for j in up.jobs) and app.settings["clip_sound"] is False
+    got["on_setting"]("clip_censor_on", True)
+    assert all(j.hide for j in up.jobs)
+    got["on_setting"]("clip_censor_on", False)
+    assert [(j.hide, j.held) for j in up.jobs] == [(True, False), (True, True)] and ("held", None) in said
+    with open(tmp_path / "q.json", encoding="utf-8") as fh:
+        assert [j["hide"] for j in json.load(fh)["jobs"]] == [True, True]
+
+
+def test_names_that_were_hidden_until_now_stay_so(tmp_path):
+    app, up, _said = _waiting(tmp_path, clip_censor_on=True)
+    app._clip_setting("clip_censor_on", False)
+    assert all(j.hide for j in up.jobs)
+
+
+def test_an_import_that_hides_names_counts_for_what_waits(tmp_path, monkeypatch):
+    from fogscout import askai
+    from fogscout.app_settings import SettingsTab
+    monkeypatch.setattr(askai, "block", lambda: None)
+    app, up, _said = _waiting(tmp_path, clip_censor_on=False)
+    old, app.settings.data = app.settings.data, {**own_settings(16), "scope": "minimal", "clip_censor_on": True}
+    assert SettingsTab._settings_replaced(app, old, "") and all(j.hide for j in up.jobs)
+
+
 # ------------------------------------------------------------------ what the detection looks at
 def _counted(tmp_path, monkeypatch, data):
     """The real worker loop on a fake screen: the lobby, then a round with the pause menu opened once. Which extra looks

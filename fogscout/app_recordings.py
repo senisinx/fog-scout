@@ -2926,6 +2926,15 @@ class RecordingsTab:
         self._rec_protect()
         self._log(_("Datei fehlt: {file}", file=os.path.basename(path)), "Fehler")
 
+    def _clip_setting(self, key, value):
+        """What an editor remembers. The switch for names counts at once for the uploads that wait, also while their thread rests."""
+        yt = getattr(self, "youtube", None) if key == "clip_censor_on" else None
+        if yt is not None:
+            yt.latch()                                    # it may have been on until now
+        self.settings.set(key, value)
+        if yt is not None:
+            yt.latch()
+
     def _clip_window(self, r, path, others=(), **extra):
         """The compact editor (``compact=True``, beside a table) or, 1.16, the full editor window
         (qt_editor.EditorWindow) for recording ``r`` at ``path``. ``others``: the other recordings of a montage. FSC-0087: None = one
@@ -2956,7 +2965,7 @@ class RecordingsTab:
         folder = self.recorder.folder() or os.path.dirname(os.path.abspath(path))
         win = Window(path, r.marks, os.path.join(folder, CLIPS_DIR),
                      mode=str(self.settings.get("clip_mode", "copy")), sound=bool(self.settings.get("clip_sound", True)),
-                         on_setting=self.settings.set, log=self._log,
+                         on_setting=self._clip_setting, log=self._log,
                          dark=bool(self.settings.get("dark_mode", True)),
                          qss=getattr(self.qt, "_qss", "") if self.qt is not None else "",
                          target_mb=int(self.settings.get("clip_target_mb", 10) or 10),
