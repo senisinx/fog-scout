@@ -3047,7 +3047,7 @@ class ClipBase(QWidget):
         absent = {k for k in silent if self._recorded is not None and k not in self._recorded}
         self._own_quiet = silent - absent, absent
         if silent - absent:
-            log.info("Clip: stille Spuren in %s: %s", os.path.basename(self.path), ", ".join(sorted(silent - absent)))
+            log.info("Clip: stille Spuren: %s", ", ".join(sorted(silent - absent)))
         self._quiet_follow()
 
     def _thumb_loop(self):

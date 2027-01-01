@@ -135,7 +135,7 @@ TIPS = {
         "Map“, darunter Suche/Lobby (z. B. „Suche läuft: 02:13 · Nurse“) oder die letzte Runde. Gilt nicht, "
         "wenn du die Karte selbst ausgeblendet hast.",
     "Etagen untereinander zeigen":
-        "An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie "
+        "An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie "
         "eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ "
         "oder der Hotkey schaltet jederzeit um.",
     "Eigene Bilanz unter dem Timer":
@@ -336,13 +336,13 @@ TIPS = {
     "Vergleich merken": "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach "
                         "neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.",
     # FSC-0125
-    "Alle Annahmen": "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.",
-    "Alle Ergebnisse": "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.",
-    "Aufschlüsselung": "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.",
-    "Was die Perks tun": "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.",
-    "Bester nächster Perk": "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.",
-    "Würfeln": "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.",
-    "Quellen und Regeln": "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.",
+    "Alle Annahmen": "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.",
+    "Alle Ergebnisse": "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.",
+    "Aufschlüsselung": "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.",
+    "Was die Perks tun": "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.",
+    "Bester nächster Perk": "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.",
+    "Würfeln": "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.",
+    "Quellen und Regeln": "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.",
     "Meine Builds": "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen "
                     "nur auf diesem PC.",
     "Letztes Loadout übernehmen": "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten "

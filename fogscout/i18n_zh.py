@@ -507,7 +507,7 @@ T = {
         '切换多层地图（Midwich）的显示方式：两层上下排列 → 底层 → 顶层 → 两层。持续到下一张地图。',
     'Etagen untereinander zeigen':
         '多层地图上下排列显示',
-    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
+    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
         '开启：多层地图（Midwich）将所有楼层上下排列显示，顶层在上、底层在下，在空间允许的情况下每层与普通地图一样大。关闭：从底层开始显示。“楼层”按钮或快捷键随时可以切换。',
     '{map} um {deg}° gedreht.':
         '{map} 已旋转 {deg}°。',
@@ -627,7 +627,7 @@ T = {
         '正在等待 Windows（管理员权限）…',
     'Aus':
         '关',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD 以 {w}×{h} 运行，小于 1920×1080：识别不太可靠（尤其是大厅按钮和杀手名称）。请把窗口调大或使用“窗口化全屏”。',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD 窗口比 16:9 更窄（{w}×{h}）：此形状未经测试，地图和对局结束识别可能出错。最稳妥：16:9 或更宽。',
@@ -2242,7 +2242,7 @@ T = {
         '忘记配置 A；表格重新只显示当前选择。',
     'Vergleich beenden':
         '结束比较',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         '作用于同一项的多个加成（或减益）中，最大的全额计算，第二个计一半，第三个计 25 %，第四个计 12.5 %，其余各计 5 %（自 9.6.0 补丁起）。加成相加，减益相乘。',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         '每个动作的用时；维基没有基础值的只显示速度。',
@@ -2807,7 +2807,7 @@ T = {
         '最近玩过',
     'Suchen: Name, Realm, Abkürzung …':
         '搜索：名称、领域、缩写…',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
         '单击或 Enter = 大图查看 · 双击或 Ctrl+Enter = 立即显示。下一场对局时识别功能会重新接管。',
     'Zurück zu den Karten des Realms (Esc).':
         '返回该领域的地图（Esc）。',
@@ -4073,7 +4073,7 @@ T = {
         '写入中断。hosts 文件可能已被部分更改（代码 {code}）。',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         'hosts 文件在写入后立即又被更改，可能是杀毒软件或其他程序所为（代码 {code}）。',
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'hosts 文件已写入，但之后无法检查（代码 {code}）。',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         '开始写入后出错。hosts 文件的状态不明（代码 {code}）。',
@@ -4105,7 +4105,7 @@ T = {
         '被杀',
     'Aufgegeben':
         '放弃',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         '来自统计页面：作为杀手时是与你对局的幸存者及其比赛结局，作为幸存者时是杀手及你的比赛结局。“被杀” = 被杀手直接杀死（例如处决），“放弃”包括中途离开的比赛。“干净平均击杀”只统计没有幸存者放弃或离开的比赛。“刷分” = 刷分对局中的遭遇，“遭遇次数”不包括这些。',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.':
         '此筛选范围内还没有带统计页面数据的对局。',
@@ -7476,8 +7476,8 @@ T = {
         '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
     'Diese Aufnahme hat keinen Ton.':
         '此录像没有声音。',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
-        '为此需在 OBS 中：设置 → 输出 → 输出模式“高级” → “录像”选项卡 → 勾选音轨 1 到 5。程序会在 DBD 启动时检查这一点，并在“录像”卡片中报告；它不会更改 OBS 配置文件中的任何内容。',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        '为此需在 OBS 中：设置 → 输出 → 输出模式“高级” → “录像”选项卡 → 勾选音轨 1 到 5。程序会在 DBD 启动时检查这一点，并在“录像”页面中报告；它不会更改 OBS 配置文件中的任何内容。',
     'Aufnehmen mit:':
         '录制方式：',
     'Fog Scout (ohne OBS)':
@@ -7976,7 +7976,7 @@ T = {
         "杀手的附加品",
     "Dein Ergebnis":
         "你的结果",
-    "Was die große Zahl zeigt":
+    "Was die grosse Zahl zeigt":
         "大号数字的含义",
     "Gespeicherter Build":
         "已保存的配装",
@@ -9064,7 +9064,7 @@ T = {
     "Freie Plätze von Survivor {i} füllen ({n})": "填充逃生者 {i} 的空格（{n}）",
     "{name} zählt nur halb": "{name} 只计一半",
     "{name} zählt nur zu {p} %": "{name} 只计 {p} %",
-    "{name} ist der größere Bonus.": "{name} 是更大的加成。",
+    "{name} ist der grössere Bonus.": "{name} 是更大的加成。",
     "Setzt {new} an die Stelle von {old} bei {who}.": "将{who}的 {old} 换成 {new}。",
     "{name} wirkt hier nicht": "{name} 在此处无效",
     "Öffnet den Bereich „{area}“.": "打开“{area}”。",
@@ -9082,19 +9082,19 @@ T = {
     "{name} stattdessen: {a} wird {b}.": "换成 {name}：{a} 变为 {b}。",
     "Setzt diese Perks ein:": "放入以下技能：",
     "Nur was hier wirkt": "仅显示此处有效的",
-    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
         "在下方打开全部假设：检定、踢击、路程、收益递减和示例。再次点击即可关闭。",
-    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
         "在下方打开包含全部结果的表格，旁边是已保留的比较。再次点击即可关闭。",
-    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
         "在下方打开每个数字的构成：来源、数值、权重和条件。再次点击即可关闭。",
-    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
         "在下方打开所选技能中对发电机有效者的说明。再次点击即可关闭。",
-    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
         "在下方显示双方下一个最有帮助的单个技能。再次点击即可关闭。",
-    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
         "在下方打开随机功能：随机杀手或随机技能。再次点击即可关闭。",
-    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
         "在下方显示数值来源和计算规则。再次点击即可关闭。",
     'ein gemerkter Kasten ist nicht lesbar':
         '有一个记住的框无法读取',

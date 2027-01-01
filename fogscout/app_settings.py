@@ -654,7 +654,7 @@ class SettingsTab:
                                                         variable=self.rec_tracks_var, command=self._rec_audio_changed)).pack(anchor="w", pady=(4, 0))
         self._reg("st.more.rec_tracks_hint", ui.Label(rc, text=_(
             "Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. "
-            "Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil."),
+            "Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil."),
             wraplength=420, style="Dim.TLabel")).pack(anchor="w")
         # FSC-0099: Fog Scout's own recording has switches of its own – those for OBS say nothing of it, and it takes nothing from them
         self.rec_own_vars = {key: ui.BooleanVar(value=self.settings.get("rec_own_" + key, key == "pc") is True) for key in obsrec.NAMED_SOURCES}
@@ -1033,6 +1033,8 @@ class SettingsTab:
         from . import askai
         old = self.settings.data
         self.settings.data = reset_data(old)
+        for keys in (recroots.FARMS, recroots.CLIP_KEYS):       # where recordings lie is no setting: without it they left the list
+            self.settings.data.update(recroots.chosen(old, None, keys))
         askai.book(old, self.settings.data)             # FSC-0036: the old ones stay when the new cannot be saved
         self._no_bar_defaults(self.settings.data)       # 1.46.8: the defaults of this screen, like a first start
         if not self._settings_replaced(old, _("Alle Einstellungen zurücksetzen")):

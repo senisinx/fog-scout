@@ -561,7 +561,7 @@ class StatsTab:
         self.stats_opp.bind("<<TreeviewSelect>>", lambda e: self._stats_opp_buttons())
         ui.folded(ui.Label(box_o, text=_("Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als "
                                 "Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt "
-                                "getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne "
+                                "getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne "
                                 "Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = "
                                 "Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen."),
                   style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))

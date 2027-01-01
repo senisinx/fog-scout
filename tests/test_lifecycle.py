@@ -78,6 +78,23 @@ def test_resetting_or_importing_waits_for_a_round_and_for_the_editors(monkeypatc
     assert len(list((tmp_path / "backup").glob("settings-*.json"))) == 1            # 1.57.193: a copy first
 
 
+def test_a_reset_remembers_where_recordings_lie_outside_the_normal_folder(monkeypatch, tmp_path):
+    """Without that, the rounds on the farming drive and the clips on theirs left the list with "Alle Einstellungen zurücksetzen"."""
+    from fogscout import recroots, restart
+    monkeypatch.setattr(restart, "spawn_helper", lambda root: False)
+    s, saved, _told, _w = _settings_app(tmp_path)
+    s._reset_all_settings_go = None
+    s.settings.data = {"rec_farming_volume": "V1", "rec_farming_rel": "Farm", "rec_farming_folder": "F:/Farm",
+                       "rec_farming_was": [["V0", "Old", "E:/Old"], 5], "rec_clips_volume": "V2", "rec_clips_rel": "C", "rec_clips_folder": "G:/C"}
+    for _again in range(2):
+        app_settings.SettingsTab._reset_all_settings_go(s)
+        data = s.settings.data
+        assert not recroots.farming(data).place and not recroots.farming(data, recroots.CLIP_KEYS).place       # chosen is none of them
+        assert [x.folder for x in recroots.former(data)] == ["F:/Farm", "E:/Old"]
+        assert [x.folder for x in recroots.former(data, recroots.CLIP_KEYS)] == ["G:/C"]
+    assert saved == [1, 1]
+
+
 def test_a_new_spotify_client_id_clears_the_stored_sign_in():
     """CR-016 (code review): the settings kept the old app's refresh token and handed it to the new id."""
     from fogscout import app_spotify

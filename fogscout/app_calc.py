@@ -452,7 +452,7 @@ class CalcTab:
         box.pack(fill="x")
         self.calc_metric_var = ui.StringVar(value="")
         self.calc_metric_box = c = ui.Combobox(box, textvariable=self.calc_metric_var, values=[], state="readonly", width=30)
-        c._dbdms_name = _("Was die große Zahl zeigt")
+        c._dbdms_name = _("Was die grosse Zahl zeigt")
         c.bind("<<ComboboxSelected>>", lambda e: self._calc_metric_picked())
         c.pack(anchor="w")
         self._calc_painted(box, "result")
@@ -704,7 +704,7 @@ class CalcTab:
         b._dbdms_empty = _("Noch kein Perk gewählt, der in diesem Bereich wirkt.")
         b.pack(fill="x")
         self.calc_parts_tree = b
-        ui.Label(bf, text=_("Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur "
+        ui.Label(bf, text=_("Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur "
                             "Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch "
                             "9.6.0). Boni werden addiert, Mali multipliziert."),
                  style="Dim.TLabel", wraplength=640).pack(anchor="w", pady=(6, 0))
@@ -2334,7 +2334,7 @@ class CalcTab:
                 x = got.swap
                 title = _("{name} bringt hier wenig", name=x.old) if x.weight >= 1 else _("{name} zählt nur halb", name=x.old) \
                     if x.weight == 0.5 else _("{name} zählt nur zu {p} %", name=x.old, p=f"{x.weight * 100:g}")
-                why = _("{name} ist der größere Bonus.", name=x.bigger) + " " if x.bigger and x.who != gencalc.KILLER else ""
+                why = _("{name} ist der grössere Bonus.", name=x.bigger) + " " if x.bigger and x.who != gencalc.KILLER else ""
                 rows.append({"kind": "swap", "title": title, "says": self._calc_becomes(
                     why + _("{name} stattdessen: {a} wird {b}.", name=x.new, a=fmt(area, metric, x.before), b="\0"),
                     fmt(area, metric, x.after)),

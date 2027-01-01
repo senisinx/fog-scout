@@ -507,7 +507,7 @@ T = {
         "Cambia ciò che mostrano le mappe con piani (Midwich): entrambi uno sotto l'altro → inferiore → superiore → entrambi. Vale fino alla prossima mappa.",
     'Etagen untereinander zeigen':
         "Mostra i piani uno sotto l'altro",
-    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
+    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
         "On: le mappe con piani (Midwich) mostrano tutti i piani uno sotto l'altro, il superiore sopra l'inferiore – ognuno grande come una mappa normale, per quanto lo spazio lo consente. Off: iniziano con il piano inferiore. Il pulsante «Piano» o l'hotkey cambia in qualsiasi momento.",
     '{map} um {deg}° gedreht.':
         '{map} ruotata di {deg}°.',
@@ -627,7 +627,7 @@ T = {
         'In attesa di Windows (diritti di amministratore) …',
     'Aus':
         'Disattivato',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD gira a {w}×{h}, meno di 1920×1080: il rilevamento è meno affidabile (soprattutto il pulsante della lobby e il nome del Killer). Ingrandisci la finestra o usa «Schermo intero in finestra».',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'La finestra di DBD è più stretta di 16:9 ({w}×{h}): questa forma non è testata, il rilevamento di mappa e fine round potrebbe sbagliare. Più sicuro: 16:9 o più largo.',
@@ -2242,7 +2242,7 @@ T = {
         'Dimentica la build A; la tabella mostra di nuovo solo la scelta attuale.',
     'Vergleich beenden':
         'Termina confronto',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         'Di più bonus (o malus) sulla stessa cosa il maggiore conta per intero, il secondo per metà, il terzo per il 25 %, il quarto per il 12,5 %, ogni altro per il 5 % (dalla patch 9.6.0). I bonus si sommano, i malus si moltiplicano.',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         'Tempo per azione; senza un valore base nella wiki è indicata solo la velocità.',
@@ -2807,7 +2807,7 @@ T = {
         'Giocate per ultime',
     'Suchen: Name, Realm, Abkürzung …':
         'Cerca: nome, Realm, abbreviazione …',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
         'Clic o Invio = vista grande · doppio clic o Ctrl+Invio = mostra ora. Alla prossima partita il rilevamento riprende il controllo.',
     'Zurück zu den Karten des Realms (Esc).':
         'Torna alle mappe del Realm (Esc).',
@@ -4073,7 +4073,7 @@ T = {
         'La scrittura si è interrotta. Il file hosts può essere modificato in parte (codice {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         "Il file hosts è stato modificato di nuovo subito dopo la scrittura, forse dall'antivirus o da un altro programma (codice {code}).",
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'Il file hosts è stato scritto, ma poi non è stato possibile verificarlo (codice {code}).',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         "Errore dopo l'inizio della scrittura. Lo stato del file hosts non è chiaro (codice {code}).",
@@ -4105,7 +4105,7 @@ T = {
         'Uccisi',
     'Aufgegeben':
         'Abbandonati',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         'Dalla pagina statistiche: da Killer i Sopravvissuti contro di te e come è finita la loro partita, da Sopravvissuto il Killer e come è finita la tua partita. «Uccisi» = uccisi direttamente dal Killer (ad es. un mori), «Abbandonati» include le partite lasciate. «Ø uccisioni pulite» conta solo le partite in cui nessun Sopravvissuto ha abbandonato o lasciato. «Farming» = incontri nei round di farming, che «Incontri» esclude.',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.':
         'Ancora nessun round con dati della pagina statistiche in questa selezione.',
@@ -7479,8 +7479,8 @@ T = {
         'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
     'Diese Aufnahme hat keinen Ton.':
         'Questa registrazione non ha audio.',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
-        "Per farlo, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5. Il programma lo controlla all'avvio di DBD e lo segnala nella scheda «Registrazioni»; non cambia nulla nel profilo di OBS.",
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        "Per farlo, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5. Il programma lo controlla all'avvio di DBD e lo segnala nella pagina «Registrazioni»; non cambia nulla nel profilo di OBS.",
     'Aufnehmen mit:':
         'Registra con:',
     'Fog Scout (ohne OBS)':
@@ -7979,7 +7979,7 @@ T = {
         "Accessori del killer",
     "Dein Ergebnis":
         "Il tuo risultato",
-    "Was die große Zahl zeigt":
+    "Was die grosse Zahl zeigt":
         "Che cosa mostra il numero grande",
     "Gespeicherter Build":
         "Build salvata",
@@ -9110,7 +9110,7 @@ T = {
     "Freie Plätze von Survivor {i} füllen ({n})": "Riempi i posti liberi del Sopravvissuto {i} ({n})",
     "{name} zählt nur halb": "{name} conta solo a metà",
     "{name} zählt nur zu {p} %": "{name} conta solo al {p} %",
-    "{name} ist der größere Bonus.": "{name} è il bonus maggiore.",
+    "{name} ist der grössere Bonus.": "{name} è il bonus maggiore.",
     "Setzt {new} an die Stelle von {old} bei {who}.": "Mette {new} al posto di {old}: {who}.",
     "{name} wirkt hier nicht": "{name} qui non ha effetto",
     "Öffnet den Bereich „{area}“.": "Apre l'area «{area}».",
@@ -9128,19 +9128,19 @@ T = {
     "{name} stattdessen: {a} wird {b}.": "{name} al suo posto: {a} diventa {b}.",
     "Setzt diese Perks ein:": "Inserisce questi perk:",
     "Nur was hier wirkt": "Solo ciò che ha effetto qui",
-    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
         "Apre sotto tutte le ipotesi: prove di abilità, calci, tragitti, rendimenti decrescenti e l'esempio. Un altro clic le chiude.",
-    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
         "Apre sotto la tabella con tutti i risultati, con accanto un confronto salvato. Un altro clic la chiude.",
-    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
         "Apre sotto ciò che entra in ogni numero: fonte, valore, peso e condizione. Un altro clic lo chiude.",
-    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
         "Apre sotto le frasi sui perk scelti che hanno effetto sui generatori. Un altro clic le chiude.",
-    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
         "Apre sotto quale singolo perk aiuta di più ciascuna parte come prossimo. Un altro clic lo chiude.",
-    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
         "Apre sotto l'estrazione: un Killer casuale o perk casuali. Un altro clic la chiude.",
-    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
         "Apre sotto la provenienza dei valori e le regole del calcolo. Un altro clic lo chiude.",
     'ein gemerkter Kasten ist nicht lesbar':
         'un riquadro memorizzato non è leggibile',
