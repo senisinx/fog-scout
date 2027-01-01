@@ -3242,14 +3242,18 @@ class Recorder(threading.Thread):
     ONCE = ("_obs_started", "_obs_late", "_obs_tell", "_own_stay")
 
     def _rest(self, dbd: bool):
-        """FSC-0081: to OBS it is as at the end of DBD. ``dbd``: it runs on – then the next _game_changed is no new start of it."""
+        """FSC-0081: to OBS it is as at the end of DBD. ``dbd``: it runs on – then the next _game_changed is no new start of it.
+        But a buffer of ours that ran and was only ended by this may be started once more; one that did not start never is."""
         kept = self._rested or {}
+        ran = self._buffer_ours and not self._buffer_check and not by_itself(self)      # OBS said so after our start
         if self._game:
             kept = {name: getattr(self, name) for name in self.ONCE}
             kept.update(_obs_tried=self._obs_tried if by_itself(self) else self._buffer_tried, _hinted=set(self._hinted))
         try:
             if self._game:
                 self._game_changed(False)
+                if ran and not self._buffer_ours:
+                    kept["_obs_tried"] = False
         finally:
             self._rested = kept if dbd else None
 

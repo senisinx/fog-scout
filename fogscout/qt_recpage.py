@@ -366,7 +366,7 @@ class PlayerSplit(QWidget):
                 need = tall + GAP + row
                 self.cards[1].setGeometry(QRect(0, 0, width, tall))
                 tiles.setGeometry(0, tall + GAP, width, max(self.height() - tall - GAP, row))
-            if moved or (more and was != tall):  # „Teilen“ opened or closed: what it has to say is seen, then the picture again
+            if moved or (more and was != tall and self._owed):  # „Teilen“ opened or closed: what it has to say is seen, then the picture again
                 self._bring()
         least = QSize(0, need)
         if least != self._least:
@@ -393,7 +393,8 @@ class PlayerSplit(QWidget):
             self._calm.start()
 
     def _let_go(self, _action):
-        self._owed = False                       # the user scrolls
+        self._owed = False                       # the user scrolls: nor does a jump that was waiting take them back
+        self._show_it.stop()
 
     def _at_rest(self):
         # what „Teilen“ opened stays owed: a line that comes above it later must not push it out of view
