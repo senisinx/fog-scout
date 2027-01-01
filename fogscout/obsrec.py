@@ -2286,6 +2286,7 @@ class Recorder(threading.Thread):
                     self._game_changed(False)
                 except Exception:
                     log.exception("OBS-Aufnahme beim Beenden")
+                self._delete_last()
                 # the last chance for an entry that waited for its index – FSC-0087: more than one only for what would be lost
                 for wait, left in ((0.0, lambda x: not self._is_again(x)), (0.5, self._ends_with_us), (1.0, self._ends_with_us)):
                     if any(map(left, self._late)):
@@ -2804,6 +2805,15 @@ class Recorder(threading.Thread):
             return False
         self._still_open.append((now + DELETE_WAIT_S, (what, arg, until, tuple(gone), which)))
         return True
+
+    def _delete_last(self):
+        """FSC-0138: the program ends while what the user deleted is tried again (_open_yet): one last try, every check anew – by now its
+        windows and players are closed. No more than that: the end waits for no file."""
+        waiting, self._still_open = self._still_open, []
+        if waiting:
+            time.sleep(max(0.0, min(DELETE_WAIT_S, waiting[-1][0] - time.monotonic())))
+        for _due, arg in waiting:
+            self._command("delete_again", arg)
 
     def _delete_one(self, t, file="", meant=None, place="", copied=False, again=None):
         """``copied``: the original of a copy that was deleted, so only the files that copy was made of, no other of that name.
