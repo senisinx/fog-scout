@@ -22,6 +22,8 @@ Fog Scout는 매치가 시작될 때 Dead by Daylight의 맵을 인식하고, �
 
 프로그램은 한국어, 영어, 독일어, 이탈리아어, 러시아어, 중국어, 일본어를 지원합니다.
 
+Fog Scout 개발에는 AI가 도움을 줍니다. 모든 통제권은 사람에게 있으며, 사람이 직접 코드 작업도 하고 모든 버전을 승인합니다.
+
 ## 설치
 
 1. [최신 버전](https://github.com/senisinx/fog-scout/releases/latest)에서 `FogScout-Setup-<버전>.exe`를 다운로드합니다. ‘Code’ → ‘Download ZIP’로 받지 마세요. 그 사본은 업데이트되지 않습니다.

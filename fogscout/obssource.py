@@ -323,9 +323,9 @@ class ObsSource:
                 return rec.obs_file(path, since=asked)
         path = rec.obs_file(path, since=asked)
         if path:
-            log.info("OBS: Vorlauf %s noch nicht geschrieben – wird am Rundenende gesucht", path)
+            log.info("OBS: Vorlauf noch nicht geschrieben – wird am Rundenende gesucht")
         else:
-            log.info("OBS: Vorlauf nicht gefunden (Pfad unverändert: %s)", before or "–")
+            log.info("OBS: Vorlauf nicht gefunden (Pfad unverändert)")
         return path
 
     def stop(self, c, a):

@@ -2721,8 +2721,8 @@ T = {
         'BP/시 ',
     'OLED-Schwarz':
         'OLED 블랙',
-    'Hintergründe in echtem Schwarz statt Dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
-        '배경을 짙은 회색 대신 완전한 검은색으로 – OLED 화면에 어울리며 모든 강조 색상과 맞습니다. 라이트 모드에서는 효과가 없습니다.',
+    'Hintergründe fast schwarz statt dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
+        '배경을 짙은 회색 대신 거의 검은색으로 – OLED 화면에 어울리며 모든 강조 색상과 맞습니다. 라이트 모드에서는 효과가 없습니다.',
     'Eigene Farbe':
         '사용자 지정 색상',
     'Eigene Farbe …':
@@ -8177,7 +8177,7 @@ T = {
     "Ganze Platte": "드라이브 전체",
     "Sprache / Language": "언어 / Language",
     "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.": "Fog Scout용입니다. 게임 언어는 ‘인식’에 있습니다.",
-    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "밝게, 어둡게 또는 OLED 화면용 완전한 검정.",
+    "Hell, dunkel oder fast schwarz für OLED-Bildschirme.": "밝게, 어둡게 또는 OLED 화면용 거의 검은색.",
     "Für Schalter, Knöpfe und Markierungen.": "스위치, 버튼, 강조 표시에 쓰입니다.",
     "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.": "짙은 녹색 바탕, 종이 같은 밝은 글자, 호박색 강조.",
     "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.": "Fog Scout의 모든 페이지용이며 게임 속 오버레이에는 적용되지 않습니다.",
@@ -9322,6 +9322,8 @@ T = {
         "숨김: 통계, 녹화, 계산기, 1v1, 타이머, 오버레이의 나머지 부분. ‘서버’는 지역을 선택한 경우에만 남습니다. 데이터는 그대로 남습니다.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "‘설정 → 일반 → 기능 범위’에서 바꿀 수 있습니다.",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "언제든지 바꿀 수 있습니다. ‘개요’ 페이지 위쪽이나 ‘설정 → 일반 → 기능 범위’에서 바꾸면 됩니다.",
     "„{page}“ gibt es nur bei „Alles“.":
         "‘{page}’은(는) ‘전체’에서만 사용할 수 있습니다.",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGrid
                                QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolTip, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, encoders, filekey, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
-from .diagnose import home_masked
+from .diagnose import Told, home_masked
 from .editorparts import SourceBox
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, Menu, TitleRow, _label, copy_files, drop_sign, guard_wheel, steady_text
@@ -1895,6 +1895,17 @@ class _Hold:
         self.stopped = True
 
 
+class _Halt:
+    """FSC-0138: ends a read of a whole recording (``is_set``) when the window closes or a round begins – and stays set: what was
+    broken off ``round`` starts again after it."""
+    def __init__(self, win):
+        self._win, self.round = win, False
+
+    def is_set(self) -> bool:
+        self.round = self.round or self._win._round_runs()
+        return self.round or self._win._closed
+
+
 class ClipBase(QWidget):
     """What every editor of one recording shares (1.16: split out of ClipWindow when the big editor became
     qt_editor.EditorWindow): the file and its facts, the bridge from the ffmpeg threads, the scrub/strip/level
@@ -1939,6 +1950,7 @@ class ClipBase(QWidget):
         self._masks_of = {}               # … (which file lay there then, is it a clip with a certain sound) …
         self._within = {}                 # … (FSC-0099: Clip.within) …
         self._moved = set()               # … and the recordings the index said something else of later (_masks_follow)
+        self.round_now = None             # … () → a round is running: nothing starts by itself beside it, no whole recording is read
         self.mix_now = None               # (key) → the setting clip_mix_on / clip_mix_vol, as another editor may have changed it
         self._heard_ok = None             # 1.62.9: what may be heard though it is off, as the user said yes to it (_heard)
         self.dark = dark
@@ -2919,17 +2931,21 @@ class ClipBase(QWidget):
                 self._key_times, self._key_pics = kept
             return
         whole, over = [], False
-        for t, jpeg in clipedit.key_pictures(self.path, self.info, self.ffmpeg, stop=lambda: self._closed,
-                                             whole=lambda: whole.append(True)):
-            with self._key_lock:
-                i = bisect.bisect_left(self._key_times, t)
-                if i < len(self._key_times) and self._key_times[i] == t:
-                    continue
-                if len(self._key_times) >= clipedit.SCRUB_MAX:
-                    over = True
-                    continue
-                self._key_times.insert(i, t)
-                self._key_pics.insert(i, jpeg)
+        while not whole and self._round_over():
+            halt = _Halt(self)
+            for t, jpeg in clipedit.key_pictures(self.path, self.info, self.ffmpeg, stop=halt.is_set,
+                                                 whole=lambda: whole.append(True)):
+                with self._key_lock:
+                    i = bisect.bisect_left(self._key_times, t)
+                    if i < len(self._key_times) and self._key_times[i] == t:
+                        continue
+                    if len(self._key_times) >= clipedit.SCRUB_MAX:
+                        over = True
+                        continue
+                    self._key_times.insert(i, t)
+                    self._key_pics.insert(i, jpeg)
+            if not halt.round:
+                break
         if whole and not over and not self._closed:
             with self._key_lock:
                 times, pics = list(self._key_times), list(self._key_pics)
@@ -3037,12 +3053,25 @@ class ClipBase(QWidget):
         while not self._closed and time.monotonic() < end and not self._strip_over.wait(0.2):
             pass
 
+    def _round_runs(self) -> bool:
+        return self.round_now is not None and bool(self.round_now())
+
+    def _round_over(self) -> bool:
+        """A thread that reads the whole file waits for the end of a running round; False = the window is closed."""
+        while not self._closed and self._round_runs():
+            self._cancel.wait(1.0)
+        return not self._closed
+
     def _level_loop(self):
         self._strip_wait()
-        levels = clipedit.track_levels(self.path, self.info.audio_tracks, self.ffmpeg, cancel=self._cancel,
-                                       cache_dir=self._analysis_dir)
-        if levels and not self._closed:
-            self.bridge.levels.emit(levels)
+        while self._round_over():
+            halt = _Halt(self)
+            levels = clipedit.track_levels(self.path, self.info.audio_tracks, self.ffmpeg, cancel=halt,
+                                           cache_dir=self._analysis_dir)
+            if levels and not self._closed:
+                self.bridge.levels.emit(levels)
+            if levels or not halt.round:
+                return
 
     def _show_levels(self, levels):
         """1.8.18: mark the sources whose own track is silent (a 1.8.5 file's Discord has no track of its own)."""
@@ -3860,8 +3889,8 @@ class ClipBase(QWidget):
         """FSC-0133: for the status, and logged: that ``out`` lies elsewhere than it was to. "" = it does not."""
         if out not in getattr(self, "_beside", ()):
             return ""
-        text = _("Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.",
-                 file=os.path.basename(out))
+        text = Told(_("Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.",
+                 file=os.path.basename(out)), os.path.basename(out))
         self.log(text, "Fehler")
         return " " + text
 
@@ -3939,7 +3968,7 @@ class ClipBase(QWidget):
             self.status.setText(_("Standbild gespeichert: {file}", file=os.path.basename(out)) + (where and "." + where) if ok
                                 else _("Standbild nicht gespeichert."))
         if ok:
-            self.log(_("Standbild gespeichert: {file}", file=ClipBase._out_told(self, out)), "System")
+            self.log(Told(_("Standbild gespeichert: {file}", file=ClipBase._out_told(self, out)), out, os.path.basename(out)), "System")
             if self.on_saved:                       # 1.8.13: stills are in the clips list too
                 self.on_saved(out)
 
@@ -4005,7 +4034,7 @@ class ClipBase(QWidget):
             self._away("saved" if ok else "failed", where.strip() or os.path.basename(out) if ok else
                        _("Clip nicht gespeichert: {why}", why=home_masked(why) or "ffmpeg"))
         if ok:
-            self.log(_("Clip gespeichert: {file}", file=ClipBase._out_told(self, out)), "System")
+            self.log(Told(_("Clip gespeichert: {file}", file=ClipBase._out_told(self, out)), out, os.path.basename(out)), "System")
             if self.on_saved:
                 self.on_saved(out)
         else:
@@ -4117,7 +4146,6 @@ class ClipWindow(ClipBase):
         self.on_step, self.on_close = on_step, on_close      # 1.57.96: the player's ‹ › and × (the page's tiles)
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
         self.sharing = False                  # FSC-0080: „Schnell teilen“ is open (qt_share.ShareStrip)
-        self.round_now = None                 # … () → a round is running: nothing starts by itself beside it
         self.uploads_now = None               # … () → videos of here go up to YouTube by themselves (_yt_takes_clips)
         self.player_only = bool(player_only)  # … and is only a player: the picture, the strip, playback, "Grosser
         #                                       Editor …" – the cards for cutting and saving stay away

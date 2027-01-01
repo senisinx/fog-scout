@@ -321,6 +321,22 @@ def test_the_end_of_the_program_does_not_wait_for_files_that_are_open(running, o
 
 
 @KINDS
+def test_what_is_free_once_the_program_ends_still_goes(running, open_files):
+    """FSC-0138: deleted, and the program closed within the time it is tried again: the file stayed, in the list too. The windows that had
+    it open are closed before the recorder ends."""
+    page = running
+    open_files.held |= {page.path(n).name for n in "ab"}
+    page.both = True
+    page.yes()
+    _until(lambda: len(open_files.tries) >= 2)
+    with page.recorder._use_lock:                                   # no try between the two: each asks for it
+        open_files.held.discard(page.path("a").name)
+        page.recorder.quit()
+    page.recorder.join(obsrec.DELETE_FOR_S / 2)
+    assert not page.recorder.is_alive() and page.left() == ["b"] == sorted(page.listed())
+
+
+@KINDS
 def test_nothing_new_is_tried_once_the_program_ends(page, open_files):
     open_files.held.add(page.path("a").name)
     page.click()

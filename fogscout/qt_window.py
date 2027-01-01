@@ -178,7 +178,6 @@ SPECS = {
           ("hint", "ov.size_scope"), ("hint", "ov.size_cap"),
           ("tabs", (
               ("ov.look", N_("Karte"), (
-                  ("sub", N_("Position")),
                   ("row", (("label", "ov.anchor.label"), ("stretch",), ("combo", "ov.anchor"), ("button", "ov.reset"))),
                   ("slider", "ov.posx"), ("slider", "ov.posy"), ("hint", "ov.pos_hint"),
                   ("check", "ov.keep_bar"), ("check", "ov.grow"), ("check", "ov.fill_bar"),

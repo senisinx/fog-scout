@@ -559,7 +559,7 @@ def clear(path: str) -> bool:
             except FileNotFoundError:
                 pass
             except OSError as e:
-                log.warning("Verlauf nicht gelöscht: %s", e)
+                log.warning("Verlauf nicht gelöscht: %s %s", type(e).__name__, e.errno)
                 return False
     return True
 

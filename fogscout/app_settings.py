@@ -15,7 +15,7 @@ from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
 from .launch import elevated as is_admin
-from .diagnose import home_masked
+from .diagnose import Told, home_masked
 from .paths import frozen, installed
 from .i18n import N_, _
 from .appconst import HOTKEY_LABELS
@@ -843,9 +843,9 @@ class SettingsTab:
         try:
             export_settings(self.settings.data, path)
         except OSError as e:
-            self._log(_("Export fehlgeschlagen: {error}", error=e), "Fehler")
+            self._log(Told(_("Export fehlgeschlagen: {error}", error=e), e), "Fehler")
             return
-        self._log(_("Einstellungen gesichert: {path}", path=path), "System")
+        self._log(Told(_("Einstellungen gesichert: {path}", path=path), path), "System")
 
     def _install_check(self):
         """1.57.187 (Saru: "kurz ruhig, auf einmal poppt ein Window"): the line beside the button says at once that it
@@ -993,7 +993,7 @@ class SettingsTab:
             target = os.path.join(folder, "restore-settings.json")
             fsops.write_atomic(target, data)
         except (OSError, KeyError, zipfile.BadZipFile, backups.NotOurs) as e:
-            self._log(_("Einstellungen der Sicherung nicht lesbar: {error}", error=e), "Fehler")
+            self._log(Told(_("Einstellungen der Sicherung nicht lesbar: {error}", error=e), e), "Fehler")
             return
         if text:
             self._log(_("Die Sicherung enthält auch Einstellungen – übernehmen ersetzt die aktuellen."), "System")
@@ -1142,7 +1142,7 @@ class SettingsTab:
         old, self.settings.data = self.settings.data, data
         if not self._settings_replaced(old, _("Einstellungen importieren")):
             return
-        self._log(_("Einstellungen importiert aus {path}.", path=path), "System")
+        self._log(Told(_("Einstellungen importiert aus {path}.", path=path), path), "System")
         if unclean:                      # round 3 (7): a line in the log would be gone with the restart
             self._log(unclean, "System")
             self._inform(_("Einstellungen importieren"), unclean + " " + _("Bitte das Programm jetzt neu starten."))
@@ -1963,7 +1963,7 @@ class SettingsTab:
                                                       "wieder in den Unterordner „Farming“."))
         else:
             self._rec_setting()
-        self._log(_("Aufnahmeordner: {path}", path=os.path.abspath(path)), "System")
+        self._log(Told(_("Aufnahmeordner: {path}", path=os.path.abspath(path)), os.path.abspath(path)), "System")
 
     REC_WAS = ("rec_volume", "rec_rel", "rec_folder", "rec_own_was")                # as recroots.FARMS
     REC_WAS_KEPT = 5
@@ -2267,7 +2267,7 @@ class SettingsTab:
             for label in self._status_labels(obs):
                 ui.level(label, level)
             if not d.get("ok", True):
-                self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
+                self._log(Told(_("Aufnahme: {text}", text=d.get("text", "")), *d.get("names", ())), "Fehler")
                 self._rec_said = (d.get("text", ""), time.monotonic())
         elif kind == "tested":                  # 1.57.173: "Verbindung testen" itself, for the window "Einrichten"
             number, login = getattr(self, "_obs_testing", (0, None))
@@ -2278,7 +2278,7 @@ class SettingsTab:
             # as its status too, and the status above has just logged it – the warning adds the toast only
             said = getattr(self, "_rec_said", None)
             if not (said and said[0] == d.get("text", "") and time.monotonic() - said[1] < 2.0):
-                self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
+                self._log(Told(_("Aufnahme: {text}", text=d.get("text", "")), *d.get("names", ())), "Fehler")
             if d.get("front"):                  # 1.57.175: no round runs and the next one would not be recorded
                 self._notify(_("Aufnahme"), d.get("text", ""), force=True)
             elif not (self.game is not None and not self.simulate and is_game_window(foreground_root())):
@@ -2287,7 +2287,7 @@ class SettingsTab:
             if not d.get("quiet"):
                 self._notify(_("Runde nicht aufgenommen"), d.get("text", ""), force=True)
         elif kind == "saved":
-            self._log(_("Aufnahme gespeichert: {file}", file=d.get("file", "")), "System")
+            self._log(Told(_("Aufnahme gespeichert: {file}", file=d.get("file", "")), d.get("file")), "System")
             self._rec_dirty = True
         elif kind == "asked":                   # FSC-0132: Recorder.ask_there
             d["then"]()
@@ -2301,7 +2301,7 @@ class SettingsTab:
             self._rec_dirty = True
         elif kind == "deleted":
             if d.get("manual"):                 # 1.5: from the tab
-                self._log(_("Aufnahme gelöscht: {file}", file=(d.get("files") or [""])[0]), "System")
+                self._log(Told(_("Aufnahme gelöscht: {file}", file=(d.get("files") or [""])[0]), *(d.get("files") or ())), "System")
             elif d.get("farming"):              # 1.8.23: farming recordings past their days
                 self._log(_("Alte Farming-Aufnahmen gelöscht (älter als {days} Tage): {n}", days=d.get("days", 0),
                             n=len(d.get("files") or [])), "System")
@@ -2311,11 +2311,11 @@ class SettingsTab:
         elif kind == "clip":                    # 1.6: F8 instant clip
             if d.get("quiet"):
                 self._log(_(CLIP_QUIET_OWN if d.get("own") else CLIP_QUIET), "System")
-            kept = _("Der ganze Puffer ist behalten: {file}", file=d["kept"]) if d.get("kept") else ""      # FSC-0099
+            kept = Told(_("Der ganze Puffer ist behalten: {file}", file=d["kept"]), d["kept"]) if d.get("kept") else ""      # FSC-0099
             if kept:
                 self._log(kept, "Fehler")
             if d.get("ok") and d.get("whole"):  # not cut: the whole buffer is kept – never uploaded by itself
-                self._log(_("Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
+                self._log(Told(_("Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}", file=d.get("file", "")), d.get("file")),
                           "Fehler")
                 if self.settings.get("youtube_on", False) and self._yt_ready():
                     self._log(_("YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand."), "System")
@@ -2324,7 +2324,7 @@ class SettingsTab:
                                  5)
                 self._rec_card_clip_saved(d.get("file", ""))
             elif d.get("ok"):
-                self._log(_("Sofort-Clip gespeichert ({n} s): {file}", n=d.get("seconds", 0), file=d.get("file", "")),
+                self._log(Told(_("Sofort-Clip gespeichert ({n} s): {file}", n=d.get("seconds", 0), file=d.get("file", "")), d.get("file")),
                           "System")
                 self._rec_dirty = True
                 quiet = d.get("quiet") is True

@@ -2721,8 +2721,8 @@ T = {
         'BP/時 ',
     'OLED-Schwarz':
         'OLED ブラック',
-    'Hintergründe in echtem Schwarz statt Dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
-        '背景をダークグレーではなく純粋な黒にします – OLED 画面に適しており、どのアクセントカラーにも合います。ライトモードでは効果がありません。',
+    'Hintergründe fast schwarz statt dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
+        '背景をダークグレーではなくほぼ黒にします – OLED 画面に適しており、どのアクセントカラーにも合います。ライトモードでは効果がありません。',
     'Eigene Farbe':
         '独自の色',
     'Eigene Farbe …':
@@ -8178,7 +8178,7 @@ T = {
     "Ganze Platte": "ドライブ全体",
     "Sprache / Language": "言語 / Language",
     "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.": "Fog Scout の言語です。ゲームの言語は「検出」にあります。",
-    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "ライト、ダーク、または OLED 画面用の黒。",
+    "Hell, dunkel oder fast schwarz für OLED-Bildschirme.": "ライト、ダーク、または OLED 画面用のほぼ黒。",
     "Für Schalter, Knöpfe und Markierungen.": "スイッチ、ボタン、強調表示に使います。",
     "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.": "深緑の面、紙のように明るい文字、琥珀色のアクセント。",
     "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.": "Fog Scout の全ページ用です。ゲーム内のオーバーレイには影響しません。",
@@ -9322,6 +9322,8 @@ T = {
         "非表示：統計、録画、計算機、1v1、タイマー、オーバーレイのその他の部分。「サーバー」は地域を選んでいる場合だけ残ります。データは残ります。",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "「設定 → 一般 → 機能の範囲」で切り替えられます。",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "いつでも切り替えられます。「概要」ページの上部、または「設定 → 一般 → 機能の範囲」で行います。",
     "„{page}“ gibt es nur bei „Alles“.":
         "「{page}」は「すべて」でのみ使えます。",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

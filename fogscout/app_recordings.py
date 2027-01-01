@@ -22,6 +22,7 @@ from .catalog import shown as map_shown
 from .medialib import montage_items
 from .appconst import STATS_PERIODS
 from .capture import IS_WIN
+from .diagnose import Told, unnamed
 from .i18n import N_, _
 from .lobby import killer_label
 from .textnorm import fmt_duration
@@ -627,6 +628,12 @@ class RecordingsTab:
         shots.sort(key=lambda s: s.t, reverse=True)
         return shots[:steamshots.LIST_LIMIT]
 
+    def _shots_look(self, needed=False):
+        """FSC-0138: the pictures' folders are read only with their tab open – one the user chose may be on a drive that sleeps, and the
+        window waited for it with every look at the page. ``needed``: without a recording they say whether the page is empty."""
+        if needed or self.rec_nb.select() == str(self.rec_shots_tab):
+            self._shots_render()
+
     def _shots_render(self):
         own = str(self.settings.get("shots_folder") or "")
         steam = steamshots.steam_path()
@@ -749,7 +756,7 @@ class RecordingsTab:
         try:
             os.makedirs(folder, exist_ok=True)
         except OSError as e:
-            self._log(_("Ordner nicht anlegbar: {error}", error=e), "Fehler")
+            self._log(Told(_("Ordner nicht anlegbar: {error}", error=e), e), "Fehler")
             return
         self._open(folder)
 
@@ -1247,7 +1254,7 @@ class RecordingsTab:
         part("Kacheln")
         self._clips_render(folder, recs)
         part("Clips")
-        self._shots_render()                                    # 1.12
+        self._shots_look(needed=not recs and not getattr(self, "_clip_count", 0))      # 1.12
         part("Screenshots")
         self._scenes_look()                                     # 1.57.177: only with its tab open
         part("Szenen")
@@ -1755,10 +1762,10 @@ class RecordingsTab:
         if path is None or not awake and self._rec_asleep(c, lambda: self._clip_play(c)):
             return
         if not os.path.exists(path):
-            self._log(_("Clip fehlt: {file}", file=os.path.basename(path)), "Fehler")
+            self._log(Told(_("Clip fehlt: {file}", file=os.path.basename(path)), os.path.basename(path)), "Fehler")
             return
         if not path.lower().endswith(obsrec.CLIP_EXTS):      # 1.38.21 (audit SEC-5): only the clip kinds we make
-            self._log(_("Keine Videodatei: {file}", file=os.path.basename(path)), "Fehler")
+            self._log(Told(_("Keine Videodatei: {file}", file=os.path.basename(path)), os.path.basename(path)), "Fehler")
             return
         self._open(path)
 
@@ -1798,7 +1805,7 @@ class RecordingsTab:
             return None
         if not (quiet and recroots.place_of(c) or os.path.exists(path)):
             if not quiet:
-                self._log(_("Clip fehlt: {file}", file=c.file), "Fehler")
+                self._log(Told(_("Clip fehlt: {file}", file=c.file), c.file), "Fehler")
             return None
         if obsrec.ffmpeg_exe() is None:
             if not quiet:
@@ -1879,10 +1886,10 @@ class RecordingsTab:
         if path is None:
             return
         if not os.path.exists(path):
-            self._log(_("Datei fehlt: {file}", file=name), "Fehler")
+            self._log(Told(_("Datei fehlt: {file}", file=name), name), "Fehler")
             return
         self.root.clipboard_files([path])
-        self._log(_("{file} kopiert – mit Strg+V z. B. in Discord einfügen.", file=os.path.basename(path)), "System")
+        self._log(Told(_("{file} kopiert – mit Strg+V z. B. in Discord einfügen.", file=os.path.basename(path)), os.path.basename(path)), "System")
 
     def _clip_copy(self, c=None):
         """``c``: that one, its drive is awake."""
@@ -1919,12 +1926,12 @@ class RecordingsTab:
         if path is None:
             return
         if not IS_WIN:
-            self._log(_("Öffnen nur unter Windows: {path}", path=path), "System")
+            self._log(Told(_("Öffnen nur unter Windows: {path}", path=path), path), "System")
             return
         try:
             show_in_explorer(path)
         except OSError as e:
-            self._log(_("Kann {path} nicht öffnen: {error}", path=path, error=e), "Fehler")
+            self._log(Told(_("Kann {path} nicht öffnen: {error}", path=path, error=e), path, e), "Fehler")
 
     def _clip_delete(self, asked=None):
         """``asked`` = (clip, Recorder.meant of its file): what the question named – the yes counts for exactly that, whatever is
@@ -2000,7 +2007,7 @@ class RecordingsTab:
         try:
             os.makedirs(cdir, exist_ok=True)
         except OSError as e:
-            self._log(_("Kann {path} nicht öffnen: {error}", path=cdir, error=e), "Fehler")
+            self._log(Told(_("Kann {path} nicht öffnen: {error}", path=cdir, error=e), cdir, e), "Fehler")
             return
         self._open(cdir)
 
@@ -2450,10 +2457,10 @@ class RecordingsTab:
         if path is None or not awake and self._rec_asleep(r, lambda: self._rec_play(r)):
             return
         if not os.path.exists(path):
-            self._log(_("Aufnahme fehlt: {file}", file=r.file), "Fehler")
+            self._log(Told(_("Aufnahme fehlt: {file}", file=r.file), r.file), "Fehler")
             return
         if not path.lower().endswith(obsrec.VIDEO_EXTS):     # 1.38.21 (audit SEC-5): the index is user-writable –
-            self._log(_("Keine Videodatei: {file}", file=r.file), "Fehler")   # "Abspielen" runs videos only
+            self._log(Told(_("Keine Videodatei: {file}", file=r.file), r.file), "Fehler")   # "Abspielen" runs videos only
             return
         self._open(path)
 
@@ -2463,12 +2470,12 @@ class RecordingsTab:
         if path is None:
             return
         if not IS_WIN:
-            self._log(_("Öffnen nur unter Windows: {path}", path=path), "System")
+            self._log(Told(_("Öffnen nur unter Windows: {path}", path=path), path), "System")
             return
         try:
             show_in_explorer(path)
         except OSError as e:
-            self._log(_("Kann {path} nicht öffnen: {error}", path=path, error=e), "Fehler")
+            self._log(Told(_("Kann {path} nicht öffnen: {error}", path=path, error=e), path, e), "Fehler")
 
     def _rec_open_folder(self):
         folder = self.recorder.folder()
@@ -2643,7 +2650,7 @@ class RecordingsTab:
         if isinstance(res, Exception):
             text = _("Marken-Clips fehlgeschlagen: {error}", error=res)
             self.rec_job_var.set(text)
-            self._log(text, "Fehler")
+            self._log(Told(text, res), "Fehler")
             return
         made = [x for x in res if x[3] == "made"]
         for out, start, end, _state, _err in made:             # into the clips index through the recorder thread
@@ -2652,7 +2659,7 @@ class RecordingsTab:
                                    seconds=round(end - start, 1))
         failed = [x for x in res if x[3] == "failed"]
         for out, _start, _end, _state, err in failed:
-            log.info("Marken-Clip nicht geschnitten: %s", err)
+            log.info("Marken-Clip nicht geschnitten: %s", unnamed(err, (out, os.path.basename(out), os.path.basename(r.file))))
         text = _("Marken-Clips: {made} gespeichert, {there} schon vorhanden, {failed} fehlgeschlagen.",
                  made=len(made), there=sum(1 for x in res if x[3] == "there"), failed=len(failed))
         if cancelled:
@@ -2865,7 +2872,7 @@ class RecordingsTab:
             r = SimpleNamespace(t=0.0, marks=list(item.marks or ()), extra={}, map_id="", label=item.name, role="",
                                 killer="", farming=False)
         if not os.path.exists(item.path) or obsrec.ffmpeg_exe() is None:
-            self._log(_("Aufnahme fehlt: {file}", file=os.path.basename(item.path)), "Fehler")
+            self._log(Told(_("Aufnahme fehlt: {file}", file=os.path.basename(item.path)), os.path.basename(item.path)), "Fehler")
             return
         found = self._editor_for(item.path)
         if found is not None:                                      # open already: that window comes up …
@@ -2906,8 +2913,8 @@ class RecordingsTab:
             moved = recroots.moved(srcs, data.get("source"), self._rec_index(folder)[0], folder, [self._clip_path(c, folder) for c in self._clips_there()])
             srcs = [moved.get(p, p) for p in srcs]
         if not srcs or not os.path.exists(srcs[0]) or obsrec.ffmpeg_exe() is None:
-            self._log(_("Montage nicht zu öffnen – ihre erste Aufnahme fehlt: {file}",
-                        file=os.path.basename(srcs[0]) if srcs else os.path.basename(project_file)), "Fehler")
+            name = os.path.basename(srcs[0] if srcs else project_file)
+            self._log(Told(_("Montage nicht zu öffnen – ihre erste Aufnahme fehlt: {file}", file=name), name), "Fehler")
             return
         r = SimpleNamespace(t=0.0, marks=[], extra={}, map_id="", label=os.path.basename(project_file), role="",
                             killer="", farming=False)
@@ -2923,7 +2930,7 @@ class RecordingsTab:
             return None
         if not (recroots.is_there(r, self.recorder.folder()) if quiet else os.path.exists(path)):
             if not quiet:
-                self._log(_("Aufnahme fehlt: {file}", file=r.file), "Fehler")
+                self._log(Told(_("Aufnahme fehlt: {file}", file=r.file), r.file), "Fehler")
             return None
         if obsrec.ffmpeg_exe() is None:
             if not quiet:
@@ -2944,7 +2951,7 @@ class RecordingsTab:
     def _too_late(self, path):
         """FSC-0087: ``path`` is being deleted, and was not opened: it is in use no more, and he is told."""
         self._rec_protect()
-        self._log(_("Datei fehlt: {file}", file=os.path.basename(path)), "Fehler")
+        self._log(Told(_("Datei fehlt: {file}", file=os.path.basename(path)), os.path.basename(path)), "Fehler")
 
     def _clip_setting(self, key, value):
         """What an editor remembers. The switch for names counts at once for the uploads that wait, also while their thread rests."""
@@ -3125,14 +3132,14 @@ class RecordingsTab:
         if d.get("what") == "farming" and d.get("old") and getattr(self, "youtube", None) is not None:
             self.youtube.moved(d["old"], str(d.get("file", "")), str(d.get("place", "")))       # its link may still be due
         if d.get("what") == "clip_delete":
-            self._log(_("Clip gelöscht: {file}", file=d.get("file", "")), "System")
+            self._log(Told(_("Clip gelöscht: {file}", file=d.get("file", "")), d.get("file")), "System")
         if d.get("what") == "adopt":
             n = int(d.get("n") or 0)
             self._log(_("Aufnahmen nachgetragen: {n}", n=n) if n else
                       _("Nichts nachgetragen – die Dateien sind nicht mehr da oder schon in der Liste."), "System")
         if d.get("what") == "keep":
-            self._log(_("Aufnahme wird behalten: {file}", file=d.get("file", "")) if d.get("on")
-                      else _("Aufnahme wird nicht mehr behalten: {file}", file=d.get("file", "")), "System")
+            self._log(Told(_("Aufnahme wird behalten: {file}", file=d.get("file", "")) if d.get("on")
+                           else _("Aufnahme wird nicht mehr behalten: {file}", file=d.get("file", "")), d.get("file")), "System")
 
 
 def clip_round(c, recs) -> SimpleNamespace:

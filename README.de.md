@@ -20,6 +20,8 @@ Fog Scout erkennt beim Match-Start die Map von Dead by Daylight und blendet die 
 
 Das Programm spricht Deutsch, Englisch, Italienisch, Russisch, Chinesisch, Japanisch und Koreanisch.
 
+Beim Entwickeln von Fog Scout hilft KI. Ein Mensch hat die volle Kontrolle, arbeitet auch selbst am Code und gibt jede Version frei.
+
 ## Installation
 
 1. Lade `FogScout-Setup-<Version>.exe` aus dem [neuesten Release](https://github.com/senisinx/fog-scout/releases/latest). Nicht über „Code“ → „Download ZIP“: Diese Kopie aktualisiert sich nicht.

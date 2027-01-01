@@ -86,11 +86,12 @@ SWATCHES = ("#c9a227", "#e08a1e", "#e8692a", "#d93a32", "#b0203a", "#e0508f", "#
 CUSTOM_DEFAULT = "#2f8fe0"
 MIN_CONTRAST = 4.5
 CARD_EDGE_BELOW = 1.15           # a card's fill this close to the page's colour: it keeps its outline (1.57.86)
-# OLED black (1.62.1, user: "mit OLED mehr Farbkombis"): a switch of its own, true black instead of the dark greys
-# – with every accent; the light mode stays as it is
-OLED = {"bg": "#000000", "panel": "#0d0d0f", "field": "#0a0a0b", "card": "#0d0d0f", "nav": "#0d0d0f",
-        "nav_sel": "#000000", "btn": "#1a1b1e", "btn_hover": "#26282c", "hover": "#1a1b1e", "press": "#33363b", "sel_bg": "#26282c",
-        "border": "#26282a", "bar": "#141416", "btn_dis": "#0d0d0f", "line": "#585c64"}
+# OLED black (1.62.1, user: "mit OLED mehr Farbkombis"): a switch of its own, almost black instead of the dark greys
+# – with every accent; the light mode stays as it is. FSC-0138: not true black, the user chose it from pictures (the step from
+# pixels that are off to bright writing was hard on the eyes)
+OLED = {"bg": "#0e0f11", "panel": "#17181b", "field": "#131416", "card": "#17181b", "nav": "#17181b",
+        "nav_sel": "#0e0f11", "btn": "#23252a", "btn_hover": "#2d3035", "hover": "#23252a", "press": "#3a3d43", "sel_bg": "#2d3035",
+        "border": "#2f3236", "bar": "#1d1f22", "btn_dis": "#17181b", "line": "#5c6068"}
 OLED_TEXT = .86
 _theme, _oled, _custom, _dark, _zoom = "gold", False, CUSTOM_DEFAULT, True, 1.0
 

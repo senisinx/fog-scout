@@ -154,6 +154,18 @@ def test_every_language_has_the_same_parts_and_sources(name):
     assert outside[0] == outside[1]
 
 
+MADE_WITH = {"README.md": ("AI helps", "human"), "README.de.md": ("hilft KI", "Mensch"), "README.it.md": ("aiuta l'IA", "persona"), "README.ru.md": ("помогает ИИ", "человек"),
+             "README.zh.md": ("AI", "由人掌控"), "README.ja.md": ("AI を活用", "人間"), "README.ko.md": ("AI가 도움", "사람")}
+
+
+@pytest.mark.parametrize("name", READMES)
+def test_every_readme_says_that_ai_helps_and_who_decides(name):
+    """FSC-0138: … and names no AI by its name."""
+    text = _read(name)
+    line = [x for x in text.splitlines() if all(word in x for word in MADE_WITH[name]) and "Fog Scout" in x]
+    assert len(line) == 1 and not re.search(r"claude|gpt|codex|gemini|copilot|anthropic|openai", line[0], re.I)
+
+
 @pytest.mark.parametrize("name", READMES)
 def test_every_readme_leads_to_the_other_languages_and_its_own_history(name):
     text = _read(name)

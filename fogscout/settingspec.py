@@ -79,7 +79,7 @@ GENERAL = (
                                             "Deine Daten bleiben.")),
        _i(N_("Sprache / Language"), N_("Für Fog Scout. Die Sprache im Spiel steht unter Erkennung."), ("combo", "st.lang"),
           label="st.lang.label", more=("st.lang_note",)),
-       _i(N_("Darstellung"), N_("Hell, dunkel oder ganz schwarz für OLED-Bildschirme."), ("combo", "st.dark", "looks"),
+       _i(N_("Darstellung"), N_("Hell, dunkel oder fast schwarz für OLED-Bildschirme."), ("combo", "st.dark", "looks"),
           label="st.dark.label"),
        _i(N_("Farbe"), N_("Für Schalter, Knöpfe und Markierungen."), ("swatches", "st.swatches")),
        _i(N_("Farbthema „Kartentisch“"), N_("Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe."),

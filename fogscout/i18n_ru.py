@@ -2721,8 +2721,8 @@ T = {
         'BP/Ч ',
     'OLED-Schwarz':
         'OLED-чёрный',
-    'Hintergründe in echtem Schwarz statt Dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
-        'Фоны истинно чёрные вместо тёмно-серых — подходит для OLED-экранов и сочетается с любым акцентным цветом. В светлом режиме не действует.',
+    'Hintergründe fast schwarz statt dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
+        'Фоны почти чёрные вместо тёмно-серых — подходит для OLED-экранов и сочетается с любым акцентным цветом. В светлом режиме не действует.',
     'Eigene Farbe':
         'Свой цвет',
     'Eigene Farbe …':
@@ -8181,7 +8181,7 @@ T = {
     "Sprache / Language": "Язык / Language",
     "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.":
         "Для Fog Scout. Язык игры — в разделе «Распознавание».",
-    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "Светлое, тёмное или чёрное для OLED-экранов.",
+    "Hell, dunkel oder fast schwarz für OLED-Bildschirme.": "Светлое, тёмное или почти чёрное для OLED-экранов.",
     "Für Schalter, Knöpfe und Markierungen.": "Для переключателей, кнопок и выделения.",
     "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.":
         "Тёмно-зелёный фон, светлый текст, янтарный акцент.",
@@ -9357,6 +9357,8 @@ T = {
         "Скрыты: статистика, записи, калькулятор, 1v1, таймеры и остальные части оверлея. «Сервер» остаётся, только если вы выбрали регионы. Ваши данные сохраняются.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Переключить: Настройки → Общие → Набор функций.",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "Переключить можно в любой момент: вверху страницы «Обзор» или в разделе Настройки → Общие → Набор функций.",
     "„{page}“ gibt es nur bei „Alles“.":
         "«{page}» есть только в режиме «Всё».",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

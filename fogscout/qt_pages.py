@@ -52,7 +52,7 @@ SETUP = (
                      ("st.scope_all", N_("Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.")))),
         ("hint", "st.scope_note"),
         ("hint", "st.scope_open"),
-        ("note", N_("Umstellen unter Einstellungen → Allgemein → Umfang.")))),
+        ("note", N_("Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.")))),
     (N_("Overlay"), (
         ("note", N_("Die Karte erscheint beim Match-Start von selbst und verschwindet nach der Runde. „automatisch“ "
                     "legt sie in den schwarzen Rand neben dem Spielbild (Ultrawide) bzw. neben das DBD-Fenster.")),

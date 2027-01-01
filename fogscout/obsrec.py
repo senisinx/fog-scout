@@ -38,7 +38,7 @@ import uuid
 from dataclasses import asdict, dataclass, replace
 
 from . import clipmove, farmmove, filekey, fsops, launch, obsoverlay, obsown, obstrial, recroots
-from .diagnose import home_masked, tail
+from .diagnose import Told, home_masked, tail
 from .filekey import NOT_SEEN, _kernel32, place_of
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
 from .i18n import N_, _
@@ -161,6 +161,7 @@ OBS_ARGS = ("--minimize-to-tray",)
 OBS_START_POLL_S = 3.0
 OBS_START_WAIT_S = 60.0
 OBS_OPENING_S = 20.0                   # FSC-0100: so long one that was started may be without a window
+OWN_SHORT_S = 4.0                      # FSC-0138: … and while Fog Scout records by itself a try takes this long at most: a round waits
 OWN_AGAIN_S = 10.0                     # FSC-0100: OBS could not go back to the user's set-up yet: tried again this often
 SIZE_S, SIZE_TRIES = 1.0, 5            # FSC-0127: a window of DBD that has just come may still grow: measured again until it stays the same
 LEAST_PICTURE = 360                    # FSC-0127: px, a window of DBD lower or narrower than that does not show the game (yet)
@@ -715,7 +716,7 @@ def obs_file(path, inside: str | None = None, since: float | None = None, strict
     if ok and inside:
         ok = _plain_below(inside, p)
     if not ok:
-        log.warning("OBS nannte eine Datei, die keine Aufnahme ist – nicht angefasst: %s", os.path.basename(p))
+        log.warning("OBS nannte eine Datei, die keine Aufnahme ist – nicht angefasst (%s)", os.path.splitext(p)[1])
     return p if ok else ""
 
 
@@ -1341,7 +1342,7 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
     try:
         lst = fsops.write_tmp(out + ".txt", text.encode("utf-8"))
     except OSError as e:
-        log.info("ffmpeg: Liste zum Zusammenfügen nicht angelegt (%s)", e)
+        log.info("ffmpeg: Liste zum Zusammenfügen nicht angelegt (%s %s)", type(e).__name__, e.errno)
         return False
     try:
         rc, err = (run or _run)([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", *media_input(lst, MEDIA_FORMATS),
@@ -2285,6 +2286,7 @@ class Recorder(threading.Thread):
                     self._game_changed(False)
                 except Exception:
                     log.exception("OBS-Aufnahme beim Beenden")
+                self._delete_last()
                 # the last chance for an entry that waited for its index – FSC-0087: more than one only for what would be lost
                 for wait, left in ((0.0, lambda x: not self._is_again(x)), (0.5, self._ends_with_us), (1.0, self._ends_with_us)):
                     if any(map(left, self._late)):
@@ -2430,12 +2432,13 @@ class Recorder(threading.Thread):
         the event carries it only when set (the hints' events stay as they were)."""
         # 1.38.57 (security review): an error may carry a local peer's text – one line; the peer's part is clipped
         # in ObsClient.request already, the limit here only stops a runaway (our own hints are a few hundred chars)
+        names = {"names": text.names} if getattr(text, "names", ()) else {}      # FSC-0138: the log leaves them out (App._log)
         text = ObsClient.clean(text, 1000) if err else home_masked(text)
         if self._testing and by_itself(self):            # FSC-0099: the connection to OBS is tried out, the recording is not its own
-            self._post("status", text=text, ok=ok, obs=True, err=err)
+            self._post("status", text=text, ok=ok, obs=True, err=err, **names)
             return
         self.status = text
-        self._post("status", text=text, ok=ok, **({"err": True} if err else {}))
+        self._post("status", text=text, ok=ok, **({"err": True} if err else {}), **names)
 
     @property
     def obs_ready(self) -> bool | None:
@@ -2510,31 +2513,33 @@ class Recorder(threading.Thread):
         self._slow = {}
         log.info("Aufnahme: ab jetzt mit %s", "Fog Scout" if by_itself(self) else "OBS")
 
-    def _stop_buffer(self):
-        """The buffer ends, when it is ours. FSC-0100: in our own profile it would keep OBS from going back. Refused by OBS it stays ours
-        there, and OBS is asked again (_end_buffer). When OBS is not reached it may be another one that answers next time, and a buffer in
+    def _stop_buffer(self) -> bool:
+        """The buffer ends, when it is ours; True: OBS did it now. FSC-0100: in our own profile it would keep OBS from going back.
+        Refused by OBS it stays ours there, and OBS is asked again (_end_buffer). When OBS is not reached it may be another one that answers next time, and a buffer in
         that one is not ours. Only a connection that was cut is opened again right away: nobody starts another OBS and a buffer in it
         meanwhile."""
         self._buffer_over = False
         again = (self.own.state.place == "in" or self.own.state.half) and not self._leaving.is_set()      # half: "Zurück" was clicked
         if not self._buffer_ours:
-            return
+            return False
+        ended = False
         if by_itself(self):                             # FSC-0099: also without the game's window – it would begin again by itself
             self._buffer_ours = False
             self._source.stop_buffer(None)
-            return
+            return False
         for _n in range(1 + again):
             try:
                 c = self._source.open()
                 try:
                     self._source.stop_buffer(c)
+                    ended = True
                     break
                 except Refused as e:
                     if not again:
                         raise
                     log.info("OBS: Wiederholungspuffer nicht gestoppt (%s)", e)
                     self._buffer_ours = self._buffer_over = bool(self._source.buffer(c))      # not: it had ended already
-                    return
+                    return False
                 finally:
                     c.close()
             except NotThere as e:
@@ -2543,10 +2548,11 @@ class Recorder(threading.Thread):
             except ObsError as e:
                 log.info("OBS: Wiederholungspuffer nicht gestoppt (%s)", e)
         self._buffer_ours = False
+        return ended
 
     def _end_buffer(self):
-        if self._buffer_over and not self._game:
-            self._stop_buffer()
+        if self._buffer_over and not self._game and self._stop_buffer() and self._rested:
+            self._rested["_obs_tried"] = False          # FSC-0138: as in _rest – it ran, and only "Minimal" ended it, a moment later
 
     def _mark(self, wall=None):
         if self.active is None:
@@ -2772,7 +2778,7 @@ class Recorder(threading.Thread):
         ``again`` (_open_yet): it may have gone since the first try, by that one or another yes – what is left of it goes too."""
         if meant is None or meant[1] != NOT_SEEN and self.meant(rel, place) in ((meant, (meant[0], "")) if again else (meant,)):
             return True
-        self._warn(_("Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.", file=os.path.basename(rel)))
+        self._warn(Told(_("Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.", file=os.path.basename(rel)), os.path.basename(rel)))
         return False
 
     def _by_hand(self, folder, at, r, refused) -> bool:
@@ -2781,8 +2787,8 @@ class Recorder(threading.Thread):
         ``folder`` was when the yes was looked at – what is asked here holds for that one only (_still_there)."""
         if self._claim(folder, self._inside(folder, at), r, _used_now(folder, self._used(folder, at=at, shown=False))):
             return True
-        self._warn(_(refused, file=os.path.basename(r.file), error=_("die Warteschlange ist gerade nicht lesbar")
-                     if self._protected is None else _("wartet auf den YouTube-Upload oder ist in einem Editor offen")))
+        self._warn(Told(_(refused, file=os.path.basename(r.file), error=_("die Warteschlange ist gerade nicht lesbar")
+                     if self._protected is None else _("wartet auf den YouTube-Upload oder ist in einem Editor offen")), os.path.basename(r.file)))
         return False
 
     def _by_hand_done(self):
@@ -2800,6 +2806,15 @@ class Recorder(threading.Thread):
             return False
         self._still_open.append((now + DELETE_WAIT_S, (what, arg, until, tuple(gone), which)))
         return True
+
+    def _delete_last(self):
+        """FSC-0138: the program ends while what the user deleted is tried again (_open_yet): one last try, every check anew – by now its
+        windows and players are closed. No more than that: the end waits for no file."""
+        waiting, self._still_open = self._still_open, []
+        if waiting:
+            time.sleep(max(0.0, min(DELETE_WAIT_S, waiting[-1][0] - time.monotonic())))
+        for _due, arg in waiting:
+            self._command("delete_again", arg)
 
     def _delete_one(self, t, file="", meant=None, place="", copied=False, again=None):
         """``copied``: the original of a copy that was deleted, so only the files that copy was made of, no other of that name.
@@ -2833,7 +2848,7 @@ class Recorder(threading.Thread):
                         pass
                     except OSError as e:
                         if not self._open_yet(e, "delete", (t, file, meant, place, copied), again, gone, which):
-                            self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=_why_not(e), file=n))
+                            self._warn(Told(_("Aufnahme nicht gelöscht ({error}): {file}", error=_why_not(e), file=n), n))
                         return
         finally:
             self._by_hand_done()
@@ -2935,7 +2950,7 @@ class Recorder(threading.Thread):
             pass
         except OSError as e:
             if not self._open_yet(e, "clip_delete", (name, meant, place, ident), again):
-                self._warn(_("Clip nicht gelöscht ({error}): {file}", error=_why_not(e), file=name))
+                self._warn(Told(_("Clip nicht gelöscht ({error}): {file}", error=_why_not(e), file=name), name))
             return
         finally:
             self._by_hand_done()
@@ -3736,6 +3751,7 @@ class Recorder(threading.Thread):
             c = self._client()
         except ObsError:
             return
+        self.own.within = OWN_SHORT_S if by_itself(self) else None      # cut short, it stays half done, and the next try looks where OBS is
         try:
             told = self.own.settle(c) or (self.own.words() if s.half else self.own.leave(c))
             held = told == obsown.BUSY and (by_itself(self) or not self._buffer_ours) and self.obs.buffer(c)
@@ -3743,6 +3759,7 @@ class Recorder(threading.Thread):
             log.info("OBS: eigenes Profil: später noch einmal (%s)", e)
             return
         finally:
+            self.own.within = None
             c.close()
         if self.own.state.half or told == obsown.BUSY:
             self._own_ended = s.only
@@ -4328,7 +4345,7 @@ class Recorder(threading.Thread):
         """``err`` (1.24.6): OBS away at DBD start is a failure (red in the settings), a missing drive a hint.
         ``front`` (1.57.175): the window comes also with DBD in front – no round runs, and the next would be lost."""
         self._say(text, False, err=err)
-        self._post("warn", text=self.status, **({"front": True} if front else {}))
+        self._post("warn", text=self.status, **({"front": True} if front else {}), **({"names": text.names} if getattr(text, "names", ()) else {}))
 
     # ---- 1.57.175: a round that is not recorded is said, not only logged
     def _no_drive(self) -> str:
@@ -4618,7 +4635,7 @@ class Recorder(threading.Thread):
                 pre_sub, pre_dest, moved = self._lies(folder, moved) or (sub, dest, moved)
             pre_name = os.path.basename(moved) if os.path.dirname(moved) == pre_dest else ""
         if key is None:                               # another drive than the folder: leave it, still noted
-            self._say(words(self, "Aufnahme liegt in OBS' eigenem Ordner: {path}", path=final), False)
+            self._say(Told(words(self, "Aufnahme liegt in OBS' eigenem Ordner: {path}", path=final), final), False)
             return
         bad = check_file(final)                        # 1.4.1: OBS may have failed silently
         marks = list(rec.get("marks") or [])
@@ -4670,15 +4687,15 @@ class Recorder(threading.Thread):
             save_index(folder, recs)
         except OSError as e:
             # 1.57.174: the index stayed locked – the round's marks and inputs were gone with the exception
-            log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
+            log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s %s", type(e).__name__, e.errno)
             extra.update(unsure)                             # not joined then
             try:
                 self._beside(folder, at, entry, beside)
             except OSError:                                  # another folder has this path now: they wait with the entry
                 pass
             self._entry_later(key, entry, beside=beside)
-            self._warn(_("Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.",
-                         file=os.path.basename(final)))
+            self._warn(Told(_("Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.",
+                              file=os.path.basename(final)), os.path.basename(final)))
             return
         first = entry.file
         if pre_name and not bad and self.cfg.merge:    # 1.4.2: pre-roll + round → one file
@@ -4708,29 +4725,29 @@ class Recorder(threading.Thread):
             self._still_there(folder, at)
             save_index(folder, recs)     # … and again with the sizes prune measured and without what it deleted
         except OSError as e:             # 1.57.174: locked during the join – the entry kept its marks from before it
-            log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
+            log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s %s", type(e).__name__, e.errno)
             self._entry_later(key, entry, first, beside)
         marks = entry.marks
         if not bad:
             self.failed = None                          # 1.57.175: recording works again
         self._picture_streak = self._picture_streak + 1 if picture else 0
         if bad:
-            self._warn(words(self, "Aufnahme sieht beschädigt aus ({why}): {file} – OBS-Einstellungen prüfen (Encoder, Platte).",
-                            why=bad, file=os.path.basename(final)))
+            self._warn(Told(words(self, "Aufnahme sieht beschädigt aus ({why}): {file} – OBS-Einstellungen prüfen (Encoder, Platte).",
+                            why=bad, file=os.path.basename(final)), os.path.basename(final)))
         elif picture == "schwarz":
-            self._warn(words(self, "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS "
+            self._warn(Told(words(self, "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS "
                                   "zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ "
                                   "einstellen.", n=self._picture_streak,
-                            file=os.path.basename(final)))
+                            file=os.path.basename(final)), os.path.basename(final)))
         elif picture == "eingefroren":
-            self._warn(words(self, "Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das "
+            self._warn(Told(words(self, "Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das "
                                   "laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS "
-                                  "neu starten.", n=self._picture_streak, file=os.path.basename(final)))
+                                  "neu starten.", n=self._picture_streak, file=os.path.basename(final)), os.path.basename(final)))
         elif extra.get("merge_failed"):
-            self._say(_("Gespeichert: {file} – Vorlauf nicht angefügt, liegt als eigene Datei daneben",
-                        file=os.path.basename(final)), True)
+            self._say(Told(_("Gespeichert: {file} – Vorlauf nicht angefügt, liegt als eigene Datei daneben",
+                        file=os.path.basename(final)), os.path.basename(final)), True)
         else:
-            self._say(_("Gespeichert: {file}", file=os.path.basename(final)), True)
+            self._say(Told(_("Gespeichert: {file}", file=os.path.basename(final)), os.path.basename(final)), True)
         self._post("saved", file=os.path.basename(final), t=rec.get("t"), marks=len(marks))
         if deleted:
             self._post("deleted", files=deleted)
@@ -5048,7 +5065,7 @@ class Recorder(threading.Thread):
                 if isinstance(e, PermissionError) and i < RENAME_TRIES - 1:
                     time.sleep(RENAME_WAIT)
                     continue
-                log.info("ffmpeg: zusammengefügte Datei nicht abgelegt (%s)", e)
+                log.info("ffmpeg: zusammengefügte Datei nicht abgelegt (%s %s)", type(e).__name__, e.errno)
                 try:
                     os.remove(tmp)
                 except OSError:
@@ -5060,7 +5077,7 @@ class Recorder(threading.Thread):
         try:
             os.remove(pre_path)
         except OSError as e:
-            log.info("ffmpeg: Vorlauf nach dem Zusammenfügen nicht gelöscht (%s)", e)
+            log.info("ffmpeg: Vorlauf nach dem Zusammenfügen nicht gelöscht (%s %s)", type(e).__name__, e.errno)
             return round_path, os.path.basename(pre_path), float(pre_s or 0.0), True
         return round_path, "", float(pre_s or 0.0), True
 
@@ -6062,7 +6079,7 @@ class Recorder(threading.Thread):
         try:
             os.mkdir(own)
         except OSError as e:
-            log.info("ffmpeg: kein Platz für den Sofort-Clip angelegt (%s)", e)
+            log.info("ffmpeg: kein Platz für den Sofort-Clip angelegt (%s %s)", type(e).__name__, e.errno)
             return None, 0.0
         part, out, err, length = os.path.join(own, name), None, b"", None
         try:

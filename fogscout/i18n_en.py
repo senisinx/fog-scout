@@ -2123,8 +2123,8 @@ EN = {
     'BP/H ': 'BP/H ',
     # 1.62.1: OLED black with every accent
     "OLED-Schwarz": "OLED black",
-    'Hintergründe in echtem Schwarz statt Dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
-        'Backgrounds in true black instead of dark grey – suits OLED screens and goes with every accent colour. No effect in light mode.',
+    'Hintergründe fast schwarz statt dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
+        'Backgrounds almost black instead of dark grey – suits OLED screens and goes with every accent colour. No effect in light mode.',
     # 1.63: colour palette + own colour
     'Eigene Farbe': 'Own colour',
     'Eigene Farbe …': 'Own colour …',
@@ -6621,7 +6621,7 @@ EN = {
     "Sprache / Language": "Language / Sprache",
     "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.":
         "For Fog Scout. The language of the game is under Detection.",
-    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "Light, dark or fully black for OLED screens.",
+    "Hell, dunkel oder fast schwarz für OLED-Bildschirme.": "Light, dark or almost black for OLED screens.",
     "Für Schalter, Knöpfe und Markierungen.": "For switches, buttons and highlights.",
     "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.":
         "Dark green surfaces, light paper-like writing, amber as the colour.",
@@ -7801,6 +7801,8 @@ EN = {
         "Hidden: statistics, recordings, calculator, 1v1, timers and the other parts of the overlay. Server stays only if you have chosen regions. Your data stay.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Change it under Settings → General → Feature set.",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "You can switch at any time: at the top of the overview or under Settings → General → Feature set.",
     "„{page}“ gibt es nur bei „Alles“.":
         "\"{page}\" is only there with \"Everything\".",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

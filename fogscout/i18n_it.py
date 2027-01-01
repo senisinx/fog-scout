@@ -2721,8 +2721,8 @@ T = {
         'BP/H ',
     'OLED-Schwarz':
         'Nero OLED',
-    'Hintergründe in echtem Schwarz statt Dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
-        "Sfondi in nero puro invece che grigio scuro – adatto agli schermi OLED e sta bene con ogni colore d'accento. Nessun effetto in modalità chiara.",
+    'Hintergründe fast schwarz statt dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
+        "Sfondi quasi neri invece che grigio scuro – adatto agli schermi OLED e sta bene con ogni colore d'accento. Nessun effetto in modalità chiara.",
     'Eigene Farbe':
         'Colore personalizzato',
     'Eigene Farbe …':
@@ -8182,7 +8182,7 @@ T = {
     "Sprache / Language": "Lingua / Language",
     "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.":
         "Per Fog Scout. La lingua del gioco è in Rilevamento.",
-    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "Chiaro, scuro o tutto nero per schermi OLED.",
+    "Hell, dunkel oder fast schwarz für OLED-Bildschirme.": "Chiaro, scuro o quasi nero per schermi OLED.",
     "Für Schalter, Knöpfe und Markierungen.": "Per interruttori, pulsanti ed evidenziazioni.",
     "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.":
         "Superfici verde scuro, scritte chiare come carta, ambra come colore.",
@@ -9365,6 +9365,8 @@ T = {
         "Nascosti: statistiche, registrazioni, calcolatore, 1v1, timer e le altre parti dell'overlay. Server resta solo se hai scelto delle regioni. I tuoi dati restano.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Si cambia in Impostazioni → Generale → Set di funzioni.",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "Puoi cambiare in qualsiasi momento: in alto nella Panoramica o in Impostazioni → Generale → Set di funzioni.",
     "„{page}“ gibt es nur bei „Alles“.":
         "«{page}» c'è solo con «Tutto».",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
