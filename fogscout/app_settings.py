@@ -2480,7 +2480,7 @@ class SettingsTab:
                 and not self._stage_live())        # 1.57.160: in its own window the overlay is not over the game
         writer = getattr(self, "_overlay_writer", None)
         if not want:
-            if writer is not None and writer.key is not None:
+            if writer is not None:
                 writer.submit([], (0, 0), None)
             return
         if writer is None:

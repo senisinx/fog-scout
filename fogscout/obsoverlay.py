@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 
 from PIL import Image
 
 FILE = os.path.join("cache", "obs-overlay.png")   # below the program folder (a runtime file, gitignored)
 EMPTY = (1, 1)                                     # written when nothing is shown: OBS draws nothing
+RETRY_S = 2.0                                      # a picture that could not be written is tried again after this
 COMPRESS = 1                                       # PNG level: fast (a picture a second while the timer runs)
 
 ALIGN_LEFT, ALIGN_RIGHT, ALIGN_TOP, ALIGN_BOTTOM = 1, 2, 4, 8     # OBS alignment bits (0 = centre)
@@ -180,7 +182,9 @@ class Writer(threading.Thread):
         super().__init__(daemon=True, name="obs-overlay")
         self.file = file
         self.on_written = on_written
-        self.key = None               # of the last request (equal keys are not written again)
+        self.key = object()           # of the last request (equal keys are not written again); none yet: what an earlier start
+        #                               left in the file goes with the first one, also when that is "nothing"
+        self._failed = None           # when the last one could not be written
         self.writes = 0
         self.last_error = ""
         self._latest = None
@@ -190,9 +194,10 @@ class Writer(threading.Thread):
     def submit(self, elements, game_xy, key) -> bool:
         """From the GUI thread: the visible elements (see compose) and the game window's origin on screen; ``key``
         says whether anything changed. False = same as last time, nothing to do."""
-        if key == self.key:
+        failed = self._failed
+        if key == self.key and (failed is None or time.monotonic() - failed < RETRY_S):
             return False
-        self.key = key
+        self.key, self._failed = key, None
         with self._cv:
             self._latest = (list(elements), (int(game_xy[0]), int(game_xy[1])))
             self._cv.notify()
@@ -215,6 +220,15 @@ class Writer(threading.Thread):
                 self._write(*job)
             except Exception as e:                   # never let the thread die; the next change tries again
                 self.last_error = f"{type(e).__name__}: {e}"
+                self._failed = time.monotonic()
+
+    def clear(self):
+        """At the end of the program: the last picture would stay in OBS, over whatever it records without Fog Scout."""
+        self.stop()
+        self.join(timeout=2)
+        self.on_written = None
+        if not self.is_alive() and (self.key is not None or self._failed is not None):
+            self._write([], (0, 0))
 
     def _write(self, elements, game_xy):
         made = compose(elements)

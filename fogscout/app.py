@@ -2318,6 +2318,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                      lambda: self.worker.join(timeout=4),        # let a running OCR call finish cleanly
                      # 1.8.38: OBS stops a round still running – else it records on and blocks the next start
                      lambda: self.recorder.join(timeout=QUIT_RECORDER_S),
+                     lambda: getattr(self, "_overlay_writer", None) is not None and self._overlay_writer.clear(),
                      # FSC-0069: the answer to a question that was out already may have come meanwhile – it was paid for
                      # (not into settings that were replaced: they are not saved any more)
                      lambda: not self.settings.frozen and askai.book(self.settings.data) and self.settings.save()]
