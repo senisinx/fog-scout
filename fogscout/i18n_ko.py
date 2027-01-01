@@ -9099,6 +9099,8 @@ T = {
         "생존자 {n}의 빌드",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "빌드 전체를 복사합니다. 퍽 하나는 우클릭 또는 Ctrl+C, 붙여넣기는 Ctrl+V.",
+    "{name} kopiert.": "{name}: 복사했습니다.",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "{name}이(가) 없으면 {other}이(가) 더 많이 적용됩니다: {b} % → {a} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "순서 – 가장 강한 것이 전부 적용됨:",
     "allein": "혼자",
     "Repariert allein": "혼자 수리",

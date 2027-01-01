@@ -9134,6 +9134,8 @@ T = {
         "билд Выжившего {n}",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Копирует весь билд. Отдельные навыки: правый щелчок или Ctrl+C, вставка: Ctrl+V.",
+    "{name} kopiert.": "Скопировано: {name}.",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Без {name} сильнее считается {other}: {a} % вместо {b} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "Порядок – сильнейшее считается полностью:",
     "allein": "в одиночку",
     "Repariert allein": "Чинит в одиночку",

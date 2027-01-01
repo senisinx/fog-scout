@@ -454,8 +454,14 @@ def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
     def said(w, at=None):
         at = at or QPoint(w.width() // 2, w.height() // 2)
         QToolTip.hideText()
+        qt_calc.TipCard.put_away()
         QApplication.sendEvent(w, QHelpEvent(QEvent.ToolTip, at, w.mapToGlobal(at)))
-        return QToolTip.text()
+        card = qt_calc.TipCard._one.card if qt_calc.TipCard._one is not None else None
+        if card is None:
+            return QToolTip.text()
+        assert qt_calc.TipCard._one.isVisible()
+        return "\n".join(x for x in (card["name"] + (f" – {card['local']}" if card["local"] else ""), card["what"], card["does"],
+                                     "".join(card["says"])) if x)
 
     def detail():
         return desk._calc_view()["detail"]
@@ -468,7 +474,6 @@ def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
         d = detail()
         flat = text.replace("\n", " ")
         assert text.split("\n")[0] == (f"{name} – {d['local']}" if d["local"] else name) and d["does"] and d["does"] in flat and "".join(d["says"]) in flat
-    assert max(map(len, text.split("\n"))) < 90                                         # lines one can read
     for card, place, kind in ((0, 0, "perk"), (0, 4, "item"), (0, 5, "addon"), (4, 0, "perk")):
         w = cards[card].places[place]
         assert w.kind == kind and w.name
@@ -476,7 +481,7 @@ def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
         QTest.mouseClick(w, Qt.LeftButton)
         d, flat = detail(), text.replace("\n", " ")
         assert d["name"] == w.name and text.startswith(w.name) and d["does"] in flat, text
-        assert "„Fünf Generatoren, alle zusammen“" in flat and w.accessibleDescription().removeprefix(w.mark[2]).strip() in flat, text
+        assert "„Fünf Generatoren, alle zusammen“" in flat and d["does"] in w.accessibleDescription(), text
         if kind != "item":                                                              # (the shelf has it without its add-ons)
             assert "".join(d["says"]) in flat, text
     assert "Grundgeschwindigkeit" in said(killer.killer) and said(cards[3].places[0]) == "Perk 1"
@@ -485,8 +490,60 @@ def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
     assert text.startswith(shelf.shown()[0]) and len(text.split("\n")) >= 2
     gains = page.view("gains").list
     text = said(gains.viewport(), gains.visualRect(gains.model().index(0, 0)).center())
-    assert text.startswith("Dead Man's Switch · Killer\n") and "Kostet " in text
+    assert text.startswith("Dead Man's Switch") and "\nPerk · Killer\n" in text and "Kostet " in text
     QToolTip.hideText()
+    qt_calc.TipCard.put_away()
+
+
+def _the_users_team(desk, metric="one"):
+    tool = next(n for n in gencalc.item_names(desk._calc_data()) if "Banquet" in n)
+    return {"area": "repair", "n": 4, "metric": {"repair": metric}, "survivors": [
+        [["Prove Thyself"], tool, [], 100], [["Resilience", "Déjà Vu"], tool, [], 100], [["Déjà Vu", "Resilience"], tool, [], 100],
+        [["Built to Last"], tool, [], 100]]}
+
+
+def test_what_saves_next_to_nothing_says_why(tmp_path):
+    """The user's picture: "Saves 0.0 s" on a Resilience that counts to a quarter – Déjà Vu takes its place when it is gone."""
+    desk = Desk(tmp_path, _the_users_team(Desk(tmp_path)))
+    tip = desk._calc_view()["builds"]["tips"][(1, "perk", 0)]
+    assert "0.0 s" not in tip and "Spart < 0.1 s bei" in tip and "Ohne Resilience zählt Déjà Vu mehr: 25 % statt 12.5 %." in tip
+    assert [(r["name"], r["whose"], r["share"], r["this"], r["kind"]) for r in tip.card["order"]][1:] == [
+        ("Prove Thyself", "Survivor 1", 0.5, False, "perk"), ("Resilience", "", 0.25, True, "perk"), ("Déjà Vu", "", 0.125, False, "perk")]
+    assert tip.card["order"][0]["kind"] == "item" and tip.card["level"] == "ok" and tip.card["what"] == "Perk · Survivor 2"
+    last = desk._calc_view()["builds"]["tips"][(1, "perk", 1)]
+    assert not last.card["note"]                                                        # nobody takes its place
+
+
+@pytest.mark.parametrize("kind, delta, text", [("gen", -0.04, "< 0.1 s"), ("gen", -0.06, "−0.1 s"), ("gen", 0.0, "+0.0 s"),
+                                               ("time", 0.004, "< 0.01 s"), ("speed", -0.2, "−0.20 m/s")])
+def test_a_small_change_is_never_written_as_nothing(kind, delta, text):
+    from fogscout.app_calc import effect_value, unsigned
+    assert effect_value(kind, delta) == text and unsigned(kind, delta) == text.lstrip("+−")
+
+
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+def test_the_card_of_a_thing_stands_on_the_screen_and_goes_with_the_mouse(tmp_path, show, zoom):
+    from PySide6.QtCore import QEvent, QPoint
+    from PySide6.QtWidgets import QApplication
+    desk = Desk(tmp_path, _the_users_team(Desk(tmp_path)))
+    page = show(desk, zoom)
+    place = page.view("builds").cards[2].places[0]
+    tip, screen = qt_calc.TipCard, page.screen().availableGeometry()
+    for at in (screen.topLeft(), screen.bottomRight(), screen.center()):
+        tip.show_at(QPoint(at), place.tip.card, place)
+        one = tip._one
+        assert one.isVisible() and screen.contains(one.geometry()), at
+        if at != screen.center() or 2 * one.height() + 40 < screen.height():             # (the test's screen is 800 px high)
+            assert not one.geometry().contains(at), at
+        assert one.height() >= one._draw(None, qt_boards._c()) and not one.grab().isNull()
+        QApplication.sendEvent(place, QEvent(QEvent.Leave))
+        assert not one.isVisible() and one.card is None
+    for kind in (QEvent.WindowDeactivate, QEvent.Hide):
+        tip.show_at(screen.center(), place.tip.card, place)
+        QApplication.sendEvent(place.window(), QEvent(kind))
+        assert not one.isVisible()
+    flags = one.windowFlags()
+    assert flags & Qt.WindowTransparentForInput and flags & Qt.WindowDoesNotAcceptFocus and one.testAttribute(Qt.WA_ShowWithoutActivating)
 
 
 def test_a_tooltip_is_plain_text_and_nothing_is_reckoned_for_it(tmp_path, show, monkeypatch):

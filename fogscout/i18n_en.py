@@ -7585,6 +7585,8 @@ EN = {
         "build of Survivor {n}",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Copies the whole build. Single perks: right-click or Ctrl+C, paste with Ctrl+V.",
+    "{name} kopiert.": "{name} copied.",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Without {name}, {other} counts for more: {a} % instead of {b} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "Order – the strongest counts in full:",
     "allein": "alone",
     "Repariert allein": "Repairs alone",

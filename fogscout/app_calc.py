@@ -293,8 +293,20 @@ def effect_value(kind: str, delta: float) -> str:
     if kind == "factor":
         return signed_pct(delta)
     if kind != "gen":
-        return f"{sign}{v:.2f}" + (" m/s" if kind == "speed" else " s")
+        return ("< 0.01" if 0 < v < 0.005 else f"{sign}{v:.2f}") + (" m/s" if kind == "speed" else " s")
+    if 0 < v < 0.05:                     # the user saw "Saves 0.0 s": it is something, only less than is shown
+        return "< 0.1 s"
     return sign + (gencalc.fmt(v) if v >= 59.5 else f"{v:.0f} s" if v >= 9.95 else f"{v:.1f} s")
+
+
+def unsigned(kind: str, delta: float) -> str:
+    """effect_value in a sentence that says itself whether it saves or costs."""
+    return effect_value(kind, delta).lstrip("+−")
+
+
+class Tip(str):
+    """What is said when one points at a thing, as plain words; ``card``: the same in parts, as qt_calc.TipCard draws it."""
+    card = None
 
 
 def _time_delta(now, old) -> str:
@@ -1095,7 +1107,8 @@ class CalcTab:
         self._calc_changed()
 
     def _calc_shelf_act(self, value):
-        """The shelf: ("pick", name) shows it, ("put", name) puts it into the place, ("tab", kind), ("only", on), ("area", id)."""
+        """The shelf: ("pick", name) shows it, ("put", name) puts it into the place, ("copy", name), ("tab", kind), ("only", on),
+        ("area", id)."""
         what, arg = value
         who = self._calc_place[0]
         if what == "tab":
@@ -1111,7 +1124,10 @@ class CalcTab:
                 self._calc_side_pick(self._calc_data().areas[arg]["side"])
                 self._calc_area_pick(arg)
         elif arg in self._calc_shelf_names():
-            if what == "put":
+            if what == "copy":                               # the user: „und auch das ich von unten der perk liste kopieren kann“
+                self._calc_clip = (self._calc_place[1], "K" if who == gencalc.KILLER else "S", arg)
+                self._calc_rev += 1
+            elif what == "put":
                 self._calc_put(self._calc_place, arg, go_on=True)
             else:
                 self._calc_pick = arg
@@ -1947,7 +1963,7 @@ class CalcTab:
                 what = _("Survivor {n}", n=e.subject + 1) + " · " + what
             if row_kind in ("gen", "time"):
                 text = N_("Spart {t} bei „{what}“.") if e.delta < 0 else N_("Kostet {t} bei „{what}“.")
-                value = effect_value(row_kind, e.delta)[1:]                                 # as on its tile, without the sign
+                value = unsigned(row_kind, e.delta)                                         # as on its tile, without the sign
             else:
                 text, value = N_("Ändert „{what}“ um {t}."), effect_value(row_kind, e.delta)
             before, _mark, after = _(text, t="\0", what=what).partition("\0")
@@ -1967,12 +1983,18 @@ class CalcTab:
             does = addon_text(d.item_addons.get(name, {}), d)
         return says, level, does
 
-    def _calc_tip(self, e, kind: str, who: int, area: str, metric: str) -> str:
+    def _calc_tip(self, e, kind: str, who: int, area: str, metric: str) -> Tip:
         """The tooltip of a thing on the shelf or in a build: its names, what it does, what that does to the result – the
         sentences of the card beside the shelf."""
-        says, _level, does = self._calc_words(e, kind, who, area, metric)
-        local = self._calc_local(e.name, kind)
-        return "\n".join(x for x in (f"{e.name} – {local}" if local else e.name, does, "".join(says)) if x)
+        says, level, does = self._calc_words(e, kind, who, area, metric)
+        local, mine = self._calc_local(e.name, kind), who == gencalc.KILLER
+        tip = Tip("\n".join(x for x in (f"{e.name} – {local}" if local else e.name, does, "".join(says)) if x))
+        what = {"perk": _("Perk"), "addon": _("Add-on"), "item": _("Killer") if mine else _("Item")}[kind]
+        whose = _("Killer") if mine else _("Survivor {n}", n=who + 1)
+        tip.card = {"kind": kind, "name": e.name, "local": local, "path": self._calc_pic(e.name, kind, who), "red": mine,
+                    "what": what if what == whose else f"{what} · {whose}", "does": does, "says": says, "level": level, "order": (),
+                    "note": "", "tiny": e.state in ("acts", "row") and "< " in says[1]}
+        return tip
 
     def _calc_detail(self, area, metric, shelf, effects, scen) -> dict:
         """What the card beside the shelf says about the thing picked."""
@@ -2050,7 +2072,7 @@ class CalcTab:
                 if kind == "perk" and share < 1.0:
                     marks[(kind, slot)] = ("part", PARTLY.get(share, f"{share * 100:g} %"), _("zählt hier nur zu {p} %", p=f"{share * 100:g}"))
                 if len(order) > 1 and (who, kind, slot) in tips:
-                    tips[(who, kind, slot)] += "\n" + self._calc_order(d, who, order, known)
+                    tips[(who, kind, slot)] = self._calc_order(d, who, order, known, tips[(who, kind, slot)])
         sizes = [abs(x.effect.delta) if x.effect.state == "acts" else 0.0 for x in self._calc_gained]
         top = max(sizes, default=0.0) or 1.0
         def idle(x) -> bool:
@@ -2061,19 +2083,30 @@ class CalcTab:
         self._calc_advice_ask(area, metric, team, killer, scen, subject)
         out["advice"] = self._calc_advice_rows()
 
-    def _calc_order(self, d, who: int, order, this: str) -> str:
-        """The order in which things count in the build of ``who``, one a line, ``this`` one marked; a teammate's with whose it is –
-        "2. Prove Thyself (Survivor 1): 50 %" (the user: „evtl wenn man drüber hoverd zeigt es die reihenfolge an“)."""
+    def _calc_order(self, d, who: int, order, this: str, tip: Tip) -> Tip:
+        """``tip`` with the order in which things count in the build of ``who``, one a line, ``this`` one marked; a teammate's with
+        whose it is – "2. Prove Thyself (Survivor 1): 50 %" (the user: „evtl wenn man drüber hoverd zeigt es die reihenfolge an“).
+        What saves next to nothing says why: the next one takes its place."""
         def has(i):
             perks, item, _addons = self._calc_places(i)
             return {item.get(), *(gencalc.calc_name(d, v.get()) for v in perks)}
-        out = [_("Reihenfolge – das Stärkste zählt ganz:")]
+        out, rows, items = [_("Reihenfolge – das Stärkste zählt ganz:")], [], gencalc.item_names(d)
         for n, (name, share) in enumerate(order, 1):
             other = None if name in has(who) or who == gencalc.KILLER else \
                 next((i for i in range(len(self.calc_surv)) if i != who and name in has(i)), None)
             whose = "" if other is None else " (" + _("Survivor {n}", n=other + 1) + ")"
             out.append(f"{n}. {calcadvice.shown(name)}{whose}: {share * 100:g} %" + (" ◂" if name == this else ""))
-        return "\n".join(out)
+            kind = "item" if name in items else "perk"
+            rows.append({"name": calcadvice.shown(name), "whose": whose.strip(" ()"), "share": share, "this": name == this, "kind": kind,
+                         "path": self._calc_pic(calcadvice.shown(name), kind, who), "red": who == gencalc.KILLER})
+        at, note = next((i for i, r in enumerate(rows) if r["this"]), len(rows)), ""
+        if tip.card["tiny"] and at + 1 < len(rows) and rows[at + 1]["share"] < rows[at]["share"]:
+            after = rows[at + 1]
+            note = _("Ohne {name} zählt {other} mehr: {a} % statt {b} %.", name=rows[at]["name"], other=after["name"],
+                     a=f"{rows[at]['share'] * 100:g}", b=f"{after['share'] * 100:g}")
+        new = Tip("\n".join([tip, *([note] if note else []), *out]))
+        new.card = {**tip.card, "order": tuple(rows), "title": out[0].rstrip(":："), "note": note}
+        return new
 
     def _calc_sentence(self, d, area, metric, team, killer, scen, subject) -> str:
         """The number in words: who brings most, what the other side costs, what is still free."""
@@ -2081,8 +2114,7 @@ class CalcTab:
         repair, says = area == gencalc.REPAIR, []
 
         def size(delta) -> str:
-            text = effect_value(self._calc_kind(area, metric), delta)
-            return text[1:] if repair else text
+            return (unsigned if repair else effect_value)(self._calc_kind(area, metric), delta)
         if x.best:
             says.append(_("{name} spart am meisten: {t}.", name=x.best[0], t=size(x.best[1])) if repair else
                         _("{name} hilft am meisten: {t}.", name=x.best[0], t=size(x.best[1])))
@@ -2167,7 +2199,7 @@ class CalcTab:
             elif abs(x.delta) < 0.05:
                 hint.set(_("ändert hier nichts"))
             else:
-                t = effect_value("gen", x.delta)[1:]
+                t = unsigned("gen", x.delta)
                 hint.set(_("Mit {v}: {t} schneller", v=labels[x.index], t=t) if x.delta < 0 else
                          _("Mit {v}: {t} langsamer", v=labels[x.index], t=t))
 

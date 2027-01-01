@@ -9096,6 +9096,8 @@ T = {
         "逃生者 {n} 的配装",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "复制整套配装。单个技能：右键或 Ctrl+C，用 Ctrl+V 粘贴。",
+    "{name} kopiert.": "已复制：{name}。",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "没有 {name} 时，{other} 的计入比例更高：{a} %，而不是 {b} %。",
     "Reihenfolge – das Stärkste zählt ganz:": "顺序 – 最强的全额计入：",
     "allein": "单独",
     "Repariert allein": "单独修理",
