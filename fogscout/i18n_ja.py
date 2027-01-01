@@ -9069,6 +9069,9 @@ T = {
         "待機中",
     "Namen werden verdeckt":
         "名前は隠されます",
+    "Export läuft weiter": "書き出しは続いています",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "ウィンドウを閉じてもクリップは完成します: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "クリップとラウンドは、YouTube にアップロードされるまでここに表示されます。",
     "Kein Video wartet":
         "待機中の動画はありません",
     "Jetzt hochladen":
@@ -9099,8 +9102,58 @@ T = {
         "サバイバー{n}のビルド",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "ビルド全体をコピーします。パーク単体は右クリックか Ctrl+C、貼り付けは Ctrl+V。",
+    "{name} kopiert.": "{name} をコピーしました。",
+    "Fünf Generatoren, wie aufgeteilt": "発電機5台、分担どおり",
+    "fünf, wie aufgeteilt": "5台、分担どおり",
+    "Ein Generator, allein": "発電機1台、単独",
+    "ein Generator, allein": "発電機1台、単独",
+    "ein Generator, zu {n}.": "発電機1台、{n}人",
+    "An getrennten Generatoren: {groups}.": "別々の発電機：{groups}。",
+    "Repariert mit {names}": "{names} と一緒に修理",
+    "Generator {letter}": "発電機 {letter}",
+    "Klick: wer mit wem repariert.": "クリック：誰と誰が一緒に修理するか。",
+    "Team aufteilen: {how}": "チームを分ける：{how}",
+    "Alle zusammen": "全員で一緒に",
+    "Jeder allein": "それぞれ単独",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "{name} がないと {other} の比重が上がります：{b} % → {a} %。",
     "Reihenfolge – das Stärkste zählt ganz:": "順番 – 最も強いものが全部有効:",
     "allein": "単独",
     "Repariert allein": "単独で修理",
-    "Allein an einem eigenen Generator: {names}.": "別の発電機を単独で修理: {names}。",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "ファーミング用ドライブが接続されていません。",
+    "Farming: {size} frei":
+        "ファーミング：空き {size}",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "ファーミング用ドライブが接続されていません。ファーミングラウンドは通常の録画フォルダーに残り、後で移動されます。",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "ファーミング用ドライブに空きがありません。{file} は当面、通常の録画フォルダーに残ります。",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "通常の録画フォルダーに空きがありません。{file} は当面、ファーミング用フォルダーに残ります。",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} はファーミング用ドライブには大きすぎるため（FAT32：1 ファイル最大 4 GB）、元の場所に残ります。",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "{file} を移動できず、元の場所に残ります。Fog Scout は次回の起動後にもう一度試します。",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "ファーミングラウンドはこのフォルダーに保存されます。別のドライブでもかまいません。ラウンド後に Fog Scout がコピーして確認し、その後で元のファイルを削除します。以前のファーミングラウンドは元の場所に残ります。ドライブ文字ではなく、ドライブそのものを記憶します。",
+    "Ordner für Farming-Runden wählen …":
+        "ファーミングラウンド用フォルダーを選択 …",
+    "Zurück zum Unterordner":
+        "サブフォルダーに戻す",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "ここはファーミングラウンド用のフォルダーでした。今後はすべてのラウンドがここに保存され、ファーミングラウンドは再びサブフォルダー「Farming」に入ります。",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "録画フォルダーとファーミングラウンド用フォルダーは、一方をもう一方の中に置けません。別のフォルダーを選んでください。",
+    "Ordner für Farming-Runden":
+        "ファーミングラウンド用フォルダー",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "このドライブは FAT32 でフォーマットされています。4 GB 以上のラウンドは保存できないため、通常の録画フォルダーに残ります。",
+    "Ordner für Farming-Runden gewählt.":
+        "ファーミングラウンド用フォルダーを選択しました。",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "ファーミングラウンドは再びサブフォルダーに入ります。",
+    "Nicht zwischen den normalen Runden.":
+        "通常のラウンドとは分けて保存します。",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "ファーミングラウンドは再び録画フォルダーのサブフォルダー「Farming」に入ります。専用フォルダーにあるものはそのまま残り、一覧にも表示されます。",
 }

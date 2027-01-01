@@ -790,7 +790,10 @@ def recordings(app) -> Fact | None:
         bits.append(_("{n} mit Marke", n=sp.marked))
     if sp.oldest:
         bits.append(_("älteste {date}", date=time.strftime("%d.%m.", time.localtime(sp.oldest))))
-    colour = theme.DOT["err"] if failed or sp.free < obsrec.MIN_FREE else theme.DOT["warn"] if sp.free < obsrec.RESERVE else None
+    if sp.farming_free is not None:                # FSC-0132: their folder is on another drive
+        bits.append(_("Farming: {size} frei", size=_gb(sp.farming_free)))
+    low = min(sp.free, sp.farming_free if sp.farming_free is not None else sp.free) < obsrec.RESERVE
+    colour = theme.DOT["err"] if failed or sp.free < obsrec.MIN_FREE else theme.DOT["warn"] if low else None
     return Fact(_("Aufnahmen"), _("{size} frei", size=_gb(sp.free)), " · ".join(bits),
                 frac=1 - sp.free / sp.total, colour=colour, open="page:recordings")
 

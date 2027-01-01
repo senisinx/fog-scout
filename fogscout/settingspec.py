@@ -213,7 +213,9 @@ REC = (
        _i(N_("Editor-Projekte von selbst speichern"), N_("Ausgeschaltet speichert nur Strg+S."),
           ("check", "st.more.rec_autosave"))),
     _g("st.rec.cleanup", N_("Farming"), "",
-       _i(N_("Farming-Runden getrennt ablegen"), N_("Im Unterordner „Farming“."), ("check", "st.more.rec_farming")),
+       _i(N_("Farming-Runden getrennt ablegen"), N_("Nicht zwischen den normalen Runden."), ("check", "st.more.rec_farming"), open=True, sub=(
+           _i(N_("Ordner für Farming-Runden"), N_("Im Unterordner „Farming“."), ("button", "st.more.rec_farming_back"),
+              ("button", "st.more.rec_farming_pick", N_("Ordner wählen …")), live=("st.more.rec_farming_folder",)),)),
        _i(N_("Farming-Aufnahmen löschen nach"), N_("Behaltene Aufnahmen und solche mit einer Marke bleiben."),
           ("combo", "st.more.rec_farming_days"), label="st.more.rec_farming_days.label")),
     _g(None, N_("Mehr mit OBS"), N_("Selten nötig."),

@@ -197,6 +197,17 @@ def create_exclusive(src: str, dst: str):
         raise _unsupported("exclusive create", dst)
 
 
+def biggest_file(folder: str) -> int:
+    """How many bytes a file in ``folder`` can have at most, 0 = no limit that matters: FAT32 stops at 4 GB."""
+    if not WIN:
+        return 0
+    k, root, kind = ctypes.WinDLL("kernel32"), ctypes.create_unicode_buffer(1024), ctypes.create_unicode_buffer(64)
+    if not k.GetVolumePathNameW(ctypes.c_wchar_p(folder), root, 1024) or \
+            not k.GetVolumeInformationW(root, None, 0, None, None, None, kind, 64):
+        return 0
+    return (1 << 32) - 1 if kind.value.upper().startswith("FAT") else 0
+
+
 def tmp_name(path: str) -> str:
     """A unique temp name beside ``path`` (same folder = same volume): ``.<name>.<pid>.<random>.tmp``."""
     folder, name = os.path.split(path)

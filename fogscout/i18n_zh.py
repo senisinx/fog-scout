@@ -9066,6 +9066,9 @@ T = {
         "等待中",
     "Namen werden verdeckt":
         "名称将被遮住",
+    "Export läuft weiter": "导出仍在继续",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "关闭窗口后片段仍会完成：{files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "你的片段和对局会显示在这里，直到上传到 YouTube。",
     "Kein Video wartet":
         "没有等待中的视频",
     "Jetzt hochladen":
@@ -9096,8 +9099,58 @@ T = {
         "逃生者 {n} 的配装",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "复制整套配装。单个技能：右键或 Ctrl+C，用 Ctrl+V 粘贴。",
+    "{name} kopiert.": "已复制：{name}。",
+    "Fünf Generatoren, wie aufgeteilt": "五台发电机，按分组",
+    "fünf, wie aufgeteilt": "五台，按分组",
+    "Ein Generator, allein": "一台发电机，单独",
+    "ein Generator, allein": "一台发电机，单独",
+    "ein Generator, zu {n}.": "一台发电机，{n} 人",
+    "An getrennten Generatoren: {groups}.": "分别在不同的发电机：{groups}。",
+    "Repariert mit {names}": "与{names}一起修理",
+    "Generator {letter}": "发电机 {letter}",
+    "Klick: wer mit wem repariert.": "点击：选择谁和谁一起修理。",
+    "Team aufteilen: {how}": "分组：{how}",
+    "Alle zusammen": "所有人一起",
+    "Jeder allein": "各自单独",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "没有 {name} 时，{other} 的计入比例更高：{a} %，而不是 {b} %。",
     "Reihenfolge – das Stärkste zählt ganz:": "顺序 – 最强的全额计入：",
     "allein": "单独",
     "Repariert allein": "单独修理",
-    "Allein an einem eigenen Generator: {names}.": "单独修理另一台发电机：{names}。",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "刷分录像驱动器未连接。",
+    "Farming: {size} frei":
+        "刷分：剩余 {size}",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "刷分录像驱动器未连接。刷分对局会先留在普通录像文件夹，之后再移动。",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "刷分录像驱动器空间不足，{file} 暂时留在普通录像文件夹。",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "普通录像文件夹空间不足，{file} 暂时留在刷分文件夹。",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} 对刷分录像驱动器来说太大（FAT32：每个文件最多 4 GB），会留在原处。",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "无法移动 {file}，它会留在原处。Fog Scout 下次启动后会再试。",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "刷分对局会存到这个文件夹，也可以在另一个硬盘上。对局结束后，Fog Scout 会把录像复制过去，检查副本，然后才删除原文件。以前的刷分对局留在原处。记住的是驱动器本身，而不是盘符。",
+    "Ordner für Farming-Runden wählen …":
+        "选择刷分对局文件夹 …",
+    "Zurück zum Unterordner":
+        "恢复为子文件夹",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "这原本是刷分对局的文件夹。现在所有对局都存到这里，刷分对局重新存入子文件夹“Farming”。",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "录像文件夹和刷分对局文件夹不能互相包含。请选择其他文件夹。",
+    "Ordner für Farming-Runden":
+        "刷分对局文件夹",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "此驱动器的格式为 FAT32。4 GB 及以上的对局无法存入，会留在普通录像文件夹。",
+    "Ordner für Farming-Runden gewählt.":
+        "已选择刷分对局文件夹。",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "刷分对局重新存入子文件夹。",
+    "Nicht zwischen den normalen Runden.":
+        "不与普通对局混在一起。",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "刷分对局重新存入录像文件夹的子文件夹“Farming”。单独文件夹里的录像留在原处，也仍在列表中。",
 }

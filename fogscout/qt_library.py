@@ -46,7 +46,7 @@ class ThumbLoader:
     thread gives (path, PIL image or None, seconds) – ``seconds`` probed for items that did not know their length."""
 
     def __init__(self, cache_dir: str | None, ffmpeg: str | None, ratio: float = 1.0, size=None, warm=False,
-                 busy=None):
+                 busy=None, elsewhere=None):
         """``size``: (width, height) in logical px the pictures are made for – the library's rows by default; the
         tiles of the recordings page ask for their own (1.57.97: they showed these 144 × 80 px pictures stretched
         to 390 px – blurred)."""
@@ -57,6 +57,7 @@ class ThumbLoader:
         # 1.57.100 (user: "Clips-Vorschaubilder im Hintergrund bereits laden"): ``warm`` = only fill the cache –
         # a picture already there is not read, nothing is handed out; ``busy()`` true = wait (a round runs)
         self._warm, self._busy = bool(warm), busy
+        self._elsewhere = elsewhere       # FSC-0132: ``elsewhere(path)``: on a drive that is not woken for a picture beside a round
         self._done: queue.Queue = queue.Queue()
         self._lock = threading.Condition()
         self._todo = []
@@ -111,6 +112,9 @@ class ThumbLoader:
         return self._busy is not None and not self._warm and bool(self._busy())
 
     def _made(self, path: str) -> bool:
+        """Asked beside a round only."""
+        if self._elsewhere is not None and self._elsewhere(path):
+            return False
         target = self._file(_cache_key(path))
         return bool(target) and os.path.isfile(target)
 

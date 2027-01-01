@@ -9104,6 +9104,9 @@ T = {
         "ожидает",
     "Namen werden verdeckt":
         "имена будут скрыты",
+    "Export läuft weiter": "Экспорт продолжается",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "Клип будет готов и без этого окна: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Здесь видны ваши клипы и раунды, пока они не загружены на YouTube.",
     "Kein Video wartet":
         "Нет ожидающих видео",
     "Jetzt hochladen":
@@ -9134,8 +9137,58 @@ T = {
         "билд Выжившего {n}",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Копирует весь билд. Отдельные навыки: правый щелчок или Ctrl+C, вставка: Ctrl+V.",
+    "{name} kopiert.": "Скопировано: {name}.",
+    "Fünf Generatoren, wie aufgeteilt": "Пять генераторов, по группам",
+    "fünf, wie aufgeteilt": "пять, по группам",
+    "Ein Generator, allein": "Один генератор, в одиночку",
+    "ein Generator, allein": "один генератор, в одиночку",
+    "ein Generator, zu {n}.": "один генератор, {n} чел.",
+    "An getrennten Generatoren: {groups}.": "У разных генераторов: {groups}.",
+    "Repariert mit {names}": "Чинит вместе: {names}",
+    "Generator {letter}": "Генератор {letter}",
+    "Klick: wer mit wem repariert.": "Щелчок: кто с кем чинит.",
+    "Team aufteilen: {how}": "Разделить команду: {how}",
+    "Alle zusammen": "Все вместе",
+    "Jeder allein": "Каждый в одиночку",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Без {name} сильнее считается {other}: {a} % вместо {b} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "Порядок – сильнейшее считается полностью:",
     "allein": "в одиночку",
     "Repariert allein": "Чинит в одиночку",
-    "Allein an einem eigenen Generator: {names}.": "В одиночку у своего генератора: {names}.",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "Диск для фарм-записей не подключён.",
+    "Farming: {size} frei":
+        "Фарм: свободно {size}",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Диск для фарм-записей не подключён — фарм-раунды пока остаются в обычной папке записей и будут перемещены позже.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "Нет места на диске для фарм-записей — {file} пока остаётся в обычной папке записей.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "Нет места в обычной папке записей — {file} пока остаётся в папке для фарма.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} слишком велик для диска фарм-записей (FAT32: не больше 4 ГБ на файл) и остаётся на месте.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "Не удалось переместить {file}, файл остаётся на месте. Fog Scout попробует снова после следующего запуска.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "Фарм-раунды попадают в эту папку, в том числе на другом диске. После раунда Fog Scout копирует их туда, проверяет копию и только потом удаляет оригинал. Прежние фарм-раунды остаются на месте. Запоминается сам диск, а не его буква.",
+    "Ordner für Farming-Runden wählen …":
+        "Выбрать папку для фарм-раундов …",
+    "Zurück zum Unterordner":
+        "Вернуть подпапку",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "Это была папка для фарм-раундов. Теперь сюда попадают все раунды, а фарм-раунды снова в подпапку «Farming».",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "Папка записей и папка для фарм-раундов не должны лежать одна в другой. Выберите другую папку.",
+    "Ordner für Farming-Runden":
+        "Папка для фарм-раундов",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "Этот диск отформатирован в FAT32. Раунды от 4 ГБ на него не помещаются и остаются в обычной папке записей.",
+    "Ordner für Farming-Runden gewählt.":
+        "Папка для фарм-раундов выбрана.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "Фарм-раунды снова попадают в подпапку.",
+    "Nicht zwischen den normalen Runden.":
+        "Не среди обычных раундов.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Фарм-раунды снова попадают в подпапку «Farming» папки записей. То, что лежит в отдельной папке, остаётся там и в списке.",
 }

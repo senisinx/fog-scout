@@ -7555,6 +7555,9 @@ EN = {
         "waiting",
     "Namen werden verdeckt":
         "names will be hidden",
+    "Export läuft weiter": "Export still running",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "The clip will be finished without the window, too: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Your clips and rounds are listed here until they are on YouTube.",
     "Kein Video wartet":
         "No video waiting",
     "Jetzt hochladen":
@@ -7585,8 +7588,58 @@ EN = {
         "build of Survivor {n}",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Copies the whole build. Single perks: right-click or Ctrl+C, paste with Ctrl+V.",
+    "{name} kopiert.": "{name} copied.",
+    "Fünf Generatoren, wie aufgeteilt": "Five generators, as split up",
+    "fünf, wie aufgeteilt": "five, as split up",
+    "Ein Generator, allein": "One generator, alone",
+    "ein Generator, allein": "one generator, alone",
+    "ein Generator, zu {n}.": "one generator, {n} on it",
+    "An getrennten Generatoren: {groups}.": "At separate generators: {groups}.",
+    "Repariert mit {names}": "Repairs with {names}",
+    "Generator {letter}": "Generator {letter}",
+    "Klick: wer mit wem repariert.": "Click: who repairs with whom.",
+    "Team aufteilen: {how}": "Split the team: {how}",
+    "Alle zusammen": "Everyone together",
+    "Jeder allein": "Each alone",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Without {name}, {other} counts for more: {a} % instead of {b} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "Order – the strongest counts in full:",
     "allein": "alone",
     "Repariert allein": "Repairs alone",
-    "Allein an einem eigenen Generator: {names}.": "Alone at a generator of their own: {names}.",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "Farming drive not connected.",
+    "Farming: {size} frei":
+        "Farming: {size} free",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Farming drive not connected – until it is back, farming rounds stay in the normal recording folder and are moved later.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "No room on the farming drive – {file} stays in the normal recording folder for now.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "No room in the normal recording folder – {file} stays in the farming folder for now.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} is too large for the farming drive (FAT32: 4 GB per file at most) and stays where it is.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "{file} could not be moved and stays where it is. Fog Scout tries again after its next start.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "Farming rounds go into this folder, on another drive too. After the round Fog Scout copies them there, checks the copy and only then deletes the original. Farming rounds from before stay where they are. The drive is remembered, not its letter.",
+    "Ordner für Farming-Runden wählen …":
+        "Choose folder for farming rounds …",
+    "Zurück zum Unterordner":
+        "Back to the subfolder",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "That was the folder for farming rounds. Now all rounds go here, farming rounds into the subfolder “Farming” again.",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "The recording folder and the folder for farming rounds must not lie inside one another. Choose another folder.",
+    "Ordner für Farming-Runden":
+        "Folder for farming rounds",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "This drive is formatted with FAT32. Rounds of 4 GB and more do not fit on it and stay in the normal recording folder.",
+    "Ordner für Farming-Runden gewählt.":
+        "Folder for farming rounds chosen.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "Farming rounds go into the subfolder again.",
+    "Nicht zwischen den normalen Runden.":
+        "Not among the normal rounds.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Farming rounds go into the subfolder “Farming” of the recording folder again. What lies in their own folder stays there and in the list.",
 }

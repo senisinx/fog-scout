@@ -68,8 +68,8 @@ def volume_of(path: str) -> tuple[str, str]:
 def place_of(volume: str, rel: str, folder: str) -> str:
     """FSC-0073: which recordings folder it is, as one text that stays the same when its drive gets another letter: the
     volume and the path on it, or the path itself where no volume is known. "" = none."""
-    if volume:
-        return os.path.normcase(f"{volume}|{os.path.normpath(rel or '.')}")
+    if volume:                                        # only Windows names one: upper and lower case are the same there, wherever this is read
+        return os.path.normcase(f"{volume}|{os.path.normpath(rel or '.')}").lower()
     return os.path.normcase(os.path.abspath(folder)) if folder else ""
 
 

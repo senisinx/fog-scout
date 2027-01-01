@@ -9112,6 +9112,9 @@ T = {
         "in attesa",
     "Namen werden verdeckt":
         "i nomi verranno nascosti",
+    "Export läuft weiter": "L'esportazione continua",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "La clip viene completata anche senza la finestra: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Qui trovi le tue clip e partite finché non sono su YouTube.",
     "Kein Video wartet":
         "Nessun video in attesa",
     "Jetzt hochladen":
@@ -9142,8 +9145,58 @@ T = {
         "build del Sopravvissuto {n}",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Copia l'intera build. Singoli perk: clic destro o Ctrl+C, incolla con Ctrl+V.",
+    "{name} kopiert.": "{name}: copiato.",
+    "Fünf Generatoren, wie aufgeteilt": "Cinque generatori, come divisi",
+    "fünf, wie aufgeteilt": "cinque, come divisi",
+    "Ein Generator, allein": "Un generatore, da soli",
+    "ein Generator, allein": "un generatore, da soli",
+    "ein Generator, zu {n}.": "un generatore, in {n}",
+    "An getrennten Generatoren: {groups}.": "A generatori separati: {groups}.",
+    "Repariert mit {names}": "Ripara con {names}",
+    "Generator {letter}": "Generatore {letter}",
+    "Klick: wer mit wem repariert.": "Clic: chi ripara con chi.",
+    "Team aufteilen: {how}": "Dividi la squadra: {how}",
+    "Alle zusammen": "Tutti insieme",
+    "Jeder allein": "Ognuno da solo",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Senza {name}, {other} conta di più: {a} % invece di {b} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "Ordine – il più forte conta per intero:",
     "allein": "da solo",
     "Repariert allein": "Ripara da solo",
-    "Allein an einem eigenen Generator: {names}.": "Da soli a un altro generatore: {names}.",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "Unità per il farming non collegata.",
+    "Farming: {size} frei":
+        "Farming: {size} liberi",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Unità per il farming non collegata – nel frattempo i round di farming restano nella normale cartella registrazioni e vengono spostati più tardi.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "Spazio insufficiente sull'unità per il farming – {file} resta per ora nella normale cartella registrazioni.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "Spazio insufficiente nella normale cartella registrazioni – {file} resta per ora nella cartella farming.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} è troppo grande per l'unità per il farming (FAT32: al massimo 4 GB per file) e resta dov'è.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "Impossibile spostare {file}: resta dov'è. Fog Scout riprova dopo il prossimo avvio.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "I round di farming vanno in questa cartella, anche su un altro disco. Dopo il round Fog Scout li copia lì, controlla la copia e solo allora elimina l'originale. I round di farming di prima restano dove sono. Viene ricordata l'unità, non la lettera.",
+    "Ordner für Farming-Runden wählen …":
+        "Scegli la cartella per i round di farming …",
+    "Zurück zum Unterordner":
+        "Torna alla sottocartella",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "Questa era la cartella per i round di farming. Ora tutti i round vanno qui, quelli di farming di nuovo nella sottocartella «Farming».",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "La cartella registrazioni e la cartella per i round di farming non possono stare una dentro l'altra. Scegli un'altra cartella.",
+    "Ordner für Farming-Runden":
+        "Cartella per i round di farming",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "Questa unità è formattata in FAT32. I round da 4 GB in su non ci stanno e restano nella normale cartella registrazioni.",
+    "Ordner für Farming-Runden gewählt.":
+        "Cartella per i round di farming scelta.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "I round di farming vanno di nuovo nella sottocartella.",
+    "Nicht zwischen den normalen Runden.":
+        "Non tra i round normali.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "I round di farming vanno di nuovo nella sottocartella «Farming» della cartella registrazioni. Quelli nella cartella propria restano lì e nell'elenco.",
 }

@@ -316,8 +316,10 @@ def facts(app, states, version, links, regions, backup, behind, recs, is_win=Tru
     disk = None
     if space.total and space.folder:
         limit = float(app.settings.get("rec_limit_gb") or 0) * 1024 ** 3
-        disk = (space.used / limit if limit else 1 - space.free / space.total,
-                _("{used} belegt, {free} frei. Voll? Dann gehen die ältesten.", used=size_words(space.used), free=size_words(space.free)))
+        used = space.used - space.elsewhere                    # the limit counts per drive (FSC-0132)
+        disk = (used / limit if limit else 1 - space.free / space.total,
+                _("{used} belegt, {free} frei. Voll? Dann gehen die ältesten.", used=size_words(used), free=size_words(space.free))
+                + (" " + _("Farming: {size} frei", size=size_words(space.farming_free)) if space.farming_free is not None else ""))
     if last is None:
         rows = ()
     else:

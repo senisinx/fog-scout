@@ -9,8 +9,8 @@ import weakref
 
 import shiboken6
 from PySide6.QtCore import QAbstractListModel, QEvent, QModelIndex, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import (QColor, QFont, QFontMetrics, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QTextCharFormat,
-                           QTextLayout)
+from PySide6.QtGui import (QColor, QCursor, QFont, QFontMetrics, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QPolygonF,
+                           QShortcut, QTextCharFormat, QTextLayout)
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
                                QPushButton, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QToolTip, QVBoxLayout, QWidget)
 
@@ -1086,6 +1086,10 @@ class Place(QAbstractButton):
 
     def event(self, e):
         if e.type() == QEvent.ToolTip:                       # broken into lines only when it is asked for
+            if (card := getattr(self.tip, "card", None)) and self.name:
+                from .qt_calc import TipCard
+                TipCard.show_at(e.globalPos(), card, self)
+                return True
             QToolTip.showText(e.globalPos(), tip_lines(self.tip or self.name or self.what, self), self)
             return True
         return super().event(e)
@@ -1163,6 +1167,55 @@ class CardSign(SignButton):
     minimumSizeHint = sizeHint
 
 
+class GenChip(QAbstractButton):
+    """At which Generator a Survivor is, a letter in the colour of its group; a click: who repairs together."""
+
+    COLOURS = ("info", "warn", "ok", "err")
+
+    def __init__(self, card):
+        super().__init__(card)
+        self.card, self.share = card, None
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.TabFocus)
+        self.setAttribute(Qt.WA_Hover)
+        self.clicked.connect(self._open)
+
+    def show_share(self, share, whose: str):
+        self.setVisible(share is not None)
+        if share is None or share == self.share and self.accessibleName():
+            self.share = share
+            return
+        self.share = share
+        others = [_("Survivor {n}", n=i + 1) for i in share["groups"][share["at"]] if i != self.card.who]
+        says = _("Repariert mit {names}", names=", ".join(others)) if others else _("Repariert allein")
+        self.setAccessibleName(f"{whose}: " + _("Generator {letter}", letter="ABCD"[share["at"]]) + f". {says}")
+        self.setToolTip(says + ".\n" + _("Klick: wer mit wem repariert."))
+        self.update()
+
+    def _open(self):
+        menu = Menu(self)
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+        self.card.share_menu(menu)
+        menu.popup(self.mapToGlobal(QPoint(0, self.height() + px(2))))
+
+    def sizeHint(self):                          # noqa: N802
+        return QSize(px(20), px(20))
+
+    minimumSizeHint = sizeHint
+
+    def paintEvent(self, _e):                    # noqa: N802
+        c, p = _c(), QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        split, hot = len(self.share["groups"]) > 1, self.underMouse() or self.hasFocus()
+        ink = c[self.COLOURS[self.share["at"]]] if split else c["dim"]
+        p.setPen(QPen(QColor(c["accent"] if hot else ink), 1.4 if hot else 1))
+        p.setBrush(QColor(qt_theme.blend(ink, c["field"], 0.24)) if split else Qt.NoBrush)
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), px(5), px(5))
+        p.setFont(_font(self, qt_theme.TYPE["label"], True))
+        p.setPen(QColor(ink))
+        p.drawText(self.rect(), Qt.AlignCenter, "ABCD"[self.share["at"]])
+
+
 class BuildCard(QWidget):
     """One build: whose it is, its speed, its four perks in a row, below them the item and its add-ons."""
 
@@ -1171,9 +1224,10 @@ class BuildCard(QWidget):
     def __init__(self, view):
         super().__init__(view)
         self.view, self.who, self.right, self.title, self.picked = view, 0, "", "", False
-        self.short, self.solo = "", None                     # its name where there is no room, whether it repairs alone (None: not asked)
+        self.short, self.share = "", None                    # its name where there is no room, who repairs together (None: not asked)
         self.killer = WhoButton(self)
         self.places = [Place(self) for _i in range(7)]
+        self.gen = GenChip(self)
         self.copy, self.paste, self._clip = CardSign(), CardSign(), ""
         for b, sign, what in ((self.copy, "copy", "copyall"), (self.paste, "paste", "pasteall")):
             b.setParent(self)
@@ -1186,6 +1240,8 @@ class BuildCard(QWidget):
         on_zoom(self, lambda _z: (self.updateGeometry(), self._place()))
 
     def tell(self, what, place):
+        if what == "copyall" or what == "copy" and place.name:
+            say_copied(self, self.title if what == "copyall" else place.name)
         self.view.post((what, self.who, place.kind, place.slot))
 
     def contextMenuEvent(self, e):               # noqa: N802 – beside the places: what holds for the whole build
@@ -1196,12 +1252,9 @@ class BuildCard(QWidget):
     def menu(self, place) -> Menu | None:
         """The right button on ``place`` (None = beside them): what can be done with what is in it, with what was copied and with
         the build."""
-        def add(text, what, on=True, tick=None):
+        def add(text, what, on=True):
             a = menu.addAction(text.replace("&", "&&"))
             a.setEnabled(on)
-            if tick is not None:
-                a.setCheckable(True)
-                a.setChecked(tick)
             a.triggered.connect(lambda _c=False: self.tell(what, place or self.places[0]))
         menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
@@ -1212,14 +1265,33 @@ class BuildCard(QWidget):
                 add(_("Ganzen Build kopieren"), "copyall")
             pastes = place.pastes if place is not None else not self.paste.isHidden()
             add(_("{name} einfügen", name=self._clip) if self._clip else _("Einfügen"), "paste" if place is not None else "pasteall", pastes)
-            if self.solo is not None:
+            if self.share is not None:
                 menu.addSeparator()
-                add(_("Repariert allein"), "solo", tick=self.solo)
+                self.share_menu(menu)
         if place is not None and place.name:
             if menu.actions():
                 menu.addSeparator()
             add(_("Herausnehmen"), "clear")
         return menu if menu.actions() else None
+
+    def share_menu(self, menu):
+        """With whom this one repairs – every group there is, or alone –, then the whole team at once."""
+        def add(text, on, what, to):
+            a = menu.addAction(text)
+            a.setCheckable(True)
+            a.setChecked(on)
+            a.triggered.connect(lambda _c=False: self.view.post((what, self.who, "", to)))
+        at, groups = self.share["at"], self.share["groups"]
+        for k, group in enumerate(groups):
+            others = [_("Survivor {n}", n=i + 1) for i in group if i != self.who]
+            if others:
+                add(_("Repariert mit {names}", names=", ".join(others)), k == at, "gen", k)
+        add(_("Repariert allein"), groups[at] == [self.who], "gen", None)
+        menu.addSeparator()
+        now = tuple(sorted(map(len, groups), reverse=True))
+        for split in self.share["splits"]:
+            add(_("Alle zusammen") if len(split) == 1 else _("Jeder allein") if max(split) == 1 else
+                _("Team aufteilen: {how}", how=" + ".join(map(str, split))), split == now, "split", split)
 
     def sizeHint(self):                          # noqa: N802
         return QSize(px(200), px(self.HIGH))
@@ -1233,7 +1305,8 @@ class BuildCard(QWidget):
         self.picked = picked[0] == self.who
         if (card["title"], card["right"]) != (self.title, self.right):
             self.title, self.right = card["title"], card["right"]
-        self.short, self.solo = card["short"], card["solo"]
+        self.short, self.share = card["short"], card["share"]
+        self.gen.show_share(self.share, self.title)
         things = card["places"]
         if self.killer_card:
             name = next(t for t in things if t[0] == "item")
@@ -1265,6 +1338,7 @@ class BuildCard(QWidget):
 
     def _place(self):
         w = self.width()
+        self.gen.setGeometry(px(9), px(9), px(20), px(20))
         self.killer.setGeometry(px(10), px(7), w - px(20) - (px(74) if self.right else 0), px(24))
         gap = px(8) if w >= px(200) else px(4)
         side = min(px(56), (w - px(16) - 3 * gap) // 4)
@@ -1304,8 +1378,17 @@ class BuildCard(QWidget):
         if not self.killer_card:
             p.setFont(_font(self, qt_theme.TYPE["title"], True))
             p.setPen(QColor(c["head"]))
+            if self.share is not None:
+                head.setLeft(head.left() + px(25))
             room = head.width() - (px(74) if self.right else 0)
             p.drawText(head, Qt.AlignLeft | Qt.AlignVCenter, self.heading(p.fontMetrics(), int(room)))
+
+
+def say_copied(widget, name: str):
+    """A word beside the mouse that it was copied; gone by itself."""
+    from .qt_calc import TipCard
+    TipCard.put_away()
+    QToolTip.showText(QCursor.pos(), plain_tip(_("{name} kopiert.", name=name)), widget, widget.rect(), 1500)
 
 
 class BuildsView(QWidget):
@@ -1320,9 +1403,31 @@ class BuildsView(QWidget):
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
         on_zoom(self, lambda _z: setattr(self.grid, "min_width", px(170)))
+        QShortcut(QKeySequence.Copy, self, activated=lambda: self.keys("copy"))
+        QShortcut(QKeySequence.Paste, self, activated=lambda: self.keys("paste"))
 
     def post(self, value):
         self._post("act", (self._key, value))
+
+    def keys(self, what: str, at=None):
+        """Ctrl+C and Ctrl+V anywhere on the page (the user: „warum kann man nicht mit normalen ctrl c ctrl v arbeiten?“): for what
+        is under the mouse – a place, or a thing on the shelf –, else for what has the keyboard, else for the place picked."""
+        at = at or QCursor.pos()
+        places = [b for w in self.cards for b in (*w.places, w.killer) if b.isVisible()]
+        shelf = next(iter(self.window().findChildren(ShelfView)), None)
+        place = next((b for b in places if b.visibleRegion().contains(b.mapFromGlobal(at))), None)
+        if place is None and what == "copy" and shelf is not None and shelf.copy_at(at):
+            return
+        focus = QApplication.focusWidget()
+        if place is None and focus in places:
+            place = focus
+        elif place is None and what == "copy" and shelf is not None and focus is shelf.list and shelf.copy(shelf.list.currentIndex()):
+            return
+        if place is None and self._data is not None:
+            who, kind, slot = self._data["place"]
+            place = next((b for b in places if (b.card.who, b.kind, b.slot) == (who, kind, slot)), None)
+        if place is not None:
+            place.card.tell(what, place)
 
     def show_state(self, st):
         data = st.get("data")
@@ -1438,9 +1543,17 @@ class _Things(QAbstractListModel):
 
 
 class _Painter(QStyledItemDelegate):
-    def __init__(self, view, fn):
+    def __init__(self, view, fn, card=None):
         super().__init__(view)
-        self._view, self._fn, self.size_of = view, fn, None
+        self._view, self._fn, self.size_of, self._card = view, fn, None, card
+
+    def helpEvent(self, e, view, option, index):  # noqa: N802 – pointed at: its card instead of the plain tooltip
+        row = index.data(Qt.UserRole) if index.isValid() else None
+        if e.type() != QEvent.ToolTip or row is None or self._card is None or isinstance(row, Heading):
+            return super().helpEvent(e, view, option, index)
+        from .qt_calc import TipCard
+        TipCard.show_at(e.globalPos(), self._card(row), view.viewport(), view.visualRect(index))
+        return True
 
     def paint(self, p, option, index):
         p.save()
@@ -1455,7 +1568,7 @@ class _Painter(QStyledItemDelegate):
         return self._view.gridSize() if self._view.gridSize().isValid() else QSize(px(100), px(49))
 
 
-def _list(parent, says, tip, paint) -> QListView:
+def _list(parent, says, tip, paint, card=None) -> QListView:
     v = QListView(parent)
     v.setObjectName("calclist")
     v.setFrameShape(QFrame.NoFrame)
@@ -1466,7 +1579,7 @@ def _list(parent, says, tip, paint) -> QListView:
     v.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
     v.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
     v.setModel(_Things(v, says, tip))
-    v.setItemDelegate(_Painter(v, paint))
+    v.setItemDelegate(_Painter(v, paint, card))
     steady_scroll(v)
     return v
 
@@ -1528,7 +1641,7 @@ class ShelfView(QFrame):
         self.only.clicked.connect(lambda on: self.post(("only", bool(on))))
         row.addWidget(self.only)
         lay.addLayout(row)
-        self.list = _list(self, self._says, self._tip, self._paint)
+        self.list = _list(self, self._says, self._tip, self._paint, lambda r: self._data["tips"][r[0]].card)
         self.list.setViewMode(QListView.IconMode)
         self.list.setMovement(QListView.Static)
         self.list.setResizeMode(QListView.Adjust)
@@ -1541,12 +1654,50 @@ class ShelfView(QFrame):
         self.list.activated.connect(lambda i: self.post(("put", i.data(Qt.UserRole)[0])))
         self.list.doubleClicked.connect(self._twice)
         self.list.selectionModel().currentChanged.connect(self._walked)
+        self.list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self._menu)
+        self.search.installEventFilter(self)
         lay.addWidget(self.list, 1)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         on_zoom(self, lambda _z: self._grid())
 
     def post(self, value):
         self._post("act", (self._key, value))
+
+    def copy(self, index) -> bool:
+        """What is there can be put into any place that takes it (Ctrl+V, the right button); False: nothing is there."""
+        row = index.data(Qt.UserRole) if index.isValid() else None
+        if row is None or isinstance(row, Heading):
+            return False
+        self._copy(row[0])
+        return True
+
+    def _copy(self, name: str):
+        if self.search.hasFocus():                           # the next Ctrl+V is for a place, not for the search
+            self.list.setFocus()
+        say_copied(self.list, name)
+        self.post(("copy", name))
+
+    def copy_at(self, at) -> bool:
+        """The thing at ``at`` on the screen (the mouse)."""
+        view = self.list.viewport()
+        spot = view.mapFromGlobal(at)
+        return view.visibleRegion().contains(spot) and self.copy(self.list.indexAt(spot))
+
+    def menu(self, index) -> Menu | None:
+        row = index.data(Qt.UserRole) if index.isValid() else None
+        if row is None or isinstance(row, Heading):
+            return None
+        menu = Menu(self)
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+        menu.addAction(_("Einsetzen")).triggered.connect(lambda _c=False, name=row[0]: self.post(("put", name)))
+        menu.addAction(_("{name} kopieren", name=row[0]).replace("&", "&&")).triggered.connect(lambda _c=False, name=row[0]: self._copy(name))
+        return menu
+
+    def _menu(self, spot):
+        menu = self.menu(self.list.indexAt(spot))
+        if menu is not None:
+            menu.popup(self.list.viewport().mapToGlobal(spot))
 
     def least(self, width: int) -> int:
         """How high the card must be there: whatever stands above the tiles in this width, and room for some of them."""
@@ -1634,6 +1785,9 @@ class ShelfView(QFrame):
             self.post(("put", names[0]))
 
     def eventFilter(self, obj, e):               # noqa: N802
+        if obj is self.search and e.type() == QEvent.ShortcutOverride and e.matches(QKeySequence.Copy) and not obj.hasSelectedText():
+            e.ignore()                                       # nothing of the search to copy: Ctrl+C is for what is under the mouse
+            return True
         if obj is self.list.viewport():
             if e.type() == QEvent.Resize:
                 self._grid()
@@ -1736,7 +1890,8 @@ class GainsView(QFrame):
         lay.setSpacing(6)
         self.title = _label(cls="h2", wrap=True)
         lay.addWidget(self.title)
-        self.list = _list(self, lambda r: f"{r[1]}, {r[2]}: {r[4]}", self._tip, self._paint)
+        self.list = _list(self, lambda r: f"{r[1]}, {r[2]}: {r[4]}", self._tip, self._paint,
+                          lambda r: self._data["tips"][tuple(r[0])].card)
         self.list.viewport().installEventFilter(self)
         self.list.clicked.connect(self._go)
         self.list.activated.connect(self._go)

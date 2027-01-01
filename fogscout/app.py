@@ -198,6 +198,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                                         os.path.join(self.data_dir, obsrec.WAITING),
                                         os.path.join(self.data_dir, obsrec.obsown.FILE))
         self.recorder.protect(None)      # FSC-0032: nothing is cleaned up before the waiting uploads are known (_rec_protect)
+        self.recorder.in_round = lambda: self._hist is not None       # FSC-0132
+        self.recorder.link_due = lambda rel, place: self.youtube.linking(rel, place)      # (asked once protect knows the uploads)
         self.recorder.start()
         self._start_step("OBS")
 

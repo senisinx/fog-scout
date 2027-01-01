@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-from .fsops import rel_path
+from .recroots import path_of
 
 KINDS = ("down", "hook", "hit", "unhook", "gone")       # what can be searched, in the order offered
 COUNTS = (1, 2, 3, 4)
@@ -61,21 +61,21 @@ class Library:
         return hit[1]
 
 
-def search(folder: str, recs, kind: str, n: int, window: float, library: Library, stop=lambda: False):
+def search(folder: str | None, recs, kind: str, n: int, window: float, library: Library, stop=lambda: False):
     """(scenes, recordings with events, recordings without) – newest recording first; None when ``stop()`` said so.
-    Only names inside ``folder`` are read (the index is user-writable), and only scenes whose video is still there."""
+    Only names inside ``folder`` (FSC-0132: or the recording's own one) are read (the index is user-writable), and only scenes whose video is still there."""
     out, known, unknown = [], 0, 0
     for r in sorted(recs, key=lambda r: -r.t):
         if stop():
             return None
-        path = rel_path(folder, r.events) if r.events else None
+        path = path_of(r, folder, r.events) if r.events else None
         events = library.events(path) if path else []
         if not events:
             unknown += 1
             continue
         known += 1
         found = find(events, kind, n, window)
-        video = rel_path(folder, r.file) if found else None
+        video = path_of(r, folder) if found else None
         if video and os.path.isfile(video):
             out += [Scene(r, a, b, k) for a, b, k in found]
     return out, known, unknown

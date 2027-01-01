@@ -9069,6 +9069,9 @@ T = {
         "대기 중",
     "Namen werden verdeckt":
         "이름이 가려집니다",
+    "Export läuft weiter": "내보내기가 계속됩니다",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "창을 닫아도 클립은 완성됩니다: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "클립과 라운드는 YouTube에 올라갈 때까지 여기에 표시됩니다.",
     "Kein Video wartet":
         "대기 중인 영상 없음",
     "Jetzt hochladen":
@@ -9099,8 +9102,58 @@ T = {
         "생존자 {n}의 빌드",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "빌드 전체를 복사합니다. 퍽 하나는 우클릭 또는 Ctrl+C, 붙여넣기는 Ctrl+V.",
+    "{name} kopiert.": "{name}: 복사했습니다.",
+    "Fünf Generatoren, wie aufgeteilt": "발전기 5대, 나눈 대로",
+    "fünf, wie aufgeteilt": "5대, 나눈 대로",
+    "Ein Generator, allein": "발전기 1대, 혼자",
+    "ein Generator, allein": "발전기 1대, 혼자",
+    "ein Generator, zu {n}.": "발전기 1대, {n}명",
+    "An getrennten Generatoren: {groups}.": "서로 다른 발전기: {groups}.",
+    "Repariert mit {names}": "{names}와(과) 함께 수리",
+    "Generator {letter}": "발전기 {letter}",
+    "Klick: wer mit wem repariert.": "클릭: 누가 누구와 수리하는지.",
+    "Team aufteilen: {how}": "팀 나누기: {how}",
+    "Alle zusammen": "모두 함께",
+    "Jeder allein": "각자 혼자",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "{name}이(가) 없으면 {other}이(가) 더 많이 적용됩니다: {b} % → {a} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "순서 – 가장 강한 것이 전부 적용됨:",
     "allein": "혼자",
     "Repariert allein": "혼자 수리",
-    "Allein an einem eigenen Generator: {names}.": "다른 발전기를 혼자 수리: {names}.",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "파밍 녹화 드라이브가 연결되지 않았습니다.",
+    "Farming: {size} frei":
+        "파밍: {size} 남음",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "파밍 녹화 드라이브가 연결되지 않았습니다. 그동안 파밍 라운드는 일반 녹화 폴더에 남고 나중에 옮겨집니다.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "파밍 녹화 드라이브에 공간이 없습니다. {file}은(는) 당분간 일반 녹화 폴더에 남습니다.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "일반 녹화 폴더에 공간이 없습니다. {file}은(는) 당분간 파밍 폴더에 남습니다.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file}은(는) 파밍 녹화 드라이브에 너무 큽니다(FAT32: 파일당 최대 4 GB). 원래 위치에 남습니다.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "{file}을(를) 옮길 수 없어 원래 위치에 남습니다. Fog Scout를 다음에 시작한 뒤 다시 시도합니다.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "파밍 라운드는 이 폴더에 저장되며 다른 드라이브도 됩니다. 라운드가 끝나면 Fog Scout가 그곳에 복사하고 사본을 확인한 뒤에야 원본을 삭제합니다. 이전 파밍 라운드는 그대로 남습니다. 드라이브 문자가 아니라 드라이브 자체를 기억합니다.",
+    "Ordner für Farming-Runden wählen …":
+        "파밍 라운드 폴더 선택 …",
+    "Zurück zum Unterordner":
+        "하위 폴더로 되돌리기",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "파밍 라운드용 폴더였습니다. 이제 모든 라운드가 여기에 저장되고, 파밍 라운드는 다시 하위 폴더 ‘Farming’에 들어갑니다.",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "녹화 폴더와 파밍 라운드 폴더는 서로의 안에 있을 수 없습니다. 다른 폴더를 선택하세요.",
+    "Ordner für Farming-Runden":
+        "파밍 라운드 폴더",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "이 드라이브는 FAT32로 포맷되어 있습니다. 4 GB 이상의 라운드는 저장할 수 없어 일반 녹화 폴더에 남습니다.",
+    "Ordner für Farming-Runden gewählt.":
+        "파밍 라운드 폴더를 선택했습니다.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "파밍 라운드는 다시 하위 폴더에 들어갑니다.",
+    "Nicht zwischen den normalen Runden.":
+        "일반 라운드와 섞이지 않습니다.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "파밍 라운드는 다시 녹화 폴더의 하위 폴더 ‘Farming’에 들어갑니다. 전용 폴더에 있는 것은 그대로 남고 목록에도 계속 보입니다.",
 }
