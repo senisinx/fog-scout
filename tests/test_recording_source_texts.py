@@ -116,7 +116,7 @@ def test_a_bad_picture_never_leads_to_the_game_capture(talk, kind, monkeypatch, 
 def test_an_instant_clip_that_cannot_be_made(talk, kind, monkeypatch, state):
     t = talk(instant=True, replay={"off": False, "not switched on": None}.get(state, True))
     if state == "nothing saved":
-        monkeypatch.setattr(obsrec.ObsSource, "save_buffer", lambda self, c, folder: "")
+        monkeypatch.setattr(obsrec.ObsSource, "save_buffer", lambda self, c, folder, hurry=False: "")
     t.after("clip", {})
     [why] = _texts(t, "clip")
     assert _speaks_of_obs(why) is (kind == "obs")

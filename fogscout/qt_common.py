@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
+import sys
 import threading
 
 from PIL import Image
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, QStandardPaths, Qt
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout, QMenu,
+from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QMenu,
                                QLabel, QScrollArea, QVBoxLayout, QWidget)
 
 from . import qt_layouts
@@ -18,6 +20,77 @@ from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
 qt_layouts.layouts_forget()
+
+
+OWN_FILES = [False]          # the setting "own_file_window"
+_files_open: list = []       # the file windows open now: kept alive, and closed before the program ends
+_files_at = [""]            # … the folder the program was in before them
+
+
+def windows_files() -> bool:
+    """Whether the file window is the one of Windows. Never with administrator rights: the additions other programs
+    put into it run in this process, they would get these rights too."""
+    from . import launch
+    return sys.platform == "win32" and not OWN_FILES[0] and not launch.elevated()
+
+
+def ask_file(parent, mode: str, title: str, start: str, filters: str, done, suffix: str = ""):
+    """Asks for a file ("open", "save"), several ("many") or a folder ("dir"); ``done(path, list or None)`` comes once,
+    not at all when the window it belongs to goes.
+    Only ever ``open()``: Windows' window then has a thread of its own, the program's loop goes on – ``exec()`` and
+    Qt's getOpenFileName would stop the overlay and the detection."""
+    if not os.path.isabs(start or ""):                # else it begins in the program's own folder
+        home = next((p for p in map(QStandardPaths.writableLocation, (QStandardPaths.DocumentsLocation, QStandardPaths.HomeLocation))
+                     if p and os.path.isdir(p)), "")
+        start = os.path.join(home, start or "")
+    dlg = QFileDialog(parent, title, start, filters)
+    dlg.setOption(QFileDialog.DontUseNativeDialog, not windows_files())
+    dlg.setAcceptMode(QFileDialog.AcceptSave if mode == "save" else QFileDialog.AcceptOpen)
+    dlg.setFileMode({"dir": QFileDialog.Directory, "save": QFileDialog.AnyFile, "many": QFileDialog.ExistingFiles}.get(
+        mode, QFileDialog.ExistingFile))
+    if mode == "dir":
+        dlg.setOption(QFileDialog.ShowDirsOnly, True)
+    if suffix:
+        dlg.setDefaultSuffix(suffix)
+    told = []
+    if not _files_open:
+        _files_at[0] = os.getcwd()
+
+    def over():
+        told.append(True)
+        _files_open[:] = [d for d in _files_open if d is not dlg]
+        try:
+            if os.getcwd() != _files_at[0]:           # Windows' window may move it into the folder picked
+                os.chdir(_files_at[0])
+        except OSError:
+            pass
+
+    def finish(picked):
+        if not told:
+            over()
+            done(picked)
+    dlg.setAttribute(Qt.WA_DeleteOnClose)             # gone when closed (each one stayed until the end)
+    dlg.filesSelected.connect(lambda paths: finish(list(paths) if mode == "many" else paths[0] if paths else None))
+    dlg.finished.connect(lambda *_a: finish(None))    # … also after something without a path was picked (a phone, an address)
+    dlg.destroyed.connect(lambda *_a: told or over())                # with the window it belongs to, unanswered
+    _files_open.append(dlg)
+    dlg.open()
+    return dlg
+
+
+def asking(dlg) -> bool:
+    """Is this file window still open?"""
+    return dlg is not None and any(d is dlg for d in _files_open)
+
+
+def close_files():
+    """Before the program ends: no file window stays behind."""
+    for dlg in list(_files_open):
+        try:
+            dlg.reject()
+        except RuntimeError:                          # its window is gone, and it with it
+            pass
+    _files_open.clear()
 
 
 class Channel:

@@ -8167,7 +8167,6 @@ T = {
     "Map-Namen": "Nomi delle mappe",
     "Selten nötig.": "Serve di rado.",
     "Nach der Runde": "Dopo il round",
-    "Womit, wohin und wie viel.": "Con cosa, dove e quanto.",
     "Beginn und Ende": "Inizio e fine",
     "Bild und Ton": "Immagine e suono",
     "Was im Video zu sehen und zu hören ist.": "Cosa si vede e si sente nel video.",
@@ -8288,7 +8287,6 @@ T = {
     "Editor-Projekte von selbst speichern": "Salva da soli i progetti dell'editor",
     "Ausgeschaltet speichert nur Strg+S.": "Se disattivato, salva solo Ctrl+S.",
     "Farming-Runden getrennt ablegen": "Tieni separati i round di farming",
-    "Im Unterordner „Farming“.": "Nella sottocartella «Farming».",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "Quelle tenute e quelle con un segno restano.",
     "OBS mit DBD starten": "Avvia OBS con DBD",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.":
@@ -9359,8 +9357,12 @@ T = {
         "Minimale",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "«Minimale» mostra nel gioco solo la mappa, il suo nome e la durata del round e, se vuoi, anche i loadout. I round vengono ancora contati e i dati partita configurati ancora letti. Punti e risultato non vengono letti dall'immagine.",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "Nascosti: statistiche, registrazioni, calcolatore, 1v1, timer, server e le altre parti dell'overlay. I tuoi dati restano.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "il file è ancora aperto in un programma",
+    "verdeckt nichts":
+        "non nasconde nulla",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "Nascosti: statistiche, registrazioni, calcolatore, 1v1, timer e le altre parti dell'overlay. Server resta solo se hai scelto delle regioni. I tuoi dati restano.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Si cambia in Impostazioni → Generale → Set di funzioni.",
     "„{page}“ gibt es nur bei „Alles“.":
@@ -9395,4 +9397,28 @@ T = {
         "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione.",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche il manuale. {pages}",
+    "Namen verdecken":
+        "Nascondere i nomi",
+    "Nur eine Tonspur nehmen":
+        "Usare una sola traccia audio",
+    "In die Playlist":
+        "Aggiungere alla playlist",
+    "ist auf YouTube":
+        "è su YouTube",
+    "fertig":
+        "fatto",
+    "Speicherorte":
+        "Posizioni di salvataggio",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "Ogni cartella può trovarsi su un disco diverso.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "Nella sottocartella «Farming», se qui sotto le separi.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "È già la posizione normale: {path}\n\nPer un'altra posizione scegli una cartella fuori dalla cartella delle registrazioni.",
+    "Eigenes Dateifenster":
+        "Finestra dei file propria",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "Serve solo se la finestra di Windows per salvare o scegliere dà problemi.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "Fog Scout usa la propria finestra invece di quella di Windows quando salvi un file o scegli una cartella. Con i diritti di amministratore usa sempre la propria.",
 }

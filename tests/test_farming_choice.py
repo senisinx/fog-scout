@@ -69,7 +69,8 @@ def test_the_path_is_never_logged(asked):
 def test_the_recording_folder_or_its_subfolder_is_no_folder_of_its_own(asked, name):
     asked._rec_farming_chosen(asked.at("Farm"))
     asked._rec_farming_chosen(asked.at(name))
-    assert not recroots.farming(asked.settings).place and asked.said == []
+    assert not recroots.farming(asked.settings).place
+    assert len(asked.said) == 1 and "schon der normale Ort" in asked.said[0] and os.path.join(asked.at("rec"), "Farming") in os.path.normpath(asked.said[0])
 
 
 @pytest.mark.parametrize("name", ["rec/Clips", "rec/Clips/x", "."])

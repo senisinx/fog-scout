@@ -77,6 +77,55 @@ def _new_in(folder: str | None):
                          and os.path.normcase(os.path.realpath(os.path.dirname(path))) == os.path.normcase(base))
 
 
+def _seen(path: str):
+    """Size and time of the last write of a file, None = there is none."""
+    try:
+        st = os.stat(path)
+        return st.st_size, st.st_mtime_ns
+    except (OSError, ValueError):
+        return None
+
+
+class _Growing:
+    """Is a new video in ``folder`` still being written? A long buffer takes OBS seconds, and it names the file only when that is done.
+    Only looked at: which file it is stays what OBS says."""
+
+    def __init__(self, folder: str | None, kinds: tuple, asked: float):
+        self.folder, self.kinds, self.sizes, self.at = folder or "", kinds, {}, None
+        self.there, self.writing = self._names() or set(), set()
+        for name in self.there:                       # one that OBS is still writing, or has just written, is of somebody else's wish
+            try:
+                if name.lower().endswith(kinds) and asked - os.stat(os.path.join(self.folder, name)).st_mtime < FRESH_S:
+                    self.writing.add(os.path.normcase(name))
+            except OSError:
+                pass
+
+    def others(self, path: str) -> bool:
+        """Was the video ``path`` of this folder being written when ours was asked for?"""
+        return os.path.normcase(os.path.basename(path)) in self.writing and \
+            os.path.normcase(os.path.abspath(os.path.dirname(path))) == os.path.normcase(os.path.abspath(self.folder))
+
+    def _names(self):
+        try:
+            return set(os.listdir(self.folder)) if self.folder else None
+        except OSError:
+            return None
+
+    def look(self, now: float):
+        for name in (self._names() or set()) - self.there:
+            if name.lower().endswith(self.kinds):
+                try:
+                    size = os.stat(os.path.join(self.folder, name)).st_size
+                except OSError:
+                    continue
+                if size != self.sizes.get(name):
+                    self.sizes[name], self.at = size, now
+
+    def still(self, now: float, seconds: float) -> bool:
+        return self.at is not None and now - self.at <= seconds
+
+
+FRESH_S = 10.0                        # a video changed so short a time ago may still be being written (_Growing.others)
 BUFFER, PAUSE = "buffer", "pause"     # FSC-0099: what a source may be able to do (ObsSource.can)
 
 
@@ -89,8 +138,8 @@ class ObsSource:
     rec = None                            # the module obsrec, set there: its ObsClient (the only way to OBS), clock and times are looked up
     #                                       in it at each use – to import it here would be a circle
 
-    def __init__(self, connect):
-        self._connect = connect
+    def __init__(self, connect, over=lambda _waited: False):
+        self._connect, self._over = connect, over          # ``over(seconds)``: something else may not wait any longer for this
 
     def open(self):
         """The connection for one start or one stop; whoever asked for it closes it."""
@@ -241,29 +290,34 @@ class ObsSource:
         know. None: it does not say – OBS; the recorder finds out, as for a round (_written_tracks, _reaches)."""
         return None
 
-    def save_buffer(self, c, folder: str | None = None) -> str:
+    def save_buffer(self, c, folder: str | None = None, hurry: bool = False) -> str:
         """SaveReplayBuffer and the path of *this* replay. OBS writes the buffer asynchronously: a fixed 0.3-s wait
         (1.4–1.5.3) often still got the previous replay's path or none – the new file then stayed behind under
         OBS's own name "Replay_…" (user's report). Now: the path before, save, then poll until the path changes
-        and the file exists (or the ReplayBufferSaved event names it), at most REPLAY_WAIT s.
+        and the file exists (or the ReplayBufferSaved event names it), at most REPLAY_WAIT s. Test round 2.0: a buffer of 450 MB took
+        4.4 s, the clip was lost and the file stayed – while it still grows the wait goes on, up to REPLAY_LONG s; ``hurry``: a
+        recording waits for it, so no longer than REPLAY_START s.
         FSC-0099: when OBS does not say what the path was, only a file in ``folder`` counts that was not there before."""
         rec, is_new = self.rec, bool
         try:
             before = self._ask(c, "GetLastReplayBufferReplay").get("savedReplayPath", "") or ""
         except ObsError:
             before, is_new = "", _new_in(folder)
-        asked = rec.time.time()
+        asked, early = rec.time.time(), list(c.events)                # what was said until now is of another one
+        grows, was = _Growing(folder, rec.VIDEO_EXTS, asked), _seen(before)    # OBS may be set to write over the last one
         self._ask(c, "SaveReplayBuffer")
-        deadline = rec.time.time() + rec.REPLAY_WAIT
-        path = ""
-        while rec.time.time() < deadline:
+        begun, path = rec.time.monotonic(), ""
+        most = max(rec.REPLAY_WAIT, rec.REPLAY_START if hurry else rec.REPLAY_LONG)
+        while ((gone := rec.time.monotonic() - begun) < rec.REPLAY_WAIT or gone < most and grows.still(gone, rec.REPLAY_GROWS)) \
+                and not self._over(gone):
             rec.time.sleep(rec.REPLAY_POLL)
-            saved = [e for e in c.events if e.get("eventType") == "ReplayBufferSaved"]
+            grows.look(rec.time.monotonic() - begun)
+            saved = [e for e in c.events if e.get("eventType") == "ReplayBufferSaved" and not any(e is x for x in early)]
             if saved:
                 told = (saved[-1].get("eventData") or {}).get("savedReplayPath", "")
-                path = told if told and is_new(told) else path
+                path = told if told and is_new(told) and (_seen(told) != was if told == before else not grows.others(told)) else path
             cur = self._ask(c, "GetLastReplayBufferReplay").get("savedReplayPath", "") or ""
-            if cur and cur != before and is_new(cur):
+            if cur and cur != before and is_new(cur) and not grows.others(cur):
                 path = cur
             if path and os.path.exists(path):
                 return rec.obs_file(path, since=asked)

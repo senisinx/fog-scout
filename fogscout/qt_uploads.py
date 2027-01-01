@@ -3,11 +3,12 @@ foot led to the connections). Built like „Was ist neu“ (qt_news), over the p
 (``Uploads``) and follows it while it is open; what a click does is the App's."""
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from types import SimpleNamespace
 
 from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
 from . import qt_icons, qt_theme
@@ -15,7 +16,17 @@ from .i18n import _
 from .qt_common import _label, pixmap_from_pil
 from .qt_news import MARGIN, PAD, TWO_FROM, NewsLayer
 
+TURN_MS = 60                           # the circle of the step that runs: how often it is drawn, and a whole turn
+TURN_S = 1.1
 PICTURE = (128, 72)                    # px at 100 %: a video's picture
+
+
+@dataclass(frozen=True)
+class Step:
+    name: str
+    state: str = "todo"                # "todo", "run", "done"; "miss": it went on without this one
+    far: str = ""                      # how far it is, if that is known
+    why: str = ""
 
 
 @dataclass(frozen=True)
@@ -29,6 +40,7 @@ class Row:
     out: bool = True                   # it can be taken out of the queue
     now: str = ""                      # "now": it could go up at once, "wait": it does, and can wait again; "": neither is a question
     path: str = ""                     # the video, for its picture; "" = not there
+    steps: tuple = ()                  # its steps (Step), once it is its turn
 
 
 @dataclass(frozen=True)
@@ -36,6 +48,46 @@ class Uploads:
     headline: str
     note: str = ""                     # what goes for all of them
     rows: tuple = ()
+
+
+def _shape(r: Row) -> tuple:
+    """What its row is built of: the rest is filled in."""
+    return r.key, r.title, r.out, r.now, r.pct is None, tuple(s.name for s in r.steps)
+
+
+class StepSign(QWidget):
+    """Before a step (test round 2.0, the user: „vor jedem schritt ein kreis … der sich dreht und sobald fertig ist ein hacken“): a ring
+    that waits, one that turns, a tick, or a warning."""
+
+    def __init__(self, side: int):
+        super().__init__()
+        self.setFixedSize(side, side)
+        self.state = "todo"
+
+    def show_state(self, state: str):
+        if state != self.state:
+            self.state = state
+            self.update()
+
+    def paintEvent(self, _e):
+        c, side = qt_theme.colours(qt_theme.current_dark()), self.width()
+        p = QPainter(self)
+        if self.state in ("done", "miss"):
+            p.drawPixmap(0, 0, qt_icons.pixmap(*(("check", c["ok"]) if self.state == "done" else ("warning", c["warn"])), side,
+                                               self.devicePixelRatioF() or 1.0))
+            p.end()
+            return
+        p.setRenderHint(QPainter.Antialiasing)
+        wide = max(1.5, side / 9)
+        ring = QRectF(self.rect()).adjusted(wide, wide, -wide, -wide)
+        quiet = QColor(c["dim"])
+        quiet.setAlpha(110)
+        p.setPen(QPen(quiet, wide))
+        p.drawEllipse(ring)
+        if self.state == "run":
+            p.setPen(QPen(QColor(c["accent"]), wide, Qt.SolidLine, Qt.RoundCap))
+            p.drawArc(ring, -round(time.perf_counter() / TURN_S % 1 * 360 * 16), 110 * 16)
+        p.end()
 
 
 class UploadsLayer(NewsLayer):
@@ -48,8 +100,20 @@ class UploadsLayer(NewsLayer):
         self._pump = QTimer(self)
         self._pump.setInterval(80)
         self._pump.timeout.connect(self._take)
+        self._turning = QTimer(self)
+        self._turning.setInterval(TURN_MS)
+        self._turning.timeout.connect(self._turn_on)
         super().open(uploads, list)
         self._ask()
+
+    def _turn_on(self):
+        """The circles that turn, and nothing else; out of sight they stand."""
+        if not self._win.isMinimized() and self.isVisible():
+            for sign in self._signs():
+                sign.update()
+
+    def _signs(self) -> list:
+        return [sign for _state, _bar, steps in self._rows.values() for sign, _words in steps if sign.state == "run"]
 
     # ---- the videos' pictures
     def _ask(self):
@@ -91,8 +155,7 @@ class UploadsLayer(NewsLayer):
         if old is None or uploads == old:
             return
         self.release = uploads
-        if [(r.key, r.title, r.out, r.now, r.pct is None) for r in old.rows] == [(r.key, r.title, r.out, r.now, r.pct is None) for r in uploads.rows] \
-                and bool(old.note) == bool(uploads.note):
+        if [_shape(r) for r in old.rows] == [_shape(r) for r in uploads.rows] and bool(old.note) == bool(uploads.note):
             self.title.setText(uploads.headline)
             self.note.setText(uploads.note)
             for r in uploads.rows:
@@ -122,6 +185,7 @@ class UploadsLayer(NewsLayer):
     def _gone(self, stay: bool):
         if self.release is not None:
             self._pump.stop()
+            self._turning.stop()
             if self._loader is not None:
                 self._loader.request([])
                 self._loader.take(1000)
@@ -166,6 +230,15 @@ class UploadsLayer(NewsLayer):
         for w in (name, file, state):
             w.setContentsMargins(PAD, 0, 0, 0)
             words.addWidget(w)
+        steps = []
+        for i, s in enumerate(r.steps):
+            line, sign, what = QHBoxLayout(), StepSign(qt_theme.icon_px(qt_theme.ICON["m"])), _label(wrap=True)
+            line.setContentsMargins(PAD, round(4 * z) if i == 0 else 0, 0, 0)
+            line.setSpacing(round(7 * z))
+            line.addWidget(sign, 0, Qt.AlignVCenter)
+            line.addWidget(what, 1)
+            words.addLayout(line)
+            steps.append((sign, what))
         if r.pct is not None:                                 # (a layout with nothing but a hidden one would hold the words narrow)
             bar, line = QProgressBar(), QHBoxLayout()
             bar.setObjectName("setupbar")
@@ -193,7 +266,7 @@ class UploadsLayer(NewsLayer):
         line.addStretch(1)
         if line.count() > 1:
             words.addLayout(line)
-        self._rows[r.key] = state, bar
+        self._rows[r.key] = state, bar, steps
         if r.path:
             self._spots[r.path] = spot
             self._show_picture(r.path)
@@ -209,12 +282,22 @@ class UploadsLayer(NewsLayer):
         super()._place()
 
     def _fill(self, r: Row):
-        state, bar = self._rows[r.key]
+        state, bar, steps = self._rows[r.key]
         c = qt_theme.colours(qt_theme.current_dark())
         state.setText(r.words)
         state.setStyleSheet(f"color: {c['ok'] if r.level == 'ok' else c['warn'] if r.level == 'warn' else c['fg']};")
+        state.setVisible(not any(s.state == "run" for s in r.steps))       # the step that runs says it
+        for (sign, what), s in zip(steps, r.steps):
+            sign.show_state(s.state)
+            what.setText(f"{s.name} · {s.far}" if s.far else s.name)
+            what.setStyleSheet(f"color: {c['dim'] if s.state == 'todo' else c['fg']};")
+            what.setToolTip(s.why)
+            sign.setToolTip(s.why)
+            what.setAccessibleName(": ".join(t for t in (what.text(), {"done": _("fertig"), "run": _("läuft"), "miss": s.why}.get(s.state)) if t))
         if bar is not None:
             bar.setValue(r.pct)
+        if bool(self._signs()) != self._turning.isActive():
+            self._turning.start() if self._signs() else self._turning.stop()
 
     def _foot(self, z) -> QWidget:
         foot = super()._foot(z)

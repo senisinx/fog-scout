@@ -336,11 +336,17 @@ def test_only_the_covered_copy_reaches_google(fake, tmp_path, bright, entry, mon
         _index(s, **{k: v for k, v in entry.items() if k in kinds})
     before = open(s.path, "rb").read()
     s.add(kind="clip", mix=True)
-    made = []
+    made, far = [], []
     keep = yt.write_copy
-    monkeypatch.setattr(yt, "write_copy", lambda src, dst, *a, **k: (keep(src, dst, *a, **k), made.append(open(dst, "rb").read()))[0])
+
+    def copy(src, dst, *a, tell, **k):
+        out = keep(src, dst, *a, tell=lambda pct: (far.append(pct), tell(pct)), **k)
+        made.append(open(dst, "rb").read())
+        return out
+    monkeypatch.setattr(yt, "write_copy", copy)
     s.tick()
     assert [d["id"] for d in s.told("done")] == ["vids1"] and fake.inserts == 1 and len(made) == 1
+    assert far and far == sorted(far) and 50 < far[-1] <= 99                  # the window says how far it is
     got, boxes = _sent(fake, tmp_path), _all_boxes((640, 360), [MINE])
     assert open(got, "rb").read() == made[0]                                  # not one byte of anything else
     assert _covered(got, boxes) and not _covered(bright, boxes)
@@ -974,14 +980,16 @@ def test_the_index_says_which_clips_were_cut(tmp_path):
     assert {c.file: c.moved for c in obsrec.load_clips(cdir)} == {f: m for f, (_k, m) in kinds.items()}
     with open(os.path.join(cdir, obsrec.CLIPS_INDEX), encoding="utf-8") as fh:
         assert ["moved" in line for line in fh] == [False, False, True, True]
-    app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path)))
+    rounds = [obsrec.Recording(t=1.0, file="zoom.mkv", pre="zoom (Vorlauf).mkv"), obsrec.Recording(t=2.0, file="Farming/b.mkv")]
+    app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path)), _rec_index=lambda _folder: (rounds, {}))
 
     def moved(*path):
         return RecordingsTab._names_moved(app, os.path.join(*path))
     assert [moved(cdir, f) for f in kinds] == [False, True, False, True] and moved(cdir, "not listed.mp4")
-    assert not moved(str(tmp_path), "zoom.mkv") and not moved(str(tmp_path), "elsewhere", "zoom.mp4")
+    assert not any(moved(str(tmp_path), *f) for f in (("zoom.mkv",), ("zoom (Vorlauf).mkv",), ("Farming", "b.mkv")))
+    assert moved(str(tmp_path), "elsewhere", "zoom.mp4") and moved(str(tmp_path), "friend.mp4")       # imported: it may have been cut
     app.recorder.folder = lambda: None
-    assert not moved(cdir, "zoom.mp4")
+    assert moved(cdir, "zoom.mp4")
 
 
 def test_the_index_says_which_clips_hid_their_names_themselves(tmp_path):

@@ -84,7 +84,7 @@ class Other:
         self._ask("stop_buffer", BUFFER)
         self.buffered = False
 
-    def save_buffer(self, c, folder=None):
+    def save_buffer(self, c, folder=None, hurry=False):
         self._ask("save_buffer", BUFFER)
         return self._file("before")
 

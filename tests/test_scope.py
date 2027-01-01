@@ -729,9 +729,11 @@ def test_once_per_dbd_start_stays_once(tmp_path, monkeypatch):
         obs.stop()
 
 
+@pytest.mark.parametrize("seen", [True, False])
 @pytest.mark.parametrize("fails_later", [False, True])
-def test_a_buffer_that_ran_starts_again_after_minimal(tmp_path, fails_later):
-    """Only Fog Scout ended it, so OBS has shown no error: F8 and the lead-in are there again. A start that fails is the last."""
+def test_a_buffer_that_ran_starts_again_after_minimal(tmp_path, fails_later, seen):
+    """Only Fog Scout ended it, so OBS has shown no error: F8 and the lead-in are there again. A start that fails is the last.
+    Not ``seen`` (test round 2.0): "Minimal" came before the recorder had looked whether it runs."""
     from test_obsrec import FakeObs, _drain, _recorder
     obs = FakeObs(record_dir=str(tmp_path))
     obs.start()
@@ -751,11 +753,13 @@ def test_a_buffer_that_ran_starts_again_after_minimal(tmp_path, fails_later):
             _drive(r)
             r.set_game(True)
             _drive(r)
-            look()
+            if seen:
+                look()
         r.set_game(True)
         _drive(r)
-        look()
-        assert obs.replay and asked() == 1 and not r._buffer_check
+        if seen:
+            look()
+        assert obs.replay and asked() == 1 and r._buffer_check is not seen
         there_and_back()
         assert obs.replay and (asked(), asked("StopReplayBuffer")) == (2, 1)
         obs.replay_fails = fails_later

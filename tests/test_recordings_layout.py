@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -741,13 +742,13 @@ def test_nothing_new_is_read_while_a_round_runs(opened, monkeypatch):
     app = opened()
     win = _pick(app)
     win.stop()
-    assert app.pump(win._strip_over.is_set, 40)       # what opening it reads is read
+    readers = {"clip-thumbs", "clip-keys", "clip-levels"}       # what opening it reads is read (the key pictures come after the strip)
+    assert app.pump(lambda: win._strip_over.is_set() and not readers & {t.name for t in threading.enumerate()}, 60)
     app.pump(s=0.5)
     app._hist = {"t": time.time()}
-    read = []
-    for name in ("probe", "thumb_strip", "frame_at"):
-        monkeypatch.setattr(clipedit, name, lambda *a, n=name, **k: read.append(n))
-    folder, real = app.recorder.folder(), subprocess.Popen
+    read, folder, real = [], app.recorder.folder(), subprocess.Popen
+    for name in ("probe", "thumb_strip", "frame_at"):           # only this program's: the player of a test before may still read its own
+        monkeypatch.setattr(clipedit, name, lambda path, *a, n=name, **k: read.append(n) if folder in str(path) else None)
 
     class Popen(real):                       # (the program tries its encoders in the background: that reads no recording)
         def __init__(self, args, *a, **k):
@@ -1006,3 +1007,87 @@ def test_the_line_on_top_and_the_folder_belong_to_the_open_tab(opened, monkeypat
         assert "7 Aufnahmen" in app.rec_top_var.get() and app.rec_folder_btn._dbdms_tip().endswith(folder)
     app.rec_folder_btn.invoke()
     assert did == [obsrec.clips_dir(folder), folder]
+
+
+@pytest.fixture
+def reading(monkeypatch):
+    """The key pictures are read as slowly as the file plays, as of a long one on a slow drive: (their ffmpegs, all that read a video)."""
+    from fogscout import clipedit
+    real, popen, keys, every = clipedit.media_input, subprocess.Popen, [], []
+
+    class Popen(popen):
+        def __init__(self, args, *a, **k):
+            super().__init__(args, *a, **k)
+            if not isinstance(args, str) and any(str(x).endswith(".mkv") for x in args):
+                every.append(self)
+                if "-re" in args:
+                    keys.append(self)
+    monkeypatch.setattr(clipedit, "media_input", lambda path: [*(["-re"] if threading.current_thread().name == "clip-keys" else []), *real(path)])
+    monkeypatch.setattr(subprocess, "Popen", Popen)
+    return keys, every
+
+
+def _marked(app, kind, view, i):
+    """(path, player) of the round or clip ``i``, marked as a tile or in the table."""
+    clip = kind == "clip"
+    paths = _clips(app) if clip else [t[0] for t in app._rec_tiles]
+    if view == "list":
+        (app.clip_view_var if clip else app.rec_view_var).set(dict(app._clip_views)["list"])
+        (app._clip_view_changed if clip else app._rec_view_changed)()
+    (app._clip_tile_picked if clip else app._rec_tile_picked)([paths[i]])
+    assert app.pump(lambda: [w.path for w in app._previews()] == [paths[i]], 40)
+    return paths[i], app._previews()[0]
+
+
+def _said(app, monkeypatch):
+    said, real = [], app.recorder._warn
+    monkeypatch.setattr(app.recorder, "_warn", lambda text, *a, **k: (said.append(text), real(text, *a, **k)))
+    return said
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("view", ["tiles", "list"])
+@pytest.mark.parametrize("kind", ["clip", "round"])
+def test_what_plays_and_is_read_here_can_be_deleted(opened, monkeypatch, reading, kind, view):
+    """Test round 2.0: a click on a tile plays it, and while it played or was still read Windows refused to delete it – the program
+    itself held it open, a long recording for longer than it was tried again."""
+    app, (keys, every) = opened(), reading
+    path, win = _marked(app, kind, view, 1 if kind == "clip" else 2)
+    assert app.pump(lambda: keys, 40)
+    if not win.playing:
+        win.toggle_play()
+    assert app.pump(lambda: win.playing, 20)
+    monkeypatch.setattr(app, "_ask", lambda *a, **k: True)
+    said = _said(app, monkeypatch)
+    (app._clip_delete if kind == "clip" else app._rec_delete)()
+    assert win._closed and app._previews() == []
+    assert app.pump(lambda: not os.path.exists(path), obsrec.DELETE_FOR_S), said
+    assert app.pump(lambda: all(p.poll() is not None for p in every), 5) and not said      # nobody reads on
+
+
+@needs_ffmpeg
+def test_the_player_of_another_recording_plays_on(opened, monkeypatch):
+    """The yes counts for what was asked about, whatever plays by then."""
+    app, asked = opened(), []
+    gone, _win = _marked(app, "round", "tiles", 2)
+    monkeypatch.setattr(app, "_ask", lambda _title, _text, yes, **k: bool(asked) or asked.append(yes))
+    app._rec_delete()
+    win = _pick(app, 1)
+    asked[0]()
+    assert app.pump(lambda: not os.path.exists(gone), obsrec.DELETE_FOR_S)
+    app.pump(s=0.3)
+    assert app._previews() == [win] and not win._closed and os.path.exists(win.path)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("kind", ["clip", "round"])
+def test_what_was_not_deleted_plays_again_with_a_click(opened, monkeypatch, kind):
+    app = opened()
+    path, win = _marked(app, kind, "tiles", 1 if kind == "clip" else 2)
+    monkeypatch.setattr(app, "_ask", lambda *a, **k: True)
+    monkeypatch.setattr(app.recorder, "_claim", lambda *a: False)          # it waits for its upload
+    said = _said(app, monkeypatch)
+    (app._clip_delete if kind == "clip" else app._rec_delete)()
+    assert app.pump(lambda: said, 10) and os.path.exists(path) and win._closed
+    (app._clip_tile_picked if kind == "clip" else app._rec_tile_picked)([path])
+    assert app.pump(lambda: [w.path for w in app._previews()] == [path], 40) and not app._previews()[0]._closed

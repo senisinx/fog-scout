@@ -8164,7 +8164,6 @@ T = {
     "Map-Namen": "地图名称",
     "Selten nötig.": "很少需要。",
     "Nach der Runde": "对局之后",
-    "Womit, wohin und wie viel.": "用什么录、存在哪里、占多少。",
     "Beginn und Ende": "开始和结束",
     "Bild und Ton": "画面和声音",
     "Was im Video zu sehen und zu hören ist.": "视频中看到和听到的内容。",
@@ -8261,7 +8260,6 @@ T = {
     "Editor-Projekte von selbst speichern": "自动保存编辑器项目",
     "Ausgeschaltet speichert nur Strg+S.": "关闭后只有 Ctrl+S 会保存。",
     "Farming-Runden getrennt ablegen": "单独存放刷分对局",
-    "Im Unterordner „Farming“.": "在“Farming”子文件夹中。",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "已保留和带标记的录像不会删除。",
     "OBS mit DBD starten": "随 DBD 启动 OBS",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "如果尚未运行。OBS 会以最小化方式打开。",
@@ -9313,8 +9311,12 @@ T = {
         "精简",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "“精简”在游戏中只显示地图、地图名称和对局时间，也可以选择显示配装。对局仍会计数，已设置的比赛数据仍会读取。此时不会从画面读取分数和结果。",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "已隐藏：统计、录像、计算器、1v1、计时器、服务器以及悬浮窗的其他部分。你的数据会保留。",
+    "die Datei ist noch in einem Programm geöffnet":
+        "文件仍被某个程序打开",
+    "verdeckt nichts":
+        "没有遮住任何内容",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "已隐藏：统计、录像、计算器、1v1、计时器以及悬浮窗的其他部分。只有选择了区域时才保留“服务器”。你的数据会保留。",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "可在“设置 → 常规 → 功能范围”中切换。",
     "„{page}“ gibt es nur bei „Alles“.":
@@ -9349,4 +9351,28 @@ T = {
         "Fog Scout 可以随 Windows 启动，并在通知区域（时钟旁边）静静等待，直到 DBD 运行。",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "左下角的“帮助”可以随时重新开始这段介绍。那里还有手册。{pages}",
+    "Namen verdecken":
+        "遮住名称",
+    "Nur eine Tonspur nehmen":
+        "只保留一条音轨",
+    "In die Playlist":
+        "加入播放列表",
+    "ist auf YouTube":
+        "已在 YouTube 上",
+    "fertig":
+        "完成",
+    "Speicherorte":
+        "保存位置",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "每个文件夹都可以放在不同的驱动器上。",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "位于子文件夹“Farming”中（需在下方启用单独存放）。",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "这已经是默认位置：{path}\n\n如需其他位置，请选择录像文件夹以外的文件夹。",
+    "Eigenes Dateifenster":
+        "使用自带的文件窗口",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "仅当 Windows 的保存或选择窗口出现问题时才需要。",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "保存文件或选择文件夹时，Fog Scout 使用自带的窗口，而不是 Windows 的窗口。以管理员权限运行时始终使用自带的窗口。",
 }

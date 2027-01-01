@@ -8166,7 +8166,6 @@ T = {
     "Map-Namen": "Названия карт",
     "Selten nötig.": "Нужно редко.",
     "Nach der Runde": "После раунда",
-    "Womit, wohin und wie viel.": "Чем, куда и сколько.",
     "Beginn und Ende": "Начало и конец",
     "Bild und Ton": "Изображение и звук",
     "Was im Video zu sehen und zu hören ist.": "Что видно и слышно в видео.",
@@ -8284,7 +8283,6 @@ T = {
     "Editor-Projekte von selbst speichern": "Сохранять проекты редактора автоматически",
     "Ausgeschaltet speichert nur Strg+S.": "Если выключено, сохраняет только Ctrl+S.",
     "Farming-Runden getrennt ablegen": "Хранить фарм-раунды отдельно",
-    "Im Unterordner „Farming“.": "В подпапке «Farming».",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "Оставленные записи и записи с меткой не удаляются.",
     "OBS mit DBD starten": "Запускать OBS вместе с DBD",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "Если он ещё не запущен. OBS откроется свёрнутым.",
@@ -9351,8 +9349,12 @@ T = {
         "Минимум",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "«Минимум» показывает в игре только карту, её название и время раунда, а по желанию и снаряжение. Раунды по-прежнему считаются, настроенные данные матчей по-прежнему загружаются. Очки и результат с экрана не считываются.",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "Скрыты: статистика, записи, калькулятор, 1v1, таймеры, сервер и остальные части оверлея. Ваши данные сохраняются.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "файл ещё открыт в какой-то программе",
+    "verdeckt nichts":
+        "ничего не скрывает",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "Скрыты: статистика, записи, калькулятор, 1v1, таймеры и остальные части оверлея. «Сервер» остаётся, только если вы выбрали регионы. Ваши данные сохраняются.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Переключить: Настройки → Общие → Набор функций.",
     "„{page}“ gibt es nur bei „Alles“.":
@@ -9387,4 +9389,28 @@ T = {
         "Fog Scout может запускаться вместе с Windows и тихо ждать в области уведомлений (рядом с часами), пока не запустится DBD.",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "Через «Справку» слева внизу это знакомство можно начать заново в любой момент. Там же есть руководство. {pages}",
+    "Namen verdecken":
+        "Скрыть имена",
+    "Nur eine Tonspur nehmen":
+        "Оставить одну звуковую дорожку",
+    "In die Playlist":
+        "Добавить в плейлист",
+    "ist auf YouTube":
+        "уже на YouTube",
+    "fertig":
+        "готово",
+    "Speicherorte":
+        "Места сохранения",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "Каждая папка может быть на своём диске.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "В подпапке «Farming», если ниже включено отдельное хранение.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "Это уже обычное место: {path}\n\nЧтобы сохранять в другом месте, выберите папку вне папки записей.",
+    "Eigenes Dateifenster":
+        "Собственное окно файлов",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "Нужно, только если окно Windows для сохранения или выбора работает с ошибками.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "Fog Scout открывает своё окно вместо окна Windows, когда вы сохраняете файл или выбираете папку. С правами администратора всегда открывается своё.",
 }

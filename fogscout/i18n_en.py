@@ -6606,7 +6606,6 @@ EN = {
     "Map-Namen": "Map names",
     "Selten nötig.": "Rarely needed.",
     "Nach der Runde": "After the round",
-    "Womit, wohin und wie viel.": "With what, where to and how much.",
     "Beginn und Ende": "Start and end",
     "Bild und Ton": "Picture and sound",
     "Was im Video zu sehen und zu hören ist.": "What the video shows and what you hear.",
@@ -6727,7 +6726,6 @@ EN = {
     "Editor-Projekte von selbst speichern": "Save editor projects by themselves",
     "Ausgeschaltet speichert nur Strg+S.": "Switched off, only Ctrl+S saves.",
     "Farming-Runden getrennt ablegen": "Keep farming rounds apart",
-    "Im Unterordner „Farming“.": "In the subfolder “Farming”.",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "Kept recordings and those with a mark stay.",
     "OBS mit DBD starten": "Start OBS with DBD",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "If it is not running yet. OBS opens minimised.",
@@ -7795,8 +7793,12 @@ EN = {
         "Minimal",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "\"Minimal\" shows only the map, its name and the round time in the game, and loadouts if you like. Rounds are still counted, and match data you have set up are still read in. Fog Scout does not read points and result from the picture then.",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "Hidden: statistics, recordings, calculator, 1v1, timers, server and the other parts of the overlay. Your data stay.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "the file is still open in a program",
+    "verdeckt nichts":
+        "hides nothing",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "Hidden: statistics, recordings, calculator, 1v1, timers and the other parts of the overlay. Server stays only if you have chosen regions. Your data stay.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Change it under Settings → General → Feature set.",
     "„{page}“ gibt es nur bei „Alles“.":
@@ -7831,4 +7833,28 @@ EN = {
         "Fog Scout can start with Windows and wait quietly in the notification area (next to the clock) until DBD runs.",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the manual there. {pages}",
+    "Namen verdecken":
+        "Hide the names",
+    "Nur eine Tonspur nehmen":
+        "Take only one sound track",
+    "In die Playlist":
+        "Add to the playlist",
+    "ist auf YouTube":
+        "is on YouTube",
+    "fertig":
+        "done",
+    "Speicherorte":
+        "Storage locations",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "Each folder can be on a different drive.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "In the subfolder “Farming” if you store them separately below.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "This is already the normal place: {path}\n\nFor another place, choose a folder outside the recording folder.",
+    "Eigenes Dateifenster":
+        "Own file window",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "Only needed if the Windows window for saving or choosing causes trouble.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "Fog Scout uses its own window instead of the Windows one when you save a file or choose a folder. With administrator rights it always uses its own.",
 }

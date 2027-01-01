@@ -4,6 +4,7 @@ import json
 import os
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -724,6 +725,73 @@ def test_a_replay_that_never_comes_is_not_the_one_from_before(talk, monkeypatch)
     assert asked[:6] == START + SAVE and asked[-1] == "StartRecord" and t.recorder.active["pre"] == ""
 
 
+def _slow_replay(t, steps, name="Replay long.mp4"):
+    """OBS writes a big buffer: the file grows with every look, and it is named only when it is whole (``steps``: how many looks)."""
+    path, left, t.saved = os.path.join(t.folder, name), [steps], 0
+    t.obs.replay_delay = 10 ** 6
+
+    def grow(answer):
+        if not any(k == "SaveReplayBuffer" for k, _d in t.obs.requests[t.saved:]):
+            return answer                                     # asked before the saving
+        with open(path, "ab") as fh:
+            fh.write(b"x" * 1000)
+        left[0] -= 1
+        if left[0] <= 0:
+            t.obs._pending, t.obs.last_replay = None, path
+        return answer
+    return path, grow
+
+
+@pytest.mark.parametrize("what", ["clip", "start"])
+def test_a_long_buffer_is_waited_for_while_it_still_grows(talk, monkeypatch, what):
+    """Test round 2.0: 448 MB took OBS 4.4 s, Fog Scout gave up after 4.0 – the clip was lost, the file stayed."""
+    t = talk(instant=True, pre=True, replay=True)
+    now = [1000.0]                                            # every look costs 0.5 s
+    clock = SimpleNamespace(**{k: getattr(time, k) for k in ("time", "strftime", "localtime", "time_ns", "perf_counter")},
+                            monotonic=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + 0.5))
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 4.0)
+    monkeypatch.setattr(obsrec, "time", clock)
+    path, grow = _slow_replay(t, 15)                          # 7.5 s
+    _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)
+    t.obs.last_replay = ""
+    if what == "clip":
+        t.after("clip", {})
+        [(_kind, d)] = _posted(t, "clip")
+        assert d["ok"] is True and now[0] - 1000.0 >= 7
+    else:
+        t.after("start", ROUND)
+        assert t.recorder.active["pre"] == path
+
+
+def test_a_buffer_that_stops_growing_is_given_up(talk, monkeypatch):
+    t = talk(instant=True, replay=True)
+    now = [0.0]
+    clock = SimpleNamespace(**{k: getattr(time, k) for k in ("time", "strftime", "localtime", "time_ns", "perf_counter")},
+                            monotonic=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + 0.5))
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 4.0)
+    monkeypatch.setattr(obsrec, "time", clock)
+    _path, grow = _slow_replay(t, 10 ** 6)
+    _on(t, "GetLastReplayBufferReplay", grow, 10)             # 5 s, then nothing more comes
+    t.after("clip", {})
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and 6 <= now[0] <= 8
+    os.remove(_path)
+    _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)        # … and one that never ends
+    begun = now[0]
+    t.after("clip", {})
+    assert [d["ok"] for _k, d in _posted(t, "clip")][-1] is False and 29 <= now[0] - begun <= 32
+    os.remove(_path)
+    _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)        # … and a round begins meanwhile: it does not wait for the clip that long
+    begun = now[0]
+    t.recorder.cmds.put(("start", ROUND))
+    assert t.recorder._save_replay(t.recorder._client()) == "" and 9 <= now[0] - begun <= 12
+    t.recorder.cmds.get_nowait()
+    os.remove(_path)
+    _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)        # … and the program is quit meanwhile: it waits for OBS only so long
+    begun, t.recorder._left_at = now[0], now[0]
+    t.recorder._leaving.set()
+    assert t.recorder._save_replay(t.recorder._client()) == "" and now[0] - begun <= 3
+
+
 def test_a_replay_named_by_the_event_is_taken_too(talk):
     t = talk(instant=True, replay=True)
     new = t.folder + "/Replay_event.mkv"
@@ -808,6 +876,61 @@ def test_a_replay_that_may_be_the_users_is_left_alone(talk, tmp_path_factory, mo
     asked = t.after("clip", {})
     assert asked[:4] == SAVE and set(asked[4:]) <= {"GetLastReplayBufferReplay"}
     assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and open(old, "rb").read() == b"old"
+
+
+@pytest.mark.parametrize("when", ["before", "then", "named, then"])
+@pytest.mark.parametrize("ours", [True, False])
+def test_a_replay_the_user_saved_a_moment_before_is_not_ours(talk, monkeypatch, when, ours):
+    """OBS tells of it while F8 asks its first questions, or writes on it still when ours is asked for. It was cut and deleted."""
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 0.5)
+    t = talk(instant=True, replay=True)
+    old = _users_replay(t)
+    conns, serve, t.obs.replay_delay = [], t.obs.serve, 3 if ours else 10 ** 6
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+    if when == "then":
+        t.obs.last_replay = ""
+
+    def told(answer):
+        t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": old}}})
+        return answer
+    _on(t, "GetReplayBufferStatus" if when == "before" else "SaveReplayBuffer", told)
+    t.after("clip", {})
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [ours] and open(old, "rb").read() == b"old"
+    assert not os.path.exists(t.folder + "/Replay_1.mkv")
+
+
+@pytest.mark.parametrize("ours", [True, False])
+def test_such_a_replay_is_not_put_before_a_round_either(talk, monkeypatch, ours):
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 0.5)
+    t = talk(pre=True, replay=True)
+    old = _users_replay(t)
+    conns, serve, t.obs.replay_delay = [], t.obs.serve, 3 if ours else 10 ** 6
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+
+    def told(answer):
+        t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": old}}})
+        return answer
+    _on(t, "SaveReplayBuffer", told)
+    t.after("start", ROUND)
+    assert os.path.basename(t.recorder.active["pre"]) == ("Replay_1.mkv" if ours else "") and open(old, "rb").read() == b"old"
+
+
+def test_a_replay_written_over_the_last_one_is_ours(talk):
+    """OBS set to one name for every replay: the path stays, the file is another."""
+    t = talk(instant=True, replay=True)
+    old = _users_replay(t)
+    t.obs.replay_delay = 10 ** 6
+    conns, serve = [], t.obs.serve
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+
+    def over(answer):
+        with open(old, "wb") as fh:
+            fh.write(b"ours, longer")
+        t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": old}}})
+        return answer
+    _on(t, "SaveReplayBuffer", over)
+    t.after("clip", {})
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [True]
 
 
 def _again(t) -> list:
@@ -919,6 +1042,8 @@ def test_a_source_that_keeps_nothing_before_a_recording_is_not_asked_for_it(talk
 @pytest.mark.parametrize("code, error", [(None, obsrec.AnswerLost), (500, obsrec.Refused)])
 def test_everything_that_is_asked_goes_wrong_in_the_same_three_ways(ask, code, error):
     class Obs:
+        events = []
+
         def request(self, kind, data=None):
             raise obsrec.ObsError("no", code)
     with pytest.raises(error) as e:

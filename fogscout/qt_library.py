@@ -13,11 +13,12 @@ import time
 
 from PySide6.QtCore import QAbstractListModel, QMimeData, QModelIndex, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QListView, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout)
 
 from . import clipedit, medialib, qt_icons, qt_theme
 from .i18n import _
+from . import qt_common
 from .qt_common import Menu, guard_wheel
 from .qt_timeline import MIME
 from .pictures import open_picture
@@ -518,15 +519,10 @@ class MediaLibrary(QFrame):
         menu.popup(self.view.viewport().mapToGlobal(pos))
 
     def import_files(self):
-        """Qt's own non-modal file dialog (no second message loop); the files join the list for this session."""
+        """Asks for videos (qt_common.ask_file); they join the list for this session."""
         start = os.path.dirname(self.items[0].path) if self.items else os.path.expanduser("~")
-        dlg = QFileDialog(self, _("Videodatei importieren"), start,
-                          _("Videos") + " (*.mp4 *.mkv *.mov *.webm *.flv *.ts *.m4v *.avi);;* (*.*)")
-        dlg.setOption(QFileDialog.DontUseNativeDialog, True)
-        dlg.setFileMode(QFileDialog.ExistingFiles)
-        dlg.filesSelected.connect(self.add_files)
-        dlg.open()
-        self._dialog = dlg
+        self._dialog = qt_common.ask_file(self, "many", _("Videodatei importieren"), start,
+                                          _("Videos") + " (*.mp4 *.mkv *.mov *.webm *.flv *.ts *.m4v *.avi);;* (*.*)", self.add_files)
 
     def add_files(self, paths):
         added = None

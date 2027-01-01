@@ -673,6 +673,9 @@ TIPS = {
     "Standard": "Alle Hotkeys auf die Voreinstellung zurücksetzen.",
     "Beim Minimieren in den Infobereich":
         "Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.",
+    "Eigenes Dateifenster":
+        "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner "
+        "wählst. Mit Administratorrechten nimmt es immer das eigene.",
     "Mit Windows starten":
         "Startet das Programm bei der Anmeldung im Infobereich.",
     "Beim Start Updates installieren":

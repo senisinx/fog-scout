@@ -91,6 +91,7 @@ CARD_EDGE_BELOW = 1.15           # a card's fill this close to the page's colour
 OLED = {"bg": "#000000", "panel": "#0d0d0f", "field": "#0a0a0b", "card": "#0d0d0f", "nav": "#0d0d0f",
         "nav_sel": "#000000", "btn": "#1a1b1e", "btn_hover": "#26282c", "hover": "#1a1b1e", "press": "#33363b", "sel_bg": "#26282c",
         "border": "#26282a", "bar": "#141416", "btn_dis": "#0d0d0f", "line": "#585c64"}
+OLED_TEXT = .86
 _theme, _oled, _custom, _dark, _zoom = "gold", False, CUSTOM_DEFAULT, True, 1.0
 
 
@@ -152,6 +153,9 @@ def colours(dark: bool) -> dict:
         if dark and _oled:                                 # OLED black keeps its surfaces whatever the theme
             over = {k: v for k, v in over.items() if k not in OLED}
         c.update(over)
+    if dark and _oled:
+        # test round 2.0 (the user: "tut den augen weh mit der zeit"): the writing of the dark design on true black had 16.6:1
+        c.update({k: blend(c[k], c["bg"], OLED_TEXT) for k in ("fg", "head")})
     c["handle"] = _handle(c)
     return c
 

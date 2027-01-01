@@ -8164,7 +8164,6 @@ T = {
     "Map-Namen": "マップ名",
     "Selten nötig.": "ほとんど必要ありません。",
     "Nach der Runde": "ラウンド後",
-    "Womit, wohin und wie viel.": "何で、どこへ、どれだけ。",
     "Beginn und Ende": "開始と終了",
     "Bild und Ton": "映像と音声",
     "Was im Video zu sehen und zu hören ist.": "動画に映るものと聞こえるもの。",
@@ -8263,7 +8262,6 @@ T = {
     "Editor-Projekte von selbst speichern": "エディターのプロジェクトを自動保存",
     "Ausgeschaltet speichert nur Strg+S.": "オフのときは Ctrl+S だけで保存します。",
     "Farming-Runden getrennt ablegen": "ファーミングのラウンドを分ける",
-    "Im Unterordner „Farming“.": "サブフォルダー「Farming」に入れます。",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "保持した録画とマーク付きの録画は残ります。",
     "OBS mit DBD starten": "DBD と一緒に OBS を起動",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "まだ起動していない場合。OBS は最小化で開きます。",
@@ -9316,8 +9314,12 @@ T = {
         "ミニマル",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "「ミニマル」では、ゲーム内にマップ、マップ名、ラウンド時間だけを表示します。ロードアウトも追加できます。ラウンドは引き続き数えられ、設定済みのマッチデータも引き続き読み込まれます。ポイントと結果は画面から読み取りません。",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "非表示：統計、録画、計算機、1v1、タイマー、サーバー、オーバーレイのその他の部分。データは残ります。",
+    "die Datei ist noch in einem Programm geöffnet":
+        "ファイルがまだプログラムで開かれています",
+    "verdeckt nichts":
+        "何も隠していません",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "非表示：統計、録画、計算機、1v1、タイマー、オーバーレイのその他の部分。「サーバー」は地域を選んでいる場合だけ残ります。データは残ります。",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "「設定 → 一般 → 機能の範囲」で切り替えられます。",
     "„{page}“ gibt es nur bei „Alles“.":
@@ -9352,4 +9354,28 @@ T = {
         "Fog Scout は Windows と同時に起動し、DBD が起動するまで通知領域（時計の横）で静かに待機できます。",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "左下の「ヘルプ」から、この紹介をいつでももう一度始められます。マニュアルもそこにあります。{pages}",
+    "Namen verdecken":
+        "名前を隠す",
+    "Nur eine Tonspur nehmen":
+        "音声トラックを1つにする",
+    "In die Playlist":
+        "再生リストに追加",
+    "ist auf YouTube":
+        "YouTube にアップロード済み",
+    "fertig":
+        "完了",
+    "Speicherorte":
+        "保存場所",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "フォルダーごとに別のドライブを選べます。",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "下で分けて保存する場合は、サブフォルダー「Farming」に入ります。",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "ここはすでに通常の保存場所です: {path}\n\n別の場所にするには、録画フォルダーの外のフォルダーを選んでください。",
+    "Eigenes Dateifenster":
+        "独自のファイル画面",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "保存や選択のときに Windows の画面で問題が起きる場合だけ必要です。",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "ファイルの保存やフォルダーの選択に、Windows の画面ではなく Fog Scout 独自の画面を使います。管理者権限で動いているときは、常に独自の画面になります。",
 }

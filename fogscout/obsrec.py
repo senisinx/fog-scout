@@ -84,6 +84,9 @@ QUIT_STOP_S = 6.0               # … then our recording is stopped beside it (_
 CLIP_QUIT_S = 2.0               # 1.62.9: … and what an instant clip still gets once the program is quit: a cut is done by then,
 STOP_POLL_S = 0.2               # one that hangs left app.QUIT_RECORDER_S no time to stop OBS (how often it is asked)
 REPLAY_WAIT = 4.0               # 1.5.4: s to wait for OBS to finish writing the replay buffer (it saves asynchronously)
+REPLAY_LONG = 30.0              # test round 2.0: … while the file still grows, and for a clip until it is there; a round that begins: REPLAY_START
+REPLAY_START = 10.0
+REPLAY_GROWS = 2.0              # … it grows: bigger than so many seconds ago
 REPLAY_POLL = 0.2
 MAX_INPUT_EVENTS = 100_000      # 1.39.1: input changes kept per recording (= inputs.MAX_EVENTS)
 MAX_MESSAGE = 16 * 1024 * 1024  # 1.8.38: a WebSocket message larger than this ends the connection (OBS sends KBs)
@@ -1515,6 +1518,23 @@ def check_file(path: str) -> str | None:
 ObsSource.rec = sys.modules[__name__]
 
 
+SHARING_VIOLATION = 32                         # Windows: another handle has the file open
+DELETE_WAIT_S, DELETE_FOR_S = 0.2, 5.0          # what the user deletes and is still open: tried again every …, for so long (_open_yet)
+
+
+def _identity(path) -> str:
+    """fsops.identity of the file, "" = there is none or it cannot be looked at."""
+    try:
+        return fsops.identity(os.stat(path)) if path else ""
+    except OSError:
+        return ""
+
+
+def _why_not(e: OSError) -> str:
+    """For the user: why a file was not deleted."""
+    return _("die Datei ist noch in einem Programm geöffnet") if getattr(e, "winerror", None) == SHARING_VIOLATION else type(e).__name__
+
+
 class Recorder(threading.Thread):
     """Talks to OBS off the UI thread. ``post(kind, **data)`` reports back: status (text, ok), started, saved,
     deleted, error."""
@@ -1525,6 +1545,7 @@ class Recorder(threading.Thread):
         super().__init__(name="obs-recorder", daemon=True)
         self._post = post
         self.cmds = queue.Queue()
+        self._still_open = []             # (when, arg of "delete_again"): files that were open when they were to be deleted (_open_yet)
         self._picture_streak = 0          # 1.57.59: rounds in a row whose recording was black or frozen
         self.cfg = Config()
         self.active = None           # the round being recorded: dict(t, map_id, label, role, killer, pre, since)
@@ -1621,7 +1642,7 @@ class Recorder(threading.Thread):
         self._went = set()           # FSC-0087: (place, index name, t) of the entries whose video was deleted (_not_again)
         self.start_obs = self._start_obs_process       # tests replace it
         self._open_lock, self._obs_opened = threading.Lock(), None     # FSC-0100: when OBS was started from here, and with DBD? (open_obs)
-        self.obs = ObsSource(lambda: self._client())
+        self.obs = ObsSource(lambda: self._client(), self._waited_enough)
         self._source = self.obs      # FSC-0099: who records
         self._next_source = None     # … and who does from the next recording on (use): the one on air keeps its own
         self._fresh = False          # … the source came while DBD runs and was not set up yet: what is wrong with it is said once
@@ -2205,12 +2226,17 @@ class Recorder(threading.Thread):
                 wait = max(0.05, min(wait, self._pending[1] - time.time()))
             if self._trial is not None:
                 wait = max(0.0, min(wait, self._trial.due - time.monotonic()))
+            if self._still_open:
+                wait = max(0.0, min(wait, self._still_open[0][0] - time.monotonic()))
             try:
                 cmd, arg = self.cmds.get(timeout=wait)
             except queue.Empty:
-                idle_due = time.monotonic() + self.IDLE_WAIT_S
-                self._idle_work()
-                continue
+                if self._still_open and time.monotonic() >= self._still_open[0][0]:       # (whatever else was asked for came first)
+                    cmd, arg = "delete_again", self._still_open.pop(0)[1]
+                else:
+                    idle_due = time.monotonic() + self.IDLE_WAIT_S
+                    self._idle_work()
+                    continue
             try:
                 self._command(cmd, arg)
             finally:
@@ -2358,6 +2384,9 @@ class Recorder(threading.Thread):
                     self._awake = ""
             elif cmd == "clip_delete":
                 self._delete_clip(*arg)
+            elif cmd == "delete_again":
+                what, arg, *again = arg
+                (self._delete_one if what == "delete" else self._delete_clip)(*arg, again=again)
             elif cmd == "unindexed":
                 self._find_unindexed()
             elif cmd == "adopt":
@@ -2738,9 +2767,10 @@ class Recorder(threading.Thread):
             save_index(folder, recs)
         return True
 
-    def _still_meant(self, rel, meant, place="") -> bool:
-        """The yes counts for the file it was asked about (meant): it is still that one, in the folder of then. Else he is told."""
-        if meant is None or meant[1] != NOT_SEEN and meant == self.meant(rel, place):
+    def _still_meant(self, rel, meant, place="", again=None) -> bool:
+        """The yes counts for the file it was asked about (meant): it is still that one, in the folder of then. Else he is told.
+        ``again`` (_open_yet): it may have gone since the first try, by that one or another yes – what is left of it goes too."""
+        if meant is None or meant[1] != NOT_SEEN and self.meant(rel, place) in ((meant, (meant[0], "")) if again else (meant,)):
             return True
         self._warn(_("Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.", file=os.path.basename(rel)))
         return False
@@ -2759,14 +2789,27 @@ class Recorder(threading.Thread):
         with self._use_lock:
             self._going = None
 
-    def _delete_one(self, t, file="", meant=None, place="", copied=False):
-        """``copied``: the original of a copy that was deleted, so only the files that copy was made of, no other of that name."""
+    def _open_yet(self, e, what, arg, again, gone=(), which=None) -> bool:
+        """Test round 2.0: a file the user deletes is open. What the page's player read of it ends a moment after the player, so it is
+        tried again for DELETE_FOR_S, every check anew – from the run loop: this thread waits for no file, a round or F8 comes first.
+        False: it is not that, its time is up or the program ends. ``again`` = (until when, its files that are gone, ``which``), None = the
+        first try; ``which``: {name: identity} of its files then – another one that got such a name since stays."""
+        now = time.monotonic()
+        until = again[0] if again else now + DELETE_FOR_S
+        if getattr(e, "winerror", None) != SHARING_VIOLATION or self._leaving.is_set() or now >= until:
+            return False
+        self._still_open.append((now + DELETE_WAIT_S, (what, arg, until, tuple(gone), which)))
+        return True
+
+    def _delete_one(self, t, file="", meant=None, place="", copied=False, again=None):
+        """``copied``: the original of a copy that was deleted, so only the files that copy was made of, no other of that name.
+        ``again``: as in _open_yet."""
         folder = self.folder_of(place, fresh=True)
         if folder is None:
             self._away(place)
             return
         at = filekey.place_at(folder)
-        if not self._still_meant(file, meant, place):
+        if not self._still_meant(file, meant, place, again):
             return
         recs = load_index(folder, strict=True)
         hit = self._entry_of(recs, t, file)
@@ -2776,19 +2819,21 @@ class Recorder(threading.Thread):
         of = {f[0]: f[4] for f in move.files} if move else {}
         if hit is None or not self._by_hand(folder, at, hit, N_("Aufnahme nicht gelöscht ({error}): {file}")):
             return
-        gone, shared = [], shared_files(folder, recs, [hit])
+        gone, shared = list(again[1]) if again else [], shared_files(folder, recs, [hit])
+        which = again[2] if again else {n: _identity(rel_path(folder, n)) for n, own in own_files(hit) if own}
         try:
             for n, own in own_files(hit):
-                p = rel_path(folder, n) if own else None                  # only inside the folder, only our kinds of files
+                p = rel_path(folder, n) if own and n not in gone and (not again or which.get(n)) else None      # only inside the folder, only our kinds of files
                 if p and os.path.normcase(os.path.abspath(p)) not in shared:                # 1.57.174: another entry has it too
                     try:
                         self._still_there(folder, at)
-                        fsops.delete_inside(folder, p, of.get(n))         # 1.33.5 (S2): and no link out of it
+                        fsops.delete_inside(folder, p, of.get(n) or (which[n] if again else ""))      # 1.33.5 (S2): and no link out of it
                         gone.append(n)
                     except FileNotFoundError:
                         pass
                     except OSError as e:
-                        self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=n))
+                        if not self._open_yet(e, "delete", (t, file, meant, place, copied), again, gone, which):
+                            self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=_why_not(e), file=n))
                         return
         finally:
             self._by_hand_done()
@@ -2865,8 +2910,8 @@ class Recorder(threading.Thread):
         self._post("changed", what="clip", file=name)
         self._seen_anew(place)
 
-    def _delete_clip(self, name, meant=None, place="", ident=None):
-        """``ident``: only that file (fsops.identity), the original of a copy that was deleted."""
+    def _delete_clip(self, name, meant=None, place="", ident=None, again=None):
+        """``ident``: only that file (fsops.identity), the original of a copy that was deleted. ``again``: as in _open_yet."""
         folder = self.folder_of(place, fresh=True)
         if folder is None:
             self._away(place)
@@ -2875,7 +2920,7 @@ class Recorder(threading.Thread):
         if os.path.basename(name) != name or name in (CLIPS_INDEX, OLD_CLIPS_INDEX, ""):
             return                                          # only a plain name inside Clips/
         at = filekey.place_at(folder)
-        if not self._still_meant(f"{CLIPS_DIR}/{name}", meant, place):
+        if not self._still_meant(f"{CLIPS_DIR}/{name}", meant, place, again):
             return
         hit = next((c for c in list_clips(cdir, load_index(self.folder() or folder)) if c.file == name), None)
         if hit is None or not name.lower().endswith(CLIP_EXTS):
@@ -2889,7 +2934,8 @@ class Recorder(threading.Thread):
         except FileNotFoundError:
             pass
         except OSError as e:
-            self._warn(_("Clip nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=name))
+            if not self._open_yet(e, "clip_delete", (name, meant, place, ident), again):
+                self._warn(_("Clip nicht gelöscht ({error}): {file}", error=_why_not(e), file=name))
             return
         finally:
             self._by_hand_done()
@@ -3245,7 +3291,7 @@ class Recorder(threading.Thread):
         """FSC-0081: to OBS it is as at the end of DBD. ``dbd``: it runs on – then the next _game_changed is no new start of it.
         But a buffer of ours that ran and was only ended by this may be started once more; one that did not start never is."""
         kept = self._rested or {}
-        ran = self._buffer_ours and not self._buffer_check and not by_itself(self)      # OBS said so after our start
+        ran = self._buffer_ours and not by_itself(self) and (not self._buffer_check or self._buffer_runs())
         if self._game:
             kept = {name: getattr(self, name) for name in self.ONCE}
             kept.update(_obs_tried=self._obs_tried if by_itself(self) else self._buffer_tried, _hinted=set(self._hinted))
@@ -3256,6 +3302,19 @@ class Recorder(threading.Thread):
                     kept["_obs_tried"] = False
         finally:
             self._rested = kept if dbd else None
+
+    def _buffer_runs(self) -> bool:
+        """OBS says that the buffer runs. Test round 2.0: "Minimal" a few seconds after its start, before the look that would have
+        seen it (_recheck) – it counted as one that did not start, and F8 was gone until the next DBD start."""
+        try:
+            c = self._source.open()
+            try:
+                return self._source.buffer(c) is True
+            finally:
+                c.close()
+        except ObsError as e:
+            log.info("OBS: Wiederholungspuffer nicht geprüft (%s)", e)
+            return False
 
     def _game_changed(self, on: bool):
         self._game = on
@@ -4382,7 +4441,7 @@ class Recorder(threading.Thread):
                 try:
                     if self._buffer_state(c):
                         saved = time.monotonic()
-                        pre = self._save_replay(c)
+                        pre = self._save_replay(c, hurry=True)
                         pre_tracks = self._saved_tracks(c)
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
@@ -4433,8 +4492,8 @@ class Recorder(threading.Thread):
             if t is None or not self._trial_here(t) or not c.request("GetRecordStatus").get("outputActive"):
                 raise
 
-    def _save_replay(self, c: ObsClient) -> str:
-        return self._source.save_buffer(c, self.folder())
+    def _save_replay(self, c: ObsClient, hurry: bool = False) -> str:
+        return self._source.save_buffer(c, self.folder(), hurry=hurry)
 
     def _saved_tracks(self, c):
         """ObsSource.saved_tracks. The file is saved: when only its tracks cannot be told, it is one of which they are not known."""
@@ -5984,6 +6043,12 @@ class Recorder(threading.Thread):
     def _must_end(self) -> bool:
         """1.62.9: the program was quit, and an instant clip under way has had its last moment."""
         return self._leaving.is_set() and time.monotonic() > self._left_at + CLIP_QUIT_S
+
+    def _waited_enough(self, seconds: float) -> bool:
+        """A clip still waits for OBS after ``seconds`` (save_buffer): the program is quit, or a recording is to begin or to end – that
+        waits for this thread, so no longer than a round waits for the seconds before it."""
+        return self._must_end() or seconds >= REPLAY_START and any(
+            cmd in ("start", "early", "stop", "rec_start", "rec_stop") for cmd, _arg in list(self.cmds.queue))
 
     @classmethod
     def _cut_clip(cls, ffmpeg, clips, name, args, run, wait_on=None) -> tuple[str | None, float]:

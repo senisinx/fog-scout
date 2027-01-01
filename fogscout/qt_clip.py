@@ -826,7 +826,7 @@ class PreviewView(QWidget):
         if not self.last_time or self._img is None or not self.overlays or self.crop_edit or self.shape_tool:
             return []
         view, out, tall = self.picture_rect(), [], qt_theme.icon_px(self.TAG)
-        wide = min(view.width(), QFontMetrics(self._tag_font()).horizontalAdvance(_("vom letzten Mal")) + 12 + tall)
+        wide = min(view.width(), QFontMetrics(self._tag_font()).horizontalAdvance(self._tag_text()) + 12 + tall)
         if tall > min(wide, view.height()):                      # no room for the × in the picture
             return []
         moved = self.selected if self._drag and self._drag[0] in ("move", "resize") and len(self._drag) > 3 else None
@@ -841,6 +841,10 @@ class PreviewView(QWidget):
             tag = QRectF(max(view.left(), min(r.left(), view.right() - wide)), top, wide, tall)
             out.append((i, tag, QRectF(tag.right() - tall, top, tall, tall)))
         return out
+
+    def _tag_text(self) -> str:
+        """Test round 2.0 ("muss ich die entfernen davor?"): with the censoring off the boxes are only kept – the label says so."""
+        return _("vom letzten Mal") if self.active else _("verdeckt nichts")
 
     def _tag_font(self):
         font = QFont(self.font())
@@ -860,7 +864,7 @@ class PreviewView(QWidget):
             p.setFont(self._tag_font())
             text = tag.adjusted(7, 0, -cross.width(), 0)
             p.drawText(text, Qt.AlignVCenter | Qt.AlignLeft,
-                       QFontMetrics(self._tag_font()).elidedText(_("vom letzten Mal"), Qt.ElideRight, int(text.width()) + 1))
+                       QFontMetrics(self._tag_font()).elidedText(self._tag_text(), Qt.ElideRight, int(text.width()) + 1))
             c = cross.center()
             p.setPen(QPen(QColor("#f2f3f5"), 1.4))
             p.drawLine(QPointF(c.x() - 3.5, c.y() - 3.5), QPointF(c.x() + 3.5, c.y() + 3.5))

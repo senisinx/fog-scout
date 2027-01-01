@@ -2,6 +2,7 @@
 in its place until then. The page's own question and answer, a recorder that is not started, throwaway folders."""
 import os
 import shutil
+import time
 import types
 
 import pytest
@@ -21,6 +22,9 @@ class Page:
     _delete_many, _delete_asked = RecordingsTab._delete_many, RecordingsTab._delete_asked
     _delete_words = staticmethod(RecordingsTab._delete_words)
     both = False
+
+    def _rec_let_go(self, *_a):
+        pass
 
     def __init__(self, tmp_path, kind):
         self.kind, self.said, self.folder = kind, [], tmp_path / "rec"
@@ -219,3 +223,203 @@ def test_the_buttons_and_the_menu_ask_anew(tmp_path):
     RecordingsTab._clip_delete(app)
     RecordingsTab._rec_delete(app)
     assert asked == []
+
+
+# ------------------------------------------------------------------ test round 2.0: a file that is open
+@pytest.fixture
+def open_files(monkeypatch):
+    """The names in the set are open in some program: Windows does not delete them. ``tries``: what was to be deleted, in order."""
+    held, real = set(), obsrec.fsops.delete_inside
+
+    def delete(folder, path, *a, **k):
+        name = os.path.basename(path)
+        tries.append(name)
+        if name in held:
+            error = PermissionError(13, "open")
+            error.winerror = obsrec.SHARING_VIOLATION
+            raise error
+        real(folder, path, *a, **k)
+    tries = []
+    monkeypatch.setattr(obsrec.fsops, "delete_inside", delete)
+    return types.SimpleNamespace(held=held, tries=tries)
+
+
+def _until(done, s=10.0):
+    end = time.monotonic() + s
+    while not done():
+        assert time.monotonic() < end, "never came"
+        time.sleep(0.01)
+
+
+@pytest.fixture
+def running(page):
+    """The page with the recorder's own thread; what it is told of a round and of F8 is only noted."""
+    r, page.came = page.recorder, []
+    r._begin, r._instant_clip = lambda _meta: page.came.append("start"), lambda _meta: page.came.append("clip")
+    r.start()
+
+    def yes(n="a"):
+        page.marked = n
+        page.click()
+        page._qt_answer(True, seen=page._qt_question)
+    page.yes = yes
+    page.warned = lambda: [d["text"] for w, d in page.said if w == "warn"]
+    page.listed = lambda: [os.path.basename(x.file)[0] for x in (
+        obsrec.load_index(str(page.folder)) if page.kind == "round" else obsrec.load_clips(obsrec.clips_dir(str(page.folder))))]
+    yield page
+    r.quit()
+    r.join(20)
+
+
+@KINDS
+def test_a_round_and_a_clip_do_not_wait_for_files_that_are_open(running, open_files):
+    page = running
+    open_files.held |= {page.path(n).name for n in "ab"}
+    page.both = True
+    page.yes()
+    page.recorder.start_round(t=1.0)
+    page.recorder.instant_clip()
+    _until(lambda: len(page.came) == 2, obsrec.DELETE_WAIT_S * 5)
+    _until(lambda: len(open_files.tries) >= 6)                       # both are tried again …
+    assert page.came == ["start", "clip"] and page.left() == ["a", "b"] == sorted(page.listed()) and not page.warned()
+    assert not page.recorder.deleting(str(page.path("a")))
+    open_files.held.clear()
+    _until(lambda: not page.left() and not page.listed())           # … and go once they are free
+    assert not page.warned()
+
+
+@KINDS
+def test_a_file_that_stays_open_is_said_once(running, open_files, monkeypatch):
+    page = running
+    monkeypatch.setattr(obsrec, "DELETE_FOR_S", 1.0)
+    open_files.held.add(page.path("a").name)
+    page.yes()
+    _until(lambda: len(open_files.tries) >= 2)
+    assert not page.warned()
+    _until(page.warned)
+    n = len(open_files.tries)
+    page.recorder.start_round(t=1.0)
+    _until(lambda: page.came)
+    assert len(page.warned()) == 1 and "die Datei ist noch in einem Programm geöffnet" in page.warned()[0]
+    assert not page.recorder._still_open and len(open_files.tries) == n and page.left() == ["a", "b"] == sorted(page.listed())
+    open_files.held.clear()
+    page.yes()                                                      # asked anew it goes
+    _until(lambda: page.listed() == ["b"])
+    assert page.left() == ["b"] and len(page.warned()) == 1
+
+
+@KINDS
+def test_the_end_of_the_program_does_not_wait_for_files_that_are_open(running, open_files):
+    page = running
+    open_files.held |= {page.path(n).name for n in "ab"}
+    page.both = True
+    page.yes()
+    _until(lambda: len(open_files.tries) >= 2)
+    page.recorder.quit()
+    page.recorder.join(obsrec.DELETE_FOR_S / 2)
+    assert not page.recorder.is_alive() and page.left() == ["a", "b"] == sorted(page.listed())
+
+
+@KINDS
+def test_nothing_new_is_tried_once_the_program_ends(page, open_files):
+    open_files.held.add(page.path("a").name)
+    page.click()
+    page.recorder._leaving.set()
+    page.answer()
+    assert not page.recorder._still_open and page.left() == ["a", "b"]
+
+
+@KINDS
+def test_every_try_looks_anew_at_what_was_asked_for(running, open_files):
+    page = running
+    open_files.held.add(page.path("a").name)
+    page.yes()
+    _until(lambda: len(open_files.tries) >= 2)
+    other = page.folder / "other"
+    other.write_bytes(b"another one")
+    os.replace(other, page.path("a"))
+    open_files.held.clear()
+    _until(page.warned)
+    assert page.left() == ["a", "b"] and len(page.refused()) == 1 and not page.recorder._still_open
+
+
+@KINDS
+def test_what_an_editor_opened_meanwhile_stays(running, open_files):
+    page = running
+    open_files.held.add(page.path("a").name)
+    page.yes()
+    _until(lambda: len(open_files.tries) >= 2)
+    page.recorder.protect({str(page.path("a"))})
+    open_files.held.clear()
+    _until(page.warned)
+    assert page.left() == ["a", "b"] and len(page.warned()) == 1 and "Editor" in page.warned()[0]
+
+
+@KINDS
+def test_a_second_yes_while_it_is_tried_again_is_no_error(running, open_files):
+    page = running
+    open_files.held.add(page.path("a").name)
+    page.yes()
+    page.yes()
+    _until(lambda: len(open_files.tries) >= 4)
+    open_files.held.clear()
+    _until(lambda: page.listed() == ["b"] and not page.recorder._still_open)
+    page.recorder.start_round(t=1.0)
+    _until(lambda: page.came)
+    assert page.left() == ["b"] and not page.warned()
+
+
+@pytest.mark.parametrize("kind", ["round"])
+@pytest.mark.parametrize("free", [True, False], ids=["for a moment", "for good"])
+def test_what_is_left_of_a_round_goes_with_the_next_try(running, open_files, monkeypatch, free):
+    page, before = running, running.folder / "a (Vorlauf).mkv"
+    before.write_bytes(b"before")
+    obsrec.save_index(str(page.folder), [obsrec.Recording(t=0.0, file="a.mkv", pre=before.name), obsrec.Recording(t=1.0, file="b.mkv")])
+    monkeypatch.setattr(obsrec, "DELETE_FOR_S", 5.0 if free else 0.5)
+    open_files.held.add(before.name)
+    page.yes()
+    _until(lambda: open_files.tries.count(before.name) >= 2)
+    assert page.left() == ["b"] and open_files.tries.count("a.mkv") == 1
+    if not free:
+        _until(page.warned)
+        assert before.name in page.warned()[0] and sorted(page.listed()) == ["a", "b"]       # the entry still names what is there
+    open_files.held.clear()
+    if not free:
+        page.yes()
+    _until(lambda: page.listed() == ["b"])
+    _until(lambda: any(w == "deleted" for w, _d in page.said))
+    assert not before.exists() and len(page.warned()) == (0 if free else 1)
+    assert [d["files"] for w, d in page.said if w == "deleted"] == [["a.mkv", before.name] if free else [before.name]]
+
+
+@pytest.mark.parametrize("kind", ["round"])
+@pytest.mark.parametrize("there", [True, False], ids=["another one", "a new one"])
+def test_another_file_that_got_such_a_name_meanwhile_stays(running, open_files, there):
+    """The video went with the first try; what is left is asked for by its name only then – and by which file it was."""
+    page, before, held = running, running.folder / "a (Vorlauf).mkv", running.folder / "a.inputs.json"
+    if there:
+        before.write_bytes(b"before")
+    held.write_bytes(b"{}")
+    obsrec.save_index(str(page.folder), [obsrec.Recording(t=0.0, file="a.mkv", pre=before.name, inputs=held.name),
+                                         obsrec.Recording(t=1.0, file="b.mkv")])
+    open_files.held |= {before.name, held.name} if there else {held.name}
+    page.yes()
+    _until(lambda: page.left() == ["b"] and len(open_files.tries) >= 3)
+    before.write_bytes(b"something else of the user")
+    open_files.held.clear()
+    _until(page.warned if there else lambda: page.listed() == ["b"])
+    assert before.read_bytes() == b"something else of the user" and held.exists() is there
+
+
+@KINDS
+def test_a_file_that_may_not_be_deleted_is_not_tried_again(page, monkeypatch):
+    tried = []
+
+    def delete(*a):
+        tried.append(a)
+        raise PermissionError(13, "read only")
+    monkeypatch.setattr(obsrec.fsops, "delete_inside", delete)
+    page.click()
+    page.answer()
+    assert len(tried) == 1 and not page.recorder._still_open and page.left() == ["a", "b"]
+    assert ["PermissionError" in d["text"] for w, d in page.said if w == "warn"] == [True]

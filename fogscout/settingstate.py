@@ -19,7 +19,7 @@ from .textnorm import fmt_duration
 
 # a tick box or switch -> its setting (value as stored)
 CHECKS = {
-    "st.table": None, "st.tray": "tray", "st.autostart": "autostart", "st.update": "auto_update",
+    "st.table": None, "st.tray": "tray", "st.own_files": "own_file_window", "st.autostart": "autostart", "st.update": "auto_update",
     "st.det_auto": "auto_detect", "st.det_hide": "hide_after_match", "st.det_menu": "pause_in_menus", "st.det_score": "score_track",
     "st.det_hud": "hud_result", "st.det_wgc": "window_capture", "det.lang_auto": "game_lang_auto",
     "st.lobby_notify": "lobby_notify", "st.lobby_remind": "lobby_remind", "st.notify_background_only": "notify_background_only",

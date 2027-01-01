@@ -2717,6 +2717,9 @@ def test_the_loadouts_hide_with_the_map_when_dbd_is_not_in_front(app_root):
         app._map_reason, app._map_by_menu, app.menu_paused = "Menü offen", True, True
         app.worker.menu_open = True
         assert app._loadouts_board() == (SAMPLE, False)
+        app.worker.no_menu_text = True                       # test round 2.0: the scene after the round, no menu
+        assert app._loadouts_board() == (None, False)
+        app.worker.no_menu_text = False
         app._map_by_menu = False
         app._map_reason = "aktives Fenster ist Browser"
         assert app._loadouts_board() == (None, False)

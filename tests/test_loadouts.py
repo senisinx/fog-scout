@@ -482,6 +482,7 @@ def test_below_each_name_the_perks_stand_in_one_row():
     assert abs(x - (0.177 * 3440 + face * layout.LOADOUT_NAME_X)) <= 1          # right of the status icon
     assert abs(y - (0.504 * 1440 + face * layout.LOADOUT_NAME_Y - size / 2)) <= 1   # beside the status icon
     assert pic.size == loadout_size(size, round((0.586 - 0.504) * 1440) + size, True, row=True)
+    assert abs(y + size / 2 - (0.504 * 1440 - 24)) <= 2               # test round 2.0: the middle of the icon's ring
     assert y + size <= 0.504 * 1440 + 0.11 * face                     # 1.57.17: above the name and the bar below it
     assert y >= 0.504 * 1440 - 1.07 * face                            # … below the row above
     assert x >= 0.177 * 3440 + 2.4 * face                             # … right of the status icon and its marks
@@ -1468,6 +1469,17 @@ def test_a_controller_menu_without_a_pointer_is_read_by_its_quit(tmp_path, monke
     finally:
         wk.stop()
         wk.join(timeout=10)
+
+
+@pytest.mark.parametrize("full, text, gone", [(True, "", True), (True, "QUIT", False), (True, "BEENDEN", False), (False, "", False)])
+def test_the_scene_after_a_round_is_not_the_pause_menu(full, text, gone):
+    """Test round 2.0: the map went at once, the loadouts stood for another 4.5 s until the results were there."""
+    from fogscout import detector, worker
+    wk = worker.DetectionWorker.__new__(worker.DetectionWorker)
+    wk._note_menu_text(detector.EndObservation(full_width=full, continue_text=text))
+    assert wk.no_menu_text is gone
+    wk._note_menu_text(None)                                  # covered or unreadable: nothing is hidden for it
+    assert not wk.no_menu_text
 
 
 def test_the_killers_row_is_left_out_even_with_an_offering(reader):

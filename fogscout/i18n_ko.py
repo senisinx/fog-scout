@@ -8164,7 +8164,6 @@ T = {
     "Map-Namen": "맵 이름",
     "Selten nötig.": "거의 필요 없습니다.",
     "Nach der Runde": "라운드 후",
-    "Womit, wohin und wie viel.": "무엇으로, 어디에, 얼마나.",
     "Beginn und Ende": "시작과 끝",
     "Bild und Ton": "화면과 소리",
     "Was im Video zu sehen und zu hören ist.": "영상에서 보이고 들리는 것입니다.",
@@ -8263,7 +8262,6 @@ T = {
     "Editor-Projekte von selbst speichern": "편집기 프로젝트 자동 저장",
     "Ausgeschaltet speichert nur Strg+S.": "끄면 Ctrl+S로만 저장합니다.",
     "Farming-Runden getrennt ablegen": "파밍 라운드 따로 두기",
-    "Im Unterordner „Farming“.": "하위 폴더 ‘Farming’에 둡니다.",
     "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "보관한 녹화와 표시가 있는 녹화는 남습니다.",
     "OBS mit DBD starten": "DBD와 함께 OBS 시작",
     "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "아직 실행 중이 아니면. OBS는 최소화된 상태로 열립니다.",
@@ -9316,8 +9314,12 @@ T = {
         "최소",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "‘최소’는 게임에서 맵, 맵 이름, 라운드 시간만 표시하며, 원하면 로드아웃도 표시합니다. 라운드는 계속 집계되고, 설정해 둔 매치 데이터도 계속 읽어옵니다. 점수와 결과는 화면에서 읽지 않습니다.",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "숨김: 통계, 녹화, 계산기, 1v1, 타이머, 서버, 오버레이의 나머지 부분. 데이터는 그대로 남습니다.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "파일이 아직 프로그램에서 열려 있음",
+    "verdeckt nichts":
+        "아무것도 가리지 않음",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "숨김: 통계, 녹화, 계산기, 1v1, 타이머, 오버레이의 나머지 부분. ‘서버’는 지역을 선택한 경우에만 남습니다. 데이터는 그대로 남습니다.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "‘설정 → 일반 → 기능 범위’에서 바꿀 수 있습니다.",
     "„{page}“ gibt es nur bei „Alles“.":
@@ -9352,4 +9354,28 @@ T = {
         "Fog Scout는 Windows와 함께 시작해 DBD가 실행될 때까지 알림 영역(시계 옆)에서 조용히 기다릴 수 있습니다.",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "왼쪽 아래 ‘도움말’에서 이 소개를 언제든 다시 시작할 수 있습니다. 설명서도 그곳에 있습니다. {pages}",
+    "Namen verdecken":
+        "이름 가리기",
+    "Nur eine Tonspur nehmen":
+        "오디오 트랙 하나만 사용",
+    "In die Playlist":
+        "재생목록에 추가",
+    "ist auf YouTube":
+        "YouTube에 올라감",
+    "fertig":
+        "완료",
+    "Speicherorte":
+        "저장 위치",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "폴더마다 다른 드라이브를 쓸 수 있습니다.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "아래에서 따로 저장하도록 켜면 하위 폴더 ‘Farming’에 저장됩니다.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "이미 기본 위치입니다: {path}\n\n다른 위치를 쓰려면 녹화 폴더 밖의 폴더를 선택하세요.",
+    "Eigenes Dateifenster":
+        "자체 파일 창",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "저장하거나 선택할 때 Windows 창에 문제가 있을 때만 필요합니다.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "파일을 저장하거나 폴더를 선택할 때 Windows 창 대신 Fog Scout의 자체 창을 씁니다. 관리자 권한으로 실행 중이면 항상 자체 창을 씁니다.",
 }

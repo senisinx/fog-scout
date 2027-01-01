@@ -327,7 +327,7 @@ def _unknown(clips, sticks, why):
 @pytest.mark.parametrize("why", ["no entry", "not looked"])
 def test_a_clip_nobody_knows_may_show_names(clips, sticks, why):
     assert clips._names_moved(_unknown(clips, sticks, why)) is True
-    assert clips._names_moved(os.path.join(sticks["F"], "elsewhere", "x.mp4")) is False                   # an imported file, as ever
+    assert clips._names_moved(os.path.join(sticks["F"], "elsewhere", "x.mp4")) is True                    # an imported file
 
 
 def test_what_hid_its_names_itself_is_known_of_a_clip_there(clips, sticks):

@@ -1,6 +1,7 @@
 """Control window (Qt): colours, the overview model (pure) and the window itself (offscreen on Linux)."""
 import queue
 import time
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -772,7 +773,113 @@ def test_file_choice_is_not_modal(qapp, keep):
     dlg = win._file_dialog
     assert not dlg.isModal() or dlg.windowModality() != 2               # never application-modal
     dlg.reject()
-    assert posted.get_nowait() == ("file", None)
+    assert posted.get_nowait() == ("file", (None, None))
+
+
+def test_each_file_window_answers_the_one_who_asked(qapp, keep, tmp_path):
+    """2.0: two clicks before the window was there opened two; the first answer, a no too, took the place of the other's."""
+    from fogscout import qt_common, qt_window
+    from fogscout.app_qt import QtShell
+    posted, got = queue.Queue(), []
+    win = keep(qt_window.MainWindow(lambda a, arg=None: posted.put((a, arg))))
+    app = SimpleNamespace(qt=win)
+    QtShell._qt_file(app, "dir", "Clips", str(tmp_path), lambda p: got.append(("clips", p)))
+    first = win._file_dialog
+    QtShell._qt_file(app, "dir", "Farming", str(tmp_path), lambda p: got.append(("farming", p)))
+    assert win._file_dialog is first and sum(d is first for d in qt_common._files_open) == len(qt_common._files_open) == 1
+    first.filesSelected.emit([str(tmp_path)])
+    first.reject()
+    QtShell._qt_file(app, "dir", "Farming", str(tmp_path), lambda p: got.append(("farming", p)))
+    assert win._file_dialog is not first
+    win._file_dialog.filesSelected.emit([str(tmp_path)])
+    win._file_dialog.reject()
+    while not posted.empty():
+        action, arg = posted.get_nowait()
+        assert action == "file"
+        arg[0](arg[1])
+    assert got == [("clips", str(tmp_path)), ("farming", str(tmp_path))]
+
+
+@pytest.mark.parametrize("win, own, admin, native", [(True, False, False, True), (True, True, False, False), (True, False, True, False),
+                                                     (False, False, False, False)])
+def test_whose_file_window_opens(qapp, keep, monkeypatch, win, own, admin, native):
+    """Test round 2.0: the one of Windows – never with administrator rights, and not where the user wants ours."""
+    from PySide6.QtWidgets import QFileDialog, QWidget
+    from fogscout import launch, qt_common
+    monkeypatch.setattr(qt_common, "sys", SimpleNamespace(platform="win32" if win else "linux"))
+    monkeypatch.setattr(launch, "elevated", lambda: admin)
+    monkeypatch.setattr(qt_common, "OWN_FILES", [own])
+    dlg = qt_common.ask_file(keep(QWidget()), "open", "x", "", "* (*.*)", lambda p: None)
+    assert dlg.testOption(QFileDialog.DontUseNativeDialog) is not native
+    dlg.reject()
+
+
+@pytest.mark.parametrize("theme_name", list(qt_theme.THEMES))
+def test_the_writing_on_true_black_is_softer_and_still_clear(theme_name):
+    """Test round 2.0: no stronger contrast than in the dark design, and the quieter lines stay quieter."""
+    try:
+        qt_theme.set_theme(theme_name)
+        dark = qt_theme.colours(True)
+        qt_theme.set_theme(theme_name, oled=True)
+        oled = qt_theme.colours(True)
+    finally:
+        qt_theme.set_theme("gold")
+    on = lambda c, k: qt_theme.contrast(c[k], c["bg"])                              # noqa: E731
+    assert 9 < on(oled, "fg") <= on(dark, "fg") and on(oled, "fg") > on(oled, "dim") + 2 and on(oled, "head") > on(oled, "fg")
+
+
+def test_a_file_window_answers_once_and_none_stays_behind(qapp, keep, tmp_path, monkeypatch):
+    from PySide6.QtCore import QEvent
+    from PySide6.QtWidgets import QWidget
+    from fogscout import qt_common
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "in").mkdir()
+    (tmp_path / "in" / "a.mp4").write_bytes(b"x")
+    picked, parent = [], keep(QWidget())
+    for mode, want in (("open", str(tmp_path / "in" / "a.mp4")), ("many", [str(tmp_path / "in" / "a.mp4")]), ("dir", str(tmp_path / "in"))):
+        dlg = qt_common.ask_file(parent, mode, "x", str(tmp_path), "" if mode == "dir" else "* (*.*)", picked.append)
+        os.chdir(tmp_path / "in")                                 # as the window of Windows may do
+        dlg.filesSelected.emit([want] if mode != "many" else want)
+        dlg.reject()
+        assert picked == [want] and os.getcwd() == str(tmp_path)
+        picked.clear()
+    places = {"docs": str(tmp_path / "docs"), "home": str(tmp_path / "in")}
+    monkeypatch.setattr(qt_common, "QStandardPaths", SimpleNamespace(DocumentsLocation="docs", HomeLocation="home", writableLocation=places.get))
+    for there in ("home", "docs"):                                # without documents: the user's folder, never the program's
+        picked.clear()
+        dlg = qt_common.ask_file(parent, "save", "x", "a.zip", "ZIP (*.zip)", picked.append, suffix="zip")
+        assert dlg.defaultSuffix() == "zip" and os.path.samefile(dlg.directory().absolutePath(), places[there])
+        if there == "home":
+            dlg.reject()
+            (tmp_path / "docs").mkdir()
+    picked.clear()
+    qt_common.close_files()                                       # the program ends
+    assert picked == [None] and qt_common._files_open == []
+    dlg = qt_common.ask_file(parent, "open", "x", "", "* (*.*)", picked.append)
+    dlg.done(1)                                                   # something without a path: a phone, an address
+    assert picked == [None, None] and qt_common._files_open == []
+    other = QWidget()
+    qt_common.ask_file(other, "open", "x", "", "* (*.*)", picked.append)
+    os.chdir(tmp_path / "in")
+    dlg = qt_common.ask_file(parent, "open", "x", "", "* (*.*)", picked.append)      # a second one meanwhile
+    other.deleteLater()                                           # the editor of the first is closed
+    qapp.sendPostedEvents(None, QEvent.DeferredDelete)
+    assert os.getcwd() == str(tmp_path) and picked == [None, None] and qt_common._files_open == [dlg]
+    qt_common.close_files()
+    assert picked == [None] * 3 and os.getcwd() == str(tmp_path)
+
+
+def test_no_file_window_stops_the_program():
+    """exec() and Qt's getOpenFileName run a loop of their own in the window's thread; every place asks through ask_file."""
+    import ast
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fogscout")
+    for name in sorted(n for n in os.listdir(root) if n.endswith(".py")):
+        with open(os.path.join(root, name), encoding="utf-8") as fh:
+            text = fh.read()
+        if "QFileDialog" in text:
+            assert name == "qt_common.py", name
+            assert not [n.attr for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Attribute)
+                        and (n.attr.startswith(("getOpen", "getSave", "getExisting")) or n.attr in ("exec", "exec_"))]
 
 
 def test_hotkey_from_the_window_is_checked():

@@ -197,7 +197,7 @@ def test_every_part_of_the_tests_runs_and_all_must_pass(job, after, parts):
     part = text[text.index(f"\n  {job}-part:"):text.index(f"\n  {job}:")]
     gate = text[text.index(f"\n  {job}:"):text.index(f"\n  {after}:") if after else None]
     assert re.findall(r"^        part: (.*)$", part, re.M) == [str(list(range(1, parts + 1)))]
-    calls = [x for x in part.splitlines() if "-m pytest" in x and "-k media_foundation" not in x]
+    calls = [x for x in part.splitlines() if "-m pytest" in x and '-k "media_foundation or file_window_of_windows"' not in x]
     assert calls and all(f" --part=${{{{ matrix.part }}}}/{parts} " in x for x in calls)
     head = part[:part.index("    steps:")]
     assert not re.search(r"^ +(?:continue-on-error|exclude|include|max-parallel):", head, re.M)

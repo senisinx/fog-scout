@@ -529,7 +529,7 @@ class OwnSource:
         """The tracks of what ``save_buffer`` saved last."""
         return self._saved
 
-    def save_buffer(self, c: Connection | None = None, folder: str | None = None) -> str:
+    def save_buffer(self, c: Connection | None = None, folder: str | None = None, hurry: bool = False) -> str:
         """The last seconds as a file in ``folder``; "" when there are none. With a recording prepared the file is made by ``start``:
         they end with its first picture."""
         self._saved = Named()

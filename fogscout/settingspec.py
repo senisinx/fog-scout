@@ -74,8 +74,9 @@ GENERAL = (
        _i(N_("Umfang"), N_("„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden "
                            "weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout "
                            "dabei nicht aus dem Bild."), ("combo", "st.scope", "seg"), label="st.scope.label",
-          live=("st.scope_note",), below=N_("Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen "
-                                            "Teile des Overlays. Deine Daten bleiben.")),
+          live=("st.scope_note",), below=N_("Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile "
+                                            "des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. "
+                                            "Deine Daten bleiben.")),
        _i(N_("Sprache / Language"), N_("Für Fog Scout. Die Sprache im Spiel steht unter Erkennung."), ("combo", "st.lang"),
           label="st.lang.label", more=("st.lang_note",)),
        _i(N_("Darstellung"), N_("Hell, dunkel oder ganz schwarz für OLED-Bildschirme."), ("combo", "st.dark", "looks"),
@@ -87,6 +88,8 @@ GENERAL = (
           label="st.zoom.label"),
        _i(N_("Bewegung im Fenster"), N_("Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still."),
           ("combo", "st.motion", "seg"), label="st.motion.label"),
+       _i(N_("Eigenes Dateifenster"), N_("Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht."),
+          ("check", "st.own_files")),
        _i(N_("Anordnung"), N_("Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge."),
           ("button", "st.card_reset", N_("Zurücksetzen")), tips=("st.card_hint",))),
     _g("st.start", N_("Programmstart"), N_("Was beim Anmelden und Minimieren geschieht."),
@@ -170,13 +173,20 @@ NOTIFY = (
 )
 
 REC = (
-    _g("st.more.rec", N_("Aufnahme"), N_("Womit, wohin und wie viel."),
+    _g("st.more.rec", N_("Aufnahme"), "",
        _i(N_("Aufnehmen mit"), N_("OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm."),
           ("combo", "st.more.rec_source", "seg"), label="st.more.rec_source.label", more=("st.more.rec_source_hint",),
           badge=N_("neu"), sub=(_part(None, ("steps", "st.more.rec_text", {})),)),
        _i(N_("Jede Runde aufnehmen"), N_("Startet und stoppt von selbst."), ("check", "st.more.rec_on"),
-          more=("st.more.rec_status", "st.more.rec_ffmpeg")),
+          more=("st.more.rec_status", "st.more.rec_ffmpeg"))),
+    # test round 2.0 (the user): every folder can be another one, and all of them are chosen in one card
+    _g(None, N_("Speicherorte"), N_("Jeder Ordner kann auf einer anderen Festplatte liegen."),
        _i(N_("Ordner für Aufnahmen"), "", ("button", "st.more.rec_dir", N_("Ändern …")), live=("st.more.rec_folder",)),
+       _i(N_("Ordner für Clips"), N_("Im Aufnahmeordner unter „Clips“."), ("button", "st.more.rec_clips_back"),
+          ("button", "st.more.rec_clips_pick", N_("Ordner wählen …")), live=("st.more.rec_clips_folder",)),
+       _i(N_("Ordner für Farming-Runden"), N_("Im Unterordner „Farming“, wenn du sie unten getrennt ablegst."),
+          ("button", "st.more.rec_farming_back"), ("button", "st.more.rec_farming_pick", N_("Ordner wählen …")),
+          live=("st.more.rec_farming_folder",)),
        _i(N_("Platz für Aufnahmen"), N_("Ist er voll, gehen die ältesten Aufnahmen zuerst."), ("combo", "st.more.rec_limit"),
           label="st.more.rec_limit.label", disk=True)),
     _g("st.rec.when", N_("Beginn und Ende"), "",
@@ -215,14 +225,10 @@ REC = (
                                                  ("st.more.rec_clip_discord", None), ("st.more.rec_clip_mic", None),
                                                  ("st.more.rec_clip_other", None))), key="st.more.rec_clip_src.label"),
               _i(N_("Kurze Meldung zeigen"), N_("Unten rechts, auch im Spiel, ohne Ton."), ("check", "st.more.rec_clip_notify")))),
-       _i(N_("Ordner für Clips"), N_("Im Aufnahmeordner unter „Clips“."), ("button", "st.more.rec_clips_back"),
-          ("button", "st.more.rec_clips_pick", N_("Ordner wählen …")), live=("st.more.rec_clips_folder",)),
        _i(N_("Editor-Projekte von selbst speichern"), N_("Ausgeschaltet speichert nur Strg+S."),
           ("check", "st.more.rec_autosave"))),
     _g("st.rec.cleanup", N_("Farming"), "",
-       _i(N_("Farming-Runden getrennt ablegen"), N_("Nicht zwischen den normalen Runden."), ("check", "st.more.rec_farming"), open=True, sub=(
-           _i(N_("Ordner für Farming-Runden"), N_("Im Unterordner „Farming“."), ("button", "st.more.rec_farming_back"),
-              ("button", "st.more.rec_farming_pick", N_("Ordner wählen …")), live=("st.more.rec_farming_folder",)),)),
+       _i(N_("Farming-Runden getrennt ablegen"), N_("Nicht zwischen den normalen Runden."), ("check", "st.more.rec_farming")),
        _i(N_("Farming-Aufnahmen löschen nach"), N_("Behaltene Aufnahmen und solche mit einer Marke bleiben."),
           ("combo", "st.more.rec_farming_days"), label="st.more.rec_farming_days.label")),
     _g(None, N_("Mehr mit OBS"), N_("Selten nötig."),
