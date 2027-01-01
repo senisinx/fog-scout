@@ -67,6 +67,7 @@ def numbers(): return dict(seconds=round((paused or time.perf_counter()) - begin
 def write(until):
     """Whole fragments of six pictures up to the picture ``until``, and the sound to it."""
     global done, frames, number, where
+    if until < 60 * float(how.get("writes", 0)): return                # a busy machine: what came before is written only then
     while done + 6 <= until:
         number += 1
         some = [i % len(sizes) for i in range(done, done + 6)]
@@ -534,13 +535,16 @@ def test_a_soundless_round_is_joined_only_with_what_has_no_sound_for_certain(own
 
 
 @real
-def test_what_is_switched_off_is_silent_from_then_on(own):
+@pytest.mark.parametrize("writes", [0, 1.5], ids=["at once", "late"])
+def test_what_is_switched_off_is_silent_from_then_on(own, writes):
     """Without waiting for the recorder's thread; what is switched on comes with the next recording."""
     t = own(discord=True)
+    t.behave(writes=writes)
     t.after("start", dict(ROUND, t=time.time()))
     t.lasts(1.0)
     p = t.source._running
     on = p.seconds()
+    t.until(lambda: p.numbers["pictures"] >= on * 60)                              # the stand-in has written what it heard until then
     t.source.wish(("mic", "pc"), True)
     t.until(lambda: "discord" in p.sounds and p.sounds["discord"][1] == ownproc.MUTED)
     off = p.seconds()                                                             # a busy machine takes its time to hear of it
