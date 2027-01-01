@@ -458,7 +458,7 @@ class MapsPage(QWidget):
         lay.addLayout(body, 1)
         self._arrange_detail()
         on_zoom(self, lambda _z: self._arrange_due())
-        self.hint = _label(_("Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die "
+        self.hint = _label(_("Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die "
                              "Erkennung übernimmt beim nächsten Match wieder."), "dim", wrap=True)
         lay.addWidget(self.hint)
         add_row = QWidget()

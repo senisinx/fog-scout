@@ -523,7 +523,7 @@ class OverlayPlacement:
         told = getattr(self, "_window_told", (False, False))
         if flags[0] and not told[0]:
             self._log(_("DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem "
-                        "Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.",
+                        "Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.",
                         w=g.width, h=g.height), "Erkennung")
         if flags[1] and not told[1]:
             self._log(_("DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und "

@@ -507,7 +507,7 @@ T = {
         '층이 있는 맵(Midwich)의 표시를 전환합니다: 두 층을 위아래로 → 아래층 → 위층 → 두 층. 다음 맵까지 유지됩니다.',
     'Etagen untereinander zeigen':
         '층을 위아래로 표시',
-    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
+    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
         '켜기: 층이 있는 맵(Midwich)의 모든 층을 위아래로, 위층을 아래층 위에 표시합니다 – 공간이 허락하는 한 각각 일반 맵 크기로. 끄기: 아래층부터 시작합니다. ‘층’ 버튼이나 단축키로 언제든 전환할 수 있습니다.',
     '{map} um {deg}° gedreht.':
         '{map}이(가) {deg}° 회전되었습니다.',
@@ -627,7 +627,7 @@ T = {
         'Windows(관리자 권한)를 기다리는 중 …',
     'Aus':
         '끄기',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD가 1920×1080보다 작은 {w}×{h}로 실행 중입니다: 인식이 덜 정확합니다(특히 로비 버튼과 살인마 이름). 창을 키우거나 ‘창 모드 전체 화면’을 사용하세요.',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD 창이 16:9보다 좁습니다({w}×{h}): 이 비율은 테스트되지 않아 맵 및 라운드 종료 인식이 틀릴 수 있습니다. 가장 안전한 것은 16:9 이상입니다.',
@@ -2242,7 +2242,7 @@ T = {
         '빌드 A를 지웁니다. 표에는 다시 현재 선택만 표시됩니다.',
     'Vergleich beenden':
         '비교 끝내기',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         '같은 대상에 대한 여러 보너스(또는 페널티) 가운데 가장 큰 것은 전부, 두 번째는 절반, 세 번째는 25 %, 네 번째는 12.5 %, 그 이후는 각각 5 %만 적용됩니다(패치 9.6.0부터). 보너스는 더하고 페널티는 곱합니다.',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         '행동별 시간입니다. 위키에 기본값이 없으면 속도만 표시합니다.',
@@ -2807,7 +2807,7 @@ T = {
         '최근 플레이',
     'Suchen: Name, Realm, Abkürzung …':
         '검색: 이름, 렐름, 약어 …',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
         '클릭 또는 Enter = 크게 보기 · 더블 클릭 또는 Ctrl+Enter = 지금 표시. 다음 매치에서 다시 인식 기능이 맡습니다.',
     'Zurück zu den Karten des Realms (Esc).':
         '렐름의 맵으로 돌아가기(Esc).',
@@ -4073,7 +4073,7 @@ T = {
         '쓰기가 중단되었습니다. hosts 파일이 일부 변경되었을 수 있습니다(코드 {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         'hosts 파일이 쓴 직후 다시 변경되었습니다. 바이러스 백신이나 다른 프로그램 때문일 수 있습니다(코드 {code}).',
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'hosts 파일을 썼지만 그 후 확인할 수 없었습니다(코드 {code}).',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         '쓰기를 시작한 후 오류가 발생했습니다. hosts 파일의 상태가 불확실합니다(코드 {code}).',
@@ -4105,7 +4105,7 @@ T = {
         '처치됨',
     'Aufgegeben':
         '포기함',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         '통계 페이지 기준: 살인마일 때는 상대한 생존자와 그들의 매치 결과, 생존자일 때는 살인마와 내 매치 결과. ‘처치됨’ = 살인마가 직접 처치(예: 메멘토 모리), ‘포기함’에는 나간 매치도 포함됩니다. ‘깨끗한 Ø 처치’는 포기하거나 나간 생존자가 없는 매치만 셉니다. ‘파밍’ = 파밍 라운드에서의 대면으로, ‘대면’에서는 제외됩니다.',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.':
         '이 선택에는 아직 통계 페이지 데이터가 있는 라운드가 없습니다.',
@@ -7476,8 +7476,8 @@ T = {
         '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
     'Diese Aufnahme hat keinen Ton.':
         '이 녹화에는 소리가 없습니다.',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
-        '이를 위해 OBS에서: 설정 → 출력 → 출력 방식 ‘고급’ → 녹화 탭 → 오디오 트랙 1–5 체크. 프로그램은 DBD가 시작될 때 이를 확인해 ‘녹화’ 카드에 알려 주며, OBS 프로필은 바꾸지 않습니다.',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        '이를 위해 OBS에서: 설정 → 출력 → 출력 방식 ‘고급’ → 녹화 탭 → 오디오 트랙 1–5 체크. 프로그램은 DBD가 시작될 때 이를 확인해 ‘녹화’ 페이지에 알려 주며, OBS 프로필은 바꾸지 않습니다.',
     'Aufnehmen mit:':
         '녹화 방법:',
     'Fog Scout (ohne OBS)':
@@ -7976,7 +7976,7 @@ T = {
         "살인마의 애드온",
     "Dein Ergebnis":
         "내 결과",
-    "Was die große Zahl zeigt":
+    "Was die grosse Zahl zeigt":
         "큰 숫자가 나타내는 값",
     "Gespeicherter Build":
         "저장된 빌드",
@@ -9067,7 +9067,7 @@ T = {
     "Freie Plätze von Survivor {i} füllen ({n})": "생존자 {i}의 빈 칸 채우기 ({n})",
     "{name} zählt nur halb": "{name}: 절반만 적용",
     "{name} zählt nur zu {p} %": "{name}: {p} %만 적용",
-    "{name} ist der größere Bonus.": "{name} 쪽이 더 큰 보너스입니다.",
+    "{name} ist der grössere Bonus.": "{name} 쪽이 더 큰 보너스입니다.",
     "Setzt {new} an die Stelle von {old} bei {who}.": "{who}의 {old} 자리에 {new}을(를) 넣습니다.",
     "{name} wirkt hier nicht": "{name}: 여기서는 효과 없음",
     "Öffnet den Bereich „{area}“.": "“{area}” 영역을 엽니다.",
@@ -9085,19 +9085,19 @@ T = {
     "{name} stattdessen: {a} wird {b}.": "대신 {name}: {a} → {b}.",
     "Setzt diese Perks ein:": "다음 퍽을 넣습니다:",
     "Nur was hier wirkt": "여기서 작동하는 것만",
-    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
         "아래에 모든 가정을 엽니다: 스킬 체크, 걷어차기, 이동, 효과 감쇠, 예시. 다시 클릭하면 닫힙니다.",
-    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
         "아래에 모든 결과 표를 엽니다. 기억해 둔 비교가 있으면 옆에 표시됩니다. 다시 클릭하면 닫힙니다.",
-    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
         "아래에 각 수치의 구성을 엽니다: 출처, 값, 비중, 조건. 다시 클릭하면 닫힙니다.",
-    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
         "아래에 선택한 퍽 중 발전기에 작동하는 것의 설명을 엽니다. 다시 클릭하면 닫힙니다.",
-    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
         "아래에 각 진영에 다음으로 가장 도움이 되는 퍽 하나를 보여 줍니다. 다시 클릭하면 닫힙니다.",
-    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
         "아래에 뽑기를 엽니다: 무작위 살인마 또는 무작위 퍽. 다시 클릭하면 닫힙니다.",
-    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
         "아래에 값의 출처와 계산 규칙을 엽니다. 다시 클릭하면 닫힙니다.",
     'ein gemerkter Kasten ist nicht lesbar':
         '기억된 상자 하나를 읽을 수 없습니다',

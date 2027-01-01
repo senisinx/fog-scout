@@ -507,7 +507,7 @@ T = {
         '階のあるマップ（Midwich）の表示を切り替えます：両方を上下に並べる → 下の階 → 上の階 → 両方。次のマップまで有効です。',
     'Etagen untereinander zeigen':
         '階を上下に並べて表示する',
-    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
+    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
         'オン：階のあるマップ（Midwich）は、すべての階を上下に（上の階を上に）表示します – スペースが許す限り、それぞれ通常のマップと同じ大きさです。オフ：下の階から表示します。「階」ボタンまたはホットキーでいつでも切り替えられます。',
     '{map} um {deg}° gedreht.':
         '{map} を {deg}° 回転しました。',
@@ -627,7 +627,7 @@ T = {
         'Windows（管理者権限）を待機中…',
     'Aus':
         'オフ',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD は {w}×{h} で動作しており、1920×1080 より小さいため、検出の信頼性が下がります（特にロビーボタンとキラー名）。ウィンドウを大きくするか、「ウィンドウフルスクリーン」を使用してください。',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD のウィンドウが 16:9 より狭くなっています（{w}×{h}）：この形状はテストされておらず、マップとラウンド終了の検出がずれる可能性があります。最も確実なのは 16:9 以上の横長です。',
@@ -2242,7 +2242,7 @@ T = {
         'ビルドAを消去し、表は現在の選択だけを表示します。',
     'Vergleich beenden':
         '比較を終了',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         '同じ対象への複数のボーナス（またはペナルティ）は、最大のものが全額、2番目が半分、3番目が25 %、4番目が12.5 %、それ以降は5 %で計算されます（パッチ9.6.0以降）。ボーナスは加算、ペナルティは乗算です。',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         'アクションごとの時間。Wikiに基本値がないものは速度だけを表示します。',
@@ -2807,7 +2807,7 @@ T = {
         '最近プレイ',
     'Suchen: Name, Realm, Abkürzung …':
         '検索：名前、レルム、略称…',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
         'クリックまたは Enter = 大きく表示 · ダブルクリックまたは Ctrl+Enter = 今すぐ表示。次のマッチで再び検出が引き継ぎます。',
     'Zurück zu den Karten des Realms (Esc).':
         'レルムのマップに戻る（Esc）。',
@@ -4073,7 +4073,7 @@ T = {
         '書き込みが中断されました。hosts ファイルの一部が変更されている可能性があります（コード {code}）。',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         'hosts ファイルは書き込み直後に再び変更されました。ウイルス対策ソフトか別のプログラムによる可能性があります（コード {code}）。',
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'hosts ファイルは書き込まれましたが、その後の確認ができませんでした（コード {code}）。',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         '書き込み開始後にエラーが発生しました。hosts ファイルの状態は不明です（コード {code}）。',
@@ -4105,7 +4105,7 @@ T = {
         '殺害',
     'Aufgegeben':
         '放棄',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         '統計ページより：キラーではあなたと対戦したサバイバーとそのマッチの結果、サバイバーではキラーとあなたのマッチの結果。「殺害」= キラーに直接殺害された（例：メメント・モリ）、「放棄」には途中退出したマッチも含みます。「クリーン平均キル」は、どのサバイバーも放棄・退出しなかったマッチのみを数えます。「ファーミング」= ファーミングラウンドでの遭遇で、「遭遇」には含まれません。',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.':
         'この選択範囲にはまだ統計ページのデータがあるラウンドがありません。',
@@ -7476,8 +7476,8 @@ T = {
         '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
     'Diese Aufnahme hat keinen Ton.':
         'この録画には音声がありません。',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
-        'そのため OBS で：「設定」→「出力」→ 出力モード「詳細」→「録画」タブ → 音声トラック 1～5 にチェック。プログラムは DBD の起動時にこれを確認し、「録画」カードで報告します。OBS のプロファイルは何も変更しません。',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        'そのため OBS で：「設定」→「出力」→ 出力モード「詳細」→「録画」タブ → 音声トラック 1～5 にチェック。プログラムは DBD の起動時にこれを確認し、「録画」ページで報告します。OBS のプロファイルは何も変更しません。',
     'Aufnehmen mit:':
         '録画方法：',
     'Fog Scout (ohne OBS)':
@@ -7976,7 +7976,7 @@ T = {
         "キラーのアドオン",
     "Dein Ergebnis":
         "あなたの結果",
-    "Was die große Zahl zeigt":
+    "Was die grosse Zahl zeigt":
         "大きな数字の内容",
     "Gespeicherter Build":
         "保存したビルド",
@@ -9067,7 +9067,7 @@ T = {
     "Freie Plätze von Survivor {i} füllen ({n})": "サバイバー{i}の空き枠を埋める（{n}）",
     "{name} zählt nur halb": "{name} は半分だけ有効",
     "{name} zählt nur zu {p} %": "{name} は{p} %だけ有効",
-    "{name} ist der größere Bonus.": "{name} のほうが大きいボーナスです。",
+    "{name} ist der grössere Bonus.": "{name} のほうが大きいボーナスです。",
     "Setzt {new} an die Stelle von {old} bei {who}.": "{who}の {old} を {new} に入れ替えます。",
     "{name} wirkt hier nicht": "{name} はここでは効果なし",
     "Öffnet den Bereich „{area}“.": "「{area}」を開きます。",
@@ -9085,19 +9085,19 @@ T = {
     "{name} stattdessen: {a} wird {b}.": "代わりに {name}：{a} が {b} になります。",
     "Setzt diese Perks ein:": "次のパークを入れます：",
     "Nur was hier wirkt": "ここで効くものだけ",
-    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
         "下にすべての前提を開きます：スキルチェック、キック、移動、効果逓減、例。もう一度クリックすると閉じます。",
-    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
         "下にすべての結果の表を開きます。記憶した比較があれば横に並びます。もう一度クリックすると閉じます。",
-    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
         "下に各数値の内訳を開きます：出どころ、値、重み、条件。もう一度クリックすると閉じます。",
-    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
         "下に、選んだパークのうち発電機に効くものの説明を開きます。もう一度クリックすると閉じます。",
-    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
         "下に、それぞれの側で次に最も役立つパークを1つずつ開きます。もう一度クリックすると閉じます。",
-    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
         "下にシャッフルを開きます：ランダムなキラーまたはパーク。もう一度クリックすると閉じます。",
-    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
         "下に、値の出典と計算のルールを開きます。もう一度クリックすると閉じます。",
     'ein gemerkter Kasten ist nicht lesbar':
         '記憶された枠の一つを読み取れません',

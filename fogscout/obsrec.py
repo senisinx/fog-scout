@@ -3128,7 +3128,7 @@ class Recorder(threading.Thread):
             at = filekey.place_at(folder) if folder else ""
             given = [(n, filekey.of(folder, f"{CLIPS_DIR}/{n}", at)) for n in settle_parts(folder, of=self.folder())] if folder else []
             for name, key in given:
-                log.info("Clip nach dem Programmende fertig geworden: %s", name)
+                log.info("Clip nach dem Programmende fertig geworden")
                 self._post("changed", what="clip", file=name)
                 self._rest_clip(name, key)
         except Exception:                              # never let the thread die (the idle look catches ObsError only)
@@ -6123,7 +6123,7 @@ class Recorder(threading.Thread):
                 try:
                     fsops.delete_inside(folder, src)
                 except OSError as e:                     # 1.57.58: said, not swallowed (exFAT: every one failed)
-                    log.warning("Sofort-Clip: Puffer-Datei nicht gelöscht: %s – %s", os.path.basename(src), e)
+                    log.warning("Sofort-Clip: Puffer-Datei nicht gelöscht: %s %s", type(e).__name__, e.errno)
         elif not same or not whole_ok:                   # not cut, and what lies there now is not the buffer, or no clip
             self._post("clip", ok=False, why=_("Clip nicht geschnitten") if told else
                        _("Der ganze Puffer ist behalten: {file}", file=os.path.basename(src)))

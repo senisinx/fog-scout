@@ -2573,7 +2573,7 @@ class RecordingsTab:
                                    seconds=round(end - start, 1))
         failed = [x for x in res if x[3] == "failed"]
         for out, _start, _end, _state, err in failed:
-            log.info("Marken-Clip nicht geschnitten (%s): %s", os.path.basename(out), err)
+            log.info("Marken-Clip nicht geschnitten: %s", err)
         text = _("Marken-Clips: {made} gespeichert, {there} schon vorhanden, {failed} fehlgeschlagen.",
                  made=len(made), there=sum(1 for x in res if x[3] == "there"), failed=len(failed))
         if cancelled:

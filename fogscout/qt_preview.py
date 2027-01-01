@@ -260,7 +260,7 @@ class PreviewView(QWidget):
             pen = QPen(QColor(qt_theme.colours(True)["accent"]), 1.5, Qt.DashLine)
             p.setPen(pen)
             p.setBrush(Qt.NoBrush)
-            p.drawRect(QRectF(rx, ry, w * s, h * s))
+            p.drawRect(QRectF(rx, ry, w * s, h * s).adjusted(-3, -3, 3, 3))          # off the writing at its edge
         p.end()
 
     LIMIT_GRAB = 6                             # px (widget) above/below a limiter line that grab it

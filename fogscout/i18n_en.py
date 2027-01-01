@@ -376,7 +376,7 @@ EN = {
         "Switches what maps with floors (Midwich) show: both one below the other → bottom → top → both. Lasts "
         "until the next map.",
     "Etagen untereinander zeigen": "Show floors one below the other",
-    "An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie "
+    "An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie "
     "eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ "
     "oder der Hotkey schaltet jederzeit um.":
         "On: maps with floors (Midwich) show all floors one below the other, top above bottom – each as big as "
@@ -474,7 +474,7 @@ EN = {
     "Warte auf Windows (Administratorrechte) …": "Waiting for Windows (administrator rights) …",
     "Aus": "Off",
     "DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem "
-    "Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.":
+    "Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.":
         "DBD runs at {w}×{h}, smaller than 1920×1080: detection is less reliable (above all the lobby "
         "button and killer name). Make the window bigger or use “Windowed Fullscreen”.",
     "DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und "
@@ -1745,7 +1745,7 @@ EN = {
         'Forgets build A; the table shows only what is chosen now again.',
     'Vergleich beenden':
         'End comparison',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         'Of several bonuses (or penalties) on the same thing the largest counts fully, the second half, the third 25 %, the fourth 12.5 %, every further one 5 % (since patch 9.6.0). Bonuses add up, penalties multiply.',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         'Time per action; without a base value in the wiki only the speed is shown.',
@@ -2193,7 +2193,7 @@ EN = {
     'Alle Maps': 'All maps',
     'Zuletzt gespielt': 'Played last',
     'Suchen: Name, Realm, Abkürzung …': 'Search: name, realm, abbreviation …',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim '
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim '
     'nächsten Match wieder.':
         'Click or Enter = view big · double click or Ctrl+Enter = show now. Detection takes over again at the next '
         'match.',
@@ -2967,7 +2967,7 @@ EN = {
         'Writing broke off. The hosts file may be partly changed (code {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         'The hosts file was changed again right after writing, perhaps by antivirus or another program (code {code}).',
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'The hosts file was written but could not be checked afterwards (code {code}).',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         'Error after writing had begun. The state of the hosts file is unclear (code {code}).',
@@ -2993,7 +2993,7 @@ EN = {
     'Geopfert': 'Sacrificed',
     'Getötet': 'Killed',
     'Aufgegeben': 'Abandoned',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         'From the stats page: as killer the survivors against you and how their match ended, as survivor the killer and how your match ended. "Killed" = killed by the killer directly (e.g. a mori), "Abandoned" includes matches left. "Clean Ø kills" counts only matches in which no survivor abandoned or left. "Farming" = encounters in farming rounds, which "Encounters" leave out.',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.': 'No rounds with stats-page data in this selection yet.',
     'Schnellste 4K': 'Fastest 4K',
@@ -5925,8 +5925,8 @@ EN = {
         'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
     'Diese Aufnahme hat keinen Ton.':
         'This recording has no sound.',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
-        'For this, in OBS: Settings → Output → Output mode "Advanced" → tab Recording → tick audio tracks 1 to 5. The program checks this when DBD starts and reports it in the card “Recordings”; it changes nothing in the OBS profile.',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        'For this, in OBS: Settings → Output → Output mode "Advanced" → tab Recording → tick audio tracks 1 to 5. The program checks this when DBD starts and reports it on the page “Recordings”; it changes nothing in the OBS profile.',
     'Aufnehmen mit:':
         'Record with:',
     'Fog Scout (ohne OBS)':
@@ -6425,7 +6425,7 @@ EN = {
         "The killer's add-ons",
     "Dein Ergebnis":
         "Your result",
-    "Was die große Zahl zeigt":
+    "Was die grosse Zahl zeigt":
         "What the large number shows",
     "Gespeicherter Build":
         "Saved build",
@@ -7552,7 +7552,7 @@ EN = {
     "Freie Plätze von Survivor {i} füllen ({n})": "Fill Survivor {i}'s free slots ({n})",
     "{name} zählt nur halb": "{name} counts only half",
     "{name} zählt nur zu {p} %": "{name} counts only {p} %",
-    "{name} ist der größere Bonus.": "{name} is the larger bonus.",
+    "{name} ist der grössere Bonus.": "{name} is the larger bonus.",
     "Setzt {new} an die Stelle von {old} bei {who}.": "Puts {new} in the place of {old} on {who}.",
     "{name} wirkt hier nicht": "{name} has no effect here",
     "Öffnet den Bereich „{area}“.": "Opens the area “{area}”.",
@@ -7570,19 +7570,19 @@ EN = {
     "{name} stattdessen: {a} wird {b}.": "{name} instead: {a} becomes {b}.",
     "Setzt diese Perks ein:": "Puts in these perks:",
     "Nur was hier wirkt": "Only what works here",
-    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
         "Opens all assumptions below: skill checks, kicks, walking, diminishing returns and the example. Another click closes them.",
-    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
         "Opens the table with all results below, with a kept comparison beside them. Another click closes it.",
-    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
         "Opens below what goes into each number: source, value, weight and condition. Another click closes it.",
-    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
         "Opens below the sentences about the chosen perks that work on generators. Another click closes them.",
-    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
         "Opens below which single perk helps each side the most next. Another click closes it.",
-    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
         "Opens the shuffle below: a random Killer or random perks. Another click closes it.",
-    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
         "Opens below where the values come from and the rules of the calculation. Another click closes it.",
     # FSC-0126: YouTube uploads with hidden names
     'ein gemerkter Kasten ist nicht lesbar':

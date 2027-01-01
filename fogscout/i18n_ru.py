@@ -507,7 +507,7 @@ T = {
         'Переключает, что показывают карты с этажами (Midwich): оба друг под другом → нижний → верхний → оба. Действует до следующей карты.',
     'Etagen untereinander zeigen':
         'Показывать этажи друг под другом',
-    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
+    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
         'Вкл.: карты с этажами (Midwich) показывают все этажи друг под другом, верхний над нижним — каждый размером с обычную карту, насколько хватает места. Выкл.: начинают с нижнего этажа. Кнопка «Этаж» или горячая клавиша переключают в любой момент.',
     '{map} um {deg}° gedreht.':
         '{map} повёрнута на {deg}°.',
@@ -627,7 +627,7 @@ T = {
         'Ожидание Windows (права администратора)…',
     'Aus':
         'Выкл.',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD работает в {w}×{h}, меньше 1920×1080: распознавание менее надёжно (прежде всего кнопка лобби и имя убийцы). Увеличьте окно или используйте «Оконный полноэкранный».',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'Окно DBD уже, чем 16:9 ({w}×{h}): такая форма не проверялась, распознавание карты и конца раунда может ошибаться. Надёжнее всего: 16:9 или шире.',
@@ -2242,7 +2242,7 @@ T = {
         'Забывает билд A; таблица снова показывает только текущий выбор.',
     'Vergleich beenden':
         'Закончить сравнение',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         'Из нескольких бонусов (или штрафов) к одному и тому же наибольший считается полностью, второй – наполовину, третий – на 25 %, четвёртый – на 12,5 %, каждый следующий – на 5 % (с патча 9.6.0). Бонусы складываются, штрафы перемножаются.',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         'Время на действие; без базового значения в вики показана только скорость.',
@@ -2807,7 +2807,7 @@ T = {
         'Последние сыгранные',
     'Suchen: Name, Realm, Abkürzung …':
         'Поиск: название, мир, сокращение…',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
         'Щелчок или Enter = посмотреть крупно · двойной щелчок или Ctrl+Enter = показать сейчас. Со следующего матча снова работает распознавание.',
     'Zurück zu den Karten des Realms (Esc).':
         'Назад к картам мира (Esc).',
@@ -4073,7 +4073,7 @@ T = {
         'Запись прервалась. Файл hosts мог измениться частично (код {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         'Файл hosts был снова изменён сразу после записи, возможно, антивирусом или другой программой (код {code}).',
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'Файл hosts записан, но проверить его после этого не удалось (код {code}).',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         'Ошибка после начала записи. Состояние файла hosts неясно (код {code}).',
@@ -4105,7 +4105,7 @@ T = {
         'Убит',
     'Aufgegeben':
         'Сдался',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         'Со страницы статистики: за убийцу — выжившие против вас и чем закончился их матч, за выжившего — убийца и чем закончился ваш матч. «Убит» = убит убийцей напрямую (например, мори), «Сдался» включает покинутые матчи. «Чистые ср. убийства» учитывают только матчи, в которых ни один выживший не сдался и не вышел. «Фарм» = встречи в фарм-раундах, которые «Встречи» не учитывают.',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.':
         'В этой выборке пока нет раундов с данными страницы статистики.',
@@ -7478,8 +7478,8 @@ T = {
         'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
     'Diese Aufnahme hat keinen Ton.':
         'В этой записи нет звука.',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen“; es ändert nichts am OBS-Profil.':
-        'Для этого в OBS: Настройки → Вывод → Режим вывода «Расширенный» → вкладка «Запись» → отметьте аудиодорожки 1–5. Программа проверяет это при запуске DBD и сообщает в карточке «Записи»; в профиле OBS она ничего не меняет.',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        'Для этого в OBS: Настройки → Вывод → Режим вывода «Расширенный» → вкладка «Запись» → отметьте аудиодорожки 1–5. Программа проверяет это при запуске DBD и сообщает на странице «Записи»; в профиле OBS она ничего не меняет.',
     'Aufnehmen mit:':
         'Записывать с помощью:',
     'Fog Scout (ohne OBS)':
@@ -7978,7 +7978,7 @@ T = {
         "Улучшения убийцы",
     "Dein Ergebnis":
         "Ваш результат",
-    "Was die große Zahl zeigt":
+    "Was die grosse Zahl zeigt":
         "Что показывает большое число",
     "Gespeicherter Build":
         "Сохранённый билд",
@@ -9102,7 +9102,7 @@ T = {
     "Freie Plätze von Survivor {i} füllen ({n})": "Заполнить места Выжившего {i} ({n})",
     "{name} zählt nur halb": "{name} считается наполовину",
     "{name} zählt nur zu {p} %": "{name} считается лишь на {p} %",
-    "{name} ist der größere Bonus.": "{name} даёт больший бонус.",
+    "{name} ist der grössere Bonus.": "{name} даёт больший бонус.",
     "Setzt {new} an die Stelle von {old} bei {who}.": "Ставит {new} вместо {old}: {who}.",
     "{name} wirkt hier nicht": "{name} здесь не действует",
     "Öffnet den Bereich „{area}“.": "Открывает область «{area}».",
@@ -9120,19 +9120,19 @@ T = {
     "{name} stattdessen: {a} wird {b}.": "{name} вместо него: {a} станет {b}.",
     "Setzt diese Perks ein:": "Вставляет эти навыки:",
     "Nur was hier wirkt": "Только то, что действует здесь",
-    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schließt sie.":
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
         "Открывает внизу все допущения: проверки, удары, путь, убывающую отдачу и пример. Ещё один щелчок закрывает их.",
-    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schließt sie.":
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
         "Открывает внизу таблицу со всеми результатами и сохранённым сравнением рядом. Ещё один щелчок закрывает её.",
-    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schließt sie.":
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
         "Открывает внизу, из чего складывается каждое число: источник, значение, вес и условие. Ещё один щелчок закрывает.",
-    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schließt sie.":
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
         "Открывает внизу описания выбранных навыков, действующих на генераторы. Ещё один щелчок закрывает их.",
-    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schließt es.":
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
         "Открывает внизу, какой один навык следующим поможет каждой стороне больше всего. Ещё один щелчок закрывает.",
-    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schließt es.":
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
         "Открывает внизу случайный выбор: случайный Убийца или случайные навыки. Ещё один щелчок закрывает его.",
-    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schließt es.":
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
         "Открывает внизу, откуда взяты значения и по каким правилам ведётся расчёт. Ещё один щелчок закрывает.",
     'ein gemerkter Kasten ist nicht lesbar':
         'одну из сохранённых областей не удаётся прочитать',
