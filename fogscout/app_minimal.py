@@ -7,8 +7,7 @@ import time
 
 from . import regions, scope, settingspec
 from . import uimodel as ui
-from .app_overlay import anchor_label
-from .app_qt import WARM_STEP_MS
+from .appconst import WARM_STEP_MS, anchor_label
 from .i18n import N_, _
 
 GONE_S = 8.0                    # how long the foot of the navigation says why a page did not open

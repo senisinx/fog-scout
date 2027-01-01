@@ -15,6 +15,7 @@ import traceback
 
 from . import __version__, i18n, mapnotes, mapprofile, obsrec, overview, tooltip
 from . import uimodel as ui
+from .appconst import WARM_STEP_MS
 from .capture import IS_WIN, foreground_root, is_game_window
 from .diagnose import home_masked
 from .i18n import _
@@ -25,7 +26,6 @@ from .pictures import open_picture
 log = logging.getLogger("fogscout")
 
 WARM_AFTER_MS = 300                  # 1.3.4: pages laid out once after the start (1.8.72: built here, so sooner)
-WARM_STEP_MS = 40                    # 1.8.72: pause between building two pages in the warm-up (each 20–70 ms)
 WARM_QUIET_S = 0.4                   # 1.25: no warm-up step this soon after a click or key (_ui_refresh_t)
 WARM_EXTRA_RETRY_MS = 60000         # 1.57.100: a round runs – the background pictures wait this long
 WARM_HIDDEN_MS = 2000                # 1.50.4: a tray start looks this often whether the window was opened yet
