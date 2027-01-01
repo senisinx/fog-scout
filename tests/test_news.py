@@ -50,7 +50,7 @@ def _settle(qapp):
 
 
 def _release(lang="de"):
-    return whatsnew.newest(ROOT, lang, "1.65")
+    return whatsnew.newest(ROOT, lang, "2.0")
 
 
 def _open(w, qapp, lang="de"):
@@ -324,7 +324,7 @@ class _Window:
     """What the App needs of its window for "Was ist neu"."""
     def __init__(self):
         self.front, self.shut = False, []
-        self.news = types.SimpleNamespace(release="1.65", close_news=self._close, leave=lambda: self.shut.append("leave"))
+        self.news = types.SimpleNamespace(release="2.0", close_news=self._close, leave=lambda: self.shut.append("leave"))
         self.isActiveWindow = lambda: self.front
 
     def _close(self, stay=False):
