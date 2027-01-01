@@ -701,6 +701,19 @@ class SettingsTab:
         self._reg("st.more.rec_autosave", ui.Checkbutton(rc, text=_("Editor-Projekte automatisch speichern"),
                                                           variable=self.editor_autosave_var,
                                                           command=self._editor_autosave_changed)).pack(anchor="w")
+        rw = ui.Frame(rc)                                # FSC-0133
+        rw.pack(fill="x", pady=(2, 0))
+        self._reg("st.more.rec_clips_pick", ui.Button(rw, text=_("Ordner für Clips wählen …"), command=self._rec_pick_clips)).pack(side="left")
+        self._qt_reg["st.more.rec_clips_pick"]._dbdms_tip = lambda: _(
+            "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. "
+            "Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen "
+            "neue Clips in den Aufnahmeordner.")
+        self.rec_clips_back_btn = self._reg("st.more.rec_clips_back", ui.Button(      # there only while one is chosen
+            rw, text=_("Zurück zum Aufnahmeordner"), command=lambda: self._rec_clips_set(None)))
+        self.rec_clips_back_btn._dbdms_tip = lambda: _("Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen "
+                                                       "Ordner liegt, bleibt dort und in der Liste.")
+        self.rec_clips_folder_var = ui.StringVar(value="")
+        self._reg("st.more.rec_clips_folder", ui.Label(rw, textvariable=self.rec_clips_folder_var, style="Dim.TLabel")).pack(side="left", padx=8)
         self.rec_farming_var = ui.BooleanVar(value=bool(self.settings.get("rec_farming_dir", True)))   # 1.5.3
         self._reg("st.more.rec_farming", ui.Checkbutton(rc, text=_("Farming-Runden im Unterordner „Farming“ ablegen"),
                                                          variable=self.rec_farming_var, command=self._rec_setting)).pack(anchor="w")
@@ -1793,6 +1806,11 @@ class SettingsTab:
             self.rec_farming_back_btn.pack(side="left")
         else:
             self.rec_farming_back_btn.pack_forget()
+        self.rec_clips_folder_var.set(soft_wrap(obsrec.clips_dir(cfg.clips.folder)) if cfg.clips.place else "")        # FSC-0133
+        if cfg.clips.place:
+            self.rec_clips_back_btn.pack(side="left")
+        else:
+            self.rec_clips_back_btn.pack_forget()
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
                                   "bis dahin bleibt der Vorlauf eine eigene Datei.")
                                 if cfg.merge and cfg.pre and obsrec.ffmpeg_exe() is None else "")
@@ -1896,6 +1914,13 @@ class SettingsTab:
         if says in (recroots.INSIDE, recroots.AROUND):
             self._inform(_("Ordner für Aufnahmen"), _(self.REC_NESTED))
             return
+        clips = recroots.farming(self.settings, recroots.CLIP_KEYS)                 # FSC-0133
+        beside = recroots.clip_verdict(clips, new, recroots.Spot() if says else recroots.farming(self.settings))
+        if beside == recroots.INSIDE:
+            self._inform(_("Ordner für Aufnahmen"), _(self.CLIPS_NESTED))
+            return
+        if beside:                                                                  # their folder is the one in here now
+            self._rec_clips_keep(None)
         self.settings.set("rec_volume", new.volume)
         self.settings.set("rec_rel", new.rel)
         self.settings.set("rec_folder", new.folder)
@@ -1922,6 +1947,9 @@ class SettingsTab:
         if says in (recroots.INSIDE, recroots.AROUND):
             self._inform(_("Ordner für Farming-Runden"), _(self.REC_NESTED))
             return
+        if not says and recroots.clip_verdict(recroots.farming(self.settings, recroots.CLIP_KEYS), recroots.normal(self.settings), new):
+            self._inform(_("Ordner für Farming-Runden"), _(self.CLIPS_NESTED))
+            return
         self._rec_farming_set(None if says else new)
         if not says and fsops.biggest_file(path):
             self._inform(_("Ordner für Farming-Runden"), _("Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und "
@@ -1933,6 +1961,34 @@ class SettingsTab:
             self.settings.set(k, v)
         self._rec_setting()
         self._log(_("Ordner für Farming-Runden gewählt.") if new else _("Farming-Runden kommen wieder in den Unterordner."), "System")
+
+    CLIPS_NESTED = N_("Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.")
+
+    def _rec_pick_clips(self):
+        self._qt_file("dir", _("Ordner für Clips"), str(self.settings.get(recroots.CLIP_KEYS[2]) or self.settings.get("rec_folder", "")),
+                      self._rec_clips_chosen)
+
+    def _rec_clips_chosen(self, path):
+        """FSC-0133: clips from now on into ``path``; the recording folder itself or its Clips/ = as without a choice."""
+        if not path or not os.path.isdir(path):
+            return
+        new = recroots.clip_spot(path)
+        says = recroots.clip_verdict(new, recroots.normal(self.settings), recroots.farming(self.settings))
+        if says == recroots.INSIDE:
+            self._inform(_("Ordner für Clips"), _("Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. "
+                                                  "Wähle einen anderen Ordner."))
+            return
+        self._rec_clips_set(None if says else new)
+
+    def _rec_clips_keep(self, new):
+        for k, v in recroots.chosen(self.settings, new, recroots.CLIP_KEYS).items():
+            self.settings.set(k, v)
+
+    def _rec_clips_set(self, new):
+        """``new``: a recroots.Spot, None = the recording folder's again. The clips in the one of before stay there and in the list."""
+        self._rec_clips_keep(new)
+        self._rec_setting()
+        self._log(_("Ordner für Clips gewählt.") if new else _("Clips kommen wieder in den Aufnahmeordner."), "System")
 
     def _obs_login(self) -> tuple:
         cfg = self._rec_cfg()

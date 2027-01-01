@@ -210,6 +210,8 @@ REC = (
                                                  ("st.more.rec_clip_discord", None), ("st.more.rec_clip_mic", None),
                                                  ("st.more.rec_clip_other", None))), key="st.more.rec_clip_src.label"),
               _i(N_("Kurze Meldung zeigen"), N_("Unten rechts, auch im Spiel, ohne Ton."), ("check", "st.more.rec_clip_notify")))),
+       _i(N_("Ordner für Clips"), N_("Im Aufnahmeordner unter „Clips“."), ("button", "st.more.rec_clips_back"),
+          ("button", "st.more.rec_clips_pick", N_("Ordner wählen …")), live=("st.more.rec_clips_folder",)),
        _i(N_("Editor-Projekte von selbst speichern"), N_("Ausgeschaltet speichert nur Strg+S."),
           ("check", "st.more.rec_autosave"))),
     _g("st.rec.cleanup", N_("Farming"), "",

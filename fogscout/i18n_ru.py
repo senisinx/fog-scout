@@ -9175,4 +9175,39 @@ T = {
         "Не среди обычных раундов.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "Фарм-раунды снова попадают в подпапку «Farming» папки записей. То, что лежит в отдельной папке, остаётся там и в списке.",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "Диск для клипов не подключён.",
+    "Warte auf das Clip-Laufwerk …":
+        "Ожидание диска для клипов …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "Диск для клипов не подключён. {file} теперь лежит в обычной папке записей, в «Clips».",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "Диск для клипов не подключён. Теперь они лежат в обычной папке записей, в «Clips».",
+    "das Fenster wurde vorher geschlossen":
+        "окно было закрыто раньше",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Диск для клипов не подключён — мгновенные клипы пока остаются в обычной папке записей и будут перемещены позже.",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "Не удалось переместить {file} в папку для клипов, файл остаётся в обычной папке записей.",
+    "Ordner für Clips":
+        "Папка для клипов",
+    "Im Aufnahmeordner unter „Clips“.":
+        "В папке записей, в «Clips».",
+    "Ordner für Clips wählen …":
+        "Выбрать папку для клипов …",
+    "Zurück zum Aufnahmeordner":
+        "Вернуть папку записей",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "Новые клипы, монтажи и стоп-кадры попадают в эту папку, в подпапку «Clips», в том числе на другом диске. Мгновенные клипы (F8) переносятся после раунда. Прежние клипы остаются на месте и в списке. Если диска нет, новые клипы попадают в папку записей.",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Клипы снова попадают в подпапку «Clips» папки записей. То, что лежит в отдельной папке, остаётся там и в списке.",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "Это пересекается с папкой для клипов: её видео попали бы в список дважды или неверно. Выберите другую папку.",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "Папка пересекается с папкой записей или с папкой для фарм-раундов. Выберите другую папку.",
+    "Ordner für Clips gewählt.":
+        "Папка для клипов выбрана.",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "Клипы снова попадают в папку записей.",
 }

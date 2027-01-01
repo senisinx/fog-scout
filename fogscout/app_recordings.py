@@ -1723,9 +1723,11 @@ class RecordingsTab:
                          mix=c.mix, ident=ident, edited=c.edited_size if c.edited is True else 0, at=recroots.place_of(c))
         self._clip_buttons()
 
-    def _clip_play(self):
-        path = self._clip_path(self._clip_selected())
-        if path is None:
+    def _clip_play(self, c=None):
+        """``c``: that one, its drive is awake."""
+        awake, c = c is not None, c or self._clip_selected()
+        path = self._clip_path(c)
+        if path is None or not awake and self._rec_asleep(c, lambda: self._clip_play(c)):
             return
         if not os.path.exists(path):
             self._log(_("Clip fehlt: {file}", file=os.path.basename(path)), "Fehler")
@@ -1735,18 +1737,20 @@ class RecordingsTab:
             return
         self._open(path)
 
-    def _clip_edit(self, at=None, seen=None, c=None):
+    def _clip_edit(self, at=None, seen=None, c=None, awake=False):
         """1.8.60 (user: "Clip soll auch bearbeitbar sein"): a clip – editor clip or F8 instant clip – opens in the
         same editor as a recording. What it saves is a new clip of the round the clip came from; the clip itself
         stays as it is. ``at`` (1.11.4) = (start, end, position) taken over from the compact preview, FSC-0080:
-        that preview is ``seen`` and shows clip ``c`` – another one may be marked by now."""
+        that preview is ``seen`` and shows clip ``c`` – another one may be marked by now. ``awake``: its drive is."""
         c = c or self._clip_selected()
+        if not awake and recroots.place_of(c) and self._rec_asleep(c, lambda: self._clip_edit(at, seen, c, True)):
+            return
         if c is not None and c.kind == "still":                 # 1.12: a still opens in the picture editor
             path = self._clip_path(c)
             if path and os.path.exists(path):
                 self._shot_edit(path)
             return
-        path = self._clip_editable(c)
+        path = self._clip_editable(c) if not awake or seen is None or not seen._closed else None    # else another one is marked by now
         if path is None:
             return
         win = self._editor_for(path)
@@ -1763,11 +1767,11 @@ class RecordingsTab:
 
     def _clip_editable(self, c, quiet=False):
         """1.11.4: the path of clip ``c`` if the editor can open it (a video that is there, ffmpeg installed), else
-        None (logged unless ``quiet``) – like _rec_editable for a recording."""
+        None (logged unless ``quiet``: it was only marked, no other drive is asked) – like _rec_editable for a recording."""
         path = self._clip_path(c) if c is not None else None
         if path is None or c.kind == "still":
             return None
-        if not os.path.exists(path):
+        if not (quiet and recroots.place_of(c) or os.path.exists(path)):
             if not quiet:
                 self._log(_("Clip fehlt: {file}", file=c.file), "Fehler")
             return None
@@ -1855,9 +1859,10 @@ class RecordingsTab:
         self.root.clipboard_files([path])
         self._log(_("{file} kopiert – mit Strg+V z. B. in Discord einfügen.", file=os.path.basename(path)), "System")
 
-    def _clip_copy(self):
-        c = self._clip_selected()
-        if c is not None:
+    def _clip_copy(self, c=None):
+        """``c``: that one, its drive is awake."""
+        awake, c = c is not None, c or self._clip_selected()
+        if c is not None and (awake or not self._rec_asleep(c, lambda: self._clip_copy(c))):
             self._copy_file(self._clip_path(c), c.file)
 
     def _clip_round_show(self):
@@ -2058,15 +2063,22 @@ class RecordingsTab:
             new()
 
     def _clips_montage(self):
-        recs = self._rec_index(self.recorder.folder())[0]
-        files = []
-        for c in sorted(self._clips_selected(), key=lambda x: x.t):
-            if c.kind == "still":
-                continue
-            path = self._clip_editable(c)
-            if path is not None:
-                files.append((path, [], clip_round(c, recs)))
-        self._montage_new(files)
+        recs, clips = self._rec_index(self.recorder.folder())[0], sorted(self._clips_selected(), key=lambda x: x.t)
+
+        def new():
+            files = []
+            for c in clips:
+                if c.kind == "still":
+                    continue
+                path = self._clip_editable(c)
+                if path is not None:
+                    files.append((path, [], clip_round(c, recs)))
+            self._montage_new(files)
+        places = {recroots.place_of(c) for c in clips} - {""}
+        if places:                                            # FSC-0133: once their drives are awake
+            self.recorder.wake_there(places, new)
+        else:
+            new()
 
     def _montage_new(self, files):
         if len(files) < 2:

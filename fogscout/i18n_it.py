@@ -9183,4 +9183,39 @@ T = {
         "Non tra i round normali.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "I round di farming vanno di nuovo nella sottocartella «Farming» della cartella registrazioni. Quelli nella cartella propria restano lì e nell'elenco.",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "Unità per le clip non collegata.",
+    "Warte auf das Clip-Laufwerk …":
+        "In attesa dell'unità per le clip …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "L'unità per le clip non è collegata. {file} è ora nella normale cartella registrazioni, in «Clips».",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "L'unità per le clip non è collegata. Ora sono nella normale cartella registrazioni, in «Clips».",
+    "das Fenster wurde vorher geschlossen":
+        "la finestra è stata chiusa prima",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Unità per le clip non collegata – nel frattempo le clip istantanee restano nella normale cartella registrazioni e vengono spostate più tardi.",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "Impossibile spostare {file} nella cartella per le clip: resta nella normale cartella registrazioni.",
+    "Ordner für Clips":
+        "Cartella per le clip",
+    "Im Aufnahmeordner unter „Clips“.":
+        "Nella cartella registrazioni, in «Clips».",
+    "Ordner für Clips wählen …":
+        "Scegli la cartella per le clip …",
+    "Zurück zum Aufnahmeordner":
+        "Torna alla cartella registrazioni",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "Le nuove clip, i montaggi e i fermi immagine vanno in questa cartella, nella sottocartella «Clips», anche su un altro disco. Le clip istantanee (F8) seguono dopo il round. Le clip di prima restano dove sono e nell'elenco. Se l'unità manca, le nuove clip vanno nella cartella registrazioni.",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Le clip vanno di nuovo nella sottocartella «Clips» della cartella registrazioni. Quelle nella cartella propria restano lì e nell'elenco.",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "Si sovrappone alla cartella per le clip: i suoi video comparirebbero due volte o nel posto sbagliato. Scegli un'altra cartella.",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "La cartella si sovrappone alla cartella registrazioni o a quella per i round di farming. Scegli un'altra cartella.",
+    "Ordner für Clips gewählt.":
+        "Cartella per le clip scelta.",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "Le clip vanno di nuovo nella cartella registrazioni.",
 }
