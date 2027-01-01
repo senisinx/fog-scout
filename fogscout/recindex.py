@@ -540,6 +540,7 @@ class Clip:
     edited: bool = False         # FSC-0126: exported in an editor: its picture is as the user wanted it (ytupload.Job.edited) …
     edited_size: int = 0         # … the file of this many bytes was: another one that lies there by now is not (as_wanted)
     moved: bool | None = None    # FSC-0131: names may be readable in it where no upload hides them: cut or zoomed. None = not known
+    move: dict | None = None     # FSC-0133: made by F8, on its way into the folder for clips (clipmove, recroots.clip_move)
     within: list | None = None   # … made in the editor: the sources of such recordings that are in its sound (obsrec.own_within)
 
 
@@ -588,7 +589,7 @@ def save_clips(cdir: str, clips: list[Clip]):
         d = asdict(c)
         d.pop("adopted", None)
         d.pop("unread", None)
-        for key in ("own", "within", "moved"):
+        for key in ("own", "within", "moved", "move"):
             if d[key] is None:
                 del d[key]
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")

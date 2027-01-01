@@ -1284,7 +1284,7 @@ class RecordingsTab:
         clips = obsrec.list_clips(obsrec.clips_dir(folder), recs) if folder else []
         there = self._clips_there()                                # FSC-0133
         if there:
-            clips = sorted(clips + there, key=lambda c: c.t, reverse=True)
+            clips = sorted(recroots.all_clips(clips, there), key=lambda c: c.t, reverse=True)
         self._clip_count = len(clips)
         j = self._joined()
         by_t = {r.t: r for r in j.rounds}
@@ -2719,7 +2719,7 @@ class RecordingsTab:
             name = (map_shown(r.label) or os.path.splitext(r.file)[0]) + (f" · {who}" if who and who != "–" else "")
             out.append(MediaItem(path, name, "round", r.t, seconds, r.size, list(r.marks or ()),
                                  (r.extra or {}).get("sources"), r.label, *self._who_played(r, rnd), r.t))
-        for c in (obsrec.list_clips(obsrec.clips_dir(folder), recs) if folder else []) + self._clips_there():
+        for c in recroots.all_clips(obsrec.list_clips(obsrec.clips_dir(folder), recs) if folder else [], self._clips_there()):
             path = self._clip_path(c, folder)
             if not path or c.kind == "still" or os.path.splitext(c.file)[1].lower() == ".gif":
                 continue
@@ -2734,7 +2734,7 @@ class RecordingsTab:
         imported file in an editor – in place of ``replacing`` when given. ``awake``: its drive is."""
         folder = self.recorder.folder()
         recs = self._rec_index(folder)[0]
-        r = None
+        r = c = None
         if item.kind == "round":                                 # FSC-0132: with one start in two folders the one of this file
             r = max((x for x in recs if x.t == item.round_t), key=lambda x: recroots.path_of(x, folder) == item.path, default=None)
         elif item.kind == "clip":                                # CR-012: no recordings folder (OBS off): no lookup
@@ -2744,8 +2744,8 @@ class RecordingsTab:
         if item.kind == "montage":                                 # 1.22: a montage project
             self._montage_open(item.path, replacing)
             return
-        if not awake and item.kind == "round" and recroots.place_of(r) \
-                and self._rec_asleep(r, lambda: self._editor_open(item, self._still_new(replacing), True)):
+        one = c if item.kind == "clip" else r
+        if not awake and recroots.place_of(one) and self._rec_asleep(one, lambda: self._editor_open(item, self._still_new(replacing), True)):
             return
         if r is None:                                              # an imported file: no round behind it
             r = SimpleNamespace(t=0.0, marks=list(item.marks or ()), extra={}, map_id="", label=item.name, role="",
@@ -2782,14 +2782,14 @@ class RecordingsTab:
         except (OSError, ValueError):
             srcs = []
         moved, names = {}, {os.path.basename(p) for p in srcs}
-        places = set() if awake else {recroots.place_of(r) for r in self._rec_index(self.recorder.folder())[0]
+        places = set() if awake else {recroots.place_of(r) for r in self._rec_index(self.recorder.folder())[0] + self._clips_there()
                                       if recroots.place_of(r) and os.path.basename(r.file) in names}
         if places:                                               # FSC-0132: one may be there, once its drive is awake
             self.recorder.wake_there(places, lambda: self._montage_open(project_file, self._still_new(replacing), True))
             return
         if any(not os.path.exists(p) for p in srcs):             # FSC-0132
             folder = self.recorder.folder()
-            moved = recroots.moved(srcs, data.get("source"), self._rec_index(folder)[0], folder)
+            moved = recroots.moved(srcs, data.get("source"), self._rec_index(folder)[0], folder, [self._clip_path(c, folder) for c in self._clips_there()])
             srcs = [moved.get(p, p) for p in srcs]
         if not srcs or not os.path.exists(srcs[0]) or obsrec.ffmpeg_exe() is None:
             self._log(_("Montage nicht zu öffnen – ihre erste Aufnahme fehlt: {file}",

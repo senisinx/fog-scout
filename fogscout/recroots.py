@@ -192,12 +192,20 @@ class Move(NamedTuple):
 
 def move_of(r) -> Move | None:
     """None = it stays where it is. The index can be written by the user: what makes no sense counts as waiting."""
-    m = (r.extra or {}).get("move")
+    return _move((r.extra or {}).get("move"), r.file)
+
+
+def clip_move(c) -> Move | None:
+    """FSC-0133: … of a clip."""
+    return _move(c.move, f"{CLIPS_DIR}/{c.file}")
+
+
+def _move(m, file) -> Move | None:
     if not isinstance(m, dict):
         return None
     to, rows, was = _text(m.get("to")), m.get("files"), m.get("was")
     if not to or not isinstance(rows, list) or not rows or not all(
-            isinstance(f, list) and [type(v) for v in f] == [str, str, int, str, str] and f[0] and f[1] for f in rows) or rows[0][0] != r.file:
+            isinstance(f, list) and [type(v) for v in f] == [str, str, int, str, str] and f[0] and f[1] for f in rows) or rows[0][0] != file:
         return Move()
     return Move(to, tuple(map(tuple, rows)), was if isinstance(was, dict) else {}, m.get("renamed") is True)
 
@@ -215,6 +223,12 @@ def _once(recs) -> list:
             there = getattr(copy, "there", True) if place_of(copy) else not (m.renamed and getattr(r, "there", True))
             gone.add(id(r if there else copy))
     return [r for r in recs if id(r) not in gone]
+
+
+def all_clips(mine, there) -> list:
+    """FSC-0133: the clips of the normal folder and those of the others, each once: of one whose copy is made the copy, as long as it is there."""
+    known = {(place_of(c), c.file) for c in there}              # (right after it was made it has no entry yet)
+    return [c for c in mine if not ((m := clip_move(c)) and m.files and (m.to, os.path.basename(m.files[0][1])) in known)] + there
 
 
 def merged(lists) -> list:
@@ -258,8 +272,8 @@ def not_others(found, root: Root, all_of_them) -> list:
     return [f for f in found if (p := full(root.folder, f[0])) not in names and not p.startswith(tuple(below))]
 
 
-def moved(srcs, source, recs, folder: str | None) -> dict:
-    """{path: where that video is now} of those of a montage's recordings ``srcs`` that are gone from their path: one of ``recs`` with
+def moved(srcs, source, recs, folder: str | None, clips=()) -> dict:
+    """{path: where that video is now} of those of a montage's recordings ``srcs`` that are gone from their path: one of ``recs`` (or of ``clips``, paths) with
     the same file name and with the size and the quick fingerprint the montage noted (``source``, project.py). Another file of that
     name is not taken; nor is one the montage could not name either (local_media_path)."""
     from .project import MEDIA_EXTS
@@ -268,7 +282,7 @@ def moved(srcs, source, recs, folder: str | None) -> dict:
     for src, item in zip(srcs, items if isinstance(items, list) else ()):
         if not isinstance(item, dict) or os.path.exists(src):
             continue
-        for path in {p for r in recs if base(r.file) == base(src) for p in [path_of(r, folder)] if p}:
+        for path in {p for p in [path_of(r, folder) for r in recs if base(r.file) == base(src)] + [c for c in clips if base(c) == base(src)] if p}:
             try:
                 if local_media_path(path, MEDIA_EXTS) and os.path.getsize(path) == item.get("size") and filehash.qfp(path) == item.get("qfp"):
                     out[src] = path

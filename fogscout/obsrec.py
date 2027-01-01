@@ -37,7 +37,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, replace
 
-from . import farmmove, filekey, fsops, launch, obsoverlay, obsown, obstrial, recroots
+from . import clipmove, farmmove, filekey, fsops, launch, obsoverlay, obsown, obstrial, recroots
 from .diagnose import home_masked, tail
 from .filekey import NOT_SEEN, _kernel32, place_of
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
@@ -1580,7 +1580,7 @@ class Recorder(threading.Thread):
         self.others = recroots.Others(self._spots, self._find_spot, self.folder, lambda: self.cmds.put(("others", None)), self._clip_spots)
         self.in_round = lambda: False
         self.link_due = lambda _rel, _place: False             # … (the App): a video of this file is up and its entry does not say so yet
-        self.moves = farmmove.Moves(self)
+        self.moves, self.clip_moves = farmmove.Moves(self), clipmove.ClipMoves(self)
         self._others_t, self._others_drives = None, 0          # … last look for them, and the drives there were
         self._others_again = 0.0     # … not before then
         self._others_clean = True    # … room is still to be made there (_clean_others)
@@ -2221,7 +2221,7 @@ class Recorder(threading.Thread):
         # the thread for good: no recording ever again, a running OBS recording never filed, nothing in the
         # log. Every idle step is tried on its own; the thread never dies of one of them.
         for step in (self._trial_due, self._due, self._anchor, self._watchdog, self._recheck, self._look_at_space,
-                     self._expire_farming, self._look_others, self.moves.step, self._make_room, self._settle_parts, self._late_steps, self._tell_hints, self._finish_left,
+                     self._expire_farming, self._look_others, self.moves.step, self.clip_moves.step, self._make_room, self._settle_parts, self._late_steps, self._tell_hints, self._finish_left,
                      self._end_buffer, self._own_due):
             if self._leaving.is_set():                      # "quit" waits: it ends the round and brings the late entries itself
                 break
@@ -2354,11 +2354,19 @@ class Recorder(threading.Thread):
                 self.moves.run(arg)
             elif cmd == "moved":                   # … and its thread is done
                 self.moves.done(*arg)
+            elif cmd == "clip_move":               # FSC-0133
+                self.clip_moves.run(arg)
+            elif cmd == "clip_moved":
+                self.clip_moves.done(*arg)
             elif cmd == "others":                  # … seen anew
                 self.moves.poke()
+                self.clip_moves.poke()
                 self._look_at_space(force=True)
                 self._settle_there()
                 bare = [x.root.place for x in self.others.clips() if x.root.clips == recroots.FORMER and x.bare]
+                if bare:                           # (not one a clip is on its way to)
+                    self.clip_moves.scan()
+                    bare = [p for p in bare if all(p != to for to, _name in self.clip_moves.held)]
                 self._post("others", empty=self._empty_former(), **({"bare": bare} if bare else {}))
             elif cmd == "clean_others":
                 self._clean_others()
@@ -2834,6 +2842,8 @@ class Recorder(threading.Thread):
             log.info("Clip-Index nicht geschrieben, wird nachgetragen: %s", e)
             later()
             return
+        if fields.get("move"):
+            self.clip_moves.soon()
         self._post("changed", what="clip", file=name)
         self._seen_anew(place)
 
@@ -2866,6 +2876,7 @@ class Recorder(threading.Thread):
         clips = load_clips(cdir, strict=True)
         if any(c.file == name for c in clips) and filekey.place_at(folder) == at:
             save_clips(cdir, [c for c in clips if c.file != name])
+        self.clip_moves.deleted(place, name)
         self._post("changed", what="clip_delete", file=name)
         self._look_at_space(force=True)
         self._seen_anew(place)
@@ -6004,7 +6015,8 @@ class Recorder(threading.Thread):
     def _clip_there(self, out, key, entry, said):
         """``key``: of ``out`` (filekey), None when it did not get into Clips/."""
         if key is not None:                               # 1.8.13: into the clips list with its round
-            self._add_clip(entry, key)
+            # FSC-0133: from here into the folder chosen for clips, when nothing runs
+            self._add_clip({**entry, "move": dict(farmmove.WAIT)} if self.clip_moves.home else entry, key)
         self._post("clip", ok=True, file=os.path.basename(out), path=out, key=key, **said)
         self._look_at_space(force=True)
 
