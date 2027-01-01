@@ -241,6 +241,9 @@ def test_a_key_deleted_while_a_request_is_under_way_is_not_sent_again(openai):
 class Card(app_palette.PaletteMixin):
     """The card on the widget model – the App's question window answered by hand (``questions``)."""
 
+    def _minimal(self):
+        return False
+
     def __init__(self, folder, **values):
         self.settings = config.Settings(os.path.join(str(folder), "settings.json"))
         for k, v in values.items():

@@ -84,6 +84,7 @@ class Bridge:
 
 
 # 1.24 (phase 2, prompt_phase2.md): one line under each page's title – what the page is for
+OVERVIEW_MINIMAL = N_("Status und aktuelle Map auf einen Blick")      # FSC-0081
 PAGE_SUBTITLES = {
     "overview": N_("Status, aktuelle Map und deine Runden auf einen Blick"),
     "maps": N_("Alle Callout-Karten – ansehen, von Hand einblenden, eigene Bilder und Notizen"),

@@ -89,7 +89,7 @@ def test_a_new_user_gets_the_setup_and_then_the_introduction(app_root):
     q = app.qt
     try:
         assert q.current_key() == "setup" and app.settings.get("tour_state") == "new" and not q.tour.running()
-        for _i in range(4):
+        for _i in range(5):
             assert q.setup.next.text() == "Weiter"
             q.setup.next.click()
         assert q.setup.next.text() == "Fertig"
@@ -293,8 +293,8 @@ def test_every_line_of_the_last_page_leads_to_its_place(app_root, monkeypatch):
     reveal = q.reveal
     monkeypatch.setattr(q, "reveal", lambda page, key: shown.append((page, key)) or reveal(page, key))
     try:
-        ways = q.setup.pages[4].ways
-        q.setup.go(4)
+        ways = q.setup.pages[5].ways
+        q.setup.go(5)
         ways["match"].click()
         _turn(app)
         assert q.match_guide.isVisible() and q.current_key() == "setup"
@@ -315,7 +315,7 @@ def test_every_line_of_the_last_page_leads_to_its_place(app_root, monkeypatch):
             assert q.forms["settings"].controls[there][1].isVisibleTo(q), way
             q.setup_btn.click()                                                             # and back to where one was
             _turn(app)
-            assert q.current_key() == "setup" and q.setup.steps.currentIndex() == 4
+            assert q.current_key() == "setup" and q.setup.steps.currentIndex() == 5
         ways["server"].click()
         _turn(app)
         assert q.current_key() == "server"
@@ -551,9 +551,9 @@ def test_the_hint_and_the_last_page_fit(app_root, size, zoom):
                 assert b.width() >= b.sizeHint().width() and b.toolTip()
                 assert line.rect().contains(b.mapTo(line, b.rect().bottomRight()))
         q.show_setup(True)
-        q.setup.go(4)
+        q.setup.go(5)
         _turn(app)
-        page = q.setup.pages[4]
+        page = q.setup.pages[5]
         for sa in page.findChildren(QScrollArea):
             assert sa.horizontalScrollBar().maximum() == 0
         for b in page.ways.values():

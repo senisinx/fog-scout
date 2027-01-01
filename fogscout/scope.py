@@ -53,7 +53,7 @@ FEATURES = (
        commands="update diagnose setup tour back forward",
        keys="dark_mode oled_black nav_collapsed show_advanced tray autostart auto_update update_auto welcome_seen setup_open "
             "tour_ask tour_new",
-       rows=_rows("st.", "lang dark swatches table zoom motion card_hint autostart tray setup_again upd_status update_mode "
+       rows=_rows("st.", "scope lang dark swatches table zoom motion card_hint autostart tray setup_again upd_status update_mode "
                          "update more.backup_hint more.archive more.export more.dir more.clear_hist more.reset_all hk_defaults "
                          "version more.selftest_state contact.text contact.github")),
     _f("detection", True, hotkeys="scan_now reject_map", commands="confirm scan choose reject power",

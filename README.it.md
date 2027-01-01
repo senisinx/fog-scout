@@ -18,6 +18,7 @@ Fog Scout riconosce la mappa di Dead by Daylight all'inizio della partita e most
 - **Calcolatore:** come perk, oggetti e add-on cambiano i tempi di riparazione e di cura, con suggerimenti per i posti liberi.
 - **Registrare, ora anche senza OBS (novità, facoltativo):** Fog Scout registra da solo i tuoi round, non serve un altro programma. Parte e si ferma con ogni round, scrive la mappa nel nome del file e con `F8` salva gli ultimi secondi come clip. Nell'immagine c'è solo la finestra di DBD; audio del PC, Discord e microfono hanno ciascuno una traccia propria. Tagli, nascondi i nomi e condividi direttamente nell'editor delle clip. Funziona con «Schermo intero in finestra». Se preferisci OBS Studio, puoi continuare a usarlo.
 - **Facoltativo:** scelta della regione dei server, collegamenti a Spotify, YouTube e a un servizio di IA.
+- **Minimale o Tutto:** se vuoi, Fog Scout mostra solo la mappa, il suo nome e la durata del round; puoi aggiungere i loadout. Si cambia in qualsiasi momento in alto nella Panoramica.
 
 Il programma parla italiano, inglese, tedesco, russo, cinese, giapponese e coreano.
 
@@ -31,9 +32,9 @@ Dopo l'avvio Fog Scout chiede a GitHub se c'è una nuova versione e la installa 
 
 ## Primi passi
 
-1. Nella configurazione guidata spunta la lingua del tuo gioco e scegli dove va la mappa.
+1. Nella configurazione guidata spunta la lingua del tuo gioco, poi scegli «Minimale» o «Tutto» e dove va la mappa.
 2. In Dead by Daylight scegli la modalità di visualizzazione «Schermo intero in finestra».
-3. «Prova overlay» nella pagina Overlay mostra subito la mappa. Poi gioca e basta.
+3. «Prova overlay» nella pagina Overlay (con «Minimale»: Impostazioni → Mappa nel gioco) mostra subito la mappa. Poi gioca e basta.
 
 | Hotkey | |
 |---|---|

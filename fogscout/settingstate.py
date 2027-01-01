@@ -154,14 +154,14 @@ def _group(app, rid, states):
     return say(was_on, first, words[0]), say(is_on, now, words[1]), acts
 
 
-def changes(app, states) -> list:
+def changes(app, states, gone=frozenset()) -> list:
     """[Change] in the order of the page: every row on show that differs from the first start. ``states``: the UI model's
-    widgets as app_qt.ui_state gives them (their words are in the language of now)."""
+    widgets as app_qt.ui_state gives them (their words are in the language of now). ``gone``: settingspec.gone – not counted."""
     out = []
     st, seen = app.settings, set()
     for area, item in settingspec.rows(settingspec.SPEC):
         rid, name, o = settingspec.row_id(item), _(item[1]) if item[1] else "", item[3]
-        if rid in seen or o.get("only") and not states.get(o["only"], {}).get("visible", True):
+        if rid in seen or rid in gone or o.get("only") and not states.get(o["only"], {}).get("visible", True):
             continue
         seen.add(rid)
         if rid in NEEDS and not states.get(NEEDS[rid], {}).get("value"):
@@ -247,9 +247,9 @@ def last_recording(recs) -> dict | None:
             "tracks": tuple(_(TRACKS[s]) for s in tracks)}
 
 
-def hotkey_facts(hotkeys: dict) -> dict:
-    """{used, free, double, front, combos}."""
-    combos = {k: (hotkeys.get(k) or "") for k, _l in HOTKEY_LABELS}
+def hotkey_facts(hotkeys: dict, gone=frozenset()) -> dict:
+    """{used, free, double, front, combos} of the hotkeys there are (``gone``: rows that are not)."""
+    combos = {k: (hotkeys.get(k) or "") for k, _l in HOTKEY_LABELS if "st.hk." + k not in gone}
     used = [c for c in combos.values() if c]
     return {"total": len(combos), "used": len(used), "free": len(combos) - len(used), "double": len(used) - len(set(used)),
             "front": sum(game_only(c) for c in used), "combos": tuple(sorted(set(used)))}
@@ -261,14 +261,15 @@ def size_words(n: float) -> str:
     return f"{gb / 1024:.2f} TB" if gb >= 1000 else f"{gb:.0f} GB" if gb >= 1 else f"{n / 1024 ** 2:.0f} MB"
 
 
-def facts(app, states, version, links, regions, backup, behind, recs, is_win=True) -> dict:
+def facts(app, states, version, links, regions, backup, behind, recs, is_win=True, gone=frozenset(), map_words="") -> dict:
     """Everything show_facts of the page takes. ``links``: overview.connections, ``regions``: overview.regions_words,
     ``backup``: backups.status, ``behind``: rounds the stats page has not been asked about (None: never set up), ``recs``:
-    the index of the recordings."""
-    done = changes(app, states)
+    the index of the recordings. FSC-0081: ``gone`` the rows the scope in effect does not have, ``map_words`` the sentence of
+    "Karte im Spiel"."""
+    done = changes(app, states, gone)
     value = lambda key: bool(states.get(key, {}).get("value"))                     # noqa: E731
-    hk = hotkey_facts(app.settings["hotkeys"])
-    notes = [value(k) for k in NOTIFY]
+    hk = hotkey_facts(app.settings["hotkeys"], gone)
+    notes = [value(k) for k in NOTIFY if k not in gone]
     langs = [k for k in TOGETHER["languages"][1] if value(k)]
     own = states.get(settingspec.OWN, {}).get("visible", False) and not states.get(settingspec.OBS, {}).get("visible", True)
     who = "Fog Scout" if own else "OBS"
@@ -293,6 +294,7 @@ def facts(app, states, version, links, regions, backup, behind, recs, is_win=Tru
                  _("Jede Runde wird mit {name} aufgenommen, {size} frei.", name=who, size=size_words(space.free)) if space.total else
                  _("Jede Runde wird mit {name} aufgenommen.", name=who))
     areas = {
+        settingspec.MAP_TAB: ("", "", map_words),
         "st.tab.general": ("", "", _("Fog Scout {version}, letzte Sicherung {day}.", version=version, day=copy) if copy else
                            _("Fog Scout {version}, noch keine Sicherung.", version=version)),
         "st.tab.detect": (_("ein") if value("st.det_auto") else _("aus"), "" if value("st.det_auto") else "warn",
@@ -305,7 +307,8 @@ def facts(app, states, version, links, regions, backup, behind, recs, is_win=Tru
                         _("{n} Runden seit dem letzten Abgleich.", n=behind) if behind else _("Alle Runden sind abgeglichen.")),
         "st.tab.links": (_("{n} von {total}", n=fine, total=len(links)), "",
                          _("{n} von {total} Diensten verbunden, Spielserver: {words}.", n=fine, total=len(links), words=regions[0])
-                         if regions[0] not in ("", "–") else _("{n} von {total} Diensten verbunden.", n=fine, total=len(links))),
+                         if regions[0] not in ("", "–") else _("{n} von {total} Diensten verbunden.", n=fine, total=len(links))) if links else
+        ("", "", _("Spielserver") + ": " + regions[0] if regions[0] != "–" else ""),
         "st.tab.hotkeys": (str(hk["used"]), "warn" if hk["double"] else "",
                            (_("{n} von {total} Hotkeys belegt, keiner doppelt.", n=hk["used"], total=hk["total"]) if not hk["double"]
                             else _("{n} von {total} Hotkeys belegt, {double} doppelt.", n=hk["used"], total=hk["total"], double=hk["double"]))),

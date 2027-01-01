@@ -9309,4 +9309,47 @@ T = {
     'Clips löschen ({n})': '클립 삭제({n})',
     'Diese {n} Dateien von der Platte löschen?': '이 파일 {n}개를 드라이브에서 삭제할까요?',
     'Löscht alles Markierte von der Platte – nach Rückfrage.': '확인 후 선택한 파일을 모두 드라이브에서 삭제합니다.',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "기능 범위",
+    "Minimal":
+        "최소",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "‘최소’는 게임에서 맵, 맵 이름, 라운드 시간만 표시하며, 원하면 로드아웃도 표시합니다. 라운드는 계속 집계되고, 설정해 둔 매치 데이터도 계속 읽어옵니다. 점수와 결과는 화면에서 읽지 않습니다.",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
+        "숨김: 통계, 녹화, 계산기, 1v1, 타이머, 서버, 오버레이의 나머지 부분. 데이터는 그대로 남습니다.",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "‘설정 → 일반 → 기능 범위’에서 바꿀 수 있습니다.",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "‘{page}’은(는) ‘전체’에서만 사용할 수 있습니다.",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "라운드와 녹화가 끝나면 바뀝니다.",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "기능 범위를 바꾸지 못했습니다. 모든 것이 그대로 유지됩니다.",
+    "Karte zeigen":
+        "맵 표시",
+    "Rundenzeit zeigen":
+        "라운드 시간 표시",
+    "Status und aktuelle Map auf einen Blick":
+        "상태와 현재 맵을 한눈에",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}, 크기 {size}%, 불투명도 {opacity}%",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "이 맵에 대한 메모입니다. 입력하는 동안 저장됩니다. 비워 두면 메모가 없습니다.",
+    "Gilt für alle Maps.":
+        "모든 맵에 적용됩니다.",
+    "Nur bei „Alles“":
+        "‘전체’에서만",
+    "Wie viel soll Fog Scout zeigen?":
+        "Fog Scout가 얼마나 보여 줄까요?",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "맵, 맵 이름, 라운드 시간만. 로드아웃을 추가로 켤 수 있습니다.",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "통계, 녹화, 계산기, 타이머, 1v1, 서버와 게임 내 더 많은 표시도 포함됩니다.",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "선택하지 않으면 ‘전체’로 유지됩니다.",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout는 Windows와 함께 시작해 DBD가 실행될 때까지 알림 영역(시계 옆)에서 조용히 기다릴 수 있습니다.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "왼쪽 아래 ‘도움말’에서 이 소개를 언제든 다시 시작할 수 있습니다. 설명서도 그곳에 있습니다. {pages}",
 }

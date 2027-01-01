@@ -10,7 +10,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, recroots, regions, scope, settingstate, spotify, status, tooltip, ytupload
+from . import __version__, backups, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, recroots, regions, scope, settingspec, settingstate, spotify, status, tooltip, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -343,6 +343,7 @@ class SettingsTab:
         self._reg("st.tab.data", ui.Frame(f)).pack()
         self._reg("st.tab.rec", ui.Frame(f)).pack()
         self._reg("st.tab.links", ui.Frame(f)).pack()
+        self._minimal_rows(f)
         # 1.57.89 (draft B): one line per connection on top of "Verbindungen" – its name and how it is now
         ls = self._reg("st.links", ui.LabelFrame(f, text=_("Stand der Verbindungen"), padding=8))
         ls.pack()
@@ -1165,6 +1166,9 @@ class SettingsTab:
         copies = self.__dict__.get("_backup_seen")
         if copies is None or now - copies[0] > 60:
             copies = self._backup_seen = (now, backups.status(self.data_dir))
+        if self._minimal():                      # FSC-0081: nothing is read for rows that are not there
+            return settingstate.facts(self, states, __version__, (), overview.regions_words(self), copies[1], None, (),
+                                      gone=settingspec.gone(True, self._region_set()), map_words=self._map_words())
         folder = self.recorder.folder() if self.settings.get("rec_on", False) or self.settings.get("rec_folder") else None
         joined = self._joined()
         return settingstate.facts(self, states, __version__, overview.connections(self, IS_WIN), overview.regions_words(self),
@@ -1636,11 +1640,18 @@ class SettingsTab:
         (recorder/Spotify/YouTube configured, the overlay re-placed) is the one the user knows. Nothing happens when the setting already has that value."""
         on = bool(on)
         sw = next((s for s in self._overview_switches() if s.key == key), None)
-        if sw is None or sw.on == on or not sw.enabled or key != "detect" and self._minimal():        # FSC-0081
+        if sw is None or sw.on == on or not sw.enabled or key not in ("detect", "map", "timer") and self._minimal():     # FSC-0081
             return
         if key == "detect":
             self.auto_var.set(on)
             self._detect_flags_changed()
+        elif key == "map":
+            self._el_show_switch("map", on)
+        elif key == "timer":
+            self.timer_show_var.set(on)
+            self._overlay_flags_changed()
+            if on:                                             # off as a whole, the switch would do nothing
+                self._el_show_switch("text", True)
         elif key == "rec":
             self.rec_on_var.set(on)
             self._rec_setting()
@@ -1676,7 +1687,7 @@ class SettingsTab:
         else:
             return
         self._log(_("{name} eingeschaltet.", name=sw.label) if on else _("{name} ausgeschaltet.", name=sw.label),
-                  "Overlay" if key in ("sysinfo", "today", "media", "inputs", "timers", "duel") else "System")
+                  "Overlay" if key in ("sysinfo", "today", "media", "inputs", "timers", "duel", "map", "timer") else "System")
 
     def _overview_switches(self):
         from .overview import switches

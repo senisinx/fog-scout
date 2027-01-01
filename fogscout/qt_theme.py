@@ -480,6 +480,10 @@ QPushButton#newsgo {{ background: transparent; border: 1px solid transparent; bo
 QPushButton#newsgo:hover {{ background: {c['hover']}; }}
 QPushButton#newsgo:focus {{ border-color: {c['accent']}; }}
 QFrame#helppanel {{ background: {c['card']}; border: 1px solid {x['cap_edge']}; border-radius: {RADIUS['l']}px; }}  /* FSC-0094: "Hilfe" */
+QPushButton#choicecard {{ background: {c['card']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; padding: 0; text-align: left; }}
+QPushButton#choicecard:hover {{ background: {c['hover']}; }}
+QPushButton#choicecard:focus {{ border-color: {c['head']}; }}
+QPushButton#choicecard:checked {{ border-color: {c['accent']}; }}
 QPushButton#helprow {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 0; }}
 QPushButton#helprow:hover {{ background: {c['hover']}; }}
 QPushButton#helprow:focus {{ border-color: {c['accent']}; }}

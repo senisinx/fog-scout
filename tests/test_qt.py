@@ -1480,26 +1480,27 @@ def test_the_settings_list_goes_above_the_tab_when_both_do_not_fit(qapp, keep):
     page = win.forms["settings"]
     areas = page.areas
     names, tabs = areas.list, areas.tabs
+    there = [i for i in range(names.count()) if not names.item(i).isHidden()]             # "Karte im Spiel": "Minimal" only
     from PySide6.QtCore import QPoint
 
     def rows():
         for _ in range(6):
             qapp.processEvents()
-        return {names.visualItemRect(names.item(i)).top() for i in range(names.count())}
+        return {names.visualItemRect(names.item(i)).top() for i in there}
     def place(w):
         return w.mapTo(areas, QPoint(0, 0))
-    assert len(rows()) == names.count() and place(areas.scroll).x() >= names.width()
+    assert len(rows()) == len(there) and place(areas.scroll).x() >= names.width()
     tabs.setCurrentIndex(tabs.count() - 1)                                 # "Über": lower than the list
     rows()
     assert place(areas.head).y() == 0
     win.resize(560, 800)
     tops = rows()
-    assert place(areas.scroll).x() == 0 and len(tops) < names.count()
-    rects = [names.visualItemRect(names.item(i)) for i in range(names.count())]
+    assert place(areas.scroll).x() == 0 and len(tops) < len(there)
+    rects = [names.visualItemRect(names.item(i)) for i in there]
     assert all(names.viewport().rect().contains(r) for r in rects)         # nothing of the list is cut off
     assert place(areas.head).y() >= names.height()
     win.resize(1200, 800)
-    assert len(rows()) == names.count() and place(areas.scroll).x() >= names.width()
+    assert len(rows()) == len(there) and place(areas.scroll).x() >= names.width()
 
 
 def test_a_checked_button_keeps_the_weight_of_its_text():
@@ -1576,17 +1577,18 @@ def test_setup_assistant_goes_through_its_steps(qapp, keep):
     s.next.click()
     s.next.click()
     assert s.steps.currentIndex() == 2 and s.next.text() == "Weiter"
-    s.next.click()                                            # 1.30: step 4 "Start und Meldungen"
+    s.next.click()
+    s.next.click()                                            # 1.30: "Start und Meldungen"
     assert qt_window.page_keys("setup") >= {"st.autostart", "st.tray", "st.lobby_notify"}
     # FSC-0094: match data, recordings, connections and server are lines of one last page that lead there
-    assert [title for title, _items in qt_window.SETUP] == ["Sprache", "Overlay", "Hotkeys", "Start und Meldungen", "Weiteres einrichten"]
+    assert [title for title, _items in qt_window.SETUP] == ["Sprache", "Umfang", "Overlay", "Hotkeys", "Start und Meldungen", "Weiteres einrichten"]
     s.next.click()
-    assert s.steps.currentIndex() == 4 and s.next.text() == "Fertig"
-    assert list(s.pages[4].ways) == ["match", "rec", "obs", "links", "server"]
-    for b in s.pages[4].ways.values():
+    assert s.steps.currentIndex() == 5 and s.next.text() == "Fertig"
+    assert list(s.pages[5].ways) == ["match", "rec", "obs", "links", "server"]
+    for b in s.pages[5].ways.values():
         assert b.toolTip() and b.accessibleName() != b.text()
         b.click()
-    assert [posted.get_nowait() for _i in range(5)] == [("setup_go", k) for k in s.pages[4].ways]
+    assert [posted.get_nowait() for _i in range(5)] == [("setup_go", k) for k in s.pages[5].ways]
     s.next.click()
     s.skip.click()
     assert [posted.get_nowait()[0] for _i in range(2)] == ["setup_done", "setup_done"]
@@ -2439,7 +2441,7 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Einstellungen", qt_window.SPECS["settings"], "settings"))
     tabs = {k: c for k, c in page.controls.items() if c[0] == "tab"}
     tw = next(iter(tabs.values()))[1]
-    assert [tw.tabText(i) for i in range(tw.count())] == ["Allgemein", "Erkennung", "Meldungen", "Aufnahmen",
+    assert [tw.tabText(i) for i in range(tw.count()) if tw.isTabVisible(i)] == ["Allgemein", "Erkennung", "Meldungen", "Aufnahmen",
                                                           "Match-Daten", "Verbindungen", "Hotkeys", "Über"]
     where = {}
     for key, (kind, head, _x) in page.controls.items():
@@ -2447,7 +2449,7 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
             t = qt_window._tab_of(head)
             where[key] = tw.tabText(tw.indexOf(t[0][1])) if t else None
     recs = ["st.more.rec", "st.rec.when", "st.rec.picture", "st.rec.sound", "st.rec.clips", "st.rec.cleanup"]
-    assert where == {"st.look": "Allgemein", "st.start": "Allgemein", "st.updates": "Allgemein",
+    assert where == {"st.map": "Karte im Spiel", "st.map_loadouts": "Karte im Spiel", "st.look": "Allgemein", "st.start": "Allgemein", "st.updates": "Allgemein",
                      "st.more.backup": "Allgemein",
                      "st.detect": "Erkennung", "st.det_tech": "Erkennung", "st.langs": "Erkennung", "st.more.own": "Erkennung", "st.notify": "Meldungen",
                      "st.hotkeys": "Hotkeys", "st.more.official": "Match-Daten", "st.more.farming": "Match-Daten",
@@ -3020,6 +3022,7 @@ def test_the_pages_are_built_when_first_needed_and_keep_the_users_order(qapp, ke
     assert pending[:2] == ["overlay", "settings"] and "log" in pending and "stats" not in pending   # no layout
     first = [key for key, _title, _groups in qt_window.SPECS["settings"][0][1]]      # FSC-0118: the areas are dragged
     assert len(first) >= 2
+    first.remove("st.tab.map")                                                # an order from before this area was there
     win.set_tab_order({"settings": {first[0]: list(reversed(first))}})
     win.apply_theme(True, 1.0)
     stand_in = win._pages["settings"]
@@ -3028,7 +3031,7 @@ def test_the_pages_are_built_when_first_needed_and_keep_the_users_order(qapp, ke
     assert isinstance(page, FormPage) and win.stack.currentWidget() is page and win._pages["settings"] is page
     assert win.stack.indexOf(page) == win.stack.indexOf(stand_in) or win.stack.indexOf(stand_in) == -1
     [(_id, tw, ids)] = page._tabsets
-    assert page._tab_ids(tw, ids) == list(reversed(first)) and page.styleSheet() == win._qss
+    assert page._tab_ids(tw, ids) == ["st.tab.map", *reversed(first)] and page.styleSheet() == win._qss
     assert posted[-1] == ("page", "settings") and "settings" not in win.pending_pages()
     assert win.forms["overlay"] is win.forms["overlay"] and win.stack.indexOf(win.forms["overlay"]) >= 0
     n = len(win.pending_pages())
@@ -4628,19 +4631,19 @@ def test_the_setup_assistant_lists_its_steps_and_ticks_the_seen_ones(qapp, keep)
     assert [r.optional for r in page.rows] == [t in qt_pages.SETUP_OPTIONAL for t, _items in qt_pages.SETUP]
     assert all(t in [s for s, _i in qt_pages.SETUP] for t in qt_pages.SETUP_OPTIONAL)
     assert page.rows[0].isChecked() and page.rows[0].done and not page.rows[1].done
-    assert page.bar.value() == 1 and page.seen_label.text() == "1 von 5 angesehen"
-    page.rows[3].click()                                       # jump straight to "Start und Meldungen"
-    assert page.steps.currentIndex() == 3 and page.rows[3].isChecked() and not page.rows[0].isChecked()
-    assert [r.done for r in page.rows] == [True, False, False, True, False]
+    assert page.bar.value() == 1 and page.seen_label.text() == "1 von 6 angesehen"
+    page.rows[4].click()                                       # jump straight to "Start und Meldungen"
+    assert page.steps.currentIndex() == 4 and page.rows[4].isChecked() and not page.rows[0].isChecked()
+    assert [r.done for r in page.rows] == [True, False, False, False, True, False]
     page.next.click()
-    assert page.steps.currentIndex() == 4 and page.bar.value() == 3
+    assert page.steps.currentIndex() == 5 and page.bar.value() == 3
     win.show_page("maps")
     win.setup_btn.click()                                      # resumed: the ticks stay
-    assert page.steps.currentIndex() == 4 and page.bar.value() == 3
+    assert page.steps.currentIndex() == 5 and page.bar.value() == 3
     win.show_setup(False, done=True)
     win.show_setup(True)                                       # a new run: only the first step seen
     assert page.steps.currentIndex() == 0 and page.bar.value() == 1
-    assert [r.done for r in page.rows] == [True] + [False] * 4
+    assert [r.done for r in page.rows] == [True] + [False] * 5
 
 
 
