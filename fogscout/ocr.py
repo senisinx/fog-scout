@@ -52,8 +52,19 @@ def installed() -> bool:
     except (ImportError, ValueError):
         return False
 
+
+def giving_back():
+    """FSC-0139: options for a run after which the model returns the working memory it took for it. Without them it keeps the most it
+    ever needed – measured on Windows: one text 2000 columns wide left each model with 55 to 120 MB more for good. Taking it again
+    costs a run about 5 %, so the usual narrow texts go without."""
+    options = runtime().RunOptions()
+    options.add_run_config_entry("memory.enable_memory_arena_shrinkage", "cpu:0")
+    return options
+
+
 REC_HEIGHT = 48
 MAX_REC_WIDTH = 2000                    # 1.57.70 (STAB-02): network input columns at most (real cuts: <= 947)
+WIDE_REC = 480                          # FSC-0139: a wider network input gives its memory back (most are 320)
 MIN_REC_HEIGHT = 6                      # 1.57.70 (STAB-02): a flatter cut holds no text – nothing is run on it
 N_GROUPS = len(ALPHABET) + 2          # 0 = blank/ignorable, 1..36 = A-Z0-9, 37 = other
 JUNK = N_GROUPS - 1
@@ -109,6 +120,7 @@ class Recognizer:
         so.log_severity_level = 3
         so.add_session_config_entry("session.intra_op.allow_spinning", "0")   # 1.8.38: no busy wait after a run
         self.session = ort.InferenceSession(model_path, so, providers=["CPUExecutionProvider"])
+        self._giving_back = giving_back()
         meta = self.session.get_modelmeta().custom_metadata_map
         chars = meta.get("character", "").splitlines()
         if not chars:
@@ -176,7 +188,7 @@ class Recognizer:
             bgr = cv2.cvtColor(bgr, cv2.COLOR_GRAY2BGR)
         x = self._prepare(bgr)[None]
         with self._lock:
-            out = self.session.run(None, {self.input_name: x})[0][0]
+            out = self.session.run(None, {self.input_name: x}, self._giving_back if x.shape[-1] > WIDE_REC else None)[0][0]
         return out
 
     def groups(self, probs: np.ndarray) -> np.ndarray:

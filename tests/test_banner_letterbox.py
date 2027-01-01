@@ -219,7 +219,8 @@ def test_a_flat_or_endless_cut_never_blows_up_the_ocr():
     rec = ocr.Recognizer(os.path.join(ROOT, "models", "ch_PP-OCRv4_rec_infer.onnx"))
     widths = []
     real_run = rec.session.run
-    rec.session.run = lambda names, feed: widths.append(next(iter(feed.values())).shape[3]) or real_run(names, feed)
+    rec.session.run = lambda names, feed, options=None: (widths.append(next(iter(feed.values())).shape[3])
+                                                            or real_run(names, feed, options))
     assert rec.probs(np.full((1, 1103, 3), 128, np.uint8)).shape[0] == 0 and widths == []
     rec.probs(np.full((8, 4000, 3), 128, np.uint8))
     rec.probs(np.full((48, 900, 3), 128, np.uint8))
