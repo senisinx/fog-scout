@@ -77,6 +77,15 @@ def _new_in(folder: str | None):
                          and os.path.normcase(os.path.realpath(os.path.dirname(path))) == os.path.normcase(base))
 
 
+def _seen(path: str):
+    """Size and time of the last write of a file, None = there is none."""
+    try:
+        st = os.stat(path)
+        return st.st_size, st.st_mtime_ns
+    except (OSError, ValueError):
+        return None
+
+
 class _Growing:
     """Is a new video in ``folder`` still being written? A long buffer takes OBS seconds, and it names the file only when that is done.
     Only looked at: which file it is stays what OBS says."""
@@ -295,7 +304,7 @@ class ObsSource:
         except ObsError:
             before, is_new = "", _new_in(folder)
         asked, early = rec.time.time(), list(c.events)                # what was said until now is of another one
-        grows = _Growing(folder, rec.VIDEO_EXTS, asked)
+        grows, was = _Growing(folder, rec.VIDEO_EXTS, asked), _seen(before)    # OBS may be set to write over the last one
         self._ask(c, "SaveReplayBuffer")
         begun, path = rec.time.monotonic(), ""
         most = max(rec.REPLAY_WAIT, rec.REPLAY_START if hurry else rec.REPLAY_LONG)
@@ -306,7 +315,7 @@ class ObsSource:
             saved = [e for e in c.events if e.get("eventType") == "ReplayBufferSaved" and not any(e is x for x in early)]
             if saved:
                 told = (saved[-1].get("eventData") or {}).get("savedReplayPath", "")
-                path = told if told and is_new(told) and (told == before or not grows.others(told)) else path
+                path = told if told and is_new(told) and (_seen(told) != was if told == before else not grows.others(told)) else path
             cur = self._ask(c, "GetLastReplayBufferReplay").get("savedReplayPath", "") or ""
             if cur and cur != before and is_new(cur) and not grows.others(cur):
                 path = cur

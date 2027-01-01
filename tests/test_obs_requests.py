@@ -878,7 +878,7 @@ def test_a_replay_that_may_be_the_users_is_left_alone(talk, tmp_path_factory, mo
     assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and open(old, "rb").read() == b"old"
 
 
-@pytest.mark.parametrize("when", ["before", "then"])
+@pytest.mark.parametrize("when", ["before", "then", "named, then"])
 @pytest.mark.parametrize("ours", [True, False])
 def test_a_replay_the_user_saved_a_moment_before_is_not_ours(talk, monkeypatch, when, ours):
     """OBS tells of it while F8 asks its first questions, or writes on it still when ours is asked for. It was cut and deleted."""
@@ -897,6 +897,40 @@ def test_a_replay_the_user_saved_a_moment_before_is_not_ours(talk, monkeypatch, 
     t.after("clip", {})
     assert [d["ok"] for _k, d in _posted(t, "clip")] == [ours] and open(old, "rb").read() == b"old"
     assert not os.path.exists(t.folder + "/Replay_1.mkv")
+
+
+@pytest.mark.parametrize("ours", [True, False])
+def test_such_a_replay_is_not_put_before_a_round_either(talk, monkeypatch, ours):
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 0.5)
+    t = talk(pre=True, replay=True)
+    old = _users_replay(t)
+    conns, serve, t.obs.replay_delay = [], t.obs.serve, 3 if ours else 10 ** 6
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+
+    def told(answer):
+        t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": old}}})
+        return answer
+    _on(t, "SaveReplayBuffer", told)
+    t.after("start", ROUND)
+    assert os.path.basename(t.recorder.active["pre"]) == ("Replay_1.mkv" if ours else "") and open(old, "rb").read() == b"old"
+
+
+def test_a_replay_written_over_the_last_one_is_ours(talk):
+    """OBS set to one name for every replay: the path stays, the file is another."""
+    t = talk(instant=True, replay=True)
+    old = _users_replay(t)
+    t.obs.replay_delay = 10 ** 6
+    conns, serve = [], t.obs.serve
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+
+    def over(answer):
+        with open(old, "wb") as fh:
+            fh.write(b"ours, longer")
+        t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": old}}})
+        return answer
+    _on(t, "SaveReplayBuffer", over)
+    t.after("clip", {})
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [True]
 
 
 def _again(t) -> list:
