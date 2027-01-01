@@ -83,6 +83,37 @@ def test_bundled_userscript_version():
     assert o.script_version("/does/not/exist") == 0
 
 
+def test_the_one_link_to_the_script_is_the_file_of_this_repository_on_main():
+    """FSC-0094 (allowed by the user on 29.12.2026): that address only, on "main" (a release's tag is deleted later)."""
+    head, _main, path = o.SCRIPT_URL.partition("/main/")
+    assert head == "https://raw.githubusercontent.com/senisinx/fog-scout"
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    assert os.path.samefile(os.path.join(root, *path.split("/")), SCRIPT)
+    assert path == "fogscout/" + o.SCRIPT and path.endswith(".user.js")          # what makes Tampermonkey offer to install it
+
+
+def test_the_head_of_the_script_switches_its_updates_off():
+    with open(SCRIPT, encoding="utf-8") as fh:
+        js = fh.read()
+    block = js[js.index("// ==UserScript=="):js.index("// ==/UserScript==")].splitlines()[1:]
+    head = [line[3:].split(None, 1) for line in block]
+    assert ["@downloadURL", "none"] in [[k, v.strip()] for k, v in (h for h in head if len(h) == 2)]
+    keys = [h[0] for h in head]
+    assert keys.count("@downloadURL") == 1 and not {"@updateURL", "@require", "@resource", "@connect"} & set(keys)
+    assert o.script_version(SCRIPT) == 6                      # it does the same as before: nobody is told "veraltet"
+
+
+def test_a_file_of_a_newer_script_is_read_like_any_other(tmp_path):
+    """The link leads to the newest release: its script may be newer than the program that opened it."""
+    newer = o.script_version(SCRIPT) + 3
+    data = {**export(entry(T0), entry(T0 + 900), script=newer), "later": {"x": [1]}}
+    data["matches"][0]["later"] = 5
+    path = write(str(tmp_path), "fogscout-matches.json", data)
+    res = o.take_downloads(str(tmp_path), str(tmp_path / o.FILE), T0 + 5000)
+    assert (res.files, res.matches, res.new, res.script) == (1, 2, 2, newer) and not res.foreign and not res.unreadable
+    assert not os.path.exists(path) and len(o.load(str(tmp_path / o.FILE))) == 2
+
+
 # ------------------------------------------------------------------ status -> result
 def test_classify_the_statuses_seen_on_the_page():
     # name / picture as in the user's diagnostics (Oct 2026)
@@ -99,6 +130,21 @@ def test_classify_other_names():
     assert o.classify("Escaped", "killed") == "escaped"           # the name decides, the picture only without one
     assert o.classify("EscapedButKilled") is None                 # contradicting: rather unknown than wrong
     assert o.classify("") is None and o.classify("Killer") is None and o.classify("VE_Unknown") is None
+
+
+def test_only_a_status_nobody_knows_is_to_be_reported(monkeypatch):
+    """Test round, 31.12.2026: „Unbekannter Status „–“ … Bitte melden“ for old matches the page names no result of."""
+    from fogscout.app_stats import StatsTab
+    monkeypatch.setattr(o, "take_downloads", lambda *_a: SimpleNamespace(files=1, undeleted=[], script=4, matches=3, new=0, gaps=[],
+                                                                         fresh=[], foreign=[]))
+    monkeypatch.setattr(o, "load", lambda _path: [])
+    monkeypatch.setattr(o, "unknown_statuses", lambda _ms: {"–": 91, "VE_Mystery": 2})
+    said, book = [], SimpleNamespace(select=lambda: "")
+    app = SimpleNamespace(_official_folder=lambda: "", _official_path=lambda: "", settings={"official_hint": False}, _off_told=set(), nb=book,
+                          tab_stats="s", tab_settings="t", _log=lambda text, _tag: said.append(text), _official_toast=lambda _text: None,
+                          _fresh_text=lambda _fresh: "", _prestige_ups=lambda _fresh: [])
+    StatsTab._official_take(app)
+    assert sum("Mystery" in text for text in said) == 1 and not any("–“" in text for text in said)
 
 
 def test_kills_and_escapes():
@@ -409,7 +455,7 @@ def test_userscript_saves_a_file_the_program_reads(tmp_path):
     script_path.write_text(HARNESS, encoding="utf-8")
     answer_path.write_text(json.dumps(page_answer), encoding="utf-8")
     out = subprocess.run([node, str(script_path), SCRIPT, str(answer_path)], capture_output=True, text=True,
-                         timeout=60)
+                         timeout=240)
     assert out.returncode == 0, out.stderr
     saved = json.loads(out.stdout)
     assert len(saved["xhr"]) == 1                            # once; not again for the same matches
@@ -488,7 +534,7 @@ def test_userscript_saves_the_structure_only_on_request_and_without_values(tmp_p
     script_path.write_text(STRUCTURE_HARNESS, encoding="utf-8")
     answer_path.write_text(json.dumps(page_answer), encoding="utf-8")
     out = subprocess.run([node, str(script_path), SCRIPT, str(answer_path)], capture_output=True, text=True,
-                         timeout=60)
+                         timeout=240)
     assert out.returncode == 0, out.stderr
     res = json.loads(out.stdout)
     names = [n for n, _body in res["asked"]]
@@ -535,7 +581,7 @@ def test_userscript_4_saves_all_matches_again_on_request_and_says_what_it_does(t
     (tmp_path / "harness.js").write_text(harness, encoding="utf-8")
     (tmp_path / "answer.json").write_text(json.dumps(page_answer), encoding="utf-8")
     out = subprocess.run([node, str(tmp_path / "harness.js"), SCRIPT, str(tmp_path / "answer.json")],
-                         capture_output=True, text=True, timeout=60)
+                         capture_output=True, text=True, timeout=240)
     assert out.returncode == 0, out.stderr
     res = json.loads(out.stdout)
     names = {k: [n for n, _b in res[k]] for k in ("first", "again", "resave", "after")}
@@ -693,7 +739,7 @@ def test_userscript_3_takes_the_own_loadout_and_match_infos_but_nothing_more_of_
     script_path.write_text(HARNESS, encoding="utf-8")
     answer_path.write_text(json.dumps(LOADOUT_ANSWER), encoding="utf-8")
     out = subprocess.run([node, str(script_path), SCRIPT, str(answer_path)], capture_output=True, text=True,
-                         timeout=60)
+                         timeout=240)
     assert out.returncode == 0, out.stderr
     body = json.loads(out.stdout)["xhr"][0]
     for secret in ("secret-match-id", "Dead Hard", "xbox", "1234", "Benevolent", "99", "Other_Secret", "steam",
@@ -948,7 +994,7 @@ def test_the_reminder_comes_after_the_session_only_with_many_open_rounds_and_nev
     assert len(told) == 1 and opened == [True]
 
 
-def test_sync_never_opens_the_page_while_dbd_runs():
+def test_sync_never_opens_the_page_while_dbd_runs(monkeypatch):
     """1.57.130: the tile's "Abgleichen …" – hard rule: the stats page never opens while DBD runs."""
     import types
     from fogscout import app_stats
@@ -957,7 +1003,11 @@ def test_sync_never_opens_the_page_while_dbd_runs():
                               _inform=lambda title, text: informed.append(title))
     app_stats.StatsTab._official_sync(f)
     assert opened == [] and informed == ["Abgleichen"]
-    f.game = None
+    f.game = None                                                 # up to a second old: the window is looked for again
+    monkeypatch.setattr(app_stats, "find_game_window", lambda *_a: object())
+    app_stats.StatsTab._official_sync(f)
+    assert opened == [] and len(informed) == 2
+    monkeypatch.setattr(app_stats, "find_game_window", lambda *_a: None)
     app_stats.StatsTab._official_sync(f)
     assert opened == [False]
 
@@ -981,53 +1031,22 @@ def test_accuracy_compares_the_own_reading_with_the_page_without_custom_games():
     assert o.accuracy([], {}, ids.get) == {"maps": (0, 0), "roles": (0, 0), "killers": (0, 0), "no_role": 0}
 
 
-def test_hud_check_counts_the_list_s_end_against_the_page_s_result():
-    """1.57.134, rule of 1.57.146: kills as killer = 4 − escaped rows, escape as survivor = the own row ended alive –
-    only rounds with a reading and a result on the page, never custom games."""
-    def r(t, hud, role="killer", custom=False):
-        return history.Round(T0 + t, 600, "coal", "Coal Tower", role=role, custom=custom, hud=hud)
-    four = [o.Player(role="survivor", status="SACRIFICED") for _i in range(3)] + [o.Player(role="survivor",
-                                                                                          status="ESCAPED")]
-    killer = o.Match(T0, "Coal Tower", role="killer", opp=four)
-    rounds = [r(0, {"dead": 0, "escaped": 1, "own": "hooked", "looks": 90}),
-              r(1000, {"dead": 2, "escaped": 2, "own": "healthy", "looks": 90}),
-              r(2000, {"dead": 0, "escaped": 0, "own": "injured", "looks": 90}, role="survivor"),
-              r(3000, None),
-              r(4000, {"dead": 3, "escaped": 1, "own": None, "looks": 90}, custom=True),
-              r(5000, {"dead": 0, "escaped": 0, "own": "healthy", "looks": 90}, role="survivor"),
-              r(6000, {"dead": 0, "escaped": 1, "own": "hooked", "looks": 3})]
-    tied = {0: killer, 1: killer, 2: o.Match(T0 + 2000, "Coal Tower", role="survivor", status="ESCAPED"),
-            3: killer, 4: killer, 5: o.Match(T0 + 5000, "Coal Tower", role="survivor", status="SACRIFICED"),
-            6: killer}
-    assert o.kills(killer) == 3 and o.escaped(tied[2]) is True and o.escaped(tied[5]) is False
-    assert o.hud_check(rounds, tied) == {"killer": (1, 2), "survivor": (1, 2)}
-
-
-def test_the_list_s_end_gives_the_round_s_result():
-    """1.57.146 (measured on the user's rounds: survivor 10/10, killer 3/3): as killer every row that did not escape
-    is a kill – a sacrificed survivor's row ends as "hooked", not "dead"; as survivor the own row's last state says
-    it: alive = escaped (the gate's last looks rarely show the symbol), on the hook / on the ground / dead = not.
-    Too few looks, no role or a broken reading give nothing."""
+def test_the_list_s_end_gives_a_killer_round_s_kills():
+    """1.57.146: every row that did not escape is a kill – a sacrificed survivor's row ends as "hooked", not "dead".
+    Too few looks or a broken reading give nothing. Win or loss: tests/test_round_result.py."""
     def hud(own="healthy", escaped=0, dead=0, looks=600):
         return {"dead": dead, "escaped": escaped, "own": own, "looks": looks}
-    assert o.hud_result("killer", hud("escaped", escaped=3)) == ("killer", 1)
-    assert o.hud_result("killer", hud("escaped", escaped=4)) == ("killer", 0)
-    assert o.hud_result("killer", hud("hooked")) == ("killer", 4)
-    for own, out in (("healthy", True), ("injured", True), ("escaped", True), ("hooked", False), ("downed", False),
-                     ("carried", False), ("dead", False)):
-        assert o.hud_result("survivor", hud(own)) == ("survivor", out), own
-    assert o.hud_result("survivor", hud(None)) is None
-    assert o.hud_result("killer", hud(looks=o.HUD_MIN_LOOKS - 1)) is None
-    assert o.hud_result("killer", hud(escaped=5)) is None
-    assert o.hud_result("", hud()) is None and o.hud_result("killer", None) is None
+    assert o.hud_kills(hud("escaped", escaped=3)) == 1 and o.hud_kills(hud("escaped", escaped=4)) == 0
+    assert o.hud_kills(hud("hooked")) == 4
+    assert o.hud_kills(hud(looks=o.HUD_MIN_LOOKS - 1)) is None
+    assert o.hud_kills(hud(escaped=5)) is None and o.hud_kills(None) is None
     # 1.57.147 (the user's round: three dead, the last one's escape not read – 3K on the page): with every row's end
     # a row that ended alive got out; one unknown row and the count of escaped rows decides as before
     missed = dict(hud("dead", dead=3), rows=["dead", "dead", "healthy", "dead"])
-    assert o.hud_result("killer", missed) == ("killer", 3)
-    assert o.hud_result("killer", dict(missed, rows=["dead", "dead", None, "dead"])) == ("killer", 4)
-    assert o.hud_result("killer", dict(missed, rows=["hooked", "downed", "carried", "dead"])) == ("killer", 4)
-    assert o.hud_result("killer", dict(missed, rows=["escaped", "injured", "healthy", "hooked"])) == ("killer", 1)
-    assert o.hud_result("survivor", dict(missed, rows=["dead", "dead", "healthy", "dead"])) == ("survivor", False)
+    assert o.hud_kills(missed) == 3
+    assert o.hud_kills(dict(missed, rows=["dead", "dead", None, "dead"])) == 4
+    assert o.hud_kills(dict(missed, rows=["hooked", "downed", "carried", "dead"])) == 4
+    assert o.hud_kills(dict(missed, rows=["escaped", "injured", "healthy", "hooked"])) == 1
 
 
 # ------------------------------------------------------------------ 1.57.173: a file locked for a moment

@@ -4,14 +4,15 @@ Mixin of App (app.py) – the methods use App's attributes; split out of app.py 
 from __future__ import annotations
 
 import contextlib
+import copy
 import logging
 import os
 import sys
 import threading
 import time
-from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, recroots, regions, scope, settingspec, settingstate, spotify, status, tooltip, ytupload
 from . import uimodel as ui
-from .capture import IS_WIN, foreground_root, is_game_window
+from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
 from .launch import elevated as is_admin
 from .diagnose import home_masked
@@ -27,6 +28,9 @@ STORED_FORMS = ("dpapi:", "plain:")      # spotify.protect's encrypted form and 
 DISCORD_NAME = "senisin"
 DISCORD_PROFILE = "https://discord.com/users/1179512486270095392"
 ISSUES = "https://github.com/senisinx/fog-scout/issues"
+BUG_FORM, IDEA_FORM = (f"{ISSUES}/new?template={f}.yml" for f in ("bug", "idea"))        # .github/ISSUE_TEMPLATE
+MANUAL = "https://github.com/senisinx/fog-scout/blob/main/docs/{file}"       # FSC-0094: German or English, as the README has it
+MOTIONS = (("auto", N_("Wie Windows")), ("on", N_("An")), ("off", N_("Aus")))       # FSC-0094: ui_motion
 MAX_LOAD_S = 900.0               # lobby found → end of the loading screen: longer is no loading time (a lobby is kept 15 min)
 
 
@@ -61,6 +65,7 @@ def rec_status_level(text: str, ok: bool, err: bool = False) -> str:
     return "warn"
 
 CLIP_QUIET = N_("Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.")
+CLIP_QUIET_OWN = N_("Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.")
 APPEARANCES = (("light", N_("Hell")), ("dark", N_("Dunkel")), ("oled", N_("OLED-Schwarz")))   # 1.57.85: one choice
 
 # 1.57.172 (Saru: "es ist nicht klar wie man sich mit diesen Diensten verbindet … ein neues Fenster … wo dich
@@ -69,12 +74,18 @@ APPEARANCES = (("light", N_("Hell")), ("dark", N_("Dunkel")), ("oled", N_("OLED-
 # same variable and command, so nothing is set up in two places). What a step cannot see from here (a click in the
 # browser) has no "erledigt"/"offen".
 GUIDE_STEPS = {
-    "obs": (
-        ("server", N_("In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ "
-                      "anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren."), ()),
-        ("values", N_("Port und Passwort aus OBS hier eintragen (der Port ist meist 4455)."),
-         ("st.more.rec_port.label", "st.more.rec_port", "st.more.rec_pw.label", "st.more.rec_pw")),
-        ("test", N_("OBS laufen lassen und die Verbindung testen."), ("st.more.rec_test",))),
+    "obs": (                                                                                       # FSC-0100: from the folder to the trial
+        ("folder", N_("Schalte die Aufnahme ein und wähle, wohin die Videos kommen."), ("st.more.rec_on", "st.more.rec_dir")),
+        ("sound", N_("Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der "
+                     "Aufnahme einverstanden sein."), ("st.more.rec_audio_discord", "st.more.rec_audio_mic")),
+        ("choice", N_("Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt."),
+         ("st.more.obs_own",)),
+        ("auto", N_("Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal "
+                    "geschlossen sein."), ("st.more.obs_setup", "st.more.obs_page")),
+        ("values", N_("Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port "
+                      "und Passwort hier eintragen und testen."),
+         ("st.more.rec_port.label", "st.more.rec_port", "st.more.rec_pw.label", "st.more.rec_pw", "st.more.rec_test")),
+        ("trial", N_("OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder."), ())),
     "spotify": (
         ("app", N_("Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei "
                    "„Redirect URIs“ genau die Adresse unten eintragen."), ("st.more.sp_dash",)),
@@ -96,22 +107,52 @@ GUIDE_STEPS = {
                     "darf – jedes Häkchen ist eine eigene Stelle."), ())),
 }
 GUIDE_WRAP = 560
+GUIDE_CHOICES = {("obs", "sound"), ("obs", "choice")}      # nothing is open there: what stands there counts
 
 
 # 1.57.216: the sound sources that hold other people's voices (the desktop sound plays Discord too)
 VOICE_SOURCES = ("discord", "desktop", "mic")
 
 
-def VOICES_NOTE() -> str:          # noqa: N802 – a text, translated when asked for
+def OWN_NOTE(only_game: bool) -> str:          # noqa: N802
+    """FSC-0099: what Fog Scout records by itself, read and confirmed before it does (_rec_source_own). ``only_game``: of the PC only the
+    game was chosen for clips so far."""
+    return "\n\n".join(filter(None, (
+        _("Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels "
+          "aufzunehmen geht nicht."),
+        _("Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz "
+          "jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch "
+          "einverstanden sind, sonst kann es strafbar sein."),
+        _("Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht."),
+        _("Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. "
+          "Es löscht das selbst wieder."),
+        _("Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt."),
+        _("Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.")
+        if only_game else "")))
+
+
+def VOICES_NOTE(own: bool = False) -> str:          # noqa: N802 – a text, translated when asked for
+    """``own``: Fog Scout records by itself (FSC-0099)."""
     return "\n\n".join((
+        _("In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den PC-Ton. "
+          "Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist "
+          "das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.") if own else
         _("In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. "
           "Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist "
           "das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube."),
+        _("Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – "
+          "die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube "
+          "geht, steht unter Einstellungen → Verbindungen → YouTube.") if own else
         _("Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord "
           "im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der "
           "Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → "
           "Verbindungen → YouTube."),
         _("Ändern: Einstellungen → Aufnahmen.")))
+
+
+def _locked(settings) -> bool:
+    """Another program held settings.json at the start: what is in ``settings`` are the defaults."""
+    return bool(getattr(settings, "locked", False))
 
 
 class SettingsTab:
@@ -235,6 +276,19 @@ class SettingsTab:
                                                 state="readonly", width=8))
         zcb.pack(side="left", padx=8)
         zcb.bind("<<ComboboxSelected>>", lambda e: self._zoom_changed())
+        mr = ui.Frame(look)
+        mr.pack(fill="x", pady=(6, 0))
+        self._reg("st.motion.label", ui.Label(mr, text=_("Bewegung im Fenster"))).pack(side="left")
+        self._motions = [(k, _(label)) for k, label in MOTIONS]
+        self.motion_var = ui.StringVar(value=dict(self._motions).get(self.settings.get("ui_motion"), self._motions[0][1]))
+        mcb = self._reg("st.motion", ui.Combobox(mr, textvariable=self.motion_var, values=[lbl for _k, lbl in self._motions],
+                                                  state="readonly", width=12))
+        mcb.pack(side="left", padx=8)
+        mcb.bind("<<ComboboxSelected>>", lambda e: self._motion_changed())
+        self.own_files_var = ui.BooleanVar(value=self.settings.get("own_file_window", False))
+        self._reg("st.own_files", ui.Checkbutton(look, text=_("Eigenes Dateifenster"), variable=self.own_files_var,
+                                                 command=self._own_files_changed)).pack(anchor="w")
+        self._own_files_changed(save=False)
         ar = ui.Frame(look)
         ar.pack(fill="x", pady=(6, 0))
         self._reg("st.card_reset", ui.Button(ar, text=_("Anordnung zurücksetzen"),
@@ -288,10 +342,12 @@ class SettingsTab:
         # test of the hand-made pages reads the keys from the source
         self._reg("st.tab.general", ui.Frame(f)).pack()
         self._reg("st.tab.detect", ui.Frame(f)).pack()
+        self._reg("st.tab.notify", ui.Frame(f)).pack()
         self._reg("st.tab.hotkeys", ui.Frame(f)).pack()
         self._reg("st.tab.data", ui.Frame(f)).pack()
         self._reg("st.tab.rec", ui.Frame(f)).pack()
         self._reg("st.tab.links", ui.Frame(f)).pack()
+        self._minimal_rows(f)
         # 1.57.89 (draft B): one line per connection on top of "Verbindungen" – its name and how it is now
         ls = self._reg("st.links", ui.LabelFrame(f, text=_("Stand der Verbindungen"), padding=8))
         ls.pack()
@@ -322,8 +378,10 @@ class SettingsTab:
         self._reg("st.contact.copy", ui.Button(ct, text=_("Namen kopieren"), command=self._contact_copy)).pack()
         self._reg("st.contact.discord", ui.Button(ct, text=_("Discord-Profil öffnen"),
                                                   command=lambda: launch.open_url(DISCORD_PROFILE))).pack()
-        self._reg("st.contact.github", ui.Button(ct, text=_("GitHub öffnen"),
-                                                 command=lambda: launch.open_url(ISSUES))).pack()
+        self._reg("st.contact.github", ui.Button(ct, text=_("Fehler melden"),
+                                                 command=lambda: launch.open_url(BUG_FORM))).pack()
+        self._reg("st.contact.idea", ui.Button(ct, text=_("Idee oder Feedback"),
+                                               command=lambda: launch.open_url(IDEA_FORM))).pack()
         self.contact_said = ui.StringVar(value="")
         self._reg("st.contact.said", ui.Label(ct, textvariable=self.contact_said, style="Dim.TLabel")).pack(anchor="w")
         own = self._reg("st.more.own", ui.LabelFrame(more, text=_("Eigene Map-Zuordnungen"), padding=8))
@@ -331,8 +389,9 @@ class SettingsTab:
         self.alias_var = ui.StringVar(value="")
         self._reg("st.more.aliases", ui.Label(own, textvariable=self.alias_var, style="Dim.TLabel",
                                                wraplength=300)).pack(side="left", fill="x")
-        self._reg("st.more.aliases_clear", ui.danger(ui.Button(own, text=_("Alle löschen"),
-                                                                command=self._clear_aliases))).pack(side="right")
+        self.alias_clear_btn = self._reg("st.more.aliases_clear", ui.danger(ui.Button(own, text=_("Alle löschen"),
+                                                                                      command=self._clear_aliases)))
+        self.alias_clear_btn.pack(side="right")
         self._show_aliases()
 
         om = self._reg("st.more.official", ui.LabelFrame(more, text=_("Offizielle Match-Daten"), padding=8))
@@ -345,7 +404,11 @@ class SettingsTab:
         self._reg("st.more.off_notify", ui.Checkbutton(
             om, text=_("Meldung, wenn Match-Daten eingelesen und gelöscht wurden"), variable=self.off_notify_var,
             command=self._official_setting)).pack(anchor="w")
-        self._reg("st.more.script", ui.Button(om, text=_("Userscript kopieren"),
+        self._reg("st.more.off_guide", ui.Button(om, text=_("Anleitung öffnen"),                       # FSC-0095
+                                                 command=self._match_guide_open)).pack(anchor="w", pady=(6, 0))
+        self._reg("st.more.install", ui.Button(om, text=_("Skript installieren"),                      # FSC-0094
+                                                command=self._official_install_script)).pack(anchor="w", pady=(6, 0))
+        self._reg("st.more.script", ui.Button(om, text=_("Skript kopieren"),
                                                command=self._official_copy_script)).pack(anchor="w", pady=(6, 0))
         self._reg("st.more.structure", ui.Button(om, text=_("Aufbau der Match-Daten speichern"),       # 1.8.46
                                                   command=self._official_structure)).pack(anchor="w", pady=(6, 0))
@@ -354,8 +417,9 @@ class SettingsTab:
         self._reg("st.more.off_text", ui.Label(om, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
                                                           "in den Details der Erweiterung „Allow User Scripts“ "
                                                           "einschalten).\n"
-                                                          "2. „Userscript kopieren“, dort als neues Skript "
-                                                          "einfügen und speichern.\n"
+                                                          "2. „Skript installieren“ klicken und in Tampermonkey "
+                                                          "bestätigen. Oder „Skript kopieren“ und dort als neues "
+                                                          "Skript einfügen und speichern.\n"
                                                           "3. Auf stats.deadbydaylight.com anmelden.\n"
                                                           "Beim Öffnen der Seite kommen neue Matches von selbst "
                                                           "dazu (die letzten 30)."),
@@ -396,13 +460,31 @@ class SettingsTab:
                                                 wraplength=420)).pack(anchor="w", pady=(4, 0))
 
         # 1.4: round recordings with OBS (obs-websocket on this PC) on the user's external drive
-        rc = self._reg("st.more.rec", ui.LabelFrame(more, text=_("Aufnahmen mit OBS"), padding=8))
+        rc = self._reg("st.more.rec", ui.LabelFrame(more, text=_("Aufnahmen"), padding=8))
         rc.pack(fill="x", pady=(8, 0))
+        # FSC-0099: who records. The page shows what lies in "with_obs" or in "with_own" (qt_window.SPECS, "only")
+        rq = ui.Frame(rc)
+        rq.pack(fill="x")
+        self._reg("st.more.rec_source.label", ui.Label(rq, text=_("Aufnehmen mit:"))).pack(side="left")
+        self._rec_sources = {"obs": "OBS", "own": _("Fog Scout (ohne OBS)") + " · " + _("neu")}
+        self.rec_source_var = ui.StringVar(value=self._rec_sources["own" if obsrec.own_wanted(self.settings) else "obs"])
+        cb = self._reg("st.more.rec_source", ui.Combobox(rq, textvariable=self.rec_source_var, state="readonly", width=26,
+                                                          values=list(self._rec_sources.values())))
+        cb.pack(side="left", padx=6)
+        cb.bind("<<ComboboxSelected>>", lambda e: self._rec_source_picked())
+        self.rec_source_hint_var = ui.StringVar(value="")
+        self._reg("st.more.rec_source_hint", ui.Label(rc, textvariable=self.rec_source_hint_var, style="Dim.TLabel",
+                                                       wraplength=420)).pack(anchor="w")
+        self._reg("st.rec.with_obs", ui.Frame(rc))
+        self._reg("st.rec.with_own", ui.Frame(rc))
         self.rec_on_var = ui.BooleanVar(value=bool(self.settings.get("rec_on", False)))
-        self._reg("st.more.rec_on", ui.Checkbutton(rc, text=_("Jede Runde mit OBS aufnehmen"),
+        self._reg("st.more.rec_on", ui.Checkbutton(rc, text=_("Jede Runde aufnehmen"),
                                                     variable=self.rec_on_var, command=self._rec_setting)).pack(anchor="w")
+        self._qt_reg["st.more.rec_on"]._dbdms_tip = lambda: (
+            _("Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es "
+              "dafür nicht.") if obsrec.own_wanted(self.settings) else tooltip.tip_for_label("Jede Runde aufnehmen"))
         self._reg("st.more.rec_link_hint", ui.Label(rc, text=_(
-            "Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung."),
+            "Port und Passwort von OBS stehen unter Verbindungen → OBS."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         # 1.28 (user: "warum ist OBS auf einer separaten Seite und nicht in Verbindungen"): the connection to OBS
         # (port, password, test) is a card of its own on the tab "Verbindungen"; recording stays on "Aufnahmen"
@@ -429,6 +511,33 @@ class SettingsTab:
         pw._dbdms_secret = True
         pw.pack(side="left", padx=6)
         self._reg("st.more.rec_test", ui.Button(rr, text=_("Verbindung testen"), command=self._rec_test)).pack(side="left")
+        # FSC-0100: one button – while it waits for OBS it says "Abbrechen"; its twin in the connection's window too
+        self.obs_setup_btn_var = ui.StringVar(value=_("OBS einrichten"))
+        self.obs_setup_var = ui.StringVar(value="")                    # what obs_setup_start says
+        b = self._reg("st.more.obs_setup", ui.Button(rr, textvariable=self.obs_setup_btn_var, command=self.obs_setup_click))
+        b._dbdms_tip = lambda: tooltip.tip_for_label(_("OBS einrichten")) if self._obs_setup is None else _(
+            "Hört auf zu warten. Deine bisherigen Werte bleiben.")
+        b.pack(side="left")
+        self._reg("st.more.obs_page", ui.Button(rr, text=_("obsproject.com öffnen"), command=self.obs_setup_page)).pack(side="left")
+        self.obs_setup_label = ui.level(self._reg("st.more.obs_setup_state", ui.Label(
+            oc, textvariable=self.obs_setup_var, wraplength=420, style="Dim.TLabel")))
+        self.obs_setup_label.pack(anchor="w")
+        ro = ui.Frame(oc)                                              # … and for whom OBS is set up: only the click above counts
+        ro.pack(fill="x", pady=(4, 0))
+        self._reg("st.more.obs_own.label", ui.Label(ro, text=_("Einrichtung in OBS:"))).pack(side="left")
+        self._obs_owns = {"keep": _("Meine Einrichtung behalten"), "own": _("Eigenes Profil anlegen")}
+        self.obs_own_var = ui.StringVar(value=self._obs_owns["keep"])
+        cb = self._reg("st.more.obs_own", ui.Combobox(ro, textvariable=self.obs_own_var, state="readonly", width=28,
+                                                       values=list(self._obs_owns.values())))
+        cb._dbdms_tip = lambda: tooltip.tip_for_label(_("Einrichtung in OBS:"))
+        cb.pack(side="left", padx=6)
+        self.obs_back_btn = self._reg("st.more.obs_back", ui.Button(   # there only while ours is used
+            ro, text=_("Zurück zu meiner OBS-Einrichtung"), command=self.obs_own_back))
+        self.obs_own_state_var = ui.StringVar(value="")
+        self.obs_own_label = ui.level(self._reg("st.more.obs_own_state", ui.Label(
+            oc, textvariable=self.obs_own_state_var, wraplength=420, style="Dim.TLabel")))
+        self.obs_own_label.pack(anchor="w")
+        self.obs_trial_var, self.obs_trial_note_var = ui.StringVar(value=""), ui.StringVar(value="")      # in the window "Einrichten" only
         rd = ui.Frame(rc)
         rd.pack(fill="x", pady=(4, 0))
         self._reg("st.more.rec_dir", ui.Button(rd, text=_("Aufnahmeordner wählen …"), command=self._rec_pick_folder)).pack(side="left")
@@ -448,6 +557,10 @@ class SettingsTab:
         self.rec_pre_var = ui.BooleanVar(value=bool(self.settings.get("rec_pre", True)))
         self._reg("st.more.rec_pre", ui.Checkbutton(rc, text=_("Vorlauf aus dem OBS-Wiederholungspuffer sichern"),
                                                      variable=self.rec_pre_var, command=self._rec_setting)).pack(anchor="w", pady=(4, 0))
+        self._qt_reg["st.more.rec_pre"]._dbdms_tip = lambda: (
+            _("Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in "
+              "den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.")
+            if obsrec.own_wanted(self.settings) else tooltip.tip_for_label("Vorlauf aus dem OBS-Wiederholungspuffer sichern"))
         self.rec_buffer_var = ui.BooleanVar(value=bool(self.settings.get("rec_buffer_auto", True)))   # 1.4.1
         self._reg("st.more.rec_buffer", ui.Checkbutton(rc, text=_("Wiederholungspuffer mit DBD starten und stoppen"),
                                                         variable=self.rec_buffer_var, command=self._rec_setting)).pack(anchor="w")
@@ -479,9 +592,6 @@ class SettingsTab:
         self.rec_window_var = ui.BooleanVar(value=bool(self.settings.get("rec_window", False)))   # 1.8.41
         self._reg("st.more.rec_window", ui.Checkbutton(rc, text=_("Nur das DBD-Fenster aufnehmen"),
                                                         variable=self.rec_window_var, command=self._rec_setting)).pack(anchor="w")
-        self.rec_game_var = ui.BooleanVar(value=self.settings.get("rec_capture", "window") == "game")   # 1.11.7
-        self._reg("st.more.rec_game", ui.Checkbutton(rc, text=_("Dafür die OBS-Spielaufnahme verwenden"),
-                                                      variable=self.rec_game_var, command=self._rec_setting)).pack(anchor="w")
         self.rec_overlay_var = ui.BooleanVar(value=bool(self.settings.get("rec_overlay", False)))   # 1.8.89
         self._reg("st.more.rec_overlay", ui.Checkbutton(rc, text=_("Overlay mit in die Aufnahme"),
                                                          variable=self.rec_overlay_var, command=self._rec_setting)).pack(anchor="w")
@@ -550,8 +660,32 @@ class SettingsTab:
                                                         variable=self.rec_tracks_var, command=self._rec_audio_changed)).pack(anchor="w", pady=(4, 0))
         self._reg("st.more.rec_tracks_hint", ui.Label(rc, text=_(
             "Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. "
-            "Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil."),
+            "Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil."),
             wraplength=420, style="Dim.TLabel")).pack(anchor="w")
+        # FSC-0099: Fog Scout's own recording has switches of its own – those for OBS say nothing of it, and it takes nothing from them
+        self.rec_own_vars = {key: ui.BooleanVar(value=self.settings.get("rec_own_" + key, key == "pc") is True) for key in obsrec.NAMED_SOURCES}
+
+        def own_box(key, text, tip):
+            b = ui.Checkbutton(rc, text=text, variable=self.rec_own_vars[key], command=lambda: self._rec_own_changed(key))
+            b._dbdms_tip = tip
+            return b
+        self._reg("st.more.rec_own_pc", own_box("pc", _("PC-Ton"), lambda: _(
+            "Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme."))).pack(anchor="w")
+        self._reg("st.more.rec_own_discord", own_box("discord", _("Discord"), lambda: _(
+            "Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))).pack(anchor="w")
+        self._reg("st.more.rec_own_mic", own_box("mic", _("Mikrofon"), lambda: _(
+            "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))).pack(anchor="w")
+        self._mics, self._rec_mics = [], self._mic_choices([])               # test round 1.65: which microphone
+        self.rec_mic_var = ui.StringVar(value=self._mic_words())
+        mic = self._reg("st.more.rec_own_device", ui.Combobox(rc, textvariable=self.rec_mic_var, state="readonly", width=30,
+                                                               values=[lbl for _i, lbl in self._rec_mics]))
+        mic.pack(anchor="w")
+        mic.bind("<<ComboboxSelected>>", lambda e: self._rec_mic_picked())
+        self._reg("st.more.rec_own_hint", ui.Label(rc, text=_("Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. "
+                                                               "Der PC-Ton kommt von allen Ausgabegeräten."),
+                                                    style="Dim.TLabel", wraplength=420)).pack(anchor="w")
+        self._reg("st.more.rec_own_picture", ui.Label(rc, text=_("Nur das DBD-Fenster, ohne Overlay."), style="Dim.TLabel",
+                                                       wraplength=420)).pack(anchor="w")
         rs = ui.Frame(rc)                                                                           # 1.8.6
         rs.pack(fill="x")
         self._reg("st.more.rec_clip_src.label", ui.Label(rs, text=_("Sofort-Clip (F8) mit Ton von:"))).pack(side="left", padx=(0, 10))
@@ -560,6 +694,11 @@ class SettingsTab:
         def clip_box(key, text):
             return ui.Checkbutton(rs, text=text, variable=self.rec_clip_src_vars[key],
                                   command=lambda: self._rec_clip_source_changed(key))
+        self.rec_own_clip_var = ui.BooleanVar(value=self.settings.get("rec_own_clip_pc") is True)
+        b = self._reg("st.more.rec_own_clip_pc", ui.Checkbutton(rs, text=_("PC-Ton"), variable=self.rec_own_clip_var,
+                                                                 command=self._rec_own_clip_changed))
+        b._dbdms_tip = lambda: _("Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen "
+                                 "Programmen sein.")
         self._reg("st.more.rec_clip_dbd", clip_box("dbd", _("Spiel"))).pack(side="left", padx=(0, 10))
         self._reg("st.more.rec_clip_discord", clip_box("discord", _("Discord"))).pack(side="left", padx=(0, 10))
         self._reg("st.more.rec_clip_mic", clip_box("mic", _("Mikrofon"))).pack(side="left", padx=(0, 10))
@@ -568,9 +707,40 @@ class SettingsTab:
         self._reg("st.more.rec_autosave", ui.Checkbutton(rc, text=_("Editor-Projekte automatisch speichern"),
                                                           variable=self.editor_autosave_var,
                                                           command=self._editor_autosave_changed)).pack(anchor="w")
+        rw = ui.Frame(rc)                                # FSC-0133
+        rw.pack(fill="x", pady=(2, 0))
+        self._reg("st.more.rec_clips_pick", ui.Button(rw, text=_("Ordner für Clips wählen …"), command=self._rec_pick_clips)).pack(side="left")
+        self._qt_reg["st.more.rec_clips_pick"]._dbdms_tip = lambda: _(
+            "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. "
+            "Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen "
+            "neue Clips in den Aufnahmeordner.")
+        self.rec_clips_back_btn = self._reg("st.more.rec_clips_back", ui.Button(      # there only while one is chosen
+            rw, text=_("Zurück zum Aufnahmeordner"), command=lambda: self._rec_clips_set(None)))
+        self.rec_clips_back_btn._dbdms_tip = lambda: _("Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen "
+                                                       "Ordner liegt, bleibt dort und in der Liste.")
+        self.rec_clips_folder_var = ui.StringVar(value="")
+        self._reg("st.more.rec_clips_folder", ui.Label(rw, textvariable=self.rec_clips_folder_var, style="Dim.TLabel")).pack(side="left", padx=8)
         self.rec_farming_var = ui.BooleanVar(value=bool(self.settings.get("rec_farming_dir", True)))   # 1.5.3
         self._reg("st.more.rec_farming", ui.Checkbutton(rc, text=_("Farming-Runden im Unterordner „Farming“ ablegen"),
                                                          variable=self.rec_farming_var, command=self._rec_setting)).pack(anchor="w")
+
+        def farming_tip():                               # FSC-0132: with a folder of their own the subfolder is not said
+            return _("Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, "
+                     "prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das "
+                     "Laufwerk, nicht der Buchstabe.")
+        self._qt_reg["st.more.rec_farming"]._dbdms_tip = lambda: (
+            farming_tip() if self.settings.get(recroots.FOLDER) else tooltip.tip_for_label("Farming-Runden im Unterordner „Farming“ ablegen"))
+        rw = ui.Frame(rc)
+        rw.pack(fill="x", pady=(2, 0))
+        self._reg("st.more.rec_farming_pick", ui.Button(rw, text=_("Ordner für Farming-Runden wählen …"),
+                                                         command=self._rec_pick_farming)).pack(side="left")
+        self._qt_reg["st.more.rec_farming_pick"]._dbdms_tip = farming_tip
+        self.rec_farming_back_btn = self._reg("st.more.rec_farming_back", ui.Button(      # there only while one is chosen
+            rw, text=_("Zurück zum Unterordner"), command=lambda: self._rec_farming_set(None)))
+        self.rec_farming_back_btn._dbdms_tip = lambda: _("Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im "
+                                                         "eigenen Ordner liegt, bleibt dort und in der Liste.")
+        self.rec_farming_folder_var = ui.StringVar(value="")
+        self._reg("st.more.rec_farming_folder", ui.Label(rw, textvariable=self.rec_farming_folder_var, style="Dim.TLabel")).pack(side="left", padx=8)
         rf = ui.Frame(rc)                                                                           # 1.8.23
         rf.pack(fill="x", pady=(2, 0))
         self._reg("st.more.rec_farming_days.label", ui.Label(rf, text=_("Farming-Aufnahmen löschen nach"))).pack(side="left")
@@ -599,49 +769,27 @@ class SettingsTab:
         self.rec_status_label = ui.level(self._reg("st.more.rec_status", ui.Label(   # 1.24.3: ok/warn/err colour
             rc, textvariable=self.rec_status_var, wraplength=420, style="Dim.TLabel")))
         self.rec_status_label.pack(anchor="w", pady=(4, 0))
+        self._obs_said_var = ui.StringVar(value="")
         self.obs_status_label = ui.level(self._reg("st.more.obs_status", ui.Label(   # 1.28: the same in "OBS-Verbindung"
-            oc, textvariable=self.rec_status_var, wraplength=420, style="Dim.TLabel")))
+            oc, textvariable=self.obs_status_var, wraplength=420, style="Dim.TLabel")))
         self.obs_status_label.pack(anchor="w", pady=(4, 0))
-        self._reg("st.more.rec_text", ui.Label(rc, text=_(
-            "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n"
-            "1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n"
-            "2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\n"
-            "Empfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme."),
-            style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
+        for key, label, own_tip in (                          # as above: what OBS does there, Fog Scout does here
+                ("rec_instant", "F8 speichert die letzten Sekunden als Sofort-Clip", lambda: _(
+                    "F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten "
+                    "gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt "
+                    "Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der "
+                    "Rundenaufnahme setzt F8 weiterhin.")),
+                ("rec_clip_mic", "Mikrofon", lambda: _("Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme "
+                                                       "einverstanden sein."))):
+            self._qt_reg["st.more." + key]._dbdms_tip = lambda label=label, own_tip=own_tip: (
+                own_tip() if obsrec.own_wanted(self.settings) else tooltip.tip_for_label(label))
+        self._reg("st.more.rec_text", ui.Label(rc, text="", style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._rec_setting(save=False)
         self._spotify_card(more)                      # 1.8: "Als nächstes" from Spotify
         self._spotify_init()
         self._youtube_card(more)                      # 1.10: upload
         self._youtube_init()
         self._claude_card(more)                       # 1.26: the search may ask Claude
-
-        # 1.2.15: the same controls once more for the setup assistant's step "Match-Daten" – the originals sit
-        # under "Mehr" and count as hidden while it is folded (the settings page itself draws only SPECS keys)
-        sx = ui.Frame(f)
-        sx.pack(fill="x")
-        self._reg("setup.script", ui.Button(sx, text=_("Userscript kopieren"),
-                                             command=self._official_copy_script)).pack(side="left")
-        self._reg("setup.open_site", ui.Button(sx, text=_("Stats-Seite öffnen"),
-                                                command=lambda: self._official_open(False))).pack(side="left")
-        self._reg("setup.off_notify", ui.Checkbutton(
-            sx, text=_("Meldung, wenn Match-Daten eingelesen und gelöscht wurden"), variable=self.off_notify_var,
-            command=self._official_setting)).pack(anchor="w")
-        self._reg("setup.off_open", ui.Checkbutton(sx, text=_("Stats-Seite öffnen, wenn DBD beendet wird"),
-                                                    variable=self.off_open_var,
-                                                    command=self._official_setting)).pack(anchor="w")
-        # 1.30 (user: "bei erstmaliger Installation soll man angewiesen werden, alles einzurichten"): the last step
-        # of the assistant leads to the server page – the regions are a table there, not a single switch
-        self._reg("setup.server", ui.Button(sx, text=_("Serverregionen auswählen …"),
-                                             command=self._setup_to_server)).pack(side="left")
-        self._reg("setup.off_text", ui.Label(sx, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
-                                                        "in den Details der Erweiterung „Allow User Scripts“ "
-                                                        "einschalten).\n"
-                                                        "2. „Userscript kopieren“, dort als neues Skript "
-                                                        "einfügen und speichern.\n"
-                                                        "3. Auf stats.deadbydaylight.com anmelden.\n"
-                                                        "Beim Öffnen der Seite kommen neue Matches von selbst "
-                                                        "dazu (die letzten 30)."),
-                  style="Dim.TLabel", wraplength=420)).pack(anchor="w")
 
         bk = self._reg("st.more.backup", ui.LabelFrame(more, text=_("Sicherung und Ordner"), padding=8))
         bk.pack(fill="x", pady=(8, 0))
@@ -685,14 +833,6 @@ class SettingsTab:
                   style="Dim.TLabel", wraplength=430))
         self.version_label.pack(anchor="w", pady=(10, 0))
         return outer
-
-    def _setup_to_server(self):
-        """1.30: the assistant's "Serverregionen auswählen …" – the assistant counts as done, the server page opens."""
-        self.settings.set("welcome_seen", True)
-        self._save_soon()
-        if self.qt is not None:
-            self.qt.show_setup(False, done=True)
-            self.qt.show_page("server")
 
     def _export_settings(self, path=None):
         if path is None:                            # the window asks for the file and calls again
@@ -755,7 +895,7 @@ class SettingsTab:
                           pattern="ZIP (*.zip)")
             return
         path = fsops.with_ext(path, ".zip")
-        data = dict(self.settings.data)
+        data = copy.deepcopy(scope.full(self.settings.data))    # as it is now: written by another thread
 
         def run():
             from . import backups
@@ -874,8 +1014,11 @@ class SettingsTab:
         recorded, a clip was being written or an editor's project was not secured yet – the restart then ended
         those. True = not now (said to the user); the same checks as before an update."""
         if self._update_blocked():
-            self._inform(title, _("Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip "
-                                  "wird gespeichert. Danach noch einmal versuchen."))
+            self._inform(title, _("Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird "
+                                  "gespeichert. Danach noch einmal versuchen.")
+                         if obsrec.by_itself(getattr(self, "recorder", None)) else
+                         _("Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip "
+                           "wird gespeichert. Danach noch einmal versuchen."))
             return True
         return False
 
@@ -896,6 +1039,9 @@ class SettingsTab:
         from . import askai
         old = self.settings.data
         self.settings.data = reset_data(old)
+        own = (SettingsTab.REC_WAS,) if old.get("rec_own_told") is True or old.get("rec_own_was") else ()     # parts of a recording may be left there
+        for keys in (recroots.FARMS, recroots.CLIP_KEYS, *own):       # where recordings lie is no setting: without it they left the list
+            self.settings.data.update(recroots.chosen(old, None, keys))
         askai.book(old, self.settings.data)             # FSC-0036: the old ones stay when the new cannot be saved
         self._no_bar_defaults(self.settings.data)       # 1.46.8: the defaults of this screen, like a first start
         if not self._settings_replaced(old, _("Alle Einstellungen zurücksetzen")):
@@ -944,6 +1090,10 @@ class SettingsTab:
         "imported" and came back with the old settings."""
         if self.settings.save():
             self.settings.frozen = True
+            if scope.wanted(self.settings.data) == scope.MINIMAL:       # FSC-0081: should the restart not come
+                scope.minimise(self.settings.data)          # … what runs follows with the next tick (_scope_tick)
+            if getattr(self, "youtube", None) is not None:
+                self.youtube.latch()         # names may be hidden from now on
             from . import askai
             askai.block()                    # FSC-0022 (F05): from here to the restart nothing is sent
             if hasattr(self, "_ai_replaced"):
@@ -961,7 +1111,7 @@ class SettingsTab:
             return
         if not self._quit_phase1(lambda: self._import_settings_go(path, data)):
             return
-        from .config import keep_local, save_before_reset
+        from .config import keep_local, keep_tour, save_before_reset
         try:                    # 1.57.193: the import replaces the notes and templates too (KEPT_CONTENT) – a copy first
             kept = save_before_reset(self.settings.data, os.path.join(self.data_dir, "backup"))
         except OSError as e:
@@ -972,6 +1122,7 @@ class SettingsTab:
         from . import askai
         askai.book(self.settings.data)                      # FSC-0036: before this PC's values are taken over
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
+        keep_tour(data, self.settings.data)
         hint = ytupload.keep_sound(data, self.settings.data, getattr(self, "youtube", None))
         if hint:                                            # FSC-0032: queued since the question
             self._log(hint, "System")
@@ -1012,12 +1163,28 @@ class SettingsTab:
             self.link_vars[key].set(f"{name} – {words}")
             ui.level(self.link_labels[key], level if level in ("ok", "warn", "err") else "off")
 
+    def _settings_facts(self, states) -> dict:
+        """What the page "Einstellungen" says about itself (settingstate.facts) – from values held anyway: the daily copies
+        are looked at once a minute, the index of the recordings only when its file changed."""
+        now = time.monotonic()
+        copies = self.__dict__.get("_backup_seen")
+        if copies is None or now - copies[0] > 60:
+            copies = self._backup_seen = (now, backups.status(self.data_dir))
+        if self._minimal():                      # FSC-0081: nothing is read for rows that are not there
+            return settingstate.facts(self, states, __version__, (), overview.regions_words(self), copies[1], None, (),
+                                      gone=settingspec.gone(True, self._region_set()), map_words=self._map_words())
+        folder = self.recorder.folder() if self.settings.get("rec_on", False) or self.settings.get("rec_folder") else None
+        joined = self._joined()
+        return settingstate.facts(self, states, __version__, overview.connections(self, IS_WIN), overview.regions_words(self),
+                                  copies[1], self._official_behind() if getattr(joined, "matches", None) else None,
+                                  self._rec_index(folder)[0])
+
     # ---------------------------------------------------------- the window that walks through one connection
     def _guide_twin(self, parent, key):
         """A second widget for the control registered as ``key`` – same text, variable and command, so the window
         and the connection's box always show and change the same thing."""
         orig = self.__dict__.get("_qt_reg", {})[key]
-        opts = {k: orig._opts[k] for k in ("text", "textvariable", "variable", "command", "width") if k in orig._opts}
+        opts = {k: orig._opts[k] for k in ("text", "textvariable", "variable", "command", "width", "values") if k in orig._opts}
         if isinstance(orig, ui.Entry) and int(opts.get("width", 0) or 0) >= 24:
             opts["width"] = int(opts["width"]) + 8             # an ID is read whole here, not cut at the field's end
         from . import askai
@@ -1026,6 +1193,8 @@ class SettingsTab:
         twin = type(orig)(parent, **opts)
         if getattr(orig, "_dbdms_secret", False):
             twin._dbdms_secret = True
+        if "textvariable" in opts and isinstance(orig, (ui.Button, ui.Combobox)):         # its words change, and its tooltip with them
+            twin._dbdms_tip = orig._dbdms_tip
         return twin
 
     def _guide_done(self, key, step):
@@ -1035,10 +1204,13 @@ class SettingsTab:
         if step == "on":
             return bool(st.get(f"{key}_on", False))
         if key == "obs":
-            return {"values": self.rec_port_var.get().strip().isdigit(),
-                    # 1.57.173: only a test that went well with this port and password – any good news in the status
-                    # line counted, also one from before the password was changed
-                    "test": getattr(self, "_obs_tested", None) == self._obs_login()}.get(step)
+            tested = getattr(self, "_obs_tested", None) == self._obs_login()
+            own = self.recorder.own.state
+            # 1.57.173: only a test that went well with this port and password – any good news in the status
+            # line counted, also one from before the password was changed. FSC-0100: that somebody typed a port says nothing
+            return {"folder": bool(st.get("rec_on") and st.get("rec_folder")), "values": tested,
+                    "auto": tested and not self._obs_own_busy and (not self._obs_own_picked() or own.wanted and own.made),
+                    "trial": self._obs_trial_good == self._obs_trial_of()}.get(step)
         if key in ("spotify", "youtube"):
             link = getattr(self, key)
             if step == "login":
@@ -1055,13 +1227,20 @@ class SettingsTab:
                                                            "claude_frame", "claude_stats"))}.get(step)
         return None
 
+    def _guide_shown(self) -> bool:
+        """The window of ``_guide_open`` is open."""
+        guide = getattr(self, "_guide", None)
+        return guide is not None and bool(guide[1].winfo_exists())
+
     def _guide_open(self, key):
         """"Einrichten" of one connection: a window with its steps in order – each with the controls it needs and,
         where the program can tell, whether it is done. It stays open beside the browser; the connection's own
         status line is at its foot."""
-        old = getattr(self, "_guide", None)
-        if old is not None and old[1].winfo_exists():
-            old[1].destroy()
+        if self._guide_shown():
+            self._guide[1].destroy()
+        if self.qt is not None:
+            self.qt.tour.end(stay=True)               # FSC-0094: this goes first
+            self.qt.news.leave()
         d = ui.Toplevel(self.ui_root)
         d.title(_("{name} verbinden", name=overview.link_name(self, key)))
         body = ui.Frame(d, padding=12)
@@ -1072,7 +1251,7 @@ class SettingsTab:
         ui.Label(body, text=_("Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, "
                               "während du im Browser bist."), style="Dim.TLabel", wraplength=GUIDE_WRAP).pack(
             anchor="w", pady=(2, 0))
-        rows, steps = [], GUIDE_STEPS[key]
+        rows, pairs, steps = [], [], GUIDE_STEPS[key]
         for n, (step, text, controls) in enumerate(steps, 1):
             box = ui.LabelFrame(body, text=_("Schritt {n} von {total}", n=n, total=len(steps)), padding=8)
             box.pack(fill="x", pady=(8, 0))
@@ -1080,19 +1259,25 @@ class SettingsTab:
             row = ui.Frame(box)
             row.pack(fill="x", pady=(6, 0))
             twins = [self._guide_twin(row, ck) for ck in controls]
+            if (key, step) == ("obs", "trial"):
+                twins.append(ui.Button(row, text=_("Probe aufnehmen"), command=self.obs_trial_click))
             for twin in twins:
                 twin.pack(side="left", padx=(0, 6))
+            pairs += zip(twins, controls)
             action = next((w for w in twins if isinstance(w, ui.Button)), None)   # what this step has you click
             if (key, step) == ("spotify", "app"):          # the address Spotify must be given, ready to paste
                 ui.Label(row, text=spotify.REDIRECT_URI).pack(side="left", padx=(0, 6))
                 ui.Button(row, text=_("Redirect-URI kopieren"), command=self._guide_copy_uri).pack(side="left")
+            for said in {"folder": (self.rec_folder_var,), "auto": (self.obs_setup_var, self.obs_own_state_var),  # what it waits for, or
+                         "trial": (self.obs_trial_note_var, self.obs_trial_var)}.get(step, ()) if key == "obs" else ():      # why it did not go
+                ui.Label(box, textvariable=said, wraplength=GUIDE_WRAP).pack(anchor="w", pady=(6, 0))
             var = label = None
             if self._guide_done(key, step) is not None:    # a click in the browser or in OBS: nothing to judge
                 var = ui.StringVar(value="")
                 label = ui.level(ui.Label(row, textvariable=var))
                 label.pack(side="right")
             rows.append((step, var, label, action))
-        status = {"obs": "rec_status_var", "spotify": "sp_status_var",
+        status = {"obs": "obs_status_var", "spotify": "sp_status_var",
                   "youtube": "yt_status_var", "claude": "cl_status_var"}[key]
         ui.Label(body, textvariable=getattr(self, status), style="Dim.TLabel", wraplength=GUIDE_WRAP).pack(
             anchor="w", pady=(10, 0))
@@ -1102,6 +1287,7 @@ class SettingsTab:
         ui.Button(br, text=_("Schliessen"), command=d.destroy).pack(side="right")
         d.bind("<Escape>", lambda e: d.destroy())
         self._guide = (key, d, rows, progress, head)
+        self._guide_pairs = pairs
         self._guide_tick()
         tooltip.attach_all(d, self._tip_lookup)
         self._dialog(d)
@@ -1117,7 +1303,7 @@ class SettingsTab:
             return
         states = [self._guide_done(key, step) for step, _v, _l, _a in rows]
         # a step the program cannot see counts as done once a later one is: it had to happen first
-        done = [s is True or (s is None and any(later is True for later in states[i + 1:]))
+        done = [s is True or (key, rows[i][0]) in GUIDE_CHOICES or (s is None and any(later is True for later in states[i + 1:]))
                 for i, s in enumerate(states)]
         nxt = done.index(False) if False in done else -1
         for i, (_step, var, label, action) in enumerate(rows):
@@ -1125,10 +1311,40 @@ class SettingsTab:
                 var.set(_("erledigt") if states[i] else _("offen"))
                 ui.level(label, "ok" if states[i] else "off")
             if action is not None:                 # the accent leads to the next thing to do
-                action._dbdms_primary = i == nxt
+                action._dbdms_primary = i == nxt and not (key == "obs" and _step == "auto" and self._obs_setup)      # not "Abbrechen"
         progress.set(_("Alle Schritte erledigt.") if nxt < 0 else
                      _("{done} von {total} Schritten erledigt", done=sum(done), total=len(done)))
         ui.level(head, "ok" if nxt < 0 else "")
+        if key == "obs":
+            self._obs_guide_tick(rows)
+
+    def _obs_guide_tick(self, rows):
+        """FSC-0100: what is locked in the settings is locked here, and what the trial will record stands above its button."""
+        reg = self.__dict__.get("_qt_reg", {})
+        for twin, ck in self._guide_pairs:
+            state = str(reg[ck].cget("state") or "")
+            if state and str(twin.cget("state")) != state:
+                twin.configure(state=state)
+        note = "" if self.settings.get("rec_audio", True) or self.recorder.own.state.wanted else _(
+            "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.")
+        if self.obs_trial_note_var.get() != note:
+            self.obs_trial_note_var.set(note)
+        button, state = rows[-1][3], "disabled" if self._obs_trial_busy else "normal"
+        if str(button.cget("state")) != state:
+            button.configure(state=state)
+
+    def _manual_open(self):
+        """FSC-0094: the manual on GitHub in the browser – shut while DBD runs, like every page."""
+        if self._match_guide_shut():
+            return self._inform(_("Handbuch"), _(matchguide.AFTER_GAME))
+        url = MANUAL.format(file="HANDBUCH.de.md" if i18n.current() == "de" else "MANUAL.md")
+        try:
+            opened = launch.open_url(url) is not False
+        except Exception as e:
+            self._log(_("Seite konnte nicht geöffnet werden: {error}", error=e), "Fehler")
+            opened = False
+        if not opened:
+            self._inform(_("Handbuch"), _("Die Seite liess sich nicht öffnen. Hier findest du sie: {url}", url=url))
 
     def _contact_copy(self):
         self.root.clipboard_set(DISCORD_NAME)
@@ -1209,6 +1425,20 @@ class SettingsTab:
         self._save_soon()
         self._qt_theme()
 
+    def _motion_changed(self):
+        """FSC-0094: the introduction asks for it anew at every step (app_tour)."""
+        self.settings.set("ui_motion", next((k for k, lbl in self._motions if lbl == self.motion_var.get()), "auto"))
+        self._save_soon()
+
+    def _own_files_changed(self, save=True):
+        """Test round 2.0: the file window of Windows, or Fog Scout's own where that one makes trouble (qt_common.ask_file)."""
+        from . import qt_common
+        on = bool(self.own_files_var.get())
+        qt_common.OWN_FILES[0] = on
+        if save:
+            self.settings.set("own_file_window", on)
+            self._save_soon()
+
     def _ui_lang_changed(self):
         code = next((c for c, lbl in self._ui_langs if lbl == self.ui_lang_var.get()), "auto")
         self.settings.set("ui_language", code)
@@ -1231,12 +1461,14 @@ class SettingsTab:
                              folder=str(self.settings.get("rec_folder", "")), limit_gb=limit,
                              pre=bool(self.rec_pre_var.get()), tail_s=tail, buffer_auto=bool(self.rec_buffer_var.get()),
                              window=bool(self.rec_window_var.get()), obs_start=bool(self.rec_obs_start_var.get()),
-                             capture="game" if self.rec_game_var.get() else "window",                # 1.11.7
                              overlay=bool(self.rec_overlay_var.get()), overlay_file=obsoverlay.path(self.data_dir),
                              scenes=bool(self.rec_scenes_var.get()),                                 # 1.57.119
                              scene_lobby=" ".join(self.rec_scene_lobby_var.get().split())[:100],
                              scene_match=" ".join(self.rec_scene_match_var.get().split())[:100],
                              merge=bool(self.rec_merge_var.get()), farming_sub=bool(self.rec_farming_var.get()),
+                             farming=recroots.farming(self.settings), former=recroots.former(self.settings),         # FSC-0132
+                             clips=recroots.farming(self.settings, recroots.CLIP_KEYS),                              # FSC-0133
+                             clips_former=recroots.former(self.settings, recroots.CLIP_KEYS),
                              early=bool(self.rec_early_var.get()), instant=bool(self.rec_instant_var.get()),
                              clip_s=next((s for s, lbl in self._rec_clips if lbl == self.rec_clip_var.get()),
                                          obsrec.DEFAULT_CLIP_S),
@@ -1246,9 +1478,173 @@ class SettingsTab:
                              audio_desktop=bool(self.rec_audio_vars["desktop"].get()),
                              audio_mic=bool(self.rec_audio_vars["mic"].get()),
                              tracks=bool(self.rec_tracks_var.get()),                       # 1.8.6
-                             clip_sources=tuple(k for k in obsrec.SOURCES if self.rec_clip_src_vars[k].get()),
+                             clip_sources=obsrec.clip_choice({"rec_own_clip_pc": self.settings.get("rec_own_clip_pc"),
+                                                              "rec_clip_sources": [k for k, v in self.rec_clip_src_vars.items() if v.get()]}),
+                             own_told=self.settings.get("rec_own_told") is True,                       # FSC-0099
+                             own_was=recroots.former(self.settings, self.REC_WAS),
+                             **{"own_" + t: self.settings.get("rec_own_" + t, t == "pc") is True for t in obsrec.NAMED_SOURCES},
+                             own_mic_id=str(self.settings.get("rec_own_mic_id") or ""),
                              farming_days=next((d for d, lbl in self._rec_farming_days
                                                 if lbl == self.rec_farming_days_var.get()), 0))
+
+    # ---- FSC-0099: Fog Scout records by itself instead of OBS
+    _own_source = None                                    # made when it is chosen for the first time
+    _rec_by_own = False                                   # what the recorder was told
+
+    def _rec_source_picked(self):
+        """The choice "Aufnehmen mit:"."""
+        if self.rec_source_var.get() == self._rec_sources["own"]:
+            self._rec_source_own()
+        else:
+            self._rec_source_set("obs")
+
+    def _rec_source_own(self):
+        """Fog Scout is to record: what that means is read and confirmed first, once – until then, and with "Abbrechen" or a closed window,
+        it stays OBS."""
+        self.rec_source_var.set(self._rec_sources["obs"])
+        clips = self.settings.get("rec_clip_sources") or ()
+        if self.settings.get("rec_own_told") is not True or self.settings.get("rec_own_clip_pc") is None:
+            if not self._ask(_("Fog Scout nimmt selbst auf"), OWN_NOTE("dbd" in clips and "other" not in clips), self._rec_source_own,
+                             ok_text=_("Verstanden, einschalten"), unasked=True):         # Enter alone agrees to nothing
+                if self.qt is not None and self.qt.message.isVisible():
+                    self.qt.message.activateWindow()          # … but a click led here: the keyboard goes with it
+                return
+            self.settings.set("rec_own_told", True)
+            self.settings.set("rec_own_clip_pc", "dbd" in clips and "other" in clips)     # the game's sound cannot be had without the rest
+            self.rec_own_clip_var.set(self.settings.get("rec_own_clip_pc"))
+        self._rec_source_set("own")
+
+    def _rec_source_set(self, source):
+        self.rec_source_var.set(self._rec_sources[source])
+        if source != ("own" if obsrec.own_wanted(self.settings) else "obs"):
+            self.settings.set("rec_source", source)
+            self._yt_sound_now()                          # the PC's sound may be in the uploads from now on
+            self._yt_voices_text()
+            self._rec_setting()
+            self._rec_source_seen()
+            self._qt_refresh(force=True)
+
+    def _rec_own_changed(self, key):
+        """A track of the own recording: switched off it is silent at once, on it comes with the next one (OwnSource.wish)."""
+        self.settings.set("rec_own_" + key, bool(self.rec_own_vars[key].get()))
+        self._rec_setting()
+        if key in VOICE_SOURCES and self.rec_own_vars[key].get():
+            self._voices_tell()
+
+    # ---- test round 1.65 (user): which microphone Fog Scout records
+    MICS_EVERY_S = 5.0
+    _mics_at = float("-inf")
+    _mics_found = None                                    # the thread's answer, taken by the next beat
+
+    def _mic_choices(self, found) -> list:
+        """[(id, words)]: Windows' default first, then ``found`` (ownproc.microphones); the chosen one also while it is not there."""
+        out, chosen = [("", _("Standard von Windows"))], str(self.settings.get("rec_own_mic_id") or "")
+        for ident, name in found:
+            words, n = name or _("Mikrofon"), 1
+            while (label := words if n == 1 else f"{words} ({n})") in [lbl for _i, lbl in out]:
+                n += 1
+            out.append((ident, label))
+        if chosen and chosen not in dict(out):
+            out.append((chosen, _("{name} (nicht angeschlossen)", name=str(self.settings.get("rec_own_mic_name") or "") or _("Mikrofon"))))
+        return out
+
+    def _mic_words(self) -> str:
+        choices = dict(self._rec_mics)
+        return choices.get(str(self.settings.get("rec_own_mic_id") or ""), choices[""])
+
+    def _mics_look(self):
+        """While the settings are open: which microphones are there now?"""
+        found, self._mics_found = self._mics_found, None
+        if found is not None and found != self._mics:
+            self._mics, self._rec_mics = found, self._mic_choices(found)
+            self._qt_reg["st.more.rec_own_device"].configure(values=[lbl for _i, lbl in self._rec_mics])
+            self.rec_mic_var.set(self._mic_words())
+        q, now = self.qt, time.monotonic()
+        if (IS_WIN and not self.simulate and now - self._mics_at >= self.MICS_EVERY_S and obsrec.own_wanted(self.settings)
+                and q is not None and q.isVisible() and q.current_key() == "settings"):
+            self._mics_at = now
+
+            def ask():
+                from .ownproc import ask_microphones
+                self._mics_found = ask_microphones()
+            threading.Thread(target=ask, name="microphones", daemon=True).start()
+
+    def _rec_mic_picked(self):
+        """It counts at once, in a recording that runs too (OwnSource.wish)."""
+        ident = next((i for i, lbl in self._rec_mics if lbl == self.rec_mic_var.get()), "")
+        if ident != self.settings.get("rec_own_mic_id"):
+            name = next((n for i, n in self._mics if i == ident), "" if not ident else self.settings.get("rec_own_mic_name"))
+            self.settings.set("rec_own_mic_id", ident)
+            self.settings.set("rec_own_mic_name", name)
+            self._rec_mics = self._mic_choices(self._mics)
+            self._qt_reg["st.more.rec_own_device"].configure(values=[lbl for _i, lbl in self._rec_mics])
+            self._rec_setting()
+
+    def _rec_own_clip_changed(self):
+        self.settings.set("rec_own_clip_pc", bool(self.rec_own_clip_var.get()))
+        self._yt_sound_now()                              # as _rec_clip_source_changed
+        self._rec_setting()
+
+    def _rec_by_source(self):
+        """The page shows what counts for whoever records; what is hidden keeps its value."""
+        own, reg = obsrec.own_wanted(self.settings), self._qt_reg
+        for key, shown in (("st.rec.with_obs", not own), ("st.rec.with_own", own), ("st.more.rec_own_clip_pc", own),
+                           ("st.more.rec_clip_dbd", not own), ("st.more.rec_clip_other", not own)):
+            if bool(reg[key].winfo_manager()) != shown:
+                reg[key].pack(side="left") if shown else reg[key].pack_forget()
+        reg["st.more.rec_pre"].configure(text=_("Sekunden vor der Runde mitspeichern") if own else _("Vorlauf aus dem OBS-Wiederholungspuffer sichern"))
+        reg["st.more.rec_text"].configure(text=_(
+            "Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\n"
+            "Nur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.")
+            if own else _(
+
+            "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n"
+            "Unter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\n"
+            "Empfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme."))
+
+    _rec_own_now = False                                  # whom the lines and the card speak of
+
+    def _rec_source_seen(self):
+        """The recorder has changed over – between two recordings, on its own thread: what was said until then was about the other one."""
+        own, chosen = obsrec.by_itself(self.recorder), obsrec.own_wanted(self.settings)
+        if own != self._rec_own_now:
+            self._rec_own_now = own
+            self.obs_status_label.configure(textvariable=self.obs_status_var)
+            for var, label in ((self.rec_status_var, self.rec_status_label), (self._obs_said_var, self.obs_status_label)):
+                var.set("")
+                ui.level(label, "")
+            self._obs_state = None
+            if own or self.settings.get("rec_on"):         # OBS is asked only while recording is on
+                self.recorder.poll()
+            self._rec_card_render()
+            self._rec_render(force=True)
+        held = self.recorder.held
+        for key in ("st.more.rec_source", "st.more.obs_own"):      # who records, and with whose set-up: not under a recording
+            box, state = self._qt_reg[key], "disabled" if held else "readonly"
+            if str(box.cget("state")) != state:
+                box.configure(state=state)
+        hint = [_("Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.")] if chosen else []
+        if own != chosen and self.recorder.active is not None:
+            hint.append(_("Gilt ab der nächsten Aufnahme."))
+        elif held:
+            hint.append(_("Während einer Aufnahme lässt sich das nicht umstellen."))
+        if self.rec_source_hint_var.get() != " ".join(hint):
+            self.rec_source_hint_var.set(" ".join(hint))
+
+    def _rec_use(self):
+        """The recorder records with what the settings say. Nothing is told while that stays OBS."""
+        own = obsrec.own_wanted(self.settings)
+        if own == self._rec_by_own:
+            return
+        if self._own_source is None:
+            from .ownrec import OwnSource
+            self._own_source = OwnSource(self._own_window, folder=self.recorder.folder, seconds=lambda: self.recorder.cfg.clip_s)
+        self._rec_by_own = own
+        self.recorder.use(self._own_source if own else self.recorder.obs)
+
+    def _own_window(self):
+        """Asked by the recorder's thread: the window of DBD, the only one that is ever recorded; None without it."""
+        return None if self.simulate else find_game_window(self.game)
 
     # --------------------------------------------------------- 1.14: the overview's card "Schnell ein/aus"
     def quick_switch(self, key, on):
@@ -1257,11 +1653,18 @@ class SettingsTab:
         (recorder/Spotify/YouTube configured, the overlay re-placed) is the one the user knows. Nothing happens when the setting already has that value."""
         on = bool(on)
         sw = next((s for s in self._overview_switches() if s.key == key), None)
-        if sw is None or sw.on == on or not sw.enabled:
+        if sw is None or sw.on == on or not sw.enabled or key not in ("detect", "map", "timer") and self._minimal():     # FSC-0081
             return
         if key == "detect":
             self.auto_var.set(on)
             self._detect_flags_changed()
+        elif key == "map":
+            self._el_show_switch("map", on)
+        elif key == "timer":
+            self.timer_show_var.set(on)
+            self._overlay_flags_changed()
+            if on:                                             # off as a whole, the switch would do nothing
+                self._el_show_switch("text", True)
         elif key == "rec":
             self.rec_on_var.set(on)
             self._rec_setting()
@@ -1297,7 +1700,7 @@ class SettingsTab:
         else:
             return
         self._log(_("{name} eingeschaltet.", name=sw.label) if on else _("{name} ausgeschaltet.", name=sw.label),
-                  "Overlay" if key in ("sysinfo", "today", "media", "inputs", "timers", "duel") else "System")
+                  "Overlay" if key in ("sysinfo", "today", "media", "inputs", "timers", "duel", "map", "timer") else "System")
 
     def _overview_switches(self):
         from .overview import switches
@@ -1347,16 +1750,20 @@ class SettingsTab:
         """1.29.1: an option that only counts with the one above it (indented on the page) is greyed out while that
         one is off – its value stays."""
         pairs = ((self.rec_pre_var, ("st.more.rec_merge",)),
-                 (self.rec_window_var, ("st.more.rec_game", "st.more.rec_overlay")),
+                 (self.rec_farming_var, ("st.more.rec_farming_pick", "st.more.rec_farming_back")),
+                 (self.rec_window_var, ("st.more.rec_overlay",)),
                  (self.rec_scenes_var, ("st.more.rec_scene_lobby", "st.more.rec_scene_match")),   # 1.57.119
                  (self.rec_audio_var, ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
                                        "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),
                  (self.rec_instant_var, ("st.more.rec_clip", "st.more.rec_clip_notify", "st.more.rec_clip_dbd",
-                                         "st.more.rec_clip_discord", "st.more.rec_clip_mic", "st.more.rec_clip_other")))
+                                         "st.more.rec_clip_other")))
         reg = self.__dict__.get("_qt_reg", {})
         states = [(var.get(), keys) for var, keys in pairs]
         states.append((self.rec_window_var.get() and self.rec_overlay_var.get(),                 # 1.57.178
                        tuple("st.more.rec_ov_" + name for name, _a, _r in self.OVERLAY_FEED)))
+        # FSC-0099: also where Fog Scout does not record that sound any more – an older recording still has it, and may be uploaded
+        states.append((self.rec_own_vars["mic"].get(), ("st.more.rec_own_device",)))
+        states.append((self.rec_instant_var.get(), ("st.more.rec_own_clip_pc", "st.more.rec_clip_discord", "st.more.rec_clip_mic")))
         for on, keys in states:
             for key in keys:
                 w = reg.get(key)
@@ -1371,11 +1778,15 @@ class SettingsTab:
         self.settings.set("rec_overlay_off", [name for name, var in self.rec_ov_vars.items() if not var.get()])
         self._save_soon()
 
+    _rec_port_unsaved = None                # FSC-0100: a port whose password could not be stored – neither is it
+    _rec_hold = False                       # … the two fields are being filled together
+
     def _rec_setting(self, save=True):
+        if self._rec_hold:
+            return
         cfg = self._rec_cfg()
         if save:
             self.settings.set("rec_on", cfg.on)
-            self.settings.set("rec_port", cfg.port)
             # 1.28 (audit F2b): only a password the user typed is stored – a value not readable here stays until
             # then; without DPAPI the new one works for this session only (the field holds it) and is not stored
             if cfg.password != getattr(self, "_rec_pw_loaded", cfg.password):
@@ -1383,15 +1794,17 @@ class SettingsTab:
                 try:
                     self.settings.set("rec_password", spotify.protect(cfg.password))
                     self._rec_pw_unreadable = False
+                    self._rec_port_unsaved = None
                 except spotify.CannotProtect:
                     self._log(_("OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht "
                                 "verfügbar, darum wird es nicht gespeichert."), "System")
+            if cfg.port != self._rec_port_unsaved:
+                self.settings.set("rec_port", cfg.port)
             self.settings.set("rec_limit_gb", cfg.limit_gb)
             self.settings.set("rec_pre", cfg.pre)
             self.settings.set("rec_tail_s", int(cfg.tail_s))
             self.settings.set("rec_buffer_auto", cfg.buffer_auto)
             self.settings.set("rec_window", cfg.window)
-            self.settings.set("rec_capture", cfg.capture)
             self.settings.set("rec_overlay", cfg.overlay)
             self.settings.set("rec_obs_start", cfg.obs_start)
             self.settings.set("rec_scenes", cfg.scenes)                  # 1.57.119
@@ -1408,15 +1821,27 @@ class SettingsTab:
             for key in ("dbd", "discord", "desktop", "mic"):
                 self.settings.set("rec_audio_" + key, bool(getattr(cfg, "audio_" + key)))
             self.settings.set("rec_tracks", cfg.tracks)
-            self.settings.set("rec_clip_sources", list(cfg.clip_sources))
+            self.settings.set("rec_clip_sources", list(obsrec.chosen_for(cfg.clip_sources, False)))
             self._save_soon()
+        self._rec_use()
         self.recorder.configure(cfg)
+        self._rec_by_source()
         self._rec_depends()
         if save and not self._voices_waiting:
             self._voices_check()
         from .qt_common import soft_wrap
         folder = cfg.folder                    # FSC-0061: a long name in the path made the page wider than the window
         self.rec_folder_var.set(soft_wrap(folder) if folder else _("(kein Ordner gewählt)"))
+        self.rec_farming_folder_var.set(soft_wrap(cfg.farming.folder))
+        if cfg.farming.place:
+            self.rec_farming_back_btn.pack(side="left")
+        else:
+            self.rec_farming_back_btn.pack_forget()
+        self.rec_clips_folder_var.set(soft_wrap(obsrec.clips_dir(cfg.clips.folder)) if cfg.clips.place else "")        # FSC-0133
+        if cfg.clips.place:
+            self.rec_clips_back_btn.pack(side="left")
+        else:
+            self.rec_clips_back_btn.pack_forget()
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
                                   "bis dahin bleibt der Vorlauf eine eigene Datei.")
                                 if cfg.merge and cfg.pre and obsrec.ffmpeg_exe() is None else "")
@@ -1431,6 +1856,10 @@ class SettingsTab:
 
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
+        if key in ("dbd", "other") and self.settings.get("rec_own_clip_pc") is not None and not obsrec.own_wanted(self.settings) and not (
+                self.settings.get("rec_own_clip_pc") is True and self.rec_clip_src_vars["dbd"].get() and self.rec_clip_src_vars["other"].get()):
+            self.settings.set("rec_own_clip_pc", None)    # FSC-0099: it was said of the choice before: asked again (_rec_source_own)
+            self.rec_own_clip_var.set(False)
         self._yt_sound_now()                              # an upload under way must not go on with the old choice
         self._rec_setting()
         if key in VOICE_SOURCES and self.rec_clip_src_vars[key].get():
@@ -1445,7 +1874,7 @@ class SettingsTab:
         """Rounds are recorded with voices and the note was not shown yet. Without ``rec_audio`` OBS records what it is
         set to itself (usually the desktop sound and the microphone) – that counts as voices."""
         s = self.settings
-        return bool(not s.get("rec_voices_told") and s.get("rec_on")
+        return bool(not s.get("rec_voices_told") and s.get("rec_on") and not obsrec.own_wanted(s)       # (its own note says it)
                     and (not s.get("rec_audio") or any(s.get("rec_audio_" + key) for key in VOICE_SOURCES)))
 
     def _voices_check(self):
@@ -1469,7 +1898,7 @@ class SettingsTab:
             return
         self.settings.set("rec_voices_told", True)
         self._save_soon()
-        self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE())
+        self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE(obsrec.own_wanted(self.settings)))
 
     def _record_early(self, d, **more):
         """1.6: OBS records before the banner names the round."""
@@ -1511,20 +1940,119 @@ class SettingsTab:
     def _rec_folder_chosen(self, path):
         if not path or not os.path.isdir(path):
             return
-        volume, rel = filekey.volume_of(path)
-        self.settings.set("rec_volume", volume)
-        self.settings.set("rec_rel", rel)
-        self.settings.set("rec_folder", os.path.abspath(path))
-        self._rec_setting()
+        new = recroots.spot(path)
+        says = recroots.main_verdict(new, recroots.farming(self.settings))          # FSC-0132
+        if says in (recroots.INSIDE, recroots.AROUND):
+            self._inform(_("Ordner für Aufnahmen"), _(self.REC_NESTED))
+            return
+        clips = recroots.farming(self.settings, recroots.CLIP_KEYS)                 # FSC-0133
+        beside = recroots.clip_verdict(clips, new, recroots.Spot() if says else recroots.farming(self.settings))
+        if beside == recroots.INSIDE:
+            self._inform(_("Ordner für Aufnahmen"), _(self.CLIPS_NESTED))
+            return
+        if beside:                                                                  # their folder is the one in here now
+            self._rec_clips_keep(None)
+        if self.settings.get("rec_own_told") is True:                               # parts of a recording may be left in the one of before
+            self.settings.set(self.REC_WAS[3], recroots.chosen(self.settings, new, self.REC_WAS)[self.REC_WAS[3]][:self.REC_WAS_KEPT])
+        self.settings.set("rec_volume", new.volume)
+        self.settings.set("rec_rel", new.rel)
+        self.settings.set("rec_folder", new.folder)
+        if says:                                                                    # the one for farming rounds: they need none of their own now
+            self._rec_farming_set(None)
+            self._inform(_("Ordner für Aufnahmen"), _("Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden "
+                                                      "wieder in den Unterordner „Farming“."))
+        else:
+            self._rec_setting()
         self._log(_("Aufnahmeordner: {path}", path=os.path.abspath(path)), "System")
+
+    REC_WAS = ("rec_volume", "rec_rel", "rec_folder", "rec_own_was")                # as recroots.FARMS
+    REC_WAS_KEPT = 5
+
+    REC_NESTED = N_("Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.")
+
+    def _rec_pick_farming(self):
+        self._qt_file("dir", _("Ordner für Farming-Runden"), str(self.settings.get(recroots.FOLDER) or self.settings.get("rec_folder", "")),
+                      self._rec_farming_chosen)
+
+    def _rec_farming_chosen(self, path):
+        """FSC-0132: farming rounds from now on into ``path``; the recording folder itself or its subfolder = as without a choice."""
+        if not path or not os.path.isdir(path):
+            return
+        new = recroots.spot(path)
+        says = recroots.verdict(new, recroots.normal(self.settings))
+        if says in (recroots.INSIDE, recroots.AROUND):
+            self._inform(_("Ordner für Farming-Runden"), _(self.REC_NESTED))
+            return
+        if not says and recroots.clip_verdict(recroots.farming(self.settings, recroots.CLIP_KEYS), recroots.normal(self.settings), new):
+            self._inform(_("Ordner für Farming-Runden"), _(self.CLIPS_NESTED))
+            return
+        self._rec_farming_set(None if says else new)
+        if says:
+            self._rec_normal_told(_("Ordner für Farming-Runden"), obsrec.FARMING_DIR)
+        if not says and fsops.biggest_file(path):
+            self._inform(_("Ordner für Farming-Runden"), _("Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und "
+                                                           "bleiben im normalen Aufnahmeordner."))
+
+    def _rec_farming_set(self, new):
+        """``new``: a recroots.Spot, None = the subfolder again. What was recorded into the one of before stays there and in the list."""
+        for k, v in recroots.chosen(self.settings, new).items():
+            self.settings.set(k, v)
+        self._rec_setting()
+        self._log(_("Ordner für Farming-Runden gewählt.") if new else _("Farming-Runden kommen wieder in den Unterordner."), "System")
+
+    CLIPS_NESTED = N_("Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.")
+
+    def _rec_pick_clips(self):
+        self._qt_file("dir", _("Ordner für Clips"), str(self.settings.get(recroots.CLIP_KEYS[2]) or self.settings.get("rec_folder", "")),
+                      self._rec_clips_chosen)
+
+    def _rec_clips_chosen(self, path):
+        """FSC-0133: clips from now on into ``path``; the recording folder itself or its Clips/ = as without a choice."""
+        if not path or not os.path.isdir(path):
+            return
+        new = recroots.clip_spot(path)
+        says = recroots.clip_verdict(new, recroots.normal(self.settings), recroots.farming(self.settings))
+        if says == recroots.INSIDE:
+            self._inform(_("Ordner für Clips"), _("Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. "
+                                                  "Wähle einen anderen Ordner."))
+            return
+        self._rec_clips_set(None if says else new)
+        if says:
+            self._rec_normal_told(_("Ordner für Clips"), obsrec.CLIPS_DIR)
+
+    def _rec_normal_told(self, title, name):
+        """Test round 2.0: the folder picked is the normal one. Without a word it looked as if the choice was not taken."""
+        self._inform(title, _("Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.",
+                              path=os.path.join(str(self.settings.get("rec_folder", "")), name)))
+
+    def _rec_clips_keep(self, new):
+        for k, v in recroots.chosen(self.settings, new, recroots.CLIP_KEYS).items():
+            self.settings.set(k, v)
+
+    def _rec_clips_set(self, new):
+        """``new``: a recroots.Spot, None = the recording folder's again. The clips in the one of before stay there and in the list."""
+        self._rec_clips_keep(new)
+        self._rec_setting()
+        self._log(_("Ordner für Clips gewählt.") if new else _("Clips kommen wieder in den Aufnahmeordner."), "System")
 
     def _obs_login(self) -> tuple:
         cfg = self._rec_cfg()
         return cfg.port, cfg.password
 
+    @property
+    def obs_status_var(self):
+        """What is said of the connection to OBS. FSC-0099: a line of its own while Fog Scout records by itself, else the recording's."""
+        return self._obs_said_var if obsrec.by_itself(self.recorder) else self.rec_status_var
+
+    def _status_labels(self, obs: bool) -> tuple:
+        """The labels a status is shown on. ``obs``: it is about the connection to OBS and nothing else."""
+        if not obsrec.by_itself(self.recorder):
+            return self.rec_status_label, self.obs_status_label
+        return (self.obs_status_label if obs else self.rec_status_label,)
+
     def _rec_test(self):
-        self.rec_status_var.set(_("Verbinde mit OBS …"))
-        for label in (self.rec_status_label, self.obs_status_label):
+        self.obs_status_var.set(_("Verbinde mit OBS …"))
+        for label in self._status_labels(True):
             ui.level(label, "")
         self._obs_tested = None
         self._obs_testing = (getattr(self, "_obs_testing", (0,))[0] + 1, self._obs_login())
@@ -1532,12 +2060,211 @@ class SettingsTab:
         self.recorder.test(self._obs_testing[0])
         self.recorder.poll()                    # 1.61.12 (user): "nicht erreichbar" stood above the good test for a minute
 
+    # ---- FSC-0100: "OBS einrichten" – the server of OBS switched on, its port and password taken over (obssetup)
+    _obs_setup = None                       # the run under way: (obssetup.Setup, port and password when it began, ours was chosen then)
+
+    _obs_setup_at = 0.0
+
+    def obs_setup_click(self):
+        """The button: it starts, or cancels what is under way. The second click of a double click is none."""
+        if self._obs_own_busy:                              # it is over in a moment
+            return
+        if self._obs_setup is None:
+            self._obs_setup_at = time.monotonic()
+            self.obs_setup_start()
+        elif time.monotonic() - self._obs_setup_at > 0.8:
+            self.obs_setup_cancel()
+
+    @staticmethod
+    def _obs_open() -> bool:
+        """A window of OBS is there. No list of windows, or not all of it: then it counts as open, and nothing is written."""
+        from .capture import top_windows
+        try:
+            windows = top_windows(strict=True)
+        except OSError:
+            return True
+        return not windows or obsrec.obs_window_open(windows)
+
+    def obs_setup_start(self):
+        """The click. What is going on stands in ``obs_setup_var``; nothing here changes before OBS has answered."""
+        if self._obs_setup is not None:
+            return
+        run = obssetup.Setup(self._obs_open, self._obs_answers, obsrec.obs_exe, is_admin, start=self.recorder.open_obs)
+        run.said = lambda what: self.events.put(("call", self._obs_setup_said, (run, what)))
+        own, typed = self._obs_own_picked(), self._obs_typed()
+        self._obs_setup = run, typed, own
+        if own:                                                  # from here on: DBD may start before OBS answers
+            self.recorder.own_want(True)
+
+        def work():
+            end = self._obs_linked(*typed) if own else None      # connected already: nothing of OBS's file is needed
+            self.events.put(("call", self._obs_setup_ended, (run, end or run.run())))
+        self.obs_setup_var.set("")
+        self.obs_setup_btn_var.set(_("Abbrechen"))
+        ui.level(self.obs_setup_label, "")
+        threading.Thread(target=work, daemon=True, name="obs-setup").start()
+
+    def obs_setup_cancel(self):
+        """"Abbrechen". The run ends by itself in a moment (_obs_setup_ended) and says whether the server is on already; until
+        then no other one begins."""
+        if self._obs_setup is not None and not self._obs_setup[0].cancelled:
+            self._obs_setup[0].cancel()
+            self.obs_setup_var.set(obssetup.text(obssetup.WAIT))
+
+    def _obs_typed(self) -> tuple:
+        """Port and password as they stand in the fields – an emptied port is a change, not the usual one."""
+        return self.rec_port_var.get(), self.rec_pw_var.get()
+
+    def obs_setup_page(self):
+        """OBS was not found: where to get it."""
+        launch.open_url(obssetup.DOWNLOAD)
+
+    @staticmethod
+    def _obs_answers(port, password) -> bool:
+        """The connection as the recorder makes it, before anything is taken over."""
+        client = obsrec.ObsClient(port, password)
+        try:
+            client.connect().request("GetVersion")
+            return True
+        except obsrec.ObsError:
+            return False
+        finally:
+            client.close()
+
+    def _obs_setup_said(self, run, what):
+        if self._obs_setup is not None and self._obs_setup[0] is run and not run.cancelled:
+            self.obs_setup_var.set(obssetup.text(what))
+
+    def _obs_setup_ended(self, run, end):
+        (typed, own), self._obs_setup = self._obs_setup[1:], None       # the choice of the click, not one made since
+        why = obssetup.CANCELLED if run.cancelled else end.why      # cancelled when it was just done: the click counts
+        if why == obssetup.DONE and self._obs_typed() != typed:
+            why = obssetup.TYPED
+        said, stored = obssetup.text(why, end.written), True
+        if why == obssetup.DONE:
+            stored = self._obs_login_take(end.port, end.password)
+            if not stored:
+                said += " " + _("OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht "
+                                "verfügbar, darum wird es nicht gespeichert.")
+        self.obs_setup_var.set(said)
+        self.obs_setup_btn_var.set(_("OBS einrichten"))
+        level = {obssetup.DONE: "ok" if stored else "warn", obssetup.CANCELLED: ""}.get(why, "warn")
+        ui.level(self.obs_setup_label, level)
+        self._log(said, "Fehler" if level == "warn" else "System")
+        if why == obssetup.DONE:
+            self._rec_test()                                    # the line of the connection says it too
+            if own:
+                self._obs_own_said(obsown.WORKING)
+                self.recorder.own_make()
+            elif self._obs_own_used:
+                self.obs_own_back()
+        elif own:
+            self.recorder.own_want(False)
+
+    # ---- FSC-0100: Fog Scout's own profile and scene collection in OBS (obsown, Recorder.own_make)
+    obs_own_var = None
+    _obs_own_busy = False                   # they are being made
+    _obs_own_used = False                   # the user chose them and has not taken that back (obsown.State.wanted)
+
+    def _obs_own_picked(self) -> bool:
+        return self.obs_own_var is not None and self.obs_own_var.get() == self._obs_owns["own"]
+
+    def _obs_linked(self, port, password):
+        """The end of a set-up that is not needed: what stands in the fields works. None: it does not."""
+        if port.isdigit() and self._obs_answers(int(port), password):
+            return obssetup.End(obssetup.DONE, False, int(port), password)
+        return None
+
+    def obs_own_back(self):
+        """"Zurück zu meiner OBS-Einrichtung": at once, or as soon as OBS is free. It counts more than a set-up still under way."""
+        self.obs_setup_cancel()
+        self.recorder.own_back()
+
+    def _obs_own_said(self, what, wanted=None):
+        """How it stands (obsown.TEXTS), "" = as without ours. The choice shows what counts – when OBS was not reached it stays for
+        the next click –, the way back is there as long as ours is chosen."""
+        said, self._obs_own_busy = obsown.text(what), what == obsown.WORKING
+        if wanted is not None:
+            self._obs_own_used = wanted
+        if not self._obs_own_busy:
+            own = self._obs_own_used or what in ("", obsown.AWAY) and self._obs_own_picked()
+            self.obs_own_var.set(self._obs_owns["own" if own else "keep"])
+        if self._obs_own_used:
+            self.obs_back_btn.pack(side="left")
+        else:
+            self.obs_back_btn.pack_forget()
+        level = "" if self._obs_own_busy or not what else "ok" if what in obsown.GOOD else "warn"
+        if said and said != self.obs_own_state_var.get():
+            self._log(said, "Fehler" if level == "warn" else "System")
+        self.obs_own_state_var.set(said)
+        ui.level(self.obs_own_label, level)
+
+    # ---- FSC-0100: the trial recording at the end of the guided set-up (obstrial, Recorder.trial)
+    _obs_trial_busy = False
+    _obs_trial_good = None                  # what it went well with (_obs_trial_of)
+
+    def _obs_trial_of(self) -> tuple:
+        """What a trial is about: when it changes, the one before says nothing any more."""
+        s, own = self.settings, self.recorder.own.state
+        return (*self._obs_login(), *(s.get("rec_" + k) for k in ("volume", "rel", "folder", "audio", "audio_discord", "audio_mic")),
+                own.wanted, own.profile)
+
+    def obs_trial_click(self):
+        if self._obs_trial_busy:
+            return
+        first = obstrial.ROUND if self._hist is not None else obstrial.WAIT if self._obs_own_busy or self._obs_setup is not None else (
+            obstrial.FIRST if self._obs_own_picked() and not self.recorder.own.state.wanted else "")
+        if first:
+            self.obs_trial_var.set(obstrial.text(first))
+            return
+        self._obs_trial_said(obstrial.RUNS)
+        self._obs_trial_asked = self._obs_trial_of()
+        self.recorder.configure(self._rec_cfg())
+        self.recorder.trial(self._obs_trial_voices)
+
+    def _obs_trial_said(self, what, **more):
+        self._obs_trial_busy = what in obstrial.UNDER_WAY
+        if what == obstrial.VOICES:                         # the next click says that they may be heard
+            self._obs_trial_voices = more.get("names") or ()
+        said = obstrial.text(what, **more)
+        if not self._obs_trial_busy:
+            self._log(said, "System" if what in obstrial.GOOD else "Fehler")
+            self._obs_trial_good = self._obs_trial_asked if what in obstrial.GOOD else None
+            if what in obstrial.GOOD:                       # who recorded was connected
+                self._obs_tested = self._obs_trial_asked[:2]
+        self.obs_trial_var.set(said)
+
+    _obs_trial_asked = None
+    _obs_trial_voices = ()                  # the user's own sources they were told of
+
+    def _obs_login_take(self, port: int, password: str) -> bool:
+        """Port and password of OBS into the fields and the settings – both or none: encrypted first. False: Windows cannot
+        encrypt; they count until the program ends, and what is stored stays."""
+        try:
+            stored = spotify.protect(password)
+        except spotify.CannotProtect:
+            stored = None
+        self._rec_pw_loaded, self._rec_port_unsaved = password, port if stored is None else None
+        if stored is not None:
+            self._rec_pw_unreadable = False
+            self.settings.set("rec_password", stored)
+        self._rec_hold = True
+        try:
+            self.rec_pw_var.set(password)
+            self.rec_port_var.set(str(port))
+        finally:
+            self._rec_hold = False
+        self._rec_setting()
+        return stored is not None
+
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""
         if kind == "status":
-            self.rec_status_var.set(d.get("text", ""))
+            self._rec_source_seen()                 # first: what this says is of the one that records now
+            obs = bool(d.get("obs"))
+            (self.obs_status_var if obs else self.rec_status_var).set(d.get("text", ""))
             level = rec_status_level(d.get("text", ""), d.get("ok", True), d.get("err", False))
-            for label in (self.rec_status_label, self.obs_status_label):
+            for label in self._status_labels(obs):
                 ui.level(label, level)
             if not d.get("ok", True):
                 self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
@@ -1562,6 +2289,16 @@ class SettingsTab:
         elif kind == "saved":
             self._log(_("Aufnahme gespeichert: {file}", file=d.get("file", "")), "System")
             self._rec_dirty = True
+        elif kind == "asked":                   # FSC-0132: Recorder.ask_there
+            d["then"]()
+        elif kind == "others":                  # FSC-0132: the other folders were looked at
+            if d.get("empty") or d.get("bare"):  # one of before without a recording, or a clip: its drive need not be woken any more
+                for places, keys in ((d.get("empty"), recroots.FARMS), (d.get("bare"), recroots.CLIP_KEYS)):
+                    for k, v in recroots.without(self.settings, places, keys).items() if places else ():
+                        self.settings.set(k, v)
+                self._save_soon()
+                self.recorder.configure(self._rec_cfg())
+            self._rec_dirty = True
         elif kind == "deleted":
             if d.get("manual"):                 # 1.5: from the tab
                 self._log(_("Aufnahme gelöscht: {file}", file=(d.get("files") or [""])[0]), "System")
@@ -1573,7 +2310,10 @@ class SettingsTab:
             self._rec_dirty = True
         elif kind == "clip":                    # 1.6: F8 instant clip
             if d.get("quiet"):
-                self._log(_(CLIP_QUIET), "System")
+                self._log(_(CLIP_QUIET_OWN if d.get("own") else CLIP_QUIET), "System")
+            kept = _("Der ganze Puffer ist behalten: {file}", file=d["kept"]) if d.get("kept") else ""      # FSC-0099
+            if kept:
+                self._log(kept, "Fehler")
             if d.get("ok") and d.get("whole"):  # not cut: the whole buffer is kept – never uploaded by itself
                 self._log(_("Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
                           "Fehler")
@@ -1588,7 +2328,7 @@ class SettingsTab:
                           "System")
                 self._rec_dirty = True
                 quiet = d.get("quiet") is True
-                self._clip_toast(_("Clip gespeichert ✓"), _(CLIP_QUIET) if quiet
+                self._clip_toast(_("Clip gespeichert"), " ".join(filter(None, (_(CLIP_QUIET_OWN if d.get("own") else CLIP_QUIET), kept))) if quiet
                                  else _("{n} s · im Tab Aufnahmen → Clips", n=d.get("seconds", 0)), *([8] if quiet else []))
                 self._rec_card_clip_saved(d.get("file", ""))                                    # 1.15
                 if quiet and self._yt_takes_clips():           # FSC-0076: what it plays is not what was wanted
@@ -1623,6 +2363,13 @@ class SettingsTab:
             self._rec_card_state(d)
         elif kind == "obs_quality":             # 1.29: "In OBS einstellen" / "Zurücksetzen"
             self._rec_quality_event(d)
+        elif kind == "opened":                  # 1.65 (the user's test round): OBS opened by itself – say so, and in what profile
+            words = (obsown.text(obsown.STAYS) if d.get("ours") else "", _("Deine Runden werden aufgenommen."), d.get("problem", ""))
+            self._note(_("Fog Scout hat OBS geöffnet"), " ".join(w for w in words if w), over_game=True)
+        elif kind == "obs_own":                 # FSC-0100
+            self._obs_own_said(d.get("what", ""), d.get("wanted", False))
+        elif kind == "obs_trial":               # … its trial recording
+            self._obs_trial_said(**d)
         elif kind == "unindexed":               # "Aufnahmen nachtragen …": what the folder holds beside the index
             self._rec_unindexed(d)
 
@@ -1631,6 +2378,8 @@ class SettingsTab:
         if self.recorder.recording:
             self.recorder.record_stop()
             self._clip_toast(_("Aufnahme wird beendet …"), _("Die Datei erscheint im Tab Aufnahmen"), 4)
+            return
+        if self._minimal():                     # it starts none
             return
         if not (self.settings.get("rec_folder") or self.settings.get("rec_on")):
             self._log(_("Kein Aufnahmeordner gewählt – Einstellungen → Aufnahmen."), "Fehler")
@@ -1647,6 +2396,10 @@ class SettingsTab:
         if not self.recorder.recording:
             self._log(_("Keine Aufnahme läuft."), "System")
             return
+        if not obsrec.able(self.recorder, obsrec.PAUSE):         # FSC-0099: the key says it, there is no button then
+            self._log(_("Diese Aufnahme lässt sich nicht pausieren."), "System")
+            self._clip_toast(_("Diese Aufnahme lässt sich nicht pausieren."), "", 3)
+            return
         on = not bool(getattr(self, "_rec_paused", False))
         self.recorder.record_pause(on)
         self._clip_toast(_("Aufnahme pausiert") if on else _("Aufnahme läuft weiter"), "", 3)
@@ -1654,6 +2407,8 @@ class SettingsTab:
     def mark_clip(self):
         """1.4.2: hotkey (F8) – note this moment in the running OBS recording; the clip editor jumps to it.
         1.6: and (setting rec_instant) save the last seconds of OBS's replay buffer as a clip right away."""
+        if self._minimal():
+            return
         instant = bool(self.settings.get("rec_on") and self.settings.get("rec_instant", True))
         if self.recorder.recording:
             self.recorder.mark()
@@ -1662,7 +2417,9 @@ class SettingsTab:
             return
         if instant:
             self._clip_toast(_("Clip wird gespeichert …"),
-                             _("Die letzten {n} s aus dem Puffer von OBS", n=int(self.settings.get("rec_clip_s", 30))),
+                             (_("Die letzten {n} s", n=int(self.settings.get("rec_clip_s", 30)))
+                              if obsrec.by_itself(self.recorder) else
+                              _("Die letzten {n} s aus dem Puffer von OBS", n=int(self.settings.get("rec_clip_s", 30)))),
                              6)
             hist = self._hist or {}
             self.recorder.instant_clip(label=hist.get("map", ""), role=hist.get("role", ""),
@@ -1676,8 +2433,8 @@ class SettingsTab:
             self.toast.show(title, text, seconds)
 
     def _reveal_rec(self, card="st.more.rec"):
-        """Overview tile "Aufnahmen" → Settings, tab "Aufnahmen", the card "Aufnahmen mit OBS" lit up; 1.28:
-        "Verbindung prüfen …" → the card "OBS-Verbindung" on the tab "Verbindungen"."""
+        """Overview tile "Aufnahmen" → Settings, tab "Aufnahmen", the card "Aufnahmen" lit up; or
+        ``card``: the one "OBS-Verbindung" on the tab "Verbindungen"."""
         self.qt.show_page("settings")
         self._qt_refresh(force=True)
         self.qt.reveal("settings", card)
@@ -1720,7 +2477,7 @@ class SettingsTab:
     def _scene_tick(self):
         """1.57.119: tell the recorder when the game went from lobby/menus to a match or back (only a change, only
         with the tick set and DBD running) – it switches OBS's scene (obsrec.Recorder._scene)."""
-        if not self.settings.get("rec_scenes", False) or self.game is None or self.simulate:
+        if not self.settings.get("rec_scenes", False) or self.game is None or self.simulate or obsrec.by_itself(self.recorder):
             self._scene_sent = None
             return
         state = self._scene_state(time.time())
@@ -1731,6 +2488,8 @@ class SettingsTab:
     def _rec_tick(self):
         """1.4.1: the recorder learns whether DBD runs (replay buffer, checks); the overlay shows a REC dot."""
         self.recorder.set_game(self.game is not None and not self.simulate)
+        self._rec_source_seen()
+        self._mics_look()
         self._rec_tab_tick()
         # 1.8.31 (user: "das Rekord-Zeichen finde ich nicht mehr"): it shows only while OBS records a round – with
         # recordings switched on, "Overlay testen" shows it too, so one sees where it sits
@@ -1757,10 +2516,11 @@ class SettingsTab:
         capture and the tick on and DBD there; otherwise a transparent picture once."""
         want = (bool(self.settings.get("rec_on", False)) and bool(self.settings.get("rec_window", False))
                 and bool(self.settings.get("rec_overlay", False)) and self.game is not None
+                and not obsrec.by_itself(self.recorder)
                 and not self._stage_live())        # 1.57.160: in its own window the overlay is not over the game
         writer = getattr(self, "_overlay_writer", None)
         if not want:
-            if writer is not None and writer.key is not None:
+            if writer is not None:
                 writer.submit([], (0, 0), None)
             return
         if writer is None:
@@ -1799,7 +2559,8 @@ class SettingsTab:
         (a task of before started this copy) the old tasks are replaced (autostart.ensure)."""
         # 1.57.174 (audit): tools/bench*.py and screenshots.py start the program in a throw-away folder – the real
         # shortcuts pointed there after. 1.57.196: nor with a data folder of its own (tests) or an unpacked .exe
-        if self.simulate or os.environ.get("DBDMS_DATA_DIR") or (frozen() and not installed()):
+        # nor while the settings cannot be read: "autostart" is then the default and not what the user chose
+        if self.simulate or os.environ.get("DBDMS_DATA_DIR") or (frozen() and not installed()) or _locked(self.settings):
             self._read_autostart()
             return
         if IS_WIN:
@@ -1821,8 +2582,8 @@ class SettingsTab:
                 auto = (False, f"{type(e).__name__}: {e}")
             if auto is not None:
                 self.events.put(("status_log", _(
-                    "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und "
-                    "Infobereich).") if auto[0] else _("Autostart mit Windows fehlgeschlagen: {error}", error=auto[1])))
+                    "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter "
+                    "Einstellungen → Allgemein).") if auto[0] else _("Autostart mit Windows fehlgeschlagen: {error}", error=auto[1])))
         self._read_autostart()
 
     def _setup_done(self, ok, msg):
@@ -1952,11 +2713,16 @@ class SettingsTab:
 
     def _update_quiet(self) -> bool:
         """Nothing the pop-up or the restart would interrupt: no DBD, round, recording or clip being saved, no editor
-        or dialog open, no other question waiting."""
+        or dialog open, no other question waiting, nothing over the page."""
         self._game_rect()                         # looks for the DBD window (at most once a second)
         self._clip_windows_prune()
         return not (self.game is not None or self._update_blocked() or self._clip_windows or self._qt_dialogs
-                    or self._qt_question is not None or getattr(self, "_release_busy", False))
+                    or self._qt_question is not None or getattr(self, "_release_busy", False) or self._over_page())
+
+    def _over_page(self) -> bool:
+        """The setup, the introduction, "Was ist neu" or the match data's guide is on display: a question that comes by itself waits."""
+        q = getattr(self, "qt", None)
+        return q is not None and q.isVisible() and (bool(q._setup_on) or q._covered())
 
     def _update_wait(self):
         if self._upd_job is None:
@@ -2008,9 +2774,9 @@ class SettingsTab:
         if self._upd_win is not None:
             self._upd_win.close()
         w = self._upd_win = UpdateWindow(version, bool(self.settings.get("dark_mode", True)),
-                                         float(self.settings.get("ui_zoom", 1.0)), self._update_window_closed)
+                                         float(self.settings.get("ui_zoom", 1.0)), self._update_window_closed,
+                                         self._update_again)
         w.say(_("Lade Update …"), 0, 0)
-        w.adjustSize()
         w.move(self.qt.frameGeometry().center() - w.rect().center())
         w.show()
         w.raise_()
@@ -2026,12 +2792,29 @@ class SettingsTab:
         self.qt.raise_()
         self.qt.activateWindow()
         if w is not None and not w.failed:
-            self.toast.show(_("Updates"), w.line.text(), self.UPDATE_NOTE_S)
+            self.toast.show(_("Updates"), w.text, self.UPDATE_NOTE_S)
 
-    def _update_say(self, text: str, step=None, percent=None, seconds=None):
+    def _update_again(self):
+        """FSC-0119: "Erneut versuchen" in the update's window. A setup that is here and still ours is only started
+        again (Windows was answered with "Nein"), else it is fetched again; both check it as the first time."""
+        from . import relupdate, restart
+        rel = self._release
+        if rel is None or getattr(self, "_release_busy", False) or self._upd_start is not None:
+            return
+        self._upd_agreed = (rel, False)
+        folder = os.path.join(self.data_dir, relupdate.UPDATE_DIR)
+        path = os.path.join(folder, rel.setup_name)
+        if rel.sha256 and restart.setup_still_ours(path, rel.sha256, folder):
+            self._upd_setup = (path, rel.sha256)
+            self._update_say("", 1)
+            self._update_due()
+        else:
+            self._release_download()
+
+    def _update_say(self, text: str, step=None, percent=None, seconds=None, amount=None, head=""):
         """How the update stands: in its window, else in the note that is on the screen."""
         if self._upd_win is not None:
-            self._upd_win.say(text, step, percent)
+            self._upd_win.say(text, step, percent, amount, head)
         else:
             self.toast.say(_("Updates"), text, seconds or self.UPDATE_NOTE_S)
 
@@ -2042,7 +2825,7 @@ class SettingsTab:
             if self._upd_win is not None:         # 1.57.188: nobody asked for it – the program comes up, the note says why
                 self._upd_win.failed = True
                 self._upd_win.close()
-            self.toast.show(_("Updates"), text, 15)
+            self.toast.show(_("Updates"), text, 15, kind="err")
 
     def _update_install(self):
         (path, sha256), (rel, by_itself) = self._upd_setup, self._upd_agreed
@@ -2066,7 +2849,11 @@ class SettingsTab:
         self._release_install(path, sha256)
         if self._upd_start is not None:           # 1.57.201: Windows asks – _release_wait says it when declined
             self._upd_asked = True
-            self._update_say(self.upd_status.get(), 2)
+            if self._upd_win is not None:
+                self._update_say(_("Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter."), 2,
+                                 head=_("Warten auf deine Zustimmung"))
+            else:
+                self._update_say(self.upd_status.get(), 2)
         elif not self._quitting:                  # not started: why
             self._update_stopped(self.upd_status.get())
 
@@ -2148,7 +2935,7 @@ class SettingsTab:
         if self._upd_look is not None:            # 1.57.188: it runs already
             self.upd_btn.state(["disabled"])
             self.upd_status.set(_("Suche nach Updates …"))
-        elif frozen() and self.settings.get("auto_update", True):
+        elif frozen() and self.settings.get("auto_update", True) and not _locked(self.settings):
             self.root.after(self.RELEASE_CHECK_DELAY_MS, lambda: self.check_update(quiet=True))
 
     RELEASE_CHECK_DELAY_MS = 20000
@@ -2171,9 +2958,9 @@ class SettingsTab:
 
         def progress(got, total):
             pct = int(got * 100 / max(1, total))
-            if pct >= last[0] + 5:
+            if pct > last[0]:
                 last[0] = pct
-                self.events.put(("status_upd", _("Lade Update … {pct} %", pct=pct), pct))
+                self.events.put(("status_upd", _("Lade Update … {pct} %", pct=pct), pct, (got, total)))
 
         def retried(n, total):
             last[0] = 0                             # the next try starts from the beginning
@@ -2336,6 +3123,9 @@ class SettingsTab:
         if self._hist is not None:
             return _("Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu "
                      "starten“ klicken.")
+        if self.recorder.recording and obsrec.by_itself(self.recorder):
+            return _("Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch "
+                     "einmal auf „Aktualisieren und neu starten“ klicken.")
         if self.recorder.recording:
             return _("Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme "
                      "stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.")
@@ -2444,27 +3234,22 @@ class SettingsTab:
         self.settings.set("crash_seen", found[0])
         self._save_soon()
         when = time.strftime("%d.%m.%Y %H:%M", time.localtime(found[0]))
-        self.root.after(self.CRASH_ASK_DELAY_MS, lambda: self._crash_ask(when))
+        self.root.after(self.CRASH_ASK_DELAY_MS, lambda: self._crash_wait(when))
+
+    def _crash_wait(self, when):
+        if self._over_page():
+            self.root.after(self.CRASH_ASK_DELAY_MS, lambda: self._crash_wait(when))
+        else:
+            self._crash_ask(when)
 
     def _crash_ask(self, when):
         if not self._ask(_("Fog Scout ist abgestürzt"),
                          _("Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht "
                            "mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im "
                            "Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.", when=when),
-                         lambda: self._crash_ask(when), ok_text=_("Diagnose kopieren")):
+                         lambda: self._crash_ask(when), ok_text=_("Diagnose kopieren"), unasked=True):
             return
         self.show_diagnose()
-
-    def _news_check(self):
-        """1.8.79: after an update the overview lists what changed since the version last run (the entries
-        of whatsnew.file_name after it, 1.57.124 in the UI language) until "Verstanden"; a first start or nothing to tell
-        only remembers the version."""
-        seen = str(self.settings.get("seen_version") or "")
-        self._news, self._news_since = [], seen
-        if seen and seen != __version__:
-            self._news = whatsnew.load(os.path.join(self.root_dir, whatsnew.file_name(i18n.current())), seen)
-        if not self._news:
-            self._news_seen()
 
     def _discover(self, action, key):
         """1.57.132: the overview's card "Schon ausprobiert?" – open the place of the feature, click it away, or
@@ -2493,13 +3278,6 @@ class SettingsTab:
             return
         self.settings.set("discover_dismissed", gone)
         self._save_soon()
-
-    def _news_seen(self):
-        """"Verstanden" on the overview's card – and the start without anything to show."""
-        self._news, self._news_since = [], __version__
-        if self.settings.get("seen_version") != __version__:
-            self.settings.set("seen_version", __version__)
-            self._save_soon()
 
     def _show_update_status(self):
         """What start.bat / update.py did before this start (update installed, skipped, packages)."""

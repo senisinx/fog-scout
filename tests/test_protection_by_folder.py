@@ -518,8 +518,8 @@ def test_a_new_video_under_the_name_of_a_deleted_one_is_not_cleaned_up_for_it(tm
     if not known:                                             # its volume can be told only afterwards
         sticks["V"], r.cfg = None, obsrec.Config(on=True, folder=at, farming_days=1)
 
-    def deleting(folder, path):
-        delete(folder, path)
+    def deleting(*args):
+        delete(*args)
         sticks["V"] = None if known else at
         monkeypatch.setattr(fsops, "delete_inside", delete)
     monkeypatch.setattr(fsops, "delete_inside", deleting)

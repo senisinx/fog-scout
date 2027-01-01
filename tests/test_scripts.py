@@ -362,3 +362,26 @@ def test_no_model_loads_before_dbd_and_none_with_the_automatic_detection_off(tmp
     finally:
         wk.stop()
         wk.join(timeout=10)
+
+
+def test_mexican_spanish_alone_knows_every_map_and_realm():
+    """maps.json lists a Mexican name only where it differs – the others are the Spanish ones."""
+    cat = Catalog(ROOT, ["es-MX"])
+    supplied = [m for m in cat.maps.values() if not m.custom]
+    assert supplied and {h.map_id for h in cat.hypotheses if h.lang == "es-MX"} == {m.id for m in supplied}
+    assert all(m.names["es-MX"] and m.realm_names["es-MX"] for m in supplied)
+    tower, sands = cat.maps["coal-tower"], next(m for m in supplied if m.name == "Dead Sands")
+    assert tower.names["es-MX"] == tower.names["es"] and sands.names["es-MX"] != sands.names["es"]
+
+
+def test_the_layout_number_as_one_sign_names_its_layout():
+    """The models of the other scripts read "II" mostly as the one sign Ⅱ – it told no layout before 2.0."""
+    from fogscout.ocr import _wide_group
+    cat = Catalog(ROOT, ["en", "ja"])
+    _names, _realms, alphabet = cat.by_model["cjk"]
+    group_of = {c: i + 1 for i, c in enumerate(alphabet)}
+    junk = len(alphabet) + 1
+    assert _wide_group("Ⅱ", group_of, junk) == group_of["Ⅱ"] and _wide_group("Ⅷ", group_of, junk) == junk
+    signs = {(h.map_id, h.variant) for h in cat.hypotheses if h.name_key[-1] in "ⅠⅡⅢⅣⅤ"}
+    assert signs == {(m.id, v) for m in cat.maps.values() if not m.custom and len(m.variants) > 1 for v in m.variants}
+    assert all(h.model == "cjk" for h in cat.hypotheses if h.name_key[-1] in "ⅠⅡⅢⅣⅤ")       # Latin names: as before

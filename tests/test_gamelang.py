@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fogscout import gamelang  # noqa: E402
 from fogscout.catalog import Catalog  # noqa: E402
+from fogscout.gamelang import fold  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS = list(Catalog(ROOT, ["en", "de"]).maps.values())
@@ -72,7 +73,7 @@ def test_every_name_of_another_language_names_that_language_and_never_a_wrong_on
             if hit is None:
                 missed.append(name)
                 continue
-            assert m.names.get(hit[0]) == name, (code, name, hit)
+            assert fold(m.names.get(hit[0])) == fold(name), (code, name, hit)      # the banner is in capitals
             found += 1
     assert found >= 270
     assert all(n == "Gra" or any(n == x.names.get("en") for x in MAPS) for n in missed), missed

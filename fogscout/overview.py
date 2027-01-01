@@ -6,18 +6,20 @@ matches from the files – comes from App._joined(), which is cached by file tim
 from __future__ import annotations
 
 import datetime
+import logging
 import time
 import types
 from collections import namedtuple
 from dataclasses import dataclass, field
 
-from . import askai, dashboard, history, obsrec, official, records, regions, sysinfo, sysview, theme
+from . import askai, dashboard, history, obsrec, official, records, regions, roundresult, scope, sysview, theme, tour
 from .catalog import round_map as shown
 from .i18n import N_, _
 from .lobby import killer_label
 from .status import DOT_STYLE, user_state
 from .textnorm import fmt_duration, roman
 
+log = logging.getLogger("fogscout")
 LAST_ROUNDS = 5
 OBS_STATE_FRESH_S = 60.0     # 1.24.3: OBS's state from the recordings page counts this long (only that page asks)
 DAYS = 14                 # 1.11.14: the overview's chart "Runden pro Tag" covers this many days, today the last
@@ -51,6 +53,7 @@ class Switch:
 
 
 # 1.57.128 (user picked draft E – "neun Schalter ohne Ordnung"): the card "Funktionen" in three groups
+# FSC-0081: the switches of "Minimal" stand in no group, their card is called "Im Spiel"
 SWITCH_GROUPS = (
     (N_("Erkennung und Aufnahme"), ("detect", "rec", "notify")),
     (N_("Im Spiel sichtbar"), ("sysinfo", "today", "media", "inputs", "timers", "duel")),
@@ -72,6 +75,28 @@ class Op:
 
 
 @dataclass
+class Question:
+    """FSC-0097: the line about a round whose result nobody knows for sure (round_question)."""
+    text: str
+    t: float = 0.0                            # the round asked about, 0 = none left (only "Rückgängig")
+    answers: list = field(default_factory=list)        # [(button, Round.verdict it means, tooltip)]
+    more: str = ""                            # "noch 2 offen"
+    every: str = ""                           # target of "Alle ansehen" (dashboard.rounds_target), "" = not shown
+    undo: str = ""                            # tooltip of "Rückgängig", "" = nothing to take back
+
+
+@dataclass
+class Hint:
+    """FSC-0094: the line at the top that offers the match data or the introduction (hint). A click posts ("hint", (key, yes))."""
+    key: str                                  # "match" | "tour"
+    title: str
+    text: str
+    yes: str                                  # its two buttons with their tooltips
+    yes_tip: str
+    no_tip: str
+
+
+@dataclass
 class Overview:
     status_kind: str = "idle"                 # DOT style: ok | warn | err | info | idle
     status_text: str = ""
@@ -87,20 +112,23 @@ class Overview:
     switches: list = field(default_factory=list)       # 1.14: Switch per feature the overview can flip
     note: str = ""                            # doubtful detection
     unknown: str = ""                         # banner without a known map
+    ask: Question | None = None               # FSC-0097: the newest round without a clear result – the user says it
+    hint: Hint | None = None                  # FSC-0094: of ask, hint and discover only one is there (one_card)
     today: list = field(default_factory=list)
     today_note: str = ""
     system: list = field(default_factory=list)         # [(label, text, frac | None, colour | None)]
     system_note: str = ""
     rounds: list = field(default_factory=list)         # [RoundRow(map, right-hand text, t, recording path)]
     log_alert: bool = False
-    news: list = field(default_factory=list)           # 1.8.79: [(version, title, detail)] since the version last run
     week: list = field(default_factory=list)           # 1.8.83: this week against the last one (Facts); [] = no rounds
     week_note: str = ""
-    news_since: str = ""                      # the card's title
     discover: tuple | None = None             # 1.57.132: (key, title, sentence) of the card "Schon ausprobiert?"
     charts: object = None                     # 1.57.92: Charts – more diagrams below the numbers
     days: dict = field(default_factory=dict)  # 1.11.14: chart data (trendchart panel "killer") – {} = no round in DAYS
     dark: bool = True
+    scope: str = ""                           # FSC-0081: what was chosen last, and why it is not there yet
+    scope_note: str = ""
+    scope_waits: bool = True                  # … for the end of the round; else it could not be saved
 
 
 # 1.57.132 (analysis: much is off by default and the setup assistant names none of it): one feature at a time on
@@ -117,7 +145,7 @@ DISCOVER = (
      N_("Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst "
         "und als Killer stehen die Haken-Stufen jedes Survivors darunter."), _ov("show_timers")),
     ("rec", N_("Jede Runde aufnehmen"),
-     N_("Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und "
+     N_("Mit OBS oder ohne nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und "
         "räumt alte Aufnahmen nach Grösse auf."), lambda st: bool(st.get("rec_on"))),
     ("charts", N_("Diagramme im Spiel"),
      N_("Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …"),
@@ -147,6 +175,64 @@ def discover(settings, in_round: bool = False):
         if key not in gone and not used(settings):
             return key, _(title), _(text)
     return None
+
+
+def one_card(settings, ask=None, matches=(), in_round: bool = False, touring: bool = False) -> str:
+    """FSC-0094: which card the overview shows – one at a time: a round's result to confirm, the match data, the
+    introduction, "Schon ausprobiert?"; "" = none. While a round runs, the introduction is open or the first setup is not
+    finished ("Einrichtung fortsetzen" stands in the navigation) nothing is offered."""
+    if ask:
+        return "ask"
+    if in_round or touring or settings.get("setup_open"):
+        return ""
+    if not matches and settings.get("official_hint", True):
+        return "match"
+    if tour.state(settings.get("tour_state")) not in tour.ENDS:
+        return "tour"
+    return "discover" if discover(settings) else ""
+
+
+def hint(key: str, settings) -> Hint | None:
+    """The words of the cards "match" and "tour" (one_card)."""
+    if key == "match":
+        return Hint(key, _("Genaue Kills und Escapes"),
+                    _("Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein "
+                      "paar Minuten."), _("Jetzt einrichten"), _("Öffnet die Anleitung für die Match-Daten."),
+                    _("Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“."))
+    if key != "tour":
+        return None
+    gone = _("Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.")
+    if settings.get("tour_state") == "running":
+        return Hint(key, _("Einführung fortsetzen?"), _("Es geht dort weiter, wo du aufgehört hast."), _("Weitermachen"),
+                    _("Zeigt die nächste Station der Einführung."), gone)
+    return Hint(key, _("Neu: kurze Einführung"),
+                _("In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts."), _("Zeigen"),
+                _("Startet die Einführung."), gone)
+
+
+def _tour_card(app, o: Overview) -> None:
+    """With "Minimal" (FSC-0081): of the cards only the introduction."""
+    layer = getattr(getattr(app, "qt", None), "tour", None)
+    if getattr(app, "_hist", None) is None and not app.settings.get("setup_open") and not (layer is not None and layer.running()) \
+            and tour.state(app.settings.get("tour_state")) not in tour.ENDS:
+        o.hint = hint("tour", app.settings)
+
+
+def _cards(app, o: Overview, now: float, j) -> None:
+    """The one card on display into ``o`` (one_card)."""
+    ask = round_question(app, now)
+    layer = getattr(getattr(app, "qt", None), "tour", None)
+    key = one_card(app.settings, ask, getattr(j, "matches", None) or (), getattr(app, "_hist", None) is not None,
+                   layer is not None and layer.running())
+    if key == "ask":
+        o.ask = ask
+    elif key == "discover":
+        o.discover = discover(app.settings)
+    else:
+        o.hint = hint(key, app.settings)
+
+
+_cards_failed = set()                         # errors of _cards already in the log (it is asked 4×/s)
 
 
 def headline(app, label: str) -> str:
@@ -225,7 +311,11 @@ def regions_words(app) -> tuple:
 
 def status_rows(app, now: float, is_win: bool) -> list:
     """1.57.80 (user picked draft D "Einklappbar"): the rows under the state at the navigation's foot –
-    [(title, words, level)] for OBS and the server regions; level "ok"/"warn"/"err"/"off". Only values held anyway."""
+    [(title, words, level)] for OBS and the server regions; level "ok"/"warn"/"err"/"off". Only values held anyway.
+    FSC-0099: the first is "Aufnahme" while Fog Scout records by itself; a click goes by the place (qt_window.NavFoot).
+    FSC-0081: none with "Minimal"."""
+    if scope.minimal(app.settings):
+        return []
     if not app.settings.get("rec_on", False):
         obs = (_("aus"), "off")
     elif getattr(app.recorder, "recording", False):
@@ -233,7 +323,20 @@ def status_rows(app, now: float, is_win: bool) -> list:
     else:
         level, words = switch_state(app, "rec", True, is_win)
         obs = (words or _("bereit"), level or "ok")
-    return [("OBS", obs[0], obs[1]), (_("Server"), *regions_words(app))]
+    rows = [(_("Aufnahme") if obsrec.by_itself(app.recorder) else "OBS", obs[0], obs[1]), (_("Server"), *regions_words(app))]
+    up = upload_row(app)
+    return [*rows, up] if up else rows
+
+
+def upload_row(app):
+    """Test round 1.65 (user: "etwas visuelles … wenn etwas darauf wartet auf yt hochgeladen zu werden"): the line "YouTube" for as long as
+    something is still to be sent: (title, words, level, why it waits)."""
+    n = len(getattr(app, "_yt_queued", ())) - len(getattr(app, "_yt_up", ()))
+    if n < 1:
+        return None
+    sent, why = getattr(app, "_yt_sent_pct", None), str(getattr(getattr(app, "youtube", None), "status", "") or "")
+    words = _("lädt hoch, {pct} %", pct=sent) if sent is not None else _("{n} Videos warten", n=n) if n > 1 else _("1 Video wartet")
+    return "YouTube", words, "ok" if sent is not None else "warn", why
 
 
 def _num(v: float, digits: int = 1) -> str:
@@ -346,14 +449,16 @@ def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str
         if getattr(rec, "failed", None):                         # 1.57.175: until a round is saved again
             n = rec.failed[1]
             return "err", _("{n} Runden fehlen", n=n) if n > 1 else _("letzte Runde fehlt")
-        obs = _obs_asked(app)
+        obs, own = _obs_asked(app), obsrec.by_itself(rec)
+        if own and obs is not None and not obs.get("connected") and not obs.get("error"):
+            return "off", _("wartet auf DBD")
         if obs is not None:
-            return ("ok", _("bereit")) if obs.get("connected") else ("warn", _("OBS nicht erreichbar"))
+            return ("ok", _("bereit")) if obs.get("connected") else ("warn", _("nicht bereit") if own else _("OBS nicht erreichbar"))
         ready = getattr(rec, "obs_ready", None)        # 1.24.5 (review): the recorder's own answer while DBD runs –
         if ready is True:                               # never "bereit" without knowing
             return "ok", _("bereit")
         if ready is False:
-            return "warn", _("OBS nicht verbunden")
+            return "warn", _("nicht bereit") if own else _("OBS nicht verbunden")
         return "off", _("wartet auf DBD")
     if key == "sysinfo":
         if not is_win:
@@ -403,6 +508,9 @@ def connections(app, is_win: bool = True) -> list:
     for key, _name in LINKS:
         name = link_name(app, key)
         if key == "obs":
+            if obsrec.by_itself(getattr(app, "recorder", None)):       # FSC-0099
+                out.append((key, name, _("nicht benutzt"), "off"))
+                continue
             on, ready, state = bool(st.get("rec_on", False)), True, "rec"
         elif key == "claude":
             on = any(st.get(k, False) for k in ("claude_on", "claude_editor", "claude_image", "claude_frame",
@@ -431,9 +539,16 @@ def switches(app, is_win: bool = True) -> list:
     OBS has a folder or is on – a switch that can do nothing useful is not shown (like actions())."""
     st = app.settings
     o = st.get("overlay") or {}
+    if scope.minimal(st):                                      # FSC-0081
+        timer = bool(o.get("show_timer", True)) and bool(o.get("show_info", True))
+        level, words = switch_state(app, "detect", bool(st.get("auto_detect", True)), is_win)
+        return [Switch(key, name, on, level="ok" if on else "off", state=_("an") if on else _("aus")) for key, name, on in (
+            ("map", _("Karte zeigen"), bool(o.get("show_map", True))), ("timer", _("Rundenzeit zeigen"), timer))] \
+            + [Switch("detect", _("Automatische Erkennung"), bool(st.get("auto_detect", True)), level=level, state=words)]
     out = [Switch("detect", _("Automatische Erkennung"), bool(st.get("auto_detect", True)))]
     if st.get("rec_on", False) or st.get("rec_folder"):
-        out.append(Switch("rec", _("Aufnahmen mit OBS"), bool(st.get("rec_on", False))))
+        out.append(Switch("rec", _("Aufnahmen mit Fog Scout") if obsrec.by_itself(getattr(app, "recorder", None))
+                          else _("Aufnahmen mit OBS"), bool(st.get("rec_on", False))))
     out.append(Switch("notify", _("Lobby-Meldung"), bool(st.get("lobby_notify", True))))
     out.append(Switch("sysinfo", _("Systemwerte im Spiel"), st.get("sysinfo", "off") != "off"))
     out.append(Switch("today", _("„Heute“ im Spiel"), bool(o.get("show_today", True))))
@@ -533,6 +648,49 @@ def today(app, now: float) -> tuple[list, str]:
     return tiles + ([ask] if ask else []), note
 
 
+UNDO_S = 60.0             # FSC-0097: how long the last answer can be taken back in its line
+ANSWERED = {"W": N_("als gewonnen gezählt"), "L": N_("als verloren gezählt"), "X": N_("wird nicht gezählt")}
+
+
+def round_name(app, r, now: float) -> str:
+    """"Coal Tower · Survivor · 22:14" – with the day when it is not today's."""
+    who = killer_label(r.killer) if r.role == "killer" and r.killer else app._role_name(r.role)
+    day = "" if r.t >= history.period_start("day", now) else "%d.%m. "
+    return " · ".join(x for x in (shown(r.map), who, time.strftime(day + "%H:%M", time.localtime(r.t))) if x)
+
+
+def round_question(app, now: float):
+    """FSC-0097: the newest round that counts in no streak yet because its result is not sure (roundresult.questions),
+    with a guess where the screen gave one, and "Rückgängig" for the answer just given (App._asked: start, verdict,
+    when). None: nothing to ask or to take back – the line takes no room. Never over the game: this page only."""
+    j = app._joined()
+    found = roundresult.questions(j.rounds, j.off, now)
+    undo, asked = "", getattr(app, "_asked", None)
+    if asked is not None and 0 <= now - asked[2] <= UNDO_S:
+        r = next((r for r in reversed(j.rounds) if r.t == asked[0]), None)
+        if r is not None and r.verdict == asked[1] and id(r) not in j.off:       # not changed or known since
+            undo = round_name(app, r, now) + " · " + _(ANSWERED[asked[1]])
+    if not found:
+        return Question(undo, undo=_("Nimmt deine letzte Antwort zurück: {round}", round=undo)) if undo else None
+    r, call = found[0]
+    won, lost, out = (_("Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt."),
+                      _("Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt."),
+                      _("Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden."))
+    if call.win is None:
+        guess, answers = _("Ergebnis unbekannt"), [(_("Gewonnen"), "W", won), (_("Verloren"), "L", lost)]
+    elif call.win:
+        guess = _("wahrscheinlich {result}", result=_("entkommen") if r.role == "survivor" else _("gewonnen"))
+        answers = [(_("Stimmt"), "W", won), (_("Nein, verloren"), "L", lost)]
+    else:
+        guess = _("wahrscheinlich {result}", result=_("tot") if r.role == "survivor" else _("verloren"))
+        answers = [(_("Stimmt"), "L", lost), (_("Nein, gewonnen"), "W", won)]
+    more = len(found) - 1
+    return Question(round_name(app, r, now) + " · " + guess, r.t, answers + [(_("Nicht zählen"), "X", out)],
+                    _("noch {n} offen", n=more) if more else "",
+                    dashboard.rounds_target([r.t for r, _c in found]).replace("rounds:", "asked:", 1) if more else "",
+                    _("Nimmt deine letzte Antwort zurück: {round}", round=undo) if undo else "")
+
+
 def farming_question(app):
     """1.8.88: a tile for the rounds that look like farming (StatsTab._stats_farm_candidates: custom games the
     stats page lists as public, runs of short rounds against the same character) – the user decides, nothing
@@ -616,6 +774,10 @@ def session_text(j, now: float, gap: float = records.SESSION_GAP, since: float =
         bits.append(_("{share} entkommen", share=f"{part['escaped']:.0%}"))
     if part["bp"] is not None:
         bits.append(_("{bp} BP", bp=dashboard._bp(part["bp"])))
+    # FSC-0097: asked on the overview – here only that there is something to say, no message of its own
+    ask = sum(r.t >= start for r, _c in roundresult.questions(j.rounds, j.off, now + roundresult.ASK_AFTER_S))
+    if ask:
+        bits.append(_("{n} Runden brauchen dein Ergebnis", n=ask) if ask != 1 else _("1 Runde braucht dein Ergebnis"))
     return _("Sitzung beendet"), " · ".join(bits)
 
 
@@ -649,7 +811,10 @@ def recordings(app) -> Fact | None:
         bits.append(_("{n} mit Marke", n=sp.marked))
     if sp.oldest:
         bits.append(_("älteste {date}", date=time.strftime("%d.%m.", time.localtime(sp.oldest))))
-    colour = theme.DOT["err"] if failed or sp.free < obsrec.MIN_FREE else theme.DOT["warn"] if sp.free < obsrec.RESERVE else None
+    if sp.farming_free is not None:                # FSC-0132: their folder is on another drive
+        bits.append(_("Farming: {size} frei", size=_gb(sp.farming_free)))
+    low = min(sp.free, sp.farming_free if sp.farming_free is not None else sp.free) < obsrec.RESERVE
+    colour = theme.DOT["err"] if failed or sp.free < obsrec.MIN_FREE else theme.DOT["warn"] if low else None
     return Fact(_("Aufnahmen"), _("{size} frei", size=_gb(sp.free)), " · ".join(bits),
                 frac=1 - sp.free / sp.total, colour=colour, open="page:recordings")
 
@@ -661,7 +826,7 @@ def self_row(app):
     text = own.text() if own is not None else ""
     if not text:
         return None
-    return ("Fog Scout", text, min(1.0, own.current.cpu / 100), None)
+    return ("Fog Scout", text, min(1.0, own.current.cpu / 100), "")
 
 
 def system(app, now: float, is_win: bool) -> tuple[list, str]:
@@ -670,6 +835,9 @@ def system(app, now: float, is_win: bool) -> tuple[list, str]:
     if own is not None:
         rows.append(own)
     return rows, note
+
+
+LEVELS = ("", "warn", "err")          # of a value in the system card: nothing to say, yellow, red
 
 
 def _system_rows(app, now: float, is_win: bool) -> tuple[list, str]:
@@ -683,22 +851,19 @@ def _system_rows(app, now: float, is_win: bool) -> tuple[list, str]:
     rows = []
     # same order as the in-game card (sysinfo.hud_rows): CPU, GPU, hot spot/MEM, VRAM, RAM (1.7.5, user: "why are
     # GPU/CPU/hot spot in another place here?")
-    for name, temp, load, warm, hot, power in (("CPU", s.cpu_temp, s.cpu_load, sysinfo.CPU_WARM, sysinfo.CPU_HOT,
-                                                None),
-                                               ("GPU", s.gpu_temp, s.gpu_load, sysinfo.GPU_WARM, sysinfo.GPU_HOT,
-                                                s.gpu_power)):
+    for name, temp, load, power in (("CPU", s.cpu_temp, s.cpu_load, None), ("GPU", s.gpu_temp, s.gpu_load, s.gpu_power)):
         parts = ([f"{temp:.0f} °C"] if temp is not None else []) + ([f"{load:.0f} %"] if load is not None else []) \
             + ([f"{power:.0f} W"] if power is not None else
                [_("{n} % Leistung", n=f"{s.gpu_share:.0f}")] if name == "GPU" and s.gpu_share is not None else [])
         if parts:
             rows.append((name, " · ".join(parts), None if load is None else load / 100,
-                         sysinfo.temp_colour(temp, warm, hot) if temp is not None else None))
+                         LEVELS[sysview.level(name.lower(), temp)]))
     for name, t in (("Hotspot", s.gpu_hot), ("MEM", s.gpu_mem)):
         if t is not None:
-            rows.append((name, f"{t:.0f} °C", None, sysinfo.temp_colour(t, sysinfo.SPOT_WARM, sysinfo.SPOT_HOT)))
+            rows.append((name, f"{t:.0f} °C", None, LEVELS[sysview.level("spot", t)]))
     for name, used, total in (("VRAM", s.vram_used, s.vram_total), ("RAM", s.ram_used, s.ram_total)):
         if used is not None and total:
-            rows.append((name, f"{used:.1f} / {total:.0f} GB", used / total, None))
+            rows.append((name, f"{used:.1f} / {total:.0f} GB", used / total, LEVELS[sysview.level("full", used / total)]))
     note = ""
     if s.throttle:
         note = _("GPU DROSSELT (TEMP.)") if s.throttle == "thermal" else _("GPU DROSSELT (HW)")
@@ -803,7 +968,7 @@ def last_rounds(app, n: int = LAST_ROUNDS) -> list:
             who = (who + " · " if who else "") + _("Farming")
         if r.match_only:
             who = (who + " · " if who else "") + _("nur Match-Daten")
-        res = app._official_result(j.off.get(id(r)))
+        res = app._official_result(j.off.get(id(r)), r)      # FSC-0097: the same word as under „Letzte Runden“
         parts = [p for p in (who, res if res != "–" else "", fmt_duration(r.seconds)) if p]
         out.append(RoundRow(shown(r.map), " · ".join(parts), r.t, find(r.t) if find else None, r.map))
     return out
@@ -830,7 +995,11 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
     o.thumb_rev = getattr(app, "_thumb_rev", 0)
     o.facts = map_facts(app, now)
     o.headline = headline(app, label)
-    o.ops = ops(app, now, is_win)
+    minimal = scope.minimal(app.settings)
+    o.scope, o.scope_note = scope.wanted(app.settings), app._scope_words() if hasattr(app, "_scope_words") else ""
+    o.scope_waits = not hasattr(app, "_minimal") or app._minimal() != (o.scope == scope.MINIMAL)
+    if not minimal:
+        o.ops = ops(app, now, is_win)
     o.actions = actions(app)
     o.primary = primary_action(app, o.actions)
     o.switches = switches(app, is_win)
@@ -839,6 +1008,11 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
         o.note = _("Unsicher erkannt: {map} (gelesen „{name}“)", map=u["label"], name=u["name"])
     if app._unknown:
         o.unknown = _("Unbekannte Map gelesen: „{text}“", text=app._unknown[0])
+    o.dark = bool(app.settings.get("dark_mode", True))
+    o.log_alert = bool(getattr(app, "_log_alert", False))
+    if minimal:                             # FSC-0081: no round is counted or joined for what is not shown
+        _tour_card(app, o)
+        return o
     j = app._joined()                       # today and the last rounds: again only when the files or the minute change
     cache = getattr(app, "_ov_cache", None)
     if cache is None or cache[0] is not j or cache[1] != int(now // 60):
@@ -846,12 +1020,13 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
                                  days(app, now), charts(app, now))
     (o.today, o.today_note), o.rounds, (o.week, o.week_note), o.days = cache[2], cache[3], cache[4], cache[5]
     o.charts = cache[6]
-    o.dark = bool(app.settings.get("dark_mode", True))
     o.system, o.system_note = system(app, now, is_win)
-    o.log_alert = bool(getattr(app, "_log_alert", False))
-    o.news = list(getattr(app, "_news", None) or ())
-    if o.news:
-        o.news_since = _("Neu seit {version}", version=getattr(app, "_news_since", ""))
-    else:                                    # 1.57.132: never beside "Neu seit …"
-        o.discover = discover(app.settings, getattr(app, "_hist", None) is not None)
+    try:
+        _cards(app, o, now, j)
+    except Exception as e:                   # never the end of the start: the page without a card
+        if repr(e) not in _cards_failed:
+            _cards_failed.add(repr(e))
+            log.exception("Übersicht: Karte")
+    if o.hint is not None and o.hint.key == "match":      # the line at the top offers the same: one of the two at a time
+        o.today = [f for f in o.today if f.action != "official_setup"]
     return o

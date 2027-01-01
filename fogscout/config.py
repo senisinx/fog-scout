@@ -9,15 +9,17 @@ import os
 import re
 import time
 
-from . import fsops
+from . import fsops, scope
 
 log = logging.getLogger(__name__)
 
 HUD_SHOWN = ("above", "left", "right", "custom")    # settings.sysinfo values that show the system values
-SETTINGS_VERSION = 14
+SETTINGS_VERSION = 16
 
 DEFAULTS = {
     "settings_version": SETTINGS_VERSION,
+    "scope": "",                       # FSC-0081: "all" | "minimal" | "" never chosen (scope.py; the switches here are those of "all")
+    "minimal_loadouts": False,         # … the loadouts added to "Minimal"; "all" goes by overlay.show_loadouts
     # languages the game may show map names in (en, de, fr, es, es-MX, it, pl, pt-BR, tr)
     "languages": ["en", "de"],
     "game_lang_auto": True,             # 1.48: a banner in a game language not ticked ticks it (gamelang.py)
@@ -100,7 +102,7 @@ DEFAULTS = {
         "today_xy": [1.0, 0.0],         #   bottom_left / custom (centre of the card as a share of the window)
         "today_scale": 1.0,             # size of "today" (slider 60–200 %)
         "today_backdrop": False,        # dark area behind "today"
-        "today_streak": False,          # row "Serie" in "today": 4Ks / escapes in a row of the running session
+        "today_streak": False,          # row "Serie" in "today": wins (3K+) / escapes in a row of the running session
         "show_inputs": False,           # 1.39: the input card "Eingaben" (keys / mouse / gamepad held right now)
         "inputs_layout": "auto",        #   auto (device used last) / keyboard / gamepad
         "inputs_pos": "bottom_right",   #   bottom_left / bottom_right (in the black bar) / custom
@@ -191,6 +193,8 @@ DEFAULTS = {
     "rec_sort": "new",                  # 1.57.91: order of recordings › Runden (recindex.SORTS)
     "clips_sort": "new",                # … and of › Clips
     "rounds_view": "tiles",             # 1.57.84: recordings › Runden as tiles too
+    "player_part": True,                # FSC-0111: the player of the recordings page: only the game, without black borders
+    "player_volume": 100,               # … and how loud it plays (percent)
     "clips_view": "tiles",              # 1.57.83: recordings › Clips as tiles with a picture, or "list" (the table)
     "nav_collapsed": False,             # 1.57.80: the navigation folded to its icons by the user (the arrow at its foot)
     "hidden_columns": {},             # 1.3.6: {"col|col|…" of a table: [column ids]} hidden by a right-click
@@ -225,6 +229,14 @@ DEFAULTS = {
     "map_favorites": [],                # 1.57.103: map ids with the star on the maps page (chip "Favoriten")
     "killer_notes": {},                 # 1.38.30: own notes per killer, shown below the map's once the killer is known
     "welcome_seen": False,              # the setup assistant of the first start was finished or skipped
+    "setup_open": False,                # FSC-0094: it was shown by itself and is neither yet: it comes again at the next start
+    # FSC-0094: the introduction (tour.py). tour_state: new | offer | running | skipped | done; tour_at: the station it is at
+    # (its id); tour_seen: ids of the chapters asked about and answered; tour_ask: ask about a chapter at all
+    # tour_new: the first setup was made with the introduction there: this user is new, also once rounds are stored
+    "tour_state": "new", "tour_at": "", "tour_seen": [], "tour_ask": True, "tour_new": False,
+    "official_hint": True,              # FSC-0094: the overview's hint about the match data; off once clicked away or a file came
+    "own_file_window": False,           # test round 2.0: Fog Scout's own file window instead of the one of Windows
+    "ui_motion": "auto",                # FSC-0094: movement in the window: auto (as Windows says) | on | off
     "seen_version": "",                 # 1.8.79: the version last run – the overview lists what is new since
     "killer_aliases": {},               # killer names as read (skins, new killers): {fold(name): "The Nurse"}
     "stats_mode": "",                   # 1.8.51: game-mode filter of the statistics, "" = all modes
@@ -233,6 +245,7 @@ DEFAULTS = {
     "export_format": "csv",             # 1.8.91: csv | text
     "official_open_after_dbd": False,   # open stats.deadbydaylight.com once DBD was closed (userscript saves the matches)
     "official_dir": "",                 # where the userscript's files land ("" = the Windows download folder)
+    "official_guide": {},               # FSC-0095: browser and step of the guide (matchguide.Guide.state)
     "official_notify": True,
     "farming_crossplay": True,          # 1.2.20: a round whose lobby showed cross-play off is a farming round
     "farming_region": "ap-southeast-1",  # … and every round on this server region ("" = none)
@@ -245,6 +258,14 @@ DEFAULTS = {
     "farming_ignored": [],              # 1.6.1: rounds (repr of the start) not to offer as farming again
     "farming_opponents": [],            # 1.8.73: characters (as the stats page names them) you only meet while farming
     "rec_on": False,                    # 1.4: round recordings with OBS (obs-websocket on this PC)
+    "rec_source": "obs",                # FSC-0099: who records – "obs", or "own" = Fog Scout itself, which counts only with …
+    "rec_own_told": False,              # … this: what it records was read and confirmed (SettingsTab._rec_source_changed)
+    "rec_own_pc": True,                 # … all that the PC plays but the Discord app; the voices of others only when chosen:
+    "rec_own_discord": False,           # never taken over from the switches for OBS
+    "rec_own_mic": False,
+    "rec_own_mic_id": "",               # which microphone, "" = the one Windows has as its default …
+    "rec_own_mic_name": "",             # … and what it is called, for as long as it is not plugged in
+    "rec_own_clip_pc": None,            # … the PC's sound in clips and uploads too; None = never decided: it is not
     "rec_port": 4455,
     "rec_password": "",                 # 1.16.2: DPAPI-protected (spotify.protect), clear text before – read both
     "rec_volume": "",                   # the recording folder's drive (volume GUID) + path on it + last path
@@ -257,16 +278,26 @@ DEFAULTS = {
     "rec_buffer_auto": True,            # 1.4.1: start/stop OBS's replay buffer with DBD
     "rec_obs_start": False,             # 1.8.47: start OBS when DBD starts (OBS stays open afterwards)
     "shuffle_used": [],                 # 1.57.120: the Killers the shuffle drew in the running round of its roulette
+    "calc_steps": False,                # FSC-0115: the calculator's "So kommt die Zeit zustande" is open
+    "calc_builds": [],                  # FSC-0115: builds saved in the calculator (gencalc.clean_builds)
     "rec_scenes": False,                # 1.57.119: OBS's scene follows the game between the two scenes named here
     "rec_scene_lobby": "",
     "rec_scene_match": "",
     "rec_window": False,                # 1.8.41: our window capture of DBD in OBS instead of the monitor
-    "rec_capture": "window",            # 1.11.7: … through OBS's window capture or its game capture ("game")
     "rec_overlay": False,               # 1.8.89: our overlay as an image source over that window capture
     "rec_overlay_off": ["loadouts"],    # 1.57.178: elements left out of that picture (SettingsTab.OVERLAY_FEED's names)
     "rec_merge": False,                 # 1.4.2: pre-roll + round → one file (1.5.5: off – played too fast at the user's PC)
     "rec_farming_days": 7,              # 1.8.23: farming recordings go after this many days (0 = never)
     "rec_farming_dir": True,            # 1.5.3: recordings of farming rounds go into the subfolder "Farming"
+    "rec_farming_volume": "",           # FSC-0132: … or into this folder, on another drive too (kept as the recording folder is)
+    "rec_farming_rel": "",
+    "rec_farming_folder": "",
+    "rec_farming_was": [],              # … and those chosen before (recroots.former): their recordings stay in the list
+    "rec_clips_volume": "",             # FSC-0133: clips into this folder, in the same way
+    "rec_clips_rel": "",
+    "rec_clips_folder": "",
+    "rec_clips_was": [],
+    "rec_own_was": [],                  # the recording folders of before (as rec_farming_was): parts of a recording may be left there
     "rec_early": True,                  # 1.6: start at the end of the loading screen (spawn), the banner names it
     "rec_instant": True,                # 1.6: F8 also saves the last seconds of the replay buffer as a clip
     "rec_clip_s": 30,
@@ -292,6 +323,7 @@ DEFAULTS = {
     "clip_hw": "auto",                  # … encoder: "" CPU | auto (first working graphics-card encoder) | nvenc/amf/qsv
     "clip_censor_on": False,            # 1.7.2: clip editor hides the censor boxes when saving
     "clip_censor_style": "pixel",       # pixel | blur | black
+    "clip_draw_colour": "",             # FSC-0110: the free colour of the drawings chosen last (#rrggbb), "" = none yet
     "clip_censor_boxes": [],            # [[x, y, w, h] …] as fractions of the picture (the names stay put)
     "clip_censor_formats": [],          # FSC-0086: … [x, y, w, h, part]: for which picture format each is (keptboxes)
     "clip_mix_on": {"dbd": True, "discord": True, "mic": True},     # 1.8.6: clip editor sound mix – source on/off
@@ -348,12 +380,15 @@ DEFAULTS = {
 
 
 RECENT_KEPT = 8                         # palette.RECENT_KEPT (palette imports nothing from here)
+TOUR_KEPT = 60                          # tour.SEEN_KEPT: ids of chapters, those of other versions among them
 # 1.28 (audit F11): settings whose type the code relies on – a hand-edited "claude_on": "false" counted as on
 TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude_frame": bool, "claude_stats": bool,
          "claude_model": str, "claude_spent": dict, "ai_service": str, "openai_model": str, "openai_spent": dict,
          "claude_unpriced": dict, "openai_unpriced": dict, "gemini_unpriced": dict,
          "openai_told": bool, "gemini_model": str, "gemini_spent": dict, "gemini_told": bool,
          "palette_recent": list, "rec_obs_before": dict,
+         "tour_state": str, "tour_at": str, "tour_seen": list, "tour_ask": bool, "tour_new": bool, "ui_motion": str, "own_file_window": bool,
+         "official_hint": bool, "setup_open": bool,
          "discover_dismissed": list}
 
 
@@ -369,7 +404,7 @@ def _typed(key, value, default):
         return value if isinstance(value, want) else copy.deepcopy(default)
     if not isinstance(value, list):
         return copy.deepcopy(default)
-    return [v for v in value if isinstance(v, str)][:RECENT_KEPT]
+    return [v for v in value if isinstance(v, str)][:TOUR_KEPT if key == "tour_seen" else RECENT_KEPT]
 
 
 # 1.57.70 (deep review STAB-01, 156 of 1 980 fuzzed files): a readable settings.json with a wrong type or an absurd
@@ -378,6 +413,7 @@ def _typed(key, value, default):
 # NUM_LIMIT, and these keys within their range (the ends of what the controls offer, generously)
 NUM_LIMIT = 1e6
 RANGES = {"ui_zoom": (0.5, 3.0), "height": (0.01, 1.0), "margin": (0.0, 0.5)}     # these exact keys (overlay.height)
+TIMES = ("crash_seen",)                    # seconds since 1970, far above NUM_LIMIT
 RANGE_ENDS = {"opacity": (0.0, 1.0), "scale": (0.05, 20.0)}                         # and every key ending "_<end>"
 
 
@@ -413,6 +449,8 @@ def _fits(key: str, value, default) -> bool:
     if isinstance(default, bool):
         return isinstance(value, bool)
     if isinstance(default, (int, float)):
+        if key in TIMES:
+            return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 1e11
         if not _number(value):
             return False
         lo_hi = _range(key)
@@ -469,22 +507,57 @@ def export_settings(data: dict, path: str) -> None:
     (SECRET_KEYS), the YouTube queue (EXPORT_SKIP) and (review F-01) this PC's own values
     (LOCAL_KEYS: folders, setup path, window geometry …): read_backup never takes them from a file anyway, so in a
     shared backup they only told others about this PC. Old backups that still hold them import as before."""
-    data = {k: v for k, v in data.items() if k not in SECRET_KEYS and k not in EXPORT_SKIP and k not in LOCAL_KEYS}
+    data = {k: v for k, v in scope.full(data).items() if k not in SECRET_KEYS and k not in EXPORT_SKIP and k not in LOCAL_KEYS}
     fsops.write_atomic(path, json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8"))
 
 
+# FSC-0099: who records, and the sounds of a recording by Fog Scout itself
+OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_clip_pc")
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
-LOCAL_KEYS = ("rounds_deleted", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
+LOCAL_KEYS = ("rounds_deleted", "own_file_window", "rec_own_mic_id", "rec_own_mic_name", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
               "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
+              "rec_farming_volume", "rec_farming_rel", "rec_farming_folder", "rec_farming_was", "rec_own_was",
+              "rec_clips_volume", "rec_clips_rel", "rec_clips_folder", "rec_clips_was",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",
               "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
-              "rec_voices_told",
+              "rec_voices_told", "tour_at", "tour_new", "setup_open",
+              # FSC-0099: a file never switches the recording by Fog Scout itself on, nor a sound of it
+              *OWN_KEYS,
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
               "youtube_playlist_names", "youtube_playlist_clip", "youtube_playlist_round")
+
+
+# FSC-0094: how far the user is with the introduction. A reset leaves it (like welcome_seen: nothing is shown twice), and a
+# backup never takes it back (keep_tour)
+TOUR_KEYS = ("tour_state", "tour_seen", "tour_ask", "official_hint")
+TOUR_WAY = ("new", "offer", "running", "skipped", "done")           # tour.STATES, from the first to the last
+
+
+def _tour_of_before(data: dict, ver: int) -> None:
+    """Migration to 16: who used the program before the introduction is offered it once – nothing starts by itself."""
+    if ver < 16 and data["tour_state"] == "new" and (data.get("welcome_seen") or data.get("qt_geometry")):
+        data["tour_state"] = "offer"
+
+
+def keep_tour(raw: dict, current: dict) -> None:
+    """The introduction in a backup (``raw``) beside what is here: the state further on counts, a chapter seen on either side
+    is seen, and what was switched off here stays off. A backup from before the introduction changes nothing of it."""
+    def way(data):
+        value = data.get("tour_state")
+        return TOUR_WAY.index(value) if isinstance(value, str) and value in TOUR_WAY else 0
+    there = way(raw)
+    if TOUR_WAY[there] == "running":                    # its station is not in a backup (tour_at): begun there, offered here
+        there = TOUR_WAY.index("offer")
+    raw["tour_state"] = TOUR_WAY[max(there, way(current))]
+    seen = [_typed("tour_seen", d.get("tour_seen", []), []) for d in (current, raw)]
+    raw["tour_seen"] = seen[0] + [v for v in seen[1] if v not in seen[0]]
+    for k in ("tour_ask", "official_hint"):
+        if current.get(k) is False:
+            raw[k] = False
 
 
 def no_bar_defaults(data: dict) -> dict:
@@ -497,7 +570,7 @@ def no_bar_defaults(data: dict) -> dict:
     return data
 
 
-KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites")   # 1.57.70 (DATA-03): the user's own texts, not settings
+KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites", "calc_builds")   # 1.57.70 (DATA-03): the user's own texts, not settings
 _MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])", re.ASCII)
 KEPT_COSTS = ("claude_spent", "openai_spent", "gemini_spent", "claude_unpriced", "openai_unpriced", "gemini_unpriced")
 
@@ -510,11 +583,17 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
     the user's writing, the reset deleted them without a word. FSC-0040: and what the AI services cost per month –
     FSC-0069: without ``keep_content`` (the program did not start with them) only what is a month and an amount."""
     data = copy.deepcopy(DEFAULTS)
+    data[scope.KEY] = scope.named(current)           # FSC-0081: who chose "Minimal" does not get everything switched on
+    data.update((k, current[k]) for k in scope.CHOICES if isinstance(current.get(k), bool))
     for k in ("setup_version", "setup_root", "qt_geometry", "official_dir", "rounds_deleted", "matches_since", "delete_open"):
         if k in current:
             data[k] = copy.deepcopy(current[k])
     if current.get("welcome_seen"):
         data["welcome_seen"] = True
+    for k in TOUR_KEYS + ("tour_at", "tour_new", "setup_open"):
+        if k in current:
+            data[k] = _typed(k, current[k], DEFAULTS[k])
+    _tour_of_before(data, _version(current))
     if keep_content:
         for k in KEPT_CONTENT + KEPT_COSTS:
             if k in current and _fits(k, current[k], DEFAULTS.get(k)) and isinstance(current[k], type(DEFAULTS[k])):
@@ -571,21 +650,36 @@ def read_backup(path: str, current: dict) -> dict:
         raise ValueError("no Fog Scout settings")
     for k in LOCAL_KEYS:
         raw.pop(k, None)
+    if not raw.get(scope.KEY):                   # FSC-0081: a backup from before it changes nothing of it
+        raw[scope.KEY] = scope.named(current) or (scope.ALL if scope.KEY not in raw else "")
+    for k in scope.CHOICES:
+        raw.setdefault(k, current.get(k, False))
     keep_local(raw, current)
+    keep_tour(raw, current)
     if not isinstance(raw.get("edit_templates", []), list):   # else the default: an empty list, which takes the user's own
         raw["edit_templates"] = [raw["edit_templates"]]       # (FSC-0029, round 3: 6; the import cleans it and finds nothing)
     try:
-        return _load(raw)
+        data = _load(raw)
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
         raise ValueError(f"{type(e).__name__}: {e}") from e
+    keep_local(data, current)                    # FSC-0099: what _load does to an older file is not for this PC's own values
+    data["tour_state"] = raw["tour_state"]       # nor for this one: keep_tour has settled it
+    return data
 
 
 def keep_local(data: dict, current: dict) -> None:
     """This PC's own values (LOCAL_KEYS, keys and logins among them) into ``data`` as they are now. FSC-0022 (5): the App
     does this once more right before an import counts – it may have waited, and a key deleted meanwhile came back."""
+    current = scope.full(current)
     for k in LOCAL_KEYS:
         if k in current:
             data[k] = copy.deepcopy(current[k])
+    if current.get("rec_source") == "own" and not current.get("rec_on"):       # FSC-0099: switched off here, whatever the file says
+        data["rec_on"] = False
+    if current.get("setup_open"):                # FSC-0094: the setup is not finished here, whatever another PC says
+        data["welcome_seen"] = False
+    elif current.get("welcome_seen"):
+        data["welcome_seen"] = True
 
 
 LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked
@@ -617,6 +711,8 @@ def _load(raw, fixed: list | None = None) -> dict:
     data["killer_aliases"] = {k: v for k, v in data["killer_aliases"].items()       # FSC-0047: one odd entry stopped
                               if isinstance(k, str) and isinstance(v, str)}         # every reading of the statistics
     from .official import deleted_kept
+    from .gencalc import clean_builds
+    data["calc_builds"] = clean_builds(data["calc_builds"])           # FSC-0115: only what is a build
     data["rounds_deleted"] = deleted_kept(data["rounds_deleted"])     # FSC-0047: never more than are looked at
     ov = data["overlay"]
     if ver < 2:  # defaults changed in 1.1
@@ -659,12 +755,16 @@ def _load(raw, fixed: list | None = None) -> dict:
         (data.get("tab_order") or {}).pop("stats", None)   # put the wrong tabs first (tabs count by position)
     if ver < 14 and not isinstance(raw.get("rec_audio_discord"), bool):   # 1.57.216: Discord starts switched off now –
         data["rec_audio_discord"] = True             # who had it on by default (a file without the key) keeps it on
+    if ver < 15:                                     # FSC-0099: nobody can have chosen what was not there yet: such a key came
+        data.update((k, copy.deepcopy(DEFAULTS[k])) for k in OWN_KEYS)        # with a file somebody imported
+    _tour_of_before(data, ver)
     if data.get("color_theme") == "oled":            # 1.62.0: OLED was a theme of its own
         data["color_theme"], data["oled_black"] = "gold", True
     for key in ("keep_out_on", "keep_out"):         # 1.57.10 (user: "Drin soll nur Fog Scout sein"): Discord's areas gone
         (data.get("overlay") or {}).pop(key, None)
     for key in ("discord_on", "discord_client_id", "discord_killer", "discord_lobby"):   # 1.57.186: no Discord status
         data.pop(key, None)
+    data.pop("rec_capture", None)                   # 1.65: OBS's game capture cannot be chosen any more
     data.pop("show_connection", None)               # 1.57.196 (Saru: "Verbunden mit zeigt nur noch Global"): gone
     (data.get("overlay") or {}).pop("show_server", None)
     ov = data.get("overlay")
@@ -674,6 +774,8 @@ def _load(raw, fixed: list | None = None) -> dict:
     if isinstance(ov, dict) and "chase_on" in ov:  # 1.57.125: the chase rows of the timers became the element "1v1"
         if ov.pop("chase_on"):
             ov["show_duel"] = True
+    data[scope.KEY] = scope.named(raw)
+    data.pop(scope.KEPT, None)                      # never in a file of this program
     data["settings_version"] = SETTINGS_VERSION
     return data
 
@@ -700,6 +802,10 @@ class Settings:
             except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:
                 self.load_error = f"{type(e).__name__}: {e}"
                 self._keep_broken(path)
+            if self.load_error:                           # no first start: nobody is asked (scope.named)
+                self.data[scope.KEY] = scope.ALL
+        if scope.wanted(self.data) == scope.MINIMAL:      # FSC-0081: also what an update brought switched on
+            scope.minimise(self.data)
 
     def _keep_broken(self, path: str):
         """1.8.38: a file that could not be read is never overwritten with the defaults (it held the hotkeys, the
@@ -717,14 +823,15 @@ class Settings:
         return self.data.get(key, default)
 
     def set(self, key, value):
-        self.data[key] = value
+        if not scope.holds(self.data, key):               # FSC-0081: "Minimal" keeps it off, "Alles" has its value
+            self.data[key] = value
 
     def save(self) -> bool:
         """True when the file holds ``data`` now (1.57.174: import and reset restart only then)."""
         if self.frozen:
             return False
         try:                            # 1.38.5: fsops.write_atomic – fsync'ed temp file, one replace, no temp left
-            fsops.write_atomic(self.path, json.dumps(self.data, indent=2, ensure_ascii=False).encode("utf-8"))
+            fsops.write_atomic(self.path, json.dumps(scope.full(self.data), indent=2, ensure_ascii=False).encode("utf-8"))
         # FSC-0028 (24): a value that cannot be written (half a character from an old file) is a failed save too – it
         # raised in the middle of „Key löschen“, and nobody was told that the key is still in the file
         except (OSError, ValueError, TypeError, RecursionError) as e:

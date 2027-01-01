@@ -6,20 +6,69 @@ from __future__ import annotations
 import html
 import sys
 
-from PySide6.QtCore import QEvent, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QContextMenuEvent, QPainter
-from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTreeWidget, QTreeWidgetItem,
-                               QVBoxLayout, QWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip)
+from PySide6.QtWidgets import (QLabel, QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QHeaderView, QPlainTextEdit, QProgressBar,
+                               QPushButton, QSizePolicy, QStyle, QStyledItemDelegate, QStyleOptionHeader,
+                               QStyleOptionViewItem, QToolTip, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme
 from .catalog import round_map as shown
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import _
-from .qt_common import TitleRow, _label, _card, _set, _tip
+from .qt_common import Menu, TitleRow, _label, _card, _set, _tip, on_zoom
 from .textnorm import fmt_duration
 
 
 ELIDE_SLACK = 2                          # px: ElideButton keeps its whole text this close to its width
+
+
+class ElideLabel(QLabel):
+    """A line (of the map profile, of the last rounds) that ends in "…" when its column is narrower – the whole text
+    is then its tooltip
+    ("Niederlage (von Hand)" in a narrow pane); it never asks for more room than "…"."""
+
+    def __init__(self):
+        super().__init__()
+        self.setTextFormat(Qt.PlainText)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self._full = ""
+
+    def full_text(self) -> str:
+        return self._full
+
+    def set_full_text(self, text: str):
+        if text != self._full:
+            self._full = text
+            self.updateGeometry()
+            self._elide()
+
+    def sizeHint(self):                         # noqa: N802
+        s = super().sizeHint()
+        return QSize(self.fontMetrics().horizontalAdvance(self._full) + 2, s.height())
+
+    def minimumSizeHint(self):                  # noqa: N802
+        s = super().minimumSizeHint()
+        return QSize(self.fontMetrics().horizontalAdvance("…") + 2, s.height())
+
+    def resizeEvent(self, e):                   # noqa: N802
+        super().resizeEvent(e)
+        self._elide()
+
+    def changeEvent(self, e):                   # noqa: N802
+        super().changeEvent(e)
+        if e.type() == QEvent.FontChange:
+            self._elide()
+
+    def _elide(self):
+        fm = self.fontMetrics()
+        fits = fm.horizontalAdvance(self._full) <= self.width()
+        text = self._full if fits else fm.elidedText(self._full, Qt.ElideRight, self.width())
+        if self.text() != text:
+            self.setText(text)
+        tip = "" if fits else self._full
+        if self.toolTip() != tip:
+            self.setToolTip(tip)
 
 
 class ElideButton(QPushButton):
@@ -104,16 +153,17 @@ class FactBox(QWidget):
         lay.addStretch(1)                        # 1.8.8: top-aligned – tiles of one row keep their titles level
         self._colour = None
         self._open = ""                          # 1.38.53: a click on the tile shows what it counts
+        self._note = ""                          # FSC-0097: Tile.tip
 
-    def _set_open(self, key: str):
+    def _set_open(self, key: str, note: str = ""):
         """1.38.53 (user: "auf Rounds 8 heute klicken soll mir diese zeigen"): a tile with a target – pointing hand,
         tooltip, Tab focus, the card lights its border on hover (qt_theme: [link="true"]); a click or Enter posts
-        ("tile_open", key)."""
-        if key == self._open:
+        ("tile_open", key). ``note``: a line of its own above it in the tooltip."""
+        if (key, note) == (self._open, self._note):
             return
-        self._open = key
+        self._open, self._note = key, note
         self.setCursor(Qt.PointingHandCursor if key else Qt.ArrowCursor)
-        self.setToolTip(_("Zeigt, was diese Kachel zählt") if key else "")
+        self.setToolTip("\n".join(x for x in (note, _("Zeigt, was diese Kachel zählt") if key else "") if x))
         self.setFocusPolicy(Qt.TabFocus if key else Qt.NoFocus)
         card = self.parentWidget()
         if card is not None and card.property("class") == "card":
@@ -145,7 +195,7 @@ class FactBox(QWidget):
             self.link.set_full_text(f.action_label if action else "")
             self.link.setToolTip(_tip(f.action_label) if action else "")
             self.link.setVisible(bool(action))
-        self._set_open(getattr(f, "open", "") if self._post else "")
+        self._set_open(getattr(f, "open", "") if self._post else "", getattr(f, "tip", ""))
         colour = qt_theme.readable(f.colour) if f.colour is not None else None    # 1.22.3: readable on light
         if colour != self._colour:
             self._colour = colour
@@ -241,6 +291,29 @@ class SignsDelegate(QStyledItemDelegate):
 CHECK_SLACK = 36                 # px: tick box (16) + its gap + the item padding (2 × 6) of the style sheet
 
 
+SPARE = 150               # px (× text zoom) a table's column grows at most in a table with room to spare (FSC-0116)
+
+
+class TableHead(QHeaderView):
+    """FSC-0116: a table's heading that goes on to the right edge when the columns end before it."""
+
+    def __init__(self, parent):
+        super().__init__(Qt.Horizontal, parent)
+        self.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)     # as a tree's own heading
+        self.setSectionsMovable(True)
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        x = self.length() - self.offset()
+        if self.count() and x < self.viewport().width():
+            opt = QStyleOptionHeader()
+            self.initStyleOption(opt)
+            opt.rect = QRect(x, 0, self.viewport().width() - x + 1, self.viewport().height())
+            p = QPainter(self.viewport())
+            self.style().drawControl(QStyle.CE_HeaderSection, opt, p, self)
+            p.end()
+
+
 class Table(QTreeWidget):
     """A table of the UI model (uimodel.Treeview): columns, rows (with groups), colours by tag, selection. A click
     on a row or a heading goes to the model (sorting, selecting, the server tab's tick boxes)."""
@@ -250,7 +323,8 @@ class Table(QTreeWidget):
         self._key, self._post = key, post
         self._shape = None
         self._fit = False
-        self.setMinimumHeight(200)
+        self.set_low(False)
+        self.setHeader(TableHead(self))
         self.header().setStretchLastSection(False)
         self.header().setMinimumSectionSize(48)
         self.setAlternatingRowColors(False)
@@ -266,7 +340,10 @@ class Table(QTreeWidget):
         self._titles = []
         self._stretch = 0
         self._natural = []                # 1.17: each column's width for its contents (show_state)
-        self._stretch_now = None          # the stretching column after hiding
+        self._stretch_now = None          # the name column after hiding
+        self._dragged = {}                # FSC-0116: column -> width the user dragged it to (until the next filling)
+        self._fitting = False
+        self.header().sectionResized.connect(self._section_resized)
         self.hidden = set()               # 1.3.6: column ids the user hid (right-click on the heading)
         self._hidden_map = {}             # setting hidden_columns: {column ids joined by "|": [hidden ids]}
         self._hide_default = ()           # 1.12.2: columns hidden until the user shows them (the model's _dbdms_hide)
@@ -277,6 +354,18 @@ class Table(QTreeWidget):
         self._model_sel = set()
         self._empty = ""                  # 1.24.3: words in the empty table (filters hide every row)
         self._signs = None                # 1.25: the delegate of the model's _dbdms_signs columns
+
+    LOW_H, LOW_MIN_H, MIN_H = 560, 132, 200      # px: FSC-0116 in a window this low a table keeps fewer rows (the page
+                                                # below it stays in view)
+
+    def set_low(self, low: bool):
+        h = self.LOW_MIN_H if low else self.MIN_H
+        if not self._fit and self.minimumHeight() != h:
+            self.setMinimumHeight(h)
+
+    def sizeHint(self):
+        hint = super().sizeHint()               # Qt's own 192 px would keep the page as high as before
+        return hint if self._fit else QSize(hint.width(), min(hint.height(), self.minimumHeight()))
 
     def col_key(self) -> str:
         """The table's name in the setting: its columns – unlike the model path it stays the same when a later
@@ -298,36 +387,56 @@ class Table(QTreeWidget):
         hide = [c in self.hidden for c in self._cols]
         if all(hide):                     # never an empty table (an old setting, other columns now)
             hide = [False] * len(hide)
+        self._fitting = True                          # a column shown again is not one the user dragged
         for i, h in enumerate(hide):
             self.setColumnHidden(i, h)
-        mode = self.header().ResizeMode
-        stretch = self._stretch if not hide[self._stretch] else next(i for i, h in enumerate(hide) if not h)
-        for i in range(len(hide)):          # the stretching column must be a shown one, or a gap stays
-            if i == stretch:
-                self.header().setSectionResizeMode(i, mode.Stretch)
-            elif self.header().sectionResizeMode(i) == mode.Stretch:
-                self.header().setSectionResizeMode(i, mode.Interactive)
-        self._stretch_now = stretch
-        self._fit_stretch()
+        self._fitting = False
+        self._stretch_now = self._stretch if not hide[self._stretch] else next(i for i, h in enumerate(hide) if not h)
+        self._fit_columns()
 
-    def _fit_stretch(self):
-        """1.17: the stretching column (the name) takes the room that is left – but never less than its contents:
-        when the columns are wider than the table (statistics → System: 15 columns) Qt squeezed it to "Ba…";
-        then it keeps its natural width and the table scrolls sideways."""
-        s = self._stretch_now
-        if s is None or s >= len(self._natural) or s >= self.columnCount():
+    def _fit_columns(self):
+        """1.17: no column is ever narrower than its contents – when they need more than the table has (statistics →
+        System: 15 columns) it scrolls sideways. FSC-0116: room to spare is shared by all of them, the name twice, each
+        at most ``SPARE`` px wider – before, the name took it all and in a full-screen window the first number stood a
+        metre away from it; what is left stays free at the right. Not while the columns are measured: laying out the
+        rows may bring the scroll bar, whose resize came here and gave the name the width of the moment ("Midwi…")."""
+        if self._fitting:
             return
-        need = sum(w for i, w in enumerate(self._natural) if i < self.columnCount() and not self.isColumnHidden(i))
-        mode = self.header().ResizeMode
-        want = mode.Stretch if need <= self.viewport().width() else mode.Interactive
-        if self.header().sectionResizeMode(s) != want:
-            self.header().setSectionResizeMode(s, want)
-            if want == mode.Interactive:
-                self.setColumnWidth(s, self._natural[s])
+        shown = [i for i in range(min(self.columnCount(), len(self._natural))) if not self.isColumnHidden(i)]
+        if self._stretch_now not in shown:
+            return
+        free = [i for i in shown if i not in self._dragged]
+        spare = self.viewport().width() - sum(self._dragged.get(i, self._natural[i]) for i in shown)
+        parts = len(free) + (self._stretch_now in free)
+        each = min(max(0, spare) // max(1, parts), round(SPARE * qt_theme.current_zoom()))
+        self._fitting = True
+        try:
+            for i in free:
+                w = self._natural[i] + each * (2 if i == self._stretch_now else 1)
+                if self.columnWidth(i) != w:
+                    self.setColumnWidth(i, w)
+        finally:
+            self._fitting = False
+
+    def _section_resized(self, i, _old, new):
+        if not self._fitting and new and not self.isColumnHidden(i):
+            self._dragged[i] = new
+
+    def _measure_name(self):
+        """FSC-0116: the name column again after its texts changed in place – a longer name was cut to the width of
+        the one before ("Midwi…")."""
+        s = self._stretch
+        if s < len(self._natural):
+            self._natural[s] = max(self._natural[s], self.sizeHintForColumn(s))
+            self._fit_columns()
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        self._fit_stretch()
+        self._fit_columns()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self._measure_name()
 
     def _size_columns(self):
         """Each column as wide as its contents and heading (at least the model's width – room for "…"); the name
@@ -340,15 +449,17 @@ class Table(QTreeWidget):
         # Qt leaves the style sheet's tick box and item padding out of a column's size hint (seen at 150 %: the
         # server regions came out ~30 px short and ended in "…")
         ticks = any(it.data(0, Qt.CheckStateRole) is not None for it in self._items())
-        for i, c in enumerate(self._titles):
-            self.header().setSectionResizeMode(i, self.header().ResizeMode.Interactive)
-            self.resizeColumnToContents(i)
-            least = widths[i] if i < len(widths) and i != stretch else 0
-            fit = self.columnWidth(i) + (CHECK_SLACK if i == 0 and ticks else 0)
-            self.setColumnWidth(i, max(fit, fm.horizontalAdvance(c) + 24, least))
-        self._natural = [self.columnWidth(i) for i in range(self.columnCount())]
-        if self.columnCount():
-            self.header().setSectionResizeMode(stretch, self.header().ResizeMode.Stretch)
+        self._dragged = {}
+        self._fitting = True
+        try:
+            for i, c in enumerate(self._titles):
+                self.resizeColumnToContents(i)
+                least = widths[i] if i < len(widths) and i != stretch else 0
+                fit = self.columnWidth(i) + (CHECK_SLACK if i == 0 and ticks else 0)
+                self.setColumnWidth(i, max(fit, fm.horizontalAdvance(c) + 24, least))
+            self._natural = [self.columnWidth(i) for i in range(self.columnCount())]
+        finally:
+            self._fitting = False
         self._apply_hidden()
 
     def changeEvent(self, e):
@@ -360,8 +471,7 @@ class Table(QTreeWidget):
         """Right-click on the heading: tick the columns to show (one stays), or show all again. popup, not exec."""
         if not self._cols:
             return
-        from PySide6.QtWidgets import QMenu
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         shown = [c for c in self._cols if c not in self.hidden]
         for cid, title in zip(self._cols, self._titles):
@@ -503,6 +613,7 @@ class Table(QTreeWidget):
         """Texts and colours of the rows already there (same rows in the same order) – no rebuild, no resizing,
         the scroll position stays."""
         tree = bool(cols) and cols[0][0] == "#0"
+        renamed = False
         for item, (_iid, _depth, text, values, tags, _o) in zip(self._items(), rows):
             cells = ([text] if tree else []) + list(values)
             fg = next((colours[t] for t in tags if t in colours), None)
@@ -510,8 +621,11 @@ class Table(QTreeWidget):
                 value = cells[i] if i < len(cells) else ""
                 if item.text(i) != value:
                     item.setText(i, value)
+                    renamed = renamed or i == self._stretch
                 item.setData(i, Qt.ForegroundRole, QColor(fg) if fg else None)
             _check(item, tags)
+        if renamed:
+            self._measure_name()
 
     def contextMenuEvent(self, e):
         """1.8.12 (user: "rechtsklick auf eine zeile – kommt nichts"): the scroll area hands the right click on its
@@ -692,8 +806,7 @@ class HotkeyButton(QPushButton):
 
     def contextMenuEvent(self, e):
         """1.2.19: right click – this one hotkey back to its default, or off."""
-        from PySide6.QtWidgets import QMenu
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         for action, label in (("default", _("Standard wiederherstellen")), ("off", _("Ausschalten"))):
             menu.addAction(label).triggered.connect(lambda _c=False, a=action: self._post("hk_menu", (self._key, a)))
@@ -719,6 +832,9 @@ class Chart(QWidget):
     hovering a column/point shows its tooltip text."""
 
     PANEL_H = 190
+    GAP = 10                              # px below a panel
+    BESIDE_W, BESIDE_GAP = 600, 32        # px (× zoom): FSC-0116 two panels side by side from this width of each on
+    TALL = 1.7                            # … and as high as the page leaves them, up to this many times PANEL_H
     TITLE_TOP, VALUE_H = 4, 22            # px above a panel's title; between its line and the plot (the newest value)
 
     def __init__(self):
@@ -728,12 +844,37 @@ class Chart(QWidget):
         self.setMouseTracking(True)
         self.setMinimumHeight(self.PANEL_H)
 
+    def panel_h(self) -> int:
+        """FSC-0116: a panel's height with the lines of its text (title, newest value, days) at the text's size."""
+        return self.PANEL_H + 3 * max(0, self.fontMetrics().height() - 18)
+
+    def across(self) -> int:
+        """Panels side by side at this width."""
+        z = qt_theme.current_zoom()
+        gap = round(self.BESIDE_GAP * z)
+        return max(1, min(len(self._st.get("panels", ())) if self._st else 1,
+                          (self.width() + gap) // (round(self.BESIDE_W * z) + gap)))
+
+    def _fit_text(self):
+        panels = len(self._st.get("panels", ())) if self._st else 0
+        rows = -(-panels // self.across())
+        self.setMinimumHeight(rows * (self.panel_h() + self.GAP) if self._st else self.panel_h())
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit_text()                  # another height only where the panels move beside or below each other
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.FontChange:
+            self._fit_text()
+
     def show_state(self, st):
         key = (id(st.get("data")), st.get("dark"), tuple(st.get("panels", ())))
         if self._st is None or key != self._key:
             self._key = key
             self._st = st
-            self.setMinimumHeight(len(st.get("panels", ())) * (self.PANEL_H + 10))
+            self._fit_text()
             self.update()
 
     def paintEvent(self, _e):
@@ -746,12 +887,18 @@ class Chart(QWidget):
         col = COLORS[bool(st.get("dark", True))]
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        width = max(200, self.width())
+        across, gap = self.across(), round(self.BESIDE_GAP * qt_theme.current_zoom())
+        rows = max(1, -(-len(st.get("panels", ())) // across))
+        width = max(200, (self.width() - gap * (across - 1)) // across)
+        panel_h = max(self.panel_h(), min(round(self.panel_h() * self.TALL), self.height() // rows - self.GAP))
+        text_h = p.fontMetrics().height()
         for n, role in enumerate(st.get("panels", ())):
             d = st["data"].get(role)
             if not d:
                 continue
-            top = n * (self.PANEL_H + 10)
+            left, top = n % across * (width + gap), n // across * (panel_h + self.GAP)
+            p.resetTransform()
+            p.translate(left, 0)
             # titled like the cards (qt_common.TitleRow): 1.17, FSC-0081 – plain, a fine line over the whole width
             look, f = qt_theme.colours(bool(st.get("dark", True))), p.font()
             big = type(f)(f)
@@ -764,7 +911,8 @@ class Chart(QWidget):
             rule = top + self.TITLE_TOP + high + TitleRow.LINE_GAP
             p.fillRect(0, rule, width, 1, QColor(look["line"]))
             p.setFont(f)
-            y0, y1 = max(top + TOP, rule + 1 + self.VALUE_H), top + self.PANEL_H - BOTTOM
+            y0 = max(top + TOP, rule + 1 + max(self.VALUE_H, text_h + 6))
+            y1 = top + panel_h - max(BOTTOM, text_h + 8)
             bars = d["bars"]
             if not any(v is not None for v, _l, _t in bars):
                 p.setPen(QColor(col["dim"]))
@@ -777,9 +925,10 @@ class Chart(QWidget):
                 p.setPen(QPen(QColor(col["grid"]), 1))
                 p.drawLine(LEFT, round(y), width - RIGHT, round(y))
                 p.setPen(QColor(col["dim"]))
-                p.drawText(0, round(y) - 8, LEFT - 6, 16, Qt.AlignRight | Qt.AlignVCenter, label)
+                p.drawText(0, round(y - text_h / 2), LEFT - 6, text_h, Qt.AlignRight | Qt.AlignVCenter, label)
             xs = columns(len(bars), width)
-            every = max(1, -(-len(xs) * 46 // max(1, width - LEFT - RIGHT)))
+            label_w = max(46, max(p.fontMetrics().horizontalAdvance(lbl) for _v, lbl, _t in bars) + 10)
+            every = max(1, -(-len(xs) * label_w // max(1, width - LEFT - RIGHT)))
             newest = max((i for i, (v, _l, _t) in enumerate(bars) if v is not None), default=None)
             slot = (xs[1][0] - xs[0][0]) if len(xs) > 1 else 40
             line = []
@@ -787,7 +936,7 @@ class Chart(QWidget):
                 mid = (x0 + x1) / 2
                 if (len(xs) - 1 - i) % every == 0:
                     p.setPen(QColor(col["dim"]))
-                    p.drawText(round(mid) - 30, round(y1) + 4, 60, 16, Qt.AlignHCenter | Qt.AlignTop, label)
+                    p.drawText(round(mid) - label_w, round(y1) + 4, 2 * label_w, text_h, Qt.AlignHCenter | Qt.AlignTop, label)
                 if value is None:
                     line.append(None)
                     continue
@@ -803,8 +952,8 @@ class Chart(QWidget):
                 if i == newest:
                     p.setPen(QColor(col["text"]))
                     ly = (y1 - (value - lo) * scale) - 6
-                    p.drawText(round(mid) - 40, round(ly) - 16, 80, 16, Qt.AlignHCenter | Qt.AlignBottom, d["last"])
-                self._hits.append((mid - slot / 2, y0 - 10, mid + slot / 2, y1, tip))
+                    p.drawText(round(mid) - 60, round(ly) - text_h, 120, text_h, Qt.AlignHCenter | Qt.AlignBottom, d["last"])
+                self._hits.append((left + mid - slot / 2, y0 - 10, left + mid + slot / 2, y1, tip))
             if d.get("kind") == "line":
                 p.setPen(QPen(QColor(col[role]), 2))
                 for a, b in segments(line):
@@ -848,9 +997,23 @@ def ink_on(colour: QColor) -> QColor:
     return QColor("#111214") if lum > 0.45 else QColor("#f0efec")
 
 
+def text_px(w: QWidget, base: int, room: int = 8) -> int:
+    """FSC-0116: ``base`` px for a drawn line of text, more when the widget's font needs it – at 150 % the fixed heights
+    cut the "g" of "Montag" and the charts' numbers."""
+    return max(base, w.fontMetrics().height() + room)
+
+
 class MapBars(QWidget):
     """Most played maps: one row each – name, a bar for the rounds, the count and the results (stats page)."""
     ROW = 26
+
+    def row(self) -> int:
+        return text_px(self, self.ROW)
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.FontChange:
+            self.setMinimumHeight(max(1, len(self._rows)) * self.row())
 
     def __init__(self, on_click=None, kind="map"):
         super().__init__()
@@ -862,13 +1025,13 @@ class MapBars(QWidget):
         self.setMinimumHeight(self.ROW)
 
     def mousePressEvent(self, e):
-        i = int(e.position().y() // self.ROW)
+        i = int(e.position().y() // self.row())
         if self._on_click and 0 <= i < len(self._rows):
             self._on_click((self._kind, self._rows[i][0]))
 
     def set_rows(self, rows, top, dark, active=None):
         self._rows, self._max, self._dark, self._active = list(rows), max(1, top), dark, active
-        self.setMinimumHeight(max(self.ROW, len(self._rows) * self.ROW))
+        self.setMinimumHeight(max(1, len(self._rows)) * self.row())
         self.update()
 
     def paintEvent(self, _e):
@@ -876,27 +1039,31 @@ class MapBars(QWidget):
         c = qt_theme.colours(self._dark)
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        w = self.width()
-        name_w = min(190, max(110, w // 4))
-        info_w = min(230, max(120, w // 3))
-        bar_x, bar_w = name_w + 8, max(40, w - name_w - info_w - 60)
-        fm = p.fontMetrics()
+        w, row, fm = self.width(), self.row(), p.fontMetrics()
+        titles = [shown(name) if self._kind == "map" else name for name, _n, _i in self._rows]
+        # FSC-0116: as wide as the names and results need, within the shares of before – large text cut them sooner
+        name_w = max(min(190, max(110, w // 4)), min(w * 2 // 5, max(map(fm.horizontalAdvance, titles), default=0) + 2))
+        info_w = max(min(230, max(120, w // 3)),
+                     min(w // 3, max((fm.horizontalAdvance(i) for _n, _c, i in self._rows), default=0) + 2))
+        if not any(i for _n, _c, i in self._rows):
+            info_w = 0                                      # nothing stands there: the bars take the room
+        count_w = max((fm.horizontalAdvance(str(n)) for _name, n, _i in self._rows), default=0) + 14
+        bar_x, bar_w = name_w + 8, max(40, w - name_w - info_w - count_w - 16)
         for i, (name, n, info) in enumerate(self._rows):
-            y = i * self.ROW
-            mid = y + self.ROW / 2
+            y = i * row
+            mid = y + row / 2
             on = self._active is not None and name == self._active
             p.setPen(QColor(c["fg"]))
-            title = shown(name) if self._kind == "map" else name
-            p.drawText(0, y, name_w, self.ROW, Qt.AlignLeft | Qt.AlignVCenter, fm.elidedText(title, Qt.ElideRight, name_w))
+            p.drawText(0, y, name_w, row, Qt.AlignLeft | Qt.AlignVCenter, fm.elidedText(titles[i], Qt.ElideRight, name_w))
             length = max(3.0, bar_w * n / self._max)
             p.setPen(Qt.NoPen)
             # map bars: a plain count, neutral – 1.25: >= 3:1 (was 2.4/2.8:1); the one the filter set in the accent
             p.setBrush(QColor(c["accent"] if on else c["handle"]))
             p.drawRoundedRect(bar_x, round(mid - 5), round(length), 10, 4, 4)
             p.setPen(QColor(c["fg"]))
-            p.drawText(round(bar_x + length + 6), y, 40, self.ROW, Qt.AlignLeft | Qt.AlignVCenter, str(n))
+            p.drawText(round(bar_x + length + 6), y, count_w, row, Qt.AlignLeft | Qt.AlignVCenter, str(n))
             p.setPen(QColor(c["dim"]))
-            p.drawText(w - info_w, y, info_w, self.ROW, Qt.AlignRight | Qt.AlignVCenter,
+            p.drawText(w - info_w, y, info_w, row, Qt.AlignRight | Qt.AlignVCenter,
                        fm.elidedText(info, Qt.ElideRight, info_w))
         p.end()
 
@@ -904,13 +1071,30 @@ class MapBars(QWidget):
 class CountBars(QWidget):
     """Columns of a count over time (1.57.77, the dashboard's "Verlauf"): rows = [(n, label, tip)] oldest first;
     the first, the last and as many labels between as fit; hover shows the column's tip."""
-    H, FOOT = 120, 20
+    H = 120
 
     def __init__(self):
         super().__init__()
         self._rows, self._dark, self._hits = [], True, []
         self.setMouseTracking(True)
-        self.setMinimumHeight(self.H)
+        self._fit_text()
+
+    def _line(self) -> int:
+        """FSC-0116: the height of a line of text – at 150 % the axis' numbers and the days were cut (fixed 14 px)."""
+        return self.fontMetrics().height()
+
+    def _fit_text(self):
+        self.setMinimumHeight(self.H + 2 * max(0, self._line() - 14))
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.FontChange:
+            self._fit_text()
+
+    def plot(self) -> tuple:
+        """(top, height) of the columns' area: half a line above for the axis' number, one line below for the days."""
+        top = self._line() // 2
+        return top, max(1, self.height() - top - self._line() - 6)
 
     def set_rows(self, rows, dark):
         self._rows, self._dark = list(rows), dark
@@ -929,15 +1113,16 @@ class CountBars(QWidget):
         fm = p.fontMetrics()
         top = max(1, max(n for n, _l, _t in rows))
         axis_w = fm.horizontalAdvance(str(top)) + 8
-        plot_h = self.height() - self.FOOT - 6
+        line = self._line()
+        plot_y, plot_h = self.plot()
         step = (self.width() - axis_w) / len(rows)
         bar_w = max(2.0, min(28.0, step * 0.7))
         p.setPen(QColor(c["dim"]))
-        p.drawText(QRectF(0, 0, axis_w - 6, 14), Qt.AlignRight | Qt.AlignVCenter, str(top))
-        p.drawText(QRectF(0, plot_h - 8, axis_w - 6, 14), Qt.AlignRight | Qt.AlignVCenter, "0")
+        for y, text in ((plot_y, str(top)), (plot_y + plot_h, "0")):
+            p.drawText(QRectF(0, y - line / 2, axis_w - 6, line), Qt.AlignRight | Qt.AlignVCenter, text)
         p.setPen(QColor(c["hover"]))
-        p.drawLine(axis_w, 6, self.width(), 6)
-        p.drawLine(axis_w, plot_h + 6, self.width(), plot_h + 6)
+        p.drawLine(axis_w, plot_y, self.width(), plot_y)
+        p.drawLine(axis_w, plot_y + plot_h, self.width(), plot_y + plot_h)
         label_w = max(fm.horizontalAdvance(lbl) for _n, lbl, _t in rows) + 12
         every = max(1, int(-(-label_w // max(1.0, step))))
         last = len(rows) - 1
@@ -947,13 +1132,13 @@ class CountBars(QWidget):
             if n:
                 p.setPen(Qt.NoPen)
                 p.setBrush(QColor(c["accent"]))
-                p.drawRoundedRect(QRectF(x, 6 + plot_h - max(2.0, h), bar_w, max(2.0, h)), 2, 2)
+                p.drawRoundedRect(QRectF(x, plot_y + plot_h - max(2.0, h), bar_w, max(2.0, h)), 2, 2)
             self._hits.append((QRectF(axis_w + i * step, 0, step, self.height()), tip))
             if (last - i) % every == 0:                # counted from the newest: its label always shows
                 p.setPen(QColor(c["dim"]))
                 mid = axis_w + i * step + step / 2
                 left = min(max(float(axis_w), mid - label_w / 2), self.width() - label_w)
-                p.drawText(QRectF(left, plot_h + 8, label_w, self.FOOT - 2), Qt.AlignCenter, label)
+                p.drawText(QRectF(left, plot_y + plot_h + 4, label_w, line), Qt.AlignCenter, label)
         p.end()
 
     def mouseMoveEvent(self, e):
@@ -969,6 +1154,7 @@ class Heatmap(QWidget):
     """Map × killer, average kills: rows = maps, columns = killers, cell colour = Ø kills (0–4) with the value
     written in it; empty cells = too few rounds. Hover: the cell's text with its number of rounds."""
     HEAD, ROW, LEGEND = 28, 26, 30
+    CELL_MAX = 200                    # px (× text zoom): the columns fill the card; only a grid of a few stays compact
 
     def __init__(self, on_click=None):
         super().__init__()
@@ -980,9 +1166,42 @@ class Heatmap(QWidget):
 
     def set_data(self, d, dark):
         self._d, self._dark = d, dark
-        rows = len(d.rows) if d else 0
-        self.setMinimumHeight(self.HEAD + rows * self.ROW + self.LEGEND if rows else 0)
+        self._fit_text()
         self.update()
+
+    def lines(self) -> tuple:
+        """(heading, row, legend): their heights in the text's size."""
+        return text_px(self, self.HEAD), text_px(self, self.ROW), text_px(self, self.LEGEND, 12)
+
+    def _texts(self) -> tuple:
+        """(row, column) -> its text: a dashboard.Grid (weekday × time of day …) brings its own, the dashboard's
+        killer × map keeps map names in the UI language and short killer names."""
+        from .dashboard import short_killer
+        if hasattr(self._d, "legend"):
+            return (lambda x: x), (lambda x: x)
+        return shown, short_killer
+
+    def _cells(self) -> int:
+        """px for the columns with their headings whole."""
+        fm, column = self.fontMetrics(), self._texts()[1]
+        return len(self._d.columns) * max([36] + [fm.horizontalAdvance(column(k)) + 8 for k in self._d.columns])
+
+    def wants(self) -> int:
+        """FSC-0116: the width at which nothing in it is shortened."""
+        if not self._d or not self._d.rows:
+            return 0
+        row, _column = self._texts()
+        return max(110, max(self.fontMetrics().horizontalAdvance(row(m)) for m in self._d.rows) + 12) + self._cells()
+
+    def _fit_text(self):
+        rows = len(self._d.rows) if self._d else 0
+        head, row, legend = self.lines()
+        self.setMinimumHeight(head + rows * row + legend if rows else 0)
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.FontChange:
+            self._fit_text()
 
     def paintEvent(self, _e):
         from PySide6.QtCore import QRectF
@@ -995,33 +1214,35 @@ class Heatmap(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         fm = p.fontMetrics()
-        name_w = min(190, max(110, self.width() // 4))
+        head, row_h, _legend = self.lines()
         cols = max(1, len(d.columns))
-        cell_w = max(36, min(96, (self.width() - name_w) / cols))
-        from .dashboard import MATRIX_MIN, short_killer
-        # a dashboard.Grid (weekday × time of day …) brings its own scale and texts; the dashboard's killer × map
-        # keeps 0–4 kills, map names in the UI language and short killer names
+        from .dashboard import MATRIX_MIN
+        # a dashboard.Grid brings its own scale, the dashboard's killer × map keeps 0–4 kills
         top, share, grid = float(getattr(d, "top", 4.0)), bool(getattr(d, "share", False)), hasattr(d, "legend")
-        row_text = (lambda x: x) if grid else shown
-        col_text = (lambda x: x) if grid else short_killer
+        row_text, col_text = self._texts()
+        names = max(fm.horizontalAdvance(row_text(m)) for m in d.rows) + 12
+        name_w = max(min(190, max(110, self.width() // 4)), min(self.width() * 2 // 5, names))
+        # too narrow for the headings: the names give up their spare room first; no column ever runs out of the card
+        name_w = min(name_w, max(min(names, self.width() * 2 // 5), self.width() - self._cells()))
+        cell_w = max(1, min(self.CELL_MAX * qt_theme.current_zoom(), (self.width() - name_w) / cols))
         p.setPen(QColor(c["dim"]))
         for j, k in enumerate(d.columns):
             x = name_w + j * cell_w
-            p.drawText(QRectF(x, 0, cell_w, self.HEAD), Qt.AlignHCenter | Qt.AlignVCenter,
+            p.drawText(QRectF(x, 0, cell_w, head), Qt.AlignHCenter | Qt.AlignVCenter,
                        fm.elidedText(col_text(k), Qt.ElideRight, round(cell_w) - 4))
         for i, m in enumerate(d.rows):
-            y = self.HEAD + i * self.ROW
+            y = head + i * row_h
             p.setPen(QColor(c["fg"]))
-            p.drawText(QRectF(0, y, name_w - 8, self.ROW), Qt.AlignLeft | Qt.AlignVCenter,
+            p.drawText(QRectF(0, y, name_w - 8, row_h), Qt.AlignLeft | Qt.AlignVCenter,
                        fm.elidedText(row_text(m), Qt.ElideRight, name_w - 8))
             for j, k in enumerate(d.columns):
-                rect = QRectF(name_w + j * cell_w + 1, y + 1, cell_w - 2, self.ROW - 2)     # 2 px surface gap
+                rect = QRectF(name_w + j * cell_w + 1, y + 1, cell_w - 2, row_h - 2)     # 2 px surface gap
                 cell = d.cells.get((m, k))
                 if cell is None:
                     p.setPen(Qt.NoPen)
                     p.setBrush(QColor(c["hover"]))
-                    p.drawRoundedRect(rect.adjusted(cell_w / 2 - 2, self.ROW / 2 - 3, -(cell_w / 2 - 2),
-                                                    -(self.ROW / 2 - 3)), 2, 2)
+                    p.drawRoundedRect(rect.adjusted(cell_w / 2 - 2, row_h / 2 - 3, -(cell_w / 2 - 2),
+                                                    -(row_h / 2 - 3)), 2, 2)
                     continue
                 avg, n = cell
                 fill = heat_colour(avg, self._dark, top)
@@ -1037,7 +1258,7 @@ class Heatmap(QWidget):
                        _("{map} · {killer}: Ø {kills} Kills ({n} Runden)", map=shown(m), killer=k, kills=value, n=n))
                 self._hits.append((rect, tip, m, k))
         # legend: the ramp from 0 to 4 kills
-        ly = self.HEAD + len(d.rows) * self.ROW + 10
+        ly, line = head + len(d.rows) * row_h + 10, fm.height()
         grad = QLinearGradient(name_w, 0, name_w + 160, 0)
         for t in range(5):
             grad.setColorAt(t / 4, heat_colour(t * top / 4, self._dark, top))
@@ -1045,8 +1266,8 @@ class Heatmap(QWidget):
         p.setBrush(grad)
         p.drawRoundedRect(QRectF(name_w, ly, 160, 8), 4, 4)
         p.setPen(QColor(c["dim"]))
-        p.drawText(QRectF(name_w - 30, ly - 5, 24, 18), Qt.AlignRight | Qt.AlignVCenter, "0")
-        p.drawText(QRectF(name_w + 166, ly - 5, 300, 18), Qt.AlignLeft | Qt.AlignVCenter,
+        p.drawText(QRectF(name_w - 30, ly + 4 - line / 2, 24, line), Qt.AlignRight | Qt.AlignVCenter, "0")
+        p.drawText(QRectF(name_w + 166, ly + 4 - line / 2, self.width() - name_w - 166, line), Qt.AlignLeft | Qt.AlignVCenter,
                    d.legend if grid else _("4 Kills · leer = weniger als {n} Runden", n=MATRIX_MIN))
         p.end()
 
@@ -1276,6 +1497,23 @@ class SwatchView(QWidget):
         self.own.clicked.connect(self._pick)
         self._row.addWidget(self.own)
 
+    def quiet(self, size: int, gap: int):
+        """Small squares close together, the own colour as "+" (a row of the settings)."""
+        self._quiet = size
+        self._row._gap = gap
+        self.own.setText("+")
+        self.own.setAccessibleName(_("Eigene Farbe …"))
+        self.own.setProperty("class", "quiet")
+        self.own.setStyleSheet("padding: 0; min-width: 0;")
+        on_zoom(self, self._sizes)
+
+    def _sizes(self, zoom):
+        for b in [*self._buttons, self.own]:
+            b.setFixedSize(round(self._quiet * zoom), round(self._quiet * zoom))
+        self._current = object()
+
+    _quiet = 0
+
     def show_state(self, st):
         values = tuple(st.get("values") or ())
         current = (st.get("current"), bool(st.get("dark", True)))
@@ -1296,6 +1534,8 @@ class SwatchView(QWidget):
                 self._row.addWidget(b)
                 self._buttons.append(b)
             self._row.addWidget(self.own)
+            if self._quiet:
+                self._sizes(qt_theme.current_zoom())
             self._values, self._current = values, object()
         if current != self._current:
             self._current = current
@@ -1304,7 +1544,11 @@ class SwatchView(QWidget):
                 colour = b.property("swatch")
                 ring = qt_theme.colours(dark)["fg"] if colour == chosen else "transparent"
                 b.setStyleSheet(f"QPushButton {{ background: {colour}; border: 2px solid {ring}; "
-                                f"border-radius: 4px; padding: 0; min-width: 0; }}")
+                                f"border-radius: {2 if self._quiet else 4}px; padding: 0; min-width: 0; }}"
+                                + ("" if not self._quiet else f"QPushButton:focus {{ border-color: {qt_theme.colours(dark)['accent']}; }}"
+                                   if colour == chosen else
+                                   f"QPushButton {{ border: none; }} QPushButton:hover, QPushButton:focus {{ border: 2px solid "
+                                   f"{qt_theme.colours(dark)['dim']}; }}"))
                 b.setAccessibleName(colour)
 
     def _pick(self):
@@ -1526,6 +1770,11 @@ class RegionCards(QWidget):
 
 class DashboardView(QWidget):
     """The statistics dashboard (dashboard.Dashboard): key figure tiles, the most played maps, killer × map."""
+    CARD_W = 620                             # px (× text zoom) a chart's card needs to stand beside another
+
+    def _rezoomed(self, zoom):
+        self.cards.min_width = round(self.CARD_W * zoom)
+        self.cards.invalidate()
 
     def __init__(self, key="", post=None):
         super().__init__()
@@ -1553,6 +1802,13 @@ class DashboardView(QWidget):
         # 1.57.77 (user picked draft A "Eine Seite"): the trend and the times of play are here too, and every block
         # has "Details" – it opens the part of the statistics with the full view (App._dash_clicked, "open")
         self.details = {}
+        # FSC-0116: the cards side by side as soon as two (three) fit – one below the other their bars were metres long
+        self.cards_box = QWidget()
+        self.cards = TileGrid(self.cards_box, min_width=self.CARD_W, columns=3)
+        self.cards.last_spans = True
+        on_zoom(self, self._rezoomed)
+        lay.addWidget(self.cards_box)
+        lay = self.cards
         self.trend_card, self.trend = self._chart_card(lay, "", CountBars(), "Verlauf")
         self.trend_title = self.trend_card.findChild(TitleRow)
         self.maps_card, self.maps = self._chart_card(lay, _("Maps – am häufigsten gespielt"), MapBars(click), "Maps")
@@ -1564,7 +1820,7 @@ class DashboardView(QWidget):
         self.heat_card, self.heat = self._chart_card(lay, _("Killer × Map – Ø Kills laut Stats-Seite"), Heatmap(click),
                                                      "Killer")
         self.heat_note = _label(cls="dim", wrap=True)
-        self.heat_card.layout().addWidget(self.heat_note)
+        self.heat_card.layout().addWidget(self.heat_note, 1, Qt.AlignTop)
 
     def _click(self, value):
         if self._post:
@@ -1587,7 +1843,7 @@ class DashboardView(QWidget):
             head.row.addWidget(b)
             self.details[part] = b
         cl.addWidget(head)
-        cl.addWidget(widget)
+        cl.addWidget(widget, 1)                                      # the room of a higher neighbour, not the title
         lay.addWidget(card)
         return card, widget
 
@@ -1599,7 +1855,7 @@ class DashboardView(QWidget):
         has = d is not None and not d.empty
         self.empty.setVisible(d is not None and bool(d.empty))
         _set(self.empty, d.empty if d is not None else "")
-        for w in (self.tiles_box, self.trend_card, self.maps_card, self.killers_card, self.times_card, self.heat_card):
+        for w in (self.tiles_box, self.cards_box, self.trend_card, self.maps_card, self.killers_card, self.times_card, self.heat_card):
             w.setVisible(has)
         if not has:
             return

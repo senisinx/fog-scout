@@ -86,6 +86,8 @@ def _wide_group(ch: str, group_of: dict, junk: int) -> int:
         return 0
     if ch in _VISUAL:
         return group_of[_VISUAL[ch]]
+    if ch in group_of:
+        return group_of[ch]                  # also Ⅱ, which fold_any would make two letters (textnorm.roman_sign)
     f = fold_any(ch)
     if len(f) == 1 and f in group_of:
         return group_of[f]

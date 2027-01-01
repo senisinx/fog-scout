@@ -359,3 +359,29 @@ def test_a_box_of_the_menu_lies_where_it_was_clicked_though_another_picture_came
     assert x + w / 2 == pytest.approx(0.3, abs=0.02)                                        # there it is where it was clicked
     x, _y, w, _h = win.preview.boxes[1][:4]
     assert x + w / 2 == pytest.approx((0.3 - 0.5) / formats.PART["21:9"] + 0.5, abs=0.02)
+
+
+# ------------------------------------------------------------------ the switch itself
+def test_off_and_on_again_brings_the_box_on_the_names_back(editor):
+    """Test round 1.65: every box was removed, „Zensur anwenden“ switched off and on, and nothing was hidden."""
+    win = editor()
+    win.preview.clear_boxes()
+    win.censor_box.setChecked(False)
+    win.censor_box.setChecked(True)
+    names = pytest.approx(list(clipedit.names_box(win.info.width, win.info.height)), abs=0.001)
+    assert win.preview.boxes == [names]
+    win.censor_box.setChecked(False)
+    win.censor_box.setChecked(True)
+    assert win.preview.boxes == [names]                       # it is there: no second one
+    win.undo()
+    win.undo()
+    win.undo()
+    assert win.preview.boxes == []                            # one step with its switch
+
+
+def test_a_button_that_adds_boxes_brings_only_its_own(editor):
+    win = editor()
+    win.preview.clear_boxes()
+    win.censor_box.setChecked(False)
+    win._add_spectate_boxes()
+    assert win.censor_box.isChecked() and len(win.preview.boxes) == len(hudnames.boxes("spectate", (win.info.width, win.info.height)))

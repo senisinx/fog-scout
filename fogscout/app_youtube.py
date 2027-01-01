@@ -4,23 +4,33 @@ tab needs (enqueue a clip or a round, links of uploaded videos)."""
 from __future__ import annotations
 
 import dataclasses
+import logging
+import math
 import os
+import re
 import time
 from types import SimpleNamespace
 
-from . import filekey, launch, obsrec, spotify, ytupload
+from . import encoders, filekey, fsops, launch, obsrec, scope, spotify, uploadcover, ytupload
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
+from .config import DEFAULTS
 from .i18n import _
 from .lobby import killer_label_en
 
+log = logging.getLogger("fogscout")
 FOLDER_EVERY_S = 5.0      # recorder.folder() asks every drive letter on Windows – not four times a second
 
 
 def sound_sources(settings) -> tuple:
     """The sources chosen for the one sound of a round (the instant clips' own)."""
-    chosen = settings.get("rec_clip_sources") or ()
-    return tuple(k for k in obsrec.SOURCES if k in chosen)
+    return obsrec.clip_choice(settings)
+
+
+def _beside(app) -> tuple:
+    """FSC-0132: (folder, place) of the other folders with recordings or clips, as they were seen last."""
+    others = getattr(app.recorder, "others", None)
+    return tuple((one.root.folder or "", one.root.place) for one in others.every()) if others is not None else ()
 
 
 class YouTubeUpload:
@@ -30,13 +40,23 @@ class YouTubeUpload:
                                          store=os.path.join(self.data_dir, ytupload.QUEUE_FILE))
         self._yt_sent = None                 # (paused, sources, (folder, place)) last given to the thread
         self._yt_folder, self._yt_folder_at = (None, ""), 0.0
+        self._yt_others = ()                 # FSC-0132: … and those beside it (_beside)
         self._yt_queued = set()              # rels waiting (mirror of the thread's queue, for the tables)
         self.youtube.hold_back = self._yt_round_runs
         self.youtube.awaited = lambda *file: self.recorder.awaited(*file)
+        self.youtube.choice = self._yt_hidden
+        self.youtube.game_open = lambda: getattr(self, "game", None) is not None
         self._youtube_setting(save=False)    # reads the queue, before the thread looks for work
         if not self.settings.get("youtube_client_id"):
             self.youtube.hold()              # started over or not readable: the choice of the sound was another one
-        self.youtube.start()
+        self._youtube_start()                # … youtube.start()
+
+    def _youtube_start(self):
+        """FSC-0081: with "Minimal" the thread rests, or is not there yet – the queue stays as it is."""
+        self._yt_sent, rest = None, not scope.has(self.settings, "youtube")
+        self.youtube.rest(rest)
+        if not rest and self.youtube.ident is None:
+            self.youtube.start()
 
     # ---------------------------------------------------------- settings card (Einstellungen → Verbindungen)
     def _youtube_card(self, more):
@@ -126,12 +146,15 @@ class YouTubeUpload:
 
     def _yt_voices_text(self):
         """1.57.216: whose voices go up – as the box above says (FSC-0021)."""
-        self.yt_voices_var.set(
+        text = (
             _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. "
               "Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.")
             if self.yt_sound_var.get() else
             _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all "
               "ihren Tonspuren, auch Discord und Mikrofon."))
+        if obsrec.own_wanted(self.settings):                 # FSC-0099: RECHT-001
+            text += " " + _("Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.")
+        self.yt_voices_var.set(text)
 
     def _youtube_setting(self, save=True):
         on, cid = bool(self.yt_on_var.get()), self.yt_id_var.get().strip()
@@ -273,17 +296,35 @@ class YouTubeUpload:
         yt = getattr(self, "youtube", None)
         if yt is None:
             return
+        if getattr(getattr(self, "qt", None), "uploads", None) is not None:
+            self._yt_list_show()                          # its window is open
+        elif getattr(self, "_yt_seen", None) is not None:
+            self._yt_seen = None
         now, pause = time.time(), self._yt_pause_wanted()
+        yt.latch()                                        # FSC-0126: the switch counts from here on for all that waits
         if pause and not (self._yt_sent and self._yt_sent[0]):
             yt.set_paused(True)                           # FSC-0073: before the drive is asked – that can take its time
         # 1.38.23 (PERF-7): off, nothing queued, no copy left over and no link to tell – no drive lookup
         if (yt.on or yt.jobs or yt.sweeping or yt.told) and (now - self._yt_folder_at >= FOLDER_EVERY_S
                                                               or self._yt_folder[1] != self.recorder.place):      # FSC-0087: at once
-            self._yt_folder, self._yt_folder_at = self.recorder.where(), now
-        state = (pause, sound_sources(self.settings), self._yt_folder)
+            self._yt_folder, self._yt_folder_at, self._yt_others = self.recorder.where(), now, _beside(self)
+        state = (pause, sound_sources(self.settings), self._yt_folder, *filter(None, [getattr(self, "_yt_others", ())]))
         if state != self._yt_sent:
             self._yt_sent = state
-            yt.set_state(*state[:2], *state[2])           # FSC-0021: at once, never half of it
+            yt.set_state(*state[:2], *state[2], *state[3:])           # FSC-0021: at once, never half of it
+
+    @staticmethod
+    def _yt_key(rel: str, place: str = ""):
+        """What a file is called in ``_yt_queued`` and ``_yt_up``: its name, in another folder than the normal one with its ``place``
+        (recroots.place_of)."""
+        return (place, rel) if place else rel
+
+    def _yt_hidden(self) -> dict:
+        """FSC-0126: what the upload thread asks before it sends anything: whether names are hidden, and how."""
+        return {k: self.settings.get(k, DEFAULTS[k]) for k in uploadcover.KEYS}
+
+    def _yt_hides(self) -> bool:
+        return uploadcover.wanted(self._yt_hidden())
 
     def _yt_pause_wanted(self) -> bool:
         """A round runs, or DBD is open and the lobby state is not idle (search / lobby / custom)."""
@@ -303,6 +344,10 @@ class YouTubeUpload:
                    for e in waiting)
 
     _yt_up = frozenset()                 # rels in the queue whose video is up: only the playlist is still to come
+    YT_UP_KEPT = 5                       # … at most so many that are up
+    _yt_seen, _yt_no_list = None, {}     # while the window is open: key -> (Job, Row) of what it showed; rel -> why it is in no playlist
+    _yt_pct, _yt_sent_pct = 0, None      # how far the last upload came, … and while one runs (overview.upload_row)
+    _yt_pictures = None                  # qt_library.ThumbLoader of the window of what waits
     _yt_asked = frozenset()              # clips put into the queue by hand (a new one goes by itself, quietly)
 
     # ---------------------------------------------------------- events from the thread
@@ -310,8 +355,11 @@ class YouTubeUpload:
         if kind == "status":
             text, ok = data
             self.yt_status_var.set(text)
+            self._yt_sent_pct = self._yt_pct if text == _("YouTube: lädt hoch ({pct} %)", pct=self._yt_pct) else None
             if not ok:
                 self._log(text, "Fehler")
+        elif kind == "progress":
+            self._yt_pct = int(100 * data[1] / max(1, data[2]))
         elif kind == "token":
             self.settings.set("youtube_token", str(data or ""))
             self._save_soon()
@@ -327,6 +375,8 @@ class YouTubeUpload:
             else:
                 self._yt_old_values()
                 self._yt_ask_held()
+        elif kind == "held":                                  # FSC-0126: hidden names were switched on while a round waited
+            self._yt_ask_held()
         elif kind == "done":
             self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""), data.get("ident", ""),
                                    data.get("place", ""))
@@ -361,17 +411,22 @@ class YouTubeUpload:
         elif kind == "playlist":
             file = os.path.basename(data.get("rel", ""))
             if data.get("ok"):
+                self._yt_no_list = {rel: why for rel, why in self._yt_no_list.items() if rel != data.get("rel")}
                 self._log(_("YouTube: {file} in die Playlist einsortiert", file=file), "System")     # FSC-0071: never its title
             else:
+                self._yt_no_list = {**self._yt_no_list, str(data.get("rel", "")): str(data.get("why", ""))}
                 self._log(_("YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}", file=file,
                             why=data.get("why", "")), "Fehler")
 
     def _yt_mirror(self, rows):
-        """The queue ``rows`` for the tables and menus: what is in it of the folder of now, and what of that is up already."""
-        rows = [d for d in rows if isinstance(d, dict) and d.get("rel") and self._yt_near(d.get("folder"))]
+        """The queue ``rows`` for the tables and menus: what is in it of the folder of now and those beside it, and what of that is
+        up already."""
+        beside = {place for _folder, place in _beside(self)}
+        rows = [(self._yt_key(str(d["rel"]), d["folder"] if d.get("folder") in beside else ""), d) for d in rows
+                if isinstance(d, dict) and d.get("rel") and (d.get("folder") in beside or self._yt_near(d.get("folder")))]
         self._yt_elsewhere_show()
-        self._yt_queued = {str(d["rel"]) for d in rows}
-        self._yt_up = {str(d["rel"]) for d in rows if d.get("video")}
+        self._yt_queued = {key for key, _d in rows}
+        self._yt_up = {key for key, d in rows if d.get("video")}
 
     # FSC-0087 (user): uploads of another recordings folder wait until that is chosen again
     def _yt_near(self, folder) -> bool:
@@ -431,7 +486,9 @@ class YouTubeUpload:
                   _("Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen "
                     "werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen "
                     "gewählt ist. „Nicht hochladen“ nimmt sie aus der "
-                    "Warteschlange, die Dateien bleiben.", n=len(held), files="\n".join(names)),
+                    "Warteschlange, die Dateien bleiben.", n=len(held), files="\n".join(names))
+                  + ("\n\n" + _("Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.")
+                     if any(j.held and j.hide and j.kind == "round" for j in list(self.youtube.jobs)) else ""),
                   lambda: self._yt_held_answer(True), ok_text=_("Hochladen"), cancel_text=_("Nicht hochladen"),
                   unasked=True, no=lambda: self._yt_held_answer(False))
 
@@ -482,16 +539,18 @@ class YouTubeUpload:
         return killer_label_en(self._killer_of(killer)) if role == "killer" and killer else (self._role_name(role) or "")
 
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                    source: float = 0.0, tracks=0, mix=False, ident="", key=None):
+                    source: float = 0.0, tracks=0, mix=False, ident="", key=None, edited=False, hide=False, at=""):
         """A file of the recordings folder into the upload queue (nothing twice). ``tracks``: the audio tracks OBS wrote
-        into a round, as its index entry says (FSC-0021, 0/None = it does not). ``mix``: a clip's first track is for
+        into a round, as its index entry says (FSC-0021, 0/None = it does not; FSC-0099: obsrec.Named). ``mix``: a clip's first track is for
         certain the sound chosen for it (Clip.mix). ``source``: the start of the round
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
         its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again).
         ``key``: the file that was just made (_yt_auto_clip) – this one is queued, whatever its name leads to by now, and the
-        disk is not asked."""
-        yt = getattr(self, "youtube", None)
-        if yt is None or not rel or rel in self._yt_queued:
+        disk is not asked. FSC-0126: ``edited``: a clip just exported in an editor (True), or how many bytes that
+        export had (Clip.edited_size): the list may be older than the file there by now. ``hide``: with hidden names, whatever the
+        switch says by now (what the user said yes to). FSC-0132: ``at``: the other folder it is in (recroots.place_of)."""
+        yt, row = getattr(self, "youtube", None), self._yt_key(rel, at)
+        if yt is None or not rel or row in self._yt_queued:
             return False
         if not self._yt_video(rel):
             return False
@@ -499,42 +558,49 @@ class YouTubeUpload:
         if not yt.ready:
             self._yt_not_queued(rel, _("die Warteschlange ist gerade nicht lesbar"), show=show)
             return False
-        if self._yt_linking(rel):                                 # FSC-0073: known only since the click
+        if self._yt_linking(rel, at):                                 # FSC-0073: known only since the click
             text = _("YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen")
             self._log(text, "Fehler")
             if show:
                 self._inform(_("YouTube"), text)
             return False
-        self._yt_queued.add(rel)
-        place, self._yt_coming = key.place if key is not None else self.recorder.place, {rel.replace(os.sep, "/")}
+        if at and key is None:                                    # FSC-0132: which file it is, once its drive is awake
+            self.recorder.ask_there(at, lambda: self._yt_ident(rel, *self._yt_where(at)), lambda now: self._yt_enqueue(
+                kind, rel, label, role, killer, t, seconds, source, tracks, mix, ident,
+                filekey.FileKey(at, rel, now), edited, hide, at))
+            return False
+        self._yt_queued.add(row)
+        place = at or (key.place if key is not None else self.recorder.place)
+        self._yt_coming = {self._yt_key(rel.replace(os.sep, "/"), at)}
         self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way …
-        now = "" if self.recorder.deleting(("", rel)) else self._yt_ident(rel) if key is None else \
+        now = "" if self.recorder.deleting((at, rel)) else self._yt_ident(rel) if key is None else \
             key.ident if key.seen else ""                         # … FSC-0073: and may have been faster
         if key is None and self.recorder.place != place:          # FSC-0087: another folder was chosen meanwhile: whose file was it?
             now = ""
         if not now:                                               # FSC-0032: another file could go up under its name
             self._yt_coming = set()
-            self._yt_queued.discard(rel)
+            self._yt_queued.discard(row)
             self._rec_protect()
             self._yt_not_queued(rel, self._yt_unread(), show=show)
             return False
         if not ident and yt.twin(rel.replace(os.sep, "/"), now):  # FSC-0087: not once more without his yes
             self._yt_coming = set()
-            self._yt_queued.discard(rel)
+            self._yt_queued.discard(row)
             self._rec_protect()
             self._yt_not_queued(rel, _("dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner"), show=show)
             return False
         ident = ident or now
+        edited = edited is True or type(edited) is int and edited > 0 and ident.startswith(f"{edited}-")     # fsops.identity
         start = t if kind == "round" else source
         rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
         stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
-                                     ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
-                                     mix=mix is True, folder=place))
+                                     ident=ident, tracks=tracks if ytupload.says_tracks(tracks) else 0,
+                                     mix=mix is True, folder=place, hide=hide or self._yt_hides(), edited=edited))
         self._yt_coming = set()
         self._rec_protect()                                       # now with its folder
-        self._yt_up = self._yt_up - {rel}
+        self._yt_up = self._yt_up - {row}
         self._rec_dirty = True
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
         if not stored:
@@ -542,14 +608,14 @@ class YouTubeUpload:
                         file=os.path.basename(rel)), "Fehler")
         return True
 
-    def _yt_dequeue(self, rel: str):
+    def _yt_dequeue(self, rel: str, at: str = ""):
         """1.57.190 (review E-N2): a waiting upload taken back – PRIVACY.md promised it, nothing offered it. One that
         is being sent stops after its chunk; YouTube makes no video of an unfinished upload."""
-        yt = getattr(self, "youtube", None)
-        if yt is None or rel not in self._yt_queued:
+        yt, row = getattr(self, "youtube", None), self._yt_key(rel, at)
+        if yt is None or row not in self._yt_queued:
             return
-        name = rel.replace(os.sep, "/")
-        meant = [j for j in yt.jobs if j.rel == name and self._yt_near(j.folder)]
+        name, beside = rel.replace(os.sep, "/"), {place for _folder, place in _beside(self)}
+        meant = [j for j in yt.jobs if j.rel == name and (j.folder == at if at or j.folder in beside else self._yt_near(j.folder))]
         if len(meant) > 1:                                        # FSC-0087: of several folders – the one of this very file
             now = self._yt_ident(rel)
             same = [j for j in meant if ytupload.alike(j.ident, now)] or meant
@@ -560,19 +626,116 @@ class YouTubeUpload:
                 self._inform(_("YouTube"), text)
                 return
         stored = yt.remove(name, only=lambda j: any(j is m for m in meant))
-        self._yt_queued.discard(rel)
+        self._yt_queued.discard(row)
+        self._yt_taken(rel, stored)
+
+    def _yt_taken(self, rel: str, stored: bool):
         self._rec_dirty = True
         self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
         if not stored:
             self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start "
                         "wieder in der Warteschlange.", file=os.path.basename(rel)), "Fehler")
 
+    # ---- the window of what waits (qt_uploads)
+    def _yt_steps(self, job, pct=None, up=False) -> tuple:
+        """The steps of one upload for its row, with what each is called; ``up``: nothing of it is left to do."""
+        from .qt_uploads import Step
+        names = {"names": _("Namen verdecken"), "sound": _("Nur eine Tonspur nehmen"), "send": _("Hochladen"), "list": _("In die Playlist")}
+        out, why = [], self._yt_no_list.get(job.rel, "")
+        for step, state in self.youtube.steps(job):
+            if up:
+                state = "miss" if step == "list" and why else "done"
+            far = pct if step == "send" else job.far if step == "names" else None
+            out.append(Step(names[step], state, f"{far} %" if state == "run" and far is not None else "",
+                            why if state == "miss" else ""))
+        return tuple(out)
+
+    def _yt_follow(self, rows: list, jobs: list) -> list:
+        """While the window is open, what went up stays in it with all its signs: it would be gone with the last one."""
+        from . import qt_uploads
+        if self._yt_seen is None:
+            return rows
+        here, up = {r.key for r in rows}, []
+        for key, (job, row) in self._yt_seen.items():
+            if key not in here and job.video:
+                up.append((job, qt_uploads.Row(key, row.title, row.file, _("ist auf YouTube"), "ok", out=False, path=row.path,
+                                               steps=self._yt_steps(job, up=True))))
+        up = up[-self.YT_UP_KEPT:]
+        self._yt_seen = {**{r.key: (job, r) for job, r in up}, **{r.key: (job, r) for (job, _s, _w), r in zip(jobs, rows)}}
+        return [r for _job, r in up] + rows
+
+    def _yt_list(self):
+        from . import qt_uploads
+        yt, rows, said = self.youtube, [], False
+        jobs, status = yt.waiting(), str(yt.status or "")
+        many = _("YouTube: {n} in der Warteschlange – {why}", n=sum(state != "away" for _j, state, _w in jobs), why="")
+        status = status[len(many):] if status.startswith(many) else re.sub(r"^YouTube\s*[:：]\s*", "", status)
+        pause, game = self._yt_pause_wanted(), getattr(self, "game", None) is not None
+        for job, state, why in jobs:
+            pct = self._yt_sent_pct if state == "busy" else None
+            # DBD is what it waits for, or would; what is on its way waits for the round alone, its names are hidden already
+            kept = state in ("", "later", "busy") and (pause or pct is None and game and job.hide and not job.edited)
+            said = said or state in ("busy", "later")         # the row says it itself
+            if job.now and kept and state == "":
+                state = "next"
+            words = {"up": _("ist auf YouTube, die Playlist fehlt noch"), "busy": status, "held": _("wartet auf deine Antwort"),
+                     "away": _("wartet, bis sein Aufnahmeordner wieder gewählt ist"), "later": why,
+                     "next": _("kommt gleich dran")}.get(state) or _("wartet")
+            file, folder = os.path.basename(job.rel), yt.known_folder(job)
+            steps = self._yt_steps(job, pct)
+            if state not in ("busy", "next") and all(s.state == "todo" for s in steps):
+                steps = ()                                        # it only waits: the line says why
+            rows.append(qt_uploads.Row((id(job), job.rel), job.title or file,
+                                       f"{file} · {_('Namen werden verdeckt')}" if job.hide and not job.edited else file, words,
+                                       "ok" if state in ("busy", "up", "next") else "warn" if state in ("held", "later", "away") else "idle",
+                                       pct, state != "up", "" if not kept else "wait" if job.now else "now",
+                                       (fsops.rel_path(folder, job.rel) or "") if folder and state != "away" else "", steps))
+        rows = self._yt_follow(rows, jobs)
+        n = sum(r.out for r in rows)
+        head = _("{n} Videos warten", n=n) if n > 1 else _("1 Video wartet") if n else _("Kein Video wartet")
+        note = status[:1].upper() + status[1:] if n and not said else "" if rows else \
+            _("Hier stehen deine Clips und Runden, bis sie auf YouTube sind.")
+        return qt_uploads.Uploads(head, note, tuple(rows))
+
+    def _yt_elsewhere(self, path: str) -> bool:
+        """FSC-0132: ``path`` is in another folder than the normal one: its drive may sleep."""
+        return path.startswith(tuple(os.path.join(f, "") for f in self.youtube.beside()))
+
+    def _yt_list_open(self):
+        if getattr(self, "youtube", None) is None:
+            return
+        if self._yt_pictures is None:                             # those of the tiles, from the same cache
+            from .qt_gallery import VIDEO_THUMB
+            from .qt_library import ThumbLoader
+            self._yt_pictures = ThumbLoader(os.path.join(self.data_dir, "cache", "clips"), obsrec.ffmpeg_exe(), self.qt.devicePixelRatioF(),
+                                            size=VIDEO_THUMB, busy=lambda: bool(self._hist), elsewhere=self._yt_elsewhere)
+        self._yt_seen = {}
+        self.qt.open_uploads(self._yt_list(), self._yt_pictures)
+
+    def _yt_list_show(self):
+        if self.qt.uploads is not None:
+            self.qt.uploads.show_uploads(self._yt_list())
+
+    def _yt_list_do(self, what, key):
+        """„Jetzt hochladen“ ("now"), „Nach der Runde“ ("wait"), „Herausnehmen“ ("out"): this one, and only while it can be."""
+        job = next((j for j, state, _why in self.youtube.waiting() if (id(j), j.rel) == key and state != "up"), None)
+        if job is not None and what != "out":
+            log.info("YouTube: one upload %s", "goes up at once, whatever DBD does" if what == "now" else "waits for the round again")
+            self.youtube.hurry(job, what == "now")
+        elif job is not None:
+            stored = self.youtube.remove(job.rel, only=lambda j: j is job)
+            at = self.youtube.beside_place(job.folder)
+            if at or self._yt_near(job.folder):
+                self._yt_queued -= {self._yt_key(job.rel, at), self._yt_key(job.rel.replace("/", os.sep), at)}
+            self._yt_taken(job.rel, stored)
+        self._yt_list_show()
+
     def _yt_takes_clips(self) -> bool:
         """New clips go up by themselves – what _yt_auto_clip asks, and „Schnell teilen“, to say so before the export."""
         return bool(self.settings.get("youtube_on", False) and getattr(self, "youtube", None) and self.youtube.linked)
 
     def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                      source: float = 0.0, mix=False, key=None):
+                      source: float = 0.0, mix=False, key=None, edited=False):
         """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there. ``key`` (filekey): the
         file as it was finished; only that one goes up, and none when it is not known. With it the disk is not asked: a drive may
         sleep, and this is the window's thread."""
@@ -580,7 +743,10 @@ class YouTubeUpload:
             return
         # 1.57.174: an editor opened before the folder changed – a video of the same name in the new one went up
         # FSC-0087: nor one of a folder that only may be the one of now; its path is asked for right after another was chosen
-        if key is None:
+        at = key.place if key is not None and key.place and self.recorder.for_clips(key.place) else ""        # FSC-0133
+        if at:
+            meant = True
+        elif key is None:
             meant = not os.path.isabs(name) or self._in_clips(name)
         elif not (meant := self.youtube.here(key.place, self.recorder.place)):
             meant = filekey.may_be(key.place, self.recorder.place) and os.path.isabs(name) and self._in_clips(name) and \
@@ -589,7 +755,7 @@ class YouTubeUpload:
         if not meant:
             return
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds,
-                         source=source, mix=mix, key=key or filekey.FileKey("", "", filekey.NOT_SEEN))
+                         source=source, mix=mix, key=key or filekey.FileKey("", "", filekey.NOT_SEEN), edited=edited, at=at)
 
     def _in_clips(self, path: str) -> bool:
         """``path`` lies in the Clips folder of the recordings folder of now."""
@@ -607,9 +773,22 @@ class YouTubeUpload:
         except OSError:
             return ""
 
-    def _yt_readable(self, rel: str) -> bool:
+    def _yt_where(self, at: str) -> tuple:
+        """FSC-0132: (folder,) for the two below, () = the normal one. Another one only through _yt_look: its drive may sleep."""
+        return (self.recorder.folder_of(at, fresh=True) or "",) if at else ()
+
+    def _yt_look(self, rel: str, at: str, then, readable: bool = False):
+        """``then(which file it is now)`` – for the normal folder at once, for another one when its drive is awake (Recorder.ask_there)."""
+        def look():
+            return (not readable or self._yt_readable(rel, *self._yt_where(at))) and self._yt_ident(rel, *self._yt_where(at))
+        if at:
+            self.recorder.ask_there(at, look, then)
+        else:
+            then(look())
+
+    def _yt_readable(self, rel: str, folder: str | None = None) -> bool:
         """FSC-0073: the file can be opened and read, not only looked at."""
-        folder = self.recorder.folder()
+        folder = self.recorder.folder() if folder is None else folder
         path = obsrec.rel_path(folder, rel) if folder else None
         if not path:
             return False
@@ -628,28 +807,38 @@ class YouTubeUpload:
         yt = getattr(self, "youtube", None)
         return yt is not None and yt.linked
 
-    def _yt_mark(self, rel: str, video_id: str) -> str:
+    def _yt_mark(self, rel: str, video_id: str, at: str = "") -> str:
         """What the tables show in their YouTube column. FSC-0057: waiting goes before the video of an earlier upload."""
-        if video_id and not self._yt_waits(rel):
+        if video_id and not self._yt_waits(rel, at):
             return "✓"
-        return "…" if rel in self._yt_queued else ""
+        return "…" if self._yt_key(rel, at) in self._yt_queued else ""
 
-    def _yt_linking(self, rel: str) -> bool:
+    def _yt_linking(self, rel: str, at: str = "") -> bool:
         """FSC-0071: the file's video is up and the index does not have its link yet: no other upload of it until then."""
-        return self.youtube.linking(rel.replace(os.sep, "/"), self.recorder.place)
+        return self.youtube.linking(rel.replace(os.sep, "/"), at or self.recorder.place)
 
-    def _yt_waits(self, rel: str) -> bool:
+    def _yt_waits(self, rel: str, at: str = "") -> bool:
         """The file is still to be sent (not: its video is up and only the playlist is missing)."""
-        return rel in self._yt_queued and rel not in self._yt_up
+        return self._yt_key(rel, at) in self._yt_queued - self._yt_up
 
-    def _yt_menu(self, rel: str, video_id: str, uploadable: bool, again: bool) -> list:
+    def _yt_why(self, rel: str, video_id: str, at: str = "") -> str:
+        """FSC-0111: why „YouTube“ of the player cannot be pressed."""
+        if not self._yt_ready():
+            return _("Auf YouTube hochladen: zuerst in den Einstellungen unter Verbindungen mit YouTube verbinden.")
+        if self._yt_linking(rel, at) or (self._yt_key(rel, at) in self._yt_queued and not self._yt_waits(rel, at)):
+            return _("Das Video ist auf YouTube, sein Link kommt gleich.")
+        if self._yt_waits(rel, at):
+            return _("Wartet schon auf das Hochladen zu YouTube.")
+        return _("Schon auf YouTube. Link und erneutes Hochladen stehen unter „…“.") if video_id else ""
+
+    def _yt_menu(self, rel: str, video_id: str, uploadable: bool, again: bool, at: str = "") -> list:
         """The YouTube entries of a clip's or a recording's right-click menu. ``uploadable``/``again``: a first upload,
         one more of a file that has a video, can be asked for now. FSC-0057: a video deleted on YouTube is never noticed
         (nothing is asked there), so the second upload is offered beside the links – here only, not on the button."""
         items = []
         if video_id:                                                               # 1.10
             items += [("yt_link", _("YouTube-Link kopieren"), True), ("yt_open", _("Auf YouTube öffnen"), True)]
-        if self._yt_waits(rel) or (rel in self._yt_queued and not video_id):       # 1.57.190
+        if self._yt_waits(rel, at) or (self._yt_key(rel, at) in self._yt_queued and not video_id):       # 1.57.190
             items += [("yt_cancel", _("Aus der YouTube-Warteschlange nehmen"), True)]
         elif video_id:
             items += [("yt_again", _("Erneut auf YouTube hochladen …"), again)]
@@ -657,24 +846,55 @@ class YouTubeUpload:
             items += [("youtube", _("Auf YouTube hochladen"), uploadable)]
         return items + [None]
 
-    def _yt_ask_again(self, rel: str, go):
+    def _yt_ask_again(self, rel: str, go, covered="", at=""):
         """FSC-0057: before a file that has a video goes up once more. The video there stays as it is. FSC-0071: the yes is
-        for the file that lay there when it was asked: ``go(ident)`` queues that one."""
-        asked = self._yt_readable(rel) and self._yt_ident(rel)
-        if not asked:
-            self._yt_not_queued(rel, self._yt_unread())
-            return
+        for the file that lay there when it was asked: ``go(ident)`` queues that one. ``covered``: _yt_round_text, in the same
+        question."""
+        def ask(asked):
+            if not asked:
+                self._yt_not_queued(rel, self._yt_unread())
+                return
 
-        def yes():
-            now = self._yt_readable(rel) and self._yt_ident(rel)
-            if now == asked:
-                go(asked)
-            else:
-                self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now else self._yt_unread())
-        self._ask(_("Erneut auf YouTube hochladen"),
-                  _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
-                    "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
-                    file=os.path.basename(rel)), yes, ok_text=_("Hochladen"))
+            def answer(now):
+                if now == asked:
+                    go(asked)
+                else:
+                    self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now else self._yt_unread())
+            self._ask(_("Erneut auf YouTube hochladen"),
+                      _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
+                        "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
+                        file=os.path.basename(rel)) + (covered and "\n\n" + covered), lambda: self._yt_look(rel, at, answer, True),
+                      ok_text=_("Verdeckt hochladen") if covered else _("Hochladen"))
+        self._yt_look(rel, at, ask, True)
+
+    def _yt_round_text(self, seconds: float, size: int) -> str:
+        """FSC-0126 (user): what is said before a whole round goes up while names are hidden: how long that takes, how large it
+        gets, and what stays readable. "" = they are not."""
+        values = self._yt_hidden()
+        if not uploadcover.wanted(values):
+            return ""
+        minutes, gigabytes = uploadcover.estimate(values, seconds, size, encoders.known(obsrec.ffmpeg_exe()))
+
+        def span(pair, text=str):
+            a, b = map(text, pair)
+            return a if a == b else _("{a} bis {b}", a=a, b=b)
+        return _("„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name "
+                 "oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD "
+                 "geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem "
+                 "Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.",
+                 minutes=span(minutes), size=span(gigabytes, lambda g: str(max(1, math.ceil(g)))))
+
+    def _yt_ask_round(self, rel: str, text: str, go, at: str = ""):
+        """… asked for the first upload. „Abbrechen“ is the only other way: from here nothing goes up uncovered. The yes is for
+        the file that lay there then."""
+        def ask(asked):
+            def answer(now):
+                if now and now == asked:
+                    go()
+                else:
+                    self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now and asked else self._yt_unread())
+            self._ask(_("Runde auf YouTube hochladen"), text, lambda: self._yt_look(rel, at, answer), ok_text=_("Verdeckt hochladen"))
+        self._yt_look(rel, at, ask)
 
     def _yt_copy_link(self, video_id: str):
         self.root.clipboard_set(ytupload.video_url(video_id))

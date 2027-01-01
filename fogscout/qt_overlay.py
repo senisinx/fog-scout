@@ -1,8 +1,9 @@
 """The overlay editor (1.46, user: "Overlay-Steuerung grundlegend modernisieren … das Overlay-Fenster ist sehr klein"):
-the page "Overlay" as one workspace – a tool bar (Anordnen, Rückgängig, Vorlage, Test, Fokus), the list of the
-elements on the left (shown / own place / size, eye and lock), the canvas in the middle with all the room the
-window has (qt_preview.PreviewView in fill mode) and a status line below it, and on the right the inspector of the
-element picked (quick places, size, opacity, its settings). Built by qt_pages.FormPage from the spec kind "editor";
+the page "Overlay" as one workspace – the tools beside the page's title (Anordnen, Rückgängig, Vorlage, Test, Fokus), the
+elements in a row below it (each with its switch), the canvas as wide as it can be (qt_preview.PreviewView in fill mode)
+with a status line, and the inspector of the element picked (quick places, size, opacity, its settings) at its right or
+below it, whichever the window has room for (FSC-0128, user picked draft "B": in a low window the picture was narrower
+than its column and the settings stood below the fold). Built by qt_pages.FormPage from the spec kind "editor";
 every control is still one of the page's ``controls`` – the search, ``open_tab`` and the App work as before.
 """
 from __future__ import annotations
@@ -14,7 +15,7 @@ from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGridLayout,
 
 from . import qt_icons, qt_theme
 from .i18n import N_, _
-from .qt_common import TitleRow, on_zoom
+from .qt_common import TitleRow, _label, on_zoom
 
 # element -> its settings tab (appconst.ELEMENT_TABS; repeated here: the Qt side never imports the App's mixins)
 TABS = {"map": "ov.look", "text": "ov.info_f", "hud": "ov.sys", "today": "ov.today_f", "music": "ov.music_f",
@@ -28,16 +29,17 @@ WHAT = {"map": N_("Callout-Karte der Map"), "text": N_("Timer, Bilanz, Server"),
         "today": N_("Runden und Zeit heute"), "music": N_("Läuft gerade"), "inputs": N_("Tasten und Gamepad"),
         "loadouts": N_("Perks der Mitspieler"), "charts": N_("Ping, Punkte, Kills …"),
         "timers": N_("Countdowns per Hotkey"), "duel": N_("Chase-Uhr mit Spielstand")}
-INSPECTOR_W = 344            # px at text zoom 1.0: the settings of the element picked
-BESIDE_FROM = 820            # px (× zoom): 1.57.128 from here quick place and size / opacity stand side by side
-MEDIUM_FROM = 720            # px (× zoom): from here the "stage" (1.57.87), below it all in one column
-STAGE_MIN_H = 200            # px: the stage's preview is at least this tall …
-STAGE_SETTINGS_H = 280       # … and leaves the settings below it at least this much of the editor's height
-STAGE_COLS = 5               # elements per line under the stage (9 rows: two lines), from STAGE_COLS_FROM px on
-STAGE_COLS_FROM = 1000
-RAIL_W = 220                 # px at text zoom 1.0: 1.57.106 (draft D) the list of elements beside the stage
+COLUMNS_FROM = 720           # px (× zoom): below it all in one column
+PICTURE_W = 640              # px (at least 480 × zoom): the settings are at the picture's right only where it keeps this width …
+BELOW_LEAST = 260            # px (× zoom): … and do so when below the picture they would not have this much left
+SETTINGS_W = 460             # px (× zoom): their least width there; what a low window's picture cannot use is theirs too
+SETTINGS_H = 280             # px: below the picture they are at least this tall, the page scrolls to them
+CANVAS_MIN_H = 200           # px: the canvas is at least this tall
+UNDER_H = 106                # px (× zoom): what quick place and size need below the picture
+PLACE_W = 330                # px (× zoom): … and the width of their column where the settings are below it
+GAP = 10
 ALIGN_LABEL, ALIGN_COMBO = 104, 196     # px: row labels / choices of the inspector aligned at most this wide
-PRESET_W = 190               # px: the choice of a preset in the tool bar
+PRESET_W = 180               # px: the choice of a preset in the tool bar
 CELL = QSize(30, 20)         # one cell of the quick places (a small screen, 3×3)
 
 
@@ -169,6 +171,7 @@ class _Row(QFrame):
         texts.addWidget(self.info)
         lay.addLayout(texts, 1)
         self.eye = self.lock = None
+        self._chip = False
         if name != "general":
             self.eye = SwitchButton(_("Ein oder aus"))
             _set_tip(self.eye, _("Ein oder aus"), self.title.text())
@@ -179,6 +182,32 @@ class _Row(QFrame):
             lay.addWidget(self.lock)
             lay.addSpacing(4)
             lay.addWidget(self.eye)
+
+    def set_chip(self, on: bool):
+        """FSC-0128: in the row above the picture an element is its name and its switch; place and size are in the tooltip
+        and above its settings, the lock is there where it is locked (else: the settings' head, or a right click)."""
+        self._chip = on
+        self.info.setVisible(not on)
+        self.setProperty("chip", on)
+        self.layout().setContentsMargins(*((10, 7, 8, 7) if on else (8, 5, 4, 5)))
+        self._show_lock()
+
+    def _show_lock(self):
+        if self.lock is not None:
+            self.lock.setVisible(not self._chip or bool(self.lock.property("on")))
+        tip = self.info.text() if self._chip else ""
+        if self.toolTip() != tip:
+            self.setToolTip(tip)
+
+    def chip_width(self) -> int:
+        """The width at which nothing of it is cut off."""
+        lay, m = self.layout(), self.layout().contentsMargins()
+        w = self.title.fontMetrics().horizontalAdvance(self.title.text()) + 4 + m.left() + m.right() + 2
+        if self.eye is not None:
+            w += self.eye.sizeHint().width() + 4 + 2 * lay.spacing()
+            if self.lock.property("on"):
+                w += self.lock.sizeHint().width() + lay.spacing()
+        return w
 
     def show_row(self, row: dict, selected: bool):
         if self.property("selected") != selected:
@@ -208,6 +237,7 @@ class _Row(QFrame):
         _paint_icon(self.lock, "lock" if locked else "lock_open", locked)
         _set_tip(self.lock, _("Entsperren: wieder verschiebbar") if locked else
                  _("Sperren: im Modus „Anordnen“ nicht mehr verschiebbar"), self.title.text())
+        self._show_lock()
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton:
@@ -234,6 +264,8 @@ class ElementRail(QWidget):
     ("act", (key, value)) like every control."""
 
     COMPACT_COLS = 4                # columns of the list on a narrower page
+    CHIP_W = 150                    # px (× zoom): FSC-0116 fewer of them before a name is only "Syst…"
+    GAP = 8                         # px between two chips
 
     def __init__(self, key, post):
         super().__init__()
@@ -254,6 +286,10 @@ class ElementRail(QWidget):
     def rows(self) -> dict:
         return dict(self._rows)
 
+    def _names(self) -> list:
+        """As they are shown: „Allgemein“ first (user, 31.12.2026), then the elements."""
+        return [n for n in ("general", *self._order) if n in self._rows]
+
     def set_compact(self, on: bool, cols: int | None = None):
         """``cols``: chips per line (default COMPACT_COLS)."""
         cols = int(cols or self.COMPACT_COLS)
@@ -261,14 +297,28 @@ class ElementRail(QWidget):
             self._compact, self._cols = bool(on), cols
             self._place()
 
+    def cols_for(self, width: int) -> int:
+        """Chips per line: all of them in one, else in two, where no name is cut off; else as many as fit."""
+        need = [self._rows[n].chip_width() for n in self._names()]
+        for cols in (len(need), -(-len(need) // 2)):
+            wide = [max(need[c::cols]) for c in range(cols)]
+            if cols > self.COMPACT_COLS and sum(wide) + self.GAP * (cols - 1) <= width:
+                return cols
+        return max(2, min(self.COMPACT_COLS, width // round(self.CHIP_W * qt_theme.current_zoom())))
+
     def _place(self):
         for row in self._rows.values():
             self.grid.removeWidget(row)
-        names = list(self._order) + ["general"]
+        names = self._names()
         cols = self._cols if self._compact else 1
-        for c in range(max(self.grid.columnCount(), cols)):   # 1.55.7: chips share the width equally (a long name
-            self.grid.setColumnStretch(c, 1 if self._compact and c < cols else 0)   # ends in "…", it squeezes none)
-        for i, name in enumerate(n for n in names if n in self._rows):
+        self.grid.setSpacing(self.GAP if self._compact else 2)
+        for name in names:
+            self._rows[name].set_chip(self._compact)
+        need = [self._rows[n].chip_width() if self._compact else 0 for n in names]
+        for c in range(max(self.grid.columnCount(), cols)):   # 1.55.7: chips share the width (a long name ends in "…",
+            share = max(need[c::cols] or [0]) if c < cols else 0      # it squeezes none); FSC-0128: each by its name
+            self.grid.setColumnStretch(c, share)
+        for i, name in enumerate(names):
             row = self._rows[name]
             row.setSizePolicy(QSizePolicy.Ignored if self._compact else QSizePolicy.Preferred,
                               row.sizePolicy().verticalPolicy())
@@ -280,7 +330,7 @@ class ElementRail(QWidget):
         self._data = data
         order = tuple(data.get("order") or ())
         if order != self._order:
-            for name in order + ("general",):
+            for name in ("general",) + order:
                 if name not in self._rows:
                     self._rows[name] = _Row(self, name)
             for name in set(self._rows) - set(order) - {"general"}:
@@ -335,6 +385,9 @@ class AnchorGrid(QWidget):
         lay.addWidget(self.screen)
         side = QVBoxLayout()
         side.setSpacing(6)
+        self.title = _label(_("Schnellposition"), "hint")
+        self.title.hide()
+        side.addWidget(self.title)
         self.auto = QPushButton(_("Üblicher Platz"))
         self.auto.setCheckable(True)
         self.auto.setProperty("class", "toggle")
@@ -375,9 +428,35 @@ class AnchorGrid(QWidget):
             self.note.setText(text)
 
 
+def picture_least(zoom: float) -> int:
+    """The least width of a picture beside its settings (quick place, size and opacity are below it)."""
+    return max(PICTURE_W, round(480 * zoom))
+
+
+def beside_from(zoom: float) -> int:
+    """The width from which the settings may stand at the picture's right."""
+    return picture_least(zoom) + GAP + round(SETTINGS_W * zoom)
+
+
+class _Inspector(QFrame):
+    """What is in it scrolls: it takes the height it is given and asks for its least one only. (Qt adds up what the parts of
+    the page ask for, not their minimum: with nothing asked the page was too short, the settings lay over the picture.)"""
+
+    def hasHeightForWidth(self):
+        return False
+
+    def sizeHint(self):
+        return QSize(super().sizeHint().width(), self.minimumHeight())
+
+
 class OverlayEditor(QWidget):
     """The page "Overlay" as an editor (see the module's text). ``item`` = ("editor", toolbar, rail, canvas,
     inspector): lists of spec items, built through the FormPage ``page`` (so every control is in page.controls)."""
+    # FSC-0094: what the introduction can point at here (tour.Station, kind "part")
+    PARTS = {"bar": "bar", "place": "element_box", "own": "own_box"}
+
+    def part(self, name: str):
+        return getattr(self, self.PARTS.get(name, ""), None)
 
     def __init__(self, page, item, page_key):
         super().__init__()
@@ -388,18 +467,22 @@ class OverlayEditor(QWidget):
         self._focus = False
         self._editing = False
         self._selected = None
-        self._wide = None
+        self._mode = None
         self._arranging = False
+        self._chips = 0
+        self._area = None
+        self._screen = None                               # the screen (w, h) the canvas was last fitted to
         # its width is the page's: its parts' minimum must not widen it (each width picks its own arrangement)
         self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(10)
+        outer.setSpacing(GAP)
         # ---- tool bar: the moving mode first (the main action), the rarer ones after it, focus at the right end
         self.bar = QFrame()
         self.bar.setObjectName("ovbar")
         bl = QVBoxLayout(self.bar)
-        bl.setContentsMargins(10, 8, 10, 8)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(4)
         row = FlowRow()
         notes = [c for c in toolbar if c[0] == "hint"]    # FSC-0082: a line of text below the row (the presets')
         toolbar = [c for c in toolbar if c[0] != "hint"]
@@ -415,24 +498,32 @@ class OverlayEditor(QWidget):
             line = QHBoxLayout()
             page._add(c, line)
             bl.addLayout(line)
-        if notes:
-            self.bar.installEventFilter(self)             # the line wraps: the stage follows the bar's height
+        self.bar.natural_width = lambda: row.sizeHint().width()     # the tools on one line; the line below them wraps
+        policy = QSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)
+        policy.setHeightForWidth(True)
+        self.bar.setSizePolicy(policy)
+        page.controls["ov.edit"][1].setProperty("main", True)     # the page's main action; filled while it is on
         preset = page.controls.get("ov.preset")
         if preset is not None:                          # the presets' names are long: the bar stays one line
             on_zoom(preset[1], lambda z, w=preset[1]: w.setMaximumWidth(round(PRESET_W * z)))   # 1.55.7: and on a change
-        outer.addWidget(self.bar)
-        # ---- body: list | canvas + status | inspector (a grid: arrange() puts them per width)
+        where = page.controls.get("ov.map_screen")
+        if where is not None:
+            on_zoom(where[1], lambda z, w=where[1]: w.setMaximumWidth(round(PRESET_W * z)))
+            _set_tip(where[1], _(
+                "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von "
+                "links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: "
+                "alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – "
+                "im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel."), _("Anzeigen auf"))
+        page.title_controls(self.bar)                     # FSC-0128: at the right end of the page's title
+        # ---- body: the elements, the canvas + status, the inspector (a grid: arrange() puts them per width)
         self.body = QGridLayout()
-        self.body.setSpacing(10)
+        self.body.setSpacing(GAP)
         self.rail = QFrame()
         self.rail.setObjectName("ovrail")
+        self.rail.setAccessibleName(_("Elemente"))
         rl = QVBoxLayout(self.rail)
-        rl.setContentsMargins(8, 10, 8, 10)
-        rl.setSpacing(4)
-        self.rail_head = TitleRow(_("Elemente"))
-        rl.addWidget(self.rail_head)
+        rl.setContentsMargins(0, 0, 0, 0)
         page._items(rail, rl, page_key)
-        rl.addStretch()
         self.canvas_box = QFrame()
         self.canvas_box.setObjectName("ovcanvas")
         cl = QVBoxLayout(self.canvas_box)
@@ -448,7 +539,7 @@ class OverlayEditor(QWidget):
         self.status.setObjectName("ovstatus")          # at its right end – the presets' status line in the tool
         self.status.setWordWrap(True)                  # bar names it now
         cl.addWidget(self.status)
-        self.inspector = QFrame()
+        self.inspector = _Inspector()
         self.inspector.setObjectName("ovinspector")
         il = QVBoxLayout(self.inspector)
         il.setContentsMargins(0, 0, 0, 0)
@@ -467,13 +558,19 @@ class OverlayEditor(QWidget):
         self.head = TitleRow()
         self.subhead = QLabel("")
         self.subhead.setObjectName("ovrowinfo")
+        self.lock = _icon_button("lock_open", _("Sperren: im Modus „Anordnen“ nicht mehr verschiebbar"))
+        self.lock.clicked.connect(self._lock_picked)      # FSC-0128: the chips have no room for one that is open
         cl2.addWidget(self.head)
-        cl2.addWidget(self.subhead)
+        line = QHBoxLayout()
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self.subhead, 1)
+        line.addWidget(self.lock)
+        cl2.addLayout(line)
         page.align_label_max, page.align_combo_max = ALIGN_LABEL, ALIGN_COMBO   # a narrow column: compact rows
         # the element's own part (quick place, size, opacity): one box the editor hides for "Allgemein" – never
         # the controls themselves (show_control shows them again on every refresh)
         # 1.57.128 (user picked draft D – "die Einstellungen liegen unter dem Falz"): two parts – the quick place,
-        # and size / opacity – side by side in a wide window (BESIDE_FROM), below each other in a narrow one
+        # and size / opacity – side by side below the picture, below each other in a column
         self.element_box = QWidget()
         self.element_lay = eb = QBoxLayout(QBoxLayout.TopToBottom, self.element_box)
         eb.setContentsMargins(0, 0, 0, 0)
@@ -481,6 +578,7 @@ class OverlayEditor(QWidget):
         cut = next((i for i, it in enumerate(inspector) if it[0] == "tabs"), len(inspector))
         subs = [i for i, it in enumerate(inspector[:cut]) if it[0] == "sub"]
         half = subs[1] if len(subs) > 1 else cut
+        self.place_heads = []
         page._group = []
         for part in (inspector[:half], inspector[half:cut]):
             box = QWidget()
@@ -490,8 +588,8 @@ class OverlayEditor(QWidget):
             page._items(part, bl, page_key)
             bl.addStretch()
             eb.addWidget(box, 1 if part is not inspector[:half] else 0)
+            self.place_heads += [w for w in box.findChildren(QLabel) if w.property("class") == "sub"]
         page._align()                                   # sizes and opacity line up (aligned once texts are in)
-        self._beside = None
         # 1.57.87 (user picked the draft "Bühne"): place / size / opacity and the element's own settings side by
         # side under the preview (below each other in a narrow window)
         # 1.57.106 (user picked draft "D" – "zu viele Regler"): place, size and opacity first, the element's own
@@ -499,12 +597,13 @@ class OverlayEditor(QWidget):
         # Einstellungen, also beim Overlay allgemein, bitte das Aufklappen entfernen"): always shown, no fold
         self.columns = QBoxLayout(QBoxLayout.TopToBottom)
         self.columns.setContentsMargins(0, 0, 0, 0)
-        self.columns.setSpacing(10)
+        self.columns.setSpacing(GAP)
         self.columns.addWidget(self.element_box)
         self.own_box = QWidget()
         ob = QVBoxLayout(self.own_box)
         ob.setContentsMargins(0, 0, 0, 0)
         ob.setSpacing(6)
+        page.block_columns = SETTINGS_W - 60              # FSC-0128: the groups of an element's settings side by side
         page._items(inspector[cut:], ob, page_key)
         ob.addStretch()
         self.columns.addWidget(self.own_box, 1)
@@ -512,6 +611,12 @@ class OverlayEditor(QWidget):
         cl2.addStretch()
         self.scroll.setWidget(content)
         il.addWidget(self.scroll)
+        # FSC-0116: a wide editor has the quick place and size (element_box) in a card of their own under the preview
+        self.under = QFrame()
+        self.under.setObjectName("ovinspector")
+        self.under_lay = QVBoxLayout(self.under)
+        self.under_lay.setContentsMargins(qt_theme.PAD_CARD[0], 10, qt_theme.PAD_CARD[2], 10)
+        self.under.hide()
         outer.addLayout(self.body, 1)
         # the element tabs: the inspector shows the one of the element picked – no tab row (the list is it)
         self.tabs = next((w for k, (kind, w, _x) in page.controls.items() if kind == "tab"), None)
@@ -526,121 +631,179 @@ class OverlayEditor(QWidget):
         self.arrange(1400)
 
     # ------------------------------------------------------------ layout
-    def beside_for(self, width: int) -> bool:
-        """1.57.128: quick place and size / opacity side by side from this editor width on."""
-        return width >= BESIDE_FROM * qt_theme.current_zoom()
-
     def mode_for(self, width: int) -> str:
-        return "stage" if width >= MEDIUM_FROM * qt_theme.current_zoom() else "narrow"
+        """FSC-0128 (draft "B"): "below" – the settings under the picture, their groups in columns; "beside" – at its
+        right, where a low window would show too little of them there; "narrow": all in one column."""
+        z = qt_theme.current_zoom()
+        if width < COLUMNS_FROM * z:
+            return "narrow"
+        if width < beside_from(z):
+            return "below"
+        need = self._rail_height(width) + self._canvas_need(width) + 2 * GAP + round(BELOW_LEAST * z)
+        if need <= self._view_height():
+            return "below"
+        return "beside" if self._beside_width(width, round(UNDER_H * z)) >= picture_least(z) else "below"
+
+    def _beside_width(self, wide: int, under: int) -> int:
+        """The canvas' width beside the settings, with a card ``under`` px tall below it: what their least width leaves,
+        less where the window is too low for the picture's height."""
+        most = wide - GAP - round(SETTINGS_W * qt_theme.current_zoom())
+        sw, sh = self._screen_size()
+        side, more = self._canvas_extra(most)
+        room = self._view_height() - self._rail_height(wide) - 2 * GAP - under
+        return min(most, int((room - more) * sw / max(1, sh)) + side - 1)
 
     def arrange(self, width: int):
-        """1.57.87 (user picked the draft "Bühne"): "stage" – the preview on top across the page, below it the row
-        of all elements with their switches, below that the settings of the element picked (place and size beside
-        its own settings); "narrow": the same order, the settings in one column (the page scrolls). Before: the
-        list, the preview and the settings side by side."""
+        """The parts where the mode puts them; the canvas is measured by _fit_canvas."""
         mode = self.mode_for(width)
-        beside = self.beside_for(width)
-        if beside != self._beside:
-            self._beside = beside
-            self.element_lay.setDirection(QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom)
-            self.element_lay.setSpacing(24 if beside else 6)
-        if mode == self._wide:
+        self._chips = self._chips_for(width)
+        if self.rail_view is not None:
+            self.rail_view.set_compact(True, self._chips)
+        if mode == self._mode:
+            self._fit_canvas()                            # resizeEvent left it to this
             return
-        self._wide = mode
+        self._mode = mode
         z = qt_theme.current_zoom()
-        for w in (self.rail, self.canvas_box, self.inspector):
+        for w in (self.rail, self.canvas_box, self.inspector, self.under):
             self.body.removeWidget(w)
             w.setMinimumSize(0, 0)
             w.setMaximumSize(16777215, 16777215)
+        beside = mode == "beside"
+        if beside != self.under.isAncestorOf(self.element_box):
+            old, new = (self.columns, self.under_lay) if beside else (self.under_lay, self.columns)
+            old.removeWidget(self.element_box)
+            new.insertWidget(0, self.element_box)
+        self.element_lay.setDirection(QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom)
+        self.element_lay.setSpacing(24 if beside else 6)
+        for head in self.place_heads:                     # beside the picture its height is what is short
+            head.setVisible(not beside)
+        anchors = self.page.controls.get("ov.anchors")
+        if anchors is not None:
+            anchors[1].title.setVisible(beside)
+        below = mode == "below"
+        self.columns.setDirection(QBoxLayout.LeftToRight if below else QBoxLayout.TopToBottom)
+        self.columns.setSpacing(28 if below else GAP)
+        self.columns.setAlignment(self.element_box, Qt.AlignTop if below else Qt.Alignment())
+        self.element_box.setMinimumWidth(round(PLACE_W * z) if below else 0)
+        self.element_box.setMaximumWidth(round(PLACE_W * z) if below else round(760 * z) if beside else 16777215)
+        self._show_under()
         for i in range(3):
             self.body.setColumnStretch(i, 0)
             self.body.setRowStretch(i, 0)
-        if mode == "stage":
-            # 1.57.106 (user picked draft "D" – "Elementliste unklar"): the elements as a list on the left, one
-            # under the other; the preview and the settings of the element picked beside it
-            if self.rail_view is not None:
-                self.rail_view.set_compact(False)
-            self.rail_head.setVisible(True)
-            self.rail.setFixedWidth(round(RAIL_W * z))
-            self.body.addWidget(self.rail, 0, 0, 2, 1)
-            self.body.addWidget(self.canvas_box, 0, 1)
-            self.body.addWidget(self.inspector, 1, 1)
-            self.body.setColumnStretch(1, 1)
-            self.element_box.setMaximumWidth(round(INSPECTOR_W * (2.2 if self._beside else 1.6) * z))
-            self.inspector.setMinimumHeight(STAGE_SETTINGS_H)
-            self.body.setRowStretch(1, 1)
-            self._stage_canvas()
+        self.body.addWidget(self.rail, 0, 0, 1, 2 if beside else 1)
+        self.body.addWidget(self.canvas_box, 1, 0)
+        self.body.setColumnStretch(0, 1)
+        self.body.setRowStretch(2, 1)
+        if beside:
+            self.body.addWidget(self.under, 2, 0, Qt.AlignTop)
+            self.body.addWidget(self.inspector, 1, 1, 2, 1)
         else:
-            if self.rail_view is not None:
-                self.rail_view.set_compact(True)
-            self.rail_head.setVisible(False)
-            self.body.addWidget(self.canvas_box, 0, 0)
-            self.body.addWidget(self.rail, 1, 0)
             self.body.addWidget(self.inspector, 2, 0)
-            self.body.setColumnStretch(0, 1)
-            self.element_box.setMinimumWidth(0)
-            self.element_box.setMaximumWidth(16777215)
-            self.inspector.setMinimumHeight(420)
-            self._narrow_canvas()
+            self.inspector.setMinimumHeight(SETTINGS_H if below else 420)
+        self._fit_canvas()
 
-    def _stage_canvas(self):
-        """The stage: as tall as a 21:9 picture across the page – less where the settings below would not keep
-        STAGE_SETTINGS_H of the editor's height, never under STAGE_MIN_H."""
-        gap = self.body.spacing()
-        room = self._view_height() - self._bar_height() - 2 * gap - STAGE_SETTINGS_H
-        wide = max(1, self.width() - self.rail.width() - gap)             # 1.57.106: the list stands beside it
-        h = max(STAGE_MIN_H, min(round(wide * 9 / 21) + 40, room))
+    def _chips_for(self, width: int) -> int:
+        """Elements per line."""
+        return self.rail_view.cols_for(width) if self.rail_view is not None else 0
+
+    def _rail_height(self, width: int) -> int:
+        """What the elements' row takes at this width (0: hidden)."""
+        if self._focus or self.rail_view is None:
+            return 0
+        rows = [r for r in self.rail_view.rows().values()]
+        cols = max(1, self._chips_for(width))
+        lines = -(-len(rows) // cols)
+        return lines * max((r.sizeHint().height() for r in rows), default=0) + max(0, lines - 1) * self.rail_view.GAP
+
+    def _screen_size(self):
+        return (self.canvas._data.get("screen") if self.canvas is not None else None) or (21, 9)
+
+    def _canvas_extra(self, inner: int):
+        """(px beside the picture, px above and below it) in a canvas whose inside is ``inner`` px wide."""
+        m = self.canvas_box.layout().contentsMargins()
+        line = max(self.status.heightForWidth(max(1, inner)), self.status.fontMetrics().height())
+        return m.left() + m.right() + 2, line + m.top() + m.bottom() + self.canvas_box.layout().spacing() + 2
+
+    def _canvas_need(self, wide: int) -> int:
+        """The height of a canvas ``wide`` px across whose picture leaves nothing empty (before FSC-0116 a share of the
+        width: in a small window a band of 60 px stood empty above and below the picture)."""
+        sw, sh = self._screen_size()
+        side, _more = self._canvas_extra(wide)
+        inner = max(1, wide - side)
+        return max(CANVAS_MIN_H, round(inner * sh / max(1, sw)) + self._canvas_extra(inner)[1])
+
+    def _fit_canvas(self):
+        """The canvas is as wide as its place and as tall as its picture then needs. Beside the settings, a low window has
+        too little height for that: the picture gets what height there is, and the settings the width it leaves."""
+        z, wide, view = qt_theme.current_zoom(), self.width(), self._view_height()
+        if self._focus:
+            h = max(CANVAS_MIN_H, view - (GAP if self._mode == "beside" else 0))     # (Qt keeps the gap to the hidden parts)
+        elif self._mode == "beside":
+            under = max(round(UNDER_H * z), self.under.sizeHint().height())
+            canvas = max(self._beside_width(wide, under), picture_least(z))
+            settings = wide - GAP - canvas
+            if self.inspector.minimumWidth() != settings or self.inspector.maximumWidth() != settings:
+                self.inspector.setFixedWidth(settings)
+            h = self._canvas_need(canvas)
+            self.inspector.setMinimumHeight(h + GAP + under)
+        else:
+            h = self._canvas_need(wide)
         if self.canvas_box.minimumHeight() != h or self.canvas_box.maximumHeight() != h:
             self.canvas_box.setFixedHeight(h)
 
-    def _bar_height(self) -> int:
-        """What the tool bar takes at the editor's width. FSC-0082: the presets' line below the row wraps – its size
-        hint alone is the height of a narrow column of text, the stage lost that much for nothing."""
-        h = self.bar.heightForWidth(self.width()) if self.bar.hasHeightForWidth() else -1
-        return h if h >= 0 else self.bar.sizeHint().height()
-
     def eventFilter(self, obj, e):
-        if (obj is self.bar and e.type() == QEvent.Resize and e.size().height() != e.oldSize().height()
-                and self._wide == "stage"):
-            self._stage_canvas()                          # a line more or less of text (as in resizeEvent)
+        if e.type() == QEvent.Resize and e.size().height() != e.oldSize().height():
+            self._follow()                                # the window is lower and the page, which scrolls, stays as high
         return super().eventFilter(obj, e)
+
+    def moveEvent(self, e):
+        super().moveEvent(e)
+        self._follow()                                    # the title above it took a line more or less
+
+    def _page_area(self):
+        """The scroll area the editor stands in (None: in none); its view is watched from the first look on."""
+        if self._area is None:
+            w = self.parentWidget()
+            while w is not None and not isinstance(w, QScrollArea):
+                w = w.parentWidget()
+            if w is not None:
+                self._area = w
+                w.viewport().installEventFilter(self)
+        return self._area
 
     def _view_height(self) -> int:
         """The height the editor has on display: the page scrolls, so its own height is what it asks for – the
         scroll area's view minus what stands above the editor."""
-        w = self.parentWidget()
-        while w is not None and not isinstance(w, QScrollArea):
-            w = w.parentWidget()
-        if w is None:
+        area = self._page_area()
+        if area is None:
             return self.height()
-        return max(0, w.viewport().height() - self.mapTo(w.widget(), self.rect().topLeft()).y())
-
-    def _narrow_canvas(self):
-        h = max(220, round(self.width() * 0.5))
-        if self.canvas_box.minimumHeight() != h:
-            self.canvas_box.setMinimumHeight(h)
+        m = self.parentWidget().layout().contentsMargins()          # the page's own margin below it
+        return max(0, area.viewport().height() - self.mapTo(area.widget(), self.rect().topLeft()).y() - m.bottom())
 
     def mode(self) -> str:
-        return self._wide or ""
+        return self._mode or ""
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        if ((self.mode_for(self.width()) != self._wide or self.beside_for(self.width()) != self._beside)
-                and not self._arranging):
+        self._follow()
+
+    def _follow(self):
+        """The window has another size, or something above the editor has."""
+        if self._mode is None or self._arranging:
+            return
+        if self.mode_for(self.width()) != self._mode or self._chips_for(self.width()) != self._chips:
             # never re-arrange inside a resize: removing and adding the parts makes the layout resize again (it
             # crashed Qt) – once, right after this event
             self._arranging = True
             QTimer.singleShot(0, self, self._arrange_now)
-        elif self._wide == "narrow":
-            self._narrow_canvas()
-        elif self._wide == "stage":
-            self._stage_canvas()
+        else:
+            self._fit_canvas()
 
     def _rezoomed(self):
-        """1.55.7: the text zoom changed while the window runs – the list's and inspector's widths follow it (arranged
-        again right after, never inside the theme switch's own layout pass)."""
-        if self._wide is not None and not self._arranging:
-            self._wide = self._beside = None
+        """1.55.7: the text zoom changed while the window runs – every measure follows it (arranged again right after,
+        never inside the theme switch's own layout pass)."""
+        if self._mode is not None and not self._arranging:
+            self._mode = None
             self._arranging = True
             QTimer.singleShot(0, self, self._arrange_now)
 
@@ -656,6 +819,10 @@ class OverlayEditor(QWidget):
         st = states.get("ov.elements")
         if st is not None:
             data = st.get("data") or {}
+            screen = self.canvas._data.get("screen") if self.canvas is not None else None
+            if screen != self._screen:                          # another screen: another shape of the preview
+                self._screen = screen
+                self._follow()
             self._editing = bool(data.get("editing"))
             self._selected = data.get("selected")
             if self.canvas_box.property("editing") != self._editing:
@@ -685,10 +852,24 @@ class OverlayEditor(QWidget):
             sub = " · ".join(p for p in (place, sub) if p)
         if self.head.text() != head:
             self.head.setText(head)
+        if not general and row.get("size") and row.get("shown", True):
+            sub += f" · {round(row['size'])} %"
         if self.subhead.text() != sub:
             self.subhead.setText(sub)
+        self.lock.setVisible(not general)
+        if not general:
+            on = bool(row.get("locked"))
+            self.lock.setProperty("on", on)
+            _paint_icon(self.lock, "lock" if on else "lock_open", on)
+            _set_tip(self.lock, _("Entsperren: wieder verschiebbar") if on else
+                     _("Sperren: im Modus „Anordnen“ nicht mehr verschiebbar"), head)
         if self.element_box.isHidden() != general:
             self.element_box.setVisible(not general)
+            self._show_under()
+
+    def _lock_picked(self):
+        if self._selected and self.rail_view is not None:
+            self._post("act", ("ov.elements", ("lock", self._selected, not self.lock.property("on"))))
 
     def _current_frame(self):
         if self.tabs is None:
@@ -721,9 +902,14 @@ class OverlayEditor(QWidget):
         self._focus = on
         self.rail.setVisible(not on)
         self.inspector.setVisible(not on)
+        self._show_under()
         for lbl in self.page.findChildren(QLabel):
             if lbl.property("class") in ("h1", "subtitle") and not self.isAncestorOf(lbl):
                 lbl.setVisible(not on)
+        self._follow()
+
+    def _show_under(self):
+        self.under.setVisible(self._mode == "beside" and not self._focus and not self.element_box.isHidden())
 
     def focus_on(self) -> bool:
         return self._focus

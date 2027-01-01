@@ -15,12 +15,9 @@ from .appconst import (INPUT_LAYOUTS, INPUT_SPOTS, LOADOUT_LOOKS, LOADOUT_SPOTS,
 from .appconst import MAP_SCREENS
 from .appconst import (BAR_ALIGNS, HUD_ROW_LABELS, HUD_SIDES, MAP_SCALE, MEDIA_SPOTS, MEDIA_STYLES,
                           OPACITY_KEYS, PRESET_LABELS, SELECTABLE, TODAY_SPOTS)
+from .appconst import ANCHORS, anchor_label
 from .appconst import INFO_SPOTS   # noqa: F401 – 1.38.36: shared choices live in appconst
 from .sysinfo import HUD_ROWS_OFF
-
-ANCHORS = [("auto", N_("automatisch")), ("top-left", N_("oben links")), ("top-right", N_("oben rechts")),
-           ("bottom-left", N_("unten links")), ("bottom-right", N_("unten rechts")), ("custom", N_("eigene Position"))]
-
 
 # 1.8.24 (user: "zwischen runden und eckigen Bildern"): the shape of the music card's cover
 COVER_SHAPES = [("style", N_("Wie der Stil")), ("round", N_("Rund")), ("square", N_("Eckig"))]
@@ -29,10 +26,6 @@ MAP_STYLES = [("classic", N_("Original")), ("hens", N_("Dunkel (Hens)")),     # 
               ("dark", N_("Dunkel")),                                           # 1.66, mapstyle.py
               ("grey", N_("Grau")), ("grey_edge", N_("Grau mit Rand")),         # 1.8.16: with a floor
               ("lilac", N_("Lila dunkel")), ("lilac_glass", N_("Lila transparent"))]
-
-
-def anchor_label(key: str) -> str:
-    return _(dict(ANCHORS).get(key, "automatisch"))
 
 
 class OverlayTab:
@@ -257,12 +250,6 @@ class OverlayTab:
                                                       width=24, values=[_(t) for _k, t in MAP_SCREENS]))
         mcb.pack(side="left", padx=6)
         mcb.bind("<<ComboboxSelected>>", lambda e: self._map_screen_changed())
-        self._reg("ov.map_screen_hint", ui.Label(pos, text=_(
-            "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von "
-            "links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: "
-            "alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – "
-            "im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel."), style="Hint.TLabel", wraplength=560,
-            justify="left")).pack(anchor="w")
         self._reg("ov.keep_bar", ui.Checkbutton(
             pos, text=_("Karte im schwarzen Rand halten"),
             variable=self.keep_bar_var, command=self._overlay_flags_changed)).pack(anchor="w", pady=(4, 0))
@@ -391,7 +378,7 @@ class OverlayTab:
                                                       variable=self.today_backdrop_var,
                                                       command=self._look_flags_changed)).pack(anchor="w", pady=(2, 0))
         self.today_streak_var = ui.BooleanVar(value=o.get("today_streak", False))
-        self._reg("ov.today_streak", ui.Checkbutton(tf, text=_("Serie der laufenden Sitzung (4K / Entkommen)"),
+        self._reg("ov.today_streak", ui.Checkbutton(tf, text=_("Serie der laufenden Sitzung (ab 3K / Entkommen)"),
                                                     variable=self.today_streak_var,
                                                     command=self._look_flags_changed)).pack(anchor="w", pady=(2, 0))
         mf = self._reg("ov.music_f", ui.LabelFrame(f, text=_("Musik"), padding=8))
@@ -873,9 +860,13 @@ class OverlayTab:
 
     def _opacity_changed(self):
         """The opacity slider: the element picked (1.2.7; "text" is part of the map's window)."""
-        key = OPACITY_KEYS.get(getattr(self, "_sel", "map"), "opacity")
-        self.settings["overlay"][key] = round(self.opacity_var.get() / 100, 2)
+        self._set_opacity(getattr(self, "_sel", "map"), self.opacity_var.get())
+
+    def _set_opacity(self, name, percent):
+        """Opacity of one element in percent (this page's slider; FSC-0113: the ones on "1v1" and "Timer")."""
+        self.settings["overlay"][OPACITY_KEYS.get(name, "opacity")] = round(percent / 100, 2)
         self._save_soon()
+        self._sel_sync()
         self._tick_overlay(reschedule=False)
 
     def _map_screen_changed(self):

@@ -244,7 +244,7 @@ OUTCOMES = {
     hostsedit.EXIT_WRITING: N_("Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code})."),
     hostsedit.EXIT_DIFFERS: N_("Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom "
                                "Virenschutz oder einem anderen Programm (Code {code})."),
-    hostsedit.EXIT_UNREAD: N_("Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code})."),
+    hostsedit.EXIT_UNREAD: N_("Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code})."),
     hostsedit.EXIT_AFTER: N_("Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code})."),
 }
 WAIT_TIMEOUT, INFINITE = 0x102, 0xFFFFFFFF

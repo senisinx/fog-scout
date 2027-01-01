@@ -370,3 +370,21 @@ def test_banner_scans_slow_down_in_the_menus_only():
     assert rate(since_loading=10) == 5 and rate(since_loading=91) == 1
     assert rate(live=False) == 5 and scan_rate(0.2, in_match=False, session=False, since_button=far,
                                                 since_loading=far, live=True, lobby_visible=False) == 1
+
+
+def test_another_screen_than_the_trial_is_told_whatever_the_settings_say():
+    """FSC-0097: ``off_trial`` for the survivor list – from the look's own signs, not from the overlay's pause."""
+    for kw in ({"wide": True}, {"heading": True}, {"reason": "Lobby/Menü"}, {"reason": "Ergebnisbildschirm"}):
+        tr = fresh()
+        tr.use_cursor = tr.use_end = False
+        _ev, t = run(tr, 1, obs=NOTHING)
+        assert not tr.off_trial
+        _ev, t = run(tr, 0.2, t0=t, obs=EndObservation(**kw))
+        assert tr.off_trial, kw
+        _ev, t = run(tr, 0.4, t0=t)                                  # no look: nothing new
+        assert tr.off_trial, kw
+        _ev, t = run(tr, MatchEndTracker.HEADING_S + 1, t0=t, obs=NOTHING)
+        assert not tr.off_trial, kw
+    tr = fresh()                                                     # a foreign "Continue" over a 16:9 trial
+    run(tr, 2, obs=EndObservation(reason="Ergebnisbildschirm", sure=True, alone=True))
+    assert not tr.off_trial

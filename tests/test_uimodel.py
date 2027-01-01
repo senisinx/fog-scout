@@ -310,8 +310,9 @@ def test_the_program_starts_shows_every_page_and_quits(app_root):
             app._qt_post("act", ("ov.edit", None))                   # "Fertig"
             app._qt_post("setup_done")
             app._qt_post("act", ("st.swatches", "#E0508F"))   # a square of the colour palette
-            settings = app.qt.forms["settings"].columns[0]
-            app._qt_post("card_order", ("settings", 0, list(reversed(settings.ids()))))   # a card dragged
+            settings = app.qt.forms["settings"]                # FSC-0118: the areas on the left are dragged, not the cards
+            [(tabs_id, tw, ids)] = settings._tabsets
+            app._qt_post("tab_order", ("settings", tabs_id, list(reversed(settings._tab_ids(tw, ids)))))
         elif i == len(keys) + 1:
             assert len(app.qt.dialogs) == 2
             assert app.settings["welcome_seen"] and any("Overlay" in e for e in app.qt._found)
@@ -327,10 +328,12 @@ def test_the_program_starts_shows_every_page_and_quits(app_root):
             assert app._sel == "map" and app.sel_scale.cget("to") == 90 and app.media_size_var.get() == 200
             assert (app.settings["color_theme"], app.settings["accent_custom"]) == ("custom", "#e0508f")
             assert app.swatches.current == "#e0508f" and app.theme_var.get() == "Eigene Farbe"
-            order = app.settings["card_order"]["settings"]["0"]
-            assert order[0] == "st.more.backup"                # 1.8.90: the last card of the tab "Allgemein" first
+            [order] = app.settings["tab_order"]["settings"].values()
+            assert order[0] == "st.tab.about"                  # the last area first
             app._card_order_reset()                            # "Anordnung zurücksetzen"
-            assert app.settings["card_order"] == {} and app.qt.forms["settings"].columns[0].ids()[0] == "st.look"
+            tabs = app.qt.forms["settings"].areas.tabs
+            there = [tabs.tabText(i) for i in range(tabs.count()) if tabs.isTabVisible(i)]
+            assert app.settings["tab_order"] == {} and there[0] == "Allgemein" and there[7:] == ["Über"]
             for key in list(app.qt.dialogs):
                 app._qt_post("dlg_close", key)
             assert app.settings["overlay"]["show_caption"] is False
@@ -846,7 +849,7 @@ def test_the_recordings_tab_lists_the_index_and_acts_on_the_marked_row(app_root)
                          size=2048, marks=[12.0, 100.5]),
         obsrec.Recording(t=t2, file="two.mkv", label="Gas Heaven", role="survivor", end=t2 + 50, size=2048,
                          farming=True)])
-    (app_root / "settings.json").write_text(json.dumps({"rec_on": True, "rec_folder": str(folder),
+    (app_root / "settings.json").write_text(json.dumps({"rec_on": True, "rec_folder": str(folder), "rounds_view": "list",
                                                         "welcome_seen": True}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
@@ -856,7 +859,7 @@ def test_the_recordings_tab_lists_the_index_and_acts_on_the_marked_row(app_root)
         assert [r[1] for r in rows] == ["Sprithimmel", "Kohlelager"]                     # newest first
         assert rows[1][2] == "Krankenschwester" and rows[1][4] == "10:00" and rows[1][6] == "⚑2" and rows[0][2].endswith("Farming")
         assert rows[0][5] == "2 KB"                                                        # size column
-        assert "2 Aufnahmen" in app.rec_summary_var.get() and app.rec_hint_var.get() == str(folder)
+        assert "2 Aufnahmen" in app.rec_summary_var.get() and str(folder) in app.rec_folder_btn._dbdms_tip()
         assert app.rec_play_btn.cget("state") == "disabled"
         assert not app.rec_sel_row.winfo_manager() and app.rec_sel_hint.winfo_manager()   # 1.11.14: hint, no buttons
         t.selection_set(repr(t1))
@@ -923,7 +926,7 @@ def test_farming_rounds_have_a_tab_of_their_own_whatever_the_role_filter(app_roo
         app._stats_select(str(app.stats_last.master.master))
         app._stats_render()
         assert list(app.stats_last.get_children()) == [repr(t3), repr(t2), repr(t1)]   # 1.11.5: all of them
-        assert len(app._farming_vars) == 4      # statistics, recordings, clips, scenes (1.57.177)
+        assert len(app._farming_vars) == 2      # statistics, scenes (1.57.177); the recordings and the clips have it under „Mehr“
         assert not any(v.get() for v in app._farming_vars)
         app._farming_vars[0].set(True)
         app._farming_switch(app._farming_vars[0])
@@ -1033,6 +1036,7 @@ def test_the_match_start_and_f8_reach_the_recorder(app_root):
         assert calls.pop() == ("off", {}) and app._scene_state(time.time()) == "lobby"
         app._dispatch(Event("match_start", {"t": 123.0}))
         assert calls[0] == ("early", {"t": 123.0, **lobby, "spawn": True})
+        assert app.toast.clear_of == app._note_clear_of      # a note never stands over the lobby's button
         toasts = []
         app.toast.show = lambda title, text, seconds=8.0: toasts.append((title, text, seconds))
         app._hist = {"t": 99.0, "map": "Coal Tower", "map_id": "coal", "role": "killer", "killer": "Nurse",
@@ -1044,7 +1048,7 @@ def test_the_match_start_and_f8_reach_the_recorder(app_root):
         assert toasts == [("Clip wird gespeichert …", "Die letzten 30 s aus dem Puffer von OBS", 6)]
         app._rec_event("clip", {"ok": True, "file": "x.mp4", "seconds": 30})
         app._rec_event("clip", {"ok": False, "why": "Wiederholungspuffer in OBS läuft nicht"})
-        assert toasts[1:] == [("Clip gespeichert ✓", "30 s · im Tab Aufnahmen → Clips", 3),
+        assert toasts[1:] == [("Clip gespeichert", "30 s · im Tab Aufnahmen → Clips", 3),
                               ("Kein Clip", "Wiederholungspuffer in OBS läuft nicht", 5)]
         app.rec_clip_notify_var.set(False)
         app._rec_setting()
@@ -1087,6 +1091,8 @@ def test_the_statistics_say_once_what_the_stats_page_would_add_instead_of_tiles_
         assert app.stats_data_row.winfo_manager() and app.stats_data_btn.winfo_manager()
         assert app.stats_data_var.get().startswith("Kills, Entkommen und Bloodpoints kommen von der Stats-Seite")
         assert app.stats_data_btn._dbdms_tip()
+        for b in (app.stats_data_btn, app.stats_empty_btn):      # FSC-0125: the guide itself, not a card with its button
+            assert b.cget("command") == app._match_guide_open
         assert app.stats_lost_var.get().startswith("Nicht gezählt: 1 × Rundenende") and "⚠" not in app.stats_lost_var.get()
         assert app.stats_lost_label.winfo_manager() and app.stats_lost_label.cget("style") == "Note.TLabel"
         assert not app.stats_saved_label.winfo_manager()
@@ -1581,7 +1587,7 @@ def test_the_statistics_tabs_are_short_and_the_last_rounds_come_second(app_root)
         app._stats_render_tab()
         assert len(app.stats_last.get_children()) == 1
         tabs = [c[1] for k, c in app.qt.forms["settings"].controls.items() if c[0] == "tab"]   # 1.8.90
-        assert tabs and tabs[0].count() == 7 and not hasattr(app, "more_btn")   # 1.57.85: + "Über"
+        assert tabs and sum(map(tabs[0].isTabVisible, range(tabs[0].count()))) == 8 and not hasattr(app, "more_btn")   # 1.57.85: + "Über"
     finally:
         app.quit()
 
@@ -2386,7 +2392,7 @@ def test_an_element_dropped_on_the_map_moves_off_it(app_root):
         app.quit()
 
 
-def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(app_root):
+def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(app_root, monkeypatch):
     """1.8.36 (user's diagnosis: "Rolle/Killer nicht sauber", killer read as "Aeaiily"; "Farming-Runden rutschen
     immer noch als normale Runden in die Statistik"): cross-play off makes a farming round even when the lobby
     looked like a custom game (READY without countdown) – the stats page then shows it public: farming, never a
@@ -2396,6 +2402,8 @@ def test_a_farming_lobby_that_looked_custom_and_the_pages_role_and_killer_win(ap
     from fogscout import app_sysinfo, history, official
     from fogscout.app import App
     from fogscout.lobby import Found
+    real_start = history.period_start                             # run at midnight, the rounds just played were yesterday's
+    monkeypatch.setattr(history, "period_start", lambda period, now: now - 3600 if period == "day" else real_start(period, now))
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     starts, played = [], []
@@ -2550,16 +2558,16 @@ def test_one_box_hides_farming_rounds_in_statistics_recordings_and_clips(app_roo
         assert app.rec_role_var.get() == "Alle Rollen" and app._rec_filters()[2] is None
         app.rec_role_var.set("Killer")
         assert app._rec_filters()[2] == "killer" and app.clip_role_var.get() == "Alle Rollen"
-        stats_box, rec_box, clip_box, scene_box = app._farming_vars
+        stats_box, scene_box = app._farming_vars
         assert not app._farming_hidden()
-        rec_box.set(True)
-        app._farming_switch(rec_box)
-        assert app._farming_hidden() and stats_box.get() and clip_box.get() and scene_box.get()
+        app._context_menu = lambda items, pos, act: act("farming")     # FSC-0111: the recordings and the clips have it under „Mehr“
+        app.rec_more_btn.invoke()
+        assert app.rec_more_btn.cget("text") == "Mehr · 1"
+        assert app._farming_hidden() and stats_box.get() and scene_box.get()
         app.settings.save()
         assert json.loads((app_root / "settings.json").read_text(encoding="utf-8"))["hide_farming"] is True
-        clip_box.set(False)
-        app._farming_switch(clip_box)
-        assert not app._farming_hidden() and not stats_box.get() and not rec_box.get()
+        app.clip_more_btn.invoke()
+        assert not app._farming_hidden() and not stats_box.get() and not scene_box.get()
     finally:
         app.quit()
 
@@ -2579,7 +2587,7 @@ def test_the_overview_shows_the_programs_own_load(app_root):
         rows, note = overview.system(app, 101.0, False)
         assert len(rows) == 1 and "aus" in note
         name, text, frac, colour = rows[0]
-        assert (name, text, colour) == ("Fog Scout", "10.0 % CPU · 160 MB", None) and frac == pytest.approx(0.1)
+        assert (name, text, colour) == ("Fog Scout", "10.0 % CPU · 160 MB", "") and frac == pytest.approx(0.1)
         assert any("Eigene Last (nur dieser Prozess" in line for line in diagnose.collect(app).split("\n"))
         before = app.selfload.current.t
         app._selfload_tick()                                                    # a real reading, a second later
@@ -2709,6 +2717,9 @@ def test_the_loadouts_hide_with_the_map_when_dbd_is_not_in_front(app_root):
         app._map_reason, app._map_by_menu, app.menu_paused = "Menü offen", True, True
         app.worker.menu_open = True
         assert app._loadouts_board() == (SAMPLE, False)
+        app.worker.no_menu_text = True                       # test round 2.0: the scene after the round, no menu
+        assert app._loadouts_board() == (None, False)
+        app.worker.no_menu_text = False
         app._map_by_menu = False
         app._map_reason = "aktives Fenster ist Browser"
         assert app._loadouts_board() == (None, False)
@@ -2876,7 +2887,7 @@ def test_rounds_with_a_farming_partner_count_as_farming_by_a_right_click_on_the_
         assert rows() == ["Schlitzer", "Krankenschwester"] and vals()["Slasher"][2] == 1 and vals()["Slasher"][7] == "–"
         assert vals()["The Nurse"][2] == 1 and vals()["The Nurse"][7] == "–"
         assert any("„Slasher“ gilt jetzt als Farming-Gegner – 1 Runden" in e[2] for e in app._log_entries)
-        assert "Slasher" in app.farm_opp_var.get()
+        assert app.farm_opp_var.get().startswith("Slasher · ") and "Farming-Gegner" not in app.farm_opp_var.get()   # (the row's own name)
         app.settings.set("hide_farming", True)
         app._stats_render()
         assert rows() == ["Schlitzer", "Krankenschwester"] and vals()["Slasher"][2] == 0 and vals()["Slasher"][7] == 1   # not twice
@@ -2886,7 +2897,7 @@ def test_rounds_with_a_farming_partner_count_as_farming_by_a_right_click_on_the_
         assert [it[0] for it in app._stats_opp_menu_items()] == ["opp_on:The Nurse"]
         app._stats_opp_menu_act("opp_off:Slasher")                        # not marked: taken off again
         assert app.settings.get("farming_opponents") == [] and [r.farming for r in app._joined().rounds] == [False, False]
-        assert rows() == ["Schlitzer", "Krankenschwester"] and "(keine)" in app.farm_opp_var.get()
+        assert rows() == ["Schlitzer", "Krankenschwester"] and "Slasher" not in app.farm_opp_var.get()
     finally:
         app.quit()
 
@@ -2961,33 +2972,6 @@ def test_the_detection_page_went_into_the_settings_and_the_log(app_root):
         app.nb.select(app.tab_settings)
         app._tab_changed()
         assert app.off_sum_var.get() == "Noch keine offiziellen Daten." and app.off_check_var.get() == ""
-    finally:
-        app.quit()
-
-
-def test_an_update_shows_what_is_new_once(app_root):
-    """1.8.79: the first start only remembers the version; a start with another version remembered lists the
-    HISTORY.md rows after it on the overview until "Verstanden"."""
-    import json
-    from fogscout import __version__, overview
-    from fogscout.app import App
-    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
-    app = App(str(app_root), simulate=str(app_root / "sim"))
-    try:
-        assert app.settings["seen_version"] == __version__ and app._news == []
-    finally:
-        app.quit()
-    (app_root / "HISTORY.de.md").write_text("| A 1.0.1 (alt) | x |\n| B 1.0.2 (Anlass) – neu | x |\n", encoding="utf-8")
-    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "seen_version": "1.0.1"}),
-                                            encoding="utf-8")
-    app = App(str(app_root), simulate=str(app_root / "sim"))
-    try:
-        assert app._news == [("1.0.2", "B", "neu")] and app.settings["seen_version"] == "1.0.1"
-        o = overview.overview_model(app, time.time(), is_win=False)
-        assert o.news == [("1.0.2", "B", "neu")] and o.news_since == "Neu seit 1.0.1"
-        app._qt_event("news_seen")
-        assert app._news == [] and app.settings["seen_version"] == __version__
-        assert overview.overview_model(app, time.time(), is_win=False).news == []
     finally:
         app.quit()
 
@@ -3092,22 +3076,18 @@ def test_a_round_without_hwinfo_is_said_once_per_dbd_start(app_root):
         app.quit()
 
 
-def test_the_game_capture_box_reaches_the_setting_and_the_recorder(app_root):
-    """1.11.7: "Dafür die OBS-Spielaufnahme verwenden" → setting rec_capture "game" → Config.capture; off again
-    → "window". The setting comes back after a restart."""
+def test_a_game_capture_chosen_before_is_forgotten(app_root):
+    """1.65: "rec_capture": "game" of an older file counts no more – the window capture is taken, and the next save has it no longer."""
     import json
     from fogscout.app import App
-    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "rec_capture": "game"}),
+    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "rec_window": True, "rec_capture": "game"}),
                                             encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
-        assert app.rec_game_var.get() and app._rec_cfg().capture == "game"
-        app.rec_game_var.set(False)
+        assert app._rec_cfg().window and app.settings.get("rec_capture", None) is None and "st.more.rec_game" not in app._qt_reg
         app._rec_setting()
-        assert app.settings.get("rec_capture") == "window" and app._rec_cfg().capture == "window"
-        app.rec_game_var.set(True)
-        app._rec_setting()
-        assert app.settings.get("rec_capture") == "game"
+        app.settings.save()
+        assert "rec_capture" not in json.loads((app_root / "settings.json").read_text(encoding="utf-8"))
     finally:
         app.quit()
 
@@ -3290,7 +3270,7 @@ def test_the_screenshots_tab_lists_pictures_and_opens_the_picture_editor(app_roo
         app.qt.show_page("recordings")
         app._shots_render()
         gallery = app.qt.host(str(app.shot_host)).content
-        assert gallery.paths() == [str(shots / "20261025_1.jpg")] and gallery.minimumHeight() >= 400
+        assert gallery.paths() == [str(shots / "20261025_1.jpg")] and gallery.height() >= gallery.row_height() > 150
         assert gallery.item(0).data(qt_gallery.INFO_ROLE)[2] == ""                         # no badge: not edited
         gallery.load_all()
         assert not gallery.pixmap(str(shots / "20261025_1.jpg")).isNull()
@@ -3395,12 +3375,12 @@ def test_the_recording_card_and_its_hotkeys_drive_the_recorder(app_root):
         assert app.rec_state_label._dbdms_level == "err" and app.rec_obs_btn.winfo_manager()   # 1.24.3: next step
         assert app.rec_obs_btn._dbdms_tip()
         app.rec_obs_btn.invoke()
-        assert app.qt.current_key() == "settings"
-        app.nb.select(str(app.tab_recordings))
+        assert app._guide[0] == "obs" and app._guide[1].winfo_exists()      # FSC-0100: the window that leads through it
+        app._guide[1].destroy()
         # F8 clip saved: the card names it
         app._rec_event("obs_status", {"connected": True, "recording": False, "ours": False, "buffer": True})
         app._rec_event("clip", {"ok": True, "file": "c.mp4", "seconds": 30})
-        assert "letzter Clip c.mp4" in app.rec_live_var.get()
+        assert "letzter Clip c.mp4" in app._rec_values_text      # FSC-0111: behind the sliders
         assert not app.rec_obs_btn.winfo_manager() and app.rec_state_label._dbdms_level == ""
         # no folder and recordings off: the card says so instead of polling
         app.rec_on_var.set(False)
@@ -3477,8 +3457,10 @@ def test_the_search_finds_the_folded_advanced_part_and_opens_it(app_root):
         assert hit in app.qt._found
         hay = app.qt._search_hits()[hit][3]
         assert "debug" in hay and "rundenende" in hay and "fensteraufnahme" not in hay
-        assert any(h.startswith("Auch erkennen, wenn andere Fenster über DBD liegen") and "Einstellungen" in h
-                   for h in app.qt._found), [h for h in app.qt._found if "Fenster" in h]
+        covered = [h for h in app.qt._found if h.startswith("Auch erkennen, wenn etwas über DBD liegt") and "Einstellungen" in h]
+        assert len(covered) == 1, [h for h in app.qt._found if "DBD" in h]
+        # FSC-0118: the row has a short name; the tick box's own words still find it
+        assert "auch erkennen, wenn andere fenster über dbd liegen" in app.qt._search_hits()[covered[0]][3]
         app.qt.go_to_found(hit)
         for _i in range(5):
             app.qapp.processEvents()
@@ -3669,7 +3651,8 @@ def test_a_tray_start_builds_the_pages_only_once_the_window_is_opened(app_root):
 def test_check_connection_opens_the_obs_card_on_connections_and_shows_the_test_there(app_root):
     """1.28 (user: "warum ist OBS auf einer separaten Seite und nicht in Verbindungen"): port, password and
     „Verbindung testen“ are the card „OBS-Verbindung“ on the tab "Verbindungen"; „Verbindung prüfen …“ of the
-    recording card opens that tab, and the test's result shows there as well as under "Aufnahmen"."""
+    recording card opens the window "Einrichten" (FSC-0100), and "Alle Einstellungen zeigen" in it that tab; the test's
+    result shows there as well as under "Aufnahmen"."""
     import json
     import time
     from fogscout import qt_window
@@ -3683,6 +3666,7 @@ def test_check_connection_opens_the_obs_card_on_connections_and_shows_the_test_t
         assert app.obs_status_label.cget("textvariable") is app.rec_status_label.cget("textvariable")
         assert app.rec_status_var.get() == "Verbinde mit OBS …"
         app.rec_obs_btn.invoke()
+        next(w for w in _walk(app._guide[1]) if isinstance(w, ui.Button) and w.cget("text") == "Alle Einstellungen zeigen").invoke()
         for _i in range(5):
             app.qapp.processEvents()
             time.sleep(0.03)
@@ -3976,7 +3960,7 @@ def test_the_new_statistics_say_what_is_missing_and_how_to_get_it(app_root):
         assert app.stats_heat_k.data.rows == [] and app.stats_heat_k_var.get() == ""
         assert not any(v.isVisibleTo(v.parentWidget()) for v in app.qt.forms["stats"].findChildren(HeatmapView))
         _stats_part(app, "Überleben")
-        assert "Userscript kopieren" in app.stats_surv_var.get() and app.stats_surv_tiles.data == []
+        assert "Skript installieren" in app.stats_surv_var.get() and app.stats_surv_tiles.data == []
         assert not app.stats_surv_maps.get_children() and not app.stats_surv_killers.get_children()
         _stats_part(app, "Regionen")
         assert "Aussetzern" in app.stats_conn_var.get() and not app.stats_conn.get_children()
@@ -4396,15 +4380,15 @@ def test_the_obs_guide_counts_only_a_test_with_this_port_and_password(app_root):
     app.recorder.test = asked.append
     try:
         app._rec_event("status", {"text": "gut", "ok": True})
-        assert not app._guide_done("obs", "test")
+        assert not app._guide_done("obs", "values")
         app._rec_test()
         app._rec_event("tested", {"number": asked[-1]})
-        assert app._guide_done("obs", "test")
+        assert app._guide_done("obs", "values")
         app.rec_port_var.set("4460")
-        assert not app._guide_done("obs", "test")
+        assert not app._guide_done("obs", "values")
         app._rec_test()
         app._rec_event("tested", {"number": asked[-1] - 1})                    # the one before, late
-        assert not app._guide_done("obs", "test")
+        assert not app._guide_done("obs", "values")
     finally:
         app.quit()
 

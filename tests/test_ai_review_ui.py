@@ -551,15 +551,17 @@ def test_nothing_is_sent_when_pictures_are_switched_off_while_they_are_read(qapp
 
 def test_the_reasons_of_an_answer_are_plain_text_everywhere(qapp, editor, held):
     from PySide6.QtCore import Qt
+    from test_layout_items import widgets_of
     bad = '<img src="//host/x.png">'
     held.said = {"summary": bad, "highlights": [{"from": 1, "to": 9, "why": bad}]}
     editor.claude_highlights()
     assert _pump(qapp, lambda: editor.cl_hl_rows.count() == 1)
-    assert "<img" not in editor.cl_hl_rows.itemAt(0).widget().toolTip() and "&lt;img" in editor.cl_hl_rows.itemAt(0).widget().toolTip()
+    tip = widgets_of(editor.cl_hl_rows)[0].toolTip()
+    assert "<img" not in tip and "&lt;img" in tip
     held.said = {"summary": bad, "findings": [{"at": 2, "kind": "other", "why": bad}]}
     editor.claude_check()
     assert _pump(qapp, lambda: editor._check_found)
-    assert "<img" not in editor.cl_hl_rows.itemAt(0).widget().toolTip()
+    assert "<img" not in widgets_of(editor.cl_hl_rows)[0].toolTip()
     editor.preview.set_suggest([[0.1, 0.1, 0.2, 0.05]])
     held.said = {"names": [1], "summary": bad}
     editor.claude_text_names()

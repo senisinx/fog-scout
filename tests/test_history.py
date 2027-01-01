@@ -854,3 +854,14 @@ def test_wall_times_become_seconds_of_the_round():
     assert h.course(1000.0, items, 1) == [[3.0, "hit", 2]]
     assert h.course(1000.0, [(1005.0, "boldness", 750, "ESCAPED")], 5) == [[5.0, "boldness", 750, "ESCAPED"]]
     assert h.course(1000.0, [], 5) is None and h.course(1000.0, None, 5) is None
+
+
+@pytest.mark.parametrize("kind, said", [({}, "als Sieg gezählt"), ({"farming": True}, "in keiner Serie"), ({"custom": True}, "in keiner Serie")])
+def test_the_hotkey_says_when_the_last_round_counts_for_no_streak(tmp_path, kind, said):
+    from types import SimpleNamespace
+    from fogscout import app_stats
+    path, log = str(tmp_path / h.FILE), []
+    h.append(path, h.Round(t=1.0, end=700.0, seconds=699.0, map="Coal Tower", map_id="coal_tower", **kind))
+    app = SimpleNamespace(_hist_path=lambda: path, _log=lambda text, *_a: log.append(text), _update_record=lambda: None)
+    app_stats.StatsTab.streak_verdict(app, True)
+    assert len(log) == 1 and said in log[0] and h.load(path)[0].verdict == "W"

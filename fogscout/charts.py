@@ -19,7 +19,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .i18n import N_, _
+from .i18n import N_, _, decimal
 from .overlay_render import draw_text, fit_text, text_length
 
 # id, title in the card (upper case like the system values), name in the settings
@@ -160,7 +160,7 @@ def kills_chart(kills) -> Chart:
     if not ks:
         return Chart("kills", "bars", lo=0, hi=4, ticks=(0, 2, 4))
     avg = sum(ks) / len(ks)
-    return Chart("kills", "bars", ks[-12:], 0, 4, (0, 2, 4), value=_("Ø {n}", n=f"{avg:.1f}".replace(".", ",")))
+    return Chart("kills", "bars", ks[-12:], 0, 4, (0, 2, 4), value=_("Ø {n}", n=decimal(f"{avg:.1f}")))
 
 
 def outcome(role: str, kills=None, escaped=None) -> str:
@@ -379,15 +379,18 @@ def _under(p: Palette, back) -> tuple | None:
 def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
     x0, y0, x1, y1 = box
     if c.kind in ("line", "bars"):
-        left = x0 + int((x1 - x0) * 0.13)
+        ticks = [(t, clock(t) if c.id == "wait" else _tick(t)) for t in c.ticks]
+        # "11:00" in a wide font needs more than the usual place beside the bars
+        left = x0 + max(int((x1 - x0) * 0.13), *(math.ceil(text_length(d, s, font)) + 3 for _t, s in ticks or [(0, "")]))
         bottom = y1 - (int((y1 - y0) * 0.2) if c.labels else 0)
         span = (c.hi - c.lo) or 1.0
 
         def yv(v):
             return bottom - (min(max(v, c.lo), c.hi) - c.lo) / span * (bottom - y0 - 2) - 1
-        for t in c.ticks:
+        for t, said in ticks:
             d.line((left, yv(t), x1, yv(t)), fill=p.grid, width=1)
-            draw_text(d, (left - 3, yv(t)), _tick(t), font, p.dim, anchor="rm")
+            # the topmost figure stays below its line: it stuck to the title above
+            draw_text(d, (left - 3, max(yv(t), y0 + font.size * 0.5)), said, font, p.dim, anchor="rm")
         if not c.data:
             return
         n = len(c.data)

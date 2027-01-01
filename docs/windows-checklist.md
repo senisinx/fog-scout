@@ -21,7 +21,7 @@ Ohne Windows-Rechner und Spiel nicht geprüft – bitte am PC durchgehen:
 **Bekannte Einschränkungen:**
 
 - „F8“ steht fest in einigen Texten, auch wenn die Clip-Taste umbelegt ist (D).
-- Die Karte „Neu seit …“ zeigt die deutschen HISTORY-Sätze auch in der englischen Oberfläche (D).
+- „Was ist neu“ öffnet sich nach einem Update einmal, nie solange DBD läuft, und steht danach unter „Hilfe“ (D).
 - Alle Zeiten in Abschnitt B stammen aus Linux offscreen.
 
 ## Aus `IMPROVEMENTS_REPORT_1.25.md` (1.25–1.25.3, Abschnitt F)

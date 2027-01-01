@@ -536,6 +536,29 @@ class Clip:
     shared: bool = False         # FSC-0080: exported for Discord („geteilt“)
     tracks: int = 0              # FSC-0076: the OBS tracks its audio tracks are, the first one its own mix (obsrec.clip_tracks), 0 = not known
     quiet: bool = False          # … it plays silent: the first track is, those of ``tracks`` are behind it (obsrec.Behind)
+    own: list | None = None      # FSC-0099: made of a recording without OBS: its audio tracks by name (obsrec.Named)
+    edited: bool = False         # FSC-0126: exported in an editor: its picture is as the user wanted it (ytupload.Job.edited) …
+    edited_size: int = 0         # … the file of this many bytes was: another one that lies there by now is not (as_wanted)
+    moved: bool | None = None    # FSC-0131: names may be readable in it where no upload hides them: cut or zoomed. None = not known
+    hid: bool | None = None      # … that export hid every place of a name itself: what is made of it needs no place hidden again
+    move: dict | None = None     # FSC-0133: made by F8, on its way into the folder for clips (clipmove, recroots.clip_move)
+    within: list | None = None   # … made in the editor: the sources of such recordings that are in its sound (obsrec.own_within)
+
+
+def as_wanted(c, size: int) -> bool:
+    """FSC-0126: the file of ``size`` bytes at the place of clip ``c`` is what the user exported in an editor."""
+    return c.edited is True and size > 0 and c.edited_size == size
+
+
+def names_hid(c, size: int) -> bool:
+    """The file of ``size`` bytes at the place of clip ``c`` is an export that hid every place of a name itself. Its picture is no game
+    picture any more: the places of one lie elsewhere in it (test round 1.65: a short made of a short got them over its whole height)."""
+    return c.hid is True and as_wanted(c, size)
+
+
+def names_moved(c) -> bool:
+    """FSC-0131: what is made of clip ``c`` may show names where no upload hides them. One of before does not say; F8 cuts nothing."""
+    return c.moved is not False and c.kind != "instant"
 
 
 def clips_dir(folder: str) -> str:
@@ -573,6 +596,9 @@ def save_clips(cdir: str, clips: list[Clip]):
         d = asdict(c)
         d.pop("adopted", None)
         d.pop("unread", None)
+        for key in ("own", "within", "moved", "hid", "move"):
+            if d[key] is None:
+                del d[key]
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
     _write_index(os.path.join(cdir, CLIPS_INDEX), Clip, "".join(lines))
 
@@ -753,13 +779,13 @@ def _listed(cdir: str) -> set:
     return {os.path.normcase(c.file) for c in load_clips(cdir, strict=True)}
 
 
-def settle_parts(folder: str, now: float | None = None) -> list[str]:
+def settle_parts(folder: str, now: float | None = None, of: str | None = None) -> list[str]:
     """1.12 review: a clip the editor was writing when the program ended (quit, update restart, crash) – ffmpeg may
     finish it on its own, but the rename after it never comes, so "<clip>.mp4.tmp" stayed unlisted for good. A ".tmp"
     in Clips/ with one of the program's clip names (adopt_clip), untouched for PART_STALE_S and not written by a save
     of this process: whole → it gets its name and the clips list takes it; cut short → it goes. Someone else's file,
     or one whole() cannot judge, stays. An instant clip that never got out of the folder it was cut in (_settle_cuts)
-    follows the same way. Returns the names given."""
+    follows the same way. ``of`` (FSC-0133): the folder with the recordings, where that is another one. Returns the names given."""
     now = time.time() if now is None else now
     cdir = clips_dir(folder)
     try:
@@ -775,7 +801,7 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
                 continue
         except OSError:
             continue
-        recs = load_index(folder) if recs is None else recs
+        recs = load_index(of or folder) if recs is None else recs
         if adopt_clip(final, recs) is None:
             continue                                         # not a name of ours: someone else's file
         done = whole(p)
@@ -869,6 +895,13 @@ class Space:
     folder: str = ""             # "" = drive not connected
     t: float = 0.0               # when measured
     broken: bool = False         # 1.57.175: the drive is there but cannot be read (Recorder.folder)
+    elsewhere: int = 0           # FSC-0132: how much of ``used`` lies on other drives
+    farming_free: int | None = None       # FSC-0132: bytes free on the drive of the folder for farming rounds, when it is another one
+
+    def add(self, other):
+        """FSC-0132: the recordings of another folder count too, its drive does not."""
+        self.used, self.count, self.marked = self.used + other.used, self.count + other.count, self.marked + other.marked
+        self.oldest = min((t for t in (self.oldest, other.oldest) if t), default=0.0)
 
 
 _SPACE: dict = {}             # 1.34.1 (review P6): folder -> (index stamp, (used, count, oldest, marked))

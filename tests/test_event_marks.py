@@ -248,7 +248,7 @@ def test_the_role_from_the_list_corrects_the_lobbys_before_the_round_is_closed()
     from fogscout import app_stats
     logged = []
     a = SimpleNamespace(_hist={"t": 1.0, "role": "killer", "killer": "The Hillbilly"},
-                        _log=lambda text, cat: logged.append((text, cat)), _role_name=lambda r: r)
+                        _log=lambda text, cat: logged.append((text, cat)), _role_name=lambda r: r, settings={})
     hud = app_stats.StatsTab._hud_event
     hud(a, {"states": ["escaped", "healthy", "dead", "healthy"], "looks": 9, "role": "survivor"})
     assert a._hist["role"] == "survivor" and a._hist["killer"] == "" and a._hist["hud"]["looks"] == 9
@@ -258,7 +258,7 @@ def test_the_role_from_the_list_corrects_the_lobbys_before_the_round_is_closed()
     hud(a, {"states": ["healthy"] * 4, "role": "spectator"})
     assert a._hist["role"] == "survivor" and len(logged) == 1
     b = SimpleNamespace(_hist={"t": 2.0, "role": "survivor", "killer": ""}, _log=lambda *x: logged.append(x),
-                        _role_name=lambda r: r)
+                        _role_name=lambda r: r, settings={})
     hud(b, {"states": ["healthy"] * 4, "role": "killer"})
     assert b._hist["role"] == "killer" and b._hist["killer"] == ""            # which killer: not known
     hud(SimpleNamespace(_hist=None, _log=None, _role_name=None), {"role": "killer"})      # no round: nothing

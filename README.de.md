@@ -13,14 +13,16 @@ Fog Scout erkennt beim Match-Start die Map von Dead by Daylight und blendet die 
 - **Karte:** erscheint beim Match-Start und verschwindet nach der Runde. Deine Klicks gehen durch sie hindurch ins Spiel. Es kennt die Map-Namen in 14 Sprachfassungen des Spiels.
 - **Overlay:** Rundentimer, Systemwerte, die Runden von heute, Musik und mehr – jeder Teil lässt sich ausschalten, verschieben und in der Grösse ändern. CPU-Temperatur, CPU-Leistung und FPS gibt es nur, wenn das freiwillige Programm HWiNFO läuft.
 - **Statistik:** deine Runden nach Map, Rolle und Killer, gespeichert auf deinem PC.
-- **Rechner:** wie Perks, Items und Add-ons Reparatur- und Heilzeiten verändern.
-- **Freiwillig:** Rundenaufnahmen mit OBS Studio samt Clip-Editor, Wahl der Serverregion, Verbindungen zu Spotify, YouTube und einem KI-Dienst.
+- **Rechner:** wie Perks, Items und Add-ons Reparatur- und Heilzeiten verändern, mit Vorschlägen für freie Plätze.
+- **Aufnehmen, jetzt auch ohne OBS (neu, freiwillig):** Fog Scout nimmt deine Runden selbst auf, du brauchst kein anderes Programm dafür. Es startet und stoppt mit jeder Runde, schreibt die Map in den Dateinamen und speichert mit `F8` die letzten Sekunden als Clip. Im Bild ist nur das DBD-Fenster; PC-Ton, Discord und Mikrofon bekommen je eine eigene Spur. Schneiden, Namen verdecken und teilen kannst du gleich im Clip-Editor. Geht im „Fenster-Vollbild“. Wer OBS Studio lieber mag, nimmt weiter damit auf.
+- **Freiwillig:** Wahl der Serverregion, Verbindungen zu Spotify, YouTube und einem KI-Dienst.
+- **Minimal oder Alles:** Auf Wunsch zeigt Fog Scout nur Karte, Map-Name und Rundenzeit, Loadouts kannst du dazuschalten. Umschalten geht jederzeit oben auf der Übersicht.
 
 Das Programm spricht Deutsch, Englisch, Italienisch, Russisch, Chinesisch, Japanisch und Koreanisch.
 
 ## Installation
 
-1. Lade `FogScout-Setup-<Version>.exe` aus dem [neuesten Release](https://github.com/senisinx/fog-scout/releases/latest).
+1. Lade `FogScout-Setup-<Version>.exe` aus dem [neuesten Release](https://github.com/senisinx/fog-scout/releases/latest). Nicht über „Code“ → „Download ZIP“: Diese Kopie aktualisiert sich nicht.
 2. Starte die Datei. Das Setup ist nicht signiert, darum kann Windows SmartScreen warnen: „Weitere Informationen“ → „Trotzdem ausführen“. Mach das nur mit einer Datei von dieser Seite; vorher kannst du [den Download prüfen](SECURITY.md#check-a-download--download-prüfen). Danach fragt Windows nach Administratorrechten.
 3. Bestätige die Nutzungsbedingungen. Fog Scout startet dann mit einer kurzen Einrichtung.
 
@@ -28,9 +30,9 @@ Nach dem Start fragt Fog Scout bei GitHub nach einer neuen Version und installie
 
 ## Erste Schritte
 
-1. Hake in der Einrichtung die Sprache deines Spiels an und wähle den Platz der Karte.
+1. Hake in der Einrichtung die Sprache deines Spiels an, wähle „Minimal“ oder „Alles“ und den Platz der Karte.
 2. Wähle in Dead by Daylight den Anzeigemodus „Fenster-Vollbild“.
-3. „Overlay testen“ auf der Seite Overlay zeigt die Karte sofort. Danach einfach spielen.
+3. „Overlay testen“ auf der Seite Overlay (bei „Minimal“: Einstellungen → Karte im Spiel) zeigt die Karte sofort. Danach einfach spielen.
 
 | Hotkey | |
 |---|---|
@@ -40,7 +42,7 @@ Nach dem Start fragt Fog Scout bei GitHub nach einer neuen Version und installie
 | `Strg+Alt+X` | falsch erkannt: Map verwerfen |
 | `Strg+Alt+P` | Overlay mit der Maus verschieben |
 | `Strg+Alt+R` | Karte drehen |
-| `F8` / `F9` | mit OBS: Clip speichern / Aufnahme starten und stoppen |
+| `F8` / `F9` | mit eingeschalteter Aufnahme: Clip speichern / Aufnahme starten und stoppen |
 
 Alle Hotkeys stehen unter Einstellungen → Hotkeys und lassen sich dort ändern.
 
@@ -48,7 +50,7 @@ Alle Hotkeys stehen unter Einstellungen → Hotkeys und lassen sich dort ändern
 
 - Windows 10 oder 11 (64 Bit); Dead by Daylight von Steam, Epic Games oder aus dem Microsoft Store.
 - Anzeigemodus „Fenster-Vollbild“ (empfohlen) oder „Fenster“.
-- Ein Spielbild ab 1920×1080; in kleineren Fenstern ist das Overlay standardmässig ausgeblendet. Auf Ultrawide-Bildschirmen kommt die Karte in den schwarzen Balken neben dem Spiel.
+- Jede Bildschirmgrösse, am besten ab 1920×1080; in einem kleinen Fenster auf einem grösseren Bildschirm ist das Overlay standardmässig ausgeblendet. Auf Ultrawide-Bildschirmen kommt die Karte in den schwarzen Balken neben dem Spiel.
 
 ## Häufige Fragen
 
@@ -84,8 +86,9 @@ Nimmst du die Stimmen anderer auf, zum Beispiel aus Discord, müssen alle im Ges
 
 ## Fehler melden
 
-- **Fehler und Ideen:** [Issue öffnen](https://github.com/senisinx/fog-scout/issues) und den Text aus „Diagnose kopieren“ (Seite Log) einfügen.
-- **Kontakt:** `senisin` auf Discord oder die Seite oben.
+- **Fehler:** [Formular ausfüllen](https://github.com/senisinx/fog-scout/issues/new?template=bug.yml) und den Text aus „Diagnose kopieren“ (Seite Log) einfügen.
+- **Ideen und Feedback:** [dieses Formular](https://github.com/senisinx/fog-scout/issues/new?template=idea.yml) nehmen oder einfach in den [Discussions](https://github.com/senisinx/fog-scout/discussions) schreiben. Beides braucht ein GitHub-Konto.
+- **Ohne GitHub:** an `senisin` auf Discord schreiben.
 - **Debug-Bilder** können Spielernamen zeigen. Sieh sie dir an, bevor du sie weitergibst.
 - **Sicherheitsprobleme:** bitte vertraulich melden, siehe [`SECURITY.md`](SECURITY.md).
 

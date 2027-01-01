@@ -13,14 +13,16 @@ Fog Scout recognises the Dead by Daylight map when your match starts and shows t
 - **Map:** appears at the start of the match, disappears after the round. Your clicks go through it to the game. It knows the map names in 14 language versions of the game.
 - **Overlay:** round timer, system values, today's rounds, music and more – each part can be switched off, moved and resized. CPU temperature, CPU power and FPS are only there when the optional program HWiNFO is running.
 - **Statistics:** your rounds by map, role and killer, stored on your PC.
-- **Calculator:** what perks, items and add-ons do to repair and healing times.
-- **Optional:** round recordings with OBS Studio and a clip editor, choosing the server region, connections to Spotify, YouTube and an AI service.
+- **Calculator:** what perks, items and add-ons do to repair and healing times, with suggestions for free slots.
+- **Recording, now without OBS (new, optional):** Fog Scout records your rounds itself, you need no other program for it. It starts and stops with each round, puts the map into the file name and saves the last seconds as a clip with `F8`. Only the DBD window is in the picture; PC sound, Discord and microphone each get a track of their own. Cut, hide names and share right in the clip editor. Works in "Windowed Fullscreen". If you prefer OBS Studio, keep using it.
+- **Optional:** choosing the server region, connections to Spotify, YouTube and an AI service.
+- **Minimal or Everything:** if you like, Fog Scout shows only the map, its name and the round time; you can add loadouts. Switch at any time at the top of the overview.
 
 The program speaks English, German, Italian, Russian, Chinese, Japanese and Korean.
 
 ## Installation
 
-1. Download `FogScout-Setup-<version>.exe` from the [latest release](https://github.com/senisinx/fog-scout/releases/latest).
+1. Download `FogScout-Setup-<version>.exe` from the [latest release](https://github.com/senisinx/fog-scout/releases/latest). Not "Code" → "Download ZIP": that copy does not update itself.
 2. Run it. The setup is not signed, so Windows SmartScreen may warn you: "More info" → "Run anyway". Only do this with a file from this page; you can [check the download](SECURITY.md#check-a-download--download-prüfen) first. Windows then asks for administrator rights.
 3. Accept the terms of use. Fog Scout then starts with a short guided setup.
 
@@ -28,9 +30,9 @@ After starting, Fog Scout asks GitHub for a new version and installs it only if 
 
 ## First steps
 
-1. In the guided setup, tick the language of your game and choose where the map goes.
+1. In the guided setup, tick the language of your game, then choose "Minimal" or "Everything" and where the map goes.
 2. In Dead by Daylight, choose the display mode "Windowed Fullscreen".
-3. "Test overlay" on the Overlay page shows the map right away. Then just play.
+3. "Test overlay" on the Overlay page (with "Minimal": Settings → Map in the game) shows the map right away. Then just play.
 
 | Hotkey | |
 |---|---|
@@ -40,7 +42,7 @@ After starting, Fog Scout asks GitHub for a new version and installs it only if 
 | `Ctrl+Alt+X` | wrong map: discard it |
 | `Ctrl+Alt+P` | move the overlay with the mouse |
 | `Ctrl+Alt+R` | rotate the map |
-| `F8` / `F9` | with OBS: save a clip / start and stop recording |
+| `F8` / `F9` | with recording set up: save a clip / start and stop recording |
 
 All hotkeys can be seen and changed under Settings → Hotkeys.
 
@@ -48,7 +50,7 @@ All hotkeys can be seen and changed under Settings → Hotkeys.
 
 - Windows 10 or 11 (64-bit); Dead by Daylight from Steam, Epic Games or the Microsoft Store.
 - Display mode "Windowed Fullscreen" (recommended) or "Windowed".
-- A game picture of 1920×1080 or larger; in smaller windows the overlay is hidden by default. On ultrawide screens the map goes into the black bar beside the game.
+- Any screen size, best from 1920×1080; in a small window on a larger screen the overlay is hidden by default. On ultrawide screens the map goes into the black bar beside the game.
 
 ## Questions
 
@@ -84,8 +86,9 @@ If you record other people's voices, for example from Discord, everyone in the c
 
 ## Report a problem
 
-- **Bugs and ideas:** [open an issue](https://github.com/senisinx/fog-scout/issues) and paste the text from "Copy diagnostics" (Log page).
-- **Contact:** `senisin` on Discord, or the page above.
+- **Bugs:** [fill in the form](https://github.com/senisinx/fog-scout/issues/new?template=bug.yml) and paste the text from "Copy diagnostics" (Log page).
+- **Ideas and feedback:** [use this form](https://github.com/senisinx/fog-scout/issues/new?template=idea.yml), or just talk about it in the [Discussions](https://github.com/senisinx/fog-scout/discussions). Both need a GitHub account.
+- **Without GitHub:** write to `senisin` on Discord.
 - **Debug pictures** can show player names. Look at them before you share them.
 - **Security problems:** please report them privately, see [`SECURITY.md`](SECURITY.md).
 

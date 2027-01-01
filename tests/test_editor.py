@@ -1009,6 +1009,7 @@ def test_the_sound_plays_in_pieces_on_one_clock_and_leaves_no_wav(qapp, clip, tm
     monkeypatch.setattr(clipedit, "SOUND_FIRST_S", 1.0)
     monkeypatch.setattr(clipedit, "SOUND_CHUNK_S", 1.5)
     monkeypatch.setattr(clipedit, "SOUND_TAIL_S", 0.3)
+    monkeypatch.setattr(clipedit.FramePlayer, "PATIENCE_S", 1e9)    # FSC-0130: a busy computer does not end the sound
     monkeypatch.setattr(qt_clip.ClipBase, "_sound_wanted", lambda self: True)
     played = []                                                     # (clock, wav, samples) per PlaySound
 
@@ -1022,6 +1023,35 @@ def test_the_sound_plays_in_pieces_on_one_clock_and_leaves_no_wav(qapp, clip, tm
                 played.append((at, wav, w.getnframes()))
     monkeypatch.setitem(sys.modules, "winsound", types.SimpleNamespace(
         PlaySound=play, SND_FILENAME=1, SND_ASYNC=2, SND_NODEFAULT=4, SND_PURGE=8))
+    # The pieces are made beforehand: two of three were heard on GitHub (31.12.2026). Measured: that happens when the second
+    # and third together take more than 3 s to make (the picture is at its end first), or when ffmpeg does not make one
+    ready = {(a, b): clipedit.sound_wav(clip, a, b) for a, b, _off in clipedit.sound_chunks(2.0, 6.0)}
+    wavs = {k: open(p, "rb").read() for k, p in ready.items()}
+    for p in ready.values():
+        os.remove(p)
+
+    def sound_wav(_path, a, b, *_a, **_k):
+        fd, out = tempfile.mkstemp(".wav", "dbdms-clip-")
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(wavs[a, b])
+        return out
+    monkeypatch.setattr(clipedit, "sound_wav", sound_wav)
+
+    class Player(clipedit.FramePlayer):
+        """Its end waits for the last piece: a computer that stood still for 1.5 s (GitHub, 31.12.2026) got to the end of the
+        picture first. A piece that never comes is still missed."""
+
+        def run(self):
+            end = self.on_end
+
+            def ended():
+                limit = time.monotonic() + 15
+                while len(played) < 3 and time.monotonic() < limit:
+                    time.sleep(0.01)
+                end()
+            self.on_end = ended
+            super().run()
+    monkeypatch.setattr(clipedit, "FramePlayer", Player)
     win = _window(qapp, clip, tmp_path)
     win._media_off = True               # 1.57.110: the ffmpeg way (stretches with effects/music still take it)
     try:

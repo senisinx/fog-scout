@@ -1,7 +1,7 @@
 ﻿Fog Scout – 使用条款
 Copyright (c) 2026 senisinx. 保留所有权利。
 
-1. 使用。您可以免费下载 Fog Scout 并供私人使用。未经作者书面许可，不得复制、修改、再分发或发布本程序或其源代码（全部或部分）。依据 GitHub 服务条款在 GitHub 上查看和复刻（fork）不受影响。
+1. 使用。您可以免费下载 Fog Scout 并供私人使用。未经作者书面许可，不得复制、修改、再分发或发布本程序或其源代码（全部或部分）。依据 GitHub 服务条款在 GitHub 上查看和复刻（fork）不受影响。您可以发布显示 Fog Scout 的画面，或用它录制、剪辑的图片、视频和直播，例如发布到 YouTube 或 Twitch，即使您从中获得收入也可以。他人的权利（例如对游戏、音乐或地图图片的权利）不受影响。
 
 2. 非官方。Fog Scout 是一款非官方的玩家自制工具。它与 Behaviour Interactive（Dead by Daylight）、Epic Games（Easy Anti-Cheat）或其合作伙伴均无关联，也未经其审核或认可。“Dead by Daylight”及相关名称是其各自所有者的商标。
 

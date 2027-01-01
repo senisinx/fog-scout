@@ -22,7 +22,6 @@ import typing
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout
 
 from . import askai, clipedit, editcommands, highlights, i18n, imageedit, keptboxes, moments, sequence, textfind
-from .diagnose import home_masked
 from .i18n import N_, _
 from .qt_common import PlainLabel, plain_tip
 from .qt_views import ElideButton
@@ -924,7 +923,7 @@ class ClaudeMixin:
         """1.43: the picked still in full size as a PNG next to the clips – every censor box hidden and cut like the
         export, the proposed title drawn in the lower part (shorts.text_picture). Saved like a still (_SaveJob,
         the clips list); nothing is uploaded."""
-        if not self._claude_rows_hold() or not self._thumb or self._thumb[1] is None or self._box_in_hand():
+        if not self._claude_rows_hold() or not self._thumb or self._thumb[1] is None or self._box_in_hand() or not self._out_ready(self.thumb_save):
             return
         title, job, base = self._thumb
         _t, path, info, src_t = job
@@ -932,14 +931,10 @@ class ClaudeMixin:
         now = self._state()
         boxes = list(base.boxes) + [b for b in now.boxes if b not in base.boxes]
         picture = self._cut_picture(dataclasses.replace(base, boxes=boxes))   # the proposal's crop and look
-        try:
-            os.makedirs(self.clips_dir, exist_ok=True)
-        except OSError as e:
-            self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=home_masked(e)))
-            return
         name = clipedit.NAME_CHARS.sub("", "{} – {}".format(os.path.splitext(os.path.basename(path))[0],
                                                          _("Vorschaubild")))
-        out = clipedit.unique_path(self.clips_dir, name, ".png")
+        out = clipedit.unique_path(self.out_dir, name, ".png")
+        self._beside |= {out} if self._out_away else set()
         shown = self.info if any(p.src for p in base.parts) else info       # FSC-0037: a montage has the first one's size
         b, height = self.bridge, min(int(getattr(shown, "height", 0) or 1080), 2160)
         from .qt_clip import _SAVES, _SaveJob
@@ -959,7 +954,9 @@ class ClaudeMixin:
                     fsops.write_new(out, buf.getvalue())     # CR-017: whole or not at all, never over a file
                     save.done()
                     ok = True
-            except Exception:                    # OSError, PIL: a result in any case
+            except OSError as e:                 # its text names the file: not for the log
+                log.error("Vorschaubild speichern: %s %s", type(e).__name__, e.errno)
+            except Exception:                    # PIL: a result in any case
                 log.exception("Vorschaubild speichern")
             b.still.emit(ok, out)
         save.thread = threading.Thread(target=work, name="clip-thumb", daemon=True)
@@ -1011,7 +1008,7 @@ class ClaudeMixin:
 
     def finding_pick(self, n: int):
         """A finding → the playhead there; a name/chat box → a suggested censor box (whole recording picture, for
-        CHECK_WINDOW_S around the moment of the recording), taken with „Vorschläge übernehmen“ (one undo step)."""
+        CHECK_WINDOW_S around the moment of the recording), taken with „Übernehmen“ (one undo step)."""
         found = getattr(self, "_check_found", []) if self._claude_rows_hold() else []
         if not 0 <= n < len(found):
             return
@@ -1031,7 +1028,7 @@ class ClaudeMixin:
         if self.mode != "censor":
             self._set_mode("censor")
         self.set_page("censor", back="ai")               # where it is taken, and back to the other findings
-        self._suggest_say(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
+        self._suggest_say(_("Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.",
                             at=clipedit.fmt_pos(at)), self.preview.suggest_of)
         self._censor_hint()
 

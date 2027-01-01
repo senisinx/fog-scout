@@ -48,6 +48,21 @@ SELFTEST_INPUT = "color=c=black:s=320x180:r=30:d=0.2"
 _ENCODER_LINE = re.compile(r"^\s*V[A-Z.]{5}\s+([a-z]\w*)", re.M)      # "V....D h264_nvenc   NVIDIA NVENC …"
 
 
+# FSC-0085: what ffmpeg says when it is the disk or the recording, not the encoder
+_NOT_THE_ENCODER = re.compile(r"Permission denied|Read-only file system|No such file or directory|Input/output error|"
+                              r"Error opening (?:input|output)|Error during demuxing")
+
+
+def gave_up(args, rc: int, err: str) -> bool:
+    """FSC-0085: the ffmpeg run ``args`` failed because of its graphics-card encoder (measured, h264_qsv on an Arc 140V: some
+    runs end with "Invalid FrameType:0" at the last picture, the same command goes through right after) – then the CPU
+    may do it. Not for a full or locked disk, nor for a recording that is gone or cannot be read."""
+    names = [a for a in map(str, args) if a.endswith(tuple("_" + h for h in HW)) and a in ENCODERS.values()]
+    if not names or rc == 0 or "No space left on device" in err:
+        return False
+    return any(f"[{n} @" in err for n in names) or not _NOT_THE_ENCODER.search(err)     # its own words, or a driver that crashed
+
+
 @dataclass(frozen=True)
 class Encoding:
     """What the user picked for a re-encoded clip. ``hw`` "" = CPU, "auto" = the first graphics-card encoder that
@@ -167,7 +182,7 @@ _LOCK = threading.Lock()
 
 
 def detect(ffmpeg: str | None, run=None, force: bool = False) -> dict:
-    """{encoder: True/False} for every encoder in ENCODERS: the CPU ones as listed, the hardware ones only when
+    """{encoder: True/False} for every encoder in ENCODERS (``run(args)`` → (exit code, text) instead of a plain run): the CPU ones as listed, the hardware ones only when
     works() says so. Kept per ffmpeg binary (the self-tests take a moment each); {} without ffmpeg."""
     if not ffmpeg:
         return {}

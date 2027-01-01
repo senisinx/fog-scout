@@ -32,8 +32,9 @@ AGAIN_S = (0.1, 0.2, 0.4, 0.8, 1.6)      # a montage file that cannot be read wh
 
 
 class MontageMixin:
-    def _montage_init(self, path, montage_file=None, montage_new=None):
+    def _montage_init(self, path, montage_file=None, montage_new=None, moved=None):
         self._montage = bool(montage_file or montage_new is not None)
+        self._montage_moved = dict(moved or {})  # FSC-0132: {path in the file: where that recording is now}
         self._montage_file = montage_file
         self._montage_new = list(montage_new) if montage_new is not None else None   # [(path, marks)] to append
         self._montage_id = project.new_id()      # names its local copies until it has a project id
@@ -145,7 +146,7 @@ class MontageMixin:
 
     def _ask_hiding(self, again):
         self._hide_again = again
-        self._ask("no_box", _("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert."),
+        self._ask("no_box", _("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads."),
                   [("names_box", _("Kasten auf die Namen setzen")), ("unhidden", _("Ohne Zensur exportieren")),
                    ("ignore", _("Abbrechen"))])
 
@@ -237,10 +238,8 @@ class MontageMixin:
             return
         todo = []
         for path, marks in files:
-            if not path or not os.path.isfile(path):
-                self.status.setText(_("Keine Videodatei: {file}", file=os.path.basename(path or "")))
-                continue
-            todo.append((path, list(marks or ())))
+            if path:                                        # is it there? asked in the thread: its drive may sleep
+                todo.append((path, list(marks or ())))
         if not todo:
             return
         if len(set(self.sources) | {p for p, _m in todo}) > project.MAX_SOURCES:
@@ -482,7 +481,7 @@ class MontageMixin:
                     if wait is None:
                         raise
                     time.sleep(wait)                      # put aside by the write that is running
-            srcs = sources or project.montage_sources(data) or [first]
+            srcs = sources or self._montage_sources(data) or [first]
             infos = [None] + [clipedit.probe(p, ffmpeg) if os.path.isfile(p) else clipedit.Info(0, 0, 0, 0, 0)
                               for p in srcs[1:]]
             idents = [_identity(p, i if i is not None else None) for p, i in zip(srcs, infos)]
@@ -493,7 +492,11 @@ class MontageMixin:
     def _same_project(self, entry, now, data) -> bool:
         if not self._montage:
             return super()._same_project(entry, now, data)
-        return now.ok and now.id == entry.id and self._first_is(project.montage_sources(data))
+        return now.ok and now.id == entry.id and self._first_is(self._montage_sources(data))
+
+    def _montage_sources(self, data) -> list:
+        """project.montage_sources, each where it is now."""
+        return [self._montage_moved.get(p, p) for p in project.montage_sources(data)]
 
     def _first_is(self, srcs) -> bool:
         """The first of the recordings ``srcs`` is the window's own."""
@@ -528,7 +531,7 @@ class MontageMixin:
     def _other_sources(self) -> bool:
         """The state shown is a newer one than the recordings were looked at for: its clips would point at others. Let go
         of the project and look again, at that state's recordings."""
-        srcs = project.montage_sources(self._shown) or [self.path]
+        srcs = self._montage_sources(self._shown) or [self.path]
         if self._shown is None or srcs == self.sources:
             return False
         self._save_timer.stop()

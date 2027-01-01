@@ -59,8 +59,10 @@ HOSTS = {
     "askclaude": {"api.anthropic.com", "platform.claude.com"},                 # requests · pages the user opens
     "askgemini": {"generativelanguage.googleapis.com", "aistudio.google.com"},
     "askopenai": {"api.openai.com", "platform.openai.com"},
+    "matchguide": {"www.tampermonkey.net"},                                    # pages the user opens (FSC-0095)
     "musictrack": {"www.youtube.com"},                                         # page
-    "official": {"stats.deadbydaylight.com"},                                  # page
+    "obssetup": {"obsproject.com"},                                            # page
+    "official": {"raw.githubusercontent.com", "stats.deadbydaylight.com"},     # pages the user opens (the script: FSC-0094)
     "relupdate": {"api.github.com", "github.com"},
     "spotify": {"127.0.0.1", "accounts.spotify.com", "api.spotify.com", "developer.spotify.com"},
     "update": {"github.com", "pypi.org"},
@@ -88,6 +90,15 @@ def test_the_program_names_no_other_address():
                 for host in re.findall(r"(?i)\b(?:https?|wss?)://([\w.-]+)", text):
                     found.setdefault(name, set()).add(host.lower())
     assert found == HOSTS
+
+
+def test_the_address_of_the_script_is_only_handed_to_the_browser():
+    """FSC-0094: named once, used by the guide's list of links alone – and those only go to launch.open_url."""
+    uses = {name for name, tree in _modules() for node in ast.walk(tree)
+            if getattr(node, "attr", getattr(node, "id", "")) == "SCRIPT_URL"}
+    assert uses == {"official", "matchguide"}
+    text = (PACKAGE / "app_stats.py").read_text(encoding="utf-8")
+    assert re.findall(r"(\S+)\(matchguide\.LINKS\[key\]\)", text) == ["launch.open_url"]
 
 
 def test_only_the_known_modules_go_online():

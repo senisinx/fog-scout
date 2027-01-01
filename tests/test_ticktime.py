@@ -201,7 +201,8 @@ def test_the_window_reports_building_styling_and_switching_a_page():
     w = SimpleNamespace(nav=SimpleNamespace(item=lambda row: SimpleNamespace(data=lambda role: "log")),
                         _page=lambda key: "page", _style_page=lambda p: None, _nav_mark=lambda k: None,
                         stack=SimpleNamespace(setCurrentWidget=lambda p: None), _setup_button=lambda: None, _page_opened=lambda: None,
-                        _post=lambda *a: posted.append(a), on_slow=lambda what, ms: notes.append(what))
+                        _post=lambda *a: posted.append(a), on_slow=lambda what, ms: notes.append(what),
+                        tour=SimpleNamespace(page_left=lambda: None), leave_layers=lambda: None, chapter_card=SimpleNamespace(close_card=lambda: None))
     MainWindow._page_changed(w, 0)
     assert notes == ["Seite log: aufbauen", "Seite log: Stil", "Seite log: wechseln"] and posted == [("page", "log")]
 
@@ -216,7 +217,7 @@ def test_a_slow_method_of_the_tick_is_named_once(monkeypatch):
         clock[0] += ms / 1000
     s = SimpleNamespace(TICK_STEPS=(("a", ("_one", "_two")), ("b", ("_one", "_one")), ("c", ("_two",))),
                         _one=lambda: spend(20), _two=lambda: spend(50),
-                        root=SimpleNamespace(note=lambda what, ms: notes.append((what, round(ms)))))
+                        root=SimpleNamespace(note=lambda what, ms: notes.append((what, round(ms)))), settings={})
     app_mod.App._tick_overlay(s, reschedule=False)
     assert notes == [("Takt: a (_two)", 50), ("Takt: b", 40), ("Takt: c", 50)]     # two short ones: their sum
 

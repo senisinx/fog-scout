@@ -285,6 +285,16 @@ def test_with_the_tool_on_everything_the_clip_shows_can_be_reached(editor, qapp,
 
 
 # ------------------------------------------------------------------ what the preview shows
+def _stuck(win, seen):
+    """Where a playback stands that did not come to its end (once on GitHub, 31.12.2026: neither the picture nor ffmpeg was known)."""
+    pl = win.player
+    proc = getattr(pl, "_proc", None)
+    code = None if proc is None else proc.poll()
+    return (f"{len(seen)} pictures seen, at {win.pos:.2f} of {win.timeline.total():.2f} s, queue {len(win._queue)}, "
+            f"player {None if pl is None else (pl.is_alive(), round(pl.position, 2))}, "
+            f"ffmpeg {'not started' if proc is None else 'still running' if code is None else f'ended with {code}'}")
+
+
 def _playing(qapp, win):
     """[(output second, picture, what is seen)] while it plays from the beginning."""
     seen = []
@@ -299,7 +309,9 @@ def _playing(qapp, win):
         win.goto(0.0)
         _still(qapp, win)
         win.toggle_play()
-        assert _pump(qapp, lambda: not win.playing or win.pos > win.timeline.total() - 0.15, 30)
+        while win.playing and win.pos <= win.timeline.total() - 0.15:         # FSC-0130: slowly on a busy computer, but it goes on
+            n = len(seen)
+            assert _pump(qapp, lambda: not win.playing or len(seen) > n, 30), _stuck(win, seen)
         if win.playing:
             win.toggle_play()
     finally:
@@ -808,3 +820,179 @@ def test_a_picture_that_cannot_be_read_shows_no_suggestion(findings, qapp, monke
     assert _where(_drawn(win), PINK, 60) is None and not win.text_take_btn.isEnabled()
     win.take_text()
     assert win.preview.boxes == []
+
+
+# ------------------------------------------------------------------ FSC-0131: every place of a name, not only the boxes
+ELSEWHERE = [0.45, 0.3, 0.1, 0.08]
+NAMES = {"list": (0.11, 0.55, 0.05, 0.03), "last one of a small HUD": (0.11, 0.745, 0.05, 0.03), "top, while watching": (0.48, 0.055, 0.04, 0.02)}
+
+
+def _with_names(path, size=(640, 360), game=None):
+    """Green where DBD writes names, on a grey game picture of ``game`` pixels in the middle of a black one."""
+    (w, h), (gw, gh) = size, game or size
+    x0, y0 = (w - gw) // 2, (h - gh) // 2
+    vf = f"drawbox=x={x0}:y={y0}:w={gw}:h={gh}:color=0x606060:t=fill" + "".join(
+        f",drawbox=x={round(x0 + x * gw)}:y={round(y0 + y * gh)}:w={round(a * gw)}:h={round(b * gh)}:color=0x00dc00:t=fill"
+        for x, y, a, b in NAMES.values())
+    subprocess.run([FF, "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"color=black:s={w}x{h}:r=30:d=4", "-vf", vf, "-c:v", "libx264",
+                    "-g", "30", "-crf", "10", "-pix_fmt", "yuv420p", path], check=True, timeout=120)
+    return path
+
+
+def _green(path):
+    info = clipedit.probe(path, FF)
+    return [_where(clipedit.frame_at(path, t * info.duration, info.height, info, FF), GREEN) for t in (0.02, 0.3, 0.6, 0.95)]
+
+
+def _written(qapp, win, mode="exact"):
+    win.mode_box.setCurrentIndex(win.mode_box.findData(mode))
+    win.save()
+    assert _pump(qapp, lambda: win._last_out and not any(j.win is win for j in qt_clip._SAVES), 120), win.status.text()
+    out, win._last_out = win._last_out, None
+    return out
+
+
+@pytest.mark.parametrize("how", ["crop", "zoom", "ride", "one of two", "short"])
+def test_a_cut_or_zoomed_export_hides_every_place_of_a_name(editor, qapp, tmp_path, how):
+    """The user, 31.12.2026: "A: selbst verdecken". One box somewhere else was enough before, and the names went up readable."""
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    near = (0.0, 0.0, 0.8, 0.8)
+    parts = {"zoom": [Part(0, 4, zoom=(near, near))], "ride": [Part(0, 4, zoom=(FULL, near))],
+             "one of two": [Part(0, 2), Part(2, 4, zoom=(near, near))]}.get(how, [Part(0, 4)])
+    _look(qapp, win, parts, 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    if how == "crop":
+        win.crop_box.setCurrentIndex(win.crop_box.findData("free"))
+        win.preview.set_crop(near, None)
+    out = _written(qapp, win, "shorts" if how == "short" else "exact")
+    assert win.saved_edited == {out: True} and win.saved_open == {out: False} and _green(out) == [None] * 4
+    assert i18n._("Die Survivor-Liste und der Name oben sind darin verdeckt.") in win.status.text()
+
+
+@pytest.mark.parametrize("here", [True, False])
+def test_a_zoomed_export_without_a_box_does_not_go_up_with_the_wrong_places_hidden(editor, qapp, tmp_path, here):
+    """On with no box: the upload took it for a clip as recorded. Off in this window only: nothing is hidden here, so it stays."""
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4, zoom=((0.0, 0.0, 0.8, 0.8),) * 2)], 1.0)
+    win.preview.set_boxes([])
+    win._censor_on, win.mix_now, win._unhidden = here, {"clip_censor_on": True}.get, lambda *_a: False
+    out = _written(qapp, win)
+    assert win.saved_edited == {out: here} and win.saved_open == {out: not here}
+    assert _green(out) == [None] * 4 if here else all(_green(out))
+
+
+def test_a_clip_that_was_cut_already_does_not_go_up_by_itself(editor, qapp, tmp_path):
+    """Zoomed with the switch off, then opened and exported again with it on: it looked like a recording, and the upload hid the
+    places of one."""
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4, zoom=((0.0, 0.0, 0.8, 0.8),) * 2)], 1.0)
+    win._censor_on = False
+    first = _written(qapp, win)
+    assert win.saved_moved == {first: True} and win.saved_open == {first: False} and win.saved_edited == {first: True}
+    again, asked = editor(first), []
+    again.moved_now = lambda p: asked.append(p) or p == first
+    for zoom in (None, FIXED):
+        _look(qapp, again, [Part(0, 3, zoom=zoom)], 1.0)
+        again.preview.set_boxes([ELSEWHERE])
+        out = _written(qapp, again)
+        assert again.saved_moved[out] and again.saved_open[out] and again.saved_edited[out] is False and asked
+
+
+def _dark(path, at):
+    """Is the picture of ``path`` black at ``at`` (fractions)?"""
+    info = clipedit.probe(path, FF)
+    img = clipedit.frame_at(path, 1.0, info.height, info, FF).convert("RGB")
+    return max(img.getpixel((int(at[0] * img.width), int(at[1] * img.height)))) < 24
+
+
+@pytest.mark.parametrize("known", [True, False])
+@pytest.mark.parametrize("on", [True, False])
+def test_a_short_made_of_a_short_gets_no_second_boxes(editor, qapp, tmp_path, known, on):
+    """Test round 1.65: "zensur box der namen ist hier riesig" – the places of a game picture over the whole height of the short."""
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    first = _written(qapp, win, "shorts")
+    below, names = (0.17, 0.69), [None] * 4                       # under the game picture, where the list would lie were it all of it
+    assert win.saved_hid == {first: True} and _green(first) == names and not _dark(first, below)
+    again = editor(first)
+    again.moved_now, again.hid_now = lambda p: False, (lambda p: p == first) if known else None
+    _look(qapp, again, [Part(0, 3)], 1.0)
+    again.preview.set_boxes([] if known else [ELSEWHERE])
+    again._censor_on = on
+    out = _written(qapp, again, "shorts")                         # with no box and nobody asked
+    assert _green(out) == names and _dark(out, below) is (on and not known)
+    if known:
+        assert (again.saved_hid, again.saved_edited, again.saved_open, again.saved_moved) == \
+            ({out: True}, {out: True}, {out: False}, {out: False}) and not again._names_free()
+
+
+def test_beside_a_recording_the_hidden_clip_is_left_alone(editor, qapp, tmp_path, monkeypatch):
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    asked = []
+    monkeypatch.setattr(win, "_src_path", lambda part=None: win.path if part is None or part.start < 2 else "done.mp4")
+    monkeypatch.setattr(win, "_name_places", lambda paths, job: asked.append(list(paths)))
+    win.hid_now = lambda p: p == "done.mp4"
+    monkeypatch.setattr(win, "_save_check", lambda: lambda: True)
+    monkeypatch.setattr(clipedit, "export", lambda *a, **k: (False, "not written here"))
+    _look(qapp, win, [Part(0, 2, zoom=FIXED), Part(2, 4)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    assert not win._hid_already()
+    win.save(purpose="youtube")
+    assert _pump(qapp, lambda: asked and not any(j.win is win for j in qt_clip._SAVES), 60)
+    assert asked == [[win.path]] and set(win.saved_hid.values()) == {False}
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_an_editor_closed_during_its_export_says_what_becomes_of_it(qapp, reg, tmp_path, monkeypatch, ok):
+    """Test round 1.65: "macht es Sinn da eine meldung aufzupoppen? die aufnahme wird trotzdem erstellt auch wenn man es schliesst"."""
+    win = _wishes(test_montage._window(qapp, _video(str(tmp_path / "a.mkv")), tmp_path, reg))      # closed here, and then it is gone
+    go, told = threading.Event(), []
+    monkeypatch.setattr(clipedit, "export", lambda *a, **k: (go.wait(30) and ok, "" if ok else "full"))
+    win.on_away = lambda what, text: told.append((what, text))
+    _look(qapp, win, [Part(0, 2)], 1.0)
+    win._censor_on = False
+    win.save(purpose="youtube")
+    name = os.path.basename(next(j.out for j in qt_clip._SAVES if j.win is win))
+    assert not told
+    win.close()
+    assert win._closed and [w for w, _t in told] == ["goes on"] and name in told[0][1]
+    go.set()
+    assert _pump(qapp, lambda: len(told) > 1, 30)
+    assert told[1] == (("saved", name) if ok else ("failed", i18n._("Clip nicht gespeichert: {why}", why="full"))) and len(told) == 2
+
+
+def test_a_recording_replaced_during_the_search_is_not_exported(editor, qapp, tmp_path, monkeypatch):
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4, zoom=FIXED)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    asked = []
+    monkeypatch.setattr(win, "_save_check", lambda: lambda: not asked)
+    monkeypatch.setattr(win, "_name_places", lambda *_a: asked.append(1) or {})
+    win.mode_box.setCurrentIndex(win.mode_box.findData("exact"))
+    win.save()
+    assert _pump(qapp, lambda: asked and not any(j.win is win for j in qt_clip._SAVES), 60)
+    assert not win._last_out and i18n._("eine Aufnahme wurde inzwischen ersetzt") in win.status.text()
+
+
+def test_borders_cut_off_by_the_editor_itself_are_left_to_the_upload(editor, qapp, tmp_path):
+    """The editor chose „Ohne schwarze Ränder“, that counted as a cut, and the names went to YouTube readable."""
+    win = editor(_with_names(str(tmp_path / "b.mkv"), game=(480, 270)))
+    assert _pump(qapp, lambda: win.crop_box.currentData() == "content", 30)
+    _look(qapp, win, [Part(0, 4)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    out = _written(qapp, win)
+    assert win.saved_edited == {out: False} and win.saved_open == {out: False} and all(_green(out))
+
+
+def test_an_export_that_does_not_find_the_places_is_not_sent(editor, qapp, tmp_path, monkeypatch):
+    from fogscout import uploadcover
+
+    def unsure(*_a):
+        raise uploadcover.Unsure("dark")
+    monkeypatch.setattr(uploadcover, "look", unsure)
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4, zoom=FIXED)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    out = _written(qapp, win)
+    assert win.saved_edited == {out: False} and win.saved_open == {out: True}

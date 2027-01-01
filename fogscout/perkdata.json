@@ -1,7 +1,7 @@
 {
- "about": "Numbers for the calculator (fogscout/gencalc.py): generator repair (mechanics, toolboxes, survivor, killer) and every other action or movement speed (areas, medkits, perks); the overlay's countdowns (timers, fogscout/timers.py); the names of all Killer perks for the shuffle (killer_perk_names, fogscout/shuffle.py). Facts only, taken from the Dead by Daylight Wiki (deadbydaylight.wiki.gg, text licence CC BY-NC-SA 4.0 – no text was copied) – see THIRD_PARTY.md. Check after every game patch.",
- "retrieved": "2026-12-01",
- "source_state": "Module:Datatable/Loadout as of 2026-11-05, Generators 2026-08-31, Dead by Daylight Maths 2026-04-12, Toolboxes 2025-06-16, Skill Checks 2026-06-17; areas: Health States, Med-Kits, Movement Speeds, Vaulting, Pallets, Totems, Chests, Exit Gates, Hooks, Breakable Walls, Lockers and Patch Notes 9.6.X as read on 2026-11-15, Module:Datatable/Loadout/Descriptions as of 2026-11-06; Module:Datatable (killers), Status HUD/Mangled, Toolboxes and item/add-on descriptions as read on 2026-11-15; Calm Spirit, Dark Arrogance, Slippery Meat (patch 10.3.0) and the Skill Check perks (Deadline, Technician, One-Two-Three-Four!, Bardic Inspiration, Unnerving Presence) from Module:Datatable/Loadout and /Descriptions as fetched on 2026-11-15; timers: Hooks, Borrowed Time, Will to Live, Off the Record, Dragon's Grip as read on 2026-12-01",
+ "about": "Numbers for the calculator (fogscout/gencalc.py): generator repair (mechanics, toolboxes, survivor, killer) and every other action or movement speed (areas, medkits, perks); the overlay's countdowns (timers, fogscout/timers.py); every perk with its side and class (catalogue, fogscout/perkinfo.py). Facts only, taken from the Dead by Daylight Wiki (deadbydaylight.wiki.gg, text licence CC BY-NC-SA 4.0 – no text was copied) – see THIRD_PARTY.md. Check after every game patch.",
+ "retrieved": "2026-12-30",
+ "source_state": "Module:Datatable/Loadout as of 2026-11-05, Generators 2026-08-31, Dead by Daylight Maths 2026-04-12, Toolboxes 2025-06-16, Skill Checks 2026-06-17; areas: Health States, Med-Kits, Movement Speeds, Vaulting, Pallets, Totems, Chests, Exit Gates, Hooks, Breakable Walls, Lockers and Patch Notes 9.6.X as read on 2026-11-15, Module:Datatable/Loadout/Descriptions as of 2026-11-06; Module:Datatable (killers), Status HUD/Mangled, Toolboxes and item/add-on descriptions as read on 2026-11-15; Calm Spirit, Dark Arrogance, Slippery Meat (patch 10.3.0) and the Skill Check perks (Deadline, Technician, One-Two-Three-Four!, Bardic Inspiration, Unnerving Presence) from Module:Datatable/Loadout and /Descriptions as fetched on 2026-11-15; timers: Hooks, Borrowed Time, Will to Live, Off the Record, Dragon's Grip as read on 2026-12-01; every perk (Module:Datatable/Loadout and /Descriptions) and the Killers' speeds (Module:Datatable) read again on 2026-12-30",
  "mechanics": {
   "charges": 90,
   "repair_rate": 1.0,
@@ -27,7 +27,8 @@
   "skill_check_chance": 0.08,
   "skill_check_chance_toolbox": 0.4,
   "fail_loss": 0.1,
-  "fail_pause": 3.0
+  "fail_pause": 3.0,
+  "generators": 7
  },
  "toolboxes": [
   {
@@ -289,7 +290,8 @@
    "count": 8,
    "default": 1,
    "patch": "9.5.0",
-   "count_means": "kicks with the perk active (20 % instead of 5 %)"
+   "count_means": "kicks with the perk active (20 % instead of 5 %)",
+   "trial": 12
   },
   {
    "name": "Overcharge",
@@ -323,7 +325,8 @@
    "count": 4,
    "default": 1,
    "patch": "8.0.0",
-   "count_means": "hooks that hit this Generator"
+   "count_means": "hooks that hit this Generator",
+   "trial": 4
   },
   {
    "name": "Surge",
@@ -360,7 +363,8 @@
    "count": 3,
    "default": 3,
    "patch": "10.2.0",
-   "count_means": "Tokens used with the first kick"
+   "count_means": "Tokens used with the first kick",
+   "trial": 12
   },
   {
    "name": "Deadlock / No Holds Barred",
@@ -369,7 +373,8 @@
    "count": 4,
    "default": 1,
    "patch": "9.0.0",
-   "count_means": "times this Generator is the one blocked"
+   "count_means": "times this Generator is the one blocked",
+   "trial": 4
   },
   {
    "name": "Dead Man's Switch",
@@ -378,7 +383,8 @@
    "count": 8,
    "default": 1,
    "patch": "10.2.0",
-   "count_means": "times this Generator is blocked"
+   "count_means": "times this Generator is blocked",
+   "trial": 12
   },
   {
    "name": "Grim Embrace",
@@ -387,7 +393,8 @@
    "count": 3,
    "default": 1,
    "patch": "8.0.0",
-   "count_means": "first hooks (1–3; the fourth blocks for 40 s)"
+   "count_means": "first hooks (1–3; the fourth blocks for 40 s)",
+   "all_generators": true
   },
   {
    "name": "Corrupt Intervention",
@@ -396,7 +403,8 @@
    "count": 1,
    "default": 1,
    "patch": "6.1.0",
-   "count_means": "1 = this Generator is one of the three blocked at the start"
+   "count_means": "1 = this Generator is one of the three blocked at the start",
+   "start_generators": 3
   },
   {
    "name": "Unnerving Presence",
@@ -439,7 +447,6 @@
   "Road Life",
   "Solidarity",
   "Appraisal",
-  "Fruits of Your Labor",
   "Vigil",
   "Haywire",
   "Borrowed Time",
@@ -460,16 +467,6 @@
   "Overcome",
   "Hex: Thrill of the Hunt"
  ],
- "not_relevant": {
-  "Fogwise": "Great Skill Checks only reveal the Killer's aura",
-  "Gearhead": "Good Skill Checks only reveal the Survivor's aura to the Killer",
-  "Human Greed": "kicking chests shut and auras; no speed",
-  "Last Standing": "unused in the game (early version of Left Behind)",
-  "Quick & Quiet": "only suppresses noise",
-  "Rookie Spirit": "only reveals regressing Generators",
-  "This Is Not Happening": "a larger Good zone only changes the share of missed checks, which is set on the page",
-  "Will to Live": "a Skill Check to escape the Killer's grasp; no speed"
- },
  "areas": [
   {
    "id": "repair",
@@ -1314,6 +1311,15 @@
      "value": 1.0,
      "to": "self",
      "when": "gates"
+    },
+    {
+     "tags": [
+      "move"
+     ],
+     "value": 0.1,
+     "to": "others",
+     "seconds": 15,
+     "when": "gates"
     }
    ]
   },
@@ -1452,6 +1458,15 @@
      ],
      "value": 0.25,
      "to": "self",
+     "when": "trigger"
+    },
+    {
+     "tags": [
+      "move"
+     ],
+     "value": 0.5,
+     "to": "self",
+     "seconds": 4,
      "when": "trigger"
     }
    ]
@@ -1601,9 +1616,10 @@
      "tags": [
       "gate"
      ],
-     "value": 0.1,
+     "value": 0.0,
      "to": "self",
-     "per": 0.15,
+     "first": 0.1,
+     "per": 0.2,
      "max_n": 4,
      "when": "alive"
     }
@@ -1652,6 +1668,14 @@
      ],
      "value": 0.75,
      "to": "others"
+    },
+    {
+     "tags": [
+      "move"
+     ],
+     "value": 0.07,
+     "to": "self",
+     "when": "unhook"
     }
    ]
   },
@@ -2246,6 +2270,72 @@
      "group": "mangled"
     }
    ]
+  },
+  {
+   "name": "Whispers",
+   "side": "K",
+   "patch": "10.3.0",
+   "effects": [
+    {
+     "tags": [
+      "kmove"
+     ],
+     "value": 0.07,
+     "to": "self",
+     "when": "trigger"
+    }
+   ]
+  },
+  {
+   "name": "Ravenous",
+   "side": "K",
+   "patch": "10.3.0",
+   "effects": [
+    {
+     "tags": [
+      "carry",
+      "hooking"
+     ],
+     "value": 0.0,
+     "to": "self",
+     "per": 0.04,
+     "max_n": 4,
+     "when": "tokens"
+    }
+   ]
+  },
+  {
+   "name": "Gaining Steam",
+   "side": "K",
+   "patch": "9.0.0",
+   "effects": [
+    {
+     "tags": [
+      "kmove"
+     ],
+     "value": 0.05,
+     "to": "self",
+     "when": "near"
+    }
+   ]
+  },
+  {
+   "name": "Fruits of Your Labor",
+   "side": "S",
+   "patch": "",
+   "effects": [
+    {
+     "tags": [
+      "move"
+     ],
+     "value": 0.0,
+     "to": "self",
+     "per": 0.05,
+     "max_n": 5,
+     "seconds": 2,
+     "when": "tokens"
+    }
+   ]
   }
  ],
  "killers": [
@@ -2328,7 +2418,7 @@
    "speed": 4.6,
    "alt": [
     [
-     5.35,
+     5.45,
      "Chainsaw Sweep"
     ]
    ]
@@ -2382,7 +2472,7 @@
    "speed": 4.6,
    "alt": [
     [
-     5.2,
+     5.4,
      "Feral Frenzy"
     ]
    ]
@@ -4792,167 +4882,1969 @@
    "source": "Dragon's Grip"
   }
  ],
- "killer_perk_names": [
-  "A Nurse's Calling",
-  "Agitation",
-  "Alien Instinct",
-  "All-Shaking Thunder",
-  "Artefact Hunter",
-  "Awakened Awareness",
-  "Bamboozle",
-  "Barbecue & Chilli",
-  "Batteries Included",
-  "Beast of Prey",
-  "Bitter Murmur",
-  "Blood Echo",
-  "Blood Warden",
-  "Bloodhound",
-  "Brutal Strength",
-  "Call of Brine",
-  "Celestial Witness",
-  "Corrupt Intervention",
-  "Coulrophobia",
-  "Coup de Grâce",
-  "Cruel Limits",
-  "Cull the Weak",
-  "Dark Arrogance",
-  "Dark Devotion",
-  "Darkness Revealed",
-  "Dead Man's Switch",
-  "Deadlock",
-  "Deathbound",
-  "Deerstalker",
-  "Discordance",
-  "Dissolution",
-  "Distressing",
-  "Dominance",
-  "Dragon's Grip",
-  "Dying Light",
-  "Enduring",
-  "Eruption",
-  "Fire Up",
-  "Forced Hesitation",
-  "Forced Penance",
-  "Forever Entwined",
-  "Franklin's Demise",
-  "Friends 'til the End",
-  "Funny Business",
-  "Furtive Chase",
-  "Game Afoot",
-  "Gearhead",
-  "Genetic Limits",
-  "Grim Embrace",
-  "Haywire",
-  "Help Wanted",
-  "Hex: Blood Favour",
-  "Hex: Crowd Control",
-  "Hex: Devour Hope",
-  "Hex: Face the Darkness",
-  "Hex: Fortune's Fool",
-  "Hex: Haunted Ground",
-  "Hex: Hive Mind",
-  "Hex: Huntress Lullaby",
-  "Hex: No One Escapes Death",
-  "Hex: Nothing but Misery",
-  "Hex: Overture of Doom",
-  "Hex: Pentimento",
-  "Hex: Plaything",
-  "Hex: Retribution",
-  "Hex: Ruin",
-  "Hex: Scared to Death",
-  "Hex: The Third Seal",
-  "Hex: Thrill of the Hunt",
-  "Hex: Two Can Play",
-  "Hex: Under Your Thumb",
-  "Hex: Undying",
-  "Hex: Wretched Fate",
-  "Hoarder",
-  "Hubris",
-  "Human Greed",
-  "Hysteria",
-  "I'm All Ears",
-  "In the Dark",
-  "Infectious Fright",
-  "Insidious",
-  "Iron Grasp",
-  "Iron Maiden",
-  "Keep Them Waiting",
-  "Kill Spree",
-  "Knock Out",
-  "Languid Touch",
-  "Last Standing",
-  "Laughingstock",
-  "Lay Waste",
-  "Lethal Pursuer",
-  "Leverage",
-  "Lightborn",
-  "Machine Learning",
-  "Mad Grit",
-  "Make Your Choice",
-  "Merciless Storm",
-  "Mindbreaker",
-  "Monitor & Abuse",
-  "Nemesis",
-  "No Holds Barred",
-  "No Quarter",
-  "No Way Out",
-  "None Are Free",
-  "Nowhere to Hide",
-  "Oppression",
-  "Overcharge",
-  "Overconfidence",
-  "Overwhelming Presence",
-  "Phantom Fear",
-  "Play with Your Food",
-  "Pop Goes the Weasel",
-  "Predator",
-  "Rampage",
-  "Rancor",
-  "Rapid Brutality",
-  "Ravenous",
-  "Remember Me",
-  "Save the Best for Last",
-  "Scourge Hook: Floods of Rage",
-  "Scourge Hook: Gift of Pain",
-  "Scourge Hook: Hangman's Trick",
-  "Scourge Hook: Jagged Compass",
-  "Scourge Hook: Monstrous Shrine",
-  "Scourge Hook: Pain Resonance",
-  "Scourge Hook: Weeping Wounds",
-  "Secret Project",
-  "See How They Run",
-  "Septic Touch",
-  "Shadowborn",
-  "Shattered Hope",
-  "Silent Shadow",
-  "Sloppy Butcher",
-  "Spies from the Shadows",
-  "Spirit Fury",
-  "Starstruck",
-  "Stridor",
-  "Superior Anatomy",
-  "Surge",
-  "Surveillance",
-  "THWACK!",
-  "Terminus",
-  "Territorial Imperative",
-  "Thanatophobia",
-  "Thrilling Tremors",
-  "Tinkerer",
-  "Tough Runner",
-  "Trail of Torment",
-  "Turn Back the Clock",
-  "Ultimate Weapon",
-  "Unbound",
-  "Underperform",
-  "Undone",
-  "Unforeseen",
-  "Unnerving Presence",
-  "Unrelenting",
-  "Wandering Eye",
-  "Weave Attunement",
-  "Whispers",
-  "Will to Live",
-  "Zanshin Tactics"
- ]
+ "catalogue": {
+  "A Nurse's Calling": {
+   "side": "K",
+   "patch": "10.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "A Place For Us": {
+   "side": "S",
+   "patch": "9.5.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Ace in the Hole": {
+   "side": "S",
+   "patch": "8.4.0",
+   "class": "none",
+   "reason": "loot"
+  },
+  "Adrenaline": {
+   "side": "S",
+   "patch": "10.1.0",
+   "class": "calculated"
+  },
+  "Aftercare": {
+   "side": "S",
+   "patch": "5.3.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Agitation": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Alert": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Alien Instinct": {
+   "side": "K",
+   "patch": "8.6.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "All-Shaking Thunder": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "attack"
+  },
+  "Any Means Necessary": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "object"
+  },
+  "Apocalyptic Ingenuity": {
+   "side": "S",
+   "patch": "10.1.0",
+   "class": "none",
+   "reason": "object"
+  },
+  "Appraisal": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Artefact Hunter": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "unused",
+   "same": "Overconfidence",
+   "unused": true
+  },
+  "Autodidact": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "skillcheck"
+  },
+  "Awakened Awareness": {
+   "side": "K",
+   "patch": "6.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Babysitter": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "calculated"
+  },
+  "Background Player": {
+   "side": "S",
+   "patch": "8.0.0",
+   "class": "calculated"
+  },
+  "Bada Bada Boom": {
+   "side": "S",
+   "patch": "9.4.0",
+   "class": "calculated"
+  },
+  "Balanced Landing": {
+   "side": "S",
+   "patch": "3.4.0",
+   "class": "calculated"
+  },
+  "Bamboozle": {
+   "side": "K",
+   "patch": "2.5.0",
+   "class": "calculated"
+  },
+  "Barbecue & Chilli": {
+   "side": "K",
+   "patch": "7.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Bardic Inspiration": {
+   "side": "S",
+   "patch": "8.0.0",
+   "class": "calculated"
+  },
+  "Batteries Included": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated",
+   "same": "Gaining Steam"
+  },
+  "Beast of Prey": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "Best Gift Ever": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "item"
+  },
+  "Better than New": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Better Together": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Bite the Bullet": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "skillcheck"
+  },
+  "Bitter Murmur": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Blast Mine": {
+   "side": "S",
+   "patch": "8.2.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Blood Echo": {
+   "side": "K",
+   "patch": "8.3.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Blood Pact": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Blood Rush": {
+   "side": "S",
+   "patch": "8.3.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Blood Warden": {
+   "side": "K",
+   "patch": "1.8.0",
+   "class": "open",
+   "reason": "block"
+  },
+  "Bloodhound": {
+   "side": "K",
+   "patch": "1.8.3",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Boil Over": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Bond": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Boon: Circle of Healing": {
+   "side": "S",
+   "patch": "6.7.0",
+   "class": "calculated"
+  },
+  "Boon: Dark Theory": {
+   "side": "S",
+   "patch": "8.7.0",
+   "class": "calculated"
+  },
+  "Boon: Exponential": {
+   "side": "S",
+   "patch": "5.4.0",
+   "class": "calculated"
+  },
+  "Boon: Illumination": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Boon: Shadow Step": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Boon: Steadfast": {
+   "side": "S",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Borrowed Time": {
+   "side": "S",
+   "patch": "6.1.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Botany Knowledge": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "calculated"
+  },
+  "Bound by Obsession": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Breakdown": {
+   "side": "S",
+   "patch": "9.3.2",
+   "class": "none",
+   "reason": "object"
+  },
+  "Breakout": {
+   "side": "S",
+   "patch": "8.7.0",
+   "class": "calculated"
+  },
+  "Brutal Strength": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Buckle Up": {
+   "side": "S",
+   "patch": "8.0.0",
+   "class": "calculated"
+  },
+  "Built to Last": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "open",
+   "reason": "item"
+  },
+  "Call of Brine": {
+   "side": "K",
+   "patch": "10.1.0",
+   "class": "calculated"
+  },
+  "Calm Spirit": {
+   "side": "S",
+   "patch": "10.3.0",
+   "class": "calculated"
+  },
+  "Camaraderie": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Celestial Witness": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Champion of Light": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "calculated"
+  },
+  "Change of Plan": {
+   "side": "S",
+   "patch": "9.4.0",
+   "class": "open",
+   "reason": "item"
+  },
+  "Chemical Trap": {
+   "side": "S",
+   "patch": "8.2.0",
+   "class": "calculated"
+  },
+  "Clairvoyance": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Clean Break": {
+   "side": "S",
+   "patch": "10.1.0",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Come and Get Me!": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Conviction": {
+   "side": "S",
+   "patch": "9.3.0",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Corrective Action": {
+   "side": "S",
+   "patch": "8.3.0",
+   "class": "open",
+   "reason": "skillcheck"
+  },
+  "Corrupt Intervention": {
+   "side": "K",
+   "patch": "6.1.0",
+   "class": "calculated"
+  },
+  "Coulrophobia": {
+   "side": "K",
+   "patch": "10.1.0",
+   "class": "calculated"
+  },
+  "Counterforce": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "calculated"
+  },
+  "Coup de Grâce": {
+   "side": "K",
+   "patch": "7.1.0",
+   "class": "none",
+   "reason": "attack"
+  },
+  "Cross-Examination": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "Cruel Limits": {
+   "side": "K",
+   "patch": "7.3.3",
+   "class": "open",
+   "reason": "block"
+  },
+  "Cull the Weak": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Cut Loose": {
+   "side": "S",
+   "patch": "6.6.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Dance With Me": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Dark Arrogance": {
+   "side": "K",
+   "patch": "10.3.0",
+   "class": "calculated"
+  },
+  "Dark Devotion": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "none",
+   "reason": "terror"
+  },
+  "Dark Sense": {
+   "side": "S",
+   "patch": "10.3.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Darkness Revealed": {
+   "side": "K",
+   "patch": "8.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Dead Hard": {
+   "side": "S",
+   "patch": "6.7.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Dead Man's Switch": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Deadline": {
+   "side": "S",
+   "patch": "7.5.0",
+   "class": "calculated"
+  },
+  "Deadlock": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated",
+   "same": "No Holds Barred"
+  },
+  "Deathbound": {
+   "side": "K",
+   "patch": "8.6.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Deception": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Decisive Strike": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "escape",
+   "same": "Will to Live"
+  },
+  "Deerstalker": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Deliverance": {
+   "side": "S",
+   "patch": "2.2.0",
+   "class": "none",
+   "reason": "escape"
+  },
+  "Desperate Measures": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "calculated"
+  },
+  "Detective's Hunch": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Discordance": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Dissolution": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "object"
+  },
+  "Distortion": {
+   "side": "S",
+   "patch": "8.3.2",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Distressing": {
+   "side": "K",
+   "patch": "8.4.0",
+   "class": "calculated"
+  },
+  "Diversion": {
+   "side": "S",
+   "patch": "8.2.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Do No Harm": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Dominance": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "open",
+   "reason": "block"
+  },
+  "Down to the Last": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Dragon's Grip": {
+   "side": "K",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Dramaturgy": {
+   "side": "S",
+   "patch": "7.1.0",
+   "class": "calculated"
+  },
+  "Duty of Care": {
+   "side": "S",
+   "patch": "8.7.0",
+   "class": "calculated"
+  },
+  "Dying Light": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated",
+   "same": "Cull the Weak"
+  },
+  "Déjà Vu": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "calculated"
+  },
+  "Empathic Connection": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Empathy": {
+   "side": "S",
+   "patch": "2.6.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Enduring": {
+   "side": "K",
+   "patch": "5.6.1",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Eruption": {
+   "side": "K",
+   "patch": "6.6.0",
+   "class": "calculated"
+  },
+  "Extrasensory Perception": {
+   "side": "S",
+   "patch": "9.4.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Exultation": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "open",
+   "reason": "item"
+  },
+  "Eyes of Belmont": {
+   "side": "S",
+   "patch": "8.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Fast Track": {
+   "side": "S",
+   "patch": "9.6.0",
+   "class": "calculated"
+  },
+  "Finesse": {
+   "side": "S",
+   "patch": "8.1.0",
+   "class": "calculated"
+  },
+  "Fire Up": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Five Moves Ahead": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Fixated": {
+   "side": "S",
+   "patch": "7.3.3",
+   "class": "calculated"
+  },
+  "Flashbang": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "loot"
+  },
+  "Flip-Flop": {
+   "side": "S",
+   "patch": "2.6.3",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Flow State": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Fogwise": {
+   "side": "S",
+   "patch": "6.4.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "For the People": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Forced Hesitation": {
+   "side": "K",
+   "patch": "7.0.0",
+   "class": "calculated"
+  },
+  "Forced Penance": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "Forever Entwined": {
+   "side": "K",
+   "patch": "8.6.0",
+   "class": "calculated"
+  },
+  "Franklin's Demise": {
+   "side": "K",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "loot"
+  },
+  "Friendly Competition": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Friends 'til the End": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status",
+   "same": "One-Track Mind"
+  },
+  "Fruits of Your Labor": {
+   "side": "S",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Funny Business": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Furtive Chase": {
+   "side": "K",
+   "patch": "8.7.0",
+   "class": "calculated"
+  },
+  "Gaining Steam": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "calculated"
+  },
+  "Game Afoot": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Gearhead": {
+   "side": "K",
+   "patch": "6.7.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Genetic Limits": {
+   "side": "K",
+   "patch": "8.3.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Ghost Notes": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Grim Embrace": {
+   "side": "K",
+   "patch": "8.0.0",
+   "class": "calculated"
+  },
+  "Hardened": {
+   "side": "S",
+   "patch": "8.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Haywire": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Head On": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Help Wanted": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Hex: Blood Favour": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "open",
+   "reason": "block"
+  },
+  "Hex: Crowd Control": {
+   "side": "K",
+   "patch": "9.5.0",
+   "class": "calculated"
+  },
+  "Hex: Devour Hope": {
+   "side": "K",
+   "patch": "2.6.0",
+   "class": "calculated"
+  },
+  "Hex: Eye for an Eye": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "Hex: Face the Darkness": {
+   "side": "K",
+   "patch": "6.4.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Hex: Fortune's Fool": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Hex: Haunted Ground": {
+   "side": "K",
+   "patch": "2.2.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Hex: Hive Mind": {
+   "side": "K",
+   "patch": "9.4.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Hex: Huntress Lullaby": {
+   "side": "K",
+   "patch": "1.6.0",
+   "class": "calculated"
+  },
+  "Hex: No One Escapes Death": {
+   "side": "K",
+   "patch": "6.1.0",
+   "class": "calculated"
+  },
+  "Hex: Nothing but Misery": {
+   "side": "K",
+   "patch": "8.6.0",
+   "class": "calculated"
+  },
+  "Hex: Overture of Doom": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "terror"
+  },
+  "Hex: Pentimento": {
+   "side": "K",
+   "patch": "8.7.0",
+   "class": "calculated"
+  },
+  "Hex: Plaything": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status",
+   "same": "Hex: Fortune's Fool"
+  },
+  "Hex: Retribution": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Hex: Ruin": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "calculated"
+  },
+  "Hex: Scared to Death": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Hex: The Third Seal": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "Hex: Thrill of the Hunt": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "open",
+   "reason": "block"
+  },
+  "Hex: Two Can Play": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status",
+   "same": "Hex: Eye for an Eye"
+  },
+  "Hex: Under Your Thumb": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Hex: Undying": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "object"
+  },
+  "Hex: Wretched Fate": {
+   "side": "K",
+   "patch": "8.2.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Hoarder": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "loot"
+  },
+  "Hope": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "calculated"
+  },
+  "Hubris": {
+   "side": "K",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Human Greed": {
+   "side": "K",
+   "patch": "8.4.1",
+   "class": "none",
+   "reason": "loot"
+  },
+  "Hyperfocus": {
+   "side": "S",
+   "patch": "6.2.0",
+   "class": "calculated"
+  },
+  "Hysteria": {
+   "side": "K",
+   "patch": "8.6.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "I'm All Ears": {
+   "side": "K",
+   "patch": "8.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "In the Dark": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "unused",
+   "unused": true
+  },
+  "Infectious Fright": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Inner Focus": {
+   "side": "S",
+   "patch": "8.3.2",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Inner Strength": {
+   "side": "S",
+   "patch": "7.3.3",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Insidious": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Invocation: Treacherous Crows": {
+   "side": "S",
+   "patch": "8.4.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Invocation: Weaving Spiders": {
+   "side": "S",
+   "patch": "8.0.0",
+   "class": "calculated"
+  },
+  "Iron Grasp": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Iron Maiden": {
+   "side": "K",
+   "patch": "4.5.0",
+   "class": "calculated"
+  },
+  "Iron Will": {
+   "side": "S",
+   "patch": "8.1.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Keep Them Waiting": {
+   "side": "K",
+   "patch": "10.1.0",
+   "class": "open",
+   "reason": "combine"
+  },
+  "Kill Spree": {
+   "side": "K",
+   "patch": "",
+   "class": "open",
+   "reason": "block"
+  },
+  "Kindred": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Knock Out": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Languid Touch": {
+   "side": "K",
+   "patch": "8.4.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Last Stand": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Last Standing": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "unused",
+   "unused": true
+  },
+  "Laughingstock": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "Lay Waste": {
+   "side": "K",
+   "patch": "",
+   "class": "open",
+   "reason": "combine"
+  },
+  "Leader": {
+   "side": "S",
+   "patch": "2.5.0",
+   "class": "calculated"
+  },
+  "Left Behind": {
+   "side": "S",
+   "patch": "3.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Lend a Hand": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Lethal Pursuer": {
+   "side": "K",
+   "patch": "6.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Leverage": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "calculated"
+  },
+  "Light-Footed": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Lightborn": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "Lightweight": {
+   "side": "S",
+   "patch": "6.1.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Lithe": {
+   "side": "S",
+   "patch": "2.6.0",
+   "class": "calculated"
+  },
+  "Low Profile": {
+   "side": "S",
+   "patch": "6.2.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Lucky Break": {
+   "side": "S",
+   "patch": "6.1.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Lucky Star": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Machine Learning": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Mad Grit": {
+   "side": "K",
+   "patch": "",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Made for This": {
+   "side": "S",
+   "patch": "7.4.0",
+   "class": "calculated"
+  },
+  "Make Your Choice": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "Merciless Storm": {
+   "side": "K",
+   "patch": "",
+   "class": "open",
+   "reason": "skillcheck"
+  },
+  "Mettle of Man": {
+   "side": "S",
+   "patch": "6.2.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Mindbreaker": {
+   "side": "K",
+   "patch": "7.3.3",
+   "class": "none",
+   "reason": "status"
+  },
+  "Mirrored Illusion": {
+   "side": "S",
+   "patch": "8.2.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Moment of Glory": {
+   "side": "S",
+   "patch": "10.1.0",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Monitor & Abuse": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "terror"
+  },
+  "Nemesis": {
+   "side": "K",
+   "patch": "8.6.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "No Holds Barred": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "calculated"
+  },
+  "No Mither": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "calculated"
+  },
+  "No One Left Behind": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "No Quarter": {
+   "side": "K",
+   "patch": "8.4.0",
+   "class": "open",
+   "reason": "skillcheck"
+  },
+  "No Way Out": {
+   "side": "K",
+   "patch": "5.1.0",
+   "class": "open",
+   "reason": "block"
+  },
+  "None Are Free": {
+   "side": "K",
+   "patch": "8.6.2",
+   "class": "open",
+   "reason": "block"
+  },
+  "Nowhere to Hide": {
+   "side": "K",
+   "patch": "10.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Object of Obsession": {
+   "side": "S",
+   "patch": "",
+   "class": "calculated",
+   "same": "Bound by Obsession"
+  },
+  "Off the Record": {
+   "side": "S",
+   "patch": "9.2.2",
+   "class": "none",
+   "reason": "status"
+  },
+  "One-Track Mind": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "status"
+  },
+  "One-Two-Three-Four!": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "calculated"
+  },
+  "Open-Handed": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Oppression": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Overcharge": {
+   "side": "K",
+   "patch": "6.7.0",
+   "class": "calculated"
+  },
+  "Overcome": {
+   "side": "S",
+   "patch": "5.4.0",
+   "class": "open",
+   "reason": "combine"
+  },
+  "Overconfidence": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "unused",
+   "unused": true
+  },
+  "Overwhelming Presence": {
+   "side": "K",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Overzealous": {
+   "side": "S",
+   "patch": "6.7.0",
+   "class": "calculated"
+  },
+  "Parental Guidance": {
+   "side": "S",
+   "patch": "5.6.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Phantom Fear": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Pharmacy": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Play with Your Food": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated",
+   "same": "See How They Run"
+  },
+  "Plot Twist": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "calculated"
+  },
+  "Plunderer's Instinct": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Poised": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Pop Goes the Weasel": {
+   "side": "K",
+   "patch": "9.5.0",
+   "class": "calculated"
+  },
+  "Potential Energy": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Power Struggle": {
+   "side": "S",
+   "patch": "5.5.0",
+   "class": "none",
+   "reason": "escape"
+  },
+  "Predator": {
+   "side": "K",
+   "patch": "8.3.2",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Premonition": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Prove Thyself": {
+   "side": "S",
+   "patch": "7.1.0",
+   "class": "calculated"
+  },
+  "Quick & Quiet": {
+   "side": "S",
+   "patch": "8.6.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Quick Gambit": {
+   "side": "S",
+   "patch": "9.2.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Rampage": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Rancor": {
+   "side": "K",
+   "patch": "6.4.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Rapid Brutality": {
+   "side": "K",
+   "patch": "7.2.0",
+   "class": "calculated"
+  },
+  "Rapid Response": {
+   "side": "S",
+   "patch": "8.7.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Ravenous": {
+   "side": "K",
+   "patch": "10.3.0",
+   "class": "calculated"
+  },
+  "Reactive Healing": {
+   "side": "S",
+   "patch": "6.2.0",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Reassurance": {
+   "side": "S",
+   "patch": "6.2.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Red Herring": {
+   "side": "S",
+   "patch": "8.6.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Remember Me": {
+   "side": "K",
+   "patch": "8.5.0",
+   "class": "open",
+   "reason": "combine"
+  },
+  "Repressed Alliance": {
+   "side": "S",
+   "patch": "10.1.1",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Residual Manifest": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "loot"
+  },
+  "Resilience": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Resurgence": {
+   "side": "S",
+   "patch": "8.1.0",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Road Life": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Rookie Spirit": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Saboteur": {
+   "side": "S",
+   "patch": "7.1.0",
+   "class": "calculated"
+  },
+  "Salvation's Cry": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Save the Best for Last": {
+   "side": "K",
+   "patch": "",
+   "class": "open",
+   "reason": "combine",
+   "same": "Keep Them Waiting"
+  },
+  "Scavenger": {
+   "side": "S",
+   "patch": "7.0.0",
+   "class": "open",
+   "reason": "item"
+  },
+  "Scene Partner": {
+   "side": "S",
+   "patch": "8.4.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Scourge Hook: Floods of Rage": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Scourge Hook: Gift of Pain": {
+   "side": "K",
+   "patch": "",
+   "class": "calculated",
+   "same": "Scourge Hook: Weeping Wounds"
+  },
+  "Scourge Hook: Hangman's Trick": {
+   "side": "K",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Scourge Hook: Jagged Compass": {
+   "side": "K",
+   "patch": "8.4.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Scourge Hook: Monstrous Shrine": {
+   "side": "K",
+   "patch": "10.3.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "Scourge Hook: Pain Resonance": {
+   "side": "K",
+   "patch": "8.0.0",
+   "class": "calculated"
+  },
+  "Scourge Hook: Weeping Wounds": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "calculated"
+  },
+  "Second Wind": {
+   "side": "S",
+   "patch": "7.3.3",
+   "class": "open",
+   "reason": "instant"
+  },
+  "Secret Project": {
+   "side": "K",
+   "patch": "9.4.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "See How They Run": {
+   "side": "K",
+   "patch": "3.7.0",
+   "class": "calculated"
+  },
+  "Self-Care": {
+   "side": "S",
+   "patch": "6.1.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Self-Preservation": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Septic Touch": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Shadowborn": {
+   "side": "K",
+   "patch": "7.5.0",
+   "class": "calculated"
+  },
+  "Shared Trauma": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Shattered Hope": {
+   "side": "K",
+   "patch": "",
+   "class": "open",
+   "reason": "block"
+  },
+  "Shoulder the Burden": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "escape"
+  },
+  "Silent Shadow": {
+   "side": "K",
+   "patch": "10.0.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Slippery Meat": {
+   "side": "S",
+   "patch": "10.3.0",
+   "class": "calculated"
+  },
+  "Sloppy Butcher": {
+   "side": "K",
+   "patch": "7.6.0",
+   "class": "calculated"
+  },
+  "Small Game": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Smash Hit": {
+   "side": "S",
+   "patch": "7.1.0",
+   "class": "calculated"
+  },
+  "Sole Survivor": {
+   "side": "S",
+   "patch": "",
+   "class": "calculated",
+   "same": "Down to the Last"
+  },
+  "Solidarity": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Soul Guard": {
+   "side": "S",
+   "patch": "4.7.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Specialist": {
+   "side": "S",
+   "patch": "8.1.0",
+   "class": "calculated"
+  },
+  "Spies from the Shadows": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Spine Chill": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Spirit Fury": {
+   "side": "K",
+   "patch": "2.2.0",
+   "class": "none",
+   "reason": "object"
+  },
+  "Sprint Burst": {
+   "side": "S",
+   "patch": "10.1.0",
+   "class": "calculated"
+  },
+  "Stake Out": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "open",
+   "reason": "skillcheck"
+  },
+  "Starstruck": {
+   "side": "K",
+   "patch": "4.6.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Still Sight": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Streetwise": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "open",
+   "reason": "item"
+  },
+  "Strength in Shadows": {
+   "side": "S",
+   "patch": "7.6.0",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Stridor": {
+   "side": "K",
+   "patch": "8.1.1",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Superior Anatomy": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Surge": {
+   "side": "K",
+   "patch": "6.1.0",
+   "class": "calculated"
+  },
+  "Surveillance": {
+   "side": "K",
+   "patch": "5.0.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Teamwork: Collective Stealth": {
+   "side": "S",
+   "patch": "8.3.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Teamwork: Full Circuit": {
+   "side": "S",
+   "patch": "9.4.0",
+   "class": "calculated"
+  },
+  "Teamwork: Power of Two": {
+   "side": "S",
+   "patch": "8.3.0",
+   "class": "calculated"
+  },
+  "Teamwork: Soft-Spoken": {
+   "side": "S",
+   "patch": "9.4.0",
+   "class": "calculated"
+  },
+  "Teamwork: Throw Down": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Teamwork: Toughen Up": {
+   "side": "S",
+   "patch": "9.1.0",
+   "class": "none",
+   "reason": "stealth"
+  },
+  "Technician": {
+   "side": "S",
+   "patch": "10.1.0",
+   "class": "calculated"
+  },
+  "Tenacity": {
+   "side": "S",
+   "patch": "9.3.0",
+   "class": "calculated"
+  },
+  "Terminus": {
+   "side": "K",
+   "patch": "9.5.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Territorial Imperative": {
+   "side": "K",
+   "patch": "7.1.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Thanatophobia": {
+   "side": "K",
+   "patch": "6.1.2 / 6.1.3",
+   "class": "calculated"
+  },
+  "This Is Not Happening": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "open",
+   "reason": "skillcheck"
+  },
+  "Thrilling Tremors": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "open",
+   "reason": "situation"
+  },
+  "THWACK!": {
+   "side": "K",
+   "patch": "9.0.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Tinkerer": {
+   "side": "K",
+   "patch": "6.1.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Tough Runner": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "unused",
+   "same": "Overconfidence",
+   "unused": true
+  },
+  "Trail of Torment": {
+   "side": "K",
+   "patch": "8.1.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Troubleshooter": {
+   "side": "S",
+   "patch": "7.0.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Turn Back the Clock": {
+   "side": "K",
+   "patch": "9.4.0",
+   "class": "calculated"
+  },
+  "Ultimate Weapon": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "status"
+  },
+  "Unbound": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Unbreakable": {
+   "side": "S",
+   "patch": "1.4.2",
+   "class": "calculated"
+  },
+  "Underperform": {
+   "side": "K",
+   "patch": "",
+   "class": "none",
+   "reason": "unused",
+   "same": "Overconfidence",
+   "unused": true
+  },
+  "Undone": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Unforeseen": {
+   "side": "K",
+   "patch": "7.6.0",
+   "class": "none",
+   "reason": "terror"
+  },
+  "Unnerving Presence": {
+   "side": "K",
+   "patch": "3.6.0",
+   "class": "calculated"
+  },
+  "Unrelenting": {
+   "side": "K",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "Up the Ante": {
+   "side": "S",
+   "patch": "9.0.0",
+   "class": "none",
+   "reason": "escape"
+  },
+  "Urban Evasion": {
+   "side": "S",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Valkyrie's Rage": {
+   "side": "S",
+   "patch": "",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Vigil": {
+   "side": "S",
+   "patch": "10.1.1",
+   "class": "open",
+   "reason": "norow"
+  },
+  "Visionary": {
+   "side": "S",
+   "patch": "",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Wake Up!": {
+   "side": "S",
+   "patch": "8.5.0",
+   "class": "calculated"
+  },
+  "Wandering Eye": {
+   "side": "K",
+   "patch": "9.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "We See You": {
+   "side": "S",
+   "patch": "9.4.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "We'll Make It": {
+   "side": "S",
+   "patch": "10.2.0",
+   "class": "calculated"
+  },
+  "We're Gonna Live Forever": {
+   "side": "S",
+   "patch": "8.3.2",
+   "class": "calculated"
+  },
+  "Weave Attunement": {
+   "side": "K",
+   "patch": "8.4.1",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Whispers": {
+   "side": "K",
+   "patch": "10.3.0",
+   "class": "calculated"
+  },
+  "Wicked": {
+   "side": "S",
+   "patch": "9.3.2",
+   "class": "none",
+   "reason": "escape"
+  },
+  "Wide Open Throttle": {
+   "side": "S",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Will to Live": {
+   "side": "S",
+   "patch": "8.0.0",
+   "class": "none",
+   "reason": "escape"
+  },
+  "Windows of Opportunity": {
+   "side": "S",
+   "patch": "",
+   "class": "calculated"
+  },
+  "Wiretap": {
+   "side": "S",
+   "patch": "8.2.0",
+   "class": "none",
+   "reason": "aura"
+  },
+  "Zanshin Tactics": {
+   "side": "K",
+   "patch": "8.3.2",
+   "class": "none",
+   "reason": "aura"
+  }
+ }
 }

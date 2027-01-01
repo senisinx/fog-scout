@@ -3,12 +3,13 @@
     GH_REPO=owner/name GITHUB_SHA=<commit> python tools/release_checks.py
 
 Finds the run of ``tests.yml`` for exactly this commit – by the workflow's file, a push, on main – waits for it while it
-is still going and wants every job in JOBS of that run to have succeeded. Before, the checks of the commit were read once
+is still going (and a moment for it to appear) and wants every job in JOBS of that run to have succeeded. Before, the checks of the commit were read once
 and known by their names alone: a release started too early stopped, and a check of the same name from another workflow or
 event would have counted. GitHub's own word "success" for a run is not enough: a run with a skipped job has it too.
 
 Exit code 0 = tested; 1 = no pass, with the reason as an ``::error::`` line. Reads through ``gh api`` (the job needs
-``actions: read``), writes nothing. Standard library only."""
+``actions: read``), writes nothing. The run on main may rest on the one develop had for the same files
+(tools/tested_before.py); its five jobs say so themselves. Standard library only."""
 import json
 import os
 import re
@@ -22,6 +23,7 @@ JOBS = ("pytest", "pytest (3.13)", "pytest (3.14)", "windows", "windows (3.14)")
 # timeout-minutes); 10 more for a runner to become free. After that something hangs, and waiting on helps nobody.
 LIMIT = 70 * 60
 PAUSE = 30                # s between two questions
+APPEAR = 3 * 60           # s for the run to appear: right after the merge GitHub does not list it yet
 PER_PAGE = 100            # the most GitHub gives
 MAX_PAGES = 20
 TRIES = 5                 # so many failed questions in a row end it
@@ -49,7 +51,7 @@ def gh_api(path):
         raise ApiError("kein JSON") from e
 
 
-def _line(text) -> str:
+def one_line(text) -> str:
     """``text`` on one line, without control characters: what GitHub sends goes to the job's log, and a line of it
     beginning with ``::`` would be a command to the runner."""
     return " ".join("".join(c if c.isprintable() else " " for c in str(text)).split())
@@ -83,13 +85,13 @@ def _pages(api, path, name) -> list:
     raise ApiError(f"Liste unvollständig ({len(out)})")
 
 
-def _newest_run(api, repo, sha):
-    """The newest run of tests.yml for the push of ``sha`` to main, or None. The address already asks for just that;
+def newest_run(api, repo, sha, branch="main"):
+    """The newest run of tests.yml for the push of ``sha`` to ``branch``, or None. The address already asks for just that;
     what a run is, is read from the run once more. One of them without usable numbers is no answer: passed over, a red
     run would leave the word to an older green one."""
     runs = _pages(api, f"repos/{repo}/actions/workflows/{os.path.basename(WORKFLOW)}/runs"
-                       f"?head_sha={sha}&event=push&branch=main", "workflow_runs")
-    mine = [r for r in runs if r.get("head_sha") == sha and r.get("event") == "push" and r.get("head_branch") == "main"
+                       f"?head_sha={sha}&event=push&branch={branch}", "workflow_runs")
+    mine = [r for r in runs if r.get("head_sha") == sha and r.get("event") == "push" and r.get("head_branch") == branch
             and str(r.get("path")).split("@")[0] == WORKFLOW]
     if not all(_number(r.get("run_number"), 1) and _number(r.get("run_attempt"), 1) for r in mine):
         raise ApiError("Tests-Lauf ohne brauchbare Nummern")
@@ -107,7 +109,7 @@ def _job_state(job) -> str:
     return state
 
 
-def _check_jobs(api, repo, run) -> None:
+def check_jobs(api, repo, run) -> None:
     """The jobs of ``run``; ApiError when one is of another run or commit, or it is not the same attempt any more after
     they were read (restarted meanwhile: the jobs may be those of the other one). A job's own ``run_attempt`` says nothing:
     after "Re-run failed jobs" the others keep the one they ran in."""
@@ -128,31 +130,32 @@ def _check_jobs(api, repo, run) -> None:
 def wait_for_tests(repo, sha, api=gh_api, sleep=time.sleep, clock=time.monotonic, say=print) -> int:
     """The id of the green run of tests.yml for ``sha``; raises NotTested."""
     def tell(text):
-        say(_line(text))
-    end, failed = clock() + LIMIT, 0
+        say(one_line(text), flush=True)               # seen in the job's log while it waits, not at its end
+    begin, failed, seen = clock(), 0, False
     while True:
         try:
-            run = _newest_run(api, repo, sha)
-            if run is None:
+            run = newest_run(api, repo, sha)
+            if run is None and (seen or clock() + PAUSE > begin + APPEAR):       # one that was there and is gone: at once
                 raise NotTested(f"kein Lauf von tests.yml für {sha} (Push auf main)")
-            state = f"{run.get('status')}/{run.get('conclusion')}"
-            if run.get("status") == "completed":
+            seen = run is not None
+            state = f"{run.get('status')}/{run.get('conclusion')}" if seen else ""
+            if seen and run.get("status") == "completed":
                 if run.get("conclusion") != "success":
                     raise NotTested(f"Tests-Lauf {run['id']} für {sha} nicht erfolgreich ({state})")
-                _check_jobs(api, repo, run)
-                last = _newest_run(api, repo, sha)               # right before the yes: none newer meanwhile?
+                check_jobs(api, repo, run)
+                last = newest_run(api, repo, sha)               # right before the yes: none newer meanwhile?
                 if last is None or any(last.get(k) != run[k] for k in ("id", "run_attempt", "status", "conclusion")):
                     raise ApiError(f"Tests-Lauf {run['id']} ist nicht mehr der neueste")
                 tell(f"Tests-Lauf {run['id']} für {sha}: alle {len(JOBS)} Jobs grün")
                 return run["id"]
             failed = 0
-            tell(f"Tests-Lauf {run['id']} läuft noch ({state}) – warte")
+            tell(f"Tests-Lauf {run['id']} läuft noch ({state}) – warte" if seen else "Tests-Lauf noch nicht da – warte")
         except ApiError as e:
             failed += 1
             tell(f"Abfrage fehlgeschlagen: {e}")
             if failed >= TRIES:
                 raise NotTested(f"GitHub gibt keine brauchbare Antwort ({e})") from e
-        if clock() + PAUSE > end:
+        if clock() + PAUSE > begin + LIMIT:
             raise NotTested(f"Tests-Lauf für {sha} auch nach {LIMIT // 60} Minuten nicht fertig")
         sleep(PAUSE)
 
@@ -164,7 +167,7 @@ def main() -> int:
             raise NotTested("GH_REPO oder GITHUB_SHA fehlt")
         wait_for_tests(repo, sha)
     except NotTested as e:
-        print(f"::error::{_line(e)} – nichts veröffentlicht")
+        print(f"::error::{one_line(e)} – nichts veröffentlicht")
         return 1
     return 0
 

@@ -107,6 +107,7 @@ class MatchEndTracker:
         self.menu_start = None         # pointer visible since (start of the current menu)
         self.wide = False              # the last look showed a screen that fills the side bars
         self.heading_t = None          # the result's heading was seen last
+        self.off_trial = False         # the last look showed another screen than the trial (or its heading just now)
         self.menu_wide = False         # … and the current pause comes from that alone
         self.menu_visible = 0.0
         self.last_t = t
@@ -219,6 +220,11 @@ class MatchEndTracker:
                 self.heading_t = s.t
         heading = self.heading_t is not None and s.t - self.heading_t <= self.HEADING_S
         wide = self.wide and self.use_cursor or heading and (self.use_end or self.use_cursor)
+        if s.obs is not None:
+            # FSC-0097: for the survivor list (hookstate.Tracker.list_shown), whatever the settings above say. A foreign
+            # "Continue" over a 16:9 trial (alone) is no such screen
+            self.off_trial = bool(self.wide or heading
+                                  or getattr(s.obs, "reason", None) and not getattr(s.obs, "alone", False))
 
         # ---- hand-picked map: wait until we are (probably) in a trial
         if not self.armed:

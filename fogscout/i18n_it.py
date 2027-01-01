@@ -397,14 +397,6 @@ T = {
         'Il backup contiene anche impostazioni – prenderle sostituisce quelle attuali.',
     'Installation prüfen':
         'Verifica installazione',
-    'Weitere Optionen':
-        'Altre opzioni',
-    'Einzelheiten':
-        'Dettagli',
-    'Lobby':
-        'Lobby',
-    'Runden und Match-Daten':
-        'Round e dati partita',
     'Prüft, ob alle Teile des Programms da sind und laufen.':
         'Controlla che tutte le parti del programma siano presenti e funzionino.',
     'Alles in Ordnung – {n} Prüfungen bestanden.':
@@ -515,7 +507,7 @@ T = {
         "Cambia ciò che mostrano le mappe con piani (Midwich): entrambi uno sotto l'altro → inferiore → superiore → entrambi. Vale fino alla prossima mappa.",
     'Etagen untereinander zeigen':
         "Mostra i piani uno sotto l'altro",
-    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
+    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
         "On: le mappe con piani (Midwich) mostrano tutti i piani uno sotto l'altro, il superiore sopra l'inferiore – ognuno grande come una mappa normale, per quanto lo spazio lo consente. Off: iniziano con il piano inferiore. Il pulsante «Piano» o l'hotkey cambia in qualsiasi momento.",
     '{map} um {deg}° gedreht.':
         '{map} ruotata di {deg}°.',
@@ -635,8 +627,8 @@ T = {
         'In attesa di Windows (diritti di amministratore) …',
     'Aus':
         'Disattivato',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
-        'DBD gira a {w}×{h}, meno di 1920×1080: il rilevamento è meno affidabile (soprattutto il pulsante della lobby e il nome del Killer). Ingrandisci la finestra o usa «Schermo intero in finestra».',
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.':
+        'DBD gira a {w}×{h}, meno di 1920×1080: il pulsante della lobby e il nome del Killer vengono letti con meno sicurezza, la mappa quasi come sempre. Se possibile, ingrandisci la finestra.',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'La finestra di DBD è più stretta di 16:9 ({w}×{h}): questa forma non è testata, il rilevamento di mappa e fine round potrebbe sbagliare. Più sicuro: 16:9 o più largo.',
     'hosts-Datei nicht lesbar: {error}':
@@ -921,6 +913,12 @@ T = {
         'Importa',
     'Markieren':
         'Segna',
+    "Runde läuft noch":
+        "Partita ancora in corso",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "Se esci ora da Fog Scout, questa partita non viene registrata fino alla fine. Una registrazione in corso termina qui e viene conservata.",
+    "Weiterlaufen lassen":
+        "Continua",
     'Trotzdem beenden':
         'Esci comunque',
     'Rundenverlauf gelöscht.':
@@ -983,10 +981,34 @@ T = {
         "L'installazione automatica di questo aggiornamento non è stata completata.",
     "Update auf Fog Scout {version}":
         "Aggiornamento a Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "Scaricamento",
-    "Installieren und neu starten":
-        "Installazione e riavvio",
+    "Prüfung":
+        "Verifica",
+    "Installation":
+        "Installazione",
+    "Wird heruntergeladen":
+        "Scaricamento in corso",
+    "Bereit zum Installieren":
+        "Pronto per l'installazione",
+    "Wird installiert":
+        "Installazione in corso",
+    "Warten auf deine Zustimmung":
+        "In attesa del tuo consenso",
+    "Update unterbrochen":
+        "Aggiornamento interrotto",
+    "Erneut versuchen":
+        "Riprova",
+    "Minimieren":
+        "Riduci a icona",
+    "{got} von {total} MB":
+        "{got} di {total} MB",
+    "noch etwa {n} s":
+        "ancora circa {n} s",
+    "noch etwa {n} min":
+        "ancora circa {n} min",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows chiede se il programma di installazione può apportare modifiche. Con «Sì» si continua.",
     "Windows fragt nach Administratorrechten …": "Windows chiede i diritti di amministratore …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout si chiude tra poco. Poi il programma di installazione mostra l'avanzamento e riavvia Fog Scout.",
@@ -1066,8 +1088,8 @@ T = {
         "D'ora in poi si avvia con Windows nell'area di notifica.",
     'Startet nicht mehr mit Windows.':
         'Non si avvia più con Windows.',
-    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und Infobereich).':
-        "D'ora in poi si avvia con Windows nell'area di notifica (disattivabile in Impostazioni → Avvio e area di notifica).",
+    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Allgemein).':
+        "D'ora in poi si avvia con Windows nell'area di notifica (disattivabile in Impostazioni → Generale).",
     'Autostart mit Windows fehlgeschlagen: {error}':
         "Impossibile configurare l'avvio con Windows: {error}",
     'Fehlgeschlagen: {error}':
@@ -1484,8 +1506,8 @@ T = {
         "Legge la mappa dal banner all'inizio della partita e mostra la mappa. Off: solo a mano (scansione, scelta mappa). La stessa casella è in Impostazioni → Rilevamento.",
     'OBS nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
         'OBS registra ogni round: avvio al banner della mappa, stop alla fine del round. Off: nessuna nuova registrazione e nessuna clip F8 – una registrazione in corso termina col round come al solito. Tutto il resto in Impostazioni → Registrazioni.',
-    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
-        'Suono e finestra di notifica appena DBD ha trovato una lobby. Il promemoria del conto alla rovescia e «solo quando DBD non è in primo piano» restano in Impostazioni → Rilevamento → Notifiche.',
+    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Meldungen.':
+        'Suono e finestra di notifica appena DBD ha trovato una lobby. Il promemoria del conto alla rovescia e «solo quando DBD non è in primo piano» restano in Impostazioni → Notifiche.',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         "La scheda con temperatura, carico e memoria di CPU/GPU nella barra nera. Attivandola torna dove si trovava l'ultima volta; posizione e righe in Overlay → Valori di sistema.",
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1646,8 +1668,6 @@ T = {
         'uscito',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         'Apri la pagina statistiche quando DBD viene chiuso',
-    'Userscript kopieren':
-        'Copia userscript',
     'Stats-Seite öffnen':
         'Apri pagina statistiche',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1656,8 +1676,8 @@ T = {
         '⚠ Lacuna: potrebbero mancare partite tra {start} e {end} – la pagina mostra solo le ultime 30. Apri la pagina più spesso.',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         "⚠ {n}× una mappa diversa da quella rilevata, l'ultima {when}: rilevata {ours}, la pagina dice {theirs}.",
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        "⚠ L'userscript è obsoleto (versione {old}, attuale {new}) – «Copia userscript» e sostituiscilo in Tampermonkey.",
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ L'userscript è obsoleto (versione {old}, attuale {new}) – in «Configura nel browser» fai clic su «Installa script» e conferma in Tampermonkey.",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         'Impossibile aprire la pagina statistiche: {error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1706,8 +1726,6 @@ T = {
         'Confronta con la pagina statistiche',
     'Noch keine offiziellen Daten.':
         'Ancora nessun dato ufficiale.',
-    'Neu seit {version}':
-        'Novità dalla {version}',
     'sofort':
         'immediato',
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
@@ -1746,20 +1764,16 @@ T = {
         'Copia giornaliera di rounds.jsonl e official.jsonl in {folder}/ (solo se ci sono modifiche, le ultime {n} copie per file; una in più prima di «Elimina tutti i round»): {state}',
     'Verstanden':
         'Ho capito',
-    'Aus HISTORY.de.md, die neuesten zuerst.':
-        'Da HISTORY.it.md, i più recenti per primi.',
-    'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
-        'Nasconde la scheda «Novità dalla …» fino alla prossima nuova versione.',
     'Offizielle Match-Daten':
         'Dati partita ufficiali',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        "1. Installa Tampermonkey nel browser (Chrome/Edge: attiva «Allow User Scripts» nei dettagli dell'estensione).\n2. «Copia userscript», incollalo lì come nuovo script e salva.\n3. Accedi a stats.deadbydaylight.com.\nQuando la pagina si apre, i nuovi match si aggiungono da soli (gli ultimi 30).",
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. Installa Tampermonkey nel browser (Chrome/Edge: attiva «Allow User Scripts» nei dettagli dell'estensione).\n2. Fai clic su «Installa script» e conferma in Tampermonkey. Oppure «Copia script», incollalo lì come nuovo script e salva.\n3. Accedi a stats.deadbydaylight.com.\nQuando la pagina si apre, i nuovi match si aggiungono da soli (gli ultimi 30).",
     'Alle Matches neu speichern':
         'Salva di nuovo tutte le partite',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         "Apre la pagina statistiche in modo che l'userscript salvi ancora una volta le sue ultime 30 partite anche se nessuna è nuova – dopo una nuova installazione o se il file è andato perso.",
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        "La pagina statistiche si apre nel browser. L'userscript (versione {n} o più recente) salva ancora una volta le sue ultime 30 partite anche se nessuna è nuova; il programma le prende subito – quelle già note contano una volta sola. Se non arriva nessun file: la console del browser (F12) dice se lo script è in esecuzione. Userscript più vecchi: prima «Copia userscript» e sostituiscilo in Tampermonkey.",
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "La pagina statistiche si apre nel browser. L'userscript (versione {n} o più recente) salva ancora una volta le sue ultime 30 partite anche se nessuna è nuova; il programma le prende subito – quelle già note contano una volta sola. Se non arriva nessun file: la console del browser (F12) dice se lo script è in esecuzione. Userscript più vecchi: prima fai clic su «Installa script».",
     'Verlauf':
         'Andamento',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -1888,10 +1902,6 @@ T = {
         'mediana {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         'Ancora nessun round da Killer con un risultato dalla pagina statistiche.',
-    'keine Killer-Runden mit Stats-Daten':
-        'nessun round da Killer con dati statistici',
-    'keine Survivor-Runden mit Stats-Daten':
-        'nessun round da Sopravvissuto con dati statistici',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}: Ø {kills} uccisioni ({n} round)',
     '{n} Matches':
@@ -1980,16 +1990,8 @@ T = {
         'Cinque generatori, tutti insieme',
     'Fünf Generatoren, jeder allein':
         'Cinque generatori, ognuno da solo',
-    'Great Skill Checks':
-        'Prove di abilità ottime',
-    'Kicks am Generator':
-        'Calci al generatore',
     'Killer kommt bei':
         'Il killer arriva al',
-    'Killer-Build':
-        'Build del killer',
-    'Laufweg zwischen Generatoren':
-        'Tragitto tra i generatori',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         'Con rendimenti decrescenti: {on} · senza: {off} (un generatore, tutti, senza killer).',
     'Rechner':
@@ -2010,10 +2012,6 @@ T = {
         'Probabilità di una prova di abilità al secondo (con le competenze scelte): {odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         'Velocità al generatore (cariche al secondo, base 1): {speeds}',
-    'Verfehlte Skill Checks':
-        'Prove di abilità fallite',
-    'Weg nach dem Kick':
-        'Assenza dopo il calcio',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         'Valori dal Dead by Daylight Wiki (deadbydaylight.wiki.gg, al {date}), da verificare dopo ogni patch. Non calcolati: {names}.',
     'mit Killer':
@@ -2118,8 +2116,6 @@ T = {
         'Partite dal banner della mappa alla fine (da 1 min), salvate solo in locale.',
     ' für Survivor {n}':
         ' per il sopravvissuto {n}',
-    'Als Build A merken':
-        'Memorizza come build A',
     'Andere heilen':
         'Curare gli altri',
     'Aufheben und Ablegen':
@@ -2134,8 +2130,6 @@ T = {
         'Condizione',
     'Befreien':
         'Liberare dal gancio',
-    'Bereich':
-        'Ambito',
     'Bester nächster Perk':
         'Miglior perk successivo',
     'Bewegung (Haste, Hindered)':
@@ -2174,8 +2168,6 @@ T = {
         'Cura e recupero',
     'Hex-Totem segnen':
         'Benedire un totem Hex',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        'Memorizza la scelta attuale (build e ipotesi) come build A. La tabella dei risultati la mostra poi accanto a ogni modifica: così si confrontano due build.',
     'Item':
         'Oggetto',
     'Killer mit 3,85 m/s':
@@ -2250,7 +2242,7 @@ T = {
         'Dimentica la build A; la tabella mostra di nuovo solo la scelta attuale.',
     'Vergleich beenden':
         'Termina confronto',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         'Di più bonus (o malus) sulla stessa cosa il maggiore conta per intero, il secondo per metà, il terzo per il 25 %, il quarto per il 12,5 %, ogni altro per il 5 % (dalla patch 9.6.0). I bonus si sommano, i malus si moltiplicano.',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         'Tempo per azione; senza un valore base nella wiki è indicata solo la velocità.',
@@ -2302,8 +2294,6 @@ T = {
         '{side}: nessun altro perk cambia qualcosa qui.',
     '{s} s lang':
         'per {s} s',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '«Memorizza come build A» fissa la scelta attuale; poi la tabella mostra ogni modifica accanto.',
     'Tempo (relativ)':
         'Velocità relativa',
     '+{n} Ladungen im Werkzeugkasten':
@@ -2324,8 +2314,6 @@ T = {
         '+ altri {n}',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         'Aggiornamento bloccato: OBS sta registrando – il riavvio interromperebbe la registrazione. Ferma la registrazione, poi fai di nuovo clic su «Aggiorna e riavvia».',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        "Accessori: tutti quelli del killer scelto. Vengono calcolati quelli con Haste, Hindered, Mangled o velocità d'azione; il potere stesso conta solo dove un accessorio scelto lo rafforza.",
     'Ohne berechenbare Wirkung: {names}.':
         'Senza un effetto calcolabile: {names}.',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -2669,8 +2657,6 @@ T = {
         'Dissolvenza morbida in entrata e uscita',
     'In kleinen DBD-Fenstern ausblenden':
         'Nascondi nelle finestre di DBD piccole',
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und OBS-Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        "Se DBD gira in una finestra piccola (immagine più piccola di 1920×1080 o più stretta di 16:9), il programma non mostra nulla nel gioco – come l'interruttore generale. Rilevamento mappa, statistiche e registrazioni OBS continuano. Quando la finestra torna grande, l'overlay ritorna da solo.",
     'Kleines DBD-Fenster ({w}×{h}) – Overlay ausgeblendet, Runden werden weiter gezählt und aufgenommen.':
         'Finestra di DBD piccola ({w}×{h}) – overlay nascosto, i round vengono comunque contati e registrati.',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -2821,7 +2807,7 @@ T = {
         'Giocate per ultime',
     'Suchen: Name, Realm, Abkürzung …':
         'Cerca: nome, Realm, abbreviazione …',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
         'Clic o Invio = vista grande · doppio clic o Ctrl+Invio = mostra ora. Alla prossima partita il rilevamento riprende il controllo.',
     'Zurück zu den Karten des Realms (Esc).':
         'Torna alle mappe del Realm (Esc).',
@@ -2915,8 +2901,6 @@ T = {
         'non configurato',
     'Match-Daten':
         'Dati partita',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'Uccisioni, fughe e Punti Sangue dei tuoi round arrivano da stats.deadbydaylight.com – caricati dal tuo browser, non dal programma. Configurabile anche più tardi (Impostazioni → Dati partita → Dati partita ufficiali).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         "A Impostazioni → Dati partita → Dati partita ufficiali: l'userscript nel browser una volta, poi uccisioni, fughe e Punti Sangue contano nelle statistiche.",
     'CPU DROSSELT (TEMP.)':
@@ -3033,8 +3017,6 @@ T = {
         'Suono',
     'Aufräumen':
         'Pulizia',
-    'Jede Runde mit OBS aufnehmen':
-        'Registra ogni round con OBS',
     'Port':
         'Porta',
     'Passwort':
@@ -3051,8 +3033,6 @@ T = {
         'Intera unità (le più vecchie vengono eliminate quando si riempie)',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         "Tieni un'introduzione dal buffer di replay di OBS",
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        'OBS registra, Fog Scout avvia e ferma a ogni round.\n1. In OBS attiva il server in Strumenti → Impostazioni server WebSocket.\n2. Inserisci porta e password in Connessioni → Connessione OBS.\nConsigliato: formato MKV o MP4 ibrido, cattura finestra invece di cattura gioco.',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         "Cartella per le registrazioni (ad es. sull'unità esterna)",
     'Aufnahmeordner: {path}':
@@ -3113,18 +3093,12 @@ T = {
         'Il programma avvia la registrazione di OBS al banner della mappa e la ferma alla fine del round rilevata (obs-websocket, solo su questo PC). OBS deve essere in esecuzione.',
     'Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer und ob der Aufnahmeordner erreichbar ist.':
         'Si connette una volta a OBS e mostra la sua versione, se sta registrando, il buffer di replay e se la cartella registrazioni è raggiungibile.',
-    'Ordner, in den OBS die Runden legt – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
-        "Cartella in cui OBS mette i round – ad es. sull'unità esterna. Viene memorizzata l'unità, non la sua lettera: se l'unità ne riceve un'altra, il programma trova comunque la cartella.",
     'Läuft in OBS der Wiederholungspuffer, wird er beim Map-Banner gespeichert – der Anfang (Spawn) fehlt dann nicht, aber die Datei enthält auch Lobby und Ladebildschirm. Seit 1.5.5 standardmässig aus (Wunsch des Nutzers: nur die Runde). Die Datei liegt als „(Vorlauf)“ neben der Runde.':
         "Se il buffer di replay di OBS è attivo, viene salvato al banner della mappa – così l'inizio (spawn) non manca, ma il file contiene anche la lobby e la schermata di caricamento. Disattivato per impostazione predefinita dalla 1.5.5 (desiderio dell'utente: solo il round). Il file sta accanto al round come «(Vorlauf)».",
     'Wiederholungspuffer mit DBD starten und stoppen':
         'Avvia e ferma il buffer di replay con DBD',
     'Nur das DBD-Fenster aufnehmen':
         'Registra solo la finestra di DBD',
-    'Dafür die OBS-Spielaufnahme verwenden':
-        'Usa per questo la cattura gioco di OBS',
-    'Statt der Fensteraufnahme legt das Programm in OBS eine Spielaufnahme „Fog Scout – DBD-Spiel“ an und blendet die Fensteraufnahme aus. Die Spielaufnahme braucht etwas weniger Leistung; OBS hängt sich dafür mit seinem Anti-Cheat-kompatiblen Hook ins Spiel – das macht OBS, nicht dieses Programm. Ihr eigener Ton bleibt aus, der Spielton kommt weiter über die Tonquelle „Fog Scout – DBD“. Nur zusammen mit „Nur das DBD-Fenster aufnehmen“.':
-        "Invece della cattura finestra il programma crea in OBS una cattura gioco «Fog Scout – DBD-Spiel» e nasconde la cattura finestra. La cattura gioco richiede un po' meno risorse; per farlo OBS si aggancia al gioco con il suo hook compatibile con l'anti-cheat – lo fa OBS, non questo programma. Il suo audio resta disattivato, l'audio del gioco arriva comunque tramite la fonte audio «Fog Scout – DBD». Solo insieme a «Registra solo la finestra di DBD».",
     'Bildquelle {name} über {over} gelegt':
         'Fonte immagine {name} messa sopra {over}',
     'Bildquelle angelegt: {name} (Szene „{scene}“)':
@@ -3141,8 +3115,8 @@ T = {
         'Finestra di DBD non configurata in OBS: {error}',
     'OBS konnte den Wiederholungspuffer nicht starten (OBS meldet einen Fehler der Ausgabe, meist des Kodierers – Details im OBS-Log). Das Programm versucht es erst beim nächsten DBD-Start wieder; bis dahin keine Sofort-Clips (F8) und kein Vorlauf.':
         "OBS non è riuscito ad avviare il buffer di replay (OBS segnala un errore di uscita, per lo più l'encoder – dettagli nel log di OBS). Il programma riprova solo al prossimo avvio di DBD; fino ad allora niente clip istantanee (F8) né pre-roll.",
-    'Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf; die Spielaufnahme gibt es als Häkchen darunter. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.':
-        "Il programma crea in OBS una cattura finestra «Fog Scout – DBD-Fenster» (in cima alla scena in onda, adattata alla tela) e la imposta su Steam, Epic o Store. Così viene registrato solo il gioco – senza Discord, notifiche e senza l'overlay di questo programma. Qui OBS cattura tramite Windows; la cattura gioco è la casella sotto. Off: la fonte viene solo nascosta, la tua cattura schermo resta intatta.",
+    "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.":
+        "Il programma crea in OBS una cattura finestra «Fog Scout – DBD-Fenster» (in cima alla scena in onda, adattata alla tela) e la imposta su Steam, Epic o Store. Così viene registrato solo il gioco – senza Discord, notifiche e senza l'overlay di questo programma. Qui OBS cattura tramite Windows. Off: la fonte viene solo nascosta, la tua cattura schermo resta intatta.",
     'Das Programm startet den Wiederholungspuffer in OBS, sobald DBD läuft, und stoppt ihn, wenn DBD zu ist – so kostet er ausserhalb des Spiels nichts und du musst nicht daran denken.':
         'Il programma avvia il buffer di replay di OBS appena DBD è in esecuzione e lo ferma quando DBD viene chiuso – così fuori dal gioco non costa nulla e non devi pensarci.',
     'Nachlauf nach dem Rundenende':
@@ -3185,8 +3159,8 @@ T = {
         'Registrazioni',
     'Aufnahmen einrichten …':
         'Configura registrazioni …',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        'Apre le impostazioni delle registrazioni con OBS (cartella, connessione).',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        'Apre le impostazioni delle registrazioni (cartella, connessione).',
     'Platte nicht angeschlossen':
         'unità non collegata',
     'kein Ordner gewählt':
@@ -3426,8 +3400,6 @@ T = {
         "Per il mix audio nell'editor di clip, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5 (1 tutto, 2 gioco, 3 Discord, 4 microfono, 5 sottofondo)",
     'Jede Tonquelle auf eine eigene OBS-Tonspur':
         'Ogni fonte audio su una propria traccia OBS',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil.':
-        "Per farlo, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5. Il programma lo controlla all'avvio di DBD e lo segnala nella scheda «Registrazioni con OBS»; non cambia nulla nel profilo di OBS.",
     'Sofort-Clip (F8) mit Ton von:':
         'Clip istantanea (F8) con audio da:',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.':
@@ -3450,8 +3422,6 @@ T = {
         'Carica solo l\'audio udibile',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – viene caricata al massimo una traccia audio. Discord e microfono sono inclusi se erano scelti per la clip, per i round se sono scelti per le clip istantanee.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata al massimo una traccia audio. Per le clip è l\'audio che senti riproducendole (nessuno se hai disattivato ogni fonte), per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono sono quindi inclusi se li hai scelti per questo. Se non è certo quale fonte si trovi su quale traccia, ad esempio in round e clip di versioni precedenti alla 1.61 o poco dopo una modifica dell\'audio in OBS, non viene caricato nulla e Fog Scout lo dice. Fog Scout si basa sulle tracce indicate da OBS, non controlla l\'audio stesso. Il tuo file resta invariato, una copia creata per questo viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         'non è scelta nessuna fonte per l\'audio (Impostazioni → Registrazioni → «Clip istantanea (F8) con audio da»)',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -3522,8 +3492,6 @@ T = {
         'Il buffer di replay di OBS non è attivo',
     'Übriger Desktop-Ton':
         'Altro audio desktop',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
-        'Il banner della mappa arriva qualche secondo dopo lo spawn. Con questa casella OBS parte appena compare la schermata di caricamento dopo la lobby – niente lobby, con lo spawn. Il banner dà poi il nome alla registrazione. Senza banner per 3 minuti dopo il caricamento la registrazione termina e si chiama «Mappa sconosciuta». Se il caricamento riporta alla lobby, termina come «Partita non iniziata».',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         "F8 salva il buffer di replay di OBS e mette i suoi ultimi secondi come MP4 nella cartella «Clips» – immagine senza ricodifica, pochi secondi di lavoro. La traccia 1 è il mix audio scelto sotto (si riproduce ovunque), dietro ci sono le tracce del buffer per l'editor di clip. Il buffer di replay va configurato in OBS. F8 imposta comunque il segno nella registrazione del round.",
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
@@ -3698,8 +3666,8 @@ T = {
         "I riquadri vengono nascosti nella clip salvata (per questo l'immagine viene ricodificata, anche nel formato «Veloce»).",
     'Kasten zeichnen':
         'Disegna riquadro',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        "Trascina un'area sull'immagine; i riquadri si possono spostare e ridimensionare dall'angolo in basso a destra. Premi di nuovo per terminare lo strumento.",
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        "Trascina un'area sull'immagine; i riquadri si possono spostare e ridimensionare trascinando il bordo. Premi di nuovo per terminare lo strumento.",
     'Namen links unten':
         'Nomi in basso a sinistra',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3710,10 +3678,10 @@ T = {
         'Rimuove il riquadro selezionato (tasto Canc).',
     'Alle entfernen':
         'Rimuovi tutti',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        'Ancora nessun riquadro. «Nomi in basso a sinistra» ne mette uno sui nomi dei Sopravvissuti, «Disegna riquadro» ti fa trascinarne uno.',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '{n} riquadri – trascina = sposta, angolo in basso a destra = dimensione, clic = seleziona.',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        'Ancora nessun riquadro. «Nomi» ne mette uno sui nomi dei Sopravvissuti, «Disegna riquadro» ti fa trascinarne uno.',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '{n} riquadri – trascina = sposta, trascina il bordo = dimensione, clic = seleziona.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '{n} riquadri memorizzati – valgono anche per la prossima clip.',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -3906,8 +3874,8 @@ T = {
         "Recupera da YouTube l'elenco delle tue playlist (1 unità) nelle due scelte. Le nuove playlist le crei su YouTube, poi carichi di nuovo l'elenco.",
     'YouTube: Fehler – {error}':
         'YouTube: errore – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Google consente 100 caricamenti al giorno, il tuo canale può avere un proprio limite giornaliero; il resto aspetta il giorno dopo. Il file resta sul disco.",
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Google consente 100 caricamenti al giorno, il tuo canale può avere un proprio limite giornaliero; il resto aspetta il giorno dopo. Il file resta sul disco. Con «Nascondi nomi» attivo viene caricata solo una copia in cui sono coperti la lista dei sopravvissuti, il nome in alto al centro e i tuoi riquadri. Viene creata mentre DBD è chiuso.",
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Apre nel browser la pagina delle credenziali della console Google Cloud: crea un progetto, attiva «YouTube Data API v3», crea un client OAuth «App desktop», incolla qui client ID e secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -4040,8 +4008,8 @@ T = {
         'Salvataggio clip …',
     'Die letzten {n} s aus dem Puffer von OBS':
         'Gli ultimi {n} s dal buffer di OBS',
-    'Clip gespeichert ✓':
-        'Clip salvata ✓',
+    'Clip gespeichert':
+        'Clip salvata',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} s · nella scheda Registrazioni → Clip',
     'Kein Clip':
@@ -4101,7 +4069,7 @@ T = {
         'La scrittura si è interrotta. Il file hosts può essere modificato in parte (codice {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         "Il file hosts è stato modificato di nuovo subito dopo la scrittura, forse dall'antivirus o da un altro programma (codice {code}).",
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'Il file hosts è stato scritto, ma poi non è stato possibile verificarlo (codice {code}).',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         "Errore dopo l'inizio della scrittura. Lo stato del file hosts non è chiaro (codice {code}).",
@@ -4119,8 +4087,8 @@ T = {
         'Salva la struttura dei dati partita',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         "Apre la pagina statistiche in modo che l'userscript salvi una volta la struttura dei suoi dati partita nella cartella dei download: solo nomi e tipi dei campi, nessun valore. Mostra quali altri dati il programma potrebbe usare.",
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        "La pagina statistiche si apre nel browser. L'userscript (versione {n} o più recente) mette poi «{file}» nella cartella dei download: solo i nomi e i tipi dei campi che la pagina invia – nessun valore, nessun nome, nessun ID. Il programma non legge questo file; puoi inoltrarlo per decidere quali altri campi prendere. Userscript più vecchi: prima «Copia userscript» e sostituiscilo in Tampermonkey.",
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "La pagina statistiche si apre nel browser. L'userscript (versione {n} o più recente) mette poi «{file}» nella cartella dei download: solo i nomi e i tipi dei campi che la pagina invia – nessun valore, nessun nome, nessun ID. Il programma non legge questo file; puoi inoltrarlo per decidere quali altri campi prendere. Userscript più vecchi: prima fai clic su «Installa script».",
     'Gegner':
         'Avversari',
     'Charakter':
@@ -4133,7 +4101,7 @@ T = {
         'Uccisi',
     'Aufgegeben':
         'Abbandonati',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         'Dalla pagina statistiche: da Killer i Sopravvissuti contro di te e come è finita la loro partita, da Sopravvissuto il Killer e come è finita la tua partita. «Uccisi» = uccisi direttamente dal Killer (ad es. un mori), «Abbandonati» include le partite lasciate. «Ø uccisioni pulite» conta solo le partite in cui nessun Sopravvissuto ha abbandonato o lasciato. «Farming» = incontri nei round di farming, che «Incontri» esclude.',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.':
         'Ancora nessun round con dati della pagina statistiche in questa selezione.',
@@ -4199,8 +4167,8 @@ T = {
         'pieno',
     'Killer-Wertung: {list}':
         'Valutazione Killer: {list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        "Ancora nessuna partita con un loadout in questa selezione – la pagina statistiche lo invia dall'userscript versione 3 (Impostazioni → Dati partita → Dati partita ufficiali → «Copia userscript»).",
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "Ancora nessuna partita con un loadout in questa selezione – la pagina statistiche lo invia dall'userscript versione 3 (Impostazioni → Dati partita → Dati partita ufficiali → «Installa script»).",
     'Alle Modi':
         'Tutte le modalità',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -4211,8 +4179,6 @@ T = {
         '«{name}» ora conta come partner di farming – {n} round contano come farming (anche quelli più vecchi; le registrazioni restano dove sono).',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '«{name}» non conta più come partner di farming.',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'Partner di farming (clic destro su un personaggio nella scheda «Avversari»): {names}',
     'Gegner & Builds':
         'Avversari e build',
     'Maps, Server & PC':
@@ -4325,10 +4291,10 @@ T = {
         'Luminosità, contrasto e saturazione di nuovo al 100 %.',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'Altezza della GIF – più piccola = file più piccolo (Discord, chat).',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        "Trascina un'area nell'immagine che viene resa illeggibile – nomi, chat, lista amici. I riquadri si possono spostare e ridimensionare dall'angolo in basso a destra.",
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        "Trascina nell'immagine (testo: clic). Fai clic su un disegno per selezionarlo, trascina per spostarlo, Canc lo rimuove.",
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        "Trascina un'area nell'immagine che viene resa illeggibile – nomi, chat, lista amici. I riquadri si possono spostare e ridimensionare trascinando il bordo.",
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        "Trascina nell'immagine (testo: clic). Fai clic su un disegno per selezionarlo, trascina per spostarlo, trascina il bordo tratteggiato per ridimensionarlo, Canc lo rimuove.",
     'Immer':
         'Sempre',
     'In Zwischenablage':
@@ -4560,8 +4526,8 @@ T = {
         'OBS salta fotogrammi ({n} di {total}, encoder sovraccarico) – abbassa il preset o la risoluzione in OBS.',
     'OBS nicht erreichbar':
         'OBS non raggiungibile',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'Avvia OBS, attiva il suo server WebSocket, controlla porta/password (Impostazioni → Connessioni → Connessione OBS → Prova connessione). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'Avvia OBS, attiva il suo server WebSocket, controlla porta/password (Impostazioni → Connessioni → OBS → Prova connessione). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS perde fotogrammi durante il rendering ({n} di {total}, scheda grafica occupata).',
     'Pause':
@@ -4594,16 +4560,16 @@ T = {
         'avviata in OBS stesso',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         'Ferma ora la registrazione in corso (un round senza la coda) e la archivia nella cartella registrazioni.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        'Mette in pausa la registrazione in corso (OBS si mette in pausa); «Riprendi» la continua nello stesso file. I segni mantengono la loro posizione.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        'Mette in pausa la registrazione in corso; «Riprendi» la continua nello stesso file. I segni mantengono la loro posizione.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         "Annota questo momento nella registrazione in corso (⚑) – l'editor di clip ci salta più tardi. Senza clip istantanea.",
     'Setzt die pausierte Aufnahme fort.':
         'Continua la registrazione in pausa.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        'Avvia ora a mano una registrazione OBS – anche fuori da un round. Dura finché non la fermi o DBD si chiude; un banner della mappa le dà il nome. Hotkey configurabile.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'Come F8: salva gli ultimi secondi del buffer di replay di OBS come clip istantanea (durata in Impostazioni → Registrazioni) e imposta un segno se è in corso una registrazione.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        'Avvia ora a mano una registrazione – anche fuori da un round. Dura finché non la fermi o DBD si chiude; un banner della mappa le dà il nome. Hotkey configurabile.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'Come F8: salva gli ultimi secondi come clip istantanea (durata in Impostazioni → Registrazioni) e imposta un segno se è in corso una registrazione.',
     '1 Eintrag':
         '1 voce',
     '{n} Einträge':
@@ -4678,8 +4644,6 @@ T = {
         'Progetto caricato: {name}',
     'Projekt gespeichert: {file}':
         'Progetto salvato: {file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        'Salva il progetto (Ctrl+S) – taglio, ritaglio, disegni, censura e impostazioni di esportazione di questa registrazione, per continuare più tardi.',
     'Rückgängig (Strg+Z).':
         'Annulla (Ctrl+Z).',
     'Rückgängig.':
@@ -4832,8 +4796,8 @@ T = {
         'Salta lì e suggerisce un riquadro di censura per questo punto.',
     'Springt hin.':
         'Salta lì.',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        'Suggerimento a {at} – «Accetta i suggerimenti» nasconde il punto.',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        'Suggerimento a {at} – «Applica» nasconde il punto.',
     'Name lesbar':
         'Nome leggibile',
     'Chat lesbar':
@@ -4862,8 +4826,8 @@ T = {
         "Impossibile cercare testo nell'immagine.",
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         'Nessun testo trovato che non sia già nascosto.',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        '{n} punti con testo trovati – «Accetta i suggerimenti» li nasconde.',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        '{n} punti con testo trovati – «Applica» li nasconde.',
     '{n} Kästen gesetzt.':
         '{n} riquadri impostati.',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -4896,12 +4860,12 @@ T = {
         'Nascondi i nomi, scegli l’audio ed esporta l’intervallo direttamente qui – senza l’editor grande.',
     'Namen zensieren':
         'Nascondi nomi',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, l’angolo in basso a destra ridimensiona, Canc rimuove.',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, trascina il bordo per ridimensionare, Canc rimuove.',
     'Aus = der Clip hat keinen Ton.':
         'Disattivato = la clip non ha audio.',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '«Nascondi nomi» è attivo, ma in questa clip non c’è nessun riquadro. Non è stato esportato nulla.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '«Nascondi nomi» è attivo, ma in questa clip non c’è nessun riquadro. Non è stato esportato nulla. «Esporta senza nascondere» lo disattiva, anche per i caricamenti su YouTube.',
     'Kasten auf die Namen setzen':
         'Metti un riquadro sui nomi',
     'Ohne Zensur exportieren':
@@ -4936,16 +4900,13 @@ T = {
         "Attivo: le clip che l'editor ha esportato per Discord non compaiono nell'elenco. Hanno l'etichetta «condivisa» e restano nella cartella «Clips».",
     'vom letzten Mal':
         "dall'ultima volta",
-    'Nicht mehr merken':
-        'Non ricordare più',
-    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
-        "Rimuovi solo in questa clip: nella prossima il riquadro c'è di nuovo.",
+    "Nur in diesem Clip löschen": "Elimina solo in questa clip",
+    "Entfernen, auch für die nächsten Clips.": "Rimuovi, anche per le prossime clip.",
     'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
         "Un riquadro memorizzato viene da una versione precedente: controlla che qui sia nel punto giusto. Una volta spostato, vale per ogni formato dell'immagine.",
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         "Riquadro rimosso solo in questa clip: nella prossima c'è di nuovo.",
-    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
-        'Il riquadro non viene più ricordato: «Annulla» lo riporta.',
+    "Kasten entfernt, auch für die nächsten Clips.": "Riquadro rimosso, anche per le prossime clip.",
     'Art (alle Kästen)':
         'Tipo (tutti i riquadri)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
@@ -5284,8 +5245,6 @@ T = {
         'La musica sfuma verso la fine della clip.',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         "L'anteprima riproduce anche la musica – i fermi immagine sono muti nell'anteprima, nell'esportazione la musica continua.",
-    'Eigene Tonspur (A2)':
-        'Traccia audio propria (A2)',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         'Metti un tuo file audio o video (musica, commento) sulla traccia A2 alla testina – oppure trascina il file su A2.',
     'Höchstens {n} Ton-Clips.':
@@ -5428,8 +5387,6 @@ T = {
         'round · BP/h richiede i dati partita',
     'Verbindung prüfen …':
         'Controlla connessione …',
-    'Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.':
-        'Apre Impostazioni → Connessioni: la connessione OBS (porta, password) e «Prova connessione».',
     '{n} Marken':
         '{n} segni',
     '1 Marke':
@@ -5506,8 +5463,8 @@ T = {
         'Suggerimenti',
     'OBS-Verbindung':
         'Connessione OBS',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'Porta e password di OBS sono in Connessioni → Connessione OBS.',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'Porta e password di OBS sono in Connessioni → OBS.',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         'Qualità: {word} – {mbps} Mbit/s a {size}',
     'Qualität: Einstellungen prüfen':
@@ -5602,8 +5559,6 @@ T = {
         'Ripristina i valori di OBS di prima di «Imposta in OBS».',
     'Clips und Editor':
         'Clip ed editor',
-    'Erklärung':
-        'Spiegazione',
     'Sicherung und Ordner':
         'Backup e cartelle',
     'Wann aufgenommen wird':
@@ -5632,22 +5587,6 @@ T = {
         'Avvio e notifiche',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione. La notifica della lobby ti avvisa con un suono quando è stata trovata una partita.",
-    'Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach „Weiter“.':
-        'Facoltativo: OBS Studio registra ogni round, Fog Scout dice solo a OBS quando. Senza OBS basta «Avanti».',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. In OBS: Strumenti → Impostazioni server WebSocket → spunta «Abilita server WebSocket»; «Mostra informazioni di connessione» mostra porta e password.',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. Inserisci qui porta e password e fai clic su «Prova connessione».',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. Scegli una cartella per le registrazioni e attiva la registrazione.',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        "Quanto nitido registra OBS lo mostra poi la scheda «Registrazione» nella pagina Registrazioni – lì c'è anche «Migliora qualità …».",
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        'Tutto qui è facoltativo e può essere configurato più tardi in Impostazioni → Connessioni. Ogni connessione richiede un tuo ID app o una tua chiave – «Spiegazione» dice dove ottenerli.',
-    'Serverregionen auswählen …':
-        'Scegli regioni server …',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        'Termina la configurazione e apre la pagina Server – seleziona lì le regioni in cui DBD deve cercare partite.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Apre in Esplora file la cartella con impostazioni, round, log e backup.',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -5914,12 +5853,8 @@ T = {
         'in attesa di un round',
     'Eingaben mit der Aufnahme speichern (für den Clip-Editor)':
         "Salva gli input con la registrazione (per l'editor di clip)",
-    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer OBS-Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
-        "Fog Scout mostra solo quali di questi tasti sono premuti in questo momento: W, A, S, D, Q, E, R, Spazio, Shift, Ctrl, i pulsanti del mouse e un gamepad (pulsanti, grilletti, levette). Vengono letti solo durante un round e solo mentre DBD è la finestra attiva – Fog Scout non vede mai ciò che scrivi in altri programmi. Nulla viene registrato nel log o inviato, e nulla va al gioco; con «Salva gli input con la registrazione» i tasti di un round vengono conservati come file accanto alla sua registrazione OBS (per l'editor di clip). Behaviour non ha approvato ufficialmente queste visualizzazioni; non danno alcun vantaggio nel gioco.",
     'Gelesen werden nur W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad – nur während einer Runde und nur, solange DBD vorne ist. Gesendet wird nichts; gespeichert nur mit dem Häkchen oben, als Datei neben der eigenen Aufnahme.':
         'Vengono letti solo W, A, S, D, Q, E, R, Spazio, Shift, Ctrl, i pulsanti del mouse e un gamepad – solo durante un round e solo mentre DBD è in primo piano. Nulla viene inviato; salvato solo con la casella sopra, come file accanto alla tua registrazione.',
-    'Mit OBS-Aufnahmen: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
-        "Con le registrazioni OBS: i tasti premuti durante il round finiscono in un piccolo file accanto alla registrazione – l'editor di clip li mostra come traccia e può imprimere la scheda nel video. Il file viene spostato ed eliminato con la registrazione.",
     'Aus der Datei neben der Aufnahme (Overlay › Eingaben › „Eingaben mit der Aufnahme speichern“). Clips aus F8 haben keine.':
         'Dal file accanto alla registrazione (Overlay › Input › «Salva gli input con la registrazione»). Le clip F8 non ne hanno.',
     'Die Karte mit den gedrückten Tasten der Runde kommt ins fertige Video – an der gewählten Ecke, im Takt des Schnitts (Tempo und Rückwärts eingerechnet).':
@@ -6170,8 +6105,8 @@ T = {
         '{n}° round',
     'ab der {n}. Runde':
         'Dal round {n} in poi',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'Ancora nessuna partita da sopravvissuto con durata totale in questa selezione – la pagina delle statistiche la fornisce dalla versione 3 dello userscript (Impostazioni → Dati partita → Dati partita ufficiali → «Copia userscript»).',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "Ancora nessuna partita da sopravvissuto con durata totale in questa selezione – la pagina delle statistiche la fornisce dalla versione 3 dello userscript (Impostazioni → Dati partita → Dati partita ufficiali → «Installa script»).",
     '{share} des Matches':
         '{share} della partita',
     '{n} Survivor-Matches':
@@ -6195,8 +6130,8 @@ T = {
         'Mostra sotto il timer i punti di questa partita per categoria, contati dagli eventi di punteggio in alto a destra (BRU/DEV/HUN/SAC o OBJ/SUR/ALT/BOL, in migliaia; MAX = categoria piena).',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         'Ultima volta su questa mappa (data, risultato)',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        'Serie della sessione in corso (4K / fuga)',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        'Serie della sessione in corso (da 3K / fuga)',
     'Zuletzt hier: {date} · {result}':
         'Ultima volta qui: {date} · {result}',
     'Zuletzt hier: {date}':
@@ -6209,8 +6144,8 @@ T = {
         'Riga nei valori di sistema on/off: i fotogrammi al secondo, solo se HWiNFO li misura (letti dalla memoria condivisa di HWiNFO, mai dal gioco). Disattivata per impostazione predefinita.',
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         "Mostra sotto il bilancio quando hai giocato l'ultima volta su questa mappa – con il risultato se la partita è collegata ai dati della pagina delle statistiche (kill o fuga), altrimenti solo la data.",
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        'Una riga «Serie» in «Oggi»: quante 4K (killer) o fughe (survivor) di fila nella sessione in corso – secondo la pagina delle statistiche; il farming non conta.',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        'Una riga «Serie» in «Oggi»: quante vittorie (killer, da 3 uccisioni) o fughe (survivor) di fila nella sessione in corso; il farming non conta.',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         'Limite di GitHub raggiunto – riprova dalle {time}',
@@ -6338,8 +6273,8 @@ T = {
         "Info nascoste nell'overlay.",
     'Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
         'Riavvio non possibile ora: è in corso una partita, OBS sta registrando o si sta salvando una clip. Riprova dopo.',
-    'Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die Spielaufnahme statt der Fensteraufnahme wählen.':
-        "La registrazione è nera – solo l'overlay, nessuna immagine di gioco ({n}ª partita di fila): {file}. OBS non mostra più DBD: riavvia DBD o OBS, oppure in Impostazioni → Registrazioni scegli la cattura del gioco invece della cattura finestra.",
+    "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen.":
+        "La registrazione è nera – solo l'overlay, nessuna immagine di gioco ({n}ª partita di fila): {file}. OBS non mostra più DBD: riavvia DBD o OBS e in DBD scegli «Schermo intero in finestra» in Grafica.",
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten.':
         "La registrazione mostra solo un'immagine ferma ({n}ª partita di fila): {file}. OBS non registra il gioco in corso – una finestra bloccata o un'altra finestra (ad es. il launcher): riavvia DBD o OBS.",
     'Alle Einstellungen auf die Auslieferung zurücksetzen? Runden, Match-Daten, eigene Bilder und Notizen bleiben; die bisherigen Einstellungen werden vorher unter backup gesichert (ohne Zugangsdaten). Das Programm startet danach neu.':
@@ -6548,8 +6483,6 @@ T = {
         'Riquadri',
     'Liste':
         'Elenco',
-    'Ansicht':
-        'Vista',
     'Hell':
         'Chiaro',
     'Über':
@@ -6588,34 +6521,16 @@ T = {
         'Accessorio {n}',
     'Beispiel laden':
         'Carica un esempio',
-    'Der Killer kostet':
-        'Il Killer costa',
-    'Ein Generator, alle {n}':
-        'Un generatore, tutti e {n}',
-    'Ein Generator, allein':
-        'Un generatore, da solo',
     'Einsetzen':
         'Inserisci',
-    'Fünf Generatoren':
-        'Cinque generatori',
     'Für alle übernehmen':
         'Usa per tutti',
-    'Ladungen pro Sekunde':
-        'cariche al secondo',
     'Perk {n}':
         'Competenza {n}',
-    'Tempo Survivor 1':
-        'Velocità del Sopravvissuto 1',
-    'auf fünf Generatoren':
-        'su cinque generatori',
-    'ohne Killer {t}':
-        'senza Killer {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
         'Mette questa competenza nel primo posto libero della build per cui è proposta.',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         'Riempie il calcolatore con un caso comune (quattro Sopravvissuti ai generatori contro un Killer), per provare. La scelta attuale va persa.',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        'Usa la build del Sopravvissuto 1 – competenze, oggetto, accessori – per tutti i Sopravvissuti della squadra.',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         'Ruota questa mappa di 90° in senso orario (ricordato per la mappa).',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -6703,6 +6618,8 @@ T = {
         "Miglior serie con un killer",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "Ultima partita ({map}) contata come sconfitta.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "Annotato per l'ultima partita ({map}). Però i round di farming e le partite personalizzate non contano in nessuna serie.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "Ultima partita ({map}) contata come vittoria.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -6785,14 +6702,8 @@ T = {
         "PUNTI",
     "Namen":
         "Nomi",
-    "gegen":
-        "contro",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        "A sinistra il tuo tempo di chase, a destra quello dell'avversario, al centro il punteggio. La chase più lunga prende il punto. Verde = più lunga dell'avversario, arancione = al massimo 10 s in meno, rosso = ancora meno.",
     "1v1-Anzeigetafel im Spiel zeigen":
         "Mostra il tabellone 1v1 nel gioco",
-    "Als Nächstes: {name}":
-        "Prossimo: {name}",
     "Anzeigetafel":
         "Tabellone",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6801,8 +6712,6 @@ T = {
         "Cronometro chase per 1v1 – tempi, punteggio e tabellone nel gioco",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Vuoto = «IO» e «AVVERSARIO». Al massimo 12 caratteri per nome.",
-    "Läuft: {name}":
-        "In corso: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "Nomi, punteggio, tasti rapidi e l'arresto automatico sono nella pagina «1v1» a sinistra nella navigazione.",
     "Platz und Grösse im Overlay …":
@@ -6817,8 +6726,6 @@ T = {
         "Passa il cronometro all'altro lato; una chase in corso viene prima fermata.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Azzera entrambi i tempi e il punteggio.",
-    "Wer spielt":
-        "Chi gioca",
     "Timer im Spiel":
         "Timer nel gioco",
     "1v1-Anzeigetafel":
@@ -6837,18 +6744,12 @@ T = {
         "Avvia (di nuovo) questo timer – come il suo tasto rapido.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Azzera tutti i timer – come il tasto rapido.",
-    "Tasten":
-        "Tasti",
     "Automatik":
         "Automatismi",
     "Erkennung und Aufnahme":
         "Rilevamento e registrazione",
     "Im Spiel sichtbar":
         "Visibile nel gioco",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "Ogni timer parte con il suo pulsante o il suo tasto; una seconda pressione lo riavvia. I tempi sono quelli del livello più alto secondo la Dead by Daylight Wiki.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "Posizione, dimensione, opacità, aspetto e area scura della scheda sono nella pagina Overlay, elemento «Timer».",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "Cosa conta ogni timer, i tasti, il suono e l'avvio automatico sono nella pagina «Timer» a sinistra nella navigazione.",
     "Platz und Aussehen im Overlay …":
@@ -6863,10 +6764,6 @@ T = {
         "V",
     "L":
         "P",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "Punto per {name} · Prossimo: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "Pareggio · Prossimo: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "round non ancora sincronizzati – la pagina mostra solo gli ultimi 30",
     "Abgleichen …":
@@ -6935,8 +6832,6 @@ T = {
         "Non presentare più questa funzione – segue la prossima.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "La scheda «Già provato?» non comparirà più. Tutte le funzioni restano dove sono.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "Altre funzioni come loadout, timer o registrazioni te le presenta poi la panoramica – una dopo l'altra, finché non le provi o le nascondi.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "Mostra perk, oggetti e add-on degli altri sopravvissuti accanto alla loro riga nell'HUD – letti dal menu di pausa, senza che Fog Scout prema un tasto.",
     "Timer und Haken-Stufen":
@@ -6945,8 +6840,6 @@ T = {
         "Quattro conti alla rovescia per Decisive Strike, Borrowed Time e simili; se vuoi, il timer di sgancio parte da solo e da killer sotto compaiono le fasi dell'uncino di ogni sopravvissuto.",
     "Jede Runde aufnehmen":
         "Registra ogni round",
-    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
-        "Con OBS Fog Scout registra ogni round, dà al file il nome di mappa e killer, mette segni con F8 e riordina le registrazioni vecchie in base allo spazio.",
     "Diagramme im Spiel":
         "Grafici nel gioco",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
@@ -7053,12 +6946,6 @@ T = {
         'Redirect URI copiato.',
     'Alle Einstellungen zeigen':
         'Mostra tutte le impostazioni',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        'In OBS apri «Strumenti → Impostazioni server WebSocket», spunta «Abilita server WebSocket» e copia la password da «Mostra informazioni di connessione».',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        'Inserisci qui porta e password di OBS (la porta di solito è 4455).',
-    'OBS laufen lassen und die Verbindung testen.':
-        'Lascia OBS in esecuzione e prova la connessione.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         "Nella dashboard sviluppatori scegli «Create app»: nome libero, «Web API» come API e in «Redirect URIs» esattamente l'indirizzo qui sotto.",
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -7237,8 +7124,6 @@ T = {
         'YouTube: rimosso dalla coda – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         "La cartella dei dati {folder} è un collegamento a un'altra cartella. Fog Scout viene eseguito con diritti di amministratore e quindi non vi scrive.\n\nRimuovi il collegamento e metti i file in una cartella normale al suo posto.",
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'Nella pagina Server puoi scegliere in quali regioni DBD cerca le partite. È facoltativo; solo per questo Windows chiede i diritti di amministratore.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         'Solo il setup o un amministratore può rimuovere la vecchia attività di avvio automatico.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7553,7 +7438,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Trascina sulla timeline per segnare un intervallo.",
     "Bereich|Zeitleiste": "Intervallo",
     "Nur hier zensieren": "Censura solo qui",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "Disegna un nuovo riquadro o usa «Nomi in basso a sinistra»: vale solo da {a} a {b} nella clip.",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "Disegna un nuovo riquadro o usa «Nomi»: vale solo da {a} a {b} nella clip.",
     "Zensiert nur von {a} bis {b} im Clip.": "Censurato solo da {a} a {b} nella clip.",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "{n} riquadri, uno per ogni punto: spostali uno a uno.",
     "Dieser Kasten ist schon da und gilt überall.": "Questo riquadro c’è già e vale ovunque.",
@@ -7578,14 +7463,1962 @@ T = {
         'Copia nome',
     'Discord-Profil öffnen':
         'Apri profilo Discord',
-    'GitHub öffnen':
-        'Apri GitHub',
+    'Fehler melden':
+        'Segnala un errore',
+    'Idee oder Feedback':
+        'Idea o feedback',
+    'Feedback auf GitHub':
+        'Feedback su GitHub',
+    'Öffnet ein Formular im Browser. Du brauchst dafür ein GitHub-Konto.':
+        'Apre un modulo nel browser. Ti serve un account GitHub.',
     'Kopiert: {name}':
         'Copiato: {name}',
     'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
         'Copia il nome Discord. In Discord incollalo in «Aggiungi amico».',
     'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
         "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
-    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
-        'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    'Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Apre nel browser il modulo GitHub per gli errori. Fog Scout non invia nulla da solo. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
+    'Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.':
+        'Apre nel browser il modulo GitHub per idee e feedback. Fog Scout non invia nulla da solo.',
+    'Diese Aufnahme hat keinen Ton.':
+        'Questa registrazione non ha audio.',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        "Per farlo, in OBS: Impostazioni → Uscita → Modalità di uscita «Avanzata» → scheda Registrazione → spunta le tracce audio da 1 a 5. Il programma lo controlla all'avvio di DBD e lo segnala nella pagina «Registrazioni»; non cambia nulla nel profilo di OBS.",
+    'Aufnehmen mit:':
+        'Registra con:',
+    'Fog Scout (ohne OBS)':
+        'Fog Scout (senza OBS)',
+    'neu':
+        'novità',
+    'Fog Scout nimmt selbst auf':
+        'Fog Scout registra da solo',
+    'Verstanden, einschalten':
+        'Ho capito, attiva',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
+        "Vengono registrati la finestra di Dead by Daylight e tutto ciò che il tuo PC riproduce, musica compresa. Non è possibile registrare solo l'audio del gioco.",
+    'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
+        "Voci: l'app Discord resta fuori finché non la attivi. Se si avvia solo durante la registrazione, qualcuno può sentirsi per un attimo. Discord nel browser, TeamSpeak e simili sono sempre inclusi. Registra solo se tutti nella conversazione sono d'accordo, altrimenti può essere un reato.",
+    'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
+        'Immagine: imposta DBD su «Schermo intero in finestra». A schermo intero vero e proprio non funziona.',
+    'Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. Es löscht das selbst wieder.':
+        'Per F8 e il pre-roll Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione – temporaneamente fino a circa 3,3 GB. Poi li elimina da solo.',
+    'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
+        'I video restano nella tua cartella. Viene caricato qualcosa solo se usi YouTube.',
+    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
+        "Per le clip avevi scelto solo l'audio del gioco. Qui non esiste da solo. Con l'audio del PC: spunta in «Clip».",
+    'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        "L'audio dell'app Discord, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Il tuo microfono, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "La disattivazione vale subito, l'attivazione dalla prossima registrazione. L'audio del PC viene preso da tutti i dispositivi di uscita.",
+    'Nur das DBD-Fenster, ohne Overlay.':
+        'Solo la finestra di DBD, senza overlay.',
+    'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
+        "L'audio del PC nella clip istantanea e quando si carica un round. Può contenere anche musica e voci di altri programmi.",
+    'Sekunden vor der Runde mitspeichern':
+        'Salva anche i secondi prima del round',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
+        "Fog Scout registra da solo la finestra di DBD e avvia e ferma la registrazione a ogni round. Non gli serve OBS.\nSolo con OBS: cambiare scena, l'overlay nel video, regolare la qualità, singole sorgenti audio e avviare anche OBS.",
+    'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
+        'Registra solo la finestra di DBD. DBD deve essere su «Schermo intero in finestra».',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        'Non si può cambiare durante una registrazione.',
+    'Gilt ab der nächsten Aufnahme.':
+        'Vale dalla prossima registrazione.',
+    'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
+        'Fog Scout avvia la registrazione alla schermata di caricamento o al banner della mappa e la ferma quando rileva la fine del round. Non gli serve OBS.',
+    'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
+        "L'inizio di un round entra nella registrazione anche se questa parte solo al banner della mappa. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve.",
+    'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
+        "Con ogni registrazione: i tasti premuti durante il round finiscono in un piccolo file accanto alla registrazione – l'editor di clip li mostra come traccia e può imprimere la scheda nel video. Il file viene spostato ed eliminato con la registrazione.",
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.':
+        "Se DBD gira in una finestra piccola (immagine più piccola di 1920×1080 o più stretta di 16:9), il programma non mostra nulla nel gioco – come l'interruttore generale. Rilevamento mappa, statistiche e registrazioni continuano. Quando la finestra torna grande, l'overlay ritorna da solo. Se DBD riempie tutto lo schermo, resta visibile.",
+    'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
+        "Cartella in cui finiscono i round – ad es. sull'unità esterna. Viene memorizzata l'unità, non la sua lettera: se l'unità ne riceve un'altra, il programma trova comunque la cartella.",
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        'Il banner della mappa arriva qualche secondo dopo lo spawn. Con questa casella la registrazione parte appena compare la schermata di caricamento dopo la lobby – niente lobby, con lo spawn. Il banner dà poi il nome alla registrazione. Senza banner per 3 minuti dopo il caricamento la registrazione termina e si chiama «Mappa sconosciuta». Se il caricamento riporta alla lobby, termina come «Partita non iniziata».',
+    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
+        "Fog Scout mostra solo quali di questi tasti sono premuti in questo momento: W, A, S, D, Q, E, R, Spazio, Shift, Ctrl, i pulsanti del mouse e un gamepad (pulsanti, grilletti, levette). Vengono letti solo durante un round e solo mentre DBD è la finestra attiva – Fog Scout non vede mai ciò che scrivi in altri programmi. Nulla viene registrato nel log o inviato, e nulla va al gioco; con «Salva gli input con la registrazione» i tasti di un round vengono conservati come file accanto alla sua registrazione (per l'editor di clip). Behaviour non ha approvato ufficialmente queste visualizzazioni; non danno alcun vantaggio nel gioco.",
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die bei der Aufnahme gemeldet wurden, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        "Dietro l'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata al massimo una traccia audio. Per le clip è l'audio che senti riproducendole (nessuno se hai disattivato ogni fonte), per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono sono quindi inclusi se li hai scelti per questo. Se non è certo quale fonte si trovi su quale traccia, ad esempio in round e clip di versioni precedenti alla 1.61 o poco dopo una modifica dell'audio in OBS, non viene caricato nulla e Fog Scout lo dice. Fog Scout si basa sulle tracce indicate durante la registrazione, non controlla l'audio stesso. Il tuo file resta invariato, una copia creata per questo viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.",
+    'Mit OBS oder ohne nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.':
+        'Con OBS o senza, Fog Scout registra ogni round, dà al file il nome di mappa e killer, mette segni con F8 e riordina le registrazioni vecchie in base allo spazio.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den PC-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        "Nelle tue registrazioni si possono sentire anche altre persone – tramite Discord, il microfono o l'audio del PC. Avvisale prima e registra solo se tutti nella conversazione sono d'accordo; in molti Paesi è obbligatorio. Vale anche per le clip istantanee (F8) e i caricamenti su YouTube.",
+    'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        "Togliere di nuovo Discord: ha una propria traccia audio. Disattivalo nell'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l'audio. Che cosa va su YouTube si imposta in Impostazioni → Connessioni → YouTube.",
+    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        "L'audio del PC può contenere musica e voci di altri programmi. Altri possono avere diritti sulla musica.",
+    'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        "L'audio del tuo microfono nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
+        "F8 mette gli ultimi secondi come MP4 nella cartella «Clips» – l'immagine non viene ricodificata, bastano pochi secondi. La traccia 1 è il mix audio scelto qui sotto (si sente ovunque), dietro ci sono le fonti scelte una per una per l'editor di clip. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve. F8 continua a mettere il segno nella registrazione del round.",
+    'PC-Ton':
+        'Audio del PC',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Tutto ciò che il PC riproduce, senza l’app di Discord. Anche musica, browser e altri programmi vocali.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Chat vocale di Discord. Disattivato = la clip non ha l’audio di Discord.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Il tuo microfono. Disattivato = la clip non ha l’audio del microfono.',
+    'Still in dieser Aufnahme: {names}.':
+        'Muto in questa registrazione: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'Qui non si sa che cosa contiene ogni traccia audio. Si sente la prima.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "nessuna delle fonti audio scelte è separata in questa registrazione: Fog Scout registra gioco e sottofondo insieme come audio del PC. Senza la spunta su «Carica solo l'audio udibile» viene caricata con tutte le tracce audio",
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'La clip istantanea è muta: nessuna delle fonti audio scelte è separata in questa registrazione.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'Questa registrazione non può essere messa in pausa.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'con questa registrazione non ci sono clip istantanee',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord qui non ha una traccia audio propria: si può solo attivare o disattivare.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        "Il gioco qui non ha una traccia audio propria: finché è attivo, il suo volume vale per tutto l'audio.",
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        "L'audio non può essere riprodotto qui. L'immagine continua, l'esportazione non ne risente.",
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'La scheda grafica ha interrotto – codifica di {file} con il processore …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Codifica di {file} con il processore … {n} %',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Esportazione con la scheda grafica interrotta: {why}',
+    'Der Prozessor hat übernommen.':
+        'È subentrato il processore.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'La registrazione è nera ({n}ª partita di fila): {file}. In DBD scegli «Schermo intero in finestra» in Grafica.',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        'La registrazione è fuori dalla cartella delle registrazioni: {path}',
+    'Aufnahme nicht möglich':
+        'Registrazione non possibile',
+    'Aufnahme nicht möglich: {why}':
+        'Registrazione non possibile: {why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        "L'unità di registrazione è quasi piena.",
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'La finestra di DBD è più larga di 4096 pixel: la scheda grafica non registra immagini così larghe. Imposta in DBD una risoluzione più bassa.',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        "Il microfono manca nella registrazione: Windows non ne trova nessuno o non ne consente l'uso.",
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        'La cartella delle registrazioni non è raggiungibile.',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        "L'audio del PC manca nella registrazione: Windows non lo fornisce.",
+    'Die Aufnahme hat nicht reagiert.':
+        'La registrazione non ha risposto.',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        'La registrazione si è interrotta. Maggiori dettagli nel log.',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        'Non è stato possibile unire la registrazione in un unico file. Le sue parti restano nella cartella delle registrazioni.',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        'Non è stato possibile salvare gli ultimi secondi.',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        'Discord manca nella registrazione: non è aperto. Verrà registrato appena sarà in esecuzione.',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout riproverà più tardi.',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        'A Windows manca un componente necessario per registrare (Media Foundation).',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        "Sono aperti due programmi Discord. Finché non ne chiudi uno, nella registrazione manca l'audio del PC.",
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        'La registrazione sembra danneggiata ({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        'La registrazione mostra solo un\'immagine ferma ({n}ª partita di fila): {file}. In DBD scegli «Schermo intero in finestra» in Grafica o riavvia DBD.',
+    'Aufnahmen mit Fog Scout':
+        'Registrazioni con Fog Scout',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        'La registrazione si è fermata – manca il resto di questa partita o tutta.',
+    'Die Aufnahme war schon zu Ende':
+        'La registrazione era già finita',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'La scheda grafica non può registrare questa immagine.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        'Gli ultimi secondi non vengono conservati: niente clip istantanee (F8) né pre-roll fino al prossimo avvio di DBD.',
+    'Die letzten {n} s':
+        'Gli ultimi {n} s',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout è in esecuzione come amministratore e così non registra. Avvialo normalmente.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout registra ogni round: avvio al banner della mappa, stop alla fine del round. Off: nessuna nuova registrazione e nessuna clip F8 – una registrazione in corso termina col round come al solito. Tutto il resto in Impostazioni → Registrazioni.',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout registra da solo ogni round e lo nomina con mappa e ruolo. F8 salva una clip, l\'editor la taglia.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'Nessuna immagine di DBD. In DBD scegli «Schermo intero in finestra» in Grafica.',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        'Riavvio non possibile ora: è in corso una partita o una registrazione oppure si sta salvando una clip. Riprova dopo.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'Ancora nessuna registrazione – si registra dal prossimo banner della mappa. I round compaiono qui, le clip (F8 o dall\'editor) nella scheda «Clip».',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'Aggiornamento bloccato: è in corso una registrazione – il riavvio la interromperebbe. Ferma la registrazione, poi fai di nuovo clic su «Aggiorna e riavvia».',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        'Durante una registrazione non si aggiunge nulla – viene scritta in questo momento nella cartella delle registrazioni.',
+    'die Aufnahme endete vor dem Rundenende':
+        'la registrazione è finita prima della partita',
+    'die Aufnahme ist nicht angelaufen':
+        'la registrazione non è partita',
+    'die Aufnahme liess sich nicht vorbereiten':
+        'non è stato possibile preparare la registrazione',
+    'die letzten Sekunden laufen gerade nicht mit':
+        'gli ultimi secondi al momento non vengono conservati',
+    'die letzten Sekunden liessen sich nicht speichern':
+        'non è stato possibile salvare gli ultimi secondi',
+    'die letzten {n} s für F8 laufen mit':
+        'gli ultimi {n} s restano pronti per F8',
+    'nicht benutzt':
+        'non usato',
+    'nicht bereit':
+        'non pronto',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        'Nessuna registrazione – qui compaiono round e clip, «Importa» aggiunge un altro file video.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Sorgente video riadattata: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        "L'immagine non riempie tutta la registrazione. In OBS clicca la sorgente «{name}», poi «Modifica → Trasforma → Adatta allo schermo» (Ctrl+F).",
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        'Da qui',
+    'Bis hier':
+        'Fino a qui',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        'Il colore come numero, ad es. #ff8800 – Invio lo applica.',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        'Rimuovi questo riquadro (Ctrl+Z lo ripristina).',
+    'Dieser Ton-Clip':
+        'Questo clip audio',
+    'Eigene Musik (Spur A2)':
+        'Musica propria (traccia A2)',
+    'Farbton':
+        'Tonalità',
+    'Freie Farbe':
+        'Colore libero',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        "Colore libero – un clic apre la scelta qui sotto, l'ultimo viene ricordato.",
+    'Ganze Aufnahme':
+        'Tutta la registrazione',
+    'Gefundener Text':
+        'Testo trovato',
+    'Gespeichert':
+        'Salvato',
+    'Hinzufügen':
+        'Aggiungi',
+    'Kasten {n}':
+        'Riquadro {n}',
+    'Kästen in diesem Clip':
+        'Riquadri in questa clip',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS non ha registrato nulla lì. Controlla in OBS: sorgente nella scena della registrazione, non silenziata, traccia spuntata.',
+    'Retusche':
+        'Ritocco',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        'Salva = il progetto per continuare a lavorarci (Ctrl+S): montaggio, ritaglio, disegni, censura e impostazioni di esportazione di questa registrazione.',
+    'Exportieren = das fertige Video.':
+        'Esporta = il video finito.',
+    'Sättigung und Helligkeit':
+        'Saturazione e luminosità',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        'La censura è disattivata: i riquadri non ci sono nella clip finita.',
+    'Zuschauen':
+        'Spettatore',
+    'in OBS aus':
+        'disattivata in OBS',
+    'keine Quelle':
+        'nessuna sorgente',
+    'nichts aufgenommen':
+        'nulla registrato',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "Ancora nessuna modifica – il progetto nasce con la prima modifica.",
+    "Auf YouTube hochladen: zuerst in den Einstellungen unter Verbindungen mit YouTube verbinden.": "Carica su YouTube: prima collega YouTube nelle impostazioni, in Connessioni.",
+    "Clip teilen": "Condividi clip",
+    "Das Video ist auf YouTube, sein Link kommt gleich.": "Il video è su YouTube, il link arriva subito.",
+    "Editor": "Editor",
+    "Lautstärke: {n} %": "Volume: {n} %",
+    "Mehr: Aufnahmen nachtragen …": "Altro: aggiungi registrazioni mancanti …",
+    "Nur Spielbild": "Solo gioco",
+    "Nur Spielbild: ohne die schwarzen Ränder der Aufnahme. Gilt nur für die Anzeige.": "Solo gioco: senza i bordi neri della registrazione. Vale solo per la visualizzazione.",
+    "Qualität und OBS-Werte": "Qualità e valori di OBS",
+    "Schon auf YouTube. Link und erneutes Hochladen stehen unter „…“.": "Già su YouTube. Il link e il nuovo caricamento sono sotto «…».",
+    "Ton aus / an": "Audio off / on",
+    "Wartet schon auf das Hochladen zu YouTube.": "È già in attesa di essere caricato su YouTube.",
+    "{n} Aufnahmen markiert": "{n} registrazioni selezionate",
+    "{n} Clips markiert": "{n} clip selezionate",
+    "Alle zurücksetzen": "Azzera tutti",
+    "Anzeige im Spiel": "Visualizzazione nel gioco",
+    "Automatik und Farben": "Automatismi e colori",
+    "Bei einem Down stoppen": "Ferma a un atterramento",
+    "Chase starten": "Avvia chase",
+    "Chase stoppen": "Ferma chase",
+    "Die längere Chase bekommt den Punkt.": "La chase più lunga prende il punto.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "Lì si può anche spostare con il mouse.",
+    "Dunkle Fläche": "Area scura",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "Una seconda pressione riavvia. Tempi del livello più alto secondo la Dead by Daylight Wiki.",
+    "Hook-Stufen zeigen": "Mostra le fasi di gancio",
+    "Im Overlay …": "Nell'overlay …",
+    "Im Spiel": "Nel gioco",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "Ancora nessun round – appare qui quando entrambi hanno giocato.",
+    "Punkt geholt": "Punto preso",
+    "Punkt: {name}": "Punto: {name}",
+    "Runde {n}": "Round {n}",
+    "Seite wechseln": "Cambia lato",
+    "Taste für „{action}“": "Tasto per «{action}»",
+    "Ton am Ende": "Suono alla fine",
+    "Unentschieden": "Pareggio",
+    "Unhook automatisch starten": "Avvia lo sgancio in automatico",
+    "höchstens 10 s darunter": "al massimo 10 s sotto",
+    "ist als Nächstes dran": "tocca dopo",
+    "länger als der Gegner": "più lungo dell'avversario",
+    "s": "s",
+    "weiter darunter": "ancora più sotto",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "D'ora in poi basta aprire la pagina statistiche dopo aver giocato. In Impostazioni → Dati partita puoi lasciarlo fare a Fog Scout.",
+    "Adresse kopieren":
+        "Copia indirizzo",
+    "Adresse kopiert.":
+        "Indirizzo copiato.",
+    "Anderer":
+        "Altro",
+    "Anleitung öffnen":
+        "Apri la guida",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Fai clic su Tampermonkey e apri «Permessi».",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "Nella pagina scegli il tuo browser e aggiungi l'estensione.",
+    "Auf der Stats-Seite anmelden":
+        "Accedi alla pagina statistiche",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "Accanto a Tampermonkey fai clic su «Dettagli».",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "Hai effettuato l'accesso alla pagina statistiche e vedi le partite?",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "La configurazione richiede qualche minuto e si fa una volta sola.",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "Impossibile copiare lo script. I dettagli sono nel log.",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "Lo script legge solo ciò che la pagina statistiche carica da sé. Non richiede altro e non salva i nomi di altri giocatori.",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "Il tuo accesso resta nel browser, Fog Scout non lo vede mai.",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "Il tuo script non è aggiornato. Fai clic su «Installa script» e conferma in Tampermonkey.",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "Attiva «Allow User Scripts» (script utente) oppure la modalità sviluppatore («Developer mode»).",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "La cartella in cui il browser salva i download. Fog Scout vi legge solo i propri file partite e poi li elimina.",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "Copia l'indirizzo e incollalo in alto nel browser: {address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "La guida mostra i passi per questo browser.",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "Impossibile eliminare il file. Puoi rimuoverlo tu.",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "Apri la pagina delle estensioni e cerca Tampermonkey.",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "Impossibile aprire la pagina. Copia l'indirizzo nel tuo browser.",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "Il collegamento funziona. Ma sulla pagina statistiche non ci sono ancora partite.",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "Questa cartella al momento non c'è: {folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "Impossibile leggere questa cartella: {folder}",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Lascia Fog Scout aperto accanto al browser. Se chiudi la guida, riprendi più tardi dallo stesso passo.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "Chiude la guida. Ricorda a che punto sei.",
+    "Ereignisse":
+        "Eventi",
+    "Notiz":
+        "Nota",
+    "Datum":
+        "Data",
+    "Punkte":
+        "Punti",
+    "Angaben zur Runde":
+        "Informazioni sul round",
+    "Ein Klick springt kurz davor ins Video.":
+        "Un clic porta nel video poco prima.",
+    "Einen Schritt zurück.":
+        "Un passo indietro.",
+    "Es kommt nichts an?":
+        "Non arriva nulla?",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "Sono già salvate {n} partite. Puoi comunque seguire i passi.",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "Uccisioni, fughe e bloodpoint esatti",
+    "Geschafft":
+        "Fatto",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "Se questo interruttore non c'è: nella pagina delle estensioni attiva la modalità sviluppatore, in inglese «Developer mode».",
+    "Hilfe von Tampermonkey":
+        "Guida di Tampermonkey",
+    "In welchen Ordner speichert dein Browser?":
+        "In quale cartella salva il tuo browser?",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "Lo script è presente in Tampermonkey, attivo e incollato per intero?",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "L'interruttore del passo 3 è attivo? Poi ricarica la pagina statistiche.",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "I nomi degli interruttori cambiano un po' secondo la versione del browser.",
+    "Kopiert das Skript in die Zwischenablage.":
+        "Copia lo script negli appunti.",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "Copia l'indirizzo negli appunti.",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "Copiato. In Tampermonkey scegli «Crea un nuovo script», sostituisci tutto (Ctrl+A, Ctrl+V) e salva con Ctrl+S.",
+    "Match-Daten einrichten":
+        "Configura i dati partita",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "Non trovi nessuno dei due? La guida di Tampermonkey spiega come fare.",
+    "Nimm das Konto, mit dem du spielst.":
+        "Usa l'account con cui giochi.",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "Scegli quello con cui accedi alla pagina statistiche. I passi successivi saranno quelli giusti.",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "Consenti gli script utente. Se Firefox lo chiede già all'aggiunta: accetta.",
+    "Ohne diesen Schalter passiert nichts.":
+        "Senza questo interruttore non succede nulla.",
+    "Ordner wählen …":
+        "Scegli cartella …",
+    "Schalter im Browser umlegen":
+        "Attiva l'interruttore nel browser",
+    "Schalter zeigen":
+        "Mostra l'interruttore",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "Guarda di nuovo nella cartella Download di Windows.",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "L'avevi già configurato? Allora lo script salva solo le partite nuove. «Salva di nuovo tutte le partite» le riprende tutte.",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "Impossibile aprire la pagina: {error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "Fog Scout conta le serie anche senza questi dati. I numeri esatti sono nella pagina statistiche di Dead by Daylight. Il browser li salva in un file e Fog Scout lo legge.",
+    "Skript installieren":
+        "Installa script",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "Appena arriva il file, qui si prosegue da soli. Fog Scout controlla ogni pochi secondi.",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "Il browser salva altrove? Fog Scout guarda in questa cartella: {folder}",
+    "Tampermonkey hinzufügen":
+        "Aggiungi Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey è un'estensione per il browser. Esegue il piccolo script che salva le tue partite.",
+    "Tampermonkey öffnen":
+        "Apri Tampermonkey",
+    "Warten auf deine Matches":
+        "In attesa delle tue partite",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "Attendi che compaiano le tue partite. Lo script le salva poi da solo.",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "Continua dopo il gioco: finché Dead by Daylight è in esecuzione, Fog Scout non apre pagine.",
+    "Welchen Browser benutzt du?":
+        "Quale browser usi?",
+    "Wieder der Download-Ordner":
+        "Di nuovo la cartella Download",
+    "Zum nächsten Schritt.":
+        "Al passo successivo.",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "Scegli prima un browser. Poi qui vedi come continuare.",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "Apre la guida: passo dopo passo fino a uccisioni, fughe e Punti Sangue nelle statistiche.",
+    "Zurück zu Schritt 3.":
+        "Torna al passo 3.",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} è arrivato, ma non si può ancora leggere.",
+    "{n} Matches gelesen, davon {new} neu.":
+        "Partite lette: {n}, di cui nuove: {new}.",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "Partite lette: {n}. Erano già tutte note.",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "Apre la guida su tampermonkey.net nel tuo browser.",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "Apre la pagina statistiche. Lo script salva ancora una volta le ultime 30 partite.",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "Se si apre un browser diverso dal tuo, copia l'indirizzo nel tuo.",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "Apre stats.deadbydaylight.com nel tuo browser.",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "Apre tampermonkey.net nel tuo browser.",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "Attiva l'interruttore per gli script utente, in inglese «Allow User Scripts».",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "Fai clic su «Apri pagina statistiche» e accedi.",
+    "„Tampermonkey öffnen“ klicken.":
+        "Fai clic su «Apri Tampermonkey».",
+    "„Skript installieren“ klicken.":
+        "Fai clic su «Installa script».",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "Guida passo per passo alla configurazione dei dati partita. Ricorda a che punto sei.",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        "Accessori: tutti quelli del killer scelto. Vengono calcolati quelli con Haste, Hindered, Mangled o velocità d'azione; il potere stesso conta solo dove un accessorio scelto lo rafforza.",
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "Riparazione",
+    "Heilen":
+        "Cure",
+    "Bewegung":
+        "Movimento",
+    "Vaults":
+        "Scavalcamenti",
+    "Totems, Tore":
+        "Totem, cancelli",
+    "Am Haken":
+        "Al gancio",
+    "Angriffe":
+        "Attacchi",
+    "Ein Generator, alle zusammen":
+        "Un generatore, tutti insieme",
+    "wirkt hier nicht":
+        "qui non ha effetto",
+    "nicht berechnet":
+        "non calcolato",
+    "kein Einfluss":
+        "nessuna influenza",
+    "Keine Perks":
+        "Nessun perk",
+    "Items und Add-ons":
+        "Oggetti e accessori",
+    "Kicks des Killers":
+        "Calci del killer",
+    "Add-ons des Killers":
+        "Accessori del killer",
+    "Dein Ergebnis":
+        "Il tuo risultato",
+    "Was die grosse Zahl zeigt":
+        "Che cosa mostra il numero grande",
+    "Gespeicherter Build":
+        "Build salvata",
+    "Name des Builds":
+        "Nome della build",
+    "Gespeichert: {name}":
+        "Salvata: {name}",
+    "Build löschen":
+        "Elimina build",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "Eliminare «{name}» dalle build salvate?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "Le barre si sommano una dopo l’altra. «Che cosa incide di più?» mostra invece che cosa cambierebbe togliendo solo quell’elemento: per questo i numeri possono essere diversi.",
+    "Was bringt am meisten?":
+        "Che cosa incide di più?",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "Ancora niente di scelto. Ciò che è nelle build appare qui, ordinato per effetto.",
+    "Meine Builds":
+        "Le mie build",
+    "Letztes Loadout übernehmen":
+        "Usa l'ultimo loadout",
+    "So kommt die Zeit zustande":
+        "Come si compone il tempo",
+    "So kommt das Tempo zustande":
+        "Come si compone la velocità",
+    "Für alle":
+        "Per tutti",
+    "Great Checks":
+        "Prove ottime",
+    "Verfehlt":
+        "Fallite",
+    "Kicks je Generator":
+        "Calci per generatore",
+    "Weg nach Kick":
+        "Via dopo il calcio",
+    "Laufweg":
+        "Tragitto",
+    "Alle Ergebnisse":
+        "Tutti i risultati",
+    "In die gewählte Karte laden":
+        "Carica nella scheda scelta",
+    "In dieser Karte ist noch nichts gewählt.":
+        "In questa scheda non è ancora scelto nulla.",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "Non si possono salvare più di {n} build: eliminane prima una.",
+    "Geladen: {name}":
+        "Caricata: {name}",
+    "Gelöscht: {name}":
+        "Eliminata: {name}",
+    "fünf, alle zusammen":
+        "cinque, tutti insieme",
+    "ein Generator, alle":
+        "un generatore, tutti",
+    "fünf, jeder allein":
+        "cinque, ognuno da solo",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "Senza un valore base qui non c'è nulla da comporre.",
+    "Perk für {who}, Platz {n}":
+        "Perk per {who}, posto {n}",
+    "Add-on für {who}, Platz {n}":
+        "Accessorio per {who}, posto {n}",
+    "Item für {who}":
+        "Oggetto per {who}",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "Scegli prima il killer qui sopra: i suoi accessori appariranno qui.",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "Scegli prima un oggetto: i suoi accessori appariranno qui.",
+    "Für dieses Item gibt es keine Add-ons.":
+        "Per questo oggetto non ci sono accessori.",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "Calcola con il {n} % di prove di abilità ottime.",
+    "der Killer kostet":
+        "il killer costa",
+    "Killer wählen":
+        "Scegli il killer",
+    "Spart {t} bei „{what}“.":
+        "Fa risparmiare {t} su «{what}».",
+    "Kostet {t} bei „{what}“.":
+        "Costa {t} su «{what}».",
+    "Ändert „{what}“ um {t}.":
+        "Cambia «{what}» di {t}.",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "Qui conta, ma con queste build non cambia nulla.",
+    "Tokens: {names}":
+        "Gettoni: {names}",
+    "Build speichern":
+        "Salva build",
+    "Vergleich merken":
+        "Tieni per il confronto",
+    "Perks":
+        "Perk",
+    "Items":
+        "Oggetti",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "Fai clic su un riquadro: qui si legge che cosa porta.",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "Non incide su questo risultato, ma su un altro ambito.",
+    "Ohne berechenbare Wirkung.":
+        "Senza un effetto calcolabile.",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "in ordine di effetto sul tuo risultato",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "Attivo: solo ciò che cambia il risultato. Disattivo: tutto, anche ciò che qui non ha effetto o non è calcolato.",
+    "Auswahl":
+        "Selezione",
+    "leer":
+        "vuoto",
+    "Nichts gefunden.":
+        "Nessun risultato.",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "Mostra o nasconde le build salvate: caricare, eliminare e dare un nome alla prossima. Restano solo su questo PC.",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "Riporta nel calcolatore perk, oggetto o killer e accessori della partita più recente nei dati importati.",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "Salva la build della scheda scelta con il nome scritto in «Le mie build»; senza nome, in base al contenuto. Lo stesso nome sostituisce quella precedente.",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "Mette la build salvata nella scheda scelta. Una build da killer va sempre nella scheda del killer.",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "Elimina la build salvata dall'elenco. Ciò che è nelle schede resta.",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "Tiene la scelta attuale (build e ipotesi) come build A. In alto e nella tabella resta accanto a tutto ciò che cambi, così si confrontano due build.",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "Mostra passo per passo come le build e il killer cambiano il risultato. Resta aperto o chiuso come lo lasci.",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "Mette ciò che è mostrato nel posto scelto. Funziona anche con un doppio clic sul riquadro.",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "Mette ciò che è mostrato a ogni sopravvissuto della squadra che non lo ha ancora e ha un posto libero. Un oggetto sostituisce quello attuale.",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "Svuota il posto scelto. Funziona anche con un clic destro sul posto o con Canc.",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "Usa la build della scheda scelta – perk, oggetto, accessori – per tutti i sopravvissuti della squadra.",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "A mano: in OBS apri Strumenti → Impostazioni server WebSocket e attiva il server, poi inserisci qui porta e password.",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "Chiudi OBS. Poi si continua da solo.",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "Ora apri OBS. Fog Scout si collega poi da solo.",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS non risponde. Chiudi OBS e riaprilo.",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS è collegato. Porta e password sono state riprese.",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout è in esecuzione come amministratore e in questo caso non modifica nulla in OBS.",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS non trovato. Lo trovi gratis su obsproject.com.",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "Il tuo OBS è una versione portatile, che Fog Scout non può configurare.",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "Il server WebSocket di OBS è impostato senza password. Altri dispositivi nella tua rete potrebbero così controllare OBS, perciò Fog Scout non lo attiva.",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout non può modificare in sicurezza le impostazioni di OBS.",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "Attesa di OBS troppo lunga. Riprova.",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "Nel frattempo porta o password sono state modificate a mano, perciò non è stato ripreso nulla.",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "Il server WebSocket in OBS è già attivo.",
+    # the page "Einstellungen" (FSC-0118)
+    "Zeigt oder verbirgt die Karte.": "Mostra o nasconde la mappa.",
+    "Nächste Fassung derselben Map.": "Versione successiva della stessa mappa.",
+    "Karte im Spiel mit der Maus ziehen.": "Trascina la mappa nel gioco con il mouse.",
+    "Dreht um 90 Grad.": "Ruota di 90 gradi.",
+    "Bei Maps mit mehreren Etagen.": "Per le mappe con più piani.",
+    "Sucht den Map-Namen sofort.": "Cerca subito il nome della mappa.",
+    "Nimmt die Karte weg und sucht neu.": "Toglie la mappa e cerca di nuovo.",
+    "Zählt für deine Serie.": "Conta per la tua serie.",
+    "Beendet deine Serie.": "Termina la tua serie.",
+    "Speichert zugleich den Sofort-Clip.": "Salva anche la clip istantanea.",
+    "Auch ausserhalb einer Runde.": "Anche fuori da un round.",
+    "Stoppt alle vier.": "Ferma tutti e quattro.",
+    "Du wechselst zwischen Killer und Survivor.": "Passi da assassino a sopravvissuto e viceversa.",
+    "So sieht Fog Scout aus.": "L'aspetto di Fog Scout.",
+    "Was beim Anmelden und Minimieren geschieht.": "Cosa succede all'accesso e quando riduci a icona.",
+    "Sicherung": "Copie di sicurezza",
+    "Damit nichts verloren geht.": "Così non va perso nulla.",
+    "Fog Scout fragt vorher nach.": "Fog Scout chiede prima.",
+    "Im Match": "Nella partita",
+    "Was Fog Scout vom Bildschirm liest.": "Cosa legge Fog Scout dallo schermo.",
+    "Sprache im Spiel": "Lingua nel gioco",
+    "Map-Namen": "Nomi delle mappe",
+    "Selten nötig.": "Serve di rado.",
+    "Nach der Runde": "Dopo il round",
+    "Beginn und Ende": "Inizio e fine",
+    "Bild und Ton": "Immagine e suono",
+    "Was im Video zu sehen und zu hören ist.": "Cosa si vede e si sente nel video.",
+    "Mehr mit OBS": "Altro con OBS",
+    "Von stats.deadbydaylight.com.": "Da stats.deadbydaylight.com.",
+    "Runden, die nicht als normale zählen.": "Round che non contano come normali.",
+    "Dienste": "Servizi",
+    "Jeder ist freiwillig. Fog Scout läuft auch ohne.": "Ognuno è facoltativo. Fog Scout funziona anche senza.",
+    "Gelten auch im Spiel. Zum Ändern die Tasten anklicken und neue drücken.":
+        "Valgono anche nel gioco. Per cambiarli, clicca sui tasti e premi quelli nuovi.",
+    "Pop-up": "Finestra",
+    "Ganze Platte": "Tutto il disco",
+    "Sprache / Language": "Lingua / Language",
+    "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.":
+        "Per Fog Scout. La lingua del gioco è in Rilevamento.",
+    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "Chiaro, scuro o tutto nero per schermi OLED.",
+    "Für Schalter, Knöpfe und Markierungen.": "Per interruttori, pulsanti ed evidenziazioni.",
+    "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.":
+        "Superfici verde scuro, scritte chiare come carta, ambra come colore.",
+    "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.":
+        "Per tutte le pagine di Fog Scout, non per l'overlay nel gioco.",
+    "Anordnung": "Disposizione",
+    "Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge.":
+        "Pagine, schede e riquadri di nuovo nell'ordine originale.",
+    "Startet nach der Anmeldung und wartet unten rechts bei der Uhr.":
+        "Si avvia dopo l'accesso e attende in basso a destra vicino all'orologio.",
+    "Beim Minimieren zur Uhr": "Riduci vicino all'orologio",
+    "Das Fenster verschwindet aus der Taskleiste. Doppelklick auf das Symbol holt es zurück.":
+        "La finestra sparisce dalla barra delle applicazioni. Un doppio clic sull'icona la riporta.",
+    "Führt noch einmal Schritt für Schritt durch das Wichtigste.":
+        "Ti guida di nuovo passo dopo passo tra le cose più importanti.",
+    "Version": "Versione",
+    "Fragt GitHub, nur bei diesem Klick.": "Chiede a GitHub, solo con questo clic.",
+    "Neue Version": "Nuova versione",
+    "Installiert wird nie, solange DBD läuft.": "Non installa mai mentre DBD è in esecuzione.",
+    "Updates beim Start holen": "Scarica aggiornamenti all'avvio",
+    "Nur über die Verknüpfung. Eigene Änderungen werden nie überschrieben.":
+        "Solo tramite il collegamento. Le tue modifiche non vengono mai sovrascritte.",
+    "Tägliche Kopie": "Copia giornaliera",
+    "Runden und Match-Daten, jeweils die letzten 14 Stände.": "Round e dati partita, le ultime 14 copie.",
+    "Runden, Match-Daten, Einstellungen und eigene Karten in einer Datei. Ohne Aufnahmen.":
+        "Round, dati partita, impostazioni e mappe tue in un file. Senza registrazioni.",
+    "In eine Datei speichern oder aus einer Datei laden.": "Salva in un file o carica da un file.",
+    "Ordner": "Cartelle",
+    "Deine Daten und die mitgelieferten Karten im Explorer.": "I tuoi dati e le mappe incluse in Esplora file.",
+    "Fragt vorher nach und legt eine Kopie an.": "Chiede prima e crea una copia.",
+    "Runden, Match-Daten, eigene Bilder und Notizen bleiben. Danach startet Fog Scout neu.":
+        "Round, dati partita, immagini e note tue restano. Poi Fog Scout si riavvia.",
+    "Map automatisch erkennen": "Rileva la mappa da sola",
+    "Die passende Karte erscheint, sobald der Map-Name im Spiel steht.":
+        "La mappa giusta appare appena il nome compare nel gioco.",
+    "Nach der Runde ausblenden": "Nascondi dopo il round",
+    "Auch in der Lobby, beim Laden und wenn DBD zu ist.":
+        "Anche nella lobby, durante il caricamento e con DBD chiuso.",
+    "In Menüs ausblenden": "Nascondi nei menu",
+    "Solange im Spiel der Mauszeiger zu sehen ist, zum Beispiel mit Esc.":
+        "Finché nel gioco si vede il puntatore, per esempio con Esc.",
+    "Punkte mitzählen": "Conta i punti",
+    "Zählt die Punkte oben rechts und speichert sie je Kategorie bei der Runde.":
+        "Conta i punti in alto a destra e li salva per categoria nel round.",
+    "Ergebnis mitschreiben": "Annota il risultato",
+    "Merkt sich am Ende, wer entkommen ist, bis die offiziellen Daten da sind.":
+        "Ricorda alla fine chi è fuggito, finché non ci sono i dati ufficiali.",
+    "Sprachen im Spiel": "Lingue nel gioco",
+    "In welchen Sprachen Fog Scout Map-Namen sucht.": "Le lingue in cui Fog Scout cerca i nomi delle mappe.",
+    "Sprache selbst erkennen": "Rileva la lingua da sola",
+    "Steht das Spiel auf einer anderen Sprache, kommt sie von selbst dazu.":
+        "Se il gioco è in un'altra lingua, viene aggiunta da sola.",
+    "Auch erkennen, wenn etwas über DBD liegt": "Rileva anche se qualcosa copre DBD",
+    "Zum Beispiel ein Browserfenster. Nur solange DBD im Hintergrund ist.":
+        "Per esempio una finestra del browser. Solo con DBD in secondo piano.",
+    "Wie oft nachsehen": "Quanto spesso guardare",
+    "Mehr Blicke erkennen die Map etwas früher und brauchen mehr Leistung.":
+        "Più sguardi trovano la mappa un po' prima e richiedono più potenza.",
+    "Verdecktes Fenster, wie oft nachgesehen wird": "Finestra coperta, quanto spesso guardare",
+    "Mit Ton, damit du in der Wartezeit etwas anderes tun kannst.": "Con un suono, così nell'attesa puoi fare altro.",
+    "READY nicht vergessen": "Non dimenticare PRONTO",
+    "Wenn der Countdown abläuft und du noch nicht bereit bist.":
+        "Quando il conto alla rovescia sta per finire e non sei ancora pronto.",
+    "Runde ohne Blutpunkte": "Round senza punti sangue",
+    "Dein Bestand ist nach der Runde gleich, das Limit ist wohl erreicht.":
+        "Dopo il round ne hai quanti prima, quindi il limite è probabilmente raggiunto.",
+    "Eine Minute nach Beginn stand noch kein Map-Name im Bild.":
+        "Un minuto dopo l'inizio non c'era ancora il nome della mappa.",
+    "Bilanz der Sitzung": "Numeri della sessione",
+    "Runden, Spielzeit und Kills, sobald du DBD beendest.": "Round, tempo di gioco e uccisioni appena chiudi DBD.",
+    "Match-Daten holen": "Recupera i dati partita",
+    "Wenn viele Runden noch nicht mit der Stats-Seite abgeglichen sind.":
+        "Quando molti round non sono ancora sincronizzati con la pagina statistiche.",
+    "Match-Daten eingelesen": "Dati partita letti",
+    "Wie viele Matches dazukamen und dass die Datei gelöscht ist.":
+        "Quante partite si sono aggiunte e che il file è stato eliminato.",
+    "Nur wenn DBD im Hintergrund ist": "Solo con DBD in secondo piano",
+    "Solange du im Spiel bist, bleibt es still.": "Finché sei nel gioco resta in silenzio.",
+    "Meldung ausprobieren": "Prova una notifica",
+    "Im Spiel erscheint ein eigenes Fenster unten rechts, sonst eine Meldung von Windows.":
+        "Nel gioco appare una finestra in basso a destra, altrimenti una notifica di Windows.",
+    "Aufnehmen mit": "Registra con",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm.":
+        "OBS offre più scelta, Fog Scout non richiede un secondo programma.",
+    "Startet und stoppt von selbst.": "Si avvia e si ferma da sola.",
+    "Ordner für Aufnahmen": "Cartella delle registrazioni",
+    "Ist er voll, gehen die ältesten Aufnahmen zuerst.": "Quando è piena, si eliminano prima le più vecchie.",
+    "Schon beim Laden beginnen": "Inizia già al caricamento",
+    "Der Anfang der Runde ist sicher drauf, dazu der Ladebildschirm.":
+        "L'inizio del round c'è di sicuro, insieme alla schermata di caricamento.",
+    "Nach dem Ende weiter aufnehmen": "Continua dopo la fine",
+    "So ist das Ergebnis noch zu sehen.": "Così si vede ancora il risultato.",
+    "Sekunden davor mitspeichern": "Salva anche i secondi prima",
+    "Nimmt mit, was kurz vor der Aufnahme war.": "Include ciò che è successo poco prima della registrazione.",
+    "Nur das DBD-Fenster": "Solo la finestra di DBD",
+    "Ohne Discord, Benachrichtigungen und andere Fenster.": "Senza Discord, notifiche e altre finestre.",
+    "Overlay ins Video": "Overlay nel video",
+    "Wähle, was davon im Video zu sehen ist.": "Scegli quali parti si vedono nel video.",
+    "Stellt OBS ein, sobald DBD startet.": "Imposta OBS appena si avvia DBD.",
+    "Sofort-Clip mit F8": "Clip istantanea con F8",
+    "Speichert die letzten Sekunden als eigenes Video.": "Salva gli ultimi secondi come video a parte.",
+    "Editor-Projekte von selbst speichern": "Salva da soli i progetti dell'editor",
+    "Ausgeschaltet speichert nur Strg+S.": "Se disattivato, salva solo Ctrl+S.",
+    "Farming-Runden getrennt ablegen": "Tieni separati i round di farming",
+    "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "Quelle tenute e quelle con un segno restano.",
+    "OBS mit DBD starten": "Avvia OBS con DBD",
+    "Falls es noch nicht läuft. OBS öffnet sich minimiert.":
+        "Se non è già in esecuzione. OBS si apre ridotto a icona.",
+    "Zwischenspeicher nur beim Spielen": "Buffer di replay solo mentre giochi",
+    "Startet den Wiederholungspuffer von OBS mit DBD und stoppt ihn danach. F8 braucht ihn.":
+        "Avvia il buffer di replay di OBS con DBD e poi lo ferma. F8 ne ha bisogno.",
+    "Szene mit dem Spiel wechseln": "Cambia scena con il gioco",
+    "Zum Beispiel mit Kamera in der Lobby und ohne im Match.":
+        "Per esempio con la webcam nella lobby e senza nella partita.",
+    "Zugang zu OBS": "Accesso a OBS",
+    "OBS mitstarten, Zwischenspeicher, Szenen wechseln": "Avvio di OBS, buffer di replay, cambio scena",
+    "Abgleich": "Sincronizzazione",
+    "Stats-Seite nach dem Spielen öffnen": "Apri la pagina statistiche dopo aver giocato",
+    "Holt die letzten 30 Matches, sobald du DBD beendest. Nie während des Spiels.":
+        "Recupera le ultime 30 partite appena chiudi DBD. Mai durante il gioco.",
+    "Im Browser einrichten": "Configura nel browser",
+    "Einmal nötig, damit die Seite deine Matches speichert.":
+        "Serve una volta, perché la pagina salvi le tue partite.",
+    "Ohne Crossplay ist Farming": "Senza crossplay è farming",
+    "Runden, bei denen Crossplay in der Lobby aus war.": "Round con il crossplay disattivato nella lobby.",
+    "Alle Runden auf diesem Server": "Tutti i round su questo server",
+    "Zählen ebenfalls als Farming.": "Contano anch'essi come farming.",
+    "Farming-Gegner": "Avversari di farming",
+    "Rechtsklick auf einen Charakter unter Statistik › Gegner.":
+        "Clic destro su un personaggio in Statistiche › Avversari.",
+    "Alle Matches neu holen": "Recupera di nuovo tutte le partite",
+    "Die letzten 30, zum Beispiel nach einer Neuinstallation.":
+        "Le ultime 30, per esempio dopo una nuova installazione.",
+    "Für die Fehlersuche: nur Feldnamen, keine Werte.":
+        "Per la ricerca di errori: solo nomi dei campi, nessun valore.",
+    "Neu holen, Aufbau speichern": "Recuperare di nuovo, salvare la struttura",
+    "Nimmt deine Runden auf.": "Registra i tuoi round.",
+    "Zeigt in der Musikkarte, was als Nächstes kommt.": "Mostra nella scheda musica cosa viene dopo.",
+    "Lädt deine Clips hoch, Runden nur auf Wunsch.": "Carica le tue clip, i round solo se vuoi.",
+    "Hilft in der Suche und in den Editoren, nur auf deinen Klick.":
+        "Aiuta nella ricerca e negli editor, solo con un tuo clic.",
+    "Spielserver": "Server di gioco",
+    "Welche Regionen DBD für dich nehmen darf, mit Ping.": "Quali regioni può usare DBD per te, con il ping.",
+    "Alle Tasten zurücksetzen": "Ripristina tutti i tasti",
+    "Setzt alle auf die Belegung vom ersten Start.": "Riporta tutti ai tasti del primo avvio.",
+    "Fragen und Ideen": "Domande e idee",
+    "Starten": "Avvia",
+    "Jetzt suchen": "Cerca ora",
+    "Sichern …": "Salva …",
+    "Wiederherstellen …": "Ripristina …",
+    "Importieren …": "Importa …",
+    "Daten öffnen": "Apri dati",
+    "Karten öffnen": "Apri mappe",
+    "Löschen …": "Elimina …",
+    "Zurücksetzen …": "Ripristina …",
+    "{n} pro Sekunde": "{n} al secondo",
+    "Testen": "Prova",
+    "Ändern …": "Cambia …",
+    "Skript kopieren": "Copia script",
+    "Öffnen": "Apri",
+    "Meldungen": "Notifiche",
+    "Mit der Runde zu einer Datei verbinden": "Unisci al round in un solo file",
+    "Sonst liegt der Anfang als eigene Datei daneben.": "Altrimenti l'inizio resta accanto come file a parte.",
+    "Im Video zeigen": "Mostra nel video",
+    "Aufnehmen": "Registra",
+    "Jede Quelle auf eigener Tonspur": "Ogni fonte su una traccia propria",
+    "So kannst du später im Clip-Editor zum Beispiel Discord ausschalten.":
+        "Così nell'editor clip puoi disattivare per esempio Discord.",
+    "Kurze Meldung zeigen": "Mostra una breve notifica",
+    "Unten rechts, auch im Spiel, ohne Ton.": "In basso a destra, anche nel gioco, senza suono.",
+    "Zugang": "Accesso",
+    "„Als nächstes“ zeigen": "Mostra «Prossimi brani»",
+    "Unter oder neben dem laufenden Lied.": "Sotto o accanto al brano in corso.",
+    "Einmal einrichten": "Da configurare una volta",
+    "Clips von selbst hochladen": "Carica le clip da sole",
+    "Wer sie sehen darf": "Chi può vederle",
+    "In Playlists einsortieren": "Aggiungi alle playlist",
+    "Danach einmal neu verbinden.": "Poi ricollegati una volta.",
+    "Dienst": "Servizio",
+    "Jeder hat seinen eigenen Schlüssel, sein Modell und seine Kosten.":
+        "Ognuno ha la sua chiave, il suo modello e i suoi costi.",
+    "Fragen in der Suche": "Domande nella ricerca",
+    "Fragen zur Statistik": "Domande sulle statistiche",
+    "Vorschläge im Clip-Editor": "Suggerimenti nell'editor clip",
+    "Dabei Standbilder mitschicken": "Invia anche fermi immagine",
+    "Vorschläge im Bild-Editor": "Suggerimenti nell'editor immagini",
+    "Was gesendet wird": "Cosa viene inviato",
+    "Kosten": "Costi",
+    "Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Tutti nella conversazione devono accettare la registrazione.",
+    "In Lobby und Menü": "In lobby e menu",
+    "Dashboard öffnen": "Apri dashboard",
+    "Trennen": "Disconnetti",
+    "Datei laden …": "Carica file …",
+    "Schlüssel (API-Key)": "Chiave (API key)",
+    "Übriger PC-Ton": "Altro suono del PC",
+    "Alles zusammen": "Tutto insieme",
+    "Ein": "Attivo",
+    "heute": "oggi",
+    "nichts": "nulla",
+    "gestern": "ieri",
+    "{n} von {total} Meldungen sind ein.": "{n} notifiche su {total} sono attive.",
+    "Kostenlos und offen, ein Fan-Projekt.": "Gratuito e aperto, un progetto di fan.",
+    "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.":
+        "{used} occupati, {free} liberi. Pieno? Si eliminano le più vecchie.",
+    "zuletzt {day}": "ultima {day}",
+    "keine": "nessuna",
+    "ein": "attivo",
+    "Maps werden von selbst erkannt.": "Le mappe vengono rilevate da sole.",
+    "Maps werden nicht von selbst erkannt.": "Le mappe non vengono rilevate da sole.",
+    "{n} fehlen": "{n} da fare",
+    "{n} offen": "{n} senza risultato",
+    "Noch keine offiziellen Match-Daten.": "Ancora nessun dato ufficiale delle partite.",
+    "{n} von {total} Diensten verbunden, Spielserver: {words}.":
+        "{n} servizi su {total} connessi, server di gioco: {words}.",
+    "{n} von {total} Diensten verbunden.": "{n} servizi su {total} connessi.",
+    "{n} von {total} Hotkeys belegt, keiner doppelt.": "{n} hotkey su {total} assegnate, nessuna doppia.",
+    "{n} von {total} Hotkeys belegt, {double} doppelt.": "{n} hotkey su {total} assegnate, {double} doppie.",
+    "Letzte Aufnahme": "Ultima registrazione",
+    "alles abgeglichen": "tutto sincronizzato",
+    "{n} Runden seit dem letzten Abgleich.": "{n} round dall'ultima sincronizzazione.",
+    "Alle Runden sind abgeglichen.": "Tutti i round sono sincronizzati.",
+    "Ohne": "Nessuno",
+    "Belegt": "Assegnate",
+    "Ohne Taste": "Senza tasto",
+    "Doppelt": "Doppie",
+    "Nur solange DBD vorne ist": "Solo con DBD in primo piano",
+    "Mehr dazu": "Altro",
+    "Zuklappen": "Chiudi",
+    "{n} geändert": "{n} modificate",
+    "In Einstellungen suchen": "Cerca nelle impostazioni",
+    "Zeigt nur, was du anders eingestellt hast als beim ersten Start":
+        "Mostra solo ciò che hai impostato diversamente dal primo avvio",
+    "Weitere zeigen": "Mostra altro",
+    "Suche": "Ricerca",
+    "Geändert": "Modificate",
+    "{n} Einstellungen, ein Klick links öffnet wieder einen Bereich.":
+        "{n} impostazioni, un clic a sinistra riapre un'area.",
+    "Wofür": "A cosa serve",
+    "Zustand": "Stato",
+    "Auf Standard: {value}": "Predefinito: {value}",
+    "Deine Belegung": "I tuoi tasti",
+    "Alles wie beim ersten Start.": "Tutto come al primo avvio.",
+    "Noch keine Aufnahme. Die nächste erscheint hier.": "Ancora nessuna registrazione. La prossima appare qui.",
+    "Stand": "Situazione",
+    "Anders als beim ersten Start": "Diverso dal primo avvio",
+    "Runde": "Round di gioco",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "Avvio",
+    "Runden werden nicht aufgenommen.": "I round non vengono registrati.",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.": "Ogni round viene registrato con {name}, {size} liberi.",
+    "Jede Runde wird mit {name} aufgenommen.": "Ogni round viene registrato con {name}.",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}, ultimo backup {day}.",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}, ancora nessun backup.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Serie {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} dallo schermo o a mano",
+    "keine Killer-Runden mit Ergebnis":
+        "nessun round da Killer con risultato",
+    "keine Survivor-Runden mit Ergebnis":
+        "nessun round da Sopravvissuto con risultato",
+    "zählt nicht (von Hand)":
+        "non conta (a mano)",
+    "wahrscheinlich {result}":
+        "probabilmente {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (secondo la schermata)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 round aspetta il tuo risultato",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} round aspettano il tuo risultato",
+    "Alle ansehen":
+        "Mostra tutti",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "Il round non conta in nessuna serie. Puoi cambiarlo in Statistiche → Ultimi round.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "Risultato non salvato, il file è bloccato in questo momento. Fai clic di nuovo.",
+    "Ergebnis unbekannt":
+        "risultato sconosciuto",
+    "Letzte Antwort zurückgenommen.":
+        "Ultima risposta annullata.",
+    "Nein, gewonnen":
+        "No, vinto",
+    "Nein, verloren":
+        "No, perso",
+    "Nicht zählen":
+        "Non contare",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "Annulla la tua ultima risposta: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "Mostra tutti i round senza risultato, evidenziati in Statistiche → Ultimi round.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "Conta il round come vinto nelle serie finché la pagina statistiche non lo conosce.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "Conta il round come perso nelle serie finché la pagina statistiche non lo conosce.",
+    "als gewonnen gezählt":
+        "contato come vinto",
+    "als verloren gezählt":
+        "contato come perso",
+    "wird nicht gezählt":
+        "non conta",
+    "gewonnen":
+        "vinto",
+    "verloren":
+        "perso",
+    "noch {n} offen":
+        "altri {n} senza risultato",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "Configura OBS",
+    "obsproject.com öffnen":
+        "Apri obsproject.com",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "Attiva il server WebSocket in OBS e riprende porta e password. Solo con un tuo clic.",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout attiva il server WebSocket in OBS e riprende porta e password. Per farlo OBS deve essere chiuso una volta.",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "Smette di aspettare. I tuoi valori precedenti restano.",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "Apre nel browser la pagina di download di OBS. Fog Scout non scarica e non installa nulla.",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "Un momento …",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "Nel browser si apre una scheda di Tampermonkey. Lì fai clic su «Installa».",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "Il browser mostra solo testo? Allora manca Tampermonkey o l'interruttore è spento. Torna al passo 2 o 3.",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "Non funziona, o si apre un browser diverso dal tuo? Allora usa «Copia script».",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "Poi elimina in Tampermonkey il vecchio script «DbD Map Scout – match export», altrimenti salvano entrambi.",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "Impossibile aprire la pagina. Usa «Copia script».",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Apre lo script nel tuo browser, dalla pagina di Fog Scout su GitHub.",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "Nel browser si apre una scheda di Tampermonkey. Lì fai clic su «Installa». Se il browser mostra solo testo, manca Tampermonkey o l'interruttore per gli script utente è spento. Ti aiuta la guida in Impostazioni → Dati partita.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Apre lo script nel tuo browser, dalla pagina di Fog Scout su GitHub. Tampermonkey chiede poi se vuoi installarlo. Fog Scout non lo scarica mai da sé. Finché DBD è in esecuzione non si apre nulla.",
+    "Eine Station zurück (Pfeil nach links).":
+        "Una tappa indietro (freccia sinistra).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "Avanti (Invio o freccia destra).",
+    "Beendet die Einführung (Esc).":
+        "Termina l'introduzione (Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "Introduzione chiusa: errore alla tappa {name}",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "Introduzione: elemento della tappa {name} non trovato – la scheda è al centro.",
+    "Willkommen bei Fog Scout":
+        "Benvenuto in Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "In circa due minuti vedi che cosa fa il programma per te. Le tue impostazioni non cambiano.",
+    "Los geht’s":
+        "Iniziamo",
+    "Das meiste passiert von selbst":
+        "Quasi tutto avviene da solo",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "Avvia semplicemente DBD. Fog Scout riconosce la mappa, ti mostra la cartina nel gioco e la nasconde dopo il round. Qui vedi che cosa succede in questo momento.",
+    "Du bestimmst, was im Spiel erscheint":
+        "Decidi tu che cosa appare nel gioco",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "In questa riga attivi e disattivi gli elementi. Con «Disponi» li sposti dove li vuoi.",
+    "Alle Karten zum Nachschauen":
+        "Tutte le mappe da consultare",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "Un clic su una mappa apre la vista grande. Puoi scegliere le preferite, scrivere note e aggiungere immagini tue.",
+    "Starke Szene? Drück {key}":
+        "Bella scena? Premi {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} segna il punto nella registrazione e, se vuoi, salva subito gli ultimi secondi come clip. {recording}",
+    "Starke Szene? Merk sie dir":
+        "Bella scena? Segnala",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "Un tasto segna il punto nella registrazione e, se vuoi, salva subito gli ultimi secondi come clip. Non ne hai ancora scelto uno: puoi farlo in Impostazioni → Hotkey. {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "La registrazione è ancora disattivata: puoi attivarla in Impostazioni → Registrazioni.",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout registra i tuoi round da solo.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "I tuoi round li registra OBS, Fog Scout gli dice quando.",
+    "Clips schnell teilen":
+        "Condividi le clip in fretta",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "Con «Condivisione rapida» accorci una clip, copri i nomi e la salvi. L'editor grande non serve.",
+    "Sieh, wie es läuft":
+        "Guarda come sta andando",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "Fog Scout conta da solo round, mappe, tempi di attesa e serie. Per uccisioni e fughe esatte puoi aggiungere i tuoi dati partita. Li configuri più tardi in «Aiuto».",
+    "Nicht gefunden? Such danach":
+        "Non lo trovi? Cercalo",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F trova ogni impostazione, ogni pagina e ogni mappa.",
+    "Das war’s schon":
+        "Tutto qui",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche la guida per i dati partita e il manuale. {pages}",
+    "Kurze Einführung":
+        "Breve introduzione",
+    "Hilfe":
+        "Aiuto",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "Introduzione, manuale, configurazione e contatti.",
+    "Einführung starten":
+        "Avvia l'introduzione",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "Le cose più importanti in circa due minuti.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "Per uccisioni, fughe e bloodpoint esatti.",
+    "Einrichtung nochmals starten":
+        "Riavvia la configurazione",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "Lingua, overlay, hotkey e altro.",
+    "Handbuch":
+        "Manuale",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "Tutto nei dettagli, su GitHub nel browser (in inglese).",
+    "Fragen, Fehler und Ideen.":
+        "Domande, errori e idee.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "Impossibile aprire la pagina. La trovi qui: {url}",
+    "Bewegung im Fenster":
+        "Movimento nella finestra",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "Per le piccole immagini dell'introduzione e la comparsa della ricerca. Con «Disattivato» resta tutto fermo.",
+    "Wie Windows":
+        "Come Windows",
+    "An":
+        "Attivo",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "Configura altro",
+    "Alles hier ist freiwillig und geht auch später.":
+        "Qui è tutto facoltativo e si può fare anche dopo.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "Per uccisioni, fughe e bloodpoint esatti. Una guida ti accompagna.",
+    "Anleitung öffnen …":
+        "Apri la guida …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "Apre la guida per i dati partita.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "Registra ogni partita da solo, con OBS o solo con Fog Scout.",
+    "Auswählen …":
+        "Scegli …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "Alle impostazioni delle registrazioni: con cosa, dove e quanto.",
+    "Mit OBS verbinden …":
+        "Collega a OBS …",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube e un servizio di IA.",
+    "Ansehen …":
+        "Guarda …",
+    "Zu den Diensten in den Einstellungen.":
+        "Ai servizi nelle impostazioni.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "In quali regioni DBD cerca le partite. Solo per questo Windows chiede i diritti di amministratore.",
+    "Regionen wählen …":
+        "Scegli le regioni …",
+    "Öffnet die Seite Server.":
+        "Apre la pagina Server.",
+    "Genaue Kills und Escapes":
+        "Uccisioni e fughe esatte",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "I numeri vengono dalla pagina delle statistiche. Una guida ti accompagna passo per passo, ci vogliono pochi minuti.",
+    "Jetzt einrichten":
+        "Configura ora",
+    "Nicht mehr zeigen":
+        "Non mostrare più",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "Il suggerimento non torna più. Trovi la guida sotto «Aiuto».",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "Il suggerimento non torna più. Trovi l'introduzione sotto «Aiuto».",
+    "Einführung fortsetzen?":
+        "Continuare l'introduzione?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "Riprende da dove ti eri fermato.",
+    "Weitermachen":
+        "Riprendi",
+    "Zeigt die nächste Station der Einführung.":
+        "Mostra la prossima tappa dell'introduzione.",
+    "Neu: kurze Einführung":
+        "Novità: breve introduzione",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "Le cose più importanti in circa due minuti. Le tue impostazioni non cambiano.",
+    "Zeigen":
+        "Mostra",
+    "Startet die Einführung.":
+        "Avvia l'introduzione.",
+    "Zieh es, wohin du willst":
+        "Trascinalo dove vuoi",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "Fai clic su «Disponi», poi trascina gli elementi qui nell'anteprima o direttamente nel gioco. Le frecce spostano con precisione l'elemento scelto.",
+    "Schneller Platz, passende Grösse":
+        "Posto rapido, dimensione giusta",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "In «Posto rapido» basta un clic per mettere l'elemento scelto al suo posto. Lì regoli anche dimensione e opacità.",
+    "Jedes Element, wie du es magst":
+        "Ogni elemento come piace a te",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Scegli un elemento in alto e qui compaiono le sue impostazioni. Per i valori di sistema, ad esempio, quali righe vedi.",
+    "Alles auf einmal, ohne Risiko":
+        "Tutto in una volta, senza rischi",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "Una preimpostazione ridispone tutti gli elementi. Se non ti piace, «Annulla modifica» riporta tutto com'era.",
+    "Schnell zur richtigen Karte":
+        "Subito alla mappa giusta",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "Bastano poche lettere, Invio mostra il primo risultato nel gioco. Accanto puoi vedere solo le preferite, le ultime mappe giocate o un realm.",
+    "Deine Notiz spielt mit":
+        "La tua nota gioca con te",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "Apri una mappa e scrivi ciò che vuoi ricordare. Nel prossimo round lì lo trovi nel gioco, sotto la mappa.",
+    "Karten nach deinem Geschmack":
+        "Mappe secondo i tuoi gusti",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "Qui scegli lo stile di tutte le mappe. Con «Aggiungi immagine mappa …» in fondo alla pagina usi un'immagine tua.",
+    "Nach der ersten Runde geht es los":
+        "Si parte dopo il primo round",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "Allora qui vedi a colpo d'occhio come va. «Dettagli» apre di più su ogni parte.",
+    "Vom Überblick ins Detail":
+        "Dalla panoramica ai dettagli",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "«Dettagli» apre di più su un grafico, «Panoramica» ti riporta indietro. Un clic su una mappa o un killer mostra solo quei round.",
+    "Nur die Runden, die du meinst":
+        "Solo i round che ti interessano",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "Periodo e ruolo li scegli subito. «Filtri» offre di più, ad esempio killer, mappa e regione.",
+    "Deine Rekorde":
+        "I tuoi record",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "In «Record» trovi le tue serie più lunghe, la settimana migliore e il round più lungo.",
+    "Noch mehr mit Match-Daten":
+        "Ancora di più con i dati partita",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "Così vedi anche perk e Punti Sangue. «Aiuto» → «Configura i dati partita» ti guida passo dopo passo.",
+    "„{page}“ kurz vorstellen?":
+        "Una breve presentazione di «{page}»?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "Il più importante di questa pagina in un minuto. Lo trovi anche dopo in «Aiuto».",
+    "Nicht jetzt":
+        "Non ora",
+    "Nie mehr fragen":
+        "Non chiedere più",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "Non lo chiede più in questa pagina. Trovi l'introduzione in «Aiuto».",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "Non lo chiede più in nessuna pagina. Trovi tutte le introduzioni in «Aiuto».",
+    "Einführung: {page}":
+        "Introduzione: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "Presenta in breve la pagina «{page}».",
+    "Schneiden auf der Zeitleiste":
+        "Tagliare sulla timeline",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "Trascina l'inizio o la fine di una clip per accorciarla. «Dividi» la taglia alla testina, «Elimina» rimuove la clip selezionata.",
+    "Klick ins Bild":
+        "Fai clic sull'immagine",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "Un clic su un punto libero apre un menu. Riquadro di censura, testo, freccia o riquadro finiscono proprio lì.",
+    "Abspielen, Anfang und Ende":
+        "Riproduzione, inizio e fine",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "La barra spaziatrice riproduce e mette in pausa. Accanto stabilisci dove inizia e dove finisce la clip, e guardi l'intero montaggio.",
+    "Alles Weitere unter „Mehr“":
+        "Tutto il resto in «Altro»",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "Nella colonna a destra trovi «Censura», «Testo e zoom» e «Suono». Tutto il resto è in «Altro», più in fretta con la ricerca (Ctrl+F).",
+    "Fertig? Dann exportieren":
+        "Finito? Allora esporta",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Scegli a cosa serve la clip, per esempio Discord o YouTube. Fog Scout ne crea il video adatto. «Salva» conserva solo il progetto per continuare più tardi.",
+    "Stellt den Editor in einer Minute vor.":
+        "Presenta l'editor in un minuto.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "Il più importante in un minuto. Lo trovi anche dopo in «Scorciatoie da tastiera» (tasto ?).",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "Non lo chiede più nell'editor. Trovi l'introduzione in «Scorciatoie da tastiera» (tasto ?).",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "Non lo chiede più da nessuna parte. Trovi questa introduzione in «Scorciatoie da tastiera» (tasto ?), tutte le altre nella finestra principale in «Aiuto».",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "Configurazione in OBS",
+    "Einrichtung in OBS:":
+        "Configurazione in OBS:",
+    "Meine Einrichtung behalten":
+        "Mantieni la mia configurazione",
+    "Eigenes Profil anlegen":
+        "Crea un profilo separato",
+    "Meine behalten":
+        "Mantieni la mia",
+    "Eigenes Profil":
+        "Profilo separato",
+    "Zurück zu meiner OBS-Einrichtung":
+        "Torna alla mia configurazione di OBS",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "Con un profilo separato le tue scene e impostazioni restano intatte. Viene registrata la finestra di DBD: imposta DBD su «Schermo intero in finestra», lo schermo intero esclusivo non funziona.",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "Vale dal prossimo clic su «Configura OBS». Il profilo separato «Fog Scout» ha una propria raccolta di scene. OBS vi passa quando parte DBD e poi torna indietro, mai durante una registrazione o una diretta.",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS usa di nuovo il profilo e la raccolta di scene di prima. Il profilo «Fog Scout» resta in OBS, dove puoi eliminarlo.",
+    "Richte das eigene Profil in OBS ein …":
+        "Configuro il profilo separato in OBS …",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "Il profilo «Fog Scout» è pronto. OBS vi passa quando parte DBD e poi torna indietro.",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS sta usando il profilo «Fog Scout» e torna indietro dopo DBD.",
+    "Fog Scout hat OBS geöffnet": "Fog Scout ha aperto OBS",
+    "Deine Runden werden aufgenommen.": "I tuoi round vengono registrati.",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS usa il profilo «Fog Scout».",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS sta registrando, trasmettendo o tenendo pronti gli ultimi secondi. In questo caso Fog Scout non cambia profilo. Dopo fai di nuovo clic su «Configura OBS».",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "Hai cambiato direttamente in OBS e resta così. «Configura OBS» riattiva il profilo separato.",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "Il tuo profilo o la tua raccolta di scene di prima non esiste più in OBS. Scegli tu direttamente in OBS.",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "Il profilo «Fog Scout» non esiste più in OBS. «Configura OBS» lo ricrea.",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "Non è stato possibile configurare il profilo separato. La tua configurazione in OBS è invariata.",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout non riesce a memorizzare la tua configurazione, quindi OBS resta com'è.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "OBS non è raggiungibile. Apri OBS e fai di nuovo clic su «Configura OBS».",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS usa di nuovo la tua configurazione. Il profilo «Fog Scout» resta in OBS.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "In OBS è ancora attivo il buffer di replay. Fermalo in OBS, poi OBS torna alla tua configurazione.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "La sorgente «{name}» non è una cattura della finestra. Rinominala in OBS, poi Fog Scout ne crea una nuova.",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS torna alla tua configurazione appena non registra più ed è raggiungibile.",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Il profilo separato esiste solo quando registra OBS. Scegli prima «Registra con: OBS».",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS non è nel profilo «Fog Scout». «Configura OBS» lo riattiva.",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "Viene registrato ciò che hai impostato tu in OBS.",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "Cambia una sola cosa nelle impostazioni di OBS: il server WebSocket si attiva. Per farlo OBS deve essere chiuso una volta. Poi Fog Scout apre OBS e si collega.",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "Su questa porta non risponde OBS. Clicca su «Configura OBS» o inserisci la porta a mano.",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "La prova è diventata una vera registrazione, che continua.",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "Usi OBS anche per altro? Con un profilo separato le tue scene e impostazioni restano intatte.",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "L'unità delle registrazioni è quasi piena. Libera spazio o scegli un'altra cartella.",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "La password non corrisponde a quella di OBS. Clicca su «Configura OBS» o inseriscila a mano.",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "La cartella delle registrazioni non è raggiungibile. Collega l'unità o scegli un'altra cartella.",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "Non è stato possibile impostare l'audio in OBS. Per questo Fog Scout non ha registrato nulla.",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "Il buffer di replay di OBS è attivo e una prova potrebbe disturbarlo. Fog Scout controlla invece il file del tuo prossimo round.",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "La configurazione è ancora in corso. Clicca di nuovo dopo.",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "La prova non è riuscita. Maggiori dettagli nel log.",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "La prova è vuota o illeggibile. Scegli un altro encoder in OBS in «Impostazioni → Uscita».",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "La prova è nera. Imposta DBD su «Schermo intero in finestra» e clicca di nuovo.",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "La prova era già finita e nel frattempo OBS sta registrando altro. Il suo file resta dov'è.",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "La prova è stata interrotta. Clicca di nuovo.",
+    "Die Probeaufnahme läuft …":
+        "La registrazione di prova è in corso …",
+    "Die Probedatei bleibt liegen: {file}":
+        "Il file di prova resta dov'è: {file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Discord e il tuo microfono vengono registrati solo se li attivi qui. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "Una finestra ti guida in tutto: cartella, audio, connessione e una registrazione di prova.",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "È in corso una registrazione. Clicca di nuovo dopo.",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "Fatto. OBS registra, l'immagine e le tracce audio ci sono.",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "Fatto. OBS registra. L'immagine e l'audio del gioco vengono controllati al prossimo avvio di DBD.",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout è impostato per registrare senza OBS. Scegli prima «Registra con: OBS».",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout sta controllando la prova …",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "Non è possibile scrivere nella cartella delle registrazioni. Scegli un'altra cartella.",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "Nella prova manca dell'audio: ci sono {got} tracce audio su {want}. Controlla le tracce audio in OBS in «Impostazioni → Uscita».",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "Clicca prima su «Configura OBS» per creare il profilo separato.",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "Solo se non funziona, a mano: in OBS attiva il server in «Strumenti → Impostazioni server WebSocket», inserisci qui porta e password e prova.",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
+        "OBS non risponde più. Fog Scout ferma la prova appena torna possibile. Se in OBS è ancora in corso, puoi fermarla anche lì.",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "Nel tuo OBS ci sono sorgenti audio tue che possono registrare la tua voce o Discord: {names}. Fog Scout non le silenzia, nemmeno nelle tue partite. Se va bene, clicca di nuovo.",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "Con il profilo separato non sono mai incluse.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "OBS non è raggiungibile. Apri OBS e clicca di nuovo.",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "OBS registra, Fog Scout avvia e ferma a ogni round.\nIn «Connessioni → OBS → Configura» una finestra ti guida in tutto e alla fine fa una registrazione di prova.\nConsigliato: formato MKV o MP4 ibrido, cattura finestra invece di cattura gioco.",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS registra. La prova non può essere controllata perché manca ffmpeg.",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS sta già registrando per conto suo. Ferma la registrazione in OBS e clicca di nuovo.",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS registra per cinque secondi al massimo. Fog Scout controlla il file e poi lo elimina.",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS registra in un'altra cartella. Imposta la tua cartella delle registrazioni in OBS in «Impostazioni → Uscita».",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS non avvia la registrazione, di solito per via dell'encoder. Scegline un altro in OBS in «Impostazioni → Uscita».",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS sta trasmettendo o usa la fotocamera virtuale. Clicca di nuovo dopo.",
+    "Probe aufnehmen":
+        "Registra una prova",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "Attiva la registrazione e scegli dove salvare i video.",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "Durante un round non si fanno registrazioni di prova.",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "«Imposta l'audio in OBS» è disattivato: la prova registra ciò che hai impostato tu in OBS, forse anche il tuo microfono.",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "Registra OBS o Fog Scout",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS offre più scelta, Fog Scout non richiede un secondo programma. Scegli in Impostazioni → Registrazioni. Se registri delle voci, per esempio da Discord o dal microfono, tutti nella conversazione devono essere d'accordo.",
+    "Jede Runde zum Nachschauen":
+        "Ogni round da rivedere",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "Un clic su un round lo apre nel lettore, proprio qui. Filtri e ordinamento ti aiutano a cercare, e puoi passare dai riquadri all'elenco.",
+    "Hier landen deine Clips":
+        "Qui arrivano le tue clip",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "Ciò che salvi con {key} va nella scheda «Clip», come le clip dell'editor. Quanti secondi sono, lo imposti in Impostazioni → Registrazioni.",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "Tutte le tue clip vanno nella scheda «Clip», anche quelle dell'editor. Il tasto che salva subito gli ultimi secondi si sceglie in Impostazioni → Hotkey.",
+    "Behalten, was dir wichtig ist":
+        "Conserva ciò che conta per te",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "Quando lo spazio scarseggia, Fog Scout elimina i round vecchi. Con la stella nel lettore («Conserva») un round resta comunque. Quanto spazio usare, lo imposti in Impostazioni → Registrazioni.",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "Quale mappa è in corso?",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "È sempre in cima. Se il riconoscimento non è riuscito, aiuta «Scansiona». Con «Scegli mappa …» la scegli tu.",
+    "Ist alles bereit?":
+        "È tutto pronto?",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "Riconoscimento, registrazione, PC e server sono qui insieme. Se qualcosa non va, lo vedi prima qui.",
+    "Schnell ein und aus":
+        "Accendi e spegni in fretta",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "Qui attivi e disattivi le cose più importanti, senza cercarle nelle impostazioni.",
+    "Dein Tag auf einen Blick":
+        "La tua giornata in breve",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "Qui Fog Scout conta le tue partite di oggi. Sotto trovi le ultime partite e i valori del tuo PC.",
+    "Wer hält länger durch?":
+        "Chi resiste di più?",
+    "Erklärung":
+        "Spiegazione",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "Prima attiva «Nel gioco» in cima. «Avvia chase» fa partire il cronometro, dopo l’atterramento premi «Cambia lato». La chase più lunga prende il punto.",
+    "Im Spiel mit Tasten":
+        "Con i tasti, nel gioco",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "Fai clic sul piccolo campo nel pulsante e premi il tuo tasto. Così usi il cronometro senza lasciare DBD.",
+    "Die Tafel im Spiel":
+        "Il tabellone nel gioco",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "L’interruttore «Nel gioco» in cima lo attiva. Posizione, dimensione e opacità le scegli qui.",
+    "Vier Timer, deine Wahl":
+        "Quattro timer a tua scelta",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "Fai clic su un nome e scegli che cosa conta: la protezione dopo lo sgancio, un perk o un tempo tuo.",
+    "Ein Tastendruck genügt":
+        "Basta premere un tasto",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "Fai clic sul piccolo campo a destra e premi il tuo tasto. Se in cima «Nel gioco» è attivo, fa partire il timer.",
+    "Manches geht von selbst":
+        "Qualcosa va da sé",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "Se vuoi, il timer parte appena qualcuno viene sganciato. Da killer puoi far mostrare anche le fasi di gancio.",
+    "Die Timer im Spiel":
+        "I timer nel gioco",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "L’interruttore «Nel gioco» in cima li attiva. Posizione, aspetto e dimensione li scegli qui.",
+    "Stell ein Team zusammen":
+        "Componi una squadra",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "Fai clic su un posto e scegli un perk qui sotto, un doppio clic lo inserisce. Con il tasto destro lo copi o lo togli.",
+    "Wer repariert mit wem?":
+        "Chi ripara con chi?",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "Un clic sulla lettera accanto a «Sopravvissuto» divide la squadra. Stessa lettera vuol dire stesso generatore.",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "I perk sono ordinati in base a quanto cambiano il risultato. Sopra scegli di che cosa si tratta, per esempio le cure.",
+    "Das Ergebnis":
+        "Il risultato",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "Il numero grande segue ogni modifica. «Tieni per il confronto» fissa lo stato attuale, e vedi la differenza.",
+    "Gute Builds behalten":
+        "Conserva le build riuscite",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "«Salva build» mette tutto da parte, «Le mie build» lo riporta.",
+    "Wo soll DBD suchen?":
+        "Dove deve cercare DBD?",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "Su ogni riquadro c’è il tuo ping. Fai clic sulle regioni in cui vuoi giocare. Meno sono, più può durare la ricerca.",
+    "Erst anwenden, dann gilt es":
+        "Vale solo dopo averla applicata",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "Windows ti chiede il consenso. Poi riavvia DBD perché usi la selezione.",
+    "Alles wieder wie vorher":
+        "Tutto come prima",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "«Consenti tutte» annulla la selezione. Poi DBD cerca di nuovo in tutte le regioni.",
+    "Nach Themen geordnet":
+        "Ordinate per argomento",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "Scegli qui una sezione. Se c’è abbastanza spazio, accanto vedi subito che cosa è impostato.",
+    "Ein Wort genügt":
+        "Basta una parola",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "Scrivi che cosa cerchi e restano solo le righe giuste. Il pulsante accanto mostra che cosa hai modificato.",
+    "Was hast du geändert?":
+        "Che cosa hai modificato?",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "Questo pulsante mostra solo le righe che hai impostato diversamente dal primo avvio.",
+    "Damit nichts verloren geht":
+        "Perché nulla vada perso",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "«Salva …» mette partite, dati partita, impostazioni e mappe tue in un solo file, per esempio per un nuovo PC. Registrazioni e clip non sono incluse.",
+    "Was Fog Scout gemacht hat":
+        "Che cosa ha fatto Fog Scout",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "Ogni riconoscimento e ogni messaggio sono qui con la loro ora, i più recenti in basso.",
+    "Nur das, was du suchst":
+        "Solo quello che cerchi",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "I pulsanti mostrano un solo tipo di righe, per esempio gli errori. Accanto puoi cercare una parola.",
+    "Etwas klappt nicht?":
+        "Qualcosa non va?",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "«Copia diagnostica» raccoglie ciò che aiuta a trovare l’errore. Incollala nel tuo messaggio, ci trovi in «Aiuto» → «Contatti».",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "Le altre pagine si presentano in breve alla prima apertura, una per avvio.",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "Ogni pagina ha lì anche una breve introduzione tutta sua.",
+    "Verbinden": "Connetti",
+    "Was ist neu": "Novità",
+    "Die Neuerungen dieser Version und der früheren.":
+        "Le novità di questa versione e delle precedenti.",
+    "Ausserdem": "Inoltre",
+    "Frühere Versionen": "Versioni precedenti",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} è installato",
+    "Später findest du das unter „Hilfe“.": "Più tardi lo trovi in «Aiuto».",
+    # FSC-0127: the sound of our own profile in OBS
+    "In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter „Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus.":
+        "In OBS non è impostato alcun microfono, quindi la tua voce manca nelle registrazioni. Sceglilo in OBS in «Impostazioni → Audio → Audio mic/ausiliario».",
+    "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
+        "«Altro audio desktop» registra anche Discord, anche se «Discord» è disattivato.",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "solo con altri Sopravvissuti allo stesso generatore",
+    "nach der Performance, solange sie wirkt": "dopo l'esibizione, finché dura",
+    "nach einem Kick": "dopo un calcio",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "ai tre generatori più vicini tra loro",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung":
+        "dopo aver purificato o benedetto un totem, fino alla prossima ferita",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung":
+        "dopo aver purificato o benedetto un totem Hex, fino alla prossima ferita",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "per {s} s dopo un generatore completato insieme",
+    "nur mit Great Skill Checks in Folge": "solo con prove di abilità ottime consecutive",
+    "nach der Invocation im Keller": "dopo l'invocazione nel seminterrato",
+    "mit allen Tokens aus Truhen": "con tutti i gettoni dalle casse",
+    "mit allen Tokens aus Befreiungen": "con tutti i gettoni dai salvataggi dal gancio",
+    "nur bei verfehlten Skill Checks": "solo con prove di abilità fallite",
+    "nach der Performance, nur bei den anderen": "dopo l'esibizione, solo per gli altri",
+    "Bedingung: {what}": "Condizione: {what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "Scegli in che cosa deve aiutare. Il numero dice quanti dei perk scelti hanno effetto lì.",
+    "Gilt immer.": "Vale sempre.",
+    "Was die Perks tun": "Che cosa fanno i perk",
+    "Quellen und Regeln": "Fonti e regole",
+    "Füllen": "Riempi",
+    "Tauschen": "Scambia",
+    "Eingesetzt ({n})": "Inseriti ({n})",
+    "Getauscht": "Scambiato",
+    "{new} statt {old}": "{new} al posto di {old}",
+    "Alle Annahmen": "Tutte le ipotesi",
+    "{name} spart am meisten: {t}.": "{name} fa risparmiare di più: {t}.",
+    "{name} hilft am meisten: {t}.": "{name} aiuta di più: {t}.",
+    "Keiner der gewählten Perks hilft hier.": "Nessuno dei perk scelti aiuta qui.",
+    "Der Killer kostet {t}, das meiste durch {what}.": "Il killer costa {t}, soprattutto per {what}.",
+    "Der Killer kostet {t}.": "Il killer costa {t}.",
+    "{name} bremst am meisten: {t}.": "{name} ostacola di più: {t}.",
+    "Freie Perk-Plätze beim Killer: {n}.": "Posti perk liberi del Killer: {n}.",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "Posti perk liberi dei Sopravvissuti: {n}.",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "Ipotesi che cambiano di più questo risultato",
+    "So viele Builds zählen mit.": "Contano altrettante build.",
+    "Setzt die Builds zurück auf den Stand davor.": "Riporta le build a com'erano prima.",
+    "Freie Plätze des Killers füllen ({n})": "Riempi i posti liberi del Killer ({n})",
+    "{name} bringt hier wenig": "{name} qui serve a poco",
+    "gerechnet mit {n} ({what})": "calcolato con {n} ({what})",
+    "den Kick an jedem Generator": "il calcio a ogni generatore",
+    "die {n} Kicks an jedem Generator": "i {n} calci a ogni generatore",
+    "Ohne Wirkung auf „{area}“": "Senza effetto su «{area}»",
+    "Sie wirken anderswo.": "Hanno effetto altrove.",
+    "Nicht berechnet": "Non calcolati",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.":
+        "Nessuna influenza su una velocità o un tempo, oppure senza un numero documentato.",
+    "ändert hier nichts": "qui non cambia nulla",
+    "Freie Survivor-Plätze füllen ({n})": "Riempi i posti liberi dei Sopravvissuti ({n})",
+    "Freie Plätze von Survivor {i} füllen ({n})": "Riempi i posti liberi del Sopravvissuto {i} ({n})",
+    "{name} zählt nur halb": "{name} conta solo a metà",
+    "{name} zählt nur zu {p} %": "{name} conta solo al {p} %",
+    "{name} ist der grössere Bonus.": "{name} è il bonus maggiore.",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "Mette {new} al posto di {old}: {who}.",
+    "{name} wirkt hier nicht": "{name} qui non ha effetto",
+    "Öffnet den Bereich „{area}“.": "Apre l'area «{area}».",
+    "zählt hier nur zu {p} %": "qui conta solo al {p} %",
+    "So viele der gewählten Perks wirken hier: {n}": "Perk scelti che hanno effetto qui: {n}",
+    "Mit {v}: {t} schneller": "Con {v}: {t} più veloce",
+    "Mit {v}: {t} langsamer": "Con {v}: {t} più lento",
+    "Gute Perks für „{area}“: {a} wird {b}.": "Buoni perk per «{area}»: {a} diventa {b}.",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "Ha effetto su «{area}»: {row} {b} invece di {a}.",
+    "Rechnet …": "Calcolo …",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "Per queste build non c'è nulla da suggerire qui.",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "Per i posti liberi qui non c'è nessun perk che aiuta.",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who} non ha più posti liberi. Scegli un posto libero di un altro Sopravvissuto.",
+    "{name} stattdessen: {a} wird {b}.": "{name} al suo posto: {a} diventa {b}.",
+    "Setzt diese Perks ein:": "Inserisce questi perk:",
+    "Nur was hier wirkt": "Solo ciò che ha effetto qui",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
+        "Apre sotto tutte le ipotesi: prove di abilità, calci, tragitti, rendimenti decrescenti e l'esempio. Un altro clic le chiude.",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
+        "Apre sotto la tabella con tutti i risultati, con accanto un confronto salvato. Un altro clic la chiude.",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
+        "Apre sotto ciò che entra in ogni numero: fonte, valore, peso e condizione. Un altro clic lo chiude.",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
+        "Apre sotto le frasi sui perk scelti che hanno effetto sui generatori. Un altro clic le chiude.",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
+        "Apre sotto quale singolo perk aiuta di più ciascuna parte come prossimo. Un altro clic lo chiude.",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
+        "Apre sotto l'estrazione: un Killer casuale o perk casuali. Un altro clic la chiude.",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
+        "Apre sotto la provenienza dei valori e le regole del calcolo. Un altro clic lo chiude.",
+    'ein gemerkter Kasten ist nicht lesbar':
+        'un riquadro memorizzato non è leggibile',
+    'die Bildgrösse ist nicht bekannt':
+        "la dimensione dell'immagine non è nota",
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        "nelle immagini si vede troppo poco per trovare l'area di gioco",
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        "l'area di gioco non è al centro dell'immagine",
+    'die Spielfläche ist sehr klein':
+        "l'area di gioco è molto piccola",
+    'ffmpeg konnte das Bild nicht lesen':
+        "ffmpeg non è riuscito a leggere l'immagine",
+    'ffmpeg konnte das Bild nicht verdecken':
+        "ffmpeg non è riuscito a coprire l'immagine",
+    'die Festplatte ist voll':
+        'il disco è pieno',
+    'Namen liessen sich nicht verdecken: {why}':
+        'impossibile nascondere i nomi: {why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        "impossibile nascondere i nomi: {why}. Esporta il video nell'editor di clip con riquadri tuoi",
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        'in attesa che DBD sia chiuso (nascondere i nomi)',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        'spazio insufficiente su {drive} per la copia con i nomi nascosti',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube: prepara il caricamento (nascondere i nomi)',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        'Finché ci sono caricamenti su YouTube in attesa, anche "Nascondi nomi" e i riquadri memorizzati restano come sono adesso.',
+    '{a} bis {b}':
+        '{a}-{b}',
+    'Verdeckt hochladen':
+        'Carica con nomi nascosti',
+    'Runde auf YouTube hochladen':
+        'Carica round su YouTube',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        'Vale anche per i caricamenti su YouTube: lista dei sopravvissuti, nome in alto al centro e i tuoi riquadri.',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        'Le partite vengono caricate con i nomi nascosti. Nella schermata dei risultati e nella lobby i nomi restano leggibili.',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '«Nascondi nomi» è attivo. Prima del caricamento Fog Scout crea una copia in cui sono coperti la lista dei sopravvissuti, il nome in alto al centro e i tuoi riquadri.\n\nCi vogliono circa {minutes} minuti, solo mentre DBD è chiuso. La copia occupa circa {size} GB e viene eliminata dopo il caricamento.\n\nI nomi nella schermata dei risultati e nella lobby restano leggibili. Taglia prima quelle parti se non devono essere visibili.',
+    # FSC-0130: a preview slower than real time
+    "Nicht hochgeladen: In {file} können Namen lesbar sein. Prüfe den Clip und lade ihn selbst hoch.":
+        "Non caricato: in {file} i nomi potrebbero essere leggibili. Controlla la clip e caricala tu.",
+    "Die Survivor-Liste und der Name oben sind darin verdeckt.":
+        "La lista dei survivor e il nome in alto sono coperti.",
+    "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
+        "Troppo lento per il tempo reale: l'immagine continua più lentamente e senza audio, l'esportazione non ne risente.",
+    "Standard von Windows":
+        "Predefinito di Windows",
+    "{name} (nicht angeschlossen)":
+        "{name} (non collegato)",
+    "Welches Mikrofon":
+        "Quale microfono",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "Il cambio vale subito, anche durante la registrazione.",
+    "{what} (nach dem Spiel)":
+        "{what} (dopo il gioco)",
+    "wartet auf YouTube":
+        "in attesa di YouTube",
+    "lädt hoch, {pct} %":
+        "caricamento, {pct}%",
+    "{n} Videos warten":
+        "{n} video in attesa",
+    "1 Video wartet":
+        "1 video in attesa",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "Toglie il video dalla coda. Il file resta.",
+    "YouTube-Einstellungen":
+        "Impostazioni di YouTube",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "è su YouTube, manca ancora la playlist",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "in attesa che la sua cartella delle registrazioni venga scelta di nuovo",
+    "wartet":
+        "in attesa",
+    "Namen werden verdeckt":
+        "i nomi verranno nascosti",
+    "Export läuft weiter": "L'esportazione continua",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "La clip viene completata anche senza la finestra: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Qui trovi le tue clip e partite finché non sono su YouTube.",
+    "Kein Video wartet":
+        "Nessun video in attesa",
+    "Jetzt hochladen":
+        "Carica ora",
+    "kommt gleich dran":
+        "tra un attimo",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "Carica subito solo questo video, anche nella lobby e durante una partita. Può aumentare il ping e costare un po' di prestazioni.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "Sospende questo caricamento finché lobby e partita non sono finite.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "Durante una partita Fog Scout carica solo ciò che avvii tu.",
+    "Rechner zurückgesetzt":
+        "Calcolatore reimpostato",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "Tutte le build sono vuote, le ipotesi sono tornate ai valori iniziali.",
+    "{name} kopieren":
+        "Copia {name}",
+    "{name} einfügen":
+        "Incolla {name}",
+    "{name} eingefügt.":
+        "{name}: incollato.",
+    "Einfügen":
+        "Incolla",
+    "Ganzen Build kopieren":
+        "Copia l'intera build",
+    "Build von Survivor {n}":
+        "build del Sopravvissuto {n}",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "Copia l'intera build. Singoli perk: clic destro o Ctrl+C, incolla con Ctrl+V.",
+    "{name} kopiert.": "{name}: copiato.",
+    "Fünf Generatoren, wie aufgeteilt": "Cinque generatori, come divisi",
+    "fünf, wie aufgeteilt": "cinque, come divisi",
+    "Ein Generator, allein": "Un generatore, da soli",
+    "ein Generator, allein": "un generatore, da soli",
+    "ein Generator, zu {n}.": "un generatore, in {n}",
+    "An getrennten Generatoren: {groups}.": "A generatori separati: {groups}.",
+    "Repariert mit {names}": "Ripara con {names}",
+    "Generator {letter}": "Generatore {letter}",
+    "Klick: wer mit wem repariert.": "Clic: chi ripara con chi.",
+    "Team aufteilen: {how}": "Dividi la squadra: {how}",
+    "Alle zusammen": "Tutti insieme",
+    "Jeder allein": "Ognuno da solo",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Senza {name}, {other} conta di più: {a} % invece di {b} %.",
+    "Reihenfolge – das Stärkste zählt ganz:": "Ordine – il più forte conta per intero:",
+    "allein": "da solo",
+    "Repariert allein": "Ripara da solo",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "Unità per il farming non collegata.",
+    "Farming: {size} frei":
+        "Farming: {size} liberi",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Unità per il farming non collegata – nel frattempo i round di farming restano nella normale cartella registrazioni e vengono spostati più tardi.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "Spazio insufficiente sull'unità per il farming – {file} resta per ora nella normale cartella registrazioni.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "Spazio insufficiente nella normale cartella registrazioni – {file} resta per ora nella cartella farming.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} è troppo grande per l'unità per il farming (FAT32: al massimo 4 GB per file) e resta dov'è.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "Impossibile spostare {file}: resta dov'è. Fog Scout riprova dopo il prossimo avvio.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "I round di farming vanno in questa cartella, anche su un altro disco. Dopo il round Fog Scout li copia lì, controlla la copia e solo allora elimina l'originale. I round di farming di prima restano dove sono. Viene ricordata l'unità, non la lettera.",
+    "Ordner für Farming-Runden wählen …":
+        "Scegli la cartella per i round di farming …",
+    "Zurück zum Unterordner":
+        "Torna alla sottocartella",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "Questa era la cartella per i round di farming. Ora tutti i round vanno qui, quelli di farming di nuovo nella sottocartella «Farming».",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "La cartella registrazioni e la cartella per i round di farming non possono stare una dentro l'altra. Scegli un'altra cartella.",
+    "Ordner für Farming-Runden":
+        "Cartella per i round di farming",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "Questa unità è formattata in FAT32. I round da 4 GB in su non ci stanno e restano nella normale cartella registrazioni.",
+    "Ordner für Farming-Runden gewählt.":
+        "Cartella per i round di farming scelta.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "I round di farming vanno di nuovo nella sottocartella.",
+    "Nicht zwischen den normalen Runden.":
+        "Non tra i round normali.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "I round di farming vanno di nuovo nella sottocartella «Farming» della cartella registrazioni. Quelli nella cartella propria restano lì e nell'elenco.",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "Unità per le clip non collegata.",
+    "Warte auf das Clip-Laufwerk …":
+        "In attesa dell'unità per le clip …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "L'unità per le clip non è collegata. {file} è ora nella normale cartella registrazioni, in «Clips».",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "L'unità per le clip non è collegata. Ora sono nella normale cartella registrazioni, in «Clips».",
+    "das Fenster wurde vorher geschlossen":
+        "la finestra è stata chiusa prima",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Unità per le clip non collegata – nel frattempo le clip istantanee restano nella normale cartella registrazioni e vengono spostate più tardi.",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "Impossibile spostare {file} nella cartella per le clip: resta nella normale cartella registrazioni.",
+    "Ordner für Clips":
+        "Cartella per le clip",
+    "Im Aufnahmeordner unter „Clips“.":
+        "Nella cartella registrazioni, in «Clips».",
+    "Ordner für Clips wählen …":
+        "Scegli la cartella per le clip …",
+    "Zurück zum Aufnahmeordner":
+        "Torna alla cartella registrazioni",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "Le nuove clip, i montaggi e i fermi immagine vanno in questa cartella, nella sottocartella «Clips», anche su un altro disco. Le clip istantanee (F8) seguono dopo il round. Le clip di prima restano dove sono e nell'elenco. Se l'unità manca, le nuove clip vanno nella cartella registrazioni.",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Le clip vanno di nuovo nella sottocartella «Clips» della cartella registrazioni. Quelle nella cartella propria restano lì e nell'elenco.",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "Si sovrappone alla cartella per le clip: i suoi video comparirebbero due volte o nel posto sbagliato. Scegli un'altra cartella.",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "La cartella si sovrappone alla cartella registrazioni o a quella per i round di farming. Scegli un'altra cartella.",
+    "Ordner für Clips gewählt.":
+        "Cartella per le clip scelta.",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "Le clip vanno di nuovo nella cartella registrazioni.",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "il video è incompleto, finisce prima di quanto indicato nel file",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "Fatto. OBS registra, ma nella registrazione di prova non si è sentito nulla del gioco. Forse DBD era muto in quel momento, per esempio in secondo piano. Se l'audio manca anche nelle tue registrazioni, controllalo in «Connessioni → OBS».",
+    'Aufnahmen löschen ({n})': 'Elimina registrazioni ({n})',
+    'Clips löschen ({n})': 'Elimina clip ({n})',
+    'Diese {n} Dateien von der Platte löschen?': 'Eliminare questi {n} file dal disco?',
+    'Löscht alles Markierte von der Platte – nach Rückfrage.': 'Elimina dal disco tutto ciò che è selezionato, dopo una conferma.',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "Set di funzioni",
+    "Minimal":
+        "Minimale",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "«Minimale» mostra nel gioco solo la mappa, il suo nome e la durata del round e, se vuoi, anche i loadout. I round vengono ancora contati e i dati partita configurati ancora letti. Punti e risultato non vengono letti dall'immagine.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "il file è ancora aperto in un programma",
+    "verdeckt nichts":
+        "non nasconde nulla",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "Nascosti: statistiche, registrazioni, calcolatore, 1v1, timer e le altre parti dell'overlay. Server resta solo se hai scelto delle regioni. I tuoi dati restano.",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "Si cambia in Impostazioni → Generale → Set di funzioni.",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "«{page}» c'è solo con «Tutto».",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "Cambia appena finiscono il round e la registrazione.",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "Non è stato possibile cambiare il set di funzioni. Tutto resta com'era.",
+    "Karte zeigen":
+        "Mostra la mappa",
+    "Rundenzeit zeigen":
+        "Mostra la durata del round",
+    "Status und aktuelle Map auf einen Blick":
+        "Stato e mappa attuale in sintesi",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}, dimensione {size}%, opacità {opacity}%",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "La tua nota su questa mappa – salvata mentre scrivi. Vuoto = nessuna nota.",
+    "Gilt für alle Maps.":
+        "Vale per tutte le mappe.",
+    "Nur bei „Alles“":
+        "Solo con «Tutto»",
+    "Wie viel soll Fog Scout zeigen?":
+        "Quanto deve mostrare Fog Scout?",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "Solo la mappa, il suo nome e la durata del round. Puoi aggiungere i loadout.",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "In più statistiche, registrazioni, calcolatore, timer, 1v1, server e altro nel gioco.",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "Senza una scelta resta «Tutto».",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche il manuale. {pages}",
+    "Namen verdecken":
+        "Nascondere i nomi",
+    "Nur eine Tonspur nehmen":
+        "Usare una sola traccia audio",
+    "In die Playlist":
+        "Aggiungere alla playlist",
+    "ist auf YouTube":
+        "è su YouTube",
+    "fertig":
+        "fatto",
+    "Speicherorte":
+        "Posizioni di salvataggio",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "Ogni cartella può trovarsi su un disco diverso.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "Nella sottocartella «Farming», se qui sotto le separi.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "È già la posizione normale: {path}\n\nPer un'altra posizione scegli una cartella fuori dalla cartella delle registrazioni.",
+    "Eigenes Dateifenster":
+        "Finestra dei file propria",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "Serve solo se la finestra di Windows per salvare o scegliere dà problemi.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "Fog Scout usa la propria finestra invece di quella di Windows quando salvi un file o scegli una cartella. Con i diritti di amministratore usa sempre la propria.",
 }

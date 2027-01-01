@@ -23,7 +23,8 @@ FILES = ("maps.json", "HISTORY.md", "HISTORY.de.md", "HISTORY.it.md", "HISTORY.r
          "models/PP-OCRv5_mobile_rec.onnx", "models/PP-OCRv5_mobile_rec.txt",
          "models/cyrillic_PP-OCRv5_mobile_rec.onnx", "models/cyrillic_PP-OCRv5_mobile_rec.txt",
          "models/korean_PP-OCRv5_mobile_rec.onnx", "models/korean_PP-OCRv5_mobile_rec.txt",
-         "fogscout/matchexport.user.js", "fogscout/perkdata.json", "fogscout/loadoutnames.json", "fogscout/loadout_hidden_offering.png", "fogscout/score_icons.png", "fogscout/perkicons/IconPerks_proveThyself.png",
+         "fogscout/matchexport.user.js", "fogscout/perkdata.json", *(f"fogscout/perktexts/{lang}.json" for lang in ("de", "en", "it", "ru", "zh", "ja", "ko")),
+         "fogscout/loadoutnames.json", "fogscout/loadout_hidden_offering.png", "fogscout/score_icons.png", "fogscout/perkicons/IconPerks_proveThyself.png",
          "fogscout/fonts/FiraSans-ExtraBold.ttf", "fogscout/fonts/Inter-Regular.otf",
          "fogscout/fonts/Inter-Medium.otf", "fogscout/fonts/Inter-SemiBold.otf", "fogscout/fonts/Inter-Bold.otf",
          # 1.57.217: the terms and the license texts the setup has to bring
@@ -52,7 +53,10 @@ class Checks:
 
 
 def _files(root: str) -> str:
-    missing = [f for f in FILES if not os.path.isfile(os.path.join(root, *f.split("/")))]
+    from . import __version__, whatsnew
+    news = [f"{whatsnew.NEWS}/{__version__}.md"] if whatsnew.parse_version(__version__) >= whatsnew.parse_version(
+        whatsnew.NEWS_FROM) else []                  # "Was ist neu" (FSC-0114)
+    missing = [f for f in (*FILES, *news) if not os.path.isfile(os.path.join(root, *f.split("/")))]
     if missing:
         raise FileNotFoundError(", ".join(missing))
     return f"{len(FILES)} Dateien"

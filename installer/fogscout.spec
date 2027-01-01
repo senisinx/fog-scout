@@ -32,6 +32,7 @@ datas = [
     (os.path.join(ROOT, "HISTORY.zh.md"), "."),
     (os.path.join(ROOT, "HISTORY.ja.md"), "."),
     (os.path.join(ROOT, "HISTORY.ko.md"), "."),
+    (os.path.join(ROOT, "news"), "news"),                  # the notes of each release from 2.0 on, for that card
     (os.path.join(ROOT, "THIRD_PARTY.md"), "."),
     (os.path.join(ROOT, "PRIVACY.md"), "."),
     (os.path.join(ROOT, "LICENSE"), "."),               # 1.38.43: the terms, next to the program
@@ -43,6 +44,7 @@ datas = [
     (os.path.join(PACKAGE, "fonts"), os.path.join("fogscout", "fonts")),
     (os.path.join(PACKAGE, "matchexport.user.js"), "fogscout"),
     (os.path.join(PACKAGE, "perkdata.json"), "fogscout"),          # 1.51: the generator calculator's numbers
+    (os.path.join(PACKAGE, "perktexts"), os.path.join("fogscout", "perktexts")),   # every perk in a sentence, per language
     (os.path.join(PACKAGE, "perkicons"), os.path.join("fogscout", "perkicons")),   # 1.52: the perks' pictures
     (os.path.join(PACKAGE, "loadoutnames.json"), "fogscout"),      # 1.57: what the loadout reader knows
     (os.path.join(PACKAGE, "loadout_hidden_offering.png"), "fogscout"),

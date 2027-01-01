@@ -657,7 +657,7 @@ def test_opening_the_big_editor_stops_the_player_above_the_tiles():
     win = SimpleNamespace(isMinimized=lambda: False, show=lambda: order.append("show"), raise_=lambda: None,
                           activateWindow=lambda: None)
     app = SimpleNamespace(_rec_preview_stop=lambda: order.append("stop"), _clip_windows_prune=lambda: None,
-                          _clip_windows=[])
+                          _clip_windows=[], _editors=list)
     RecordingsTab._editor_show(app, win)
     assert order == ["stop", "show"] and app._clip_windows == [win]
 

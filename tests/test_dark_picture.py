@@ -86,9 +86,9 @@ def test_one_look_at_a_faint_line_decides_nothing(reader):
 def test_the_faint_line_costs_no_second_grey_picture_and_no_other_model(reader, monkeypatch):
     m, roi = next(_banners())
     n, only = [], []
-    ridge, score = detector._ridge, reader.score_lines
+    ridge, read = detector._ridge, reader._read_lines
     monkeypatch.setattr(detector, "_ridge", lambda g, k=3: n.append(1) or ridge(g, k))
-    monkeypatch.setattr(reader, "score_lines", lambda lines, main_only=False: only.append(main_only) or score(lines, main_only))
+    monkeypatch.setattr(reader, "_read_lines", lambda lines, views: only.extend(v.model == detector.MAIN for v in views) or read(lines, views))
     assert reader.read(_dark(roi, 2.0), *m["frame"], dim=True)[1].best[0] == m["map_id"]
     assert len(n) == 1 and only and all(only)
 

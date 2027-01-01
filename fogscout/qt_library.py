@@ -13,12 +13,13 @@ import time
 
 from PySide6.QtCore import QAbstractListModel, QMimeData, QModelIndex, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QListView, QMenu, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout)
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
+                               QListView, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout)
 
 from . import clipedit, medialib, qt_icons, qt_theme
 from .i18n import _
-from .qt_common import guard_wheel
+from . import qt_common
+from .qt_common import Menu, guard_wheel
 from .qt_timeline import MIME
 from .pictures import open_picture
 
@@ -46,7 +47,7 @@ class ThumbLoader:
     thread gives (path, PIL image or None, seconds) – ``seconds`` probed for items that did not know their length."""
 
     def __init__(self, cache_dir: str | None, ffmpeg: str | None, ratio: float = 1.0, size=None, warm=False,
-                 busy=None):
+                 busy=None, elsewhere=None):
         """``size``: (width, height) in logical px the pictures are made for – the library's rows by default; the
         tiles of the recordings page ask for their own (1.57.97: they showed these 144 × 80 px pictures stretched
         to 390 px – blurred)."""
@@ -57,9 +58,11 @@ class ThumbLoader:
         # 1.57.100 (user: "Clips-Vorschaubilder im Hintergrund bereits laden"): ``warm`` = only fill the cache –
         # a picture already there is not read, nothing is handed out; ``busy()`` true = wait (a round runs)
         self._warm, self._busy = bool(warm), busy
+        self._elsewhere = elsewhere       # FSC-0132: ``elsewhere(path)``: on a drive that is not woken for a picture beside a round
         self._done: queue.Queue = queue.Queue()
         self._lock = threading.Condition()
         self._todo = []
+        self._looked = False              # beside a round: none of what is asked for is made already
         self._thread = None
         self._stop = False
         self._pruned = False              # 1.16.1: old cache files go once per session (thumbs.prune)
@@ -67,6 +70,7 @@ class ThumbLoader:
     def request(self, items):
         with self._lock:
             self._todo = [(it.path, it.seconds) for it in items]
+            self._looked = False
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, daemon=True, name="clip-library")
                 self._thread.start()
@@ -89,12 +93,31 @@ class ThumbLoader:
 
     def _next(self):
         with self._lock:
-            while not self._todo and not self._stop:
-                if not self._lock.wait(20):
-                    return None
-            if self._stop or not self._todo:
-                return None
-            return self._todo.pop(0)
+            while not self._stop:
+                if not self._todo:
+                    if not self._lock.wait(20):
+                        return None
+                    continue
+                if not self._held():
+                    return self._todo.pop(0)
+                # beside a running round only what is made already is shown. The others stay on the list, so that a later request
+                # does not wait behind one of them; the disk is asked once for each request
+                at = None if self._looked else next((i for i, (p, _s) in enumerate(self._todo) if self._made(p)), None)
+                if at is not None:
+                    return self._todo.pop(at)
+                self._looked = True
+                self._lock.wait(BUSY_WAIT_S)
+            return None
+
+    def _held(self) -> bool:
+        return self._busy is not None and not self._warm and bool(self._busy())
+
+    def _made(self, path: str) -> bool:
+        """Asked beside a round only."""
+        if self._elsewhere is not None and self._elsewhere(path):
+            return False
+        target = self._file(_cache_key(path))
+        return bool(target) and os.path.isfile(target)
 
     def _file(self, key) -> str | None:
         if not self.cache_dir:
@@ -119,7 +142,8 @@ class ThumbLoader:
 
     def _run(self):
         from PIL import Image
-        from .thumbs import prune
+        from .recindex import STILL_EXTS
+        from .thumbs import prune, thumbnail
         if not self._pruned and self.cache_dir:
             self._pruned = True
             try:
@@ -135,7 +159,8 @@ class ThumbLoader:
                         return
                 continue
             path, seconds = job
-            while self._busy is not None and not self._stop and self._busy():
+            made = self._held() and self._made(path)
+            while self._busy is not None and not made and not self._stop and self._busy():
                 time.sleep(BUSY_WAIT_S)                    # never ffmpeg beside a running round
             if self._stop:                                 # 1.57.84: stopped meanwhile – no ffmpeg for this one
                 with self._lock:
@@ -168,7 +193,11 @@ class ThumbLoader:
                     except (OSError, ValueError):
                         img = None
             try:
-                if img is None or seconds <= 0:
+                if img is None and path.lower().endswith(STILL_EXTS):      # FSC-0111: a still is a picture itself, it has no length
+                    img = thumbnail(path, self.box).convert("RGB")
+                    if target:
+                        self._store(img, target)
+                elif img is None or seconds <= 0:
                     info = clipedit.probe(path, self.ffmpeg)
                     if info.ok:
                         seconds = seconds or info.duration
@@ -482,7 +511,7 @@ class MediaLibrary(QFrame):
         it = idx.data(ITEM_ROLE) if idx.isValid() else None
         if it is None:
             return
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         menu.addAction(_("Auf der Zeitleiste öffnen")).triggered.connect(lambda _c=False: self.opened.emit(it))
         menu.addAction(_("Im Explorer zeigen")).triggered.connect(lambda _c=False: self.shown.emit(it))
@@ -490,15 +519,10 @@ class MediaLibrary(QFrame):
         menu.popup(self.view.viewport().mapToGlobal(pos))
 
     def import_files(self):
-        """Qt's own non-modal file dialog (no second message loop); the files join the list for this session."""
+        """Asks for videos (qt_common.ask_file); they join the list for this session."""
         start = os.path.dirname(self.items[0].path) if self.items else os.path.expanduser("~")
-        dlg = QFileDialog(self, _("Videodatei importieren"), start,
-                          _("Videos") + " (*.mp4 *.mkv *.mov *.webm *.flv *.ts *.m4v *.avi);;* (*.*)")
-        dlg.setOption(QFileDialog.DontUseNativeDialog, True)
-        dlg.setFileMode(QFileDialog.ExistingFiles)
-        dlg.filesSelected.connect(self.add_files)
-        dlg.open()
-        self._dialog = dlg
+        self._dialog = qt_common.ask_file(self, "many", _("Videodatei importieren"), start,
+                                          _("Videos") + " (*.mp4 *.mkv *.mov *.webm *.flv *.ts *.m4v *.avi);;* (*.*)", self.add_files)
 
     def add_files(self, paths):
         added = None

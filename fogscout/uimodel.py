@@ -11,6 +11,8 @@ from __future__ import annotations
 import itertools
 from types import SimpleNamespace
 
+from .i18n import N_
+
 _ids = itertools.count(1)
 
 
@@ -287,7 +289,7 @@ def pressed(w, fn):
     return w
 
 
-def folded(w, title: str = "Erklärung"):
+def folded(w, title: str = N_("Erklärung")):
     """1.38.13: a long explanation (a label) shut behind a fold "› title" on its page (qt_pages.make_fold); ``title``
     is the German key, translated where it is drawn. The search still finds the text and opens the fold."""
     w._dbdms_fold = title
@@ -298,6 +300,32 @@ def glyph(w, name: str):
     """1.24 (phase 2): a drawn sign (qt_icons.GLYPHS) before a button's text – instead of Unicode signs like ↻ ▸ ✕.
     May change later (a fold: chevron_right ↔ chevron_down)."""
     w._dbdms_glyph = name
+    return w
+
+
+def bare(w, name: str):
+    """FSC-0111: a button that is only a drawn sign – its text is the tooltip and the name for screen readers."""
+    w._dbdms_glyph, w._dbdms_bare = name, True
+    return w
+
+
+def board(w, what: str, **how):
+    """FSC-0113: a frame drawn by qt_boards – "plan" (a page's cards), "rows" (a card of rows across its whole width), "row",
+    "part", "stack", "field", "slider", "keyed" (a button and its hotkey), "shares"; ``how`` goes to that part."""
+    w._dbdms_board = (what, how)
+    return w
+
+
+def look(w, *what):
+    """FSC-0113: how a control of such a row looks: ("figure", the longest text), ("score", side), ("dot", state), ("short", the
+    longest text), ("name",), ("sign",), ("quiet",), ("head",) = beside the card's title, ("wide", px)."""
+    w._dbdms_look = what
+    return w
+
+
+def fill(w, fn):
+    """FSC-0113: a row coloured like a bar: ``fn()`` = (share 0–1, "accent" | "side0" | "side1")."""
+    w._dbdms_fill = fn
     return w
 
 
@@ -678,6 +706,14 @@ class Tiles(Widget):
         self.data = []
 
 
+class Rounds(Widget):
+    """FSC-0113: the last rounds of the 1v1. ``data`` = {"rows": [(number, seconds, seconds, winner 0 | 1 | -1)], "names"}."""
+
+    def __init__(self, master=None, **kw):
+        super().__init__(master, **kw)
+        self.data = {"rows": [], "names": ("", "")}
+
+
 class Regions(Widget):
     """1.57.105: the server regions by continent (``data`` = [{"id", "title", "check", "rows": [{"id", "name", "check",
     "ms", "busy", "state", "sign", "active", "best"}]}]), drawn as tiles by qt_views.RegionCards; a click goes to
@@ -720,6 +756,10 @@ class Elements(Preview):
 class Anchors(Preview):
     """1.46: the overlay editor's quick places (qt_overlay.AnchorGrid) – 3×3 cells and "the usual place" for the
     element picked; ``command(("cell", col, row))`` or ``command(("auto",))``."""
+
+
+class Painted(Preview):
+    """FSC-0115: a part of the calculator's page drawn by qt_boards (VIEWS) – which one says ``ui.look``."""
 
 
 class Host(Widget):

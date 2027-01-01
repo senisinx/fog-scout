@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 
 from PIL import Image
 
 FILE = os.path.join("cache", "obs-overlay.png")   # below the program folder (a runtime file, gitignored)
 EMPTY = (1, 1)                                     # written when nothing is shown: OBS draws nothing
+RETRY_S = 2.0                                      # a picture that could not be written is tried again after this
 COMPRESS = 1                                       # PNG level: fast (a picture a second while the timer runs)
 
 ALIGN_LEFT, ALIGN_RIGHT, ALIGN_TOP, ALIGN_BOTTOM = 1, 2, 4, 8     # OBS alignment bits (0 = centre)
@@ -58,6 +60,13 @@ def _edge(pos: float, size: float, align: int, low: int, high: int) -> float:
     return pos - size / 2.0
 
 
+# FSC-0112: what a canvas in OBS is – the sizes of screens
+CANVASES = ((1280, 720), (1366, 768), (1440, 900), (1600, 900), (1680, 1050), (1920, 1080), (1920, 1200), (2560, 1080), (2560, 1440),
+            (2560, 1600), (3440, 1440), (3840, 1080), (3840, 1600), (3840, 2160), (5120, 1440), (5120, 2160))
+CLOSE = 1.5                      # px: the same place or size
+NEARLY = 0.02                    # of the canvas: a gap this small at its edge is none
+
+
 def picture_rect(tf: dict):
     """Where OBS draws the (cropped) source of a scene item: (left, top, scale_x, scale_y, crop_left, crop_top)
     on the canvas, from its sceneItemTransform (GetSceneItemList). None while the source has no size yet."""
@@ -99,6 +108,57 @@ def picture_rect(tf: dict):
     return left, top, sx, sy, cl, ct
 
 
+def old_fit(item: dict, width: float, height: float) -> bool:
+    """FSC-0112: is this scene item of ours fitted into another canvas than the one of ``width`` × ``height``? Only what can be nothing
+    else: whole, upright and scaled into bounds that are a canvas (CANVASES, or one as tall as this), smaller than this one, at its
+    top left or in its middle. Anything a user would do with the mouse is not that – cropped, turned, locked, another size or place."""
+    at = _untouched(item)
+    if at is None:
+        return False
+    bounds, place = at
+    if _same(bounds, (width, height)) or bounds[0] > width + CLOSE or bounds[1] > height + CLOSE:
+        return False
+    if not any(_same(bounds, size) or _same(bounds, (height * size[0] / size[1], height)) for size in CANVASES):
+        return False
+    return _same(place, (0, 0)) or _same(place, ((width - bounds[0]) / 2, (height - bounds[1]) / 2))
+
+
+def fitted_to(item: dict, width: float, height: float) -> bool:
+    """FSC-0127: this scene item of ours fills a canvas of ``width`` × ``height`` as we fit it (Recorder._fit), and nobody moved it."""
+    at = _untouched(item)
+    return at is not None and _same(at[0], (width, height)) and _same(at[1], (0, 0))
+
+
+def _same(a, b) -> bool:
+    return all(abs(p - q) <= CLOSE for p, q in zip(a, b))
+
+
+def _untouched(item: dict):
+    """(its bounds, its place) of a scene item that is whole, upright and scaled into bounds from its top left; None = the user did more."""
+    tf = item.get("sceneItemTransform") or {}
+    if item.get("sceneItemLocked") or tf.get("boundsType") != "OBS_BOUNDS_SCALE_INNER" or tf.get("cropToBounds"):
+        return None
+    if int(tf.get("alignment") or 0) != TOP_LEFT or int(tf.get("boundsAlignment") or 0) or float(tf.get("rotation") or 0) \
+            or any(float(tf.get(k) or 0) for k in ("cropLeft", "cropTop", "cropRight", "cropBottom")) \
+            or float(tf.get("scaleX") or 0) < 0 or float(tf.get("scaleY") or 0) < 0:
+        return None
+    return ((float(tf.get("boundsWidth") or 0), float(tf.get("boundsHeight") or 0)),
+            (float(tf.get("positionX") or 0), float(tf.get("positionY") or 0)))
+
+
+def fills(tf: dict, width: float, height: float) -> bool | None:
+    """The picture reaches from edge to edge of the canvas, across or down. None: OBS has no picture of the window yet, or it is
+    turned (the user's own)."""
+    rect = picture_rect(tf or {})
+    if rect is None or float(tf.get("rotation") or 0):
+        return None
+    left, top, sx, sy, cl, ct = rect
+    right = left + (float(tf["sourceWidth"]) - cl - float(tf.get("cropRight") or 0)) * sx
+    bottom = top + (float(tf["sourceHeight"]) - ct - float(tf.get("cropBottom") or 0)) * sy
+    near_x, near_y = width * NEARLY, height * NEARLY
+    return left <= near_x and right >= width - near_x or top <= near_y and bottom >= height - near_y
+
+
 def overlay_transform(window_tf: dict, box):
     """The sceneItemTransform of our overlay picture whose top left lies at ``box`` = (x, y, w, h) relative to
     the DBD window's client area, over the window item drawn with ``window_tf``: same scale, same crop offset.
@@ -122,7 +182,9 @@ class Writer(threading.Thread):
         super().__init__(daemon=True, name="obs-overlay")
         self.file = file
         self.on_written = on_written
-        self.key = None               # of the last request (equal keys are not written again)
+        self.key = object()           # of the last request (equal keys are not written again); none yet: what an earlier start
+        #                               left in the file goes with the first one, also when that is "nothing"
+        self._failed = None           # when the last one could not be written
         self.writes = 0
         self.last_error = ""
         self._latest = None
@@ -132,9 +194,10 @@ class Writer(threading.Thread):
     def submit(self, elements, game_xy, key) -> bool:
         """From the GUI thread: the visible elements (see compose) and the game window's origin on screen; ``key``
         says whether anything changed. False = same as last time, nothing to do."""
-        if key == self.key:
+        failed = self._failed
+        if key == self.key and (failed is None or time.monotonic() - failed < RETRY_S):
             return False
-        self.key = key
+        self.key, self._failed = key, None
         with self._cv:
             self._latest = (list(elements), (int(game_xy[0]), int(game_xy[1])))
             self._cv.notify()
@@ -157,6 +220,15 @@ class Writer(threading.Thread):
                 self._write(*job)
             except Exception as e:                   # never let the thread die; the next change tries again
                 self.last_error = f"{type(e).__name__}: {e}"
+                self._failed = time.monotonic()
+
+    def clear(self):
+        """At the end of the program: the last picture would stay in OBS, over whatever it records without Fog Scout."""
+        self.stop()
+        self.join(timeout=2)
+        self.on_written = None
+        if not self.is_alive() and (self.key is not None or self._failed is not None):
+            self._write([], (0, 0))
 
     def _write(self, elements, game_xy):
         made = compose(elements)

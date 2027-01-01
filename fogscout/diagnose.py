@@ -9,7 +9,7 @@ import sys
 import time
 from functools import lru_cache
 
-from . import __version__
+from . import __version__, scope
 
 # 1.38.16 (user's diagnosis: start step "Log 0,48 s" on Windows): __main__ imports CRASH_FILE/keep_crash from here
 # before the splash shows – capture (cv2 + numpy) is imported only where the diagnosis text is made
@@ -382,6 +382,7 @@ def collect(app) -> str:
     lines.append(f"Status: map={app.current} quelle={app.source} sichtbar_gewünscht={app.user_visible} "
                  f"nach_match_aus={app.hidden_after_match} edit={ov.editing} zustand={getattr(app, '_vis_state', None)} "
                  f"letzte_position={getattr(app, '_last_place', None)}")
+    lines.append(f"Umfang: {app.settings.get('scope')}, in Kraft={scope.minimal(app.settings)}")       # FSC-0081
     lines.append(f"Einstellungen overlay: {app.settings['overlay']}")
     lines.append(f"Einstellungen Erkennung: auto={app.settings.get('auto_detect')} "
                  f"nach_runde_aus={app.settings.get('hide_after_match')} menü_pause={app.settings.get('pause_in_menus')} "
@@ -443,11 +444,18 @@ def collect(app) -> str:
         lines.extend("  " + h for h in hist[-40:])
     rec = getattr(app, "recorder", None)                 # 1.8.31: the REC dot shows only while this records
     if rec is not None:
+        from .obsrec import by_itself
+    if rec is not None and by_itself(rec):
+        lines.append(f"Eigene Aufnahme: an={bool(app.settings.get('rec_on', False))} {rec.state()} "
+                     f"wartende_Einträge={getattr(rec, 'waiting', 0)}")
+    elif rec is not None:
         lines.append(f"OBS-Aufnahme: an={bool(app.settings.get('rec_on', False))} nimmt_auf={rec.recording} "
                      f"REC-Punkt={getattr(getattr(app, 'overlay', None), '_rec', None)} "
                      f"Status={getattr(rec, 'status', '') or '–'} wartende_Einträge={getattr(rec, 'waiting', 0)} "
                      f"Overlay-Bild={bool(app.settings.get('rec_overlay', False))}/"
                      f"{getattr(getattr(app, '_overlay_writer', None), 'writes', 0)}")
+        if getattr(rec, "picture", ""):                    # FSC-0112
+            lines.append(f"Bildquelle in OBS: {rec.picture}")
     sp = getattr(app, "spotify", None)
     if sp is not None:
         lines.append(sp.diag_line() + f" (Position={app.settings['overlay'].get('media_next_pos')}, "

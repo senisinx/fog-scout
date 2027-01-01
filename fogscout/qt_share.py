@@ -9,10 +9,11 @@ from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QVBoxLayout, QWidg
 
 from . import obsrec
 from .i18n import N_, _
-from .qt_common import TitleRow, _label
+from .qt_common import TitleRow, _label, drop_sign
 from .qt_layouts import FlowRow
 
 
+COVERS_UPLOADS = N_("Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.")      # FSC-0126
 ONE_TRACK = N_("Eine Tonspur – zum Mischen nimmt OBS mit Spur 1–4 auf (Einstellungen → Aufnahmen).")
 
 
@@ -38,13 +39,13 @@ class ShareStrip(QFrame):
         row = FlowRow(spacing=14)
         self.censor = self._check(row, _("Namen zensieren"),
                                   _("Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. "
-                                    "Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt."))
+                                    "Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.") + " " + _(COVERS_UPLOADS))
         self.censor.setChecked(win._censor_on)
         self.censor.toggled.connect(win.share_censor)
         self.sources = {}
-        for key in obsrec.SOURCES:
+        for key in obsrec.EVERY_SOURCE:
             box = self.sources[key] = self._check(row, "", "")
-            box.toggled.connect(win.mix_boxes[key].setChecked)
+            box.toggled.connect(lambda on, k=key: win.mix_boxes[k].setChecked(on))
         self.sound = self._check(row, win.clip_sound.text(), win.clip_sound.toolTip())
         self.sound.toggled.connect(win.clip_sound.setChecked)
         lay.addLayout(row)
@@ -53,7 +54,7 @@ class ShareStrip(QFrame):
         self.question = QWidget()
         ask = QVBoxLayout(self.question)
         ask.setContentsMargins(0, 0, 0, 0)
-        ask.addWidget(_label(_("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert."), wrap=True))
+        ask.addWidget(_label(_("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads."), wrap=True))
         row = FlowRow()
         win._btn(row, _("Kasten auf die Namen setzen"), win.share_names_box)
         win._btn(row, _("Ohne Zensur exportieren"), self._uncensored)
@@ -75,8 +76,9 @@ class ShareStrip(QFrame):
                                 "werden danach hochgeladen. Exporte für Discord und GIFs nicht."), wrap=True)
         lay.addWidget(self.uploads)
         row = self.last = QHBoxLayout()
-        self.export_btn = win._btn(row, _("Exportieren") + " ▾", win._export_menu, "")
+        self.export_btn = win._btn(row, _("Exportieren"), win._export_menu, "")
         self.export_btn.setObjectName("primary")
+        drop_sign(self.export_btn, primary=True)
         self.show_btn = win._btn(row, _("Im Explorer zeigen"), win._show_saved, _("Zeigt den zuletzt gespeicherten Clip im Explorer."))
         self.show_btn.setEnabled(False)
         lay.addLayout(row)
@@ -94,7 +96,7 @@ class ShareStrip(QFrame):
         """There is a switch for the source: „Hintergrund“ only when the recording has a sound there (or the card's choice, which
         has one for it all the same, is to be kept: as_card)."""
         win = self.win
-        return bool(win._sources) and (key != "other" or key in win._sources
+        return win.offered(key) and (key != "other" or key in win._sources
                                        and (self.as_card or key not in win._silent and key not in win._absent))
 
     def _uploads(self):
@@ -111,7 +113,10 @@ class ShareStrip(QFrame):
         """The switches as the window has them."""
         win = self.win
         for key, box in self.sources.items():
-            theirs = win.mix_boxes[key]
+            theirs = win.mix_boxes.get(key)
+            if theirs is None:                               # FSC-0099: the PC's sound: no recording here has one
+                box.setVisible(False)
+                continue
             quiet = QSignalBlocker(box)
             box.setChecked(theirs.isChecked())
             quiet.unblock()
@@ -124,7 +129,7 @@ class ShareStrip(QFrame):
         quiet.unblock()
         self.sound.setVisible(win._one_track() or win._muted)
         notes = win.sound_notes()
-        self.hint.setText("\n".join(notes) or _(ONE_TRACK))
+        self.hint.setText("\n".join(notes) or win.one_track_text())
         self.hint.setVisible(win._one_track() or bool(notes))
         self._uploads()
 

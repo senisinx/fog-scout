@@ -222,14 +222,14 @@ def test_a_look_that_raises_is_written_down_and_the_replay_goes_on(played, tmp_p
     marked = [f.copy() for f in frames]
     for f in marked[4 * RATE:6 * RATE]:                 # two seconds of the trial carry a mark in a corner
         f[0, 0] = (1, 2, 250)
-    heading = detector.result_heading
+    heading = detector.heading_place
 
     def raising(frame, *a, **k):                        # the round-end look of a marked picture raises
         if tuple(frame[0, 0]) == (1, 2, 250):
             raise ValueError("made up for this test")
         return heading(frame, *a, **k)
 
-    monkeypatch.setattr(detector, "result_heading", raising)
+    monkeypatch.setattr(detector, "heading_place", raising)
     broken, _b, broken_looks = replay_of(marked, tmp_path / "look")
     res, plain = broken.result(), replay.result()
     lost = [vt for vt, _f, _o in looks if 4.0 <= vt < 6.0]          # the looks the undisturbed replay took there
@@ -249,7 +249,7 @@ def test_a_look_that_raises_is_written_down_and_the_replay_goes_on(played, tmp_p
     assert json.dumps(res).count("Traceback") == 0 and ROOT not in json.dumps(res)     # kind and place, no path
 
     # a tick that raises as a whole: the first banner look
-    monkeypatch.setattr(detector, "result_heading", heading)
+    monkeypatch.setattr(detector, "heading_place", heading)
     read, calls = detector.BannerReader.read, []
 
     def once(self, *a, **k):
@@ -1072,7 +1072,7 @@ def test_a_run_over_videos_reads_them_only_and_goes_on_where_it_was_cut(tmp_path
     before = tool.fingerprint(str(folder))
     out = tmp_path / "out"
     args = ["--recordings", str(folder), "--truth", str(truth), "--threads", "2"]
-    run = ["run", *args, "--assume-after", "3"]
+    run = ["run", *args, "--assume-after", "3", "--priority", "below"]      # "idle" gets no time at all on a busy computer
     assert tool.main([*run, "--out", str(out)]) == 0
     assert tool.fingerprint(str(folder)) == before                   # read, never written
     results = logic.load_results(str(out / "results.jsonl"))

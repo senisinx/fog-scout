@@ -21,6 +21,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import queue
 import re
@@ -36,22 +37,26 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, replace
 
-from . import filekey, fsops, launch, obsoverlay
+from . import clipmove, farmmove, filekey, fsops, launch, obsoverlay, obsown, obstrial, recroots
 from .diagnose import home_masked, tail
 from .filekey import NOT_SEEN, _kernel32, place_of
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
 from .i18n import N_, _
+from .obssource import (  # FSC-0099: how OBS is asked lives there; every name stays importable from here
+    ANCHOR_MAX_S, BUFFER, BUFFER_OFF_CODE, OUTPUT_SLACK_MS, PAUSE, AnswerLost, Later, NotThere, ObsError, ObsSource, Refused, _new_in,
+    buffer_missing, start_shift)
 from .recindex import (  # 1.38.35: index, clips and pruning live there; every name stays importable from here
     CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX,
     NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording,
     SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value,
     _delete_entry, _failed, _free, _gone, _listed, _open_index, _settle_cuts, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
     own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index,
-    select_clips, select_recordings, settle_parts, shared_files, space, used_bytes, whole,
+    select_clips, select_recordings, settle_parts, shared_files, space, used_bytes, whole, as_wanted, names_hid, names_moved,
     FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items,
     EVENTS_SUFFIX, WAITING, _absent, _read_clips, _sure_empty, load_waiting, waiting_bytes, WAITING_MAX, _WAITING_TROUBLE, _waiting_entry,
     _parsed, _raw_lines, _write_index)
-_INDEX_NAMES = (_parsed, _raw_lines, _write_index, WAITING, WAITING_MAX, _WAITING_TROUBLE, _waiting_entry, _absent, _read_clips, _sure_empty, load_waiting, waiting_bytes, EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _listed, _open_index, _settle_cuts, shared_files, _failed, _free, _gone, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, used_bytes, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
+_INDEX_NAMES = (_parsed, _raw_lines, _write_index, WAITING, WAITING_MAX, _WAITING_TROUBLE, _waiting_entry, _absent, _read_clips, _sure_empty, load_waiting, waiting_bytes, EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _listed, _open_index, _settle_cuts, shared_files, _failed, _free, _gone, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, used_bytes, whole, as_wanted, names_hid, names_moved, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
+_SOURCE_NAMES = (ANCHOR_MAX_S, BUFFER_OFF_CODE, OUTPUT_SLACK_MS, Refused, _new_in, buffer_missing, start_shift)   # re-exported
 
 log = logging.getLogger("fogscout")
 
@@ -66,8 +71,8 @@ RENAME_WAIT = 0.5
 NAME_TRIES = 6                  # FSC-0049: a clip just cut gets its name (Recorder._move_new)
 FREE_NAMES = 20                 # … the next free one, when it is taken at that moment: so often
 QUIT_RENAME_TRIES = 4           # 1.55.1: while quitting the app waits only app.QUIT_RECORDER_S for this thread
-OUTPUT_SLACK_MS = 2000               # a recording this much shorter than at the last look is another one
 LATE_RETRY_S = 5.0                # 1.57.174: a locked index is tried again after this long
+CLEAN_RETRY_S = 60.0              # FSC-0132: the folder for farming rounds could not be cleaned up: tried again after this long
 UNSURE_RETRY_S = 60.0             # FSC-0087: … an entry whose folder is known by its path only, and another file is there (_later)
 STOP_RETRY_S = 5.0              # 1.55.1: StopRecord failed (OBS busy, restarting) – the round is kept and tried again
 LOOK_S = 1.5                     # FSC-0021: a look at OBS's audio tracks takes this long at most, all requests together
@@ -79,6 +84,9 @@ QUIT_STOP_S = 6.0               # … then our recording is stopped beside it (_
 CLIP_QUIT_S = 2.0               # 1.62.9: … and what an instant clip still gets once the program is quit: a cut is done by then,
 STOP_POLL_S = 0.2               # one that hangs left app.QUIT_RECORDER_S no time to stop OBS (how often it is asked)
 REPLAY_WAIT = 4.0               # 1.5.4: s to wait for OBS to finish writing the replay buffer (it saves asynchronously)
+REPLAY_LONG = 30.0              # test round 2.0: … while the file still grows, and for a clip until it is there; a round that begins: REPLAY_START
+REPLAY_START = 10.0
+REPLAY_GROWS = 2.0              # … it grows: bigger than so many seconds ago
 REPLAY_POLL = 0.2
 MAX_INPUT_EVENTS = 100_000      # 1.39.1: input changes kept per recording (= inputs.MAX_EVENTS)
 MAX_MESSAGE = 16 * 1024 * 1024  # 1.8.38: a WebSocket message larger than this ends the connection (OBS sends KBs)
@@ -89,7 +97,6 @@ MAX_MANUAL_S = 4 * 3600         # 1.15: a recording started by hand (record_star
 # first frame. Once, this long after the start, GetRecordStatus's outputDuration (frames written) says when the file
 # began; a start further off than ANCHOR_MAX_S is no start delay (kept as it was), ANCHOR_TRIES looks at most
 ANCHOR_AFTER_S = 1.0
-ANCHOR_MAX_S = 10.0
 ANCHOR_TRIES = 3
 STATUS_POLL_S = 2.0             # 1.15: the recordings page asks OBS for its state this often, only while it is shown
 PROFILE_EVERY_S = 30.0          # … the slow-changing values (encoder, buffer length, output size) only this often
@@ -103,6 +110,8 @@ DEFAULT_CLIP_S = 30
 # created once in the current scene. OBS picks the window by its executable (priority 2) – the title is only a
 # hint. OBS does the capture (Windows process loopback); this program only sends the requests.
 AUDIO_KIND = "wasapi_process_output_capture"
+MIC_KIND = "wasapi_input_capture"
+DESKTOP_KIND = "wasapi_output_capture"           # all that is heard on the PC, Discord too
 AUDIO_APPS = {
     "dbd": ("Fog Scout – DBD", "DeadByDaylight:UnrealWindow:DeadByDaylight-Win64-Shipping.exe"),
     "discord": ("Fog Scout – Discord", "Discord:Chrome_WidgetWin_1:Discord.exe"),
@@ -123,13 +132,9 @@ WINDOW_KIND = "window_capture"
 WINDOW_SOURCE = "Fog Scout – DBD-Fenster"
 WINDOW_PRIORITY_CLASS = 0              # OBS: 0 title, else same type · 1 title only · 2 title, else same program
 WINDOW_METHOD_WGC = 2                  # OBS window capture: 0 automatic · 1 BitBlt · 2 Windows 10 (1903 and up)
-# 1.11.7 (user's decision: "Spielaufnahme ist auch in Ordnung"): OBS's game capture as the other way – OBS hooks into
-# the game for it (its anti-cheat-compatible hook), this program still never touches DBD; it only asks OBS to do it.
-# OBS cannot change the kind of a source, so it is a second source of ours: the chosen one is shown, the other only
-# hidden, never deleted. Its own sound stays off – the game's sound comes from our application audio source.
-GAME_KIND = "game_capture"
+# 1.65 (user: "Eingriff im Spiel bleibt weiterhin verboten"): until 1.64 OBS's game capture could be chosen instead, a second source of
+# ours – OBS hooks into the game for it. Fog Scout makes none any more; one that is still there is only hidden, never shown again.
 GAME_SOURCE = "Fog Scout – DBD-Spiel"
-CAPTURES = ("window", "game")          # Config.capture: which of our picture sources is shown
 # 1.8.89 (user: "nur das DBD-Fenster aufnehmen und das Overlay im Spiel"): the window capture has no overlay (our own
 # windows) – an image source of ours shows the picture obsoverlay writes, placed over the window item
 OVERLAY_KIND = "image_source"
@@ -137,17 +142,17 @@ OVERLAY_SOURCE = "Fog Scout – Overlay"
 # 1.9: the program was "DbD Map Scout" until 1.8.91 – a source OBS still holds under that name is ours and is renamed
 # once (SetInputName: only these four names, the scene items follow the input; the user's sources are never touched)
 OLD_SOURCE_NAME = "DbD Map Scout"
-OWN_SOURCES = (AUDIO_APPS["dbd"][0], AUDIO_APPS["discord"][0], WINDOW_SOURCE, OVERLAY_SOURCE, GAME_SOURCE)
+SCENE_WRITES = frozenset({"CreateInput", "CreateSceneItem", "SetCurrentProgramScene", "SetInputAudioTracks", "SetInputMute", "SetInputName",
+                          "SetInputSettings", "SetSceneItemEnabled", "SetSceneItemIndex", "SetSceneItemTransform"})
+# FSC-0127: a new scene collection of OBS has neither its microphone nor its desktop sound. In ours only (obsown) these are made when they
+# are switched on; where OBS has its own, that one is used and ours stays muted: never both. {source: (OBS's own, ours, its kind)}
+OWN_SOUND = {"mic": (("mic1", "mic2", "mic3", "mic4"), "Fog Scout – Mikrofon", MIC_KIND),
+             "desktop": (("desktop1", "desktop2"), "Fog Scout – PC-Ton", DESKTOP_KIND)}
+OWN_SOURCES = (AUDIO_APPS["dbd"][0], AUDIO_APPS["discord"][0], WINDOW_SOURCE, OVERLAY_SOURCE, GAME_SOURCE,
+               *(name for _special, name, _kind in OWN_SOUND.values()))
 
 
-def video_source(capture: str) -> tuple:
-    """(name, kind, settings when created) of our picture source for ``capture`` "window" / "game"."""
-    if capture == "game":
-        return GAME_SOURCE, GAME_KIND, {"capture_mode": "window", "window": AUDIO_APPS["dbd"][1],
-                                        "priority": WINDOW_PRIORITY_CLASS, "capture_cursor": False,
-                                        "capture_audio": False, "anti_cheat_hook": True}
-    return WINDOW_SOURCE, WINDOW_KIND, {"window": AUDIO_APPS["dbd"][1], "priority": WINDOW_PRIORITY_CLASS,
-                                        "method": WINDOW_METHOD_WGC, "cursor": False}
+WINDOW_SETTINGS = {"window": AUDIO_APPS["dbd"][1], "priority": WINDOW_PRIORITY_CLASS, "method": WINDOW_METHOD_WGC, "cursor": False}      # when made
 RECHECK_S = 30.0                       # 1.8.41: while DBD runs, OBS is set up again this often if it was not ready
 # 1.8.47 (user: "OBS autostart" – when DBD starts, OBS keeps running after it): OBS started by the program, once per
 # DBD start, only when no OBS window is open; then looked for every OBS_START_POLL_S up to OBS_START_WAIT_S
@@ -155,6 +160,10 @@ OBS_EXE = "obs64.exe"
 OBS_ARGS = ("--minimize-to-tray",)
 OBS_START_POLL_S = 3.0
 OBS_START_WAIT_S = 60.0
+OBS_OPENING_S = 20.0                   # FSC-0100: so long one that was started may be without a window
+OWN_AGAIN_S = 10.0                     # FSC-0100: OBS could not go back to the user's set-up yet: tried again this often
+SIZE_S, SIZE_TRIES = 1.0, 5            # FSC-0127: a window of DBD that has just come may still grow: measured again until it stays the same
+LEAST_PICTURE = 360                    # FSC-0127: px, a window of DBD lower or narrower than that does not show the game (yet)
 OBS_TITLE = re.compile(r"^OBS \d+\.\d+")         # the main window ("OBS 31.0.2 - Profil: … - Szenen: …")
 TAILS_S = (0, 3, 5, 8, 10)      # 1.4.1: seconds recorded after the detected end (the result screen)
 DEFAULT_TAIL_S = 5
@@ -163,6 +172,7 @@ MAGIC = {b"\x1a\x45\xdf\xa3": "mkv", b"ftyp": "mp4"}   # file signatures (mp4: a
 FFMPEG_TIMEOUT = 600            # s for joining the two files (stream copy: seconds, not minutes)
 SPACE_EVERY = 10.0              # s between two looks at the drive (Recorder.space)
 DURATION_RE = re.compile(rb"Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)")
+RATE_RE = re.compile(rb" Video: .*?, (\d+(?:\.\d+)?) fps\b")
 AUDIO_STREAM_RE = re.compile(rb"Stream #\d+:\d+[^\n]*?: Audio:")   # 1.8.5: one per audio track in ffmpeg -i
 # 1.8.6 (1.8.5 had only "with/without Discord"): every sound source on its own OBS audio track, like Medal –
 # track 1 = everything (plays anywhere), 2 = the game, 3 = Discord, 4 = the microphone. 1.8.19 (user: "es soll
@@ -180,6 +190,13 @@ DEFAULT_CLIP_SOURCES = SOURCES                             # F8: 1.11.4 (user: "
                                                            # 1.8.6–1.11.3 only the game and the own voice
 LEGACY = -1                                                # 1.8.5 recordings: track 2 = everything but Discord
 WHOLE = -2                                                 # the game has no track of its own: it is in track 1, everything
+# FSC-0099: the tracks of a recording made without OBS, by name (Named). PC = everything the PC plays but the Discord app: the
+# game cannot be had apart there. The first track of a file with several of them is their MIX (test round 1.65: every other player
+# plays the first track only, and there Discord and the microphone were missing).
+PC, MIX = "pc", "mix"
+NAMED_SOURCES = (PC, "discord", "mic")
+EVERY_SOURCE = (PC, *SOURCES)                              # the switches there are, in their order
+TRACK_TITLE = "Fog Scout: "                                # … and what a track is called in the file itself, before its name
 FARMING_DIR = FARMING_SUB         # 1.5.3 (user's wish): recordings of farming rounds go into this subfolder
                                   # (the name lives in recindex, whose unindexed_videos looks into it too)
 
@@ -239,22 +256,6 @@ def rec_elapsed(a: dict | None, now: float | None = None) -> float:
     return max(0.0, now - float(a.get("since") or now) - paused)
 
 
-def start_shift(status: dict, since: float, now: float):
-    """1.57.143: seconds the file began before ``since`` (GetRecordStatus ``status`` read at ``now``) – positions taken
-    from ``since`` move by this much; None while OBS does not record, is paused, has no frames yet or the start lies
-    more than ANCHOR_MAX_S away (not this recording's start delay)."""
-    if not isinstance(status, dict) or not status.get("outputActive") or status.get("outputPaused"):
-        return None
-    try:
-        dur = float(status.get("outputDuration") or 0) / 1000.0
-    except (TypeError, ValueError):
-        return None
-    if not dur > 0 or dur != dur:
-        return None
-    shift = since - (now - dur)
-    return round(shift, 3) if abs(shift) <= ANCHOR_MAX_S else None
-
-
 def rec_position(a: dict | None, wall: float):
     """1.39.1: the second of the active recording ``a`` at wall time ``wall`` (like rec_elapsed for a moment in the
     past) – None before the recording started or while it was paused (``a["pauses"]`` = [(from, to)], an open
@@ -291,26 +292,10 @@ def _idents(*paths) -> list:
     return out
 
 
-class ObsError(Exception):
-    def __init__(self, text="", code=None):
-        super().__init__(text)
-        self.code = code                         # obs-websocket's request status code (None: not from a request)
-
-
-BUFFER_OFF_CODE = 604                            # InvalidResourceState: "Replay buffer is not available."
-
-
 def _soundless(e: ObsError) -> bool:
     """FSC-0021: OBS's answer to a question about the sound of an input that has none (InvalidResourceState) or is gone
     meanwhile (ResourceNotFound) – any other error says nothing about the input."""
     return getattr(e, "code", None) in (600, 604)
-
-
-def buffer_missing(e: Exception) -> bool:
-    """1.8.32: OBS answers this when its replay buffer is not enabled in the settings (it cannot be started).
-    FSC-0060: its code says it; its words count only when it sent none (they are clipped, and name other things too)."""
-    code = getattr(e, "code", None)
-    return code == BUFFER_OFF_CODE if code is not None else "not available" in str(e).lower()
 
 
 def BUFFER_FAILED() -> str:
@@ -320,10 +305,83 @@ def BUFFER_FAILED() -> str:
              "keine Sofort-Clips (F8) und kein Vorlauf.")
 
 
+def SECONDS_OFF() -> str:
+    return _("Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.")
+
+
 def BUFFER_HINT() -> str:
     return _("In OBS ist der Wiederholungspuffer nicht aktiviert – OBS: Einstellungen → Ausgabe → "
              "Wiederholungspuffer → „Wiederholungspuffer aktivieren“ und übernehmen. Ohne ihn gibt es keine "
              "Sofort-Clips (F8) und keinen Vorlauf.")
+
+
+# FSC-0099: what is said while Fog Scout records by itself, by what is said with OBS (``words``). Nothing anywhere advises OBS's game
+# capture: that one hooks into the game, which Fog Scout never does nor suggests.
+OWN_WORDS = {
+    N_("OBS nicht erreichbar"): N_("die Aufnahme liess sich nicht vorbereiten"),
+    N_("OBS nimmt schon auf (von Hand?) – nichts gestartet"): N_("Es läuft schon eine Aufnahme"),
+    N_("OBS hat die Aufnahme nicht gestartet"): N_("die Aufnahme ist nicht angelaufen"),
+    N_("OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende"):
+        N_("Die Aufnahme war schon zu Ende"),
+    N_("OBS hat die Aufnahme vor dem Rundenende beendet"): N_("die Aufnahme endete vor dem Rundenende"),
+    N_("Aufnahme liegt in OBS' eigenem Ordner: {path}"): N_("Aufnahme liegt ausserhalb des Aufnahmeordners: {path}"),
+    N_("Aufnahme sieht beschädigt aus ({why}): {file} – OBS-Einstellungen prüfen (Encoder, Platte)."):
+        N_("Aufnahme sieht beschädigt aus ({why}): {file}"),
+    N_("Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder "
+       "OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen."):
+        N_("Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein."),
+    N_("Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein "
+       "hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten."):
+        N_("Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ "
+           "ein oder starte DBD neu."),
+    N_("OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles."):
+        N_("Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles."),
+    N_("Wiederholungspuffer in OBS läuft nicht"): N_("die letzten Sekunden laufen gerade nicht mit"),
+    N_("OBS hat den Puffer nicht gespeichert"): N_("die letzten Sekunden liessen sich nicht speichern"),
+}
+
+
+OWN_CAUSES = {                 # FSC-0099: what keeps Fog Scout's own recording from recording, by the kind it says (ownproc.Trouble, ownrec) …
+    "window": N_("Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein."),
+    "admin": N_("Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten."),
+    "encoder": N_("Die Grafikkarte kann dieses Bild nicht aufnehmen."),
+    "wide": N_("Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein."),
+    "windows": N_("Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation)."),
+    "folder": N_("Der Aufnahmeordner ist nicht erreichbar."),
+    "full": N_("Das Aufnahme-Laufwerk ist fast voll."),
+    "join": N_("Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner."),
+    "pause": N_("Die Aufnahme hat nicht reagiert."),
+    "buffer": N_("Die letzten Sekunden liessen sich nicht speichern."),
+    # … and what is missing in one that runs (OwnSource.hints)
+    "no discord": N_("Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen."),
+    "two discords": N_("Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon."),
+    "no mic": N_("Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei."),
+    "no pc": N_("Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her."),
+}
+OWN_CAUSES.update(dict.fromkeys(("card", "recording", "internal", "crashed", "killed"), N_("Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.")))
+WINDOW_WAIT_S = 30.0           # DBD runs and its window cannot be recorded yet: so long nothing is said (Recorder._setup_own)
+WINDOW_LOOK_S = 5.0            # … and it is looked for this often
+
+
+def cause_of(e: Exception) -> str:
+    """What is told of an error: OBS's own words, or the sentence for the kind that Fog Scout's own recording says."""
+    return _(OWN_CAUSES[str(e)]) if str(e) in OWN_CAUSES else str(e)
+
+
+def by_itself(recorder) -> bool:
+    """Fog Scout records by itself, not OBS – asked by everything that shows a text or a state of the recording."""
+    return getattr(getattr(recorder, "_source", None), "name", "obs") == "own"
+
+
+def able(recorder, what: str) -> bool:
+    """BUFFER, PAUSE: whether what records can do it – asked before a button or a key offers it."""
+    source = getattr(recorder, "_source", None)
+    return source is None or what in source.can
+
+
+def words(recorder, text: str, **kw) -> str:
+    """``text`` (the German one, with OBS) or what stands for it in OWN_WORDS, in the user's language."""
+    return _(OWN_WORDS[text] if by_itself(recorder) else text, **kw)
 
 
 # ------------------------------------------------------------------ obs-websocket (v5) client
@@ -353,6 +411,7 @@ class ObsClient:
     # 1.38.57 (security review): whatever listens on the port is a local peer – an answer is waited for through at
     # most MAX_SKIPPED other messages and DEADLINE × timeout, the events kept meanwhile are capped, its texts are
     # clipped and on one line before they reach the status/log
+    look = None                  # FSC-0100: look(client) before every request that changes a source or a scene (Recorder._look_first)
     MAX_EVENTS = 100
     MAX_SKIPPED = 200
     MAX_FRAMES = 1000                  # CR-003: frames (pings, pieces) read for one message at most
@@ -529,6 +588,8 @@ class ObsClient:
         return self
 
     def request(self, kind: str, data: dict | None = None) -> dict:
+        if self.look is not None and kind in SCENE_WRITES:
+            self.look(self)
         rid = uuid.uuid4().hex
         self._send({"op": 6, "d": {"requestType": kind, "requestId": rid, "requestData": data or {}}})
         deadline = time.monotonic() + self.DEADLINE * self.timeout
@@ -560,7 +621,10 @@ class ObsClient:
                 sock.sendall(_frame(b"", 8))
             except OSError:
                 pass
-            sock.close()
+            try:
+                sock.close()
+            except OSError:                        # what OBS answered before counts all the same (ObsSource.stop_beside)
+                pass
 
 
 # ------------------------------------------------------------------ drive and folder
@@ -762,6 +826,13 @@ def _gray_look(ffmpeg: str, path: str, t: float) -> bytes:
     return p.stdout or b""
 
 
+def black(v: bytes) -> bool:
+    """A look (_gray_look) that shows nothing."""
+    mean = sum(v) / len(v)
+    spread = (sum((x - mean) ** 2 for x in v) / len(v)) ** 0.5
+    return max(v) <= BLACK_MAX and spread <= BLACK_SPREAD
+
+
 def picture_check(path: str, ffmpeg: str | None = None, look=None, duration=None) -> str | None:
     """1.57.59: "schwarz" when the recording shows no game picture (black in all looks – OBS lost the window),
     "eingefroren" when all looks are the very same picture, else None (also when it cannot be looked at). Only the
@@ -775,11 +846,6 @@ def picture_check(path: str, ffmpeg: str | None = None, look=None, duration=None
     looks = [(look or _gray_look)(ffmpeg, path, dur * f) for f in PICTURE_AT]
     if any(len(v) < 64 for v in looks):
         return None
-
-    def black(v: bytes) -> bool:
-        mean = sum(v) / len(v)
-        spread = (sum((x - mean) ** 2 for x in v) / len(v)) ** 0.5
-        return max(v) <= BLACK_MAX and spread <= BLACK_SPREAD
     if all(black(v) for v in looks):
         return "schwarz"
     if looks[0] == looks[1] == looks[2]:
@@ -801,8 +867,72 @@ class Behind(int):
         return True
 
 
+class Named(tuple):
+    """FSC-0099: the audio tracks of a recording made without OBS, by name and in their order (NAMED_SOURCES; MIX only as the
+    first one). Goes wherever a ``mask`` goes. An empty one, or one that does not fit the file: such a recording, but
+    what is on its tracks is not known – it is never taken for one of OBS by the number of its tracks."""
+    __slots__ = ()
+
+    def __bool__(self):
+        return True
+
+    def fits(self, n_tracks: int) -> bool:
+        return len(self) == n_tracks
+
+
+def named(value) -> Named:
+    """``value`` (from an index, or read from a file) as Named; an empty one for anything that is no list of names."""
+    names = list(value) if isinstance(value, (list, tuple)) else []
+    own = names[1:] if names[:1] == [MIX] else names
+    good = all(isinstance(s, str) and s in NAMED_SOURCES for s in own) and len(set(own)) == len(own)
+    return Named(names if good else ())
+
+
+def sources_of(mask) -> tuple:
+    """The sources a recording of this kind can have."""
+    return NAMED_SOURCES if isinstance(mask, Named) else SOURCES
+
+
+def own_sources(chosen) -> tuple:
+    """FSC-0099 (pure): what ``chosen`` of SOURCES means for a recording made without OBS. The PC's sound is the game and the
+    background in one: only when both are chosen."""
+    return tuple(s for s in NAMED_SOURCES if (s in chosen if s != PC else {"dbd", "other"} <= set(chosen)))
+
+
+def own_wanted(settings) -> bool:
+    """FSC-0099: Fog Scout records by itself: chosen, and what that means was confirmed."""
+    return settings.get("rec_source") == "own" and settings.get("rec_own_told") is True
+
+
+def clip_choice(settings) -> tuple:
+    """FSC-0099: what is chosen for clips and uploads (Config.clip_sources): of SOURCES as ever, and PC when the PC's sound is to be in
+    those of a recording made without OBS."""
+    chosen = settings.get("rec_clip_sources") or ()
+    return (*(s for s in SOURCES if s in chosen), *((PC,) if settings.get("rec_own_clip_pc") is True else ()))
+
+
+def chosen_for(chosen, own: bool) -> tuple:
+    """FSC-0099 (pure): ``chosen`` (clip_choice) in words of SOURCES for a recording made by OBS, or without it (``own``): there the PC's
+    sound – the game and the background in one – has a switch of its own, those of the game and the background do not count."""
+    return tuple(s for s in SOURCES if (PC in chosen if own and s in ("dbd", "other") else s in chosen))
+
+
+def with_pc(mix):
+    """FSC-0099 (pure): ``mix`` for a recording made by OBS too: where there is a switch for the PC's sound but none for the game or
+    the background, it stands for those."""
+    return mix if mix is None or PC not in mix else {"dbd": mix[PC], "other": mix[PC], **mix}
+
+
+def round_tracks(extra):
+    """The ``mask`` of a round of the index (Recording.extra), as it stands there."""
+    extra = extra or {}
+    return named(extra["own"]) if "own" in extra else extra.get("tracks")
+
+
 def tracks_known(n_tracks: int, mask) -> bool:
     """FSC-0076 (pure): ``mask`` (rec_track_mask, from the index) says which OBS tracks the ``n_tracks`` of a file are."""
+    if isinstance(mask, Named):
+        return mask.fits(n_tracks)
     return type(mask) is int and 0 < mask < 64 and bin(mask).count("1") == n_tracks
 
 
@@ -812,6 +942,8 @@ def track_sources(n_tracks: int, mask: int = 0) -> dict:
     only in track 1, with everything else. Otherwise by their number: 3 or more tracks = the 1.8.6 layout (dbd 1, discord
     2, mic 3, 1.8.19 background 4 when there), exactly 2 = the 1.8.5 layout (track 2 = everything but Discord, marked
     LEGACY), otherwise nothing to pick. That is what is usual, not what is known (heard_anyway). ``mask`` may be a Behind."""
+    if isinstance(mask, Named):
+        return {s: i for i, s in enumerate(mask) if s != MIX} if mask.fits(n_tracks) else {}
     if isinstance(mask, Behind):
         return {s: i + 1 if i >= 0 else i for s, i in track_sources(n_tracks - 1, int(mask)).items()}
     if tracks_known(n_tracks, mask):
@@ -841,13 +973,15 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "", mask: int = 0) 
     with map "[aout]" – the sound is then re-encoded. ``inp`` = the ffmpeg input the tracks come from and ``tag``
     = a suffix for the graph's labels (the clip editor mixes each part of a clip from an input of its own, one
     graph each). ``mask``: as in track_sources. Pure."""
-    vol = {k: max(0.0, float((mix or {}).get(k, 0) or 0)) for k in SOURCES}
+    mix = with_pc(mix)
+    vol = {k: max(0.0, float((mix or {}).get(k, 0) or 0)) for k in sources_of(mask)}
     if mix is not None and not any(vol.values()):          # 1.62.9: also of a file that has only the mix
         return "", None
     srcs = track_sources(n_tracks, mask)
     first = 1 if isinstance(mask, Behind) and n_tracks > 1 else 0
     if mix is None or not srcs:
-        return "", f"{inp}:a:{first}" if first or mix is not None and n_tracks > 1 else f"{inp}:a?"
+        one = first or (mix is not None or isinstance(mask, Named)) and n_tracks > 1
+        return "", f"{inp}:a:{first}" if one else f"{inp}:a?"
     if srcs.get("dbd") == WHOLE:                           # the game only with all the others
         parts = [(first, vol["dbd"])] if vol["dbd"] > 0 else [(i, vol[name]) for name, i in srcs.items() if vol[name] > 0]
     elif srcs.get("discord") == LEGACY:                      # 1.8.5 file: all or all-but-Discord, one volume
@@ -869,14 +1003,27 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "", mask: int = 0) 
     return chain, out
 
 
+def level_counts(n_tracks: int, source: str, mix, mask: int = 0) -> bool:
+    """FSC-0092 (pure): the volume of ``source`` changes what audio_graph takes of a file with ``n_tracks`` audio tracks: it has a
+    track of its own, and not the one with everything is taken – there the game's volume is that of all. FSC-0099: the PC's
+    sound stands for the game and the background of a recording made by OBS (with_pc)."""
+    if source == PC and not isinstance(mask, Named):
+        return any(level_counts(n_tracks, s, with_pc(mix), mask) for s in ("dbd", "other") if s not in (mix or {}))
+    mix, srcs = with_pc(mix), track_sources(n_tracks, mask)
+    if srcs.get("dbd") == WHOLE:
+        return source == "dbd" or srcs.get(source, LEGACY) >= 0 and not float((mix or {}).get("dbd", 0) or 0) > 0
+    return srcs.get(source, LEGACY) >= 0
+
+
 def heard_anyway(n_tracks: int, mix, mask: int = 0) -> list:
     """1.62.9 (pure): the sources switched off in ``mix`` that a file with ``n_tracks`` audio tracks lets be heard all the
     same, or may – they are in the track audio_graph takes: the one track of a file that has only the mix, track 1 of one
     where a wanted source is nowhere else. A montage has one mix for recordings of any kind. FSC-0076: without a ``mask``
     that says which tracks they are, any source may be on any of them, however many there are."""
+    mix = with_pc(mix)
     if mix is None or n_tracks < 1 or audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return []
-    off = [s for s in SOURCES if s in mix and not float(mix[s] or 0) > 0]
+    off = [s for s in sources_of(mask) if s in mix and not float(mix[s] or 0) > 0]
     srcs = track_sources(n_tracks, mask)
     if srcs and _sure_tracks(n_tracks, mask) and not _takes_all(srcs, mix):
         return []
@@ -893,6 +1040,30 @@ def _takes_all(srcs: dict, mix) -> bool:
     return any(srcs.get(s) in (LEGACY, WHOLE) and float(mix.get(s, 0) or 0) > 0 for s in SOURCES)
 
 
+def own_within(n_tracks: int, mix, mask, within=()) -> tuple:
+    """FSC-0099 (pure): the sources of a recording made without OBS that are in what audio_graph takes of a file for ``mix`` – all
+    there can be when nobody knows. ``within``: those in the sound of a clip already (Clip.within)."""
+    if n_tracks < 1 or audio_graph(n_tracks, mix, mask=mask)[1] is None:
+        return ()
+    if not isinstance(mask, Named):
+        return tuple(within)
+    srcs = track_sources(n_tracks, mask)
+    return tuple(s for s in NAMED_SOURCES if not srcs or s in srcs and float((mix or {}).get(s, 0) or 0) > 0)
+
+
+def switched_off(within, mix) -> list:
+    """FSC-0099 (pure): the sources of ``within`` (Clip.within) with a switch in ``mix`` that is off."""
+    return [s for s in within if s in (mix or {}) and not float(mix[s] or 0) > 0]
+
+
+def clip_within(clip) -> tuple:
+    """The sources in Clip.within; all there can be when what stands there cannot be read."""
+    got = getattr(clip, "within", None)
+    if got is None:
+        return ()
+    return tuple(s for s in NAMED_SOURCES if isinstance(got, list) and s in got) or NAMED_SOURCES
+
+
 def mixed_in(n_tracks: int, mix, mask: int = 0) -> list:
     """FSC-0076 (pure): the sources there is no switch for in a file with ``n_tracks`` audio tracks (track_sources) that are in
     what is taken of it for ``mix`` all the same: of its one track, of the one with everything, of "all but Discord"."""
@@ -902,7 +1073,7 @@ def mixed_in(n_tracks: int, mix, mask: int = 0) -> list:
     srcs = track_sources(n_tracks, mask)
     if srcs and not _takes_all(srcs, mix) and (own != 2 or _sure_tracks(n_tracks, mask)):
         return []
-    return [s for s in SOURCES if s not in srcs]
+    return [s for s in sources_of(mask) if s not in srcs]
 
 
 def not_there(n_tracks: int, mix, wished=(), mask: int = 0) -> list:
@@ -912,7 +1083,9 @@ def not_there(n_tracks: int, mix, wished=(), mask: int = 0) -> list:
     srcs = track_sources(n_tracks, mask)
     if mix is None or not srcs:
         return []
-    on = [s for s in SOURCES if float(mix.get(s, 0) or 0) > 0]
+    on = [s for s in sources_of(mask) if float(mix.get(s, 0) or 0) > 0]
+    if isinstance(mask, Named):
+        return [s for s in on if s not in srcs]
     if audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return [s for s in SOURCES if (s in on or s in wished and s not in mix) and s not in srcs]
     there = [*srcs, *mixed_in(n_tracks, mix, mask)]
@@ -931,9 +1104,32 @@ def told_apart(n_tracks: int, clip_sources, mask: int = 0) -> bool:
     return tracks_known(n_tracks, mask) and bool(took) and min(took) >= 0
 
 
+def own_taken(n_tracks: int, clip_sources, mask) -> list:
+    """FSC-0099 (pure): the names of ``mask`` (Named) that go into an instant clip of ``clip_sources``. None when they do not fit
+    the file: what is off could be among them."""
+    return [s for s in mask if s in own_sources(clip_sources)] if mask.fits(n_tracks) else []
+
+
+def whole_fits(n_tracks: int, clip_sources, mask) -> bool:
+    """FSC-0099 (pure): the buffer file as it is may lie among the clips: of a recording made without OBS only when nothing that
+    is on its tracks is off."""
+    return not isinstance(mask, Named) or mask.fits(n_tracks) and own_taken(n_tracks, clip_sources, mask) == [s for s in mask if s != MIX]
+
+
+def clip_certain(n_tracks: int, clip_sources, mask) -> bool:
+    """FSC-0021 (pure): the first track of the clip that clip_sound_args makes is for certain the sound chosen for it
+    (Clip.mix). No source chosen: the clip has no sound, and that is certain too."""
+    if not set(SOURCES) & set(clip_sources):
+        return True
+    return bool(own_taken(n_tracks, clip_sources, mask)) if isinstance(mask, Named) else tracks_fit(n_tracks, clip_sources, mask)
+
+
 def clip_tracks(n_tracks: int, clip_sources, mask: int = 0) -> int:
     """FSC-0076 (pure): the ``mask`` of the clip that clip_sound_args makes: its first track stands where the one with
     everything would be. 0 = not known, a Behind for one that plays silent."""
+    if isinstance(mask, Named):
+        took = own_taken(n_tracks, clip_sources, mask)
+        return Named([MIX, *took] if len(took) > 1 else took)
     known = mask if tracks_known(n_tracks, mask) else 0
     wanted = set(SOURCES) & set(clip_sources)
     if not told_apart(n_tracks, clip_sources, mask):
@@ -950,7 +1146,9 @@ def _keeps_first(clip_sources, mask) -> bool:
 
 def clip_mask(clip) -> int:
     """FSC-0076: the ``mask`` of a clip of the index (Clip.tracks, Clip.quiet). One made before they were noted: a clip with
-    its sources' tracks whose sound is certain (Clip.mix) had them all."""
+    its sources' tracks whose sound is certain (Clip.mix) had them all. FSC-0099: Named, of a recording made without OBS."""
+    if getattr(clip, "own", None) is not None:
+        return named(clip.own)
     own = clip.tracks if type(clip.tracks) is int and 0 < clip.tracks < 64 else 0
     return Behind(own) if clip.quiet is True else own or (REC_TRACKS_NEEDED if clip.mix is True else 0)
 
@@ -964,7 +1162,10 @@ def clip_sound_args(n_tracks: int, clip_sources, mask: int = 0) -> tuple[list, l
     clip editor mixes a clip like a round; only the first track is the default one (``-disposition``). The
     picture is never re-encoded, the copies neither – only the mix, when it is one. FSC-0076: ``mask`` as in track_sources;
     nobody can be asked here, so where the wanted sources cannot be told apart from the others (told_apart) the clip plays
-    silent: a silent track first, all of the buffer's behind it, for the clip editor."""
+    silent: a silent track first, all of the buffer's behind it, for the clip editor. FSC-0099: of a recording made without
+    OBS (Named) only the chosen tracks go along, each called by its name: what is off is not in the file at all."""
+    if isinstance(mask, Named):
+        return _own_sound_args(own_taken(n_tracks, clip_sources, mask), n_tracks, mask)
     if not told_apart(n_tracks, clip_sources, mask):
         return (["-filter_complex", "[0:a:0]volume=0[aout]", "-map", "0:v", "-map", "[aout]", "-map", "0:a"],
                 ["-c", "copy", "-c:a:0", "aac", "-b:a:0", "64k", "-disposition:a", "0", "-disposition:a:0", "default"])
@@ -982,19 +1183,34 @@ def clip_sound_args(n_tracks: int, clip_sources, mask: int = 0) -> tuple[list, l
     return maps, codec + ["-disposition:a:0", "default"]
 
 
+def _own_sound_args(took: list, n_tracks: int, mask) -> tuple[list, list]:
+    if not took:
+        return ["-map", "0:v", "-an"], ["-c", "copy"]
+    flt, amap = audio_graph(n_tracks, dict.fromkeys(took, 1.0), mask=mask)
+    maps = (["-filter_complex", flt] if flt else []) + ["-map", "0:v", "-map", amap]
+    codec = ["-c", "copy"] + (["-c:a:0", "aac", "-b:a:0", "160k"] if flt else [])
+    for k, s in enumerate(took if flt else (), 1):
+        maps += ["-map", f"0:a:{mask.index(s)}"]
+        codec += [f"-disposition:a:{k}", "0"]
+    for k, s in enumerate([MIX, *took] if flt else took):
+        codec += [f"-metadata:s:a:{k}", f"handler_name={TRACK_TITLE}{s}"]        # MP4 keeps no other name of a track
+    return maps, codec + ["-disposition:a:0", "default"]
+
+
 def rec_track_mask(mode: str, rec_tracks: str) -> int:
-    """FSC-0021 (pure): the audio tracks OBS writes into a recording as a bit mask (track 1 = 1), 0 = not known – only
-    the advanced output mode has them in the profile."""
+    """FSC-0021 (pure): the audio tracks OBS writes into a recording as a bit mask (track 1 = 1), 0 = not known.
+    ``rec_tracks``: of this output mode (Recorder._profile_tracks) – "" where the simple mode does not go by them (FSC-0100)."""
     try:
         mask = int(str(rec_tracks).strip() or "0")
     except ValueError:
         return 0
-    return mask if str(mode).strip().lower() == "advanced" and 0 < mask < 64 else 0
+    return mask if str(mode).strip().lower() in ("advanced", "simple") and 0 < mask < 64 else 0
 
 
 class SoundUnknown(ValueError):
     """The wanted sources cannot be told apart in a file: nothing is guessed. ``args[0]``: why – "clip" (not known what
-    its first track is), "none" (no source chosen), "round" (its tracks are not known or do not fit)."""
+    its first track is), "none" (no source chosen), "round" (its tracks are not known or do not fit), "own" (FSC-0099: none of
+    the chosen sources is on a track of it)."""
 
 
 def tracks_fit(n_tracks: int, wanted, mask: int) -> bool:
@@ -1004,6 +1220,8 @@ def tracks_fit(n_tracks: int, wanted, mask: int) -> bool:
     (the mask is 0 otherwise)."""
     if not tracks_known(n_tracks, mask):
         return False
+    if isinstance(mask, Named):
+        return bool(own_taken(n_tracks, wanted, mask))
     if n_tracks == 1:                                      # everything, the desktop sound too: no source may be left out
         return mask == 1 and set(SOURCES) <= set(wanted)
     return bool(set(SOURCES) & set(wanted)) and mask & REC_TRACKS_NEEDED == REC_TRACKS_NEEDED
@@ -1022,23 +1240,27 @@ def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0, mix: bool = False
     if not set(SOURCES) & set(wanted):
         raise SoundUnknown("none")
     if not tracks_fit(n_tracks, wanted, mask):
-        raise SoundUnknown("round")
+        raise SoundUnknown("own" if isinstance(mask, Named) and mask.fits(n_tracks) else "round")
+    if isinstance(mask, Named):
+        return None if n_tracks == 1 else audio_graph(n_tracks, dict.fromkeys(own_sources(wanted), 1.0), mask=mask)
     return None if n_tracks == 1 else audio_graph(n_tracks, {s: 1.0 for s in wanted})
 
 
 def edited_sound(n_tracks: int, mix, known, mask: int = 0) -> bool:
     """FSC-0021 (pure): what the clip editor takes for ``mix`` (as audio_graph) from a file with ``n_tracks`` audio tracks is
-    the chosen sound, as far as the indexes say what is on them. ``known``: ("clip", Clip.mix, …), ("round",
+    the chosen sound, as far as the indexes say what is on them. ``known``: ("clip", Clip.mix, clip_mask, clip_within), ("round",
     rec_track_mask), or None – no index knows the file. ``mask``: the one the editor takes the tracks by; FSC-0076: with
     several tracks it has to fit too."""
     if audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return True                                        # every source is off: nothing of the file is heard
     kind, proof = (known or ("", 0))[:2]
     if kind == "clip":
-        if not proof:
+        if not proof or switched_off(known[3] if len(known) > 3 else (), mix):
             return False
     elif kind != "round" or not tracks_fit(n_tracks, SOURCES, proof):
         return False
+    if Named in (type(mask), type(proof)):                 # taken by its names, also with one track
+        return isinstance(mask, Named) and mask.fits(n_tracks) and (kind == "clip" or mask == proof)
     if n_tracks < 2:                                       # one track cannot be taken apart: no source may be off
         return mix is None or n_tracks == 0 or all(float(mix.get(s, 0) or 0) > 0 for s in SOURCES)
     if mix is None:                                        # its first track: a clip's mix, but a round's everything
@@ -1057,6 +1279,20 @@ def audio_tracks(path: str, ffmpeg: str | None = None, run=None, unread: int = 0
 
 
 JOIN_SLACK_S, JOIN_SLACK = 2.0, 0.005      # how much shorter than its parts a joined video may be: seconds + share
+
+
+def _ends_on_a_picture(path: str, ffmpeg: str) -> str:
+    """The line of the concat list that lets the file after ``path`` begin a whole number of pictures after it. Without one it begins
+    where the sound ends, between two pictures: when that was the middle, every third picture of an export was one
+    twice or none (measured 31.12.2026: 19 of 184 dropped, 21 doubled). "" when length or rate cannot be read."""
+    said = _run([ffmpeg, "-hide_banner", *media_input(path)])[1]
+    length, rate = DURATION_RE.search(said), RATE_RE.search(said)
+    if not length or not rate or not 1 <= float(rate[1]) <= 1000:
+        return ""
+    h, m, s = length.groups()
+    fps = float(rate[1])
+    pictures = math.ceil((int(h) * 3600 + int(m) * 60 + float(s) + 0.01) * fps)        # ffmpeg names hundredths
+    return f"duration {pictures / fps:.6f}\n"
 
 
 def _joined_whole(parts: list[str], out: str, ffmpeg: str, run=None) -> bool:
@@ -1101,7 +1337,7 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
         return False
     # FSC-0049: every part is read as a video like any other file (the list's "option" line), never as a list
     text = "".join("file '" + os.path.abspath(p).replace("'", "'\\''") + "'\noption format_whitelist " + MEDIA_FORMATS
-                   + "\n" for p in parts)
+                   + "\n" + (_ends_on_a_picture(p, ffmpeg) if run is None and p != parts[-1] else "") for p in parts)
     try:
         lst = fsops.write_tmp(out + ".txt", text.encode("utf-8"))
     except OSError as e:
@@ -1143,6 +1379,10 @@ class Config:
     buffer_auto: bool = True         # 1.4.1: start OBS's replay buffer with DBD, stop it when DBD is gone
     merge: bool = True               # 1.4.2: pre-roll + round → one file (ffmpeg, stream copy)
     farming_sub: bool = True         # 1.5.3: farming rounds into the subfolder FARMING_DIR
+    farming: recroots.Spot = recroots.Spot()     # FSC-0132: … or into this folder
+    former: tuple = ()               # … and those it was before (recroots.Spot)
+    clips: recroots.Spot = recroots.Spot()       # FSC-0133: clips into the Clips/ of this folder (recroots.clip_spot) …
+    clips_former: tuple = ()         # … and those it was before
     early: bool = True               # 1.6: start at the loading screen, the banner names it
     instant: bool = True             # 1.6: F8 saves the last clip_s seconds of the replay buffer as a clip
     clip_s: int = DEFAULT_CLIP_S
@@ -1152,16 +1392,21 @@ class Config:
     audio_desktop: bool = False      # the rest of the desktop sound (OBS "Desktop Audio")
     audio_mic: bool = False          # OBS "Mic/Aux"
     tracks: bool = True              # 1.8.6: every source on its own OBS track (SOURCE_TRACKS), 1 = everything
-    clip_sources: tuple = DEFAULT_CLIP_SOURCES   # 1.8.6: what the F8 clip keeps when the buffer file has the tracks
+    clip_sources: tuple = DEFAULT_CLIP_SOURCES   # 1.8.6: what the F8 clip keeps when the buffer file has the tracks (clip_choice)
     farming_days: int = DEFAULT_FARMING_DAYS     # 1.8.23: farming recordings go after this many days (0 = never)
     window: bool = False             # 1.8.41: our window capture of DBD in OBS (WINDOW_SOURCE) instead of the monitor
-    capture: str = "window"          # 1.11.7: … through OBS's window capture or its game capture (GAME_SOURCE)
     obs_start: bool = False          # 1.8.47: start OBS when DBD starts and OBS cannot be reached
     overlay: bool = False            # 1.8.89: our overlay as an image source over the window capture
     overlay_file: str = ""           # … the PNG obsoverlay writes (absolute)
     scenes: bool = False             # 1.57.119: OBS's scene follows the game (lobby/menus ↔ match) …
     scene_lobby: str = ""            # … between these two scenes of the user's, by name ("" = not switched)
     scene_match: str = ""
+    own_pc: bool = True              # FSC-0099: what Fog Scout's own recording hears
+    own_discord: bool = False
+    own_mic: bool = False
+    own_mic_id: str = ""             # which microphone (ownproc.microphones), "" = Windows' default
+    own_told: bool = False           # … it was switched on once: there may be parts of its recordings (Recorder._finish_left)
+    own_was: tuple = ()              # … in these recording folders of before, too (recroots.Spot)
 
     @property
     def wants_buffer(self) -> bool:
@@ -1214,6 +1459,26 @@ def _obs_registry() -> list:
     return out
 
 
+def _picture_size(screen: bool) -> tuple:
+    """FSC-0127: (width, height) of DBD's picture; without its window – or while it is minimized, then of the screen it is on – that of
+    the main screen when ``screen``, else (0, 0). Only what Windows says of windows and screens."""
+    from . import capture
+    try:
+        game = capture.find_game_window()
+        if game is not None and not game.minimized and min(game.width, game.height) >= LEAST_PICTURE:
+            return int(game.width), int(game.height)
+        if game is not None and game.monitor:                   # the part without the taskbar: the screen around it
+            x, y = game.monitor[0] + game.monitor[2] // 2, game.monitor[1] + game.monitor[3] // 2
+            for left, top, w, h in capture.monitors():
+                if left <= x < left + w and top <= y < top + h:
+                    return int(w), int(h)
+        size = capture._screen_metrics() if screen else None
+        return (int(size[0]), int(size[1])) if size and min(size) > 0 else (0, 0)
+    except Exception:                                           # never without a recording for that
+        log.debug("Bildgrösse nicht bekannt", exc_info=True)
+        return 0, 0
+
+
 def _top_windows() -> list:
     from .capture import top_windows                # Win32 only; capture never opens a process
     return top_windows()
@@ -1221,12 +1486,12 @@ def _top_windows() -> list:
 
 def profile_hint(mode: str, rec_tracks: str) -> str:
     """1.8.5 (pure): what the user has to tick in OBS for a second audio track, "" when the profile is fine.
-    ``mode`` = [Output] Mode ("Simple"/"Advanced"), ``rec_tracks`` = [AdvOut] RecTracks (bit mask, track 1 = 1)."""
+    ``mode`` = [Output] Mode ("Simple"/"Advanced"), ``rec_tracks`` = its RecTracks (bit mask, track 1 = 1; as rec_track_mask)."""
     try:
         mask = int(str(rec_tracks).strip() or "1")
     except ValueError:
         mask = 1
-    if str(mode).strip().lower() == "advanced" and mask & REC_TRACKS_NEEDED == REC_TRACKS_NEEDED:
+    if str(mode).strip().lower() in ("advanced", "simple") and mask & REC_TRACKS_NEEDED == REC_TRACKS_NEEDED:
         return ""
     return _("Für die Tonmischung im Clip-Editor in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter "
              "Aufnahme → Audiospur 1 bis 5 anhaken (1 alles, 2 Spiel, 3 Discord, 4 Mikrofon, 5 Hintergrund)")
@@ -1250,22 +1515,47 @@ def check_file(path: str) -> str | None:
     return None
 
 
+ObsSource.rec = sys.modules[__name__]
+
+
+SHARING_VIOLATION = 32                         # Windows: another handle has the file open
+DELETE_WAIT_S, DELETE_FOR_S = 0.2, 5.0          # what the user deletes and is still open: tried again every …, for so long (_open_yet)
+
+
+def _identity(path) -> str:
+    """fsops.identity of the file, "" = there is none or it cannot be looked at."""
+    try:
+        return fsops.identity(os.stat(path)) if path else ""
+    except OSError:
+        return ""
+
+
+def _why_not(e: OSError) -> str:
+    """For the user: why a file was not deleted."""
+    return _("die Datei ist noch in einem Programm geöffnet") if getattr(e, "winerror", None) == SHARING_VIOLATION else type(e).__name__
+
+
 class Recorder(threading.Thread):
     """Talks to OBS off the UI thread. ``post(kind, **data)`` reports back: status (text, ok), started, saved,
     deleted, error."""
 
-    def __init__(self, post, waiting=""):
-        """``waiting``: the file (recindex.WAITING) for the entries that wait for their index, "" = they end with the program."""
+    def __init__(self, post, waiting="", own=""):
+        """``waiting``: the file (recindex.WAITING) for the entries that wait for their index, "" = they end with the program.
+        ``own``: the file (obsown.FILE) about our own profile in OBS, "" = there is none."""
         super().__init__(name="obs-recorder", daemon=True)
         self._post = post
         self.cmds = queue.Queue()
+        self._still_open = []             # (when, arg of "delete_again"): files that were open when they were to be deleted (_open_yet)
         self._picture_streak = 0          # 1.57.59: rounds in a row whose recording was black or frozen
         self.cfg = Config()
         self.active = None           # the round being recorded: dict(t, map_id, label, role, killer, pre, since)
         self.status = ""
         self._pending = None         # (meta, deadline): the end came, the tail is still being recorded (1.4.1)
         self._game = None            # last known: DBD running? (set_game)
+        self._rested = None          # FSC-0081: DBD runs on while this rests: what was done once since its start (_rest)
+        self._asked = self._answered = 0     # recordings asked for by hand (record_start), and those the thread is done with
         self._buffer_ours = False    # we started OBS's replay buffer: we stop it with DBD
+        self._buffer_over = False    # … OBS refused to, and is asked again (_end_buffer)
         self.space = Space()         # 1.4.2: the drive and the index, for the overview's tile
         self._space_t = 0.0
         self._farming_t = 0.0        # 1.8.23: last look for expired farming recordings
@@ -1279,20 +1569,34 @@ class Recorder(threading.Thread):
         self._buffer_tried = False   # 1.8.42: we asked OBS to start its replay buffer (once per DBD/OBS session)
         self._buffer_check = False   # … and look on the next round whether it really runs
         self._next_check = 0.0
+        self._obs_tell = False       # 1.65: we opened it, and the user has not been told yet
         self._obs_started = False    # 1.8.47: we started OBS for this DBD session (never a second time)
         self._obs_wait = 0.0         # … and look for it often until then
         self._obs_late = False       # … "started, but not reachable" said
         self._obs_open = False       # … an OBS window was open when we looked (its WebSocket server is off)
         self._overlay_item = None    # 1.8.89: (scene, scene item id) of our image source while it is wanted
         self._overlay_box = None     # … where the overlay picture lies, relative to the DBD window (set_overlay)
+        self._picture_scene, self._picture_hint = None, ""      # FSC-0112: where our picture source is, and that it does not fill it
+        self.picture = ""            # … canvas, window and bounds as last seen (diagnosis)
         self._overlay_placed = None  # … the transform sent last (nothing is sent twice)
         self._poll_waiting = False   # 1.15: a "poll" command sits in the queue
         self._slow = {}              # 1.15: slow-changing OBS values for the card (encoder, buffer length, output size)
         self._slow_t = 0.0
+        self._testing = False        # FSC-0099: "Verbindung testen" is under way (_say)
         self.drive_broken = False    # 1.57.175: the folder is there but its drive cannot be read (folder())
         self.failed = None           # … (time, rounds in a row, why): rounds that were not recorded; None after a save
         self._missed = None          # … (why, OBS away?) of the open round, told at its end
         self._folder_hit = None      # 1.22.4: (key, time, path) of the last find_folder (Recorder.folder)
+        self._awake = ""             # FSC-0133: the place whose drive was asked for the entries of its clips, while they are written
+        # FSC-0132: the other folders with recordings. ``in_round`` (the App): a round runs, recorded or not – their drive is left alone
+        self.others = recroots.Others(self._spots, self._find_spot, self.folder, lambda: self.cmds.put(("others", None)), self._clip_spots)
+        self.in_round = lambda: False
+        self.saving = tuple              # FSC-0133 (the App): the files the editors are writing, or will
+        self.link_due = lambda _rel, _place: False             # … (the App): a video of this file is up and its entry does not say so yet
+        self.moves, self.clip_moves = farmmove.Moves(self), clipmove.ClipMoves(self)
+        self._others_t, self._others_drives = None, 0          # … last look for them, and the drives there were
+        self._others_again = 0.0     # … not before then
+        self._others_clean = True    # … room is still to be made there (_clean_others)
         self._free_t = 0.0           # 1.15: last look at the drive's free space while recording
         self.paused = False          # 1.15: the recording on air is paused (ours)
         self._late = []              # 1.57.174: (due, step) – index writes waiting for a locked file (_later)
@@ -1304,11 +1608,25 @@ class Recorder(threading.Thread):
         self._again = set()          # … (index name, identity) of those an earlier start left (_restore)
         self._quitting = False       # 1.55.1: "quit" came – files are filed and indexed, never joined (QUIT_RECORDER_S)
         self._leaving = threading.Event()   # … it was sent: known at once, also while the thread is at another command
+        # FSC-0100: our own profile and scene collection in OBS
+        self.own = obsown.Own(own, self._leaving.is_set, WINDOW_SOURCE, self._own_first, self._own_size, self._own_fitted)
+        self._plain = None           # … the settings as they are, while ``cfg`` is what counts in there (_own_enter)
+        self._own_where = ""         # … whose set-up OBS is in (obsown.IN, OUT, "" = there is no ours)
+        self._own_next = 0.0         # … next look whether OBS has to go back
+        self._own_ended = False      # … DBD ended and nobody looked since
+        self._trial_told = None      # FSC-0100: where (port, in ours) the user was last told of their own sources with a voice
+        self._trial_ends = 0.0       # FSC-0100: until then OBS may still write the end of one, and a recording waits for it
+        self._trial = None           # FSC-0100: the trial recording OBS makes now (obstrial.Trial) – never ``active`` …
+        self._judged = None          # … and the one whose file is looked at
+        self._own_was = None         # … whether it was chosen before the click that is under way (_own_want)
+        self._own_hold = threading.Event()  # … that click, until this thread has heard of it: it may be in the middle of a command
+        self._own_stay = False       # … OBS was busy when DBD started: it is not moved in any more during this game
+        self._own_held = 0           # … looks in a row at which a replay buffer that is not ours kept OBS from going back
         self._left_at = 0.0                 # … and when (time.monotonic)
         # what the thread that stops OBS at the quit and this one both touch – only with _air_lock held:
         self._air_lock = threading.Lock()
         self._air = None             # our recording OBS makes now: a copy of what the stop has to know of it (_on_air)
-        self._stopped = None         # (its mark, what _stop_output said) once it was stopped beside this thread
+        self._stopped = None         # (its mark, what ObsSource.stop said) once it was stopped beside this thread
         self._at_quit = threading.Event()   # this thread has come to "quit": it stops OBS itself
         self._quit_waits = 0         # … and how often a rename has waited since (_wait_on)
         self._filed = {}                    # 1.62.9: place (filekey) -> index name of the round filed last there: cleaning up …
@@ -1323,10 +1641,39 @@ class Recorder(threading.Thread):
         self._no_room = {}           # FSC-0032: place (filekey) -> start of the round filed last while they were not known (_make_room)
         self._went = set()           # FSC-0087: (place, index name, t) of the entries whose video was deleted (_not_again)
         self.start_obs = self._start_obs_process       # tests replace it
+        self._open_lock, self._obs_opened = threading.Lock(), None     # FSC-0100: when OBS was started from here, and with DBD? (open_obs)
+        self.obs = ObsSource(lambda: self._client(), self._waited_enough)
+        self._source = self.obs      # FSC-0099: who records
+        self._next_source = None     # … and who does from the next recording on (use): the one on air keeps its own
+        self._fresh = False          # … the source came while DBD runs and was not set up yet: what is wrong with it is said once
+        self._obs_tried = False      # … _buffer_tried of OBS, while another source records
+        self._no_window = 0.0        # … since when DBD runs without a window that can be recorded (0: it has one, or that was told)
+        self._hinted = set()         # … what was told of this game's recordings (_tell_hints)
+        self._changed = False        # … another source has recorded since DBD started
+        self._while_game = ""        # … the status that is true only while DBD runs
+        self._own_used = False       # … Fog Scout has recorded by itself: only then there are parts of its recordings
+        self._told_own = (None, None)          # … what was told last from the UI thread (configure, use), and …
+        self._own_source = None      # … the source that is told it at once (_tell_own)
+        self._sound_due = False      # OBS takes over: its sound is not set up yet (_sound_first)
+        self._left_t = 0.0           # … last look for them (_finish_left)
+        self._left_alone = set()     # … those of which nothing can be made
+        self._left_before = None     # … those in the folders of before (ownrec.Before)
 
     @property
     def recording(self) -> bool:
         return self.active is not None
+
+    @property
+    def held(self) -> bool:
+        """A recording runs, and who records is not changed under it. False once its end has come: a stop OBS does not answer is tried
+        for as long as it takes, and just then the user may want the other one. FSC-0100: a trial recording counts too."""
+        a, t = self.active, self._trial
+        return t is not None and not t.late or a is not None and self._pending is None and not a.get("gone")
+
+    @property
+    def starting(self) -> bool:
+        """A recording was asked for by hand, and whether it runs is not known yet."""
+        return self._asked != self._answered
 
     def active_round_named(self) -> bool:
         """1.15: the recording on air already carries a map (a round's recording, or a manual one a banner named)."""
@@ -1335,7 +1682,44 @@ class Recorder(threading.Thread):
 
     # ---- called from the UI thread
     def configure(self, cfg: Config):
+        self._tell_own(cfg, self._told_own[1])
         self.cmds.put(("config", cfg))
+
+    def use(self, source):
+        """FSC-0099: ``source`` records from now on – ``self.obs`` or one that is asked like it. A recording on air keeps its source to
+        its end, the seconds after the round too; the source told last counts then."""
+        if getattr(source, "name", "") == "own":
+            self._own_source = source
+        self._tell_own(self._told_own[0], source)
+        self.cmds.put(("use", source))
+
+    def _tell_own(self, cfg, source):
+        """FSC-0099: Fog Scout's own recording learns at once what is not to be heard or kept any more: this thread may be at another
+        command for minutes (ownrec.join)."""
+        self._told_own = cfg, source
+        wish = getattr(self._own_source, "wish", None)
+        if wish is not None and cfg is not None:
+            wish([t for t in NAMED_SOURCES if getattr(cfg, "own_" + t)], cfg.on and cfg.wants_buffer and source is self._own_source,
+                 cfg.own_mic_id)
+
+    def own_want(self, on: bool):
+        """FSC-0100: the click on "OBS einrichten" with ours chosen, before OBS is even reached – ``on`` False: that came to nothing."""
+        if on and not self.own.state.wanted:            # (chosen already: _look_first knows)
+            self._own_hold.set()
+        self.cmds.put(("own_want", on))
+
+    def own_make(self):
+        """FSC-0100: the user's click: our own profile and scene collection in OBS → event ``obs_own`` (what = obsown's words)."""
+        self.cmds.put(("own_make", None))
+
+    def own_back(self):
+        """… and the way back to the user's own."""
+        self.cmds.put(("own_back", None))
+
+    def trial(self, known=()):
+        """FSC-0100: the user's click: OBS records for a few seconds, the file is looked at and goes again → events ``obs_trial``
+        (what = obstrial's words). ``known``: the user's own sources with a voice they were told of (obstrial.VOICES)."""
+        self.cmds.put(("trial", tuple(known)))
 
     def start_round(self, **meta):
         self.cmds.put(("start", meta))
@@ -1384,14 +1768,15 @@ class Recorder(threading.Thread):
         if events:
             self.cmds.put(("events", list(events)))
 
-    def set_keep(self, t: float, on: bool, file: str = ""):
-        """1.5: "behalten" – never deleted for room. ``file``: which entry, when two have one start (``_entry_of``). Index writes stay on this thread."""
-        self.cmds.put(("keep", (float(t), bool(on), str(file))))
+    def set_keep(self, t: float, on: bool, file: str = "", place: str = ""):
+        """1.5: "behalten" – never deleted for room. ``file``: which entry, when two have one start (``_entry_of``). FSC-0132: ``place``:
+        in which folder (recroots.place_of), "" = the normal one – here and below. Index writes stay on this thread."""
+        self._go("keep", (float(t), bool(on), str(file), str(place)), [place])
 
-    def meant(self, rel: str) -> tuple:
+    def meant(self, rel: str, place: str = "") -> tuple:
         """Which file ``rel`` (its name in the recordings folder) is now: (the folder's place, fsops.identity) – "" = there is
         none, NOT_SEEN = it could not be looked at. Taken when the user is asked, compared before anything is deleted."""
-        folder, where = self.where()
+        folder, where = (self.folder_of(place, fresh=True), place) if place else self.where()
         path = rel_path(folder, rel) if folder else None
         if path is None:
             return where, NOT_SEEN
@@ -1402,10 +1787,10 @@ class Recorder(threading.Thread):
         except OSError:
             return where, NOT_SEEN
 
-    def delete(self, t: float, file: str = "", meant=None):
+    def delete(self, t: float, file: str = "", meant=None, place: str = ""):
         """1.5: remove one recording (its files from the index only) and its index entry; ``file`` as in set_keep. ``meant`` =
         meant(file) when the user was asked: another file, or none any more, and nothing is deleted."""
-        self.cmds.put(("delete", (float(t), str(file), meant)))
+        self._go("delete", (float(t), str(file), meant, str(place)), [place])
 
     def add_clip(self, key, **meta):
         """1.8.13: the editor saved a clip / still – into the clips index (written on this thread only). ``key`` (filekey):
@@ -1415,22 +1800,24 @@ class Recorder(threading.Thread):
 
     def find_unindexed(self):
         """"Aufnahmen nachtragen …": list the videos in the folder that no index entry names (unindexed_videos) →
-        event ``unindexed`` (files = [(name, size, mtime)]); only reads."""
-        self.cmds.put(("unindexed", None))
+        event ``unindexed`` (files = [(name, size, mtime)], FSC-0132: with the place of another folder at the end); only reads."""
+        self._go("unindexed", None, [spot.place for spot, _role in self._spots()])
 
     def adopt(self, names):
-        """The user confirmed: these files (index names from ``unindexed``) into the index as recordings without a
+        """The user confirmed: these files (index names from ``unindexed``, or (name, place)) into the index as recordings without a
         map – never renamed, never deleted here. Index writes stay on this thread."""
-        self.cmds.put(("adopt", tuple(str(n) for n in names or () if n)))
+        names = tuple(n if isinstance(n, str) else (str(n[0]), str(n[1])) for n in names or () if n)
+        self._go("adopt", names, [*(n[1] for n in names if not isinstance(n, str)), *(spot.place for spot, _role in self._spots())])
 
-    def delete_clip(self, name: str, meant=None):
+    def delete_clip(self, name: str, meant=None, place: str = ""):
         """1.8.13: remove one clip – only a file of the clips index (or one the program made before it). ``meant`` as in delete."""
-        self.cmds.put(("clip_delete", (str(name), meant)))
+        self._go("clip_delete", (str(name), meant, *([str(place)] if place else [])), [place])
 
-    def set_farming(self, t: float, on: bool, file: str = ""):
+    def set_farming(self, t: float, on: bool, file: str = "", place: str = ""):
         """1.5.4: the statistics marked the round as farming (or not): the recording follows – flag in the index,
-        file into / out of the subfolder FARMING_DIR. Unknown rounds are ignored. ``file``: the recording meant (_entry_of)."""
-        self.cmds.put(("farming", (float(t), bool(on), str(file or ""))))
+        file into / out of the subfolder FARMING_DIR. Unknown rounds are ignored. ``file``: the recording meant (_entry_of);
+        FSC-0132: without it the round's, in whichever folder it is."""
+        self._go("farming", (float(t), bool(on), str(file or ""), str(place)), [place])
 
     def set_link(self, kind: str, rel: str, video_id: str, ident: str = "", place: str = ""):
         """1.10: a file was uploaded to YouTube – the video id into the index entry of the recording (``kind``
@@ -1450,14 +1837,20 @@ class Recorder(threading.Thread):
         picked for it (Config.scenes; docs/regeln/obs.md)."""
         self.cmds.put(("scene", str(state)))
 
-    def set_game(self, on: bool):
-        """DBD running or not (1.4.1): starts/stops OBS's replay buffer, checks OBS and the drive once."""
-        if bool(on) != self._game:
+    def set_game(self, on: bool, rest: bool = False):
+        """DBD running or not (1.4.1): starts/stops OBS's replay buffer, checks OBS and the drive once. ``rest`` (FSC-0081,
+        "Minimal"): nothing of that, as if DBD were closed – what is done once per DBD start is not done again, though,
+        before DBD really was."""
+        if rest:
+            if self._game or bool(on) != (self._rested is not None):
+                self.cmds.put(("rest", bool(on)))
+        elif bool(on) != self._game or not on and self._rested is not None:
             self.cmds.put(("game", bool(on)))
 
     def record_start(self, **meta):
         """1.15: start a recording by hand (button/hotkey) – outside a round too; it runs until record_stop,
         DBD closes or MAX_MANUAL_S. ``meta`` as start_round (t, map_id, label, role, killer, farming, source)."""
+        self._asked += 1
         self.cmds.put(("rec_start", meta))
 
     def record_stop(self):
@@ -1584,6 +1977,109 @@ class Recorder(threading.Thread):
         place, folder = self.place, self.folder()
         return (folder, place) if place == self.place else (None, self.place)
 
+    def _spots(self) -> list:
+        """FSC-0132: ((recroots.Spot, role), …) beside the normal folder, each once."""
+        return self._each(self.cfg.farming, self.cfg.former, recroots.FARMING)
+
+    def _clip_spots(self) -> list:
+        """FSC-0133: … those for clips (Root.clips)."""
+        return self._each(self.cfg.clips, self.cfg.clips_former, recroots.CLIPS)
+
+    def _each(self, now, former, role) -> list:
+        out, seen = [], {"", self.place}
+        for spot in (now, *former):
+            if spot.place not in seen:
+                seen.add(spot.place)
+                out.append((spot, role if spot is now else recroots.FORMER))
+        return out
+
+    def for_clips(self, place) -> bool:
+        """``place`` is another folder than the normal one that clips go or went into. Asks no drive."""
+        return any(spot.place == place for spot, _role in self._clip_spots())
+
+    def _is_spot(self, place) -> bool:
+        """``place`` is one of these."""
+        return any(spot.place == place for spot, _role in self._spots() + self._clip_spots())
+
+    def _find_spot(self, spot) -> str | None:
+        """``folder`` for one of the others, asked anew: only from their thread (recroots.Others)."""
+        path = find_folder(spot.volume, spot.rel, spot.folder)
+        if not path or not readable(path):
+            return None
+        self._volumes[place_of("", "", path)] = spot.place
+        return path
+
+    def roots(self) -> tuple:
+        """FSC-0132: every folder with recordings (recroots.Root), the normal one first – each once, also when it was chosen twice. The
+        others as they were seen last."""
+        return (recroots.Root(self.folder(), self.place), *(one.root for one in self.others.seen()))
+
+    def folder_of(self, place, fresh=False) -> str | None:
+        """The folder of the recordings at ``place`` (recroots.place_of), "" = the normal one. None = away, or not one of ours any more.
+        ``fresh``: before something is done there – another drive may have its letter by now."""
+        if not place or place == self.place:
+            return self.folder()
+        folder = next((one.root.folder for one in self.others.every() if one.root.place == place), None)
+        return folder if folder and (not fresh or "|" not in place or filekey.place_at(folder) == place) else None      # else by its path only
+
+    def _go(self, cmd, arg, places=()):
+        """A command from the window. One for another folder waits until its drive is awake, this thread does not."""
+        places = [p for p in dict.fromkeys(places) if p and p != self.place]
+        if places:
+            self.others.wake(places, lambda: self.cmds.put((cmd, arg)))
+        else:
+            self.cmds.put((cmd, arg))
+
+    def ask_there(self, place, ask, then):
+        """The window wants to know something of another folder: ``ask()`` once its drive is awake, never on the window's thread, then
+        ``then(answer)`` back there (event ``asked``). Its drive does not come: that is said, and nothing else happens."""
+        def awake():
+            if self.folder_of(place) is None:
+                self._away(place)
+            else:
+                self._post("asked", then=functools.partial(then, ask()))
+        self.others.wake([place], awake)
+
+    def clip_folder(self, then) -> bool:
+        """FSC-0133: where a clip that is made now goes. False: into the normal folder, as ever. Else ``then(the Clips/ for it)`` once that
+        drive is awake, as in ``ask_there``; None = it is away, or nothing can be made there."""
+        place = next((spot.place for spot, role in self._clip_spots() if role == recroots.CLIPS), "")
+
+        def awake():
+            folder = self.folder_of(place)
+            try:
+                if folder is not None:
+                    os.makedirs(clips_dir(folder), exist_ok=True)
+            except OSError as e:
+                log.info("Clip-Ordner nicht anlegbar: %s", type(e).__name__)
+                folder = None
+            self._post("asked", then=functools.partial(then, folder and clips_dir(folder)))
+        if place:
+            self.others.wake([place], awake)
+        return bool(place)
+
+    def wake_there(self, places, then):
+        """``then()`` on the window's thread once the drives of ``places`` are awake – or away: what is there goes on."""
+        self.others.wake(places, lambda: self._post("asked", then=then))
+
+    @property
+    def _at_rest(self) -> bool:
+        """FSC-0132: no round and no recording: the other folders may be looked at."""
+        return self.active is None and self._pending is None and not self.in_round()
+
+    def _look_others(self):
+        """When a drive came or went, and once an hour, for what is too old there too; never while a round runs."""
+        self.others.give_up()
+        if not (self._spots() or self._clip_spots()) or not self._at_rest:
+            return
+        drives = _kernel32().GetLogicalDrives() if sys.platform == "win32" else 0
+        if self._others_t is None or drives != self._others_drives or time.monotonic() - self._others_t >= FARMING_CHECK_S:
+            self._others_t, self._others_drives, self._others_clean = time.monotonic(), drives, True
+            self.others.look()
+        if self._others_clean and time.monotonic() >= self._others_again and self._protected is not None and self.cfg.on and self.cfg.farming.place:
+            self._others_clean = False
+            self._go("clean_others", None, [self.cfg.farming.place])
+
     def _place(self, folder) -> str:
         """The place (place_of) of a path that ``folder`` or ``_at`` gave."""
         path = place_of("", "", folder)
@@ -1593,7 +2089,7 @@ class Recorder(threading.Thread):
         """The one name a place has here, whoever tells it (a FileKey, a link): a folder chosen without its volume is known by its
         path only, and a path whose volume is known (_volumes) by that."""
         mine = self.place
-        if place == mine:
+        if place == mine or self._is_spot(place):
             return place
         if "|" not in place:
             self.folder()                                   # (tells _volumes)
@@ -1608,7 +2104,7 @@ class Recorder(threading.Thread):
         if place == self.place:
             self._folder_hit = None                         # asked anew: the answer kept may be of the drive before
             return self.folder()
-        folder = folder_at(place)
+        folder = self.folder_of(place, fresh=True) if self._is_spot(place) else folder_at(place)
         if folder is None or not readable(folder):
             return None
         self._volumes[place_of("", "", folder)] = place
@@ -1638,8 +2134,9 @@ class Recorder(threading.Thread):
         return [x for x in self._entries_late() if x[1].note["what"] == "round" and here & {x[2][0], x[1].note["place"]}]
 
     def _held(self, folder, at) -> set:
-        """The index names of the rounds that wait there: another version of one may be listed already."""
-        return {n for x in self._rounds_late(folder, at) for n in (x[2][1], x[1].note["first"]) if n}
+        """The index names of the rounds that wait there: another version of one may be listed already. FSC-0132: and of those whose
+        original is elsewhere still."""
+        return {n for p, n in self.moves.held if filekey.maybe_same(p, at)} | {n for x in self._rounds_late(folder, at) for n in (x[2][1], x[1].note["first"]) if n}
 
     def _unsettled(self, folder, at, but=()) -> bool:
         """FSC-0087: a round an earlier start left still waits there, or nobody knows yet: until it was looked at nothing is
@@ -1657,19 +2154,38 @@ class Recorder(threading.Thread):
 
     def _on_air(self):
         """The recorder's thread says what OBS records for it now – after each command, and at once when it starts one."""
-        a = self.active
+        a, t = self.active, self._trial                     # (both: a trial that OBS never answered for, beside a recording without it)
+        t = t if a is None else None
+        a = t.a if t is not None else a
+        port, password = t.login if t is not None and not self._trial_here(t) else (self.cfg.port, self.cfg.password)
         with self._air_lock:
             if a is None or self._stopped is not None and self._stopped[0] is a.get("mark"):
                 self._air = None
                 return
-            self._air = {k: a[k] for k in ("since", "paused_s", "paused_at", "seen_ms", "gone") if k in a}
-            self._air.update(mark=a.setdefault("mark", object()), port=self.cfg.port, password=self.cfg.password,
-                             there=self._reachable is not False)
+            self._air = {k: a[k] for k in ("since", "paused_s", "paused_at", "seen_ms", "gone", "unseen") if k in a}
+            self._air.update(mark=a.setdefault("mark", object()), port=port, password=password,
+                             source=self._source if t is None else t.source, there=by_itself(self) or self._reachable is not False)
+        if a is self.active:
+            self._jot(a)
+
+    def _jot(self, a):
+        """FSC-0099: what is known of the recording on air goes beside its parts, for the start after a crash (_finish_left). No names of
+        players, nothing of what was pressed or seen (docs/regeln/aufnahme.md)."""
+        jot = getattr(self._source, "jot", None)
+        if jot is None:
+            return
+        known = {k: a[k] for k in ("t", "since", "map_id", "label", "role", "killer", "farming", "manual") if a.get(k)}
+        if isinstance(a.get("pre_tracks"), Named):
+            known.update(pre=os.path.basename(a.get("pre") or ""), pre_tracks=list(a["pre_tracks"]))
+        try:
+            jot({**known, "marks": list(a.get("marks") or [])})
+        except OSError as e:
+            log.info("Aufnahme: Zettel nicht geschrieben (%s)", type(e).__name__)
 
     def _stop_beside(self):
         """The program was quit and the recorder's thread is at something that takes long (a rename, a cut, a look at the tracks):
         OBS stops our recording all the same, before the program ends (app.QUIT_RECORDER_S). Only that, as "quit" does it
-        (_stop_output); what OBS answers waits for the recorder's thread, which files the round (_finish). No connection
+        (ObsSource.stop); what OBS answers waits for the recorder's thread, which files the round (_finish). No connection
         when nothing of ours is recorded or OBS was not there."""
         end, wait = self._left_at + QUIT_STOP_S, QUIT_GRACE_S
         while not self._at_quit.wait(wait):
@@ -1683,13 +2199,10 @@ class Recorder(threading.Thread):
                 left = end - time.monotonic()
                 if left <= 0:
                     return
-                c = ObsClient(a["port"], a["password"], min(TIMEOUT, left))
-                try:
-                    c.limit(left)
-                    c.connect()
-                    self._stopped = (a["mark"], self._stop_output(c, a))
-                finally:
-                    c.close()
+                self._stopped = (a["mark"], a["source"].stop_beside(a, left))
+                t = self._trial
+                if t is not None and t.a["mark"] is a["mark"]:
+                    t.stopped(self._stopped[1])
                 self._air = None
                 log.info("OBS: Aufnahme beim Beenden gestoppt")
             except Exception as e:                          # the kind only; tried again
@@ -1706,17 +2219,29 @@ class Recorder(threading.Thread):
         # check nor MAX_ROUND_S/MAX_MANUAL_S nor the recheck ever ran. Now it is due by time, whatever arrives.
         idle_due = time.monotonic() + self.IDLE_WAIT_S
         self._restore()
+        self._own_say(self.own.words())
         while True:
             wait = max(0.0, idle_due - time.monotonic())
             if self._pending is not None:
                 wait = max(0.05, min(wait, self._pending[1] - time.time()))
+            if self._trial is not None:
+                wait = max(0.0, min(wait, self._trial.due - time.monotonic()))
+            if self._still_open:
+                wait = max(0.0, min(wait, self._still_open[0][0] - time.monotonic()))
             try:
                 cmd, arg = self.cmds.get(timeout=wait)
             except queue.Empty:
-                idle_due = time.monotonic() + self.IDLE_WAIT_S
-                self._idle_work()
-                continue
-            self._command(cmd, arg)
+                if self._still_open and time.monotonic() >= self._still_open[0][0]:       # (whatever else was asked for came first)
+                    cmd, arg = "delete_again", self._still_open.pop(0)[1]
+                else:
+                    idle_due = time.monotonic() + self.IDLE_WAIT_S
+                    self._idle_work()
+                    continue
+            try:
+                self._command(cmd, arg)
+            finally:
+                if cmd == "rec_start":                  # it runs, or the user was told why not
+                    self._answered += 1
             if cmd == "quit":
                 return
             self._on_air()
@@ -1729,14 +2254,15 @@ class Recorder(threading.Thread):
         # (drive unplugged between folder() and the write, disk full, a virus scanner holding the .tmp) ended
         # the thread for good: no recording ever again, a running OBS recording never filed, nothing in the
         # log. Every idle step is tried on its own; the thread never dies of one of them.
-        for step in (self._due, self._anchor, self._watchdog, self._recheck, self._look_at_space,
-                     self._expire_farming, self._make_room, self._settle_parts, self._late_steps):
+        for step in (self._trial_due, self._due, self._anchor, self._watchdog, self._recheck, self._look_at_space,
+                     self._expire_farming, self._look_others, self.moves.step, self.clip_moves.step, self._make_room, self._settle_parts, self._late_steps, self._tell_hints, self._finish_left,
+                     self._end_buffer, self._own_due):
             if self._leaving.is_set():                      # "quit" waits: it ends the round and brings the late entries itself
                 break
             try:
                 step()
             except ObsError as e:
-                self._say(str(e), False, err=True)          # 1.24.6: e.g. StopRecord at the round end
+                self._say(cause_of(e), False, err=True)     # 1.24.6: e.g. StopRecord at the round end
             except Exception:
                 log.exception("OBS-Aufnahme: %s", step.__name__)
                 self._say(_("Fehler in {step} – siehe Log.", step=step.__name__.strip("_")), False)
@@ -1744,13 +2270,17 @@ class Recorder(threading.Thread):
 
     def _command(self, cmd, arg):
         """One command from the queue; "quit" stops OBS's recording and our buffer (the caller ends the thread)."""
+        self._testing = cmd == "test"
         try:
+            if self._trial_before(cmd, arg):
+                return
             if cmd == "quit":
                 # 1.8.38: quitting mid-round (or in the tail) stops the recording and our replay buffer –
                 # else OBS records on, the file is never filed and every later round finds "OBS nimmt schon
                 # auf" and starts nothing
                 self._at_quit.set()
                 self._quitting = True
+                self._trial_quit()
                 try:
                     self._game_changed(False)
                 except Exception:
@@ -1762,12 +2292,20 @@ class Recorder(threading.Thread):
                         self._late_steps(force=True, which=left)
                 return
             if cmd == "config":
-                changed = arg != self.cfg
-                self.cfg = arg
+                changed = arg != (self._plain or self.cfg)
+                self._own_rules(self._own_where, arg)
+                self._others_t = None              # FSC-0132
+                self.moves.poke()
+                self._look_others()
                 self._look_at_space(force=True)    # the tile follows a new folder/switch at once
                 if changed and self._game:         # 1.8.42 (user: "Fenster wurde nicht hinterlegt"): a setting
                     self._ready = False            # changed while DBD runs – OBS is set up again within seconds,
                     self._next_check = 0.0         # not only at the next DBD start
+                if by_itself(self) and not (arg.on and self._wants_buffer()):
+                    self._stop_buffer()            # FSC-0099: nothing is recorded for what is not wanted any more
+                    self._buffer_tried = False     # … until it is again
+            elif cmd == "use":
+                self._use(arg)
             elif cmd == "test":
                 self._test(arg)
             elif cmd == "start":
@@ -1788,6 +2326,10 @@ class Recorder(threading.Thread):
             elif cmd == "game":
                 if arg != self._game:               # 1.12.3: the ticks of a busy thread queued it again and
                     self._game_changed(arg)         # again – each reset the once-per-DBD-start guards
+                elif not arg:
+                    self._rested = None
+            elif cmd == "rest":
+                self._rest(arg)
             elif cmd == "overlay":
                 self._overlay_moved(arg)
             elif cmd == "scene":
@@ -1806,6 +2348,16 @@ class Recorder(threading.Thread):
                 self._pause(arg)
             elif cmd == "quality":
                 self._quality(arg)
+            elif cmd == "own_want":
+                self._own_want(arg)
+            elif cmd == "own_make":
+                self._own_make()
+            elif cmd == "own_back":
+                self._own_back()
+            elif cmd == "trial":
+                self._trial_start(arg or ())
+            elif cmd == "trial_seen":
+                self._trial_seen(arg)
             elif cmd == "poll":
                 self._poll_waiting = False
                 self._poll()
@@ -1820,19 +2372,58 @@ class Recorder(threading.Thread):
                 if place or not ident:
                     self._links[(place or self.place, kind, rel)] = video_id
                 self._set_link(*arg)
+            elif cmd == "link_awake":              # FSC-0132: the drive of its folder answers
+                self._set_link(*arg, awake=True)
             elif cmd == "clip_add":
                 self._add_clip(*arg)
+            elif cmd == "clip_awake":              # FSC-0133: … and the entries of its clips, which wait for that
+                self._awake = arg
+                try:
+                    self._late_steps(force=True, which=lambda x: bool(x[2]) and x[2][0] == arg)
+                finally:
+                    self._awake = ""
             elif cmd == "clip_delete":
                 self._delete_clip(*arg)
+            elif cmd == "delete_again":
+                what, arg, *again = arg
+                (self._delete_one if what == "delete" else self._delete_clip)(*arg, again=again)
             elif cmd == "unindexed":
                 self._find_unindexed()
             elif cmd == "adopt":
                 self._adopt(arg)
+            elif cmd == "move":                    # FSC-0132: the drives of a round on its way are awake
+                self.moves.run(arg)
+            elif cmd == "moved":                   # … and its thread is done
+                self.moves.done(*arg)
+            elif cmd == "clip_move":               # FSC-0133
+                self.clip_moves.run(arg)
+            elif cmd == "clip_moved":
+                self.clip_moves.done(*arg)
+            elif cmd == "others":                  # … seen anew
+                self.moves.poke()
+                self.clip_moves.poke()
+                self._look_at_space(force=True)
+                self._settle_there()
+                bare = [x.root.place for x in self.others.clips() if x.root.clips == recroots.FORMER and x.bare]
+                if bare:                           # (not one a clip is on its way to)
+                    self.clip_moves.scan()
+                    to = {to for to, _name in self.clip_moves.held} | {x[2][0] for x in self._late if x[2]}
+                    bare = [] if self.saving() else [p for p in bare if p not in to]        # (nor one an export or an entry waits for)
+                self._post("others", empty=self._empty_former(), **({"bare": bare} if bare else {}))
+            elif cmd == "clean_others":
+                self._clean_others()
         except ObsError as e:
-            self._say(str(e), False, err=True)
+            self._say(cause_of(e), False, err=True)
+        except OSError as e:                       # its text names the file: only the kind
+            log.error("OBS-Aufnahme (%s): %s %s", cmd, type(e).__name__, e.errno)
+            self._say(_("Fehler: {error}", error=type(e).__name__), False, err=True)
         except Exception as e:                     # never let the thread die
             log.exception("OBS-Aufnahme")
             self._say(_("Fehler: {error}", error=e), False, err=True)
+        try:
+            self._trial_after(cmd)
+        except Exception:                          # … nor of what is left of a trial
+            log.exception("OBS: Probeaufnahme")
 
     def _say(self, text, ok, err=False):
         """``err`` (1.24.5): a failure (OBS away, password, protocol) – red in the settings, not a hint in amber;
@@ -1840,6 +2431,9 @@ class Recorder(threading.Thread):
         # 1.38.57 (security review): an error may carry a local peer's text – one line; the peer's part is clipped
         # in ObsClient.request already, the limit here only stops a runaway (our own hints are a few hundred chars)
         text = ObsClient.clean(text, 1000) if err else home_masked(text)
+        if self._testing and by_itself(self):            # FSC-0099: the connection to OBS is tried out, the recording is not its own
+            self._post("status", text=text, ok=ok, obs=True, err=err)
+            return
         self.status = text
         self._post("status", text=text, ok=ok, **({"err": True} if err else {}))
 
@@ -1854,22 +2448,105 @@ class Recorder(threading.Thread):
         return self._reachable
 
     def _buffer_state(self, c):
-        """True/False = OBS's replay buffer runs or not; None = not enabled in OBS's settings (1.8.32)."""
-        try:
-            return bool(c.request("GetReplayBufferStatus").get("outputActive"))
-        except ObsError as e:
-            if buffer_missing(e):
-                return None
-            raise
+        state = self._source.buffer(c)
+        if state and by_itself(self):
+            self._buffer_ours = True                    # nobody else has one; it outlives a window that was gone for a while
+        elif not state and self._buffer_over:
+            self._buffer_ours = self._buffer_over = False       # it has ended after all: one that runs later is the user's
+        return state
+
+    def state(self) -> str:
+        """FSC-0099: the line of the diagnosis about Fog Scout's own recording: numbers and kinds, no names, titles or paths."""
+        ask = getattr(self._source, "status", dict)()
+        tracks = (self.active or {}).get("tracks")
+        return " ".join([f"nimmt_auf={self.recording}", *(f"{word}={ask.get(key) or '–'}" for word, key in (
+            ("Zustand", "state"), ("Ende", "why"), ("Fehler", "trouble"), ("Encoder", "encoder"), ("Bilder", "pictures"),
+            ("fehlende_Bilder", "missing"))), f"Tonspuren={len(tracks) if isinstance(tracks, Named) else '–'}"])
+
+    def _wants_buffer(self) -> bool:
+        return self.cfg.wants_buffer and (self.cfg.buffer_auto or by_itself(self)) and BUFFER in self._source.can
 
     def _client(self) -> ObsClient:
         try:
             c = ObsClient(self.cfg.port, self.cfg.password).connect()
+            c.look = self._look_first
         except ObsError:
-            self._reachable = False              # 1.24.6: every connection says whether OBS is there (obs_ready)
+            if not by_itself(self):
+                self._reachable = False          # 1.24.6: every connection says whether OBS is there (obs_ready)
             raise
-        self._reachable = True
+        if not by_itself(self):
+            self._reachable = True
         return c
+
+    # ---- FSC-0099: another source of the recordings
+    def _use(self, source):
+        self._next_source = source if source is not self._source else None
+        if self.active is None and self._next_source is not None:
+            self._change_source()
+            if self.status:
+                self._say("", True)                     # it was about the other one; _setup says how this one is
+
+    def _change_source(self):
+        """No recording is on air (any more): the source told by ``use`` takes over, and the one before is asked nothing from here on.
+        Its buffer ends first, when it is ours. Set up is the new one by the next idle look (_recheck), so that a round that
+        starts right now does not wait for it."""
+        source, self._next_source = self._next_source, None
+        if source is None or self._quitting:            # at the quit _game_changed ends the buffer, and nothing is recorded any more
+            return
+        self._stop_buffer()
+        self._buffer_ours = self._buffer_over = False
+        self._changed, self._no_window, self._sound_due = True, 0.0, True
+        if not by_itself(self):
+            self._obs_tried = self._buffer_tried        # docs/regeln/obs.md: OBS's buffer is started once per DBD start
+        self._source = source
+        self._own_plain()                               # FSC-0100: what counts in OBS counts there only
+        self._own_used = self._own_used or by_itself(self)
+        self._buffer_tried, self._buffer_check = self._obs_tried and not by_itself(self), False
+        self._reachable, self._ready, self._fresh, self._next_check = None, False, bool(self._game), 0.0
+        self._overlay_item = self._overlay_placed = self._picture_scene = None
+        self._picture_hint = self.picture = ""
+        self._picture_streak = 0
+        self._routed, self._split, self._own_sound, self._steady = None, False, {}, None
+        self._slow = {}
+        log.info("Aufnahme: ab jetzt mit %s", "Fog Scout" if by_itself(self) else "OBS")
+
+    def _stop_buffer(self):
+        """The buffer ends, when it is ours. FSC-0100: in our own profile it would keep OBS from going back. Refused by OBS it stays ours
+        there, and OBS is asked again (_end_buffer). When OBS is not reached it may be another one that answers next time, and a buffer in
+        that one is not ours. Only a connection that was cut is opened again right away: nobody starts another OBS and a buffer in it
+        meanwhile."""
+        self._buffer_over = False
+        again = (self.own.state.place == "in" or self.own.state.half) and not self._leaving.is_set()      # half: "Zurück" was clicked
+        if not self._buffer_ours:
+            return
+        if by_itself(self):                             # FSC-0099: also without the game's window – it would begin again by itself
+            self._buffer_ours = False
+            self._source.stop_buffer(None)
+            return
+        for _n in range(1 + again):
+            try:
+                c = self._source.open()
+                try:
+                    self._source.stop_buffer(c)
+                    break
+                except Refused as e:
+                    if not again:
+                        raise
+                    log.info("OBS: Wiederholungspuffer nicht gestoppt (%s)", e)
+                    self._buffer_ours = self._buffer_over = bool(self._source.buffer(c))      # not: it had ended already
+                    return
+                finally:
+                    c.close()
+            except NotThere as e:
+                log.info("OBS: Wiederholungspuffer nicht gestoppt (%s)", e)
+                break
+            except ObsError as e:
+                log.info("OBS: Wiederholungspuffer nicht gestoppt (%s)", e)
+        self._buffer_ours = False
+
+    def _end_buffer(self):
+        if self._buffer_over and not self._game:
+            self._stop_buffer()
 
     def _mark(self, wall=None):
         if self.active is None:
@@ -1910,10 +2587,16 @@ class Recorder(threading.Thread):
         same = [r for r in recs if abs(r.t - t) < 1e-6]
         return next((r for r in same if r.file == file), None if file else same[0] if same else None)
 
-    def _set_keep(self, t, on, file=""):
-        folder = self.folder()
+    def _away(self, place):
+        """FSC-0132: the user asked for something in a folder whose drive is not there."""
+        farms = any(spot.place == place for spot, _role in self._spots())
+        self._warn(_("Farming-Laufwerk nicht angeschlossen.") if farms else _("Clip-Laufwerk nicht angeschlossen.") if place
+                   else _("Aufnahme-Laufwerk nicht angeschlossen."))
+
+    def _set_keep(self, t, on, file="", place=""):
+        folder = self.folder_of(place, fresh=True)
         if folder is None:
-            self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
+            self._away(place)
             return
         recs = load_index(folder, strict=True)
         hit = self._entry_of(recs, t, file)
@@ -1923,22 +2606,26 @@ class Recorder(threading.Thread):
         save_index(folder, recs)
         self._post("changed", what="keep", t=t, on=on, file=hit.file)
         self._look_at_space(force=True)
+        self._seen_anew(place)
 
-    def _set_farming(self, t, on, file=""):
-        folder = self.folder()
-        if folder is None:
-            return
-        recs = load_index(folder, strict=True)
+    def _set_farming(self, t, on, file="", place=""):
+        mine, folder = self.folder(), self.folder_of(place, fresh=True)
+        recs = load_index(folder, strict=True) if folder else []
         hit = self._entry_of(recs, t, file)
         if hit is None:
+            where = None if file or place else next(((r.file, one.root.place) for one in self.others.seen() for r in one.recs if r.t == t), None)
+            if where is not None:                           # FSC-0132: in another folder
+                self._go("farming", (t, on, *where), [where[1]])
             return
-        hit.farming, old = on, hit.file
+        new, hit.farming, old = hit.farming is not on, on, hit.file
+        # FSC-0132: goes into another folder, or is on its way already: here it stays as it lies
+        there = self.moves.mark(hit, place or self.place, on) if new else recroots.move_of(hit) is not None
         # another entry (a kept one, a taken-in one) names the same video: moved, that one would have lost it
         both = shared_files(folder, recs, [hit]) & {os.path.normcase(os.path.abspath(p)) for p in
                                                     (rel_path(folder, n) for n in (hit.file, hit.pre) if n) if p}
         # 1.57.174 (audit): not while it waits for its upload or is open in an editor – both know the old name; the
         # flag alone is enough for the page and the cleanup
-        if self.cfg.farming_sub and not both and not _used_now(folder, self._used(folder, at=filekey.place_at(folder), shown=False))(hit):   # both parts
+        if folder == mine and self.cfg.farming_sub and not there and not both and not _used_now(folder, self._used(folder, at=filekey.place_at(folder), shown=False))(hit):   # both parts
             dest = os.path.join(folder, FARMING_DIR) if on else folder
             prefix = FARMING_DIR + "/" if on else ""
             try:
@@ -1977,11 +2664,21 @@ class Recorder(threading.Thread):
         self._post("changed", what="farming", t=t, on=on, file=hit.file,
                    **({"old": old, "place": self._place(folder)} if hit.file != old else {}))
         self._look_at_space(force=True)
+        self._seen_anew(place)
 
-    def _set_link(self, kind, rel, video_id, ident="", place="", copy=None):
-        """``copy``: ``place`` is only where a copy of the file was looked for the first time – that folder, whatever is chosen since."""
+    def _set_link(self, kind, rel, video_id, ident="", place="", copy=None, awake=False):
+        """``copy``: ``place`` is only where a copy of the file was looked for the first time – that folder, whatever is chosen since.
+        ``awake``: the drive of another folder than the normal one was asked for already (Others.wake), never by this thread and not
+        while a round runs."""
         copy, place = bool(ident) and not place if copy is None else copy, place or self.place
         if self._links.get((place, kind, rel), video_id) != video_id:      # FSC-0073: a newer upload of the file came up since
+            return
+        beside = self._is_spot(place)
+        if beside and not (awake and self._at_rest):
+            if self._at_rest and self.folder_of(place):
+                self.others.wake([place], lambda: self.cmds.put(("link_awake", (kind, rel, video_id, ident, place, copy))))
+            else:
+                self._later(lambda: self._set_link(kind, rel, video_id, ident, place, copy), link=True)
             return
         named = self._named(place)
         folder = self._at(named)
@@ -2020,7 +2717,8 @@ class Recorder(threading.Thread):
             return
         self._post("changed", what="link", file=name or rel, item=kind, id=video_id,     # "kind" is the callback's own name
                    # FSC-0073: written in another folder than the one of now; FSC-0087: or nowhere, the name is another file's
-                   **({} if named == self.place and (found or not ident) else {"here": False}))
+                   **({} if named == self.place and (found or not ident) else {"here": False}), **({"place": place} if beside else {}))
+        self._seen_anew(place)
 
     @staticmethod
     def _renamed(kind, rel, folder, ident) -> str | None:
@@ -2069,9 +2767,10 @@ class Recorder(threading.Thread):
             save_index(folder, recs)
         return True
 
-    def _still_meant(self, rel, meant) -> bool:
-        """The yes counts for the file it was asked about (meant): it is still that one, in the folder of then. Else he is told."""
-        if meant is None or meant[1] != NOT_SEEN and meant == self.meant(rel):
+    def _still_meant(self, rel, meant, place="", again=None) -> bool:
+        """The yes counts for the file it was asked about (meant): it is still that one, in the folder of then. Else he is told.
+        ``again`` (_open_yet): it may have gone since the first try, by that one or another yes – what is left of it goes too."""
+        if meant is None or meant[1] != NOT_SEEN and self.meant(rel, place) in ((meant, (meant[0], "")) if again else (meant,)):
             return True
         self._warn(_("Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.", file=os.path.basename(rel)))
         return False
@@ -2090,31 +2789,51 @@ class Recorder(threading.Thread):
         with self._use_lock:
             self._going = None
 
-    def _delete_one(self, t, file="", meant=None):
-        folder = self.folder()
+    def _open_yet(self, e, what, arg, again, gone=(), which=None) -> bool:
+        """Test round 2.0: a file the user deletes is open. What the page's player read of it ends a moment after the player, so it is
+        tried again for DELETE_FOR_S, every check anew – from the run loop: this thread waits for no file, a round or F8 comes first.
+        False: it is not that, its time is up or the program ends. ``again`` = (until when, its files that are gone, ``which``), None = the
+        first try; ``which``: {name: identity} of its files then – another one that got such a name since stays."""
+        now = time.monotonic()
+        until = again[0] if again else now + DELETE_FOR_S
+        if getattr(e, "winerror", None) != SHARING_VIOLATION or self._leaving.is_set() or now >= until:
+            return False
+        self._still_open.append((now + DELETE_WAIT_S, (what, arg, until, tuple(gone), which)))
+        return True
+
+    def _delete_one(self, t, file="", meant=None, place="", copied=False, again=None):
+        """``copied``: the original of a copy that was deleted, so only the files that copy was made of, no other of that name.
+        ``again``: as in _open_yet."""
+        folder = self.folder_of(place, fresh=True)
         if folder is None:
-            self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
+            self._away(place)
             return
         at = filekey.place_at(folder)
-        if not self._still_meant(file, meant):
+        if not self._still_meant(file, meant, place, again):
             return
         recs = load_index(folder, strict=True)
         hit = self._entry_of(recs, t, file)
+        move = recroots.move_of(hit) if copied and hit is not None else None
+        if copied and not (move and move.files):
+            return
+        of = {f[0]: f[4] for f in move.files} if move else {}
         if hit is None or not self._by_hand(folder, at, hit, N_("Aufnahme nicht gelöscht ({error}): {file}")):
             return
-        gone, shared = [], shared_files(folder, recs, [hit])
+        gone, shared = list(again[1]) if again else [], shared_files(folder, recs, [hit])
+        which = again[2] if again else {n: _identity(rel_path(folder, n)) for n, own in own_files(hit) if own}
         try:
             for n, own in own_files(hit):
-                p = rel_path(folder, n) if own else None                  # only inside the folder, only our kinds of files
+                p = rel_path(folder, n) if own and n not in gone and (not again or which.get(n)) else None      # only inside the folder, only our kinds of files
                 if p and os.path.normcase(os.path.abspath(p)) not in shared:                # 1.57.174: another entry has it too
                     try:
                         self._still_there(folder, at)
-                        fsops.delete_inside(folder, p)                    # 1.33.5 (S2): and no link out of it
+                        fsops.delete_inside(folder, p, of.get(n) or (which[n] if again else ""))      # 1.33.5 (S2): and no link out of it
                         gone.append(n)
                     except FileNotFoundError:
                         pass
                     except OSError as e:
-                        self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=n))
+                        if not self._open_yet(e, "delete", (t, file, meant, place, copied), again, gone, which):
+                            self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=_why_not(e), file=n))
                         return
         finally:
             self._by_hand_done()
@@ -2127,12 +2846,15 @@ class Recorder(threading.Thread):
         if gone:
             self._post("deleted", files=gone, manual=True)
         self._look_at_space(force=True)
+        self._seen_anew(place)
+        self.moves.deleted(place, hit.file)
 
     def _add_clip(self, meta, key, rest=False):
         """The entry of the clip ``key`` (filekey) into the index of its own folder. A key that is not ``seen`` never replaces an
         entry, and ``rest`` (_rest_clip) none at all; it writes nothing through a Clips/ that is a link either."""
         place, name = self._named(key.place), os.path.basename(key.rel)
-        folder = self._at(place)
+        beside = self._is_spot(place)
+        folder = self._at(place) if not beside or self._awake == place else None
         fields = {k: v for k, v in meta.items() if k in Clip.__dataclass_fields__ and k not in ("file", "size", "adopted", "unread")}
 
         def later(unsure=False):                            # FSC-0073: for this very file in this folder
@@ -2142,6 +2864,11 @@ class Recorder(threading.Thread):
         def not_ours():                                     # done with it – where the folder is known for certain
             if self._unsure(key):
                 later(unsure=True)
+        if beside and not (self._awake == place and self._at_rest):       # FSC-0133: noted first, and never beside a round
+            later()
+            if self._at_rest and self.folder_of(place):
+                self.others.wake([place], lambda: self.cmds.put(("clip_awake", place)))
+            return
         if folder is None or not readable(folder):          # the drive is away: the entry follows once it is back
             later()
             return
@@ -2151,7 +2878,7 @@ class Recorder(threading.Thread):
         try:
             known = load_clips(cdir, strict=True)
         except OSError as e:                                # locked: the clip is there, its entry follows
-            log.info("Clip-Index gesperrt, wird nachgetragen: %s", e)
+            log.info("Clip-Index gesperrt, wird nachgetragen: %s %s", type(e).__name__, e.errno)
             later()
             return
         clips = [c for c in known if c.file != name]
@@ -2175,42 +2902,50 @@ class Recorder(threading.Thread):
         try:
             save_clips(cdir, clips)
         except OSError as e:
-            log.info("Clip-Index nicht geschrieben, wird nachgetragen: %s", e)
+            log.info("Clip-Index nicht geschrieben, wird nachgetragen: %s %s", type(e).__name__, e.errno)
             later()
             return
+        if fields.get("move"):
+            self.clip_moves.soon()
         self._post("changed", what="clip", file=name)
+        self._seen_anew(place)
 
-    def _delete_clip(self, name, meant=None):
-        folder = self.folder()
+    def _delete_clip(self, name, meant=None, place="", ident=None, again=None):
+        """``ident``: only that file (fsops.identity), the original of a copy that was deleted. ``again``: as in _open_yet."""
+        folder = self.folder_of(place, fresh=True)
         if folder is None:
-            self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
+            self._away(place)
             return
         cdir = clips_dir(folder)
         if os.path.basename(name) != name or name in (CLIPS_INDEX, OLD_CLIPS_INDEX, ""):
             return                                          # only a plain name inside Clips/
         at = filekey.place_at(folder)
-        if not self._still_meant(f"{CLIPS_DIR}/{name}", meant):
+        if not self._still_meant(f"{CLIPS_DIR}/{name}", meant, place, again):
             return
-        hit = next((c for c in list_clips(cdir, load_index(folder)) if c.file == name), None)
+        hit = next((c for c in list_clips(cdir, load_index(self.folder() or folder)) if c.file == name), None)
         if hit is None or not name.lower().endswith(CLIP_EXTS):
             return                                          # someone else's file: never
         if not self._by_hand(folder, at, Recording(t=hit.t, file=f"{CLIPS_DIR}/{name}"), N_("Clip nicht gelöscht ({error}): {file}")):
             return
         try:
             self._still_there(folder, at)
-            fsops.delete_inside(folder, os.path.join(cdir, name))        # 1.33.5 (S2): Clips/ no link either
+            of = self.clip_moves.original(place, name)           # first: without it the clip would come back
+            fsops.delete_inside(folder, os.path.join(cdir, name), ident)     # 1.33.5 (S2): Clips/ no link either
         except FileNotFoundError:
             pass
         except OSError as e:
-            self._warn(_("Clip nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=name))
+            if not self._open_yet(e, "clip_delete", (name, meant, place, ident), again):
+                self._warn(_("Clip nicht gelöscht ({error}): {file}", error=_why_not(e), file=name))
             return
         finally:
             self._by_hand_done()
         clips = load_clips(cdir, strict=True)
         if any(c.file == name for c in clips) and filekey.place_at(folder) == at:
             save_clips(cdir, [c for c in clips if c.file != name])
+        self.clip_moves.deleted(place, name, of)
         self._post("changed", what="clip_delete", file=name)
         self._look_at_space(force=True)
+        self._seen_anew(place)
 
     def _find_unindexed(self):
         folder = self.folder()
@@ -2219,22 +2954,49 @@ class Recorder(threading.Thread):
             return
         # OBS's file of the recording on air is in the folder too: nothing is offered while one of ours runs
         busy = self.active is not None
-        files = [] if busy else unindexed_videos(folder, load_index(folder))
+        files = [] if busy else [f if not root.place or root.place == self.place else (*f, root.place)
+                                 for root, _recs, found in self._unlisted() for f in found]
         self._post("unindexed", files=files, folder=folder, busy=busy)
+
+    def _unlisted(self) -> list:
+        """FSC-0132: [(Root, its recordings, its videos without an entry)] of every folder that is there."""
+        there = [(root, load_index(root.folder, strict=True)) for root in self.roots() if root.folder]
+        return [(root, recs, recroots.not_others(unindexed_videos(root.folder, recs), root, there)) for root, recs in there]
 
     def _adopt(self, names):
         """Only what unindexed_videos still offers now (the user may have waited; a file may have gone or been
         indexed meanwhile): each one an entry without a map – start = file time minus its length (media_duration),
-        ``check_file``'s verdict as ``extra["bad"]``, farming when it lies in FARMING_DIR. Files stay as they are."""
-        folder = self.folder()
-        if folder is None:
-            self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
-            return
-        if self.active is not None:
+        ``check_file``'s verdict as ``extra["bad"]``, farming when it lies in FARMING_DIR. Files stay as they are.
+        ``names``: of the normal folder, or (name, place): each into the index of its own folder."""
+        names = [(n, "") if isinstance(n, str) else n for n in names]
+        if self.active is not None and self.folder() is not None:
             self._say(_("Während einer Aufnahme wird nichts nachgetragen."), False)
             return
-        recs = load_index(folder, strict=True)
-        offered = {n: (size, mtime) for n, size, mtime in unindexed_videos(folder, recs)}
+        added, asked, there = [], list(dict.fromkeys(p for _n, p in names)) or [""], self._unlisted()
+        for place in asked:
+            folder = self.folder_of(place, fresh=True)
+            if folder is None:
+                self._away(place)
+                asked = [p for p in asked if p != place]
+                if not asked:                               # that says it all
+                    return
+                continue
+            for root, recs, found in there:
+                if root.folder == folder:
+                    added += self._adopted(folder, recs, found, [n for n, p in names if p == place], bool(place))
+        if added:
+            self._look_at_space(force=True)
+            self._seen_anew(*asked)
+        self._post("changed", what="adopt", n=len(added), files=[r.file for r in added])
+
+    def _seen_anew(self, *places):
+        """FSC-0132: something was written there."""
+        if any(p and p != self.place for p in places):
+            self.others.look()
+
+    def _adopted(self, folder, recs, found, names, farming) -> list:
+        """``_adopt`` in one folder, of ``found`` there; ``farming``: it is one for farming rounds."""
+        offered = {n: (size, mtime) for n, size, mtime in found}
         starts = {r.t for r in recs}
         added = []
         ffmpeg = ffmpeg_exe()
@@ -2253,19 +3015,25 @@ class Recorder(threading.Thread):
             if bad:
                 extra["bad"] = bad
             added.append(Recording(t=t, file=name, end=mtime if mtime > t else t, size=int(size), extra=extra,
-                                   farming=name.startswith(FARMING_DIR + "/")))
+                                   farming=farming or name.startswith(FARMING_DIR + "/")))
         if added:
             save_index(folder, recs + added)
-            self._look_at_space(force=True)
-        self._post("changed", what="adopt", n=len(added), files=[r.file for r in added])
+        return added
 
     def _look_at_space(self, force=False):
         """Drive and index for the overview – every SPACE_EVERY s while recording is on."""
         if not force and time.time() - self._space_t < SPACE_EVERY:
             return
         self._space_t = time.time()
-        self.space = space(self.folder()) if self.cfg.on else Space(t=self._space_t)
-        self.space.broken = self.cfg.on and self.drive_broken
+        new = space(self.folder()) if self.cfg.on else Space(t=self._space_t)
+        new.broken = self.cfg.on and self.drive_broken
+        for one in self.others.seen() if new.folder else ():
+            if one.space is not None:
+                new.add(one.space)
+                new.elsewhere += 0 if one.shared else one.space.used
+                if one.root.role == recroots.FARMING and one.space.total and not one.shared:
+                    new.farming_free = one.space.free
+        self.space = new
 
     def _prune(self, folder, recs, limit, new, at=None):
         """Room for the next one (``prune``), never by the one just filed – ``new``, and the last one when the entry of an
@@ -2278,7 +3046,71 @@ class Recorder(threading.Thread):
         for known in (at, place_of("", "", folder)):        # … or by its path, when its volume could not be told then
             if known == at or self._no_room.get(known) in {r.t for r in recs}:       # (a path may have been another drive's)
                 self._no_room.pop(known, None)
-        return self._clean(prune, folder, recs, limit, at, self._used(folder, {new} | self._filed_last(folder, recs), at))
+        return self._room(folder, recs, limit, at, self._used(folder, {new} | self._filed_last(folder, recs), at))
+
+    def _room(self, folder, recs, limit, at, protect):
+        """``prune`` in the normal folder. FSC-0132: with the one for farming rounds on the same drive it shares limit and free space,
+        and that one gives first."""
+        how, farm = prune, next((one.root.folder for one in self.others.seen() if one.shared and one.root.role == recroots.FARMING), None)
+        if farm is not None and recroots.one_drive(folder, farm):          # (awake then, as the other one is)
+            free = shutil.disk_usage(folder).free
+            taken, freed = self._room_farming(farm, used_bytes(prune(folder, recs, 0, reserve=0)[0]))
+            how = functools.partial(prune, free=max(free + freed, shutil.disk_usage(folder).free))     # seen a moment later
+            limit = max(1, limit - taken) if limit > 0 else limit                                      # 0 is no limit at all
+        return self._clean(how, folder, recs, limit, at, protect)
+
+    def _empty_former(self) -> list:
+        """FSC-0132: the places of former folders for farming rounds without a recording, and none on its way there."""
+        empty = {x.root.place for x in self.others.seen() if x.root.role == recroots.FORMER and x.empty}
+        folder = self.folder() if empty else None
+        try:
+            return sorted(empty - {m.to for r in load_index(folder, strict=True) if (m := recroots.move_of(r)) is not None}) if folder else []
+        except OSError:
+            return []                                       # the next look
+
+    def _clean_others(self):
+        """FSC-0132: the folder chosen for farming rounds: what is too old, and room – none is recorded into it that would make some. The
+        former ones are left alone. Only when its drive is awake (_look_others)."""
+        one = next((x for x in self.others.seen() if x.root.role == recroots.FARMING), None)
+        folder = self.folder_of(one.root.place, fresh=True) if one is not None else None
+        if folder is None or not self.cfg.on:
+            return
+        done, tried = False, self._at_rest and self._protected is not None
+        try:
+            if tried:
+                self.moves.scan()                           # (what must not go: _held)
+                self.moves.sweep(folder)
+            if tried and (not self.cfg.farming_days or self._expire_in(folder)):
+                done = True
+                if not one.shared:                          # else together with the normal one (_room)
+                    self._room_farming(folder)
+        except OSError as e:
+            log.info("Farming-Ordner später aufräumen: %s", type(e).__name__)
+        self._others_clean = self._others_clean or not done
+        if tried and not done:                              # its index is locked: the drive is not kept awake for that
+            self._others_again = time.monotonic() + CLEAN_RETRY_S
+        self._seen_anew(one.root.place)
+
+    def _room_farming(self, folder, taken=0) -> tuple:
+        """FSC-0132: room in the folder for farming rounds, by its own index. ``taken``: what the normal one on the same drive has of the
+        same limit. Returns (bytes its recordings take now, bytes freed); it never stops what the normal folder needs."""
+        limit, deleted = int(self.cfg.limit_gb) * 1024 ** 3, []
+        try:
+            at, recs = filekey.place_at(folder), load_index(folder, strict=True)
+            if self._unsettled(folder, at):
+                return used_bytes(recs), 0
+            left, deleted = self._clean(prune, folder, recs, max(1, limit - taken) if limit > 0 else 0, at,
+                                        self._used(folder, self._filed_last(folder, recs), at))
+            if len(left) != len(recs):
+                self._still_there(folder, at)               # (else the next look finds the entries without files)
+                save_index(folder, left)
+            return used_bytes(left), used_bytes(recs) - used_bytes(left)
+        except OSError as e:
+            log.info("Platz im Farming-Ordner später: %s", type(e).__name__)
+            return 0, 0
+        finally:
+            if deleted:
+                self._post("deleted", files=deleted)
 
     def _make_room(self):
         """FSC-0032: once the files in use are known, the room that was not made meanwhile (_prune) – with a full drive no
@@ -2298,7 +3130,7 @@ class Recorder(threading.Thread):
             if known != at and not new:                     # another drive has that path now
                 return
             new |= self._filed_last(folder, recs)           # it may have another name by now
-            left, deleted = self._clean(prune, folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, at, self._used(folder, new, at))
+            left, deleted = self._room(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, at, self._used(folder, new, at))
             if len(left) != len(recs):
                 self._still_there(folder, at)
                 save_index(folder, left)
@@ -2317,12 +3149,14 @@ class Recorder(threading.Thread):
             return
         checked, self._farming_t = self._farming_t, time.time()
         folder = self._at(self.place)                       # as in _make_room
-        if folder is None:
-            return
+        if folder is not None and not self._expire_in(folder):
+            self._farming_t = checked                       # the next idle look
+
+    def _expire_in(self, folder) -> bool:
+        """… those of ``folder``. False: not now."""
         at = filekey.place_at(folder)
         if self._unsettled(folder, at):
-            self._farming_t = checked                       # the next idle look
-            return
+            return False
         recs = load_index(folder, strict=True)
         before = [r for r in recs if adopted(r)]
         left, deleted = self._clean(prune_farming, folder, recs, int(self.cfg.farming_days), at, self._used(folder, self._held(folder, at), at))
@@ -2332,18 +3166,26 @@ class Recorder(threading.Thread):
         if deleted:
             self._post("deleted", files=deleted, farming=True, days=int(self.cfg.farming_days))
             self._look_at_space(force=True)
+        return True
 
     def _settle_parts(self):
         """Every PARTS_CHECK_S: a clip the editor was writing when the program ended gets its name (settle_parts)."""
         if time.time() - self._parts_t < PARTS_CHECK_S:
             return
         self._parts_t = time.time()
-        folder = self.folder()
+        self._settle_in(self.folder())
+
+    def _settle_there(self):
+        """FSC-0133: … in the other folders for clips, right after their drives were asked."""
+        for one in self.others.fresh() if self._at_rest else ():          # the others may sleep
+            self._settle_in(one.root.folder)
+
+    def _settle_in(self, folder):
         try:
             at = filekey.place_at(folder) if folder else ""
-            given = [(n, filekey.of(folder, f"{CLIPS_DIR}/{n}", at)) for n in settle_parts(folder)] if folder else []
+            given = [(n, filekey.of(folder, f"{CLIPS_DIR}/{n}", at)) for n in settle_parts(folder, of=self.folder())] if folder else []
             for name, key in given:
-                log.info("Clip nach dem Programmende fertig geworden: %s", name)
+                log.info("Clip nach dem Programmende fertig geworden")
                 self._post("changed", what="clip", file=name)
                 self._rest_clip(name, key)
         except Exception:                              # never let the thread die (the idle look catches ObsError only)
@@ -2353,7 +3195,7 @@ class Recorder(threading.Thread):
         """FSC-0087: a clip finished after the program had ended gets an entry too – what its name says of it (adopt_clip), nothing
         of its sound or its length. Its round is in the index of the recordings: while that cannot be read, the entry waits."""
         place = self._named(key.place)
-        folder = self._at(place)
+        folder = self.folder() if self._is_spot(place) else self._at(place)
         try:
             recs = load_index(folder, strict=True) if folder is not None else []
             if folder is None or not readable(folder):
@@ -2396,8 +3238,9 @@ class Recorder(threading.Thread):
         try:
             ver = c.request("GetVersion")
             rec = c.request("GetRecordStatus")
+            keeps = not by_itself(self) and BUFFER in self._source.can      # else OBS's buffer is not used
             try:
-                buf = self._buffer_state(c)
+                buf = self._buffer_state(c) if keeps else False
             except ObsError:
                 buf = False
         finally:
@@ -2407,7 +3250,7 @@ class Recorder(threading.Thread):
         bits.append(_("nimmt gerade auf") if rec.get("outputActive") else _("bereit"))
         if buf is None and (self.cfg.pre or self.cfg.instant):
             bits.append(_("Wiederholungspuffer in OBS nicht aktiviert (Einstellungen → Ausgabe → Wiederholungspuffer)"))
-        elif self.cfg.pre:
+        elif self.cfg.pre and keeps:
             bits.append(_("Wiederholungspuffer läuft") if buf else _("Wiederholungspuffer aus (kein Vorlauf)"))
         bits.append(_("Ordner: {folder}", folder=folder) if folder else _("Ordner/Laufwerk nicht gefunden"))
         self._say(" · ".join(bits), bool(folder))
@@ -2442,29 +3285,66 @@ class Recorder(threading.Thread):
         elif self.active is not None:
             self._finish({})
 
+    ONCE = ("_obs_started", "_obs_late", "_obs_tell", "_own_stay")
+
+    def _rest(self, dbd: bool):
+        """FSC-0081: to OBS it is as at the end of DBD. ``dbd``: it runs on – then the next _game_changed is no new start of it.
+        But a buffer of ours that ran and was only ended by this may be started once more; one that did not start never is."""
+        kept = self._rested or {}
+        ran = self._buffer_ours and not by_itself(self) and (not self._buffer_check or self._buffer_runs())
+        if self._game:
+            kept = {name: getattr(self, name) for name in self.ONCE}
+            kept.update(_obs_tried=self._obs_tried if by_itself(self) else self._buffer_tried, _hinted=set(self._hinted))
+        try:
+            if self._game:
+                self._game_changed(False)
+                if ran and not self._buffer_ours:
+                    kept["_obs_tried"] = False
+        finally:
+            self._rested = kept if dbd else None
+
+    def _buffer_runs(self) -> bool:
+        """OBS says that the buffer runs. Test round 2.0: "Minimal" a few seconds after its start, before the look that would have
+        seen it (_recheck) – it counted as one that did not start, and F8 was gone until the next DBD start."""
+        try:
+            c = self._source.open()
+            try:
+                return self._source.buffer(c) is True
+            finally:
+                c.close()
+        except ObsError as e:
+            log.info("OBS: Wiederholungspuffer nicht geprüft (%s)", e)
+            return False
+
     def _game_changed(self, on: bool):
         self._game = on
+        kept, self._rested = self._rested, None
         self._ready = False
-        self._overlay_item = self._overlay_placed = None
-        self._buffer_tried = self._buffer_check = False
-        self._obs_started = self._obs_late = False
+        self._overlay_item = self._overlay_placed = self._picture_scene = None
+        self._buffer_tried = self._buffer_check = self._obs_tried = self._fresh = False
+        self._obs_started = self._obs_late = self._obs_tell = False
+        self._own_stay, self._own_held, self._buffer_over = on and self.active is not None and not by_itself(self), 0, False
+        self._no_window = 0.0
+        self._hinted.clear()
+        if on and kept:                                 # it rested, and DBD is the one of before
+            for name, value in kept.items():
+                setattr(self, name, value)
+            self._buffer_tried, self._fresh = self._obs_tried and not by_itself(self), True
         if not on:
             try:
                 self._flush()                           # DBD closed: the round is over
             except ObsError as e:                       # 1.55.1: kept and retried (_finish) – our buffer still stops
-                self._say(str(e), False, err=True)
+                self._say(cause_of(e), False, err=True)
             self._tell_missed()
-            if self._buffer_ours:
-                self._buffer_ours = False
-                try:
-                    c = self._client()
-                    try:
-                        c.request("StopReplayBuffer")
-                    finally:
-                        c.close()
-                except ObsError as e:
-                    log.info("OBS: Wiederholungspuffer nicht gestoppt (%s)", e)
+            self._stop_buffer()
+            if self._while_game and self.status == self._while_game and (by_itself(self) or self._changed):
+                self._say("", True)                     # FSC-0099: "ready" and its like are not true any more
+            self._while_game, self._changed = "", False
+            self._own_plain()
+            self._own_ended, self._own_next = True, 0.0
             return
+        if (self.own.state.wanted or self.own.state.half) and not by_itself(self):
+            self._own_rules(obsown.OUT, self._plain or self.cfg)      # until _own_enter saw where OBS is
         self._next_check = time.time() + RECHECK_S
         self._setup(quiet=False)
 
@@ -2472,8 +3352,10 @@ class Recorder(threading.Thread):
         """1.8.41: while DBD runs, every RECHECK_S – OBS opened after DBD (before: "OBS läuft nicht" once, then no
         replay buffer and no sources until DBD restarted), recordings switched on mid-game, OBS restarted (its
         replay buffer stopped). A silent retry: the warning came once already."""
-        if not self._game or not self.cfg.on or time.time() < self._next_check:
+        if not self._game or not self.cfg.on or time.time() < self._next_check or self._trial is not None and not self._trial.late:
             return
+        if self._trial is not None:                     # OBS did not answer for it: before anything else is asked of OBS
+            self._trial_end()
         now = time.time()
         self._next_check = now + (OBS_START_POLL_S if now < self._obs_wait and not self._ready else RECHECK_S)
         if not self._ready:
@@ -2484,18 +3366,24 @@ class Recorder(threading.Thread):
             self._look_at_space(force=True)
             self._warn(self._no_drive(), front=self.active is None)
             return
-        buffer = self.cfg.wants_buffer and self.cfg.buffer_auto
+        buffer = self._wants_buffer()
         overlay = self._overlay_wanted() and self._overlay_item is not None and self._overlay_box is not None
-        if not (buffer or overlay):
+        picture = self.cfg.window and self._picture_scene is not None and self.active is None
+        if not (buffer or overlay or picture):
             return
         try:
-            c = self._client()
+            c = self._source.open()
         except ObsError:
             self._ready = False                         # OBS closed: set up again once it is back (a new OBS
             self._buffer_tried = self._buffer_check = False   # gets one start of its own)
-            self._buffer_ours = False                   # 1.57.174: … and a buffer in it is not the one we started
+            self._buffer_ours = self._buffer_ours and by_itself(self)      # 1.57.174: … and a buffer in it is not the one we started
             return
         try:
+            if picture:                                 # FSC-0112: before the overlay, which follows it
+                try:
+                    self._look_at_picture(c)
+                except ObsError as e:
+                    log.info("OBS: Bildquelle nicht geprüft (%s)", e)
             if overlay:                                 # 1.8.89: the user may have moved or resized the window
                 try:                                    # item in OBS – our picture follows it
                     self._place_overlay(c)
@@ -2510,13 +3398,22 @@ class Recorder(threading.Thread):
                 # 1.8.42 (user's screenshot: OBS "Starten des Replaypuffers fehlgeschlagen"): our start did not take –
                 # OBS shows a dialog for every failed start, so no second one; the user hears it once, here
                 self._buffer_check = self._buffer_ours = False
-                self._warn(BUFFER_FAILED())
+                self._tell_seconds_off() if by_itself(self) else self._warn(BUFFER_FAILED())
             elif state is False:
+                if self._buffer_ours and by_itself(self):
+                    self._tell_seconds_off()
+                self._buffer_ours = False               # FSC-0099: ours ended – one that runs later is the user's
                 self._start_buffer(c)
         except ObsError as e:
             log.info("OBS: Wiederholungspuffer nicht geprüft (%s)", e)
         finally:
             c.close()
+
+    def _tell_seconds_off(self):
+        """FSC-0099: Fog Scout could not keep the seconds before a recording: why, and what that means."""
+        why = getattr(self._source, "gave_up", "")
+        self._warn(" ".join(filter(None, (cause_of(Refused(why)), SECONDS_OFF()))))
+        self._while_game = self.status
 
     def _launch_obs(self) -> bool:
         """1.8.47: OBS not reachable when DBD starts – start it (once per DBD start, never next to an open OBS) and
@@ -2543,32 +3440,49 @@ class Recorder(threading.Thread):
             self._warn(_("OBS nicht gefunden – bitte OBS selbst starten (gesucht unter Programme\\obs-studio)."))
             return False
         try:
-            self.start_obs(exe)
+            self.open_obs(exe, dbd=True)
         except OSError as e:
             self._warn(_("OBS konnte nicht gestartet werden: {error}", error=e))
             return False
+        self._obs_tell = True
         self._obs_wait = time.time() + OBS_START_WAIT_S
         self._next_check = time.time() + OBS_START_POLL_S
         self._say(_("OBS wird gestartet …"), True)
         log.info("OBS gestartet: %s", exe)
         return True
 
+    def open_obs(self, exe: str, first: bool = False, dbd: bool = False):
+        """FSC-0100: both ways to an open OBS come here – the click on "OBS einrichten" and DBD's start (``dbd``), from two threads: where
+        one of them just started it and it has no window yet, the other does not. ``first``: it never ran, and what it asks then has to
+        be seen."""
+        with self._open_lock:
+            now = time.monotonic()
+            if self._obs_opened:
+                when, by_dbd, process = self._obs_opened
+                runs = getattr(process, "poll", None)       # a slow start: no window yet, but it is there
+                if now - when < OBS_OPENING_S and not (dbd and by_dbd) or runs is not None and runs() is None:
+                    return
+            self._obs_opened = now, dbd, self.start_obs(exe, ()) if first else self.start_obs(exe)
+
     @staticmethod
-    def _start_obs_process(exe: str):
+    def _start_obs_process(exe: str, args=OBS_ARGS):
         """OBS in its own folder (it finds its data there), minimised to the tray, detached from this program."""
         if launch.elevated():                           # red-team audit RS-003: never with our administrator token
             raise PermissionError(OBS_ELEVATED())
         flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         # 1.33.3: never with the packaged program's DLL search and PATH – OBS loaded _internal\msvcp140.dll and held it
-        launch.start_program([exe, *OBS_ARGS], cwd=os.path.dirname(exe), creationflags=flags)
+        return launch.start_program([exe, *args], cwd=os.path.dirname(exe), creationflags=flags)
 
     def _start_buffer(self, c: ObsClient):
         """StartReplayBuffer at most once per DBD start and OBS session (1.8.42): when OBS cannot start the output
         (encoder, driver), every request opens an error dialog in OBS – 1.8.41 asked again every RECHECK_S."""
         if self._buffer_tried:
             return
+        if self._loud(c):                               # OBS may have come into ours since it was set up (the user went there)
+            self._next_check = time.time() + OBS_START_POLL_S
+            return
         self._buffer_tried = self._buffer_check = True
-        c.request("StartReplayBuffer")
+        self._source.start_buffer(c)
         self._buffer_ours = True
 
     def _setup(self, quiet: bool):
@@ -2583,9 +3497,16 @@ class Recorder(threading.Thread):
             return
         if not quiet and self._full(folder):
             self._warn(_("Aufnahme-Laufwerk fast voll – die Runden werden nicht aufgenommen."), front=True)
+        fresh, self._fresh = self._fresh, False
+        quiet = quiet and not fresh
+        if by_itself(self):
+            self._setup_own(quiet)
+            return
         try:
             c = self._client()
         except ObsError as e:
+            if fresh:
+                self._buffer_tried = False              # as in _recheck: the next OBS gets one start of its own
             if self._launch_obs():
                 return
             if self._obs_open and not quiet:
@@ -2600,20 +3521,45 @@ class Recorder(threading.Thread):
             elif not quiet and not self._obs_started:
                 self._warn(_("OBS läuft nicht – die Runden werden nicht aufgenommen. ({error})", error=e), err=True)
             return
+        try:
+            own = self._own_enter(c)
+        except ObsError as e:                           # it is not that far yet, or gone again: once more soon
+            log.info("OBS: eigenes Profil nicht geprüft (%s)", e)
+            self._next_check = time.time() + OBS_START_POLL_S
+            c.close()
+            return
+        loud = self._hush(c) if self._own_where == obsown.IN else ""
+        if loud:                                        # neither the seconds before nor a round: they would have what is switched off
+            c.close()
+            self._stop_buffer()
+            self._next_check = time.time() + OBS_START_POLL_S
+            text = loud if self.active is not None else _("Aufnahme nicht möglich: {why}", why=loud)
+            if not quiet:
+                self._warn(text, err=True)
+            elif self.status != ObsClient.clean(text, 1000):
+                self._say(text, False, err=True)
+            self._while_game = self.status
+            return
         self._ready = True
         try:
             if not self.cfg.audio:
                 self._routed, self._split, self._steady = None, False, None      # the user's own: nothing is known
             sound = self._audio(c) if self.cfg.audio else ""     # 1.8.7: a sound problem must stay in the status
-            picture = self._video(c)                              # 1.8.41
-            picture = " ".join(t for t in (picture, self._overlay_video(c)) if t)   # 1.8.89
-            sound = " ".join(t for t in (sound, picture) if t)
-            if self.cfg.wants_buffer and self.cfg.buffer_auto:
+            if self._own_where == obsown.OUT:                     # FSC-0100: not even hidden is anything there
+                self._overlay_item = self._picture_scene = None
+                picture = ""
+            else:
+                picture = self._video(c)                          # 1.8.41
+                picture = " ".join(t for t in (picture, self._overlay_video(c)) if t)   # 1.8.89
+            sound = " ".join(t for t in (own, sound, picture) if t)
+            if self._wants_buffer():
                 try:
                     state = self._buffer_state(c)
                     if state is None:                   # 1.8.32: not enabled in OBS – say how, once per start
                         sound = " ".join(t for t in (sound, BUFFER_HINT()) if t)
                     elif not state:
+                        if (fresh or self._own_where == obsown.IN) and self._buffer_tried:     # OBS was asked once since DBD started
+                            sound = " ".join(t for t in (sound, SECONDS_OFF()) if t)
                         self._start_buffer(c)
                 except ObsError as e:
                     log.info("OBS: Wiederholungspuffer nicht gestartet (%s)", e)
@@ -2621,8 +3567,762 @@ class Recorder(threading.Thread):
                 self._say(_("OBS bereit – Runden werden aufgenommen. {problem}", problem=sound), False)
             else:
                 self._say(_("OBS bereit – Runden werden aufgenommen"), True)
+            self._while_game = self.status
+            if self._obs_tell:                                    # not before: only now it is known which profile it is in
+                self._obs_tell = False
+                self._post("opened", ours=self._own_where == obsown.IN, problem=own)
         finally:
             c.close()
+
+    # ---- FSC-0100: our own profile and scene collection (obsown)
+    def _own_say(self, what: str):
+        if what:
+            self._post("obs_own", what=what, wanted=self.own.state.wanted)
+
+    def _own_rules(self, where: str, cfg):
+        """What counts of the user's settings ``cfg``. IN ours the picture is always our window capture, the
+        sources of sound are ours, and the user's scenes are not there; what is heard stays the user's choice. OUT of it, although
+        the user chose ours: nothing is set up."""
+        self._own_where, self._plain = where, cfg if where else None
+        self.cfg = {obsown.IN: lambda: replace(cfg, window=True, audio=True, scenes=False),
+                    obsown.OUT: lambda: replace(cfg, window=False, audio=False, overlay=False, scenes=False)}.get(where, lambda: cfg)()
+
+    def _own_plain(self):
+        """The user's settings count as they are."""
+        self._own_rules("", self._plain or self.cfg)
+
+    def _own_left(self):
+        """OBS is in the user's set-up again: that counts from now on, and what was known of ours is no more."""
+        self._own_plain()
+        self._overlay_item = self._overlay_placed = self._picture_scene = None
+        self._routed, self._split, self._own_sound, self._steady = None, False, {}, None
+
+    def _own_first(self, c, more: dict):
+        """Our window capture into our new collection: with ``more`` in its settings it is known again as ours (Own._marked)."""
+        cur = c.request("GetCurrentProgramScene")
+        scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
+        made = c.request("CreateInput", {"sceneName": scene, "inputName": WINDOW_SOURCE, "inputKind": WINDOW_KIND, "sceneItemEnabled": True,
+                                         "inputSettings": dict(WINDOW_SETTINGS, **more)})
+        self._fit(c, scene, made.get("sceneItemId"))
+
+    def _own_size(self, screen: bool) -> tuple:
+        """FSC-0127: _picture_size once it stays the same: DBD's window may be smaller for a moment when it opens, and what our canvas gets
+        now it keeps until the game is started again. No wait for one that fills a screen or has the size our canvas has."""
+        from . import capture
+        size = _picture_size(screen)
+        for _n in range(SIZE_TRIES):
+            if min(size) <= 0 or size == self.own.state.canvas or size in [(w, h) for _x, _y, w, h in capture.monitors()] \
+                    or self._leaving.wait(SIZE_S):
+                break
+            before, size = size, _picture_size(screen)
+            if size == before:
+                break
+        return size
+
+    def _own_fitted(self, c, old: tuple):
+        """FSC-0127: our canvas was ``old`` until now: our window capture fills it again, unless the user placed it otherwise."""
+        try:
+            cur = c.request("GetCurrentProgramScene")
+            scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
+            for i in c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", []):
+                if i.get("sourceName") == WINDOW_SOURCE and obsoverlay.fitted_to(i, *old):
+                    self._fit(c, scene, i.get("sceneItemId"))
+        except ObsError as e:
+            if e.code is None:
+                raise
+            log.info("OBS: Bildquelle nicht neu eingepasst (%s)", e)       # _refit says it when the picture does not fill
+
+    @staticmethod
+    def _sound_of_ours(c) -> dict:
+        """FSC-0127: our microphone and PC sound, {key: [names]} – known by the mark in their settings: the user may have renamed them."""
+        found = {}
+        for i in c.request("GetInputList").get("inputs", []):
+            key = next((k for k, (_theirs, _name, kind) in OWN_SOUND.items() if kind == str(i.get("inputKind") or "")), None)
+            if key and (c.request("GetInputSettings", {"inputName": i.get("inputName")}).get("inputSettings") or {}).get(obsown.KEY) == key:
+                found.setdefault(key, []).append(i.get("inputName"))
+        return found
+
+    def _own_sound_off(self, ours: dict, special) -> list:
+        """FSC-0127: which of ``ours`` (_sound_of_ours) have to be muted: switched off, or OBS has its own."""
+        return [name for key, names in ours.items() for name in names
+                if not getattr(self.cfg, "audio_" + key) or any(special.get(k) for k in OWN_SOUND[key][0])]
+
+    def _own_sound_on(self, c, key: str, ours: dict, scene: str) -> str:
+        """FSC-0127, in our collection only: our microphone or PC sound (``key``) is there and heard; its name. A new one is made hidden,
+        which OBS does not record, muted, and put on its tracks; only then it is let in. "" = the user has one there."""
+        _theirs, name, kind = OWN_SOUND[key]
+        fresh = key not in ours
+        if not fresh:
+            name = ours[key][0]
+        else:
+            if any(str(i.get("inputKind") or "") == kind for i in c.request("GetInputList").get("inputs", [])):
+                return ""
+            c.request("CreateInput", {"sceneName": scene, "inputName": name, "inputKind": kind, "sceneItemEnabled": False,
+                                      "inputSettings": {"device_id": "default", obsown.KEY: key}})
+            log.info("OBS: %s", _("Tonquelle angelegt: {name}", name=name))
+        items = [i for i in c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", []) if i.get("sourceName") == name]
+        if fresh or not any(i.get("sceneItemEnabled", True) for i in items):    # also one whose making broke off
+            fresh = True
+            c.request("SetInputMute", {"inputName": name, "inputMuted": True})
+        if fresh or self.cfg.tracks:                        # before it is heard, whatever became of them meanwhile
+            c.request("SetInputAudioTracks", {"inputName": name, "inputAudioTracks": track_flags(SOURCE_TRACKS[key])})
+        if fresh:
+            self._in_scene(c, scene, name)
+        c.request("SetInputMute", {"inputName": name, "inputMuted": False})
+        return name
+
+    def _hush(self, c) -> str:
+        """In our own profile: what the user switched off is muted, and OBS said so of every one – before it keeps or records anything.
+        Returns what to tell when it did not, else ""."""
+        try:
+            names = {i.get("inputName") for i in c.request("GetInputList").get("inputs", [])}
+            special = c.request("GetSpecialInputs")
+            off = [AUDIO_APPS[k][0] for k in ("dbd", "discord") if not getattr(self.cfg, "audio_" + k) and AUDIO_APPS[k][0] in names]
+            off += [name for key, name in special.items() if name
+                    and not (self.cfg.audio_mic if key.startswith("mic") else self.cfg.audio_desktop)]
+            off += self._own_sound_off(self._sound_of_ours(c), special)
+            for name in off:
+                c.request("SetInputMute", {"inputName": name, "inputMuted": True})
+        except ObsError as e:
+            log.info("OBS: Ton nicht stummgeschaltet (%s)", e)
+            return _("Ton in OBS nicht eingestellt: {error}", error=e)
+        return ""
+
+    def _loud(self, c) -> str:
+        """A recording is about to begin. Not "": why not now – OBS is in ours, and something that is switched off may still be heard."""
+        why = self._hush(c) if not by_itself(self) and self.own.inside(c) else ""
+        if why:
+            self._say(_("Aufnahme nicht möglich: {why}", why=why), False, err=True)
+        return why
+
+    def _look_first(self, c):
+        """Before every change of a source or a scene, whoever asks for it: not in the user's own ones while ours is chosen."""
+        if self.own.hands_off(c) or self._own_hold.is_set():
+            raise ObsError(obsown.text(obsown.OUTSIDE), obsown.ELSEWHERE)
+
+    def _own_enter(self, c) -> str:
+        """DBD runs: OBS into our set-up when there is one and nobody else needs OBS – under a recording it is only looked where it is.
+        Returns a problem for the status line, else ""."""
+        cfg = self._plain or self.cfg
+        move = self.active is None and not self._own_stay
+        try:
+            where, told = self.own.enter(c, cfg.clip_s, move)
+        except ObsError:
+            if self._own_where and not (self.own.state.wanted or self.own.state.half):
+                self._own_left()                        # OBS went back, and only then the connection broke
+            raise
+        if self._own_where == obsown.IN != where:
+            self._own_left()
+        self._own_stay = self._own_stay or move and told == obsown.BUSY
+        self._own_rules(where, cfg)
+        self._own_say(self.own.words() if where == obsown.IN else told)
+        return obsown.text(told) + (" " + _(obsown.AS_IT_IS) if where == obsown.OUT else "")
+
+    def _own_due(self):
+        """OBS goes back after DBD, and what broke off half way is ended – as soon as OBS is there and free. It is asked only when
+        its window is open; in between nothing is waited for."""
+        s = self.own.state
+        left = s.place == "in" and not self._game and (not s.only or self._own_ended)
+        if not (s.half or left) or self.active is not None or time.time() < self._own_next:
+            return
+        self._own_ended = False
+        try:
+            if not obs_window_open(_top_windows()):
+                return
+        except Exception:
+            log.debug("OBS-Fenster nicht geprüft", exc_info=True)
+        self._own_next = time.time() + OWN_AGAIN_S
+        try:
+            c = self._client()
+        except ObsError:
+            return
+        try:
+            told = self.own.settle(c) or (self.own.words() if s.half else self.own.leave(c))
+            held = told == obsown.BUSY and (by_itself(self) or not self._buffer_ours) and self.obs.buffer(c)
+        except ObsError as e:
+            log.info("OBS: eigenes Profil: später noch einmal (%s)", e)
+            return
+        finally:
+            c.close()
+        if self.own.state.half or told == obsown.BUSY:
+            self._own_ended = s.only
+            self._own_held = self._own_held + 1 if held else 0
+            if self._own_held == 2:                     # not at the first look: one that was just stopped takes a moment
+                self._own_say(obsown.HELD)
+            return
+        self._own_held = 0
+        if told in ("", obsown.READY, obsown.OUTSIDE) and not by_itself(self):
+            self._buffer_ours = self._buffer_over = False       # OBS moved, so none ran: one that runs later is the user's
+        if told not in (obsown.STAYS, obsown.GONE) and not (self._game and self.own.state.wanted):
+            self._own_left()
+        self._own_say(told or obsown.BACK)
+        self._ready, self._next_check = False, 0.0      # while DBD runs: set up again where OBS is now
+
+    def _own_want(self, on: bool):
+        """From the click on, not only once OBS has answered, nothing is set up in the user's own scenes. ``on`` False: it was cancelled,
+        or OBS was not reached. Nothing was done in there, so what counted before the click counts again."""
+        if on:
+            if by_itself(self):                         # _own_make says why there is none
+                self._own_hold.clear()
+                return
+            self._own_was = self.own.state.wanted
+        elif self._own_was is None:
+            return
+        self.own.want(on or self._own_was)
+        self._own_hold.clear()                          # from here on the choice itself says it
+        s = self.own.state
+        if self._game and self._own_where != obsown.IN and not by_itself(self):
+            self._own_rules(obsown.OUT if s.wanted or s.half else "", self._plain or self.cfg)
+            if not on:
+                self._ready, self._next_check = False, 0.0
+        if not on:
+            self._own_was = None
+            self._post("obs_own", what=self.own.words(), wanted=s.wanted)
+
+    def _own_make(self):
+        if by_itself(self):
+            self._own_want(False)
+            self._own_say(obsown.OTHER)
+            return
+        was, self._own_was = self.own.state.wanted if self._own_was is None else self._own_was, None
+        self._own_stay = False
+        self.own.want()
+        self._own_hold.clear()
+        asked = self.own.state
+        if self.active is not None:
+            self._own_moved(obsown.BUSY)
+            return
+        told = obsown.FAILED                            # whatever happens: the page hears that it is over
+        try:
+            c = self._client()
+            try:
+                from .sysinfo import card_names
+                told = self.own.make(c, (self._plain or self.cfg).clip_s, card_names(), OWN_SOURCES)
+            finally:
+                c.close()
+        except ObsError as e:
+            log.info("OBS: eigenes Profil nicht eingerichtet (%s)", e)
+            if self.own.state == asked:                 # every change in OBS is noted before it is asked for: there was none
+                self.own.want(was)                      # as in _own_want
+            told = obsown.LATER if self.own.state.half else obsown.AWAY
+        finally:
+            self._own_moved(told)
+
+    def _own_back(self):
+        if not self.own.want_back():
+            self._own_say(obsown.DISK)
+            return
+        self._own_was = None                            # the click before this one does not count any more
+        told = obsown.LATER
+        if self.active is None:
+            try:
+                c = self._client()
+                try:
+                    told = self.own.back(c)
+                finally:
+                    c.close()
+            except ObsError as e:
+                log.info("OBS: eigenes Profil: später zurück (%s)", e)
+        self._own_moved(told)
+
+    def _own_moved(self, told):
+        if not self._game or told == obsown.BACK:       # else _own_enter says what counts, in a moment
+            self._own_left()
+        self._own_next = self._slow_t = self._next_check = 0.0
+        self._ready = False
+        self._own_say(told)
+
+    # ---- FSC-0100: the trial recording (obstrial)
+    def _trial_said(self, what: str, **more):
+        log.info("OBS: Probeaufnahme: %s", what)
+        self._post("obs_trial", what=what, **more)
+
+    def _trial_before(self, cmd, arg) -> bool:
+        """A command that changes what OBS records, or with what, ends a running trial first. A recording takes it over: True, and there
+        is nothing more to do."""
+        if self._trial is None:
+            return False
+        if cmd == "rec_start" or cmd == "start" and self.cfg.on or cmd == "early" and self.cfg.on and self.cfg.early:
+            return not self._leaving.is_set() and self._trial_over(cmd, arg)
+        if self._trial.late:                            # it is asked by itself (_trial_due), with what it began with
+            return False
+        if (cmd in ("use", "audio", "own_want", "own_make", "own_back", "quality") or cmd == "game" and arg != self._game
+                or cmd == "rest" and self._game or cmd == "config" and arg != (self._plain or self.cfg)):
+            self._trial_end(obstrial.CUT)
+        return False
+
+    def _trial_after(self, cmd):
+        """A round or a recording began and did not take it over (recording is off, no room …): it is over all the same. Its time may
+        be up as well: commands come one after the other."""
+        t = self._trial
+        if t is not None and cmd in ("start", "early", "rec_start") and not (t.late and not self._trial_here(t)):
+            self._trial_end(obstrial.ROUND)
+        self._trial_due()
+
+    def _trial_here(self, t) -> bool:
+        """What records now is asked where ``t`` began. By the port: a password that was put right leads to the same OBS."""
+        return t.source is self._source and t.login[0] == self.cfg.port
+
+    def _trial_client(self, t):
+        """A connection to the OBS ``t`` began in, whatever was chosen meanwhile."""
+        if self._trial_here(t):
+            return self._client()
+        c = ObsClient(*t.login).connect()
+        c.look = self._look_first
+        return c
+
+    def _trial_start(self, known=()):
+        if self._trial is not None and self._trial.late:
+            self._trial_end()                           # the click asks an OBS that did not answer at once
+            if self._trial is not None:                 # … and it still does not: the page waits for a word
+                self._trial_said(self._trial.slow or obstrial.LOST)
+        if self._trial is not None or self._judged is not None:
+            return
+        said, more = obstrial.FAILED, {}
+        try:
+            said, more = self._trial_try(known)
+        except ObsError as e:
+            log.info("OBS: Probeaufnahme nicht begonnen (%s)", e)
+            said = obstrial.why(e)
+        finally:
+            self._trial_said(said, **more)
+
+    def _voices(self, c, inside: bool) -> list:
+        """The names of the sources that may hold a voice which is switched off here and that nothing mutes: the user's own ones, wherever
+        they put them – ``inside``: into ours –, and OBS's own ones where the sound is left to them, or is switched on (the desktop's holds
+        Discord too). Whether they are muted is not asked."""
+        off_mic, off_discord = not self.cfg.audio_mic, not self.cfg.audio_discord
+        if not (off_mic or off_discord):
+            return []
+        special, found, ours = c.request("GetSpecialInputs"), [], set(OWN_SOURCES)
+        ours -= {name for _special, name, _kind in OWN_SOUND.values()}
+        if inside:                                      # these are muted with their switch; the PC sound that is switched on has Discord in it
+            marked = self._sound_of_ours(c)
+            ours |= set(marked.get("mic", ())) | set(() if self.cfg.audio_desktop else marked.get("desktop", ()))
+        if inside or self.cfg.audio:                    # muted by us (_hush, _audio)
+            ours |= {name for key, name in special.items() if key.startswith("mic") or not self.cfg.audio_desktop}
+        inputs = c.request("GetInputList").get("inputs", [])
+        if inside and self.cfg.audio_desktop and off_discord and not any(str(i.get("inputKind") or "") == DESKTOP_KIND for i in inputs):
+            found.append(OWN_SOUND["desktop"][1])         # not there yet: it is made right before the recording (_audio)
+        for i in inputs:
+            name, kind = i.get("inputName"), str(i.get("inputKind") or "")
+            if not name or name in ours:
+                continue
+            if kind.startswith(MIC_KIND):
+                voice = off_mic
+            elif kind == DESKTOP_KIND:
+                voice = off_discord
+            else:
+                voice = off_discord and kind.startswith(AUDIO_KIND) and "discord" in str(
+                    (c.request("GetInputSettings", {"inputName": name}).get("inputSettings") or {}).get("window") or "").lower()
+            if voice:
+                found.append(name)
+        return sorted(found)
+
+    def _trial_try(self, known=()) -> tuple:
+        """Everything that has to be in order before, and the start: (the word, what its text needs)."""
+        if by_itself(self):
+            return obstrial.OTHER, {}
+        if self.active is not None:
+            return obstrial.OURS, {}
+        folder = self.folder()
+        if folder is None:
+            return obstrial.NO_FOLDER, {}
+        if self._full(folder):
+            return obstrial.FULL, {}
+        if not obstrial.writable(folder):
+            return obstrial.READ_ONLY, {}
+        c = self._client()
+        try:
+            busy = obstrial.runs(c)
+            if busy:
+                return busy, {}
+            cfg = self._plain or self.cfg
+            where, told = self.own.enter(c, cfg.clip_s, not self._own_stay)
+            if self._own_where == obsown.IN != where:   # as in _own_enter
+                self._own_left()
+            self._own_rules(where, cfg)
+            if where == obsown.OUT:
+                self._own_say(told)
+                return obstrial.PROFILE, {"own": told}
+            inside = where == obsown.IN
+            voices, place = self._voices(c, inside), (self.cfg.port, inside)
+            if voices and not (self._trial_told == place and set(voices) <= set(known)):
+                self._trial_told = place                # nothing was changed yet, and nothing is recorded before they know – of this OBS
+                return obstrial.VOICES, {"names": tuple(voices), "inside": inside or self.cfg.audio_desktop}
+            if self.cfg.audio:                          # what is switched off is not to be heard here either
+                if (self._audio(c) or "").startswith(_("Ton in OBS nicht eingestellt: {error}", error="")):
+                    return obstrial.SOUND, {}
+            if self._loud(c):                           # as before every recording: in ours it is certain, or there is none
+                return obstrial.SOUND, {}
+            tracks, steady = self._written_tracks(c), self._steady
+            self._source.stay_open(c)
+            want = rec_track_mask(*self._profile_tracks(c)).bit_count()
+            t = obstrial.Trial(folder, want, bool(self._game and (self._ready or not where)), tracks, steady,
+                               source=self._source, login=(self.cfg.port, self.cfg.password))
+            busy = obstrial.runs(c)                     # once more: all this took a moment
+            if busy or not self._source.ready(c, folder):
+                return busy or obstrial.RECORDS, {}
+            if self._leaving.is_set():
+                return obstrial.CUT, {}
+            t.begun = time.monotonic()                  # from here on: OBS may take its time to answer
+            try:
+                self._source.start(c)
+            except AnswerLost:                          # it may record all the same: it is asked to stop as soon as it answers
+                t.late, t.smooth, t.due, t.a["since"] = True, False, time.monotonic(), time.time()
+            except ObsError as e:
+                log.info("OBS: Probeaufnahme nicht gestartet (%s)", e)
+                return obstrial.START, {}
+            else:
+                t.a["since"] = time.time()
+                t.due = min(max(t.begun + obstrial.TRIAL_S, time.monotonic() + obstrial.LEAST_S), t.begun + obstrial.MOST_S)
+                t.short = t.due - time.monotonic() < obstrial.LEAST_S / 2
+            self._trial = t
+            self._on_air()
+            if not t.late:
+                threading.Thread(target=self._trial_beside, args=(t,), name="obs-trial-stop", daemon=True).start()
+            return obstrial.LOST if t.late else obstrial.RUNS, {}
+        finally:
+            if self._trial is None:
+                self._trial_leave(c, self._source)
+            c.close()
+
+    def _trial_leave(self, c, source):
+        """OBS goes back to the user's own set-up – now, or as soon as it can (_own_due). ``source``: the trial's; when another one records
+        by now, what counts for that one stays as it is."""
+        if self._game:                                  # it stays there as long as DBD runs
+            return
+        told = obsown.BUSY
+        try:
+            source.stay_open(c)
+            told, end = self.own.leave(c), time.monotonic() + obstrial.SETTLE_S
+            while told == obsown.BUSY and self._quitting and time.monotonic() < end:      # there is no later: _own_due does not run again
+                time.sleep(obstrial.POLL_S)
+                told = self.own.leave(c)
+            if told in (obsown.CHOSEN, obsown.GONE):
+                self._own_say(told)
+        except ObsError as e:
+            log.info("OBS: eigenes Profil: später zurück (%s)", e)
+        if source is not self._source:
+            pass
+        elif told in (obsown.STAYS, obsown.GONE, obsown.BUSY):
+            self._own_plain()
+        else:
+            self._own_left()
+        self._own_ended, self._own_next = True, 0.0
+
+    def _trial_due(self):
+        if self._trial is not None and time.monotonic() >= self._trial.due:
+            self._trial_end()
+
+    def _trial_end(self, what: str = ""):
+        """OBS stops it. ``what``: why it is over before its time – then its file is not looked at. No answer: asked again, for as long
+        as the program runs: OBS may still record."""
+        t, c = self._trial, None
+        t.due = time.monotonic() + STOP_RETRY_S         # whatever goes wrong below: not at once again
+        if self.active is not None and self._trial_here(t):           # OBS began a recording since: it had ended by itself
+            self._trial_off(t)
+            if not t.slow:
+                self._trial_said(obstrial.CUT)
+            return
+        try:
+            try:
+                with self._air_lock:                    # as at the end of a round: one of the two threads stops it
+                    if self._stopped is not None and self._stopped[0] is t.a["mark"]:
+                        path = self._stopped[1]
+                        self._stopped = self._stopped if path else None       # (nothing to stop yet: it is asked again)
+                    else:
+                        c = self._trial_client(t)
+                        path = t.source.stop(c, t.a)
+                        t.stopped(path)
+                    if self._air is not None and self._air["mark"] is t.a["mark"]:
+                        self._air = None
+            except ObsError as e:
+                log.info("OBS: Probeaufnahme noch nicht gestoppt (%s)", e)
+                t.smooth = False
+                if not t.late:
+                    t.late = True
+                    t.over.set()
+                    self._trial_said(obstrial.LOST)
+                now = time.monotonic()
+                t.due = now + (STOP_RETRY_S if now < t.begun + obstrial.OFTEN_S else obstrial.SELDOM_S)
+                return
+            if path == "" and self._trial_slow(t, what or (obstrial.CUT if t.late else obstrial.START)):
+                return
+            self._trial_off(t)
+            t.path = path or ""
+            t.alone = t.only_one()                      # before anything else can record
+            what = what or (obstrial.CUT if t.late or t.short else "")
+            self._trial_ends = time.monotonic() + obstrial.ENDS_S
+            if c is None:                               # stopped beside this thread: OBS has to go back all the same
+                try:
+                    c = self._trial_client(t)
+                except ObsError as e:
+                    log.info("OBS: nach der Probeaufnahme nicht erreichbar (%s)", e)
+            if c is not None:
+                self._trial_settle(c)
+                self._trial_leave(c, t.source)
+        finally:
+            if c is not None:
+                c.close()
+        if path is None:
+            self._trial_said(obstrial.STOLEN)
+        elif not obs_file(path):                        # it had ended by itself: OBS could not write it
+            if not t.slow:
+                self._trial_said(what or obstrial.START)
+        elif what:
+            self._trial_gone(t, what)
+        else:
+            self._trial_said(obstrial.CHECKS)
+            self._judged = t                            # beside this thread: a round does not wait for it
+            t.thread = threading.Thread(target=self._trial_judge, args=(t,), name="obs-trial", daemon=True)
+            t.thread.start()
+
+    def _trial_slow(self, t, what: str) -> bool:
+        """OBS took the start and records nothing, and never did: it may be slow and begin yet. ``what`` is told now; it is asked on until
+        BEGINS_S are over, and what begins between two looks is stopped as the trial's – its file stays."""
+        if self._quitting or time.monotonic() >= t.begun + obstrial.BEGINS_S or t.ran():
+            return False
+        t.a.pop("gone", None)
+        t.a["since"], t.late, t.smooth, t.due = time.time(), True, False, time.monotonic() + obstrial.AGAIN_S
+        t.over.set()
+        if not t.slow:
+            t.slow = what
+            self._trial_said(what)
+        return True
+
+    def _trial_settle(self, c):
+        """OBS has written the end of the file: only then the next recording may begin. It takes longer: that one waits (_free_for)."""
+        end = time.monotonic() + obstrial.SETTLE_S
+        try:
+            while c.request("GetRecordStatus").get("outputActive"):
+                if time.monotonic() >= end:
+                    return
+                time.sleep(obstrial.POLL_S)
+            self._trial_ends = 0.0
+        except ObsError:
+            pass
+
+    def _free_for(self, c, folder, cmd, meta):
+        """``ready`` for a recording that begins (``cmd``, as in _command): True or False – None: a trial OBS did not answer for a moment ago
+        runs on, and is this recording now. While OBS still writes the end of one, it is waited for, also when an answer gets lost."""
+        while True:
+            try:
+                self._source.stay_open(c)
+                if self._source.ready(c, folder):
+                    break
+            except ObsError:
+                if by_itself(self) or time.monotonic() >= self._trial_ends:
+                    raise
+                c.close()                               # what comes late belongs to no other question
+                time.sleep(obstrial.POLL_S)
+                continue
+            t = self._trial
+            if t is not None:
+                if self._trial_over(cmd, meta):
+                    return None
+                if self._trial is None:                 # it has ended meanwhile: OBS may be free
+                    continue
+            if by_itself(self) or time.monotonic() >= self._trial_ends:
+                return False
+            time.sleep(obstrial.POLL_S)
+        self._trial_ends = 0.0
+        t = self._trial
+        if t is not None and self._trial_here(t):       # it had ended, by itself or beside this thread: nobody stops the recording for it
+            self._trial_end(obstrial.ROUND)
+            with self._air_lock:
+                self._air = None
+        return True
+
+    def _trial_off(self, t):
+        self._trial = None
+        t.over.set()
+
+    def _trial_beside(self, t):
+        """The recorder's thread is at something that takes long: the trial is stopped in time all the same (as _stop_beside at the quit).
+        What OBS answered waits for that thread."""
+        wait = max(0.0, t.due - time.monotonic()) + obstrial.GRACE_S
+        while not t.over.wait(wait):
+            wait = obstrial.AGAIN_S
+            with self._air_lock:
+                a = self._air
+                if t.over.is_set() or self._trial is not t or a is None or a["mark"] is not t.a["mark"]:
+                    return
+                try:
+                    self._stopped = (a["mark"], a["source"].stop_beside(a, TIMEOUT))
+                    t.stopped(self._stopped[1])
+                    self._air = None
+                    return
+                except Exception as e:                  # the kind only; tried again
+                    t.smooth = False
+                    log.info("OBS: Probeaufnahme noch nicht gestoppt (%s)", type(e).__name__)
+
+    def _trial_judge(self, t):
+        said = obstrial.FAILED, {}
+        try:
+            said = t.judge()
+        except Exception:
+            log.exception("OBS: Probeaufnahme nicht geprüft")
+        self.cmds.put(("trial_seen", (t, *said)))
+
+    def _trial_seen(self, arg):
+        t, what, more = arg
+        if t is self._judged:
+            self._judged = None
+            self._trial_gone(t, what, **more)
+
+    def _trial_gone(self, t, what, **more):
+        if not t.remove():
+            more["left"] = os.path.basename(t.path)
+        self._trial_said(what, **more)
+
+    def _trial_quit(self):
+        """The program ends: OBS does not record on, and the file goes."""
+        try:
+            for wait in (0.0, 0.5, 1.0):
+                if self._trial is None:
+                    break
+                time.sleep(wait)
+                self._trial_end(obstrial.CUT)
+            t, self._judged = self._judged, None
+            if t is not None:
+                t.thread.join(2.0)
+                self._trial_gone(t, obstrial.CUT)
+        except Exception:
+            log.exception("OBS: Probeaufnahme beim Beenden")
+
+    def _trial_over(self, cmd, meta) -> bool:
+        """A recording begins (``cmd``, as in _command): the trial OBS makes now becomes it, and nothing deletes it any more. False: OBS
+        has ended it, or does not answer – then it begins as always."""
+        t = self._trial
+        if not self._trial_here(t):
+            return False
+        with self._air_lock:                            # nobody stops it beside this thread meanwhile
+            stopped = self._stopped is not None and self._stopped[0] is t.a["mark"]
+            if not stopped:
+                try:
+                    c = self._trial_client(t)
+                    try:
+                        t.source.foreign(c, t.a)
+                        t.source.look(c, t.a)
+                    finally:
+                        c.close()
+                except ObsError as e:
+                    log.info("OBS: Probeaufnahme nicht übernommen (%s)", e)
+                    return False
+                if t.a.get("gone") and self._trial_slow(t, obstrial.ROUND):
+                    return False
+                self._trial_off(t)
+        if stopped:
+            self._trial_end(obstrial.ROUND)
+            return False
+        if t.a.get("gone"):
+            self._trial_said(obstrial.START)
+            return False
+        self._trial_said(obstrial.TAKEN)
+        self._missed, self.paused, self._free_t = None, False, time.time()
+        meta = {k: v for k, v in (meta or {}).items() if v}
+        a = dict(meta, pre="", pre_tracks=None, pre_sure_s=0.0, since=t.a["since"], mark=t.a["mark"], marks=[], tracks=t.tracks,
+                 steady=t.steady, sources=sorted(self._routed) if self._routed is not None else None)
+        if cmd == "rec_start":
+            a = {"t": time.time(), "label": _("Aufnahme"), **a, "manual": True, "paused_s": 0.0, "paused_at": None}
+        else:                                           # as one that runs since the loading screen: _begin gives it its name
+            a.update(early=True, spawn=time.time() if cmd == "start" or meta.get("spawn") else None)
+        self.active = a
+        self._on_air()
+        if cmd == "start":
+            self._begin(meta)
+        else:
+            self._say(_("Nimmt auf (von Hand gestartet)") if cmd == "rec_start" else
+                      _("Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner"), True)
+            self._post("started", t=a.get("t"), **({"manual": True} if cmd == "rec_start" else {"early": True}))
+        return True
+
+    def _setup_own(self, quiet: bool):
+        """FSC-0099: DBD runs and Fog Scout records by itself: whether it can, and the seconds before a recording run along. DBD that is
+        not that far yet is no error: it is looked for again soon, and told only when it stays so (WINDOW_WAIT_S)."""
+        try:
+            c = self._source.open()
+        except ObsError as e:
+            now = time.time()
+            if str(e) == "window" and (self._no_window or not quiet):
+                self._no_window = self._no_window or now
+                if now - self._no_window < WINDOW_WAIT_S:
+                    self._reachable, self._next_check = None, now + WINDOW_LOOK_S
+                    if self.active is None and self.status != _("Wartet auf DBD"):
+                        self._say(_("Wartet auf DBD"), True)
+                        self._while_game = self.status
+                    return
+                quiet = False
+            self._reachable, self._no_window = False, 0.0
+            if not quiet:
+                self._warn(_("Aufnahme nicht möglich: {why}", why=cause_of(e)), err=True)
+                self._while_game = self.status
+            return
+        self._ready = self._reachable = True
+        self._no_window = 0.0
+        try:
+            if self._wants_buffer() and self._buffer_state(c) is False:
+                self._start_buffer(c)
+        except ObsError as e:
+            log.info("Aufnahme: Vorlauf nicht gestartet (%s)", e)
+        finally:
+            c.close()
+        if self.active is None:
+            self._say(_("Bereit"), True)
+            self._while_game = self.status
+
+    def _tell_hints(self):
+        """FSC-0099: what is missing in a recording that runs all the same, once for each game: Discord is not open, or open twice, …"""
+        ask = getattr(self._source, "hints", None)
+        for kind in ask() if ask is not None and (self._game or self.active is not None) else ():
+            if kind not in self._hinted:
+                self._hinted.add(kind)
+                self._post("warn", text=_(OWN_CAUSES.get(kind, OWN_CAUSES["internal"])))       # not the status: it records
+
+    def _finish_left(self):
+        """FSC-0099: Fog Scout or its recording ended while one was made: what there is of it becomes a file and an entry, whoever records
+        now. Never beside a game or a recording – it reads and writes gigabytes –, and broken off when one begins."""
+        if not (self._own_used or self.cfg.own_told or self.cfg.own_was) or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
+            return
+        self._left_t = time.time()
+        from . import ownrec                            # here only: it needs this module
+
+        def wanted():
+            return self._leaving.is_set() or any(cmd in ("start", "early", "rec_start") or cmd == "game" and arg for cmd, arg in list(self.cmds.queue))
+        if self.cfg.own_was:
+            self._left_before = self._left_before or ownrec.Before()
+            self._left_before.step(self.cfg.own_was, lambda s: find_folder(s.volume, s.rel, s.folder),
+                                   lambda: wanted() or self.active is not None or self._trial is not None or bool(self._game))
+        folder = self.folder()
+        if folder is None or self._left_before is not None and self._left_before.works_in(place_of(self.cfg.volume, self.cfg.rel, self.cfg.folder)):
+            return
+        for base in ownrec.left(folder):
+            if wanted():
+                self._left_t = 0.0
+                return
+            if base in self._left_alone:
+                continue
+            try:
+                found = ownrec.finish_left(base, stop=wanted)
+            except Refused as e:
+                if wanted():
+                    return
+                if str(e) != "full":                    # room may come
+                    self._left_alone.add(base)
+                if self.status != cause_of(e):
+                    self._say(cause_of(e), False)
+                continue
+            if found is None:
+                continue
+            rec, path = found
+            rec.setdefault("label", _("Aufnahme") if rec.get("manual") or not rec.get("since") else _("Unbekannte Map"))
+            if rec.get("pre"):
+                rec["pre"] = rel_path(folder, rec["pre"]) or ""
+            rec.setdefault("tracks", Named())
+            log.info("Aufnahme eines früheren Starts zusammengefügt")
+            self._file_away(rec, path)
+            ownrec.forget_left(base)
 
     def _warn(self, text, err=False, front=False):
         """``err`` (1.24.6): OBS away at DBD start is a failure (red in the settings), a missing drive a hint.
@@ -2720,39 +4420,47 @@ class Recorder(threading.Thread):
             self._say(_("Aufnahme-Laufwerk fast voll – Runde wird nicht aufgenommen"), False)
             return
         try:
-            c = self._client()
-        except ObsError:
-            self._missed = (_("OBS nicht erreichbar"), True)
+            c = self._source.open()
+        except NotThere as e:
+            self._missed = (cause_of(e) if str(e) in OWN_CAUSES else words(self, "OBS nicht erreichbar"), True)
             raise
         try:
-            if c.request("GetRecordStatus").get("outputActive"):
-                self._say(_("OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
+            free = self._free_for(c, folder, "early" if meta.get("early") else "start", meta)
+            if free is None:
                 return
-            try:
-                c.request("SetRecordDirectory", {"recordDirectory": folder})     # obs-websocket 5.3+ (OBS 30)
-            except ObsError:
-                log.info("OBS: Aufnahmeordner nicht setzbar – OBS nimmt in seinen eigenen Ordner auf")
-            pre, saved = "", time.monotonic()
-            if self.cfg.pre and pre_roll:
+            if not free:
+                self._say(words(self, "OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
+                return
+            loud = self._loud(c)
+            if loud:
+                self._missed = (loud, False)
+                return
+            self._sound_first(c)
+            pre, pre_tracks, saved = "", None, time.monotonic()
+            if self.cfg.pre and pre_roll and BUFFER in self._source.can:
                 try:
                     if self._buffer_state(c):
                         saved = time.monotonic()
-                        pre = self._save_replay(c)
+                        pre = self._save_replay(c, hurry=True)
+                        pre_tracks = self._saved_tracks(c)
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
+                    if isinstance(e, AnswerLost):
+                        c.close()                       # FSC-0099: of no use any more; stay_open opens it again
             tracks = self._written_tracks(c)
             sure_s, steady = self._sure_for(saved), self._steady
-            if c.closed:                               # FSC-0021: the look at the tracks took too long
-                c.connect()
+            self._source.stay_open(c)
             self._start_record(c)
-        except ObsError:
-            self._missed = (_("OBS hat die Aufnahme nicht gestartet"), False)
+            if pre and isinstance(pre_tracks, Named):       # these seconds are cut out only now: what is in them, not what was to be
+                pre_tracks = self._saved_tracks(c)
+        except ObsError as e:
+            self._missed = (cause_of(e) if str(e) in OWN_CAUSES else words(self, "OBS hat die Aufnahme nicht gestartet"), False)
             raise
         finally:
             c.close()
         self._missed = None
         self._free_t = time.time()                      # as by hand: OBS's output is looked at from FREE_CHECK_S on
-        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=tracks, steady=steady, pre_sure_s=sure_s,
+        self.active = dict(meta, pre=pre, pre_tracks=pre_tracks, since=time.time(), marks=[], tracks=tracks, steady=steady, pre_sure_s=sure_s,
                            sources=sorted(self._routed) if self._routed is not None else None)    # 1.8.23
         self._on_air()
         if meta.get("early"):
@@ -2762,88 +4470,48 @@ class Recorder(threading.Thread):
         self._say(_("Nimmt die Runde auf"), True)
         self._post("started", t=meta.get("t"))
 
+    def _sound_first(self, c):
+        """FSC-0099: OBS took over from Fog Scout's own recording and records before the next look set it up: what is switched off for it
+        is muted before it begins."""
+        if self._sound_due and not by_itself(self) and self.cfg.audio:
+            self._audio(c)
+
+    def _sound_by_hand(self, c):
+        """A recording by hand may begin without DBD, or with the rounds' recordings off: nothing set the sound of the user's own set-up
+        since a switch was last changed. In ours _loud did."""
+        if self._game and self._ready:
+            self._sound_first(c)
+        elif self.cfg.audio and not by_itself(self) and not self.own.inside(c) and not self.own.hands_off(c):
+            self._audio(c)
+
     def _start_record(self, c: ObsClient):
-        """StartRecord. 1.57.174 (audit): when the answer got lost (connection closed), OBS may record all the same –
-        nobody would have stopped it. Asked again: it did not record a moment ago, so what runs now is ours."""
         try:
-            c.request("StartRecord")
-        except ObsError as e:
-            if e.code is not None:                      # an answer: refused (the user began one just now) – not ours
+            self._source.start(c)
+        except Refused:                                 # FSC-0100: a trial OBS was slow with began this very moment: it is this recording now
+            t = self._trial
+            if t is None or not self._trial_here(t) or not c.request("GetRecordStatus").get("outputActive"):
                 raise
-            try:
-                again = self._client()
-                try:
-                    if not again.request("GetRecordStatus").get("outputActive"):
-                        raise ObsError("OBS records nothing")
-                finally:
-                    again.close()
-            except ObsError:
-                pass
-            else:
-                return
-            raise
 
-    @staticmethod
-    def _note_output(a, status):
-        """1.57.174 (audit): what GetRecordStatus says about the running recording ``a`` – its length so far, or that
-        it is over (stopped in OBS, OBS restarted). ``_foreign`` compares."""
-        if a is None or not isinstance(status, dict) or "outputActive" not in status:
-            return
-        if not status.get("outputActive"):
-            a["gone"] = True
-            return
-        dur = status.get("outputDuration")
-        if isinstance(dur, (int, float)) and not isinstance(dur, bool):
-            if dur + OUTPUT_SLACK_MS < a.get("seen_ms", 0):
-                a["gone"] = True
-            else:
-                a["seen_ms"] = max(dur, a.get("seen_ms", 0))
+    def _save_replay(self, c: ObsClient, hurry: bool = False) -> str:
+        return self._source.save_buffer(c, self.folder(), hurry=hurry)
 
-    def _foreign(self, c: ObsClient, a, unseen=False) -> bool:
-        """OBS records – but no longer what we started: that one is over, or this one is shorter than ours was.
-        ``unseen``: also when ours was never looked at – then its age since the start counts."""
-        if not (a.get("gone") or a.get("seen_ms") or unseen):
-            return False                                # never looked at in between: as before
-        status = c.request("GetRecordStatus")
-        dur = status.get("outputDuration")
-        if not a.get("seen_ms") and isinstance(dur, (int, float)) and a.get("since") \
-                and 0 < dur + OUTPUT_SLACK_MS < rec_elapsed(a) * 1000:
-            a["gone"] = True
-        self._note_output(a, status)
-        return bool(a.get("gone") and status.get("outputActive"))
-
-    @staticmethod
-    def _save_replay(c: ObsClient) -> str:
-        """SaveReplayBuffer and the path of *this* replay. OBS writes the buffer asynchronously: a fixed 0.3-s wait
-        (1.4–1.5.3) often still got the previous replay's path or none – the new file then stayed behind under
-        OBS's own name "Replay_…" (user's report). Now: the path before, save, then poll until the path changes
-        and the file exists (or the ReplayBufferSaved event names it), at most REPLAY_WAIT s."""
+    def _saved_tracks(self, c):
+        """ObsSource.saved_tracks. The file is saved: when only its tracks cannot be told, it is one of which they are not known."""
         try:
-            before = c.request("GetLastReplayBufferReplay").get("savedReplayPath", "") or ""
-        except ObsError:
-            before = ""
-        asked = time.time()
-        c.request("SaveReplayBuffer")
-        deadline = time.time() + REPLAY_WAIT
-        path = ""
-        while time.time() < deadline:
-            time.sleep(REPLAY_POLL)
-            saved = [e for e in c.events if e.get("eventType") == "ReplayBufferSaved"]
-            if saved:
-                path = (saved[-1].get("eventData") or {}).get("savedReplayPath", "") or path
-            cur = c.request("GetLastReplayBufferReplay").get("savedReplayPath", "") or ""
-            if cur and cur != before:
-                path = cur
-            if path and os.path.exists(path):
-                return obs_file(path, since=asked)
-        path = obs_file(path, since=asked)
-        if path:
-            log.info("OBS: Vorlauf %s noch nicht geschrieben – wird am Rundenende gesucht", path)
-        else:
-            log.info("OBS: Vorlauf nicht gefunden (Pfad unverändert: %s)", before or "–")
-        return path
+            return self._source.saved_tracks(c)
+        except ObsError as e:
+            log.info("Aufnahme: Tonspuren der letzten Sekunden nicht bekannt (%s)", type(e).__name__)
+            return Named() if by_itself(self) else None
 
     def _finish(self, meta):
+        """The recording on air ends and is filed; then the source told meanwhile takes over (use)."""
+        try:
+            self._end_recording(meta)
+        finally:
+            if self.active is None:                     # else its stop failed and is tried again: it is still on air
+                self._change_source()
+
+    def _end_recording(self, meta):
         rec = self.active
         if rec is None:
             self.paused = False
@@ -2858,22 +4526,34 @@ class Recorder(threading.Thread):
         # moment, and OBS recorded on, the file was never filed and every later round found "OBS nimmt schon auf".
         # Now it stays ours until OBS confirms the stop: a failure is retried (``_pending`` → _due, or _flush at the
         # next banner/quit); a refused stop of an output that no longer runs (stopped in OBS, OBS restarted) ends it
+        self._jot(rec)                                 # FSC-0099: as it is filed, should that not come about
         c = None
         try:
             try:
                 with self._air_lock:                   # one of the two threads stops it, the other one takes the answer
                     if self._stopped is not None and self._stopped[0] is rec.get("mark"):
                         path = self._stopped[1]
+                    elif self._leaving.is_set() and getattr(self._source, "late", False):
+                        path = self._source.stop_beside(rec, max(1.0, self._left_at + QUIT_STOP_S - time.monotonic()))
                     else:
-                        c = self._client()
-                        path = self._stop_output(c, rec)
+                        c = self._source.open()
+                        path = self._source.stop(c, rec)
                     self._air = None
                 if path is None:                       # 1.57.174: the user's own recording was stopped and filed
                     self.active, self.paused = None, False
-                    self._say(_("OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
-                                "schon zu Ende"), False)
+                    self._say(words(self, "OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
+                                      "schon zu Ende"), False)
                     return
-                if c is None:
+                if isinstance(path, Later):            # FSC-0099: over and safe, but no file yet (_finish_left)
+                    self.active, self.paused = None, False
+                    if path.why:
+                        self._warn(cause_of(Refused(path.why)) + " " + _("Fog Scout versucht es später noch einmal."), err=True)
+                    return
+                if isinstance(rec.get("tracks"), Named):
+                    said = self._source.tracks(c) if c is not None else None
+                    if said is not None:               # FSC-0099: said by who records, for this very file
+                        rec["tracks"] = said
+                elif c is None:
                     rec["tracks"] = 0                  # stopped while the program quits: not asked any more
                 elif rec.get("tracks"):                # FSC-0021: after the stop – nothing here may hold that up
                     # FSC-0071: the very entry of the start, not its time – the clock may stand still for 15 ms
@@ -2890,7 +4570,8 @@ class Recorder(threading.Thread):
         self.paused = False
         if not obs_file(path, inside=self.folder(), since=rec.get("since")):
             log.info("OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet")
-            self._lost(_("OBS hat die Aufnahme vor dem Rundenende beendet") if self.folder() is not None
+            self._forget_note()
+            self._lost(words(self, "OBS hat die Aufnahme vor dem Rundenende beendet") if self.folder() is not None
                        else _("Aufnahme-Laufwerk nicht lesbar") if self.drive_broken
                        else _("Aufnahme-Laufwerk nicht angeschlossen"))
             return
@@ -2899,18 +4580,13 @@ class Recorder(threading.Thread):
             self._lost(_("Aufnahme-Laufwerk nicht lesbar"))
             return
         self._file_away(rec, path)
+        self._forget_note()
 
-    def _stop_output(self, c: ObsClient, a):
-        """OBS stops our recording ``a``: the file it names ("" when it had ended already), None when what OBS records now is not
-        ours. Both threads that may stop it do it this way, with _air_lock held."""
-        if self._foreign(c, a):
-            return None
-        try:
-            return c.request("StopRecord").get("outputPath", "")
-        except ObsError:
-            if c.request("GetRecordStatus").get("outputActive"):
-                raise
-            return ""                                  # stopped without us: nothing of ours left to stop
+    def _forget_note(self):
+        """The recording is filed, or there is none: what _jot wrote of it goes."""
+        forget = getattr(self._source, "forget", None)
+        if forget is not None:
+            forget()
 
     def _file_away(self, rec, path):
         folder = self.folder() or os.path.dirname(path)
@@ -2942,7 +4618,7 @@ class Recorder(threading.Thread):
                 pre_sub, pre_dest, moved = self._lies(folder, moved) or (sub, dest, moved)
             pre_name = os.path.basename(moved) if os.path.dirname(moved) == pre_dest else ""
         if key is None:                               # another drive than the folder: leave it, still noted
-            self._say(_("Aufnahme liegt in OBS' eigenem Ordner: {path}", path=final), False)
+            self._say(words(self, "Aufnahme liegt in OBS' eigenem Ordner: {path}", path=final), False)
             return
         bad = check_file(final)                        # 1.4.1: OBS may have failed silently
         marks = list(rec.get("marks") or [])
@@ -2954,16 +4630,22 @@ class Recorder(threading.Thread):
             extra["picture"] = picture
         if rec.get("manual"):                          # 1.15: started by hand (button/hotkey)
             extra["manual"] = True
-        if rec.get("sources") is not None:             # 1.8.23: the sources OBS had (the clip editor tells "none")
+        if isinstance(rec.get("tracks"), Named):       # FSC-0099: recorded without OBS: its tracks by name
+            extra["own"] = list(rec["tracks"])
+        elif rec.get("sources") is not None:           # 1.8.23: the sources OBS had (the clip editor tells "none")
             extra["sources"] = list(rec["sources"])
             if rec.get("tracks"):                      # FSC-0021: … and the tracks it wrote (ytupload: one_sound)
                 extra["tracks"] = int(rec["tracks"])
         # … but a pre-roll older than what is known of them makes the joined file uncertain: the entry never says more
         # than the file it will name holds
-        unsure = 0
-        if extra.get("tracks") and pre_name and not bad and self.cfg.merge and not self._quitting:
+        unsure, before = {}, rec.get("pre_tracks")
+        # FSC-0099: a pre-roll that names its tracks is joined only to a round with the very same ones
+        apart = isinstance(before, Named) and (named(extra.get("own")) != before or not len(before) and not self._silent(
+            "own" in extra, os.path.join(pre_dest, pre_name), final))
+        if ((extra.get("tracks") or "own" in extra) and pre_name and not bad and self.cfg.merge and not self._quitting
+                and not isinstance(before, Named)):
             if not self._reaches(os.path.join(pre_dest, pre_name), rec.get("pre_sure_s", 0.0)):
-                unsure = extra.pop("tracks")
+                unsure = self._not_said(extra)
         pre_prefix = pre_sub + "/" if pre_sub else ""
         # 1.55.1 (audit R-2, reproduced): the entry was written only after the join (ffmpeg, minutes for a big file)
         # – quitting mid-round waits app.QUIT_RECORDER_S for this thread, and a thread ended before the write left
@@ -2973,10 +4655,13 @@ class Recorder(threading.Thread):
         entry = Recording(t=float(rec.get("t") or time.time()), file=filed,
                           pre=pre_prefix + pre_name if pre_name else "", map_id=rec.get("map_id", ""),
                           label=rec.get("label", ""), role=rec.get("role", ""), killer=rec.get("killer", ""),
-                          end=time.time(), extra=extra, marks=marks, farming=bool(rec.get("farming")))
+                          end=rec.get("end") or time.time(), extra=extra, marks=marks, farming=bool(rec.get("farming")))
         if not key.seen:
             self._unproven(entry)
-            unsure = 0
+            unsure = {}
+        elif entry.farming and self.moves.home:        # FSC-0132: from here into the folder chosen for them, when nothing runs
+            extra["move"] = dict(farmmove.WAIT)
+            self.moves.poke()
         beside = {k: rec[k] for k in ("inputs", "events") if rec.get(k)}      # what is still to be written next to it (_beside)
         try:
             self._still_there(folder, at)
@@ -2986,8 +4671,7 @@ class Recorder(threading.Thread):
         except OSError as e:
             # 1.57.174: the index stayed locked – the round's marks and inputs were gone with the exception
             log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
-            if unsure:                                       # not joined then
-                extra["tracks"] = unsure
+            extra.update(unsure)                             # not joined then
             try:
                 self._beside(folder, at, entry, beside)
             except OSError:                                  # another folder has this path now: they wait with the entry
@@ -2999,7 +4683,7 @@ class Recorder(threading.Thread):
         first = entry.file
         if pre_name and not bad and self.cfg.merge:    # 1.4.2: pre-roll + round → one file
             joined = False
-            if not self._quitting:
+            if not self._quitting and not apart:
                 final, pre_name, pre_s, joined = self._join(dest, os.path.join(pre_dest, pre_name), final)
             if joined:
                 # another one when the round's file was swapped
@@ -3011,8 +4695,7 @@ class Recorder(threading.Thread):
                     self._unproven(entry)
             else:
                 extra["merge_failed"] = True
-                if unsure:
-                    extra["tracks"] = unsure                 # the round's own file, without the pre-roll
+                extra.update(unsure)                         # the round's own file, without the pre-roll
             entry.pre = pre_prefix + pre_name if pre_name else ""      # 1.55.1: a pre-roll left after a join stays ours
         limit = int(self.cfg.limit_gb) * 1024 ** 3
         deleted = []
@@ -3032,17 +4715,17 @@ class Recorder(threading.Thread):
             self.failed = None                          # 1.57.175: recording works again
         self._picture_streak = self._picture_streak + 1 if picture else 0
         if bad:
-            self._warn(_("Aufnahme sieht beschädigt aus ({why}): {file} – OBS-Einstellungen prüfen (Encoder, Platte).",
-                         why=bad, file=os.path.basename(final)))
+            self._warn(words(self, "Aufnahme sieht beschädigt aus ({why}): {file} – OBS-Einstellungen prüfen (Encoder, Platte).",
+                            why=bad, file=os.path.basename(final)))
         elif picture == "schwarz":
-            self._warn(_("Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS "
-                         "zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die "
-                         "Spielaufnahme statt der Fensteraufnahme wählen.", n=self._picture_streak,
-                         file=os.path.basename(final)))
+            self._warn(words(self, "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS "
+                                  "zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ "
+                                  "einstellen.", n=self._picture_streak,
+                            file=os.path.basename(final)))
         elif picture == "eingefroren":
-            self._warn(_("Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das "
-                         "laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS "
-                         "neu starten.", n=self._picture_streak, file=os.path.basename(final)))
+            self._warn(words(self, "Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das "
+                                  "laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS "
+                                  "neu starten.", n=self._picture_streak, file=os.path.basename(final)))
         elif extra.get("merge_failed"):
             self._say(_("Gespeichert: {file} – Vorlauf nicht angefügt, liegt als eigene Datei daneben",
                         file=os.path.basename(final)), True)
@@ -3189,8 +4872,17 @@ class Recorder(threading.Thread):
     def _unproven(entry):
         """Nobody can tell whether the video under this name is the recorded one: it is listed, but cleaning up never deletes it
         (adopted), and nothing is said of its sound. In place: the caller holds ``extra`` too."""
-        entry.extra.pop("tracks", None)
+        Recorder._not_said(entry.extra)
         entry.extra["adopted"] = True
+
+    @staticmethod
+    def _not_said(extra) -> dict:
+        """What ``extra`` says of the audio tracks taken out of it, and returned. FSC-0099: that the recording was made without
+        OBS stays."""
+        said = {k: extra.pop(k) for k in ("tracks", "own") if k in extra}
+        if "own" in said:
+            extra["own"] = []
+        return said
 
     def _entry_later(self, key, entry, first="", beside=None, again=False, unsure=False):
         if not again:                                       # its volume, if it is known: only now, later another drive may have the path
@@ -3319,6 +5011,13 @@ class Recorder(threading.Thread):
         return name
 
     @staticmethod
+    def _silent(own, *paths) -> bool:
+        """FSC-0099: recordings of ones own that name no track because they have none, all of ``paths`` – no name can also mean that
+        nobody knows them."""
+        ffmpeg = ffmpeg_exe()
+        return bool(own and ffmpeg) and all(audio_tracks(p, ffmpeg, unread=-1) == 0 for p in paths)
+
+    @staticmethod
     def _join(folder, pre_path, round_path):
         """Pre-roll and round into one file named like the round (ffmpeg, stream copy). Returns
         (file, pre name left, seconds of pre-roll, joined?) – on failure both files stay as they were. Only the two
@@ -3435,17 +5134,13 @@ class Recorder(threading.Thread):
         a["anchor_tries"] = int(a.get("anchor_tries") or 0) + 1
         a["anchored"] = a["anchor_tries"] >= ANCHOR_TRIES
         try:
-            c = self._client()
+            c = self._source.open()
             try:
-                t0 = time.time()
-                status = c.request("GetRecordStatus")
-                self._note_output(a, status)
-                now = (t0 + time.time()) / 2
+                shift = self._source.began(c, a, since)
             finally:
                 c.close()
         except ObsError:
             return
-        shift = start_shift(status, since, now)
         if shift is None:
             return
         a["anchored"] = True
@@ -3480,7 +5175,10 @@ class Recorder(threading.Thread):
                 self._look_at_output(a)
                 if a.get("gone") and not a.get("gone_told"):        # 1.57.175: known within seconds, not at the end
                     a["gone_told"] = True
-                    self._warn(_("OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles."), err=True)
+                    self._warn(words(self, "OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles."), err=True)
+                    if by_itself(self):                             # FSC-0099: it is over for good; the next round gets its own
+                        self._finish({})
+                        return
             if low:
                 self._finish({})
                 self._warn(_("Aufnahme-Laufwerk fast voll – Aufnahme beendet"))
@@ -3497,11 +5195,11 @@ class Recorder(threading.Thread):
             self._finish({})
 
     def _look_at_output(self, a):
-        """Every FREE_CHECK_S while a recording runs (see _note_output)."""
+        """Every FREE_CHECK_S while a recording runs (see ObsSource.note)."""
         try:
-            c = self._client()
+            c = self._source.open()
             try:
-                self._note_output(a, c.request("GetRecordStatus"))
+                self._source.look(c, a)
             finally:
                 c.close()
         except ObsError:
@@ -3524,19 +5222,20 @@ class Recorder(threading.Thread):
         if shutil.disk_usage(folder).free < MIN_FREE:
             self._say(_("Aufnahme-Laufwerk fast voll – nichts gestartet"), False)
             return
-        c = self._client()
+        c = self._source.open()
         try:
-            if c.request("GetRecordStatus").get("outputActive"):
-                self._say(_("OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
+            free = self._free_for(c, folder, "rec_start", meta)
+            if free is None:
                 return
-            try:
-                c.request("SetRecordDirectory", {"recordDirectory": folder})
-            except ObsError:
-                log.info("OBS: Aufnahmeordner nicht setzbar – OBS nimmt in seinen eigenen Ordner auf")
+            if not free:
+                self._say(words(self, "OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
+                return
+            if self._loud(c):
+                return
+            self._sound_by_hand(c)
             tracks = self._written_tracks(c)
             steady = self._steady
-            if c.closed:                               # as in _begin
-                c.connect()
+            self._source.stay_open(c)
             self._start_record(c)
         finally:
             c.close()
@@ -3559,28 +5258,28 @@ class Recorder(threading.Thread):
         self._flush()                                   # the tail, if one runs, ends now too
 
     def _pause(self, on: bool):
-        """OBS PauseRecord / ResumeRecord on the recording on air; the paused time is taken out of the marks."""
+        """The recording on air is paused, or goes on; the paused time is taken out of the marks."""
         a = self.active
         if a is None:
             self._say(_("Keine Aufnahme läuft"), True)
             return
         if bool(on) == bool(a.get("paused_at") is not None):
             return
-        c = self._client()
+        if PAUSE not in self._source.can:
+            self._say(_("Diese Aufnahme lässt sich nicht pausieren."), False)
+            return
+        c = self._source.open()
         try:
-            if self._foreign(c, a, unseen=True):        # 1.57.174: the user's own recording was paused
+            if not self._source.pause(c, a, on):
                 self.active, self.paused = None, False
-                self._say(_("OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
-                            "schon zu Ende"), False)
+                self._pending = None                    # FSC-0099: its stop would end the next one
+                self._say(words(self, "OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
+                                  "schon zu Ende"), False)
                 return
-            try:
-                c.request("PauseRecord" if on else "ResumeRecord")
-            except ObsError as e:
-                # OBS refuses a pause of a paused output (and the other way round): take its word for the state
-                if bool(c.request("GetRecordStatus").get("outputPaused")) != bool(on):
-                    raise e
         finally:
             c.close()
+            if self.active is None:
+                self._change_source()
         now = time.time()
         if on:
             a["paused_at"] = now
@@ -3599,6 +5298,9 @@ class Recorder(threading.Thread):
              "ours": self.active is not None, "manual": bool(self.active and self.active.get("manual")),
              "marks": len((self.active or {}).get("marks") or []), "label": (self.active or {}).get("label", ""),
              "buffer": False, "folder": self.folder() or ""}
+        if by_itself(self):
+            self._poll_own(d)
+            return
         try:
             c = self._client()
         except ObsError as e:
@@ -3607,10 +5309,12 @@ class Recorder(threading.Thread):
             return
         try:
             rec = c.request("GetRecordStatus")
-            self._note_output(self.active, rec)
+            self._source.note(self.active, rec)
             d["ours"] = d["ours"] and not (self.active or {}).get("gone")      # 1.57.174: OBS records something else
             d.update(connected=True, recording=bool(rec.get("outputActive")), paused=bool(rec.get("outputPaused")),
                      seconds=float(rec.get("outputDuration") or 0) / 1000.0, bytes=int(rec.get("outputBytes") or 0))
+            if self._trial is not None:                 # FSC-0100: that is no recording for the page
+                d.update(recording=False, paused=False, seconds=0.0, bytes=0)
             if d["ours"] and self.active.get("paused_at") is not None:
                 d["paused"] = True
             try:
@@ -3636,6 +5340,29 @@ class Recorder(threading.Thread):
             d["error"] = str(e)
         finally:
             c.close()
+        self._post("obs_status", **d)
+
+    def _poll_own(self, d):
+        """FSC-0099: the same from Fog Scout's own recording. "error": the kind of what keeps it from recording, "" = DBD does not run."""
+        a = self.active
+        if a is not None or self._game:
+            try:
+                c = self._source.open()
+                try:
+                    if a is not None:
+                        self._source.look(c, a)
+                    if BUFFER in self._source.can and self.cfg.on and self._wants_buffer():       # to ask for it keeps it going
+                        d["buffer"] = self._buffer_state(c)
+                finally:
+                    c.close()
+                d["connected"] = True
+            except ObsError as e:
+                d["error"] = "" if self._no_window else str(e)      # DBD is not that far yet
+        d["ours"] = a is not None and not a.get("gone")
+        told = getattr(self._source, "status", dict)()
+        d.update((k, told[k]) for k in ("width", "height", "fps", "encoder", "buffer_s") if told.get(k))
+        if d["ours"]:
+            d.update(connected=True, recording=True, paused=a.get("paused_at") is not None, seconds=rec_elapsed(a), bytes=int(told.get("bytes") or 0))
         self._post("obs_status", **d)
 
     def _read_profile(self, c: ObsClient) -> dict:
@@ -3685,10 +5412,15 @@ class Recorder(threading.Thread):
         if not video and not prof:
             self._say(_("Nichts einzustellen."), True)
             return
+        if by_itself(self):                              # FSC-0099: there is no button for it then
+            return
         c = self._client()
         try:
             if c.request("GetRecordStatus").get("outputActive"):
                 self._say(_("OBS nimmt gerade auf – Qualität erst nach der Aufnahme einstellen."), False)
+                return
+            if self.own.on_air(c):                       # FSC-0100: what was there before is of the user's profile, never of ours
+                self._say(_("Nichts einzustellen."), True)
                 return
             before = {}
             if video:
@@ -3738,7 +5470,8 @@ class Recorder(threading.Thread):
 
     # ---- 1.6: audio sources in OBS
     def _audio_now(self):
-        if not (self.cfg.on and self.cfg.audio and self._game):
+        whole = self.cfg.on and self.cfg.audio and self._game
+        if by_itself(self) or not (whole or self.recording):
             return
         try:
             c = self._client()
@@ -3746,7 +5479,14 @@ class Recorder(threading.Thread):
             log.info("OBS: Ton nicht eingestellt (%s)", e)
             return
         try:
-            self._audio(c)
+            if whole:
+                self._audio(c)
+            elif self.cfg.audio or self.own.inside(c):      # FSC-0127: recorded by hand – what is switched off now is not heard any more
+                why = self._hush(c)
+                if why:
+                    self._say(why, False, err=True)
+        except ObsError as e:
+            log.info("OBS: Ton nicht eingestellt (%s)", e)
         finally:
             c.close()
 
@@ -3754,7 +5494,7 @@ class Recorder(threading.Thread):
     def _input_names(c: ObsClient) -> set:
         """The names of OBS's inputs; 1.9: one of ours still named after the old program name is renamed first."""
         names = {i.get("inputName") for i in c.request("GetInputList").get("inputs", [])}
-        for new in OWN_SOURCES:
+        for new in OWN_SOURCES[:-len(OWN_SOUND)]:                # those two are younger than the name
             old = new.replace("Fog Scout", OLD_SOURCE_NAME, 1)
             if old in names and new not in names:
                 c.request("SetInputName", {"inputName": old, "newInputName": new})
@@ -3768,10 +5508,14 @@ class Recorder(threading.Thread):
         each muted or not as set; OBS's desktop audio and microphone muted or not as set. Errors only in the log
         and the status: older OBS (< 28) has no application audio capture. FSC-0021: what is known of the tracks counts
         no more from here on, until _tracks went through once again."""
-        self._routed, self._split = None, False
+        self._routed, self._split, self._sound_due = None, False, False
         before, self._steady = self._steady, None
         notes = []
         try:
+            if self._own_where == obsown.IN and not (self.own.state.wanted or self.own.state.half) and not self.own.inside(c):
+                self._own_left()                          # FSC-0127: the user left ours by hand: their switch for the sound counts again
+                if not self.cfg.audio:
+                    return ""
             names = self._input_names(c)
             scene = None
             for key, on in (("dbd", self.cfg.audio_dbd), ("discord", self.cfg.audio_discord)):
@@ -3805,7 +5549,33 @@ class Recorder(threading.Thread):
                 if name:
                     c.request("SetInputMute", {"inputName": name, "inputMuted": not on})
                     others.append(("mic" if key.startswith("mic") else "desktop", name))
+            told = []
+            inside = self._own_where == obsown.IN and self.own.inside(c)      # asked anew: the user may have left it since
+            if inside:                                        # FSC-0127
+                ours = self._sound_of_ours(c)
+                off = self._own_sound_off(ours, special)
+                for name in off:
+                    c.request("SetInputMute", {"inputName": name, "inputMuted": True})
+                for key, (theirs, _name, _kind) in OWN_SOUND.items():
+                    if getattr(self.cfg, "audio_" + key) and not any(special.get(k) for k in theirs):
+                        if scene is None:
+                            cur = c.request("GetCurrentProgramScene")
+                            scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
+                        before = before if key in ours else None        # not known to have been on its tracks all the time
+                        name = self._own_sound_on(c, key, ours, scene)
+                        if name:
+                            names.add(name)
+                            others.append((key, name))
+                    else:
+                        others += [(key, name) for name in ours.get(key, ()) if name in off]
+            elif (self.cfg.audio_mic and not any(k == "mic" for k, _n in others)
+                  and not any(str(i.get("inputKind") or "").startswith(MIC_KIND) for i in c.request("GetInputList").get("inputs", []))):
+                told.append(_("In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter "
+                              "„Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus."))
+            if self.cfg.audio_desktop and not self.cfg.audio_discord and (inside or any(k == "desktop" for k, _n in others)):
+                told.append(_("„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist."))
             hint = self._tracks(c, names, others, before) if self.cfg.tracks else ""
+            hint = " ".join(filter(None, (*told, hint)))
         except ObsError as e:
             log.info("OBS: Ton nicht eingestellt (%s)", e)
             text = _("Ton in OBS nicht eingestellt: {error}", error=e)
@@ -3839,44 +5609,46 @@ class Recorder(threading.Thread):
             return ""
         return found[0].rsplit(":", 1)[-1]
 
-    def _capture(self) -> str:
-        """1.11.7: which of our picture sources is wanted – "window" (OBS window capture) or "game"."""
-        return self.cfg.capture if self.cfg.capture in CAPTURES else "window"
-
     def _video(self, c: ObsClient) -> str:
         """1.8.41: our window capture of DBD (WINDOW_SOURCE) in the scene on air – created on top of it and fitted
         to the canvas the first time, added to another scene the same way, shown again when hidden, pointed at the
         running DBD (Steam/Epic/Store). Switched off: only hidden in this scene, never deleted – the user's own
-        sources (the monitor capture) are never touched. 1.11.7: the same for our game capture (GAME_SOURCE) – the
-        one of the two that Config.capture names is shown, the other hidden. Returns a problem for the status line,
-        else ""."""
+        sources (the monitor capture) are never touched. 1.65: our game capture of before (GAME_SOURCE) is hidden. Returns a
+        problem for the status line, else ""."""
         notes = []
-        want = self._capture() if self.cfg.window else None
+        self._picture_scene, self._picture_hint = None, ""
+        want = bool(self.cfg.window)
         try:
             names = self._input_names(c)
-            ours = [k for k in CAPTURES if video_source(k)[0] in names or k == want]
-            if not ours:
+            if not want and not {WINDOW_SOURCE, GAME_SOURCE} & set(names):
                 return ""                                 # never created, not wanted: nothing to do
             cur = c.request("GetCurrentProgramScene")
             scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
-            for key in sorted(ours, key=lambda k: k == want):  # hide the other one first, then show the wanted one
-                self._video_source(c, scene, names, key, key == want, notes)
+            self._video_source(c, scene, names, GAME_SOURCE, False, notes)
+            self._video_source(c, scene, names, WINDOW_SOURCE, want, notes)
+            if want and scene:
+                self._picture_scene = scene
+                if WINDOW_SOURCE in names:                # else it was made and fitted just now
+                    self._refit(c, notes)
         except ObsError as e:
             log.info("OBS: Bildquelle nicht eingerichtet (%s)", e)
             return _("DBD-Fenster in OBS nicht eingerichtet: {error}", error=e)
         for n in notes:
             log.info("OBS: %s", n)
-        return ""
+        return self._picture_hint
 
-    def _video_source(self, c: ObsClient, scene: str, names: set, capture: str, wanted: bool, notes: list):
-        """One of our picture sources: created / added to the scene / shown again and pointed at DBD when
-        ``wanted``, else only hidden in this scene."""
-        name, kind, settings = video_source(capture)
+    def _video_source(self, c: ObsClient, scene: str, names: set, name: str, wanted: bool, notes: list):
+        """Our picture source ``name``: created / added to the scene / shown again and pointed at DBD when
+        ``wanted`` (the window capture only), else only hidden in this scene."""
+        if wanted and name in names and c.request("GetInputSettings", {"inputName": name}).get("inputKind") != WINDOW_KIND:
+            # FSC-0100: it has our name only – what would be shown may be a game capture
+            raise ObsError(_("Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.",
+                             name=name), 0)
         if name not in names:
             if not wanted:
                 return
-            made = c.request("CreateInput", {"sceneName": scene, "inputName": name, "inputKind": kind,
-                                             "sceneItemEnabled": True, "inputSettings": settings})
+            made = c.request("CreateInput", {"sceneName": scene, "inputName": name, "inputKind": WINDOW_KIND,
+                                             "sceneItemEnabled": True, "inputSettings": WINDOW_SETTINGS})
             self._fit(c, scene, made.get("sceneItemId"))
             notes.append(_("Bildquelle angelegt: {name} (Szene „{scene}“)", name=name, scene=scene))
         elif scene:
@@ -3906,13 +5678,52 @@ class Recorder(threading.Thread):
         if exe:
             notes.append(_("Bildquelle {name} zeigt jetzt {exe}", name=name, exe=exe))
 
+    def _refit(self, c: ObsClient, notes: list):
+        """FSC-0112: our picture source is fitted into the canvas once; a canvas made larger later leaves it in the middle, smaller
+        than the recording. Seen for certain (obsoverlay.old_fit) it is fitted again – never while OBS records; anything else is the
+        user's and stays: then only a hint when the picture does not fill the recording."""
+        self._picture_hint = ""
+        name = WINDOW_SOURCE
+        items = [i for i in c.request("GetSceneItemList", {"sceneName": self._picture_scene}).get("sceneItems", [])
+                 if i.get("sourceName") == name]
+        if len(items) != 1:
+            return                                        # gone, or a second one the user made
+        video = c.request("GetVideoSettings")
+        w, h = int(video.get("baseWidth") or 0), int(video.get("baseHeight") or 0)
+        tf = items[0].get("sceneItemTransform") or {}
+        size = [f"{tf.get(a) or 0:g}×{tf.get(b) or 0:g}" for a, b in (("sourceWidth", "sourceHeight"), ("boundsWidth", "boundsHeight"))]
+        self.picture = f"Leinwand={w}×{h} Fenster={size[0]} Grenzen={size[1]} Lage={tf.get('positionX') or 0:g}/{tf.get('positionY') or 0:g}"
+        if w <= 0 or h <= 0:
+            return
+        if obsoverlay.old_fit(items[0], w, h):
+            if self.active is None and not c.request("GetRecordStatus").get("outputActive"):
+                self._fit(c, self._picture_scene, items[0].get("sceneItemId"), video)
+                self.picture += " neu eingepasst"
+                notes.append(_("Bildquelle neu eingepasst: {name} ({old} → {new})", name=name, old=size[1], new=f"{w}×{h}"))
+        elif obsoverlay.fills(tf, w, h) is False:
+            self._picture_hint = _("Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → "
+                                   "Transformieren → An Bildschirm anpassen“ (Strg+F).", name=name)
+
+    def _look_at_picture(self, c: ObsClient):
+        """The same while DBD runs (_recheck): the canvas may be changed at any time."""
+        notes, before = [], self._picture_hint
+        self._refit(c, notes)
+        for n in notes:
+            log.info("OBS: %s", n)
+        if self._picture_hint and not before:
+            log.info("OBS: Bild füllt die Aufnahme nicht (%s)", self.picture)
+            self._say(_("OBS bereit – Runden werden aufgenommen. {problem}", problem=self._picture_hint), False)
+        elif before and not self._picture_hint and self.status == _("OBS bereit – Runden werden aufgenommen. {problem}", problem=before):
+            self._say(_("OBS bereit – Runden werden aufgenommen"), True)          # the user did it
+
     @staticmethod
-    def _fit(c: ObsClient, scene: str, item_id):
+    def _fit(c: ObsClient, scene: str, item_id, video: dict | None = None):
         """Our new scene item at the top left, scaled into the canvas (the DBD window may differ from it, e.g. a
-        2560×1440 canvas for 3440×1440 with its black bars). Placed once – a later change by the user stays."""
+        2560×1440 canvas for 3440×1440 with its black bars). A later change by the user stays (_refit)."""
         if item_id is None or not scene:
             return
-        video = c.request("GetVideoSettings")
+        if video is None:
+            video = c.request("GetVideoSettings")
         w, h = int(video.get("baseWidth") or 0), int(video.get("baseHeight") or 0)
         if w <= 0 or h <= 0:
             return
@@ -3994,7 +5805,7 @@ class Recorder(threading.Thread):
         cfg = self.cfg
         want = {"lobby": cfg.scene_lobby, "match": cfg.scene_match}.get(state, "").strip()
         ours = {cfg.scene_lobby.strip(), cfg.scene_match.strip()} - {""}
-        if not cfg.scenes or not want or not self._game:
+        if not cfg.scenes or not want or not self._game or by_itself(self):
             return
         try:
             c = self._client()
@@ -4031,14 +5842,14 @@ class Recorder(threading.Thread):
             c.close()
 
     def _overlay_on_top(self, c: ObsClient, notes: list):
-        """1.11.7: our overlay item above our picture source – a game capture chosen later is created on top of the
+        """1.11.7: our overlay item above our picture source – one made later is created on top of the
         scene, over the overlay. Only our own overlay item is moved (SetSceneItemIndex), never another source."""
         if self._overlay_item is None:
             return
         scene, item_id = self._overlay_item
         items = c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", [])
         index = {i.get("sceneItemId"): i.get("sceneItemIndex", n) for n, i in enumerate(items)}
-        pic = next((i for i in items if i.get("sourceName") == video_source(self._capture())[0]), None)
+        pic = next((i for i in items if i.get("sourceName") == WINDOW_SOURCE), None)
         if pic is None or item_id not in index:
             return
         top = index[pic.get("sceneItemId")]
@@ -4049,14 +5860,12 @@ class Recorder(threading.Thread):
     def _place_overlay(self, c: ObsClient):
         """Move our image item over the overlay's place: the window item's transform (GetSceneItemList, read
         only) says where OBS draws the DBD window on the canvas, obsoverlay.overlay_transform does the maths;
-        nothing is sent while the transform is the one sent last or OBS has no picture of the window yet.
-        1.11.7: the item of the picture source in use – window or game capture."""
+        nothing is sent while the transform is the one sent last or OBS has no picture of the window yet."""
         if self._overlay_item is None or self._overlay_box is None:
             return
         scene, item_id = self._overlay_item
         items = c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", [])
-        name = video_source(self._capture())[0]
-        win = next((i for i in items if i.get("sourceName") == name), None)
+        win = next((i for i in items if i.get("sourceName") == WINDOW_SOURCE), None)
         if win is None:
             return
         tf = obsoverlay.overlay_transform(win.get("sceneItemTransform") or {}, self._overlay_box)
@@ -4142,7 +5951,7 @@ class Recorder(threading.Thread):
             routed.add("mic")
         if background:
             routed.add("other")
-        mode, rec_tracks = self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks")
+        mode, rec_tracks = self._profile_tracks(c)
         self._own_sound, self._routed, self._split = own, routed, split
         if split:
             self._steady = before if not (changed or moved) else None
@@ -4161,12 +5970,26 @@ class Recorder(threading.Thread):
             value = d.get("defaultParameterValue")
         return "" if value is None else str(value)
 
+    def _profile_tracks(self, c: ObsClient) -> tuple:
+        """(output mode, the audio tracks its recordings get) as the profile says. FSC-0100: the simple mode goes by its own tick
+        boxes only with a quality of its own – with the stream's, without loss, and in an FLV it writes one: ""."""
+        mode, tracks = self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks")
+        if mode.strip().lower() != "simple":
+            return mode, tracks
+        quality, form = (self._profile(c, "SimpleOutput", n).strip().lower() for n in ("RecQuality", "RecFormat2"))
+        plain = quality in ("", "stream", "lossless") or form == "flv"
+        return mode, "" if plain else self._profile(c, "SimpleOutput", "RecTracks")
+
     def _written_tracks(self, c: ObsClient) -> int:
         """FSC-0021: the audio tracks OBS writes as its profile stands now (rec_track_mask; asked when a recording starts and
         ended – the user may have changed them since the sources were set up), 0 = not known: a source of ours is not on
         its tracks, another one lies on the game's, Discord's or the microphone's, OBS did not answer in LOOK_S or
         not as expected. Only reads. Whatever goes wrong here is no error – a recording starts and ends all the same; a
-        connection that was cut short is closed (who needs it opens it again). Not asked while quitting."""
+        connection that was cut short is closed (who needs it opens it again). Not asked while quitting.
+        FSC-0099: a source that names them itself is taken at its word (ObsSource.tracks)."""
+        said = self._source.tracks(c)
+        if said is not None:
+            return said
         mask = 0
         if self._routed is not None and self._split and not self._quitting:
             try:
@@ -4182,7 +6005,7 @@ class Recorder(threading.Thread):
         return mask
 
     def _read_tracks(self, c: ObsClient) -> int:
-        mask = rec_track_mask(self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks"))
+        mask = rec_track_mask(*self._profile_tracks(c))
         names = {i["inputName"] for i in c.request("GetInputList")["inputs"]} if mask else set()
         if not names or not self._own_sound.keys() <= names:
             return 0
@@ -4220,6 +6043,12 @@ class Recorder(threading.Thread):
     def _must_end(self) -> bool:
         """1.62.9: the program was quit, and an instant clip under way has had its last moment."""
         return self._leaving.is_set() and time.monotonic() > self._left_at + CLIP_QUIT_S
+
+    def _waited_enough(self, seconds: float) -> bool:
+        """A clip still waits for OBS after ``seconds`` (save_buffer): the program is quit, or a recording is to begin or to end – that
+        waits for this thread, so no longer than a round waits for the seconds before it."""
+        return self._must_end() or seconds >= REPLAY_START and any(
+            cmd in ("start", "early", "stop", "rec_start", "rec_stop") for cmd, _arg in list(self.cmds.queue))
 
     @classmethod
     def _cut_clip(cls, ffmpeg, clips, name, args, run, wait_on=None) -> tuple[str | None, float]:
@@ -4285,7 +6114,8 @@ class Recorder(threading.Thread):
     def _clip_there(self, out, key, entry, said):
         """``key``: of ``out`` (filekey), None when it did not get into Clips/."""
         if key is not None:                               # 1.8.13: into the clips list with its round
-            self._add_clip(entry, key)
+            # FSC-0133: from here into the folder chosen for clips, when nothing runs
+            self._add_clip({**entry, "move": dict(farmmove.WAIT)} if self.clip_moves.home else entry, key)
         self._post("clip", ok=True, file=os.path.basename(out), path=out, key=key, **said)
         self._look_at_space(force=True)
 
@@ -4303,30 +6133,35 @@ class Recorder(threading.Thread):
         if folder is None:
             self._post("clip", ok=False, why=_("Aufnahme-Laufwerk nicht angeschlossen"))
             return
+        if BUFFER not in self._source.can:
+            self._post("clip", ok=False, why=_("mit dieser Aufnahme gibt es keine Sofort-Clips"))
+            return
         try:
-            c = self._client()
+            c = self._source.open()
         except ObsError as e:                             # 1.8.32: F8 always gets an answer
-            self._post("clip", ok=False, why=str(e))
+            self._post("clip", ok=False, why=cause_of(e))
             raise
         try:
             state = self._buffer_state(c)
-            if state is None:                             # 1.8.32 (user's log: "Replay buffer is not available")
+            if state is None and not by_itself(self):     # 1.8.32 (user's log: "Replay buffer is not available")
                 self._post("clip", ok=False, why=BUFFER_HINT())
                 self._say(BUFFER_HINT(), False)
                 return
             if not state:
-                self._post("clip", ok=False, why=_("Wiederholungspuffer in OBS läuft nicht"))
+                self._post("clip", ok=False, why=words(self, "Wiederholungspuffer in OBS läuft nicht"))
                 return
             asked, saved = time.time(), time.monotonic()
             src = self._save_replay(c)
-            mask = self._written_tracks(c)
+            mask = self._saved_tracks(c)
+            if mask is None:
+                mask = self._written_tracks(c)
         except ObsError as e:
-            self._post("clip", ok=False, why=str(e))
+            self._post("clip", ok=False, why=cause_of(e))
             raise
         finally:
             c.close()
         if not src or not os.path.exists(src) or not obs_file(src, inside=folder, since=asked):
-            self._post("clip", ok=False, why=_("OBS hat den Puffer nicht gespeichert"))
+            self._post("clip", ok=False, why=words(self, "OBS hat den Puffer nicht gespeichert"))
             return
         clips = os.path.join(folder, CLIPS_DIR)
         os.makedirs(clips, exist_ok=True)
@@ -4335,6 +6170,8 @@ class Recorder(threading.Thread):
         ffmpeg = ffmpeg_exe()
         out, mix, seconds, whole, layout, known = None, False, int(self.cfg.clip_s), False, 0, 0
         key, at = None, filekey.place_at(folder)
+        whole_ok = not isinstance(mask, Named)           # FSC-0099: what is off never lies among the clips, uncut either
+        told = True                                      # … and a clip without the sound that was wanted does not cost the buffer
         run = functools.partial(_run, stop=self._must_end)
         read = _idents(src)
         if ffmpeg:
@@ -4342,12 +6179,14 @@ class Recorder(threading.Thread):
             # themselves behind it; ``mix`` (FSC-0021): that is certain – the file has the tracks OBS writes, and they
             # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
             # source is chosen and the clip has no sound. FSC-0076: what is not that certain cannot leave a source out (told_apart)
-            wanted = self.cfg.clip_sources
+            wanted = chosen_for(self.cfg.clip_sources, isinstance(mask, Named))
             n = audio_tracks(src, ffmpeg, run, unread=-1)
-            known = mask if tracks_known(n, mask) and self._reaches(src, self._sure_for(saved), run) else 0
+            known = mask if isinstance(mask, Named) or tracks_known(n, mask) and self._reaches(src, self._sure_for(saved), run) else 0
             maps, codec = clip_sound_args(n, wanted, mask if set(SOURCES) <= set(wanted) else known)
             layout = clip_tracks(n, wanted, known)
-            mix = not set(SOURCES) & set(wanted) or tracks_fit(n, wanted, known)
+            mix = clip_certain(n, wanted, known)
+            whole_ok = whole_fits(n, wanted, known)
+            told = not isinstance(known, Named) or known.fits(n) or not set(SOURCES) & set(wanted)
             out, length = self._cut_clip(ffmpeg, clips, name + ".mp4",
                                          ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec], run, self._wait_on)
             if out is not None and os.path.dirname(out) == clips:
@@ -4369,26 +6208,30 @@ class Recorder(threading.Thread):
                 whole, mix, seconds = True, mix and same, int(length)           # (by hand it goes up: that asks for the mix)
             # CR-007: the buffer file goes only from our recordings folder, through the checked primitive – never a
             # raw delete of a path the local peer named
-            if (folder and _inside(src, folder) and obs_file(src, inside=folder, since=asked, strict=True)
+            if (told and folder and _inside(src, folder) and obs_file(src, inside=folder, since=asked, strict=True)
                     and same and _idents(src) == read):                         # … and only the file that was cut
                 try:
                     fsops.delete_inside(folder, src)
                 except OSError as e:                     # 1.57.58: said, not swallowed (exFAT: every one failed)
-                    log.warning("Sofort-Clip: Puffer-Datei nicht gelöscht: %s – %s", os.path.basename(src), e)
-        elif not same:                                   # not cut, and what lies there now is not the buffer
-            self._post("clip", ok=False, why=_("Clip nicht geschnitten"))
+                    log.warning("Sofort-Clip: Puffer-Datei nicht gelöscht: %s %s", type(e).__name__, e.errno)
+        elif not same or not whole_ok:                   # not cut, and what lies there now is not the buffer, or no clip
+            self._post("clip", ok=False, why=_("Clip nicht geschnitten") if told else
+                       _("Der ganze Puffer ist behalten: {file}", file=os.path.basename(src)))
             return
         else:                                            # no ffmpeg / cut failed: the whole buffer is the clip
             whole, mix, seconds, layout = True, False, int(length), known
             out = (self._move_new(src, clips, name + (os.path.splitext(src)[1] or ".mkv"), wait_on=self._wait_on)
                    if obs_file(src, inside=folder, since=asked, strict=True) else src)
             key = filekey.of_clip(out, at) if os.path.dirname(out) == clips else None
-        quiet = isinstance(layout, Behind)
-        entry = {"t": time.time(), "kind": "instant", "seconds": float(seconds), "mix": mix, "tracks": int(layout), "quiet": quiet,
+        own = isinstance(layout, Named)
+        quiet = isinstance(layout, Behind) or own and layout.fits(0) and not mix
+        entry = {"t": time.time(), "kind": "instant", "seconds": float(seconds), "mix": mix, "tracks": 0 if own else int(layout),
+                 "quiet": quiet, **({"own": list(layout)} if own else {}),
                  **{k: meta[k] for k in ("source", "map_id", "label", "role", "killer", "farming") if k in meta}}
         said = dict(seconds=seconds, whole=whole, label=meta.get("label") or "", role=meta.get("role") or "",
                     killer=meta.get("killer") or "", source=float(meta.get("source") or 0.0), mix=mix,   # 1.10: the YouTube title
-                    **({"quiet": True} if quiet else {}))
+                    **({"quiet": True, **({"own": True} if own else {})} if quiet else {}),
+                    **({} if told else {"kept": os.path.basename(src)}))
         if os.path.dirname(os.path.dirname(out)) == clips:         # cut, and held by somebody just now
             log.info("Sofort-Clip: geschnitten, der Name folgt, sobald die Datei frei ist")
             PARTS_WRITING.add(part_key(out))

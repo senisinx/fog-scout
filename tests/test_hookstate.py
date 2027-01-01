@@ -647,13 +647,16 @@ def test_the_result_alone_asks_for_a_slow_look_and_the_round_keeps_the_end_of_th
                                     _chase_on=lambda: False, _hook_role=lambda: "killer")
         app_timers.TimersCard._hooks_want(app)
         assert (w.hook_wanted, w.hook_slow, w.hook_killer) == (wanted, slow, True), settings
-    app = types.SimpleNamespace(_hist={"t": 1.0})
+    app = types.SimpleNamespace(_hist={"t": 1.0}, settings={})
     app_stats.StatsTab._hud_event(app, {"states": ["escaped", DEAD, "bogus", HOOKED], "looks": 40})
     assert app._hist["hud"] == {"dead": 1, "escaped": 1, "own": "escaped", "looks": 40,
                                 "rows": ["escaped", DEAD, None, HOOKED]}                  # 1.57.147: every row's end
     closed = types.SimpleNamespace(_hist=None)
     app_stats.StatsTab._hud_event(closed, {"states": [DEAD] * 4, "looks": 3})     # no round open: nothing kept
     assert closed._hist is None
+    off = types.SimpleNamespace(_hist={"t": 1.0}, settings={"hud_result": False})          # FSC-0097: read for the hooks
+    app_stats.StatsTab._hud_event(off, {"states": [DEAD] * 4, "looks": 40})                # only: no result is kept
+    assert "hud" not in off._hist
 
 
 def test_oneself_on_the_ground_with_the_timers_needle_above_reads_downed():
@@ -705,3 +708,147 @@ def test_the_round_takes_a_role_only_with_enough_reads_and_a_clear_majority():
     for _n in range(6):
         t.feed_role(["survivor"] * 4)
     assert t.role() == "survivor"
+
+
+# ------------------------------------------------------------------ FSC-0097: a screen without the list
+HIDDEN = [(HEALTHY, 0)] * 4                         # what a picture without the list reads as
+
+
+def _downed(t=None):
+    t = t or Tracker()
+    for i in range(2):
+        t.feed(i, [(DOWNED, 0), (INJURED, 0), (HEALTHY, 0), (DEAD, 2)])
+    t.list_shown(True)
+    assert t.states == [DOWNED, INJURED, HEALTHY, DEAD]
+    return t
+
+
+def test_a_screen_without_the_list_changes_no_state():
+    """The result screen stands seconds before the round's end is told: two looks at it turned "on the ground" without
+    a hook stroke into healthy – also when both fell before the round-end look that saw the screen."""
+    t = _downed()
+    since = list(t.state_at)
+    for i in range(2):                              # the screen changed right after the look at the trial
+        t.feed(2 + i, HIDDEN)
+    assert t.states[:2] == [HEALTHY, HEALTHY]
+    t.list_shown(False)
+    assert t.states == [DOWNED, INJURED, HEALTHY, DEAD] and t.state_at == since
+    for i in range(6):
+        assert t.feed(4 + i, HIDDEN) == []
+        assert t.feed(4 + i, _rows((INJURED, 0))) == []              # red smoke of that screen is no scratch
+        t.list_shown(False)
+    assert t.states == [DOWNED, INJURED, HEALTHY, DEAD]
+    # a menu shut again: one look before it and one after it are no two in a row, and still on the ground is no new down
+    t = _downed()
+    t.feed(2, HIDDEN)
+    t.list_shown(False)
+    t.list_shown(True)
+    assert t.feed(3, HIDDEN) == [] and t.states[0] == DOWNED
+    downs = t.downs
+    for i in range(3):
+        t.feed(4 + i, _rows((DOWNED, 0)))
+    assert t.states[0] == DOWNED and t.downs == downs
+
+
+def test_healing_in_the_trial_still_counts_before_and_after_such_a_screen():
+    t = _downed()
+    for i in range(2):
+        t.feed(2 + i, HIDDEN[:3] + [(DEAD, 2)])
+    assert t.states == [HEALTHY, HEALTHY, HEALTHY, DEAD]              # at once, as before
+    t.list_shown(True)                                                # the trial was still seen after it: it stays
+    t.list_shown(False)
+    assert t.states == [HEALTHY, HEALTHY, HEALTHY, DEAD]
+    t = _downed()
+    t.list_shown(False)                                               # a menu, shut again
+    t.list_shown(True)
+    for i in range(2):
+        t.feed(4 + i, _rows((INJURED, 0)))
+    assert t.states[0] == INJURED
+    for i in range(2):
+        t.feed(6 + i, _rows((HEALTHY, 0)))
+    assert t.states[0] == HEALTHY
+
+
+@pytest.mark.parametrize("last", [ESCAPED, DEAD])
+def test_a_late_escape_or_death_is_not_lost(last):
+    """The symbols count as ever: only a portrait says nothing on such a screen."""
+    t = _downed()
+    t.feed(2, _rows((last, 0)))
+    t.list_shown(False)
+    t.feed(3, _rows((last, 0)))
+    assert t.states[0] == last
+
+
+@pytest.mark.parametrize("wide", [True, False])
+def test_the_result_screen_leaves_the_last_states_in_the_real_loop(tmp_path, monkeypatch, wide):
+    """The real worker loop with a fake screen, 21:9 (the result screen fills the side bars) and 16:9 (no bars: only
+    its heading tells): oneself on the ground, then the result screen, then CONTINUE."""
+    pytest.importorskip("onnxruntime")
+    import queue
+    from fogscout import config, detector, worker
+    from fogscout.catalog import Catalog
+    trial = _frame("survivor_r3_1000.jpg")
+    heading = cv2.imread(os.path.join(DATA, "end", "result_heading_escaped.webp"))
+    result = np.full_like(trial, 14)                                  # dark, but no black bars
+    left = 0 if wide else 440
+    result[60:60 + heading.shape[0], left:left + heading.shape[1]] = heading
+    if not wide:
+        trial, result = trial[:, 440:3000].copy(), result[:, 440:3000].copy()
+    h, w = trial.shape[:2]
+    assert bool(detector.fills_bars(result)) is wide and not detector.fills_bars(trial)
+    assert detector.result_heading(result) and not detector.result_heading(trial)
+    assert [s for s, _n in hookstate.read(result, loadouts.list_grid(w, h))] == [HEALTHY] * 4
+    screen = {"frame": trial, "over": False}
+
+    class Grabber:
+        def grab(self, x, y, width, height):
+            return screen["frame"][y:y + height, x:x + width].copy()
+
+        def primary_monitor(self):
+            return 0, 0, w, h
+
+        def close(self):
+            pass
+
+    observe = detector.OutOfMatchWatcher.observe
+
+    def observed(self, frame, ignore=None):
+        ob = observe(self, frame, ignore)
+        if screen["over"]:
+            ob.reason, ob.sure, ob.alone = "Ergebnisbildschirm", True, False
+        return ob
+    game = types.SimpleNamespace(hwnd=1, left=0, top=0, width=w, height=h, minimized=False)
+    monkeypatch.setattr(worker, "ScreenGrabber", Grabber)
+    monkeypatch.setattr(worker, "find_game_window", lambda *a, **k: game)
+    monkeypatch.setattr(worker, "foreground_root", lambda: 1)
+    monkeypatch.setattr(worker, "cursor_state", lambda: (False, 0, 0))
+    monkeypatch.setattr(detector.OutOfMatchWatcher, "observe", observed)
+    settings = config.Settings(str(tmp_path / "settings.json"))
+    settings.data["score_track"] = False
+    events = queue.Queue()
+    wk = worker.DetectionWorker(ROOT, settings, Catalog(ROOT, ["en"]), events, data_dir=str(tmp_path))
+    wk.watch_gen, wk.map_on_screen, wk.hook_wanted = (1, "auto"), True, True
+
+    def wait(kind, test=lambda d: True, seconds=60):
+        deadline = time.time() + seconds                              # generous: shared CI runners
+        while time.time() < deadline:
+            try:
+                ev = events.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if ev.kind == kind and test(ev.data):
+                return ev.data
+        raise AssertionError(kind)
+
+    wk.start()
+    try:
+        before = wait("hooks", lambda d: d["states"] == [DOWNED, HEALTHY, INJURED, DEAD])
+        screen["frame"] = result
+        time.sleep(4.0)                                               # it stands 4-5 s before CONTINUE
+        screen["over"] = True
+        final = wait("hook_final")
+        assert wait("match_end")["end"] == "escaped"                  # FSC-0097: the word below the heading
+    finally:
+        wk.stop()
+        wk.join(timeout=10)
+    assert final["states"] == before["states"]

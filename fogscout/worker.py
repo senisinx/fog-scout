@@ -15,8 +15,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from . import (__version__, bloodpoints, corpus, fsops, gamelang, hookstate, loadouts, scorecount, scoreevents,
-               scoreicons)
+from . import (__version__, bloodpoints, corpus, fsops, gamelang, hookstate, loadouts, resultword, scope, scorecount,
+               scoreevents, scoreicons)
 from .capture import (IS_WIN, ImageSource, ScreenGrabber, cursor_state, find_game_window, foreground_root,
                       overlaps, windows_above)
 from .i18n import _
@@ -48,6 +48,8 @@ CV_THREADS = 2                    # FSC-0091: OpenCV's own pool, one thread per 
 cv2.setNumThreads(CV_THREADS)     # for the whole process, before the first window capture (a pool started there crashed)
 END_CHECK_INTERVAL = 0.5          # seconds between two looks for result screen / lobby / loading screen …
 END_IDLE_INTERVAL = 1.0           # … and while nothing points to the end yet (whole-screen grab: ~14 MB each)
+CALM_INTERVAL = 1.9               # … with "Minimal", well into a round: every second tick (one a second). One picture of the
+#                                   whole screen is the dearest step left there (3440×1440: 38 ms, 17 of them CPU)
 LOADOUT_INTERVAL = 0.5           # 1.57: seconds between two looks at the pause menu's loadouts (while it is open);
                                   # 1.57.14: 0.9 before – the user opens it for a second or two
                                   # 1.57.4: every whole-screen look (1 s) – before 1.5 s, a menu open for 2 s gave one
@@ -162,6 +164,12 @@ def same_round_again(gen, previous, ended: bool, since_start: float) -> bool:
             and (since_start < LOADOUT_SAME_ROUND_S or gen[1] != "auto"))
 
 
+def is_calm(*, minimal: bool, live: bool, in_match: bool, session: bool, candidate, since_start: float) -> bool:
+    """Every second tick may go without a picture (pure, FSC-0081): "Minimal", well into the round, no banner in sight and
+    nothing that points to its end – from the first sign on the looks come as quickly as ever. The pointer is asked every tick."""
+    return minimal and live and in_match and not session and candidate is None and since_start >= MID_MATCH_AFTER
+
+
 def scan_rate(base: float, *, in_match: bool, session: bool, since_button: float, since_loading: float,
               live: bool, lobby_visible: bool) -> float:
     """Banner scans per second (pure, 1.6.4). Full rate while a banner is being read, after a loading screen and in
@@ -271,6 +279,7 @@ class DetectionWorker(threading.Thread):
     timers_rect = None               # 1.57.116: the countdowns on screen (the same)
     duel_rect = None                 # 1.57.125: the 1v1 scoreboard on screen (the same)
     menu_open = False                # 1.57.2 (the same)
+    no_menu_text = False             # 2.0 (the same)
     fade_rects = ()                  # 1.55.6: windows still fading out (their *_rect is cleared already)
     grab_rects = ()                  # our windows' rectangles when the last screen picture was taken (_own_rects)
     recent_rects = None              # {rect: when last seen} – our windows of the last RECENT_OWN_S (_recent_boxes)
@@ -314,6 +323,7 @@ class DetectionWorker(threading.Thread):
         self.loadout_menu_tally = {}     # 1.57.16: the outcomes of this round's menu looks ("kein Raster": 8)
         self.loadout_state = "–"         # 1.57.11: … and why looks happen (diagnosis)
         self.menu_open = False           # 1.57.2: the pointer is visible over DBD in a round (a menu is open)
+        self.no_menu_text = False        # 2.0: DBD fills the bars, but no word bottom right – not its pause menu (_note_menu_text)
         self.prefetch = None             # 1.57.20: set by the App – decodes a found map's picture in this thread
         self.guide_rects = ()            # … and of the centre guide lines while moving (1.64.5)
         self.toast_rect = None           # … and of the notification window (1.8.13: F8 clip, lobby found)
@@ -500,12 +510,14 @@ class DetectionWorker(threading.Thread):
         lang_votes = None                 # 1.48: {(code, map id): looks} of the banner on screen; None = said already
         lang_probes = 0                   # 1.49: looks of this banner the other scripts' models were asked for
         tracker = MatchEndTracker()
+        self._result_words = resultword.Votes()          # FSC-0097
+        self._word_reader = resultword.Reader(rec)
         tracker_gen = None
         trial_since = 0.0                 # when the map on display appeared (tracker reset)
         menu_misses = 0                   # 1.57.14: menu looks in a row without a board (another screen with a pointer)
         quit_t = -1e9                     # 1.57.21: when "QUIT" (the pause menu) was read last – a controller's menu
         round_since = 0.0                 # 1.57.14: … the round's first map (loadouts: shown again = same round)
-        last_end_check = 0.0
+        last_end_check = last_banner_look = 0.0
         looks = LookLog()                 # 1.57.111: which round-end looks are written down
         last_status = None
         black_since = None
@@ -518,7 +530,8 @@ class DetectionWorker(threading.Thread):
                 fails, failed = (fails if failed else 0), False   # a tick that ends in "continue" counts as fine
                 before, tick = tick, time.time()
                 if tick < before - 2:            # 1.57.174 (audit): the clock was set back – every "last look" lay in
-                    window_checked = last_end_check = last_lobby = last_start_look = last_loadout = 0.0    # the future,
+                    window_checked = last_end_check = last_banner_look = 0.0       # the future,
+                    last_lobby = last_start_look = last_loadout = 0.0
                     score_next = hook_next = 0.0                              # and nothing was looked at until then
                     session_t, named_t, last_seen = min(session_t, tick), min(named_t, tick), min(last_seen, tick)
                 self.times.end()                 # 1.38.22: the previous look's steps (sum, without the sleep)
@@ -701,11 +714,15 @@ class DetectionWorker(threading.Thread):
                 # of two). Due exactly as below (same tracker state; not on the tick the map changes); a banner
                 # seen leaves it unused, as the look below needs no banner.
                 end_tried = False
+                calm = is_calm(minimal=scope.minimal(self.settings), live=source is None, session=session,
+                               in_match=self.map_on_screen and tracker.in_trial, candidate=tracker.candidate,
+                               since_start=tick - trial_since)
+                end_idle = CALM_INTERVAL if calm else END_IDLE_INTERVAL
                 if (source is None and not shot and window is not None and self.map_on_screen
                         and self.watch_gen is not None and self.watch_gen == tracker_gen
                         and tracker.active and not tracker.ended
                         and not (session and tick - session_t < NO_BANNER_S)      # 1.57.174: a banner – no look then
-                        and tick - last_end_check >= (END_CHECK_INTERVAL if tracker.candidate else END_IDLE_INTERVAL)):
+                        and tick - last_end_check >= (END_CHECK_INTERVAL if tracker.candidate else end_idle)):
                     try:
                         whole = grab((0, 0, fw, fh))
                         end_tried = True
@@ -713,8 +730,11 @@ class DetectionWorker(threading.Thread):
                         whole = None
                     if whole is not None:
                         shot.append(whole)
-                if self.settings.get("auto_detect", True) and (source is not None or window is not None):
+                # the banner is cut from the picture taken for the round's end; without one it has its own pace
+                banner_due = not calm or end_tried or tick - last_banner_look >= CALM_INTERVAL
+                if self.settings.get("auto_detect", True) and (source is not None or window is not None) and banner_due:
                     # ------------------------------------------------ banner search
+                    last_banner_look = tick
                     box = (int(ROI[0] * fw), int(ROI[1] * fh), int((ROI[2] - ROI[0]) * fw), int((ROI[3] - ROI[1]) * fh))
                     try:
                         img = grab(box)
@@ -747,7 +767,7 @@ class DetectionWorker(threading.Thread):
                         mid = self.map_on_screen and tracker.in_trial and tick - trial_since >= MID_MATCH_AFTER
                         bars = self._vbar_looks[-1][:2] if boxed and not mid else None
                         with self.times.measure("banner"):
-                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars, dim=not mid)
+                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars, dim=not mid, now=tick)
                     if sep is not None:
                         if not session:
                             session, session_frames, session_t, session_saved = True, [], tick, None
@@ -762,9 +782,6 @@ class DetectionWorker(threading.Thread):
                             session_said = False
                         last_seen = tick
                         if res is not None:
-                            # 1.63.13: one look at a faint line is no proof of a trial (it arms a hand-picked map)
-                            session_named = session_named or (name_chars(res.name_text) >= MIN_NAME_CHARS
-                                                              and (not res.faint or acc.good_frames > 0))
                             # 1.57.149 (the user's logs: 31 "banner" lines for 10 maps): a line with no text under
                             # it – the Rift's paths, a frame in a menu – is no banner; "reading …" is said with
                             # the first look that reads a name
@@ -779,6 +796,9 @@ class DetectionWorker(threading.Thread):
                                         hold=session_strict and tick - session_t < MID_MATCH_SPAN)
                             if acc.good_frames != good:
                                 named_t = tick
+                            # 1.63.13: one look at a faint line is no proof of a trial (it arms a hand-picked map)
+                            session_named = session_named or (name_chars(res.name_text) >= MIN_NAME_CHARS
+                                                              and (not res.faint or acc.good_frames > 1))
                             if session_strict and (d is not None or (session_saved is None
                                                                      and tick - self._last_sighting_save >= 10)):
                                 # always kept (no debug switch needed): the only way to see what fooled the reader
@@ -870,7 +890,7 @@ class DetectionWorker(threading.Thread):
                                         self._globe_saved = tick    # 1.5.4 (user: farming not recognised): keep the
                                         self._save_globe(globe, view.button)   # unreadable crop for a look
                                 # 1.13: the bloodpoint counter top right – before and after a round (cap reached?)
-                                if self._bp_due(tick):
+                                if not scope.minimal(self.settings) and self._bp_due(tick):
                                     self._bp_look(grab, fw, fh, tick, origin, from_screen, out_of_match)
                             fit = "–" if view.fit is None else f"{view.fit:.1f}"
                             cross = {True: " · Crossplay aus", False: " · Crossplay an"}.get(view.crossplay_off, "")
@@ -929,6 +949,8 @@ class DetectionWorker(threading.Thread):
                     same_round = same_round_again(gen, tracker_gen, tracker.ended, tick - round_since)
                     self._score_round(gen, same_round)
                     self._hook_round(gen, same_round)
+                    if not same_round:
+                        self._result_words = resultword.Votes()
                     tracker.reset(gen[0] if gen else None, gen[1] if gen else None, tick, same_round)
                     tracker_gen = gen
                     if same_round:
@@ -945,7 +967,7 @@ class DetectionWorker(threading.Thread):
                 # its points open until the next map; the setting only decides whether the map goes (App)
                 watching = self.map_on_screen and gen is not None and tracker.active and not tracker.ended
                 if not watching:
-                    self.menu_open = False
+                    self.menu_open = self.no_menu_text = False
                 tracker.use_end, tracker.use_cursor = use_end, use_menu
                 if tracker.ended and self.map_kept and use_menu and gen is not None:    # only the pause in menus
                     game, foreground, pointer = self._pointer_over(window, source)
@@ -957,7 +979,7 @@ class DetectionWorker(threading.Thread):
                     game, foreground, pointer = self._pointer_over(window, source)
                     obs = full = look = None
                     paused = bool(pointer) or (foreground and tick - quit_t <= MENU_QUIT_HOLD_S)   # 1.57.21
-                    interval = END_CHECK_INTERVAL if tracker.candidate else END_IDLE_INTERVAL
+                    interval = END_CHECK_INTERVAL if tracker.candidate else end_idle
                     if (self.loadouts_wanted and loadout_votes.looks and not loadout_votes.placed
                             and not paused and source is None and hud_looks < LOADOUT_HUD_LOOKS):
                         interval = min(interval, LOADOUT_HUD_INTERVAL)      # 1.57.7: the HUD looks after the menu
@@ -984,7 +1006,9 @@ class DetectionWorker(threading.Thread):
                                 if not banner:                   # with the banner seen only the menu is read
                                     with self.times.measure("end"):
                                         obs = out_of_match.observe(look, ignore)
+                                        self._result_word_look(look, obs, from_screen(), origin, tick, tracker.armed)
                                     self._full_width_seen(bool(obs and obs.full_width), tick)     # 1.57.61
+                                    self._note_menu_text(obs)
                                 self._note_vbars(look, fw, fh)
                         except Exception:
                             self._report("Rundenende-Prüfung", traceback.format_exc())
@@ -1022,7 +1046,7 @@ class DetectionWorker(threading.Thread):
                                 with self.times.measure("loadouts"):
                                     # 1.57.29: names only for alike portraits, only in memory (never logged)
                                     board = loadout_reader.read(
-                                        look, text=lambda img: rec.text(rec.probs(img)),
+                                        look, text=lambda img: loadouts.LateLine(img, lambda cut: rec.text(rec.probs(cut))),
                                         avoid=(self._recent_boxes(look.shape, origin[0], origin[1])
                                                if from_screen() else ()))
                                 self.loadout_info = f"{time.strftime('%H:%M:%S')} {loadout_reader.last}"
@@ -1078,6 +1102,8 @@ class DetectionWorker(threading.Thread):
                             self._report("Loadouts", traceback.format_exc())
                     events = tracker.update(Signals(t=tick, game=game, foreground=foreground, cursor=pointer,
                                                     banner=banner, obs=obs))
+                    if obs is not None and self._hooks is not None:       # FSC-0097: before a "match_end" below
+                        self._hooks[1].list_shown(not tracker.off_trial)
                     self.watch_status = tracker.describe()
                     interesting = obs is not None and (obs.reason or obs.continue_fit is not None
                                                        or obs.currency_groups or obs.loading)
@@ -1107,7 +1133,7 @@ class DetectionWorker(threading.Thread):
                                     rx, ry, rw, rh = result_box(fw, fh)
                                     crop = look[ry:ry + rh, rx:rx + rw]
                                     role = lobby_reader.result_role(crop)
-                                    if role is None:     # 1.11.8: look again in a moment (1.11.1: kept then)
+                                    if role is None and not scope.minimal(self.settings):     # 1.11.8: look again in a moment (1.11.1: kept then)
                                         role_retry = {"gen": tracker.generation, "t": tracker.end_t,
                                                       # 1.46.4: a copy – the view kept the whole frame
                                                       # (~15 MB) alive until the last retry
@@ -1117,7 +1143,8 @@ class DetectionWorker(threading.Thread):
                                     self._report("Rolle", traceback.format_exc())
                             self._score_final(tracker.generation)          # 1.57.56: the round's points first
                             self._hook_final()
-                            self.post("match_end", reason=ev[1], gen=tracker.generation, t=tracker.end_t, role=role)
+                            self.post("match_end", reason=ev[1], gen=tracker.generation, t=tracker.end_t, role=role,
+                                      end=self._result_words.end())
                         elif ev[0] == "armed" and tracker.source != "auto":
                             self.post("watch_info", text=_("Rundenende-Erkennung für die gewählte Map ist jetzt aktiv."))
                         elif ev[0] == "cursor_unreliable":
@@ -1147,8 +1174,10 @@ class DetectionWorker(threading.Thread):
                 score_on = bool(self._score is not None and in_match and watching and not tracker.ended
                                 and self.settings.get("score_track", True)
                                 and (window is not None or source is not None))
-                # 1.57.121: … and the survivor list, when the app uses it (hook stages, unhook timers, chase stop)
+                # 1.57.121: … and the survivor list, when the app uses it (hook stages, unhook timers, chase stop);
+                # FSC-0097: no look while the picture fills the side bars – a trial never does, there is no list then
                 hook_on = bool(self.hook_wanted and self._hooks is not None and in_match and watching
+                               and not tracker.wide
                                and not tracker.ended and (window is not None or source is not None))
                 between = score_on or hook_on
                 deadline = tick + 1.0 / rate
@@ -1397,6 +1426,12 @@ class DetectionWorker(threading.Thread):
                     out.append((x0, y0, x1, y1))
         return out
 
+    def _note_menu_text(self, obs):
+        """Test round 2.0 ("karte verschwand ja loadout erst 3 sek später"): the loadouts stay in DBD's pause menu (1.57.40), and
+        the way from the round to the results looked like one. The pause menu always has a word bottom right (QUIT, whatever the
+        language), that scene has none – in the user's logs 20 looks at the menu with it, two ends of a round without."""
+        self.no_menu_text = bool(obs is not None and obs.full_width and not obs.continue_text)
+
     def _full_width_seen(self, full: bool, tick):
         self.full_width = full
         if full:
@@ -1485,6 +1520,26 @@ class DetectionWorker(threading.Thread):
             _prune_debug(d, [f for f in os.listdir(d) if "-crossplay-" in f], GLOBE_KEPT)
         except Exception:
             pass
+
+    def _result_word_look(self, look, obs, from_screen: bool, origin, tick, armed: bool) -> None:
+        """FSC-0097: the word below the result screen's heading, from the picture the round-end look has (own windows are
+        blacked out in it: one of them over the word = nothing read). Not before the map is ``armed``: that may be the
+        screen of the round before. Neither the word nor a text goes to the log."""
+        word = None
+        try:
+            if armed and obs.heading_at is not None and self.settings.get("hud_result", True):
+                box = resultword.word_box(look, obs.heading_at)
+                if box is not None and not (from_screen and self._own_over(box, *origin)):
+                    word = self._word_reader.read(look, box)
+        except Exception:
+            self._report("Ergebniswort", traceback.format_exc())
+        self._result_words.feed(tick, word)
+
+    def _own_over(self, box, left, top) -> bool:
+        """Does one of our windows – where it is now, or was when the picture was taken – cover a part of ``box``
+        (x0, y0, x1, y1 in pixels of the picture at ``left``/``top``)?"""
+        return any(r[0] - left < box[2] and r[0] - left + r[2] > box[0] and r[1] - top < box[3] and r[1] - top + r[3] > box[1]
+                   for r in (*self._own_rects(), *self.grab_rects))
 
     def _role_again(self, retry, tick, grab, fw, fh, origin, via, source, lobby_reader):
         """1.11.8: one more look at the result screen's categories after a role-less end. A role → event

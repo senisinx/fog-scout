@@ -165,7 +165,7 @@ class Desk(StatsTab):
     def __getattr__(self, name):                       # only what is not there: a dummy widget
         if name.startswith("__") or name in ("_joined_cache", "_joined_ahead", "_join_thread", "_join_thread_key",
                                              "_session_from", "_today_cache", "_today_last", "_recording_for",
-                                             "_charts_cache", "_off_index", "_record_key"):
+                                             "_charts_cache", "_off_index", "_record_key", "_record_made_of"):
             raise AttributeError(name)
         value = self.__dict__[name] = MagicMock()
         return value
@@ -370,6 +370,18 @@ def test_a_match_link_misses_does_not_count_beside_its_own_round(desk, late, map
     d._official_check_render()                                          # … and the check says how many
     lines = [x for x in d.off_check_var.text.splitlines() if "berschneide" in x]
     assert len(lines) == 1 and "1" in lines[0]
+
+
+def test_an_old_script_is_told_with_the_link_first_and_a_newer_one_never(desk):
+    """FSC-0094: the script on "main" may be newer than the program."""
+    d = desk((), [match(T0)])
+    path = os.path.join(os.path.dirname(official.__file__), official.SCRIPT)
+    bundled = official.script_version(path)
+    for version, told in ((bundled - 1, True), (bundled, False), (bundled + 1, False), (0, False)):
+        d._off_script = version
+        d._official_check_render()
+        lines = [x for x in d.off_sum_var.text.splitlines() if "veraltet" in x]
+        assert bool(lines) is told and all("Skript installieren" in x for x in lines), version
 
 
 def test_only_a_real_overlap_counts_as_one(desk):

@@ -11,10 +11,9 @@ the numbers in it, written when the values were last read (``--accept``). No tex
     python tools/check_perkdata.py --accept     after reading the changed entries again: keep the new state
 
 What it finds: an entry whose wiki text or numbers changed (with the numbers before and now), an entry that is
-gone or retired (``decom``), perks and add-ons that are new in the wiki, and (1.55.2) every perk whose wiki tags
-touch what the calculator computes (``RELEVANT_TAGS``) but that perkdata.json neither calculates nor names in
-``not_modelled``/``not_modelled_areas``/``not_relevant`` – before, only perks new since the last ``--accept`` were
-reported, so perks that were already there were never looked at. What it cannot find: a value that was
+gone or retired (``decom``), perks and add-ons that are new in the wiki, and every perk of the wiki that
+perkdata.json does not put in a class (``catalogue``) – every one, whatever its tags say: the page names each perk
+with a sentence that has numbers in it. What it cannot find: a value that was
 read wrongly in the first place ("raises to 125 %" taken as +125 %) – it compares the wiki with the wiki of
 before, not with the meaning of a sentence.
 
@@ -48,13 +47,14 @@ ALIASES = {
     "perk:Overzealous (Dull Totem)": ("perk:Overzealous",),
     "perk:Overzealous (Hex Totem)": ("perk:Overzealous",),
 }
-# 1.55.2: wiki tags of perks that may change a speed, a Skill Check or a Generator's progress – every perk with one
-# of them must be decided on in perkdata.json (calculated, "not_modelled", "not_modelled_areas" or "not_relevant")
+# 1.55.2: wiki tags of perks that may change a speed, a Skill Check or a Generator's progress – named in the report
+# of a perk without a class (``catalogue``), because such a perk is the likeliest to be calculated
 RELEVANT_TAGS = frozenset({
     "SkillChecks", "SkillCheckProbability", "BonusProgression", "Repairing", "RepairingProficiency", "RepairSpeed",
     "ActionSpeed", "Haste", "MovementSpeed", "Regression", "RegressionSpeed", "ProgressionPenalty",
     "HealingProficiency", "Hindered"})
 TAGS = re.compile(r"\btags\s*=\s*\{([^}]*)\}")
+SIDE = re.compile(r"\bcharType\s*=\s*['\"]([SK])['\"]")
 KEY = re.compile(r"""^(\s*)\[(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\]\s*=""")
 NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?")
 
@@ -156,6 +156,17 @@ def tags(text: str) -> list:
     return sorted(set(re.findall(r'"([^"]+)"', m.group(1)))) if m else []
 
 
+def side(text: str) -> str:
+    """"S" (Survivors) or "K" (the Killer) for a perk, "" where the wiki does not say."""
+    m = SIDE.search(text.split("\n", 1)[0])
+    return m.group(1) if m else ""
+
+
+def unused(text: str) -> bool:
+    """A perk that never came into the game."""
+    return bool(re.search(r"\bunused\s*=\s*true\b", text.split("\n", 1)[0]))
+
+
 def numbers(text: str) -> list:
     """The numbers of an entry, sorted – without its id, which says nothing about the game."""
     text = re.sub(r"\bid\s*=\s*\d+", "", text)
@@ -179,7 +190,7 @@ def used(data: dict) -> dict:
     listed = {n for k in ("killer_addon_lists", "item_addon_lists") for names in data.get(k, {}).values() for n in names}
     for name in list(data.get("not_modelled", ())) + list(data.get("not_modelled_areas", ())):
         add("addon" if name in listed else "perk", [name], False)      # "not calculated" names perks and add-ons
-    add("perk", data.get("not_relevant", ()), False)                  # 1.55.2: judged irrelevant – watched too
+    add("perk", data.get("catalogue", ()), True)                      # every perk: its sentence names its numbers
     add("item", (e["name"] for k in ("toolboxes", "medkits") for e in data.get(k, ())), True)
     add("item", (n for names in data.get("items", {}).values() for n in names), False)
     add("addon", (e["name"] for k in ("addons", "killer_addons", "item_addons") for e in data.get(k, ())), True)
@@ -203,27 +214,29 @@ def state(data: dict, wiki: dict) -> dict:
     perks = sorted(k[5:] for k in wiki if k.startswith("perk:") and not retired(wiki[k]))
     return {"entries": kept, "perks": perks,
             "addons": sorted(k[6:] for k in wiki if k.startswith("addon:") and not retired(wiki[k])),
-            "tags": {n: t for n in perks for t in [tags(wiki["perk:" + n])] if t}}      # 1.55.2
+            "tags": {n: t for n in perks for t in [tags(wiki["perk:" + n])] if t},      # 1.55.2
+            "sides": {n: s for n in perks for s in [side(wiki["perk:" + n])] if s},
+            "unused": [n for n in perks if unused(wiki["perk:" + n])]}
 
 
 def classified(data: dict) -> set:
-    """1.55.2: the wiki names of the perks perkdata.json has decided on – calculated (under the wiki's own names,
-    ``ALIASES``), not calculated (``not_modelled``, ``not_modelled_areas``) or judged irrelevant (``not_relevant``)."""
+    """The wiki names of the perks perkdata.json has decided on: those with a class (``catalogue``), calculated ones
+    (under the wiki's own names, ``ALIASES``) and those named as not calculated."""
     out = set()
     for name in (e["name"] for k in ("perks", "survivor", "killer") for e in data.get(k, ())):
         out.update(k[5:] for k in ALIASES.get(f"perk:{name}", (f"perk:{name}",)))
     out.update(data.get("not_modelled", ()))
     out.update(data.get("not_modelled_areas", ()))
-    out.update(data.get("not_relevant", ()))
+    out.update(data.get("catalogue", ()))
     return out
 
 
 def unclassified(data: dict, snapshot: dict) -> list:
-    """1.55.2: [(perk, its relevant tags)] of the perks in ``snapshot`` (the state of ``state``) whose tags touch
-    ``RELEVANT_TAGS`` but that perkdata.json has not decided on (``classified``)."""
-    known = classified(data)
-    return [(name, sorted(set(t) & RELEVANT_TAGS)) for name, t in sorted(snapshot.get("tags", {}).items())
-            if set(t) & RELEVANT_TAGS and name not in known]
+    """[(perk, its tags among ``RELEVANT_TAGS``)] of the perks in ``snapshot`` (the state of ``state``) that
+    perkdata.json has not decided on (``classified``)."""
+    known, seen = classified(data), snapshot.get("tags", {})
+    return [(name, sorted(set(seen.get(name, ())) & RELEVANT_TAGS)) for name in sorted(snapshot.get("perks", ()))
+            if name not in known]
 
 
 def compare(data: dict, wiki: dict, snapshot: dict) -> dict:
@@ -271,8 +284,8 @@ def report(found: dict, open_perks=()) -> list:
     lines += [f"ungeprüft  {key}  (in perkdata.json, aber noch nie mit --accept übernommen)" for key in found["unknown"]]
     lines += [f"neu im Wiki  perk:{name}  (greift er ins Tempo ein?)" for name in found["new_perks"]]
     lines += [f"neu im Wiki  addon:{name}  (in die Add-on-Liste aufnehmen?)" for name in found["new_addons"]]
-    lines += [f"nicht eingeordnet  perk:{name}  (Tags {', '.join(t)}: berechnen oder in not_modelled, "
-              "not_modelled_areas bzw. not_relevant eintragen)" for name, t in open_perks]
+    lines += [f"nicht eingeordnet  perk:{name}  ({'Tags ' + ', '.join(t) + ': ' if t else ''}in catalogue eintragen und "
+              "in jeder Sprache beschreiben, fogscout/perktexts)" for name, t in open_perks]
     return lines
 
 

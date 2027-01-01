@@ -393,7 +393,7 @@ def test_the_empty_page_keeps_its_order_when_recording_is_switched(app_root, tmp
     _settings(app_root, rec_folder=_mkdir(str(tmp_path / "rec")))
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
-        own = (app.rec_offer_label, app.rec_setup_btn, app.rec_empty_label, app.rec_empty_shots, app.rec_nb)
+        own = (app.rec_offer_label, app.rec_setup_btn, app.rec_guide_btn, app.rec_empty_label, app.rec_empty_shots, app.rec_nb)
         assert app.rec_setup_btn._dbdms_primary          # design review: the one main action of the empty page
 
         def placed():
@@ -402,11 +402,36 @@ def test_the_empty_page_keeps_its_order_when_recording_is_switched(app_root, tmp
         for on in (False, True, False, True):
             app.settings.set("rec_on", on)
             app._rec_render(force=True)
-            want = [app.rec_empty_label] if on else [app.rec_offer_label, app.rec_setup_btn]   # off: what it gives
+            want = [app.rec_empty_label] if on else [app.rec_offer_label, app.rec_setup_btn, app.rec_guide_btn]    # off: what it gives
             assert placed() == want + [app.rec_empty_shots]
         _pictures(tmp_path / "mine")
         app._shot_folder_chosen(str(tmp_path / "mine"))
         assert placed() == [app.rec_nb]
+    finally:
+        app.quit()
+
+
+def test_the_lines_of_the_empty_page_stand_together_at_the_top(app_root, monkeypatch):
+    """Without its tabs nothing on the page grows: the height went between the lines, 300 px each in a tall window."""
+    from fogscout import steamshots
+    from fogscout.app import App
+    monkeypatch.setattr(steamshots, "steam_path", lambda: None)
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app.qt.show()
+        app.qt.resize(1100, 1300)
+        app.qt.show_page("recordings")
+        for on in (False, True):
+            app.settings.set("rec_on", on)
+            app._clip_count = app._shot_count = 0
+            app._rec_empty_shown(None, [])
+            for _i in range(8):
+                app._qt_refresh()
+                app.qapp.processEvents()
+            controls = app.qt._form("recordings").controls
+            lines = [controls[str(w)][1] for w in (app.rec_empty_label if on else app.rec_offer_label, app.rec_empty_shots)]
+            assert all(w.isVisible() for w in lines)
+            assert lines[1].mapTo(app.qt, lines[1].rect().bottomLeft()).y() < 500, on
     finally:
         app.quit()
 
@@ -526,6 +551,36 @@ def test_go_to_the_round_needs_the_recording_still_in_the_index(monkeypatch):
     assert calls == [("Zur Runde springen", "Die Aufnahme dieser Runde gibt es nicht mehr.")]
 
 
+def test_go_to_the_round_opens_every_filter_that_hides_it():
+    """One filter at a time hides the clip's round: the jump opens it and marks the round, and says nothing of a recording that is
+    gone. Without the whole app (runs on Windows too)."""
+    from types import SimpleNamespace as N
+    from fogscout.app_recordings import RecordingsTab
+
+    class Var:
+        def __init__(self, value):
+            self.value = value
+
+        def get(self):
+            return self.value
+
+        def set(self, value):
+            self.value = value
+    kinds = {"period": "periods", "map": "maps", "role": "roles", "killer": "killers", "only": "onlys"}
+    for hides in kinds:
+        said, marked = [], []
+        fake = N(_clip_selected=lambda: N(source=100.0), _clip_has_round=lambda c: True, _farming_set=lambda on: None,
+                 _rec_render=lambda: None, _rec_buttons=lambda: None, rec_rounds_tab="rounds", rec_nb=N(select=lambda tab: None),
+                 _log=lambda *a: said.append(a), _inform=lambda *a: said.append(a))
+        for one, all_of in kinds.items():
+            setattr(fake, f"rec_{one}_var", Var("other" if one == hides else "all"))
+            setattr(fake, f"_rec_{all_of}", [(None, "all"), ("x", "other")])
+        fake.rec_table = N(exists=lambda iid: all(getattr(fake, f"rec_{one}_var").get() == "all" for one in kinds),
+                           selection_set=marked.append, see=lambda iid: None)
+        RecordingsTab._clip_round_show(fake)
+        assert marked == ["100.0"] and not said, hides
+
+
 def test_go_to_the_round_is_off_for_a_deleted_recording_and_keeps_the_filters(app_root, tmp_path, monkeypatch):
     """1.57.136: on the page – a clip of a round that is still recorded jumps to it; one whose recording is gone has
     the button and the menu entry off, and a click leaves every filter as it was."""
@@ -597,7 +652,7 @@ def test_the_rounds_are_tiles_too_and_a_chosen_tile_marks_the_recording(app_root
         app._rec_render(force=True)
         app._qt_refresh(force=True)
         assert app._recs_as_tiles() and app.rec_tiles_host.winfo_manager() and not app.rec_table_frame.winfo_manager()
-        tiles = {os.path.basename(p): (cap, sub, badge) for p, cap, sub, badge in app._rec_tiles}
+        tiles = {os.path.basename(p): (cap, sub, badge) for p, cap, sub, badge, _note in app._rec_tiles}
         assert set(tiles) == {"round0.mkv", "round1.mkv"}
         assert tiles["round0.mkv"][0] == "Kohlelager" and tiles["round0.mkv"][2] == "★"
         assert tiles["round1.mkv"][2] == "⚑ 2" and tiles["round1.mkv"][1].startswith("17.10.26 21:55")
@@ -702,10 +757,10 @@ def test_obs_away_with_recordings_off_but_a_folder_keeps_the_next_step(app_root,
         app._rec_card_state({"connected": False, "error": "x"})
         assert app.rec_state_label._dbdms_level == "warn" and app.rec_obs_btn.winfo_manager()
         assert str(app.rec_f8_btn.cget("state")) == "disabled"                    # 1.24.7: a clip needs OBS too
-        assert not app.rec_acts.winfo_manager()                   # 1.57.94: OBS away – no row of dead buttons
+        assert not app.rec_f8_btn.winfo_manager() and not app.rec_start_btn.winfo_manager()                   # 1.57.94: OBS away – no row of dead buttons
         app._rec_card_state({"connected": True})
         assert str(app.rec_f8_btn.cget("state")) == "normal"
-        assert app.rec_acts.winfo_manager()                       # … and back with OBS
+        assert app.rec_f8_btn.winfo_manager() and app.rec_start_btn.winfo_manager()                       # … and back with OBS
         app._rec_event("status", {"text": "OBS hat die Anmeldung abgelehnt – Passwort falsch?", "ok": False,
                                   "err": True})
         assert app.rec_status_label._dbdms_level == "err"
@@ -839,6 +894,23 @@ def test_a_closed_editor_window_is_let_go(app_root, tmp_path):
         app.quit()
 
 
+def test_the_picture_editor_has_the_free_colour_of_last_time(app_root, tmp_path):
+    from fogscout.app import App
+    shots = _pictures(tmp_path / "shots")
+    _settings(app_root, shots_folder=str(tmp_path / "shots"), clip_draw_colour="#123456")
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app._shot_edit(shots[0])
+        win = app._clip_windows[-1]
+        assert win.colour_row.free_btn.colour == "#123456"
+        win.colour_row.pick.number.setText("#654321")
+        win.colour_row.pick.number.returnPressed.emit()
+        assert app.settings["clip_draw_colour"] == "#654321"
+        win.close()
+    finally:
+        app.quit()
+
+
 def test_the_recording_card_text_follows_obs_state():
     """1.15 (audit of the video system): the card's three lines – state, values, warnings – from the poll."""
     from fogscout.app_recordings import rec_card_level, rec_card_text
@@ -962,7 +1034,7 @@ def test_marked_rounds_open_as_one_montage_listed_in_the_library(app_root, tmp_p
         assert len(rows) == 2
         app.rec_table.selection_set(rows)
         items = app._rec_menu_items()
-        assert [i[0] for i in items if i] == ["montage"]
+        assert [i[0] for i in items if i] == ["montage", "delete"]
         app._rec_menu_act("montage")
         win = app._clip_windows[-1]
         end = time.time() + 60
@@ -1089,6 +1161,17 @@ def test_the_obs_card_does_not_repeat_its_title_in_the_reason():
     assert values.endswith("Passwort falsch")                           # any other message stays as it is
 
 
+def _menu(app, button):
+    """FSC-0111: {entry: can be chosen} of the menu a sign opens, and what choosing one does."""
+    got = []
+    app._context_menu = lambda items, pos, act: got.append(({i[0]: i[2] for i in items if i}, act))
+    try:
+        button.invoke()
+    finally:
+        del app._context_menu
+    return got[0]
+
+
 def test_the_card_rates_the_recording_quality_and_a_click_sets_only_what_obs_takes(app_root, tmp_path, monkeypatch):
     """1.29 (user: "OBS-Aufnahmen mit guter Qualität"): 6 Mbit/s on 2560×1440@60 is mushy (red), the measurement
     stays after the recording; "Qualität verbessern …" asks before writing and hands only the plan to the recorder;
@@ -1102,7 +1185,8 @@ def test_the_card_rates_the_recording_quality_and_a_click_sets_only_what_obs_tak
     try:
         app._rec_card_state(dict(base, recording=True, seconds=60.0, bytes=int(6e6 / 8 * 60)))
         assert "matschig" in app.rec_quality_var.get() and app.rec_quality_label._dbdms_level == "err"
-        assert app.rec_quality_btn.winfo_manager() and not app.rec_quality_undo.winfo_manager()
+        values = _menu(app, app.rec_values_btn)[0]                 # FSC-0111: behind the sliders
+        assert values["better"] and "undo" not in values and app.rec_quality_label.winfo_manager()
         app._rec_card_state(dict(base, recording=False))
         assert "letzte Aufnahme" in app.rec_quality_var.get() and app.rec_quality_label._dbdms_level == "err"
         app.rec_quality_open()                                     # advanced, nothing a request can set: steps only
@@ -1118,7 +1202,7 @@ def test_the_card_rates_the_recording_quality_and_a_click_sets_only_what_obs_tak
         assert applied == [{"video": {"outputWidth": 2560, "outputHeight": 1440}}]
         before = {"video": {"outputWidth": 1920, "outputHeight": 1080}}
         app._rec_event("obs_quality", {"before": before})
-        assert app.settings.get("rec_obs_before") == before and app.rec_quality_undo.winfo_manager()
+        assert app.settings.get("rec_obs_before") == before and _menu(app, app.rec_values_btn)[0]["undo"]
         app._rec_event("obs_quality", {"before": {"video": {"outputWidth": 2560, "outputHeight": 1440},  # 2nd click
                                                   "profile": [("AdvOut", "RecRescale", "true")]}})
         assert app.settings.get("rec_obs_before") == {"video": {"outputWidth": 1920, "outputHeight": 1080},
@@ -1128,7 +1212,7 @@ def test_the_card_rates_the_recording_quality_and_a_click_sets_only_what_obs_tak
         app.rec_quality_restore()
         assert restored == [before]
         app._rec_event("obs_quality", {"done": True, "restore": True})
-        assert app.settings.get("rec_obs_before") == {} and not app.rec_quality_undo.winfo_manager()
+        assert app.settings.get("rec_obs_before") == {} and "undo" not in _menu(app, app.rec_values_btn)[0]
     finally:
         app.quit()
 
@@ -1141,14 +1225,14 @@ def test_an_option_that_needs_the_one_above_is_greyed_out_while_that_is_off(app_
     try:
         app.rec_window_var.set(False)
         app.rec_instant_var.set(False)
-        app.rec_game_var.set(True)
+        app.rec_overlay_var.set(True)
         app._rec_setting()
-        assert str(reg["st.more.rec_game"].cget("state")) == "disabled" and app.rec_game_var.get()
+        assert str(reg["st.more.rec_overlay"].cget("state")) == "disabled" and app.rec_overlay_var.get()
         assert str(reg["st.more.rec_clip"].cget("state")) == "disabled"
         app.rec_window_var.set(True)
         app.rec_instant_var.set(True)
         app._rec_setting()
-        assert str(reg["st.more.rec_game"].cget("state")) == "normal"
+        assert str(reg["st.more.rec_overlay"].cget("state")) == "normal"
         assert str(reg["st.more.rec_clip"].cget("state")) == "readonly"
     finally:
         app.quit()
@@ -1190,26 +1274,6 @@ def test_the_obs_snapshot_is_saved_when_taken_and_cleared_and_kept_when_the_rest
         app.quit()
 
 
-def test_the_setup_assistant_sets_up_obs_and_leads_to_the_server_page(app_root, tmp_path, monkeypatch):
-    """1.30 (user: "bei erstmaliger Installation soll man angewiesen werden, alles einzurichten"): the assistant's
-    OBS step works on the same settings as Einstellungen → Verbindungen; its last step's "Serverregionen
-    auswählen …" ends the assistant for good and opens the server page."""
-    from fogscout.app_qt import ui_act
-    app = _clips_app(app_root, tmp_path, monkeypatch)
-    try:
-        app.settings.set("welcome_seen", False)
-        app.qt.show_setup(True)
-        reg = app._qt_reg
-        assert {"st.more.rec_port", "setup.server"} <= set(reg)
-        ui_act(reg["st.more.rec_port"], "4456")                          # typed in the assistant
-        assert app.settings.get("rec_port") == 4456
-        reg["setup.server"].invoke()
-        assert app.settings.get("welcome_seen") is True
-        assert not app.qt._setup_on and app.qt.current_key() == "server"
-    finally:
-        app.quit()
-
-
 def test_the_recorder_learns_the_files_in_use_only_when_they_change():
     """1.55.1 (audit E-1): the upload queue's names and every editor's file (a montage: all its sources) go to the
     recorder, which never prunes them – sent once per change, not on every tick."""
@@ -1238,8 +1302,9 @@ def test_videos_beside_the_index_are_offered_and_taken_in_only_after_the_confirm
     files = [("2026-11-14 21-40-05.mkv", 3 * 1024 ** 3, 1.0), ("Farming/x (zusammen).mkv", 1024 ** 3, 2.0)]
     try:
         app._rec_render(force=True)
-        assert app.rec_adopt_btn.winfo_manager() and app.rec_adopt_btn.cget("text") == "Aufnahmen nachtragen …"
-        app.rec_adopt_btn.invoke()
+        entries, act = _menu(app, app.rec_page_menu)               # FSC-0111: „…“ at the top right
+        assert app.rec_page_menu.winfo_manager() and entries["adopt"]
+        act("adopt")
         assert asked == [True] and adopted == []
         app._rec_event("unindexed", {"files": files, "folder": folder, "busy": False})
         title, text, retry, ok_text = app._qt_question[:4]
@@ -1431,6 +1496,38 @@ def test_the_tiles_of_videos_get_pictures_in_tile_size(tmp_path):
     finally:
         g.stop()
         g.close()
+
+
+@pytest.mark.parametrize("name", ["still.png", "STILL.JPG"])
+def test_a_still_shows_itself_on_its_tile_without_ffmpeg(tmp_path, name):
+    """FSC-0111: the tiles' loader looked for the length of a video in it and gave up: „Kein Vorschaubild“."""
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from types import SimpleNamespace
+    from PIL import Image
+    from fogscout import qt_library
+    path = tmp_path / name
+    Image.new("RGB", (1280, 720), (200, 40, 40)).save(path)
+    before = path.read_bytes()
+    broken = tmp_path / "broken.png"
+    broken.write_bytes(b"no picture")
+
+    def load(cache):
+        loader = qt_library.ThumbLoader(str(cache), None, 1.0, size=(528, 297))
+        try:
+            loader.request([SimpleNamespace(path=str(p), seconds=1.0) for p in (broken, path)])
+            got, end = {}, time.monotonic() + 20
+            while len(got) < 2 and time.monotonic() < end:
+                got.update({p: img for p, img, _s in loader.take()})
+                time.sleep(0.01)
+            return got
+        finally:
+            loader.stop()
+    for _again in range(2):                                  # made, then from the cache
+        got = load(tmp_path / "cache")
+        assert got[str(broken)] is None and got[str(path)].size == (528, 297)
+        assert all(abs(a - b) < 8 for a, b in zip(got[str(path)].getpixel((200, 100)), (200, 40, 40)))
+        assert len(list((tmp_path / "cache").iterdir())) == 1
+    assert path.read_bytes() == before
 
 
 def test_the_tile_pictures_are_made_ahead_into_the_cache_only_once_and_never_beside_a_round(tmp_path, monkeypatch):

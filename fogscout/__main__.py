@@ -462,6 +462,10 @@ def main():
     dropped = harden_start_environment()          # 1.38.21: first of all – as administrator, no SSL_CERT_*/PYTHON*/GIT_*
     if len(sys.argv) > 1 and sys.argv[1] == "--helper":      # before anything else: runs with administrator rights
         sys.exit(run_helper(sys.argv[2:]))
+    if sys.argv[1:] == ["--own-recording"]:       # FSC-0099: the recording's own process (ownrec.command), nothing else of the program
+        _enable_dpi_awareness()
+        from . import ownproc
+        sys.exit(ownproc.main())
     if len(sys.argv) == 2 and sys.argv[1] in ("--install-tasks", "--remove-tasks"):   # 1.32: the installer
         sys.exit(install_tasks() if sys.argv[1] == "--install-tasks" else remove_tasks())
     from .starttime import StartClock
@@ -545,8 +549,11 @@ def main():
             splash.close()                        # never over the error message
         text = traceback.format_exc()
         logging.getLogger("fogscout").error(text)
-        _start_failed(text, os.path.join(data, "settings.json"))
-        sys.exit(1)
+        try:
+            _start_failed(text, os.path.join(data, "settings.json"))
+        finally:                                  # the tray icon's thread is no daemon: sys.exit would wait for it for ever, and the
+            logging.shutdown()                    # start again that _start_failed asks for would say "läuft bereits"
+            os._exit(1)
     # 1.65.1 (user: after an update the program did not come back, a click said "läuft bereits"): end the
     # process now. Settings are saved in App.quit; a thread that does not stop (tray icon, window capture)
     # or a hang while Python shuts down would keep the process – and its single-instance mutex – alive.

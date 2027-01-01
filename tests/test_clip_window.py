@@ -203,8 +203,8 @@ def test_the_choice_boxes_leave_the_keys_with_the_window(qapp, clip, tmp_path):
     win = _window(qapp, clip, tmp_path)
     try:
         boxes = win.findChildren(QComboBox)
-        assert {win.speed_box, win.crop_box, win.fade_in_box, win.mode_box, win.gif_box, win.style_box} <= set(boxes)
-        assert [b for b in boxes if b.focusPolicy() != Qt.NoFocus] == []
+        assert {win.speed_box, win.crop_box, win.fade_in_box, win.mode_box, win.gif_box, win.draw_when_box} <= set(boxes)
+        assert [b for b in [*boxes, *win.style_box.btns, *win.draw_size_box.btns] if b.focusPolicy() != Qt.NoFocus] == []
         if not OFFSCREEN:                    # the popup and the focus below: offscreen only (no real desktop)
             return
         win.goto(3.0)
@@ -341,7 +341,8 @@ def test_quitting_stops_a_running_clip_save_and_leaves_no_half_file(qapp, clip, 
     """Review #27: quitting while a clip was encoded left ffmpeg writing on its own (the clip never reached the
     clips list, a GIF stayed invisible) and the temp folder of the drawings behind. stop_saves ends ffmpeg,
     clipedit removes the half file and the folder, the editor reports it."""
-    from fogscout import qt_clip
+    from fogscout import qt_clip, qt_theme
+    qt_theme._icon_dir()               # made once per process, by the first window: not into the folder looked at here
     temp = tmp_path / "tmp"
     temp.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temp))

@@ -20,9 +20,10 @@ import time
 from types import SimpleNamespace
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton
 
-from . import clipedit, filehash, keptboxes, project, projectsave, sequence
+from . import editorparts, clipedit, filehash, keptboxes, project, projectsave, sequence
+from .qt_common import Menu
 from .editormontage import QUESTIONS
 from .projectsave import source_meta
 from .diagnose import home_masked
@@ -49,6 +50,7 @@ class NoticeBar(QFrame):
         self.setObjectName("noticebar")
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.on_choice = on_choice
+        self.on_show = None              # told when a question comes up
         self.key = None
         self.last = None                 # the last show_notice, to say it again after a question took its place
         self.buttons = {}
@@ -78,7 +80,7 @@ class NoticeBar(QFrame):
             if len(spec) > 2 and isinstance(spec[2], str):
                 btn.setToolTip(spec[2])
             if len(spec) > 2 and not isinstance(spec[2], str):
-                menu = QMenu(btn)
+                menu = Menu(btn)
                 for sub, sub_label in spec[2]:
                     menu.addAction(sub_label).triggered.connect(lambda _c=False, s=sub: self.choose(s))
                 btn.setMenu(menu)
@@ -87,6 +89,8 @@ class NoticeBar(QFrame):
             self._row.addWidget(btn)
             self.buttons[ident] = btn
         self.setVisible(True)
+        if self.on_show is not None:
+            self.on_show()
 
     def clear(self, key: str | None = None):
         if key is None or key == self.key:
@@ -152,6 +156,7 @@ class ProjectMixin:
         self._manual_seq = None
         self._migrated_from = None
         self._closing_asked = False
+        self._notice_done = None          # (slot, its status) that „Nichts tun“ was the answer to: the status line says it alone
         self._project_loaded = False
         self._boxes_unchecked = ""        # FSC-0039: the loaded project's boxes are to be looked at – until „Verstanden“
         self._rescue_offer = None         # a rescue copy the user is asked about …
@@ -160,7 +165,7 @@ class ProjectMixin:
 
     def _project_widgets(self, topbar_layout, index):
         """The status label beside the name (inserted at ``index`` of the top bar) and the notice bar."""
-        self.save_status = QLabel("")
+        self.save_status = editorparts.ShortLine()
         self.save_status.setObjectName("savestatus")
         self.save_status.setProperty("class", "dim")
         topbar_layout.insertWidget(index, self.save_status)
@@ -804,6 +809,8 @@ class ProjectMixin:
                 self._detach(_("Kein Projekt – Strg+S legt ein neues an."))
             elif key == "ambiguous" and self._open_choice is not None:
                 self._choice_over()
+            elif key == "conflict" and self._slot is not None:
+                self._notice_done = self._slot, self._slot.status
             return
         if ident == "new":
             self._lock_editing(False)
@@ -1044,11 +1051,21 @@ class ProjectMixin:
         """Strg+S: the state now (Autosave off: this is the only way into the project file)."""
         if not self.info.ok or self._pstate != "bound":
             return
+        self._notice_done = None                         # asked for by hand: the bar with „Als neues Projekt speichern“ comes again
         self._manual_seq = self._submit(view_event=True, force=True, to_project=True)
         if self._manual_seq:
             self.status.setText(_("Projekt wird gespeichert …"))
-        elif self._slot is not None and self._slot.has_file and self._slot.written_seq >= self._slot.latest_seq:
-            self.status.setText(_("Projekt gespeichert: {file}", file=os.path.basename(self._slot.path)))
+        elif self._slot is not None and self._slot.written_seq >= self._slot.latest_seq:
+            self._save_through(self._slot)
+
+    def _save_through(self, slot):
+        """Strg+S is through: say where it went. FSC-0110: an untouched recording has no project file – then it says that."""
+        if not slot.has_file:
+            self.status.setText(_("Noch nichts geändert – das Projekt entsteht mit der ersten Änderung."))
+            return
+        self._saved_now()
+        self.status.setText(_("Projekt gespeichert: {file}", file=os.path.basename(slot.path)))
+        self.log(_("Projekt gespeichert: {file}", file=slot.path), "System")
 
     def project_flush(self):
         """Quit/close: the state now, with the view."""
@@ -1084,9 +1101,8 @@ class ProjectMixin:
                 self._saved_at = time.time()
                 self._library_flag()
             if self._manual_seq and slot.written_seq >= self._manual_seq and slot.status == "saved":
-                self._manual_seq = None                           # Strg+S is through: say where it went
-                self.status.setText(_("Projekt gespeichert: {file}", file=os.path.basename(slot.path)))
-                self.log(_("Projekt gespeichert: {file}", file=slot.path), "System")
+                self._manual_seq = None
+                self._save_through(slot)
             elif self._manual_seq and slot.status not in ("saved",) and slot.rescued_seq >= self._manual_seq:
                 self._manual_seq = None                           # Strg+S reached only the local copy
                 self.status.setText(_("⚠ Nicht im Projekt gespeichert – lokal gesichert"))
@@ -1118,6 +1134,7 @@ class ProjectMixin:
         self._boxes_notice()
         if self.save_status.text() != text:
             self.save_status.setText(text)
+            self._brand_room()
 
     def _library_flag(self):
         """The library's row of this recording shows its project once a file is written."""
@@ -1128,9 +1145,11 @@ class ProjectMixin:
             lib.view.viewport().update()
 
     def _notice_from_slot(self, slot):
-        """What became of the project file, in the bar. A question about an export (QUESTIONS) stays there until it is answered:
-        this waits behind it (_asked_over) and is said then."""
-        asked = self.notice.key in QUESTIONS
+        """What became of the project file, in the bar. A question about an export (QUESTIONS) or about closing stays there until it
+        is answered: this waits behind it (_asked_over) and is said then. „Nichts tun“ counts until the slot is in another state or Strg+S is pressed."""
+        asked = self.notice.key in (*QUESTIONS, "close")
+        if self._notice_done != (slot, slot.status):
+            self._notice_done = None
         if not asked:
             self._asked_over = None                      # its question is gone without an answer: said here again if still so
         said = self._asked_over[0] if self._asked_over else self.notice.key
@@ -1148,7 +1167,7 @@ class ProjectMixin:
                          "lokal gesichert.")
             say("missing", text, [("ignore", _("Nicht wiederherstellen")), ("restore_file", _("Projekt wiederherstellen")),
                                   ("as_new", _("Als neues Projekt speichern"))])
-        elif slot.status in ("conflict", "ambiguous") and said != "conflict":
+        elif slot.status in ("conflict", "ambiguous") and said != "conflict" and self._notice_done is None:
             say("conflict", _("Das Projekt wurde ausserhalb geändert oder liegt doppelt vor. "
                               "Deine Fassung liegt unter Sicherungen und lokal."),
                 [("nothing", _("Nichts tun")), ("as_new", _("Als neues Projekt speichern"))])
@@ -1283,7 +1302,7 @@ class ProjectMixin:
             if key == "clip":
                 self._muted = not on[key] or self._muted and not whole
                 continue
-            self._mix_on[key] = on[key] and (self._mix_on[key] or whole)
+            self._mix_on[key] = on[key] and (self._is_on(key) or whole)
             if whole:
                 self._mix_vol[key] = vol[key]
         if before == (self._mix_on, self._mix_vol, self._muted):

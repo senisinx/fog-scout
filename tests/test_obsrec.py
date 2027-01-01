@@ -142,6 +142,11 @@ class FakeObs(threading.Thread):
             d = msg["d"]
             kind, rid, data = d["requestType"], d["requestId"], d.get("requestData") or {}
             self.requests.append((kind, data))
+            more = self.more(kind, data)              # FSC-0100: (code, answer) of what only some of these OBS know
+            if more is not None:
+                self._send(conn, {"op": 7, "d": {"requestType": kind, "requestId": rid, "responseData": more[1],
+                                                 "requestStatus": {"result": more[0] == 100, "code": more[0], "comment": ""}}})
+                continue
             ok, out, comment = True, {}, ""
             if kind in ("GetReplayBufferStatus", "StartReplayBuffer", "StopReplayBuffer", "SaveReplayBuffer") \
                     and self.replay is None:          # 1.8.32: the replay buffer is not enabled in OBS's settings
@@ -187,7 +192,7 @@ class FakeObs(threading.Thread):
                 if not self.replay_delay:
                     self._write_replay()
             elif kind == "GetInputList":              # 1.6: audio sources
-                out = {"inputs": [{"inputName": n} for n in self.inputs]}
+                out = {"inputs": [{"inputName": n, "inputKind": i.get("inputKind")} for n, i in self.inputs.items()]}
             elif kind == "GetCurrentProgramScene":
                 out = {"currentProgramSceneName": self.scene, "sceneName": self.scene}
             elif kind == "SetCurrentProgramScene":        # 1.57.119: only a scene OBS has
@@ -216,7 +221,8 @@ class FakeObs(threading.Thread):
             elif kind == "GetInputSettings":
                 ok = data["inputName"] in self.inputs
                 if ok:
-                    out = {"inputSettings": dict(self.inputs[data["inputName"]].get("inputSettings") or {})}
+                    out = {"inputSettings": dict(self.inputs[data["inputName"]].get("inputSettings") or {}),
+                           "inputKind": self.inputs[data["inputName"]].get("inputKind")}
             elif kind == "SetInputSettings":
                 ok = data["inputName"] in self.inputs
                 if ok:
@@ -300,6 +306,9 @@ class FakeObs(threading.Thread):
         return 604 if silent and kind.endswith("InputAudioTracks") else self.refusal
 
     refusal = 204
+
+    def more(self, kind, data):
+        return None
 
     def _item(self, scene, source, enabled=True):
         items = self.scenes.setdefault(scene, [])
@@ -427,7 +436,9 @@ def test_the_replay_buffer_becomes_the_pre_roll(tmp_path):
         r._begin({"t": 1.0, "label": "Gas Heaven", "role": "killer", "killer": "Hag"})
         assert ("SaveReplayBuffer", {}) in obs.requests
         r._finish({})
-        rec = obsrec.load_index(str(tmp_path))[0]
+        filed = obsrec.load_index(str(tmp_path))
+        assert filed, (r.active, list(posted.queue), os.listdir(tmp_path), obs.requests)      # empty once on GitHub, 31.12.2026
+        rec = filed[0]
         assert rec.pre.endswith("(Vorlauf).mkv") and os.path.exists(os.path.join(str(tmp_path), rec.pre))
         assert rec.size == len(ROUND_BYTES) + len(PRE_BYTES)      # round + pre-roll
     finally:
@@ -1005,6 +1016,25 @@ def test_merge_files_joins_real_videos_without_re_encoding(tmp_path):
 
 
 @pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
+@pytest.mark.parametrize("sound", [1.0085, 1.025])
+def test_after_a_join_the_pictures_keep_their_beat(tmp_path, sound):
+    """The second file began where the sound of the first ended: half a picture beside the beat every third picture of an export was
+    dropped and another one shown twice."""
+    ff, parts = obsrec.ffmpeg_exe(), [str(tmp_path / n) for n in ("a.mkv", "b.mkv")]
+    for p in parts:
+        rc, err = obsrec._run([ff, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=1:size=64x64:rate=60",
+                               "-f", "lavfi", "-i", f"sine=duration={sound}:sample_rate=48000", "-c:v", "mpeg4", "-c:a", "pcm_s16le", p],
+                              timeout=60)
+        assert rc == 0, err
+    out = str(tmp_path / "both.mkv")
+    assert obsrec.merge_files(parts, out, ff)
+    said = obsrec._run([ff, "-hide_banner", "-v", "verbose", "-i", out, "-an", "-vf", "fps=60", "-f", "null", "-"])[1]
+    counts = [tuple(map(int, m)) for m in re.findall(rb"(\d+) frames in, \d+ frames out; (\d+) frames dropped, (\d+) frames dup", said)]
+    [(seen, dropped, doubled)] = [c for c in counts if c[0]]
+    assert seen == 120 and dropped == 0 and doubled <= 3                    # those of the gap: the sound is longer than the picture
+
+
+@pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
 def test_a_join_that_lost_a_part_is_no_join(tmp_path, monkeypatch):
     """1.57.190 (review E-F1, reproduced): the concat demuxer ends with 0 although the second part cannot be read – the
     round was replaced by its pre-roll. Both files stay, no half-joined one is left."""
@@ -1171,12 +1201,11 @@ def test_space_reads_the_index_only_when_it_changed(tmp_path, monkeypatch):
 
 
 def test_the_f8_hotkey_and_the_overview_tile_exist():
-    import inspect
     from types import SimpleNamespace
     from fogscout import config, hotkeys, overview, qt_window
     from fogscout.app_hotkeys import HOTKEY_LABELS
     assert config.DEFAULTS["hotkeys"]["mark_clip"] == "f8" and hotkeys.game_only("f8")
-    assert "mark_clip" in dict(HOTKEY_LABELS) and '"mark_clip"' in inspect.getsource(qt_window)
+    assert "mark_clip" in dict(HOTKEY_LABELS) and "st.hk.mark_clip" in qt_window.page_keys("settings")
     app = SimpleNamespace(settings={"rec_on": False}, recorder=SimpleNamespace(space=obsrec.Space()))
     assert overview.recordings(app) is None
     app.settings = {"rec_on": True, "rec_folder": "D:\\DBD"}
@@ -1591,7 +1620,7 @@ def test_every_source_gets_its_own_track_and_the_profile_is_only_read(obs, tmp_p
     finally:
         c.close()
     assert obsrec.profile_hint("Advanced", "31") == "" == obsrec.profile_hint("advanced", "63")
-    assert obsrec.profile_hint("Simple", "31") and obsrec.profile_hint("Advanced", "15") and obsrec.profile_hint("Advanced", "")
+    assert obsrec.profile_hint("Simple", "1") and obsrec.profile_hint("Advanced", "15") and obsrec.profile_hint("Advanced", "")
     assert obsrec.profile_hint("Advanced", "x") and obsrec.profile_hint("", "")
 
 
@@ -2272,6 +2301,10 @@ def test_obs_is_started_with_dbd_once_and_never_next_to_an_open_obs(tmp_path, mo
         r._next_check = 0
         r._recheck()
         assert r._ready and obs.replay and r.status.startswith("OBS bereit")
+        assert [d for k, d in _drain(posted) if k == "opened"] == [{"ours": False, "problem": ""}]      # 1.65: said once …
+        r._ready, r._next_check = False, 0
+        r._recheck()
+        assert not any(k == "opened" for k, _d in _drain(posted))                                       # … per start
         r._game_changed(False)                               # DBD closed: OBS stays (nothing asks it to quit)
         assert "Quit" not in str(obs.requests)
         # next DBD start, OBS window open but its WebSocket off: no second OBS, the usual warning
@@ -2366,59 +2399,46 @@ def test_indexes_written_under_the_old_name_are_taken_over(tmp_path):
     assert sorted(os.listdir(cdir)) == [obsrec.OLD_CLIPS_INDEX, obsrec.CLIPS_INDEX]
 
 
-def test_obs_game_capture_can_be_chosen_and_the_overlay_stays_on_top(obs, tmp_path):
-    """1.11.7 (user: "Spielaufnahme ist auch in Ordnung"): our picture source can be OBS's game capture – a second
-    source of ours (OBS cannot change a source's kind), window mode on DBD, its own sound off, OBS's anti-cheat
-    hook; the window capture is then only hidden. Switching back shows the window capture again. Nothing is deleted;
-    our overlay item is moved above the game capture and placed by its transform; the user's sources stay."""
+@pytest.mark.parametrize("window", [True, False])
+def test_a_game_capture_of_before_is_only_hidden(obs, tmp_path, window):
+    """1.65: OBS's game capture hooks into the game. Until 1.64 it could be chosen: the source that is left is hidden, its settings and the
+    user's sources stay, and the window capture is shown in its place with our overlay above it."""
     obs.inputs["Bildschirmaufnahme"] = {"inputKind": "monitor_capture", "video": True}
     obs._item("Szene", "Bildschirmaufnahme")
-    obs.windows = ["DeadByDaylight  :UnrealWindow:DeadByDaylight-EGS-Shipping.exe"]
-    file = str(tmp_path / "cache" / "obs-overlay.png")
-    r, posted = _recorder(obs, str(tmp_path), pre=False, audio=False, window=True, overlay=True, overlay_file=file)
-    r._game_changed(True)                                       # window capture first, overlay on top of it
-    items = obs.scenes["Szene"]
-    order = lambda: [i["sourceName"] for i in items]             # noqa: E731
-    assert order() == ["Bildschirmaufnahme", obsrec.WINDOW_SOURCE, obsrec.OVERLAY_SOURCE]
-    r.cfg.capture = "game"
-    r._game_changed(False)
-    r._game_changed(True)
-    game = obs.inputs[obsrec.GAME_SOURCE]
-    assert game["inputKind"] == "game_capture"
-    st = game["inputSettings"]
-    assert st["capture_mode"] == "window" and st["capture_audio"] is False and st["anti_cheat_hook"] is True
-    assert st["capture_cursor"] is False and st["window"] == obs.windows[0]       # Epic, not the Steam default
-    by = {i["sourceName"]: i for i in items}
-    assert not by[obsrec.WINDOW_SOURCE]["sceneItemEnabled"] and by[obsrec.GAME_SOURCE]["sceneItemEnabled"]
-    assert by[obsrec.GAME_SOURCE]["transform"]["boundsType"] == "OBS_BOUNDS_SCALE_INNER"          # fitted
-    assert order().index(obsrec.OVERLAY_SOURCE) > order().index(obsrec.GAME_SOURCE)              # raised
-    moved = [d for k, d in obs.requests if k == "SetSceneItemIndex"]
-    assert moved and all(d["sceneItemId"] == by[obsrec.OVERLAY_SOURCE]["sceneItemId"] for d in moved)
-    by[obsrec.GAME_SOURCE]["transform"] = dict(by[obsrec.GAME_SOURCE]["transform"], positionX=200.0)
-    r._overlay_moved((20, 300, 400, 900))                       # placed by the game item, not the hidden window
-    s = 2560 / 3440
-    assert abs(by[obsrec.OVERLAY_SOURCE]["transform"]["positionX"] - (200 + 20 * s)) < 0.1
-    r.cfg.capture = "window"                                    # and back
-    r._game_changed(False)
-    r._game_changed(True)
-    assert by[obsrec.WINDOW_SOURCE]["sceneItemEnabled"] and not by[obsrec.GAME_SOURCE]["sceneItemEnabled"]
-    assert len(moved) == len([d for k, d in obs.requests if k == "SetSceneItemIndex"])   # already above: not moved
-    assert [d["inputName"] for k, d in obs.requests if k == "CreateInput"] == [
-        obsrec.WINDOW_SOURCE, obsrec.OVERLAY_SOURCE, obsrec.GAME_SOURCE]
+    old = {"inputKind": "game_capture", "inputSettings": {"capture_mode": "window"}, "video": True}
+    obs.inputs[obsrec.GAME_SOURCE] = dict(old)
+    obs._item("Szene", obsrec.OVERLAY_SOURCE)
+    obs.inputs[obsrec.OVERLAY_SOURCE] = {"inputKind": "image_source", "video": True}
+    obs._item("Szene", obsrec.GAME_SOURCE)
+    r, posted = _recorder(obs, str(tmp_path), pre=False, audio=False, window=window, overlay=window,
+                          overlay_file=str(tmp_path / "cache" / "obs-overlay.png"))
+    for _n in range(2):
+        r._game_changed(True)
+        items = {i["sourceName"]: i for i in obs.scenes["Szene"]}
+        order = list(items)
+        assert not items[obsrec.GAME_SOURCE]["sceneItemEnabled"] and obs.inputs[obsrec.GAME_SOURCE] == old
+        assert (obsrec.WINDOW_SOURCE in items) is window and r.status.startswith("OBS bereit")
+        if window:
+            assert items[obsrec.WINDOW_SOURCE]["sceneItemEnabled"] and items[obsrec.OVERLAY_SOURCE]["sceneItemEnabled"]
+            assert order.index(obsrec.OVERLAY_SOURCE) > order.index(obsrec.WINDOW_SOURCE)
+        r._game_changed(False)
+    made = [d for k, d in obs.requests if k == "CreateInput"]
+    assert [d["inputName"] for d in made] == ([obsrec.WINDOW_SOURCE] if window else [])
+    assert [d["sceneItemEnabled"] for k, d in obs.requests
+            if k == "SetSceneItemEnabled" and d["sceneItemId"] == items[obsrec.GAME_SOURCE]["sceneItemId"]] == [False]
     assert not any(k in ("RemoveInput", "RemoveSceneItem") for k, _d in obs.requests)
-    assert items[0]["sceneItemEnabled"] and "transform" not in items[0]          # the monitor capture untouched
-    r.cfg.window = False                                        # off: both of ours only hidden
-    r._game_changed(False)
-    r._game_changed(True)
-    assert not by[obsrec.WINDOW_SOURCE]["sceneItemEnabled"] and not by[obsrec.GAME_SOURCE]["sceneItemEnabled"]
-    assert r.status.startswith("OBS bereit")
+    assert items["Bildschirmaufnahme"]["sceneItemEnabled"] and "transform" not in items["Bildschirmaufnahme"]
 
 
-def test_game_capture_alone_is_created_without_a_window_capture(obs, tmp_path):
-    r, posted = _recorder(obs, str(tmp_path), pre=False, audio=False, window=True, capture="game")
-    r._game_changed(True)
-    assert obsrec.GAME_SOURCE in obs.inputs and obsrec.WINDOW_SOURCE not in obs.inputs
-    assert obsrec.video_source("anything")[0] == obsrec.WINDOW_SOURCE          # unknown value: the window capture
+def test_nothing_makes_a_game_capture():
+    """No kind, no choice and no advice: what hooks into the game is not in the program."""
+    import glob
+    root = os.path.dirname(obsrec.__file__)
+    for path in glob.glob(os.path.join(root, "*.py")):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        assert "game_capture" not in text and "anti_cheat_hook" not in text and "rec_game" not in text, path
+    assert not hasattr(obsrec.Config(), "capture")
 
 
 def test_a_damaged_index_line_skips_only_itself(tmp_path):

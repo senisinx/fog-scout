@@ -73,7 +73,7 @@ class ScenesTab:
                                       "nicht. Gezählt werden alle Survivor zusammen. Aufnahmen vor Version 1.57.135 "
                                       "haben keine Ereignisse. Die Suche erstellt keine Clips."),
                            style="Dim.TLabel", wraplength=560)).pack(anchor="w", pady=(6, 0))
-        self.rec_nb.bind("<<NotebookTabChanged>>", lambda e: self._scenes_look())
+        self.rec_nb.bind("<<NotebookTabChanged>>", lambda e: (self._rec_top_line(), self._scenes_look()))
 
     def _scene_combo(self, parent, var, values, name, width, first=False):
         cb = ui.Combobox(parent, textvariable=var, values=[lbl for _k, lbl in values], state="readonly", width=width)
@@ -114,7 +114,7 @@ class ScenesTab:
             rnd = by_t.get(r.t)
             role, killer = self._who_played(r, rnd)
             out.append(SimpleNamespace(t=r.t, file=r.file, events=r.events, label=r.label, role=role, killer=killer,
-                                       farming=r.farming))
+                                       farming=r.farming, root=getattr(r, "root", None)))
         return out
 
     def _scenes_look(self):
@@ -137,16 +137,16 @@ class ScenesTab:
             hide_farming=self._farming_hidden())
         if killer:
             chosen = [r for r in chosen if r.killer == killer]
-        key = (folder, kind, n, window if n > 1 else 0, tuple((r.t, r.file, r.events, r.role, r.killer) for r in chosen))
+        key = (folder, kind, n, window if n > 1 else 0, tuple((r.t, r.file, r.events, r.role, r.killer, r.root) for r in chosen))
         if key == self._scene_key:
             return
         self._scene_key = key
         self._scene_seq += 1
         seq = self._scene_seq
-        if folder is None or not chosen:
+        if not chosen:
             self._scenes_show(seq, ([], 0, 0))
             self.scene_state_var.set(
-                _("Keine Aufnahme passt zu den Filtern oben.") if folder is not None
+                _("Keine Aufnahme passt zu den Filtern oben.") if folder is not None or recs
                 else _("Aufnahme-Laufwerk nicht angeschlossen.") if self.settings.get("rec_folder")
                 else _("Noch kein Aufnahmeordner gewählt."))
             return

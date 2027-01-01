@@ -3,18 +3,21 @@ a tab's structure (AutoPage), dialogs and the setup assistant.
 """
 from __future__ import annotations
 
+import itertools
+import time
+
 from PIL import Image, ImageDraw
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QProgressBar,
-                               QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider, QStackedWidget,
+                               QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider, QSpacerItem, QStackedWidget,
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
-from . import qt_theme
-from .qt_layouts import FlowRow, TileGrid, WrapCheck, _natural, forget_items
+from . import qt_icons, qt_theme, scope
+from .qt_layouts import BlockColumns, FlowRow, HeadRows, RowBlock, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
-from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
-from .qt_views import FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
+from .qt_common import OVERVIEW_MINIMAL, PAGE_SUBTITLES, SLIDER_MAX, _beside_title, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
+from .qt_views import ElideLabel, FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
 from .qt_preview import PreviewView
@@ -22,6 +25,7 @@ from .pictures import open_picture
 
 
 THUMB_H = 170                     # px (logical) of the map picture on the overview
+THUMB_MINIMAL = 300, 900          # FSC-0081: … with "Minimal": at least, and as far as it grows with the window
 
 
 SETUP_W = 820                     # px (logical): widest step of the setup assistant
@@ -43,6 +47,12 @@ SETUP = (
         ("grid", 5, tuple(("check", f"det.lang.{code}") for code in GAME_LANGS), "fewer"),
         ("note", N_("Sprache dieses Programms:")),
         ("row", (("combo", "st.lang"), ("stretch",))), ("hint", "st.lang_note"))),
+    (N_("Umfang"), (                        # FSC-0081: nothing is chosen for the user
+        ("choices", (("st.scope_minimal", N_("Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.")),
+                     ("st.scope_all", N_("Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.")))),
+        ("hint", "st.scope_note"),
+        ("hint", "st.scope_open"),
+        ("note", N_("Umstellen unter Einstellungen → Allgemein → Umfang.")))),
     (N_("Overlay"), (
         ("note", N_("Die Karte erscheint beim Match-Start von selbst und verschwindet nach der Runde. „automatisch“ "
                     "legt sie in den schwarzen Rand neben dem Spielbild (Ultrawide) bzw. neben das DBD-Fenster.")),
@@ -55,9 +65,10 @@ SETUP = (
         ("slider", "ov.size"),
         ("row", (("button", "ov.test"), ("button", "ov.edit"), ("stretch",))),
         ("note", N_("„Overlay testen“ zeigt die Karte sofort, mit „Anordnen“ ziehst du sie hin.")),
-        ("sub", N_("Systemwerte")),              # 1.8.2: "Position" alone did not say what it places
-        ("row", (("label", "ov.sysinfo.label"), ("combo", "ov.sysinfo"), ("stretch",))),
-        ("check", "ov.today"), ("check", "ov.media"))),
+        ("scope", False, (
+            ("sub", N_("Systemwerte")),          # 1.8.2: "Position" alone did not say what it places
+            ("row", (("label", "ov.sysinfo.label"), ("combo", "ov.sysinfo"), ("stretch",))),
+            ("check", "ov.today"), ("check", "ov.media"))))),
     (N_("Hotkeys"), (                       # 1.38.10: the name of the settings tab (was „Tasten“)
         ("note", N_("Die wichtigsten Tasten – zum Ändern draufklicken und die neue Kombination drücken. Alle "
                     "Tasten findest du später unter Einstellungen.")),
@@ -66,72 +77,255 @@ SETUP = (
     # 1.30 (user: "bei erstmaliger Installation soll man angewiesen werden, alles einzurichten"): start, recording,
     # connections and server got steps of their own – the same controls as on the settings/server pages
     (N_("Start und Meldungen"), (
-        ("note", N_("Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD "
-                    "läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.")),
+        ("scope", False, (
+            ("note", N_("Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD "
+                        "läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.")),)),
+        ("scope", True, (
+            ("note", N_("Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.")),)),
         ("check", "st.autostart"), ("hint", "st.autostart_info"), ("check", "st.tray"),
-        ("check", "st.lobby_notify"), ("check", "st.notify_background_only"))),
-    # 1.2.15: the stats-page link was only deep in the settings; new users never found it
-    (N_("Match-Daten"), (
-        ("note", N_("Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen "
-                    "von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → "
-                    "Match-Daten → Offizielle Match-Daten).")),
-        ("row", (("button", "setup.script"), ("button", "setup.open_site"), ("stretch",))),
-        ("check", "setup.off_notify"), ("check", "setup.off_open"),
-        ("fold", N_("Erklärung"), (("hint", "setup.off_text"),)))),          # 1.38.13: 449 characters, shut
-    (N_("Aufnahmen mit OBS"), (
-        ("note", N_("Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach "
-                    "„Weiter“.")),
-        ("note", N_("1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; "
-                    "unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.")),
-        ("note", N_("2. Port und Passwort hier eintragen und „Verbindung testen“.")),
-        ("row", (("label", "st.more.rec_port.label"), ("entry", "st.more.rec_port"),
-                 ("label", "st.more.rec_pw.label"), ("entry", "st.more.rec_pw"),
-                 ("button", "st.more.rec_test"), ("stretch",))),
-        ("hint", "st.more.obs_status"),
-        ("note", N_("3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.")),
-        ("row", (("button", "st.more.rec_dir"), ("stretch",))),
-        ("hint", "st.more.rec_folder"),                 # FSC-0061: under the button – a long path has the whole width
-        ("check", "st.more.rec_on"), ("check", "st.more.rec_obs_start"),
-        ("note", N_("Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort "
-                    "auch „Qualität verbessern …“.")))),
-    (N_("Verbindungen"), (
-        ("note", N_("Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen "
-                    "einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – "
-                    "„Erklärung“ sagt, wo es sie gibt.")),
-        ("sub", N_("Spotify")), ("check", "st.more.sp_on"),
-        ("row", (("label", "st.more.sp_id.label"), ("entry", "st.more.sp_id"), ("button", "st.more.sp_dash"),
-                 ("button", "st.more.sp_login"), ("stretch",))),
-        ("fold", N_("Erklärung"), (("hint", "st.more.sp_text"),)),
-        ("sub", N_("YouTube")), ("check", "st.more.yt_on"), ("hint", "st.more.yt_voices"),
-        ("row", (("label", "st.more.yt_id.label"), ("entry", "st.more.yt_id"),
-                 ("label", "st.more.yt_secret.label"), ("entry", "st.more.yt_secret"),
-                 ("button", "st.more.yt_file"), ("stretch",))),
-        ("row", (("button", "st.more.yt_login"), ("stretch",))),
-        ("fold", N_("Erklärung"), (("hint", "st.more.yt_text"), ("row", (("button", "st.more.yt_console"),
-                                                                       ("stretch",))))),
-        ("sub", N_("{ki}")), ("check", "st.more.cl_on"), ("check", "st.more.cl_editor"),
-        ("row", (("label", "st.more.cl_key.label"), ("entry", "st.more.cl_key"), ("button", "st.more.cl_test"),
-                 ("button", "st.more.cl_keys"), ("stretch",))),
-        ("fold", N_("Erklärung"), (("hint", "st.more.cl_text"),)))),
-    (N_("Server"), (
-        ("note", N_("Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist "
-                    "freiwillig; nur dafür fragt Windows nach Administratorrechten.")),
-        ("row", (("button", "setup.server"), ("stretch",))),
-        # 1.57.132: what the assistant leaves out comes later, one at a time (overview.DISCOVER)
-        ("note", N_("Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – "
-                    "eine nach der anderen, bis du sie ausprobierst oder ausblendest.")))),
+        ("scope", False, (("check", "st.lobby_notify"), ("check", "st.notify_background_only"))))),
+    # FSC-0094: what is not needed at once is one page of ways (App._setup_go) – match data, recordings, connections and server
+    # were steps of their own (1.2.15, 1.30), with controls that all stand at the places it leads to
+    (N_("Weiteres einrichten"), (
+        ("note", N_("Alles hier ist freiwillig und geht auch später.")),
+        ("ways", (
+            ("download", N_("Match-Daten"), N_("Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin."),
+             (("match", N_("Anleitung öffnen …"), N_("Öffnet die Anleitung für die Match-Daten.")),)),
+            ("video", N_("Aufnahmen"), N_("Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein."),
+             (("rec", N_("Auswählen …"), N_("Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.")),
+              ("obs", N_("Mit OBS verbinden …"), N_("Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.")))),
+            ("link", N_("Verbindungen"), N_("Spotify, YouTube und ein KI-Dienst."),
+             (("links", N_("Ansehen …"), N_("Zu den Diensten in den Einstellungen.")),)),
+            ("globe", N_("Server"), N_("In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach "
+                                       "Administratorrechten."),
+             (("server", N_("Regionen wählen …"), N_("Öffnet die Seite Server.")),)))))),
 )
 
 
+class QuestionLine(QFrame):
+    """FSC-0097: one line about a round whose result is not sure (overview.Question): the round, up to three answers,
+    how many more there are, "Alle ansehen" and "Rückgängig". The buttons go below the text in a narrow window; without
+    a question it takes no room."""
+    SETTLE_S = 0.5                   # the next round moves up under the mouse: the second half of a double click is not
+                                     # its answer
+
+    def __init__(self, post):
+        super().__init__()
+        self.setProperty("class", "card")
+        self._post, self._question, self._since = post, None, 0.0
+        box = QVBoxLayout(self)
+        box.setContentsMargins(*qt_theme.PAD_CARD)
+        line = FlowRow(spacing=12)
+        box.addLayout(line)
+        self.text = _label(wrap=True)
+        line.addWidget(self.text)
+        self.buttons = QWidget()                 # they stay together: beside the text, or all below it
+        line.addWidget(self.buttons)
+        row = FlowRow(self.buttons, spacing=8)
+        self.answers = []
+        for i in range(3):
+            b = QPushButton()
+            b.clicked.connect(lambda _c=False, i=i: self._answer(i))
+            row.addWidget(b)
+            self.answers.append(b)
+        self.more = _label(cls="dim")
+        row.addWidget(self.more)
+        self.every = QPushButton(_("Alle ansehen"))
+        self.every.setToolTip(_("Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden."))
+        self.every.clicked.connect(lambda _c=False: self._send("tile_open", self._question.every))
+        row.addWidget(self.every)
+        self.undo = QPushButton(_("Rückgängig"))
+        self.undo.clicked.connect(lambda _c=False: self._send("ask_undo"))
+        row.addWidget(self.undo)
+        self.setVisible(False)
+
+    def _answer(self, i):
+        self._send("ask_answer", (self._question.t, self._question.answers[i][1]))
+
+    def _send(self, action, arg=None):
+        if time.monotonic() - self._since >= self.SETTLE_S:
+            self._post(action, arg)
+
+    def show_question(self, q):
+        if q == self._question:
+            return
+        if q is None or self._question is None or q.t != self._question.t:
+            self._since = time.monotonic() if self._question is not None else 0.0
+        self._question = q
+        if q is not None:
+            _set(self.text, q.text)
+            for i, b in enumerate(self.answers):
+                b.setVisible(i < len(q.answers))
+                if i < len(q.answers):
+                    _set(b, q.answers[i][0])
+                    b.setToolTip(q.answers[i][2])
+            _set(self.more, q.more)
+            self.more.setVisible(bool(q.more))
+            self.every.setVisible(bool(q.every))
+            self.undo.setToolTip(q.undo)
+            self.undo.setVisible(bool(q.undo))
+        self.setVisible(q is not None)
+
+
+class HintLine(QFrame):
+    """FSC-0094: the match data or the introduction, offered in one line at the top (overview.Hint), with a button to go there and
+    one to be asked no more. The buttons go below the words in a narrow window."""
+    SIGNS = {"match": "download", "tour": "play"}
+    WORDS_W = 760                    # px at 100 %: a line of words runs no longer
+
+    def __init__(self, post):
+        super().__init__()
+        self.setProperty("class", "card")
+        self._post, self._hint, self._pressed, self._since = post, None, None, 0.0
+        box = QHBoxLayout(self)
+        box.setContentsMargins(*qt_theme.PAD_CARD)
+        box.setSpacing(12)
+        self.sign = QLabel()
+        box.addWidget(self.sign, alignment=Qt.AlignTop)
+        line = FlowRow(spacing=16)
+        line.right = 1
+        box.addLayout(line, 1)
+        words = QWidget()
+        col = QVBoxLayout(words)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(2)
+        self.title, self.text = _label(cls="h2", wrap=True), _label(cls="dim", wrap=True)
+        col.addWidget(self.title)
+        col.addWidget(self.text)
+        line.addWidget(words)
+        line.fill_lines = True
+        self.buttons = QWidget()
+        row = FlowRow(self.buttons, spacing=8)
+        self.yes, self.no = QPushButton(), QPushButton(_("Nicht mehr zeigen"))
+        self.yes.setObjectName("primary")
+        self.no.setFlat(True)
+        for b, answer in ((self.yes, True), (self.no, False)):
+            b.pressed.connect(self._press)
+            b.clicked.connect(lambda _c=False, answer=answer: self._answer(answer))
+            row.addWidget(b)
+        line.addWidget(self.buttons)
+        on_zoom(self, lambda z: (setattr(words, "_grow_to", round(self.WORDS_W * z)), self._paint_sign()))
+        self.setVisible(False)
+
+    def _press(self):
+        self._pressed = self._hint
+
+    def _answer(self, yes):
+        # the next hint takes the place of this one under the mouse: neither the second half of a double click is for it nor
+        # a button held down since before
+        if self._hint is not None and self._pressed is self._hint and time.monotonic() - self._since >= QuestionLine.SETTLE_S:
+            self._post("hint", (self._hint.key, yes))
+
+    def _paint_sign(self):
+        if self._hint is not None:
+            c = qt_theme.colours(qt_theme.current_dark())
+            self.sign.setPixmap(qt_icons.pixmap(self.SIGNS[self._hint.key], c["accent"], qt_theme.icon_px(qt_theme.ICON["m"]),
+                                                self.devicePixelRatioF() or 1.0))
+
+    def show_hint(self, h):
+        if h == self._hint:
+            return
+        if self._hint is not None:
+            self._since = time.monotonic()
+        self._hint = h
+        if h is not None:
+            _set(self.title, h.title)
+            _set(self.text, h.text)
+            _set(self.yes, h.yes)
+            self.yes.setToolTip(h.yes_tip)
+            self.no.setToolTip(h.no_tip)
+            self._paint_sign()
+        self.setVisible(h is not None)
+
+
+class ScopeSwitch(QWidget):
+    """FSC-0081: "Minimal | Alles" beside the overview's title – the same choice as the row "Umfang" of the settings."""
+
+    def __init__(self, post):
+        super().__init__()
+        from .qt_rows import Segment
+        self.seg = Segment()
+        self.seg.addItems([_("Minimal"), _("Alles")])
+        for b, name in zip(self.seg.findChildren(QPushButton), ("Minimal", "Alles")):
+            b.setToolTip(_tip(name))
+        self.seg.setAccessibleName(_("Umfang"))
+        self.seg.activated.connect(lambda i: post("scope", scope.MINIMAL if i == 0 else scope.ALL))
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.seg)
+        row.addStretch(1)
+
+    def natural_width(self) -> int:
+        return self.seg.natural_width()
+
+    def show_scope(self, mode: str):
+        self.seg.setCurrentIndex({scope.MINIMAL: 0, scope.ALL: 1}.get(mode, -1))
+
+
+class ScopeNote(QFrame):
+    """Below the title while the switch waits for the end of the round, or when it could not be saved. Test round 2.0 ("kommt nur
+    dieser kleiner hinweis"): a card with a sign – as a small grey line it was overlooked."""
+
+    def __init__(self):
+        super().__init__()
+        self.setProperty("class", "card")
+        self.setProperty("found", "true")              # the card's edge in the accent
+        row = QHBoxLayout(self)
+        row.setContentsMargins(*qt_theme.PAD_CARD)
+        row.setSpacing(12)
+        self.sign, self.words = QLabel(), _label(cls="h2", wrap=True)
+        row.addWidget(self.sign, alignment=Qt.AlignTop)
+        row.addWidget(self.words, 1)
+        self._waits = True
+        on_zoom(self, lambda _z: self._paint_sign())
+        self.setVisible(False)
+
+    def text(self) -> str:
+        return self.words.text()
+
+    def _paint_sign(self):
+        c = qt_theme.colours(qt_theme.current_dark())
+        self.sign.setPixmap(qt_icons.pixmap("timer" if self._waits else "warning", c["accent" if self._waits else "warn"],
+                                            qt_theme.icon_px(qt_theme.ICON["m"]), self.devicePixelRatioF() or 1.0))
+
+    def show_note(self, text: str, waits: bool):
+        if text and (text != self.text() or waits != self._waits):
+            self._waits = waits
+            _set(self.words, text)
+            self._paint_sign()
+        elif not text:
+            _set(self.words, "")
+        self.setVisible(bool(text))
+
+
 class OverviewPage(QWidget):
+    PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
+    # FSC-0094: what the introduction can point at here (tour.Station, kind "part"); None while it is not made
+    PARTS = {"map": "map_card", "ops": "ops_card", "switches": "switch_card", "today": "today_box"}
+
+    def part(self, name: str):
+        return getattr(self, self.PARTS.get(name, ""), None)
+
+    def _pairs(self) -> TileGrid:
+        """The parts of the page above the charts: below each other, in a full-screen window in two columns."""
+        grid = TileGrid(min_width=self.PAIR_W, columns=2, spacing=12)
+        grid.last_spans = True
+
+        def fit(zoom):
+            grid.min_width = round(self.PAIR_W * zoom)
+            grid.invalidate()
+        on_zoom(self, fit)
+        return grid
+
     def __init__(self, post):
         super().__init__()
         self.setObjectName("page")
         self._post = post
         self._thumb_rev = None
+        self._thumb_h, self._thumb_pic, self._minimal = THUMB_H, None, False
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        scroll = QScrollArea()
+        scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         steady_scroll(scroll)
@@ -145,16 +339,27 @@ class OverviewPage(QWidget):
 
         # 1.24 (phase 2): title and purpose like every page – the state went to the foot of the navigation
         # (MainWindow.show_status), where every page shows it; the pill here showed it on the overview only
-        page.addLayout(page_head(_("Übersicht"), "overview"))
+        head = page_head(_("Übersicht"), "overview")
+        self.subtitle = head.itemAt(1).widget()
+        forget_items(head)
+        self.scope_switch = ScopeSwitch(post)      # FSC-0081 (user): to "Minimal" and back from the first page
+        page.addLayout(_beside_title(head, self.scope_switch))
+        self.scope_note = ScopeNote()
+        page.addWidget(self.scope_note)
         # 1.24.5 (review): narrow window – the navigation shows only the state's sign; here the words again
         self.status_line = _label(cls="dim", wrap=True)
         self.status_line.setVisible(False)
         self._status_now = ("idle", "")
         page.addWidget(self.status_line)
 
+        self.ask = QuestionLine(post)             # FSC-0097: above the cards, hidden while there is nothing to ask
+        page.addWidget(self.ask)
+        self.hint = HintLine(post)                # FSC-0094: the same place – never both (overview.one_card)
+        page.addWidget(self.hint)
+
         # the map on display: picture, name, values, actions
-        card = _card()
-        cl = QHBoxLayout(card)
+        card = self.map_card = _card()
+        cl = self._map_lay = QHBoxLayout(card)
         cl.setContentsMargins(16, 16, 16, 16)
         cl.setSpacing(18)
         self.thumb = QLabel()
@@ -197,7 +402,8 @@ class OverviewPage(QWidget):
             ub.clicked.connect(lambda _c=False, a=action: self._post(a))
             ul.addWidget(ub)
         info.addWidget(self.unknown)
-        info.addStretch()
+        self._room = QSpacerItem(0, 0, QSizePolicy.Minimum, QSizePolicy.Expanding), QSpacerItem(0, 0)     # set_minimal
+        info.addSpacerItem(self._room[0])
         btns = FlowRow(spacing=6)                 # the buttons wrap instead of running out of the card
         self.buttons = {}
         for key in ("scan", "choose", "rotate", "toggle", "reject", "confirm", "layout", "floor", "power"):
@@ -206,9 +412,12 @@ class OverviewPage(QWidget):
             btns.addWidget(b)
             self.buttons[key] = b
         info.addLayout(btns)
+        info.addSpacerItem(self._room[1])
         cl.addLayout(info, 1)
-        card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)    # without a picture: only as tall as its text
-        page.addWidget(card)
+        self._map_words = info
+        cards = self._cards = self._pairs()
+        page.addLayout(cards)
+        cards.addWidget(card)
 
         # 1.57.76 (user picked the drafts B and C): "Betrieb" – detection, recording, PC and connection side by side,
         # each a word on how it is, a few values and one button (overview.ops)
@@ -216,10 +425,11 @@ class OverviewPage(QWidget):
         ol = QVBoxLayout(self.ops_card)
         ol.setContentsMargins(*qt_theme.PAD_CARD)
         self.ops_row = TileGrid(min_width=220, columns=3, spacing=22)
+        self.ops_row.whole_words = True           # FSC-0116: fewer columns before a button or a value is cut (150 %)
         ol.addLayout(self.ops_row)
         self.op_views = []
         self.ops_card.setVisible(False)
-        page.addWidget(self.ops_card)
+        cards.addWidget(self.ops_card)
 
         # 1.14: "Schnell ein/aus" – one tick box per feature (overview.switches), made as the model names them
         self.switch_card = _card()
@@ -227,32 +437,22 @@ class OverviewPage(QWidget):
         swl.setContentsMargins(*qt_theme.PAD_CARD)
         swl.setSpacing(8)
         # 1.24 (phase 2): "Funktionen" – each box with what it does now below it (overview.switch_state)
-        swl.addWidget(TitleRow(_("Funktionen")))
+        self.switch_title = TitleRow(_("Funktionen"))
+        swl.addWidget(self.switch_title)
         # 1.28.3 (user: "nicht alles sauber in einer Reihe"): equal columns
         # 1.57.128 (draft E): a grid per group (overview.Switch.group) under its heading – the same columns in each
-        self.switch_box = swl
+        self.switch_box = QVBoxLayout()
+        self.switch_box.setSpacing(8)
+        swl.addLayout(self.switch_box)
+        swl.addStretch()                          # FSC-0116: beside a higher card the boxes stay at the top
         self.switch_grids = []                    # (heading label, TileGrid) per group on display, in order
         self._switch_groups = None                # the group of every box when the grids were last filled
         self.switches = []
         self.switch_items = []
         self.switch_states = []                   # the words under each box (QLabel, property "state")
         self.switch_card.setVisible(False)
-        page.addWidget(self.switch_card)
+        cards.addWidget(self.switch_card)
 
-        # 1.8.79: what changed since the version last run (HISTORY.md rows), until "Verstanden"
-        self.news_card = _card()
-        self.news_lay = QVBoxLayout(self.news_card)
-        self.news_lay.setContentsMargins(*qt_theme.PAD_CARD)
-        self.news_title = TitleRow()
-        self.news_button = QPushButton(_("Verstanden"))
-        self.news_button.setToolTip(_tip("Verstanden"))
-        self.news_button.clicked.connect(lambda _c=False: self._post("news_seen"))
-        self.news_title.row.addWidget(self.news_button)
-        self.news_lay.addWidget(self.news_title)
-        self.news_rows = []
-        self.news_lay.addWidget(_label(_("Aus HISTORY.de.md, die neuesten zuerst."), "dim"))
-        self.news_card.setVisible(False)
-        page.addWidget(self.news_card)
 
         # 1.57.132: one feature not used yet (overview.discover) – "Ansehen", "Ausblenden", "Keine Tipps mehr"
         self.disc_card = _card()
@@ -264,6 +464,7 @@ class OverviewPage(QWidget):
         self.disc_text = _label(cls="dim", wrap=True)
         dl.addWidget(self.disc_title)
         dl.addWidget(self.disc_text)
+        dl.addStretch()
         db = QHBoxLayout()
         self._disc_key = None
         for label, action in ((N_("Ansehen"), "discover_open"), (N_("Ausblenden"), "discover_hide")):
@@ -279,28 +480,41 @@ class OverviewPage(QWidget):
         db.addWidget(off)
         dl.addLayout(db)
         self.disc_card.setVisible(False)
-        page.addWidget(self.disc_card)
+        cards.addWidget(self.disc_card)
 
         # today, the week, the system card, the last rounds and the charts – 1.57.76 below a fold, 1.57.92 always
         # open again (user: "gefällt mir nicht das man es aufklappen muss … die option soll weg")
         page_top = page
         # today
+        days = self._pairs()
+        page.addLayout(days)
+        today, week = QWidget(), QWidget()
+        self.today_box = today
+        parts = []
+        for w in (today, week):
+            v = QVBoxLayout(w)
+            v.setContentsMargins(0, 0, 0, 0)
+            v.setSpacing(12)
+            parts.append(v)
+            days.addWidget(w)
+        self._week_part = week
         head = TitleRow(_("Heute"))
         self.today_note = _label(cls="dim")
         head.row.addWidget(self.today_note)
-        page.addWidget(head)
+        parts[0].addWidget(head)
         self.today_grid = TileGrid(min_width=170, columns=5)
         self.tiles, self.tile_cards = [], []
         for _i in range(4):                       # 1.24.7: more on demand (_today_tile) – up to seven facts
             self._today_tile().setVisible(True)
-        page.addLayout(self.today_grid)
+        parts[0].addLayout(self.today_grid)
+        parts[0].addStretch()
 
         # 1.8.83: this week against the last one – shown only once a week has rounds
         self.week_title = TitleRow(_("Diese Woche"), wrap=False)
         self.week_note = _label(cls="dim", wrap=True)
         self.week_title.row.addSpacing(6)
         self.week_title.row.addWidget(self.week_note, 1)
-        page.addWidget(self.week_title)
+        parts[1].addWidget(self.week_title)
         wgrid = TileGrid(min_width=170, columns=5, stretch=False)   # 1.24.7: two tiles not half the page wide
         self.week_tiles, self.week_cards = [], []
         for _i in range(5):
@@ -316,11 +530,13 @@ class OverviewPage(QWidget):
             t.setVisible(False)
         self.week_title.setVisible(False)
         self.week_note.setVisible(False)
-        page.addLayout(wgrid)
+        parts[1].addLayout(wgrid)
+        parts[1].addStretch()
+        week.setVisible(False)
 
         # system values and the last rounds
         row = TileGrid(min_width=300, columns=2)  # side by side, below each other in a narrow window
-        sysc = _card()
+        sysc = self.sys_card = _card()
         self.sys_lay = QVBoxLayout(sysc)
         self.sys_lay.setContentsMargins(*qt_theme.PAD_CARD)
         self.sys_lay.addWidget(TitleRow(_("System")))
@@ -329,12 +545,12 @@ class OverviewPage(QWidget):
         self.sys_lay.addWidget(self.sys_note)
         self.sys_lay.addStretch()
         row.addWidget(sysc)
-        last = _card()
+        last = self.last_card = _card()
         self.last_lay = QVBoxLayout(last)
         self.last_lay.setContentsMargins(*qt_theme.PAD_CARD)
         self.last_lay.addWidget(TitleRow(_("Letzte Runden")))
         self.last_rows = []
-        self.last_empty = _label(_("Noch keine Runden gespeichert."), "dim")
+        self.last_empty = _label(_("Noch keine Runden gespeichert."), "dim", wrap=True)
         self.last_lay.addWidget(self.last_empty)
         self.last_lay.addStretch()
         row.addWidget(last)
@@ -346,9 +562,10 @@ class OverviewPage(QWidget):
         self.days_chart = Chart()
         dl.addWidget(self.days_chart)
         self.days_card.setVisible(False)
-        page.addWidget(self.days_card)
         # 1.57.92 (user: "Bau verschiedene Diagramme ein"): when, where, as what and how well – overview.Charts
         self.chart_grid = TileGrid(min_width=380, columns=2)
+        self.chart_grid.last_spans, self.chart_grid.more = True, (900, 3)
+        self.chart_grid.addWidget(self.days_card)            # FSC-0116: one of them (a line of its own before)
         self.times_card, self.times_chart = self._chart_card(_("Wann du spielst – letzte {n} Tage", n=CHART_DAYS),
                                                              Heatmap(None))
         self.maps_card, self.maps_chart = self._chart_card(_("Häufigste Maps – letzte {n} Tage", n=CHART_DAYS),
@@ -357,8 +574,82 @@ class OverviewPage(QWidget):
                                                              MapBars(None))
         self.kills_card, self.kills_chart = self._chart_card(_("Kills der letzten Killer-Runden"), CountBars())
         page.addLayout(self.chart_grid)
+        edge = 2 * qt_theme.PAD_CARD[0] + 2          # side by side only where the heatmap's hours have their room
+        self.chart_grid.least_of = lambda: self.times_chart.wants() + edge if not self.times_card.isHidden() else 0
         self._charts_shown = None
         page_top.addStretch()
+
+    # ------------------------------------------------------------- "Minimal" (FSC-0081)
+    def set_minimal(self, on: bool):
+        """Only the map, large, and three switches; what the model does not send then is not there either."""
+        if on == self._minimal:
+            return
+        self._minimal, self._thumb_h, self._thumb_rev = on, THUMB_MINIMAL[0] if on else THUMB_H, None
+        self.thumb.setFixedSize(self._thumb_h + 12, self._thumb_h + 12)
+        self._map_side(False)
+        self.switch_title.setText(_("Im Spiel") if on else _("Funktionen"))
+        self.subtitle.setText(_(OVERVIEW_MINIMAL if on else PAGE_SUBTITLES["overview"]))
+        for w in (self.today_box, self.sys_card, self.last_card):
+            w.setVisible(not on)
+        # the switches stand under the words beside the large picture: one card fills the page, no second one below it
+        card, cards, words = self.switch_card, self._cards, self._map_words
+        if on:
+            cards.removeWidget(card)
+            words.insertWidget(words.count() - 1, card)              # below the buttons; the free room comes last then
+        else:
+            words.removeWidget(card)
+            cards.removeWidget(self.disc_card)
+            cards.addWidget(card)
+            cards.addWidget(self.disc_card)                          # the order from before
+        for room, free in zip(self._room, (not on, on)):
+            room.changeSize(0, 0, QSizePolicy.Minimum, QSizePolicy.Expanding if free else QSizePolicy.Fixed)
+        words.invalidate()
+        card.setProperty("class", "" if on else "card")
+        card.layout().setContentsMargins(*((0, 14, 0, 14) if on else qt_theme.PAD_CARD))
+        card.style().unpolish(card)
+        card.style().polish(card)
+
+    def _map_side(self, below: bool):
+        way = QBoxLayout.TopToBottom if below else QBoxLayout.LeftToRight
+        if self._map_lay.direction() != way:
+            self._map_lay.setDirection(way)
+            self._map_lay.setAlignment(self.thumb, Qt.AlignTop | (Qt.AlignHCenter if below else Qt.AlignLeft))
+
+    def _fit_map(self):
+        """"Minimal": the picture as large as the window has room for – beside the words while those keep their width, above
+        them in a narrow window."""
+        if not self._minimal:
+            return
+        m, view = self._map_lay.contentsMargins(), self.scroll.viewport().size()
+        inner = view.width() - 2 * 22 - m.left() - m.right() - 12                # (the card itself may still be wider than the page)
+        words = max(round(240 * qt_theme.current_zoom()), self._map_words.minimumSize().width())
+        high = view.height() - self.map_card.y() - m.top() - m.bottom() - 12 - 18
+        beside = inner - self._map_lay.spacing() - words
+        least, most = THUMB_MINIMAL
+        below = beside < least                                   # smaller the words would be higher than the picture
+        side = min(inner, least) if below else max(least, min(high, most, beside, inner // 2))
+        side = max(THUMB_H, side) // 4 * 4                       # not anew for every pixel
+        self._map_side(below)
+        if side != self._thumb_h:
+            self._thumb_h = side
+            self._paint_thumb()
+
+    def _paint_thumb(self):
+        """The map's picture at its size; with "Minimal" its frame is as large as the picture, whatever its shape."""
+        pic, h = self._thumb_pic, self._thumb_h
+        if pic is None:
+            self.thumb.clear()
+            return
+        h = h if pic.height >= pic.width else round(h * pic.height / pic.width)
+        pm = pixmap_from_pil(pic, max(1, h), self.devicePixelRatioF())                      # fits both ways
+        self.thumb.setPixmap(pm)
+        if self._minimal:
+            size = pm.deviceIndependentSize().toSize()
+            self.thumb.setFixedSize(size.width() + 12, size.height() + 12)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit_map()
 
     def _chart_card(self, title, widget):
         card = _card()
@@ -418,6 +709,10 @@ class OverviewPage(QWidget):
         self._status_now = (o.status_kind, o.status_text)
         if not self.status_line.isHidden():
             self._status_paint()
+        self.ask.show_question(getattr(o, "ask", None))
+        self.hint.show_hint(getattr(o, "hint", None))
+        self.scope_switch.show_scope(getattr(o, "scope", ""))
+        self.scope_note.show_note(getattr(o, "scope_note", ""), getattr(o, "scope_waits", True))
         _set(self.map_name, getattr(o, "headline", "") or o.map_label or _("Noch keine Map"))
         self.map_title.setVisible(bool(o.map_label))
         self._show_ops(getattr(o, "ops", None) or [])
@@ -431,11 +726,8 @@ class OverviewPage(QWidget):
             box.setVisible(not empty)
         if o.thumb_rev != self._thumb_rev:
             self._thumb_rev = o.thumb_rev
-            if thumb is None:
-                self.thumb.clear()
-            else:
-                h = THUMB_H if thumb.height >= thumb.width else round(THUMB_H * thumb.height / thumb.width)
-                self.thumb.setPixmap(pixmap_from_pil(thumb, max(1, h), self.devicePixelRatioF()))   # fits both ways
+            self._thumb_pic = thumb
+            self._paint_thumb()
         for box, f in zip(self.facts, o.facts):
             box.show_fact(f)
         _set(self.note, o.note)
@@ -466,6 +758,7 @@ class OverviewPage(QWidget):
                 box.show_fact(o.today[i])
             if card.isVisible() != (i < len(o.today)):
                 card.setVisible(i < len(o.today))
+        self._week_part.setVisible(bool(o.week))
         self.week_title.setVisible(bool(o.week))
         self.week_note.setVisible(bool(o.week))
         _set(self.week_note, o.week_note)
@@ -474,9 +767,10 @@ class OverviewPage(QWidget):
                 box.show_fact(o.week[i])
             card.setVisible(i < len(o.week))
         self._show_switches(getattr(o, "switches", None) or [])
+        self._fit_map()
+        self._show_discover(o)
         self._show_system(o)
         self._show_rounds(o.rounds)
-        self._show_news(o)
         days = getattr(o, "days", None) or {}
         if days:
             self.days_chart.show_state({"data": days, "dark": getattr(o, "dark", True), "panels": ("rounds",)})
@@ -510,7 +804,7 @@ class OverviewPage(QWidget):
             w = WrapCheck(SwitchButton())
             w.key = ""
             w.clicked.connect(lambda on, w=w: self._post("switch", (w.key, bool(on))))
-            state = _label(cls="dim")                          # under the box's text, not under the box
+            state = _label(cls="dim", wrap=True)               # under the box's text, not under the box
             pol = state.sizePolicy()                           # a box with nothing to say keeps the line: the
             pol.setRetainSizeWhenHidden(True)                  # row's boxes stay on one height
             state.setSizePolicy(pol)
@@ -570,6 +864,7 @@ class OverviewPage(QWidget):
         while len(self.switch_grids) < len(names):
             head = _label("", "sub")
             grid = TileGrid(min_width=SWITCH_W, columns=6, spacing=18, stretch=bool(len(names) == 1))
+            grid.least_of = self._switch_least
             self.switch_box.addWidget(head)
             self.switch_box.addLayout(grid)
             self.switch_grids.append((head, grid))
@@ -582,6 +877,10 @@ class OverviewPage(QWidget):
         for i, it in enumerate(items):
             at = names.index(groups[i]) if i < len(groups) else len(names) - 1
             self.switch_grids[at][1].addWidget(it)
+
+    def _switch_least(self) -> int:
+        """FSC-0116: px the longest word of all the boxes needs – one width, so that every group has the same columns."""
+        return max((it.minimumSizeHint().width() for it in self.switch_items if not it.isHidden()), default=0)
 
     def _op_clicked(self, op):
         if op is None or not op.action:
@@ -646,23 +945,7 @@ class OverviewPage(QWidget):
                 view["button"].setToolTip(tip)
         self.ops_card.setVisible(bool(ops))
 
-    def _show_news(self, o):
-        while len(self.news_rows) < len(o.news):
-            head, body = _label(wrap=True), _label(cls="dim", wrap=True)
-            pos = 1 + 2 * len(self.news_rows)
-            self.news_lay.insertWidget(pos, head)
-            self.news_lay.insertWidget(pos + 1, body)
-            self.news_rows.append((head, body))
-        for i, (head, body) in enumerate(self.news_rows):
-            shown = i < len(o.news)
-            head.setVisible(shown)
-            body.setVisible(shown and bool(o.news[i][2]))
-            if shown:
-                version, title, detail = o.news[i]
-                _set(head, f"{version} – {title}")
-                _set(body, detail)
-        _set(self.news_title, o.news_since)
-        self.news_card.setVisible(bool(o.news))      # isVisible() lies while the window is hidden
+    def _show_discover(self, o):
         d = getattr(o, "discover", None)
         self._disc_key = d[0] if d else None
         if d:
@@ -691,12 +974,18 @@ class OverviewPage(QWidget):
             if not shown:
                 bar.setVisible(False)
                 continue
-            label, text, frac, col = o.system[i]
+            label, text, frac, level = o.system[i]
             _set(name, label)
             _set(value, text)
             bar.setVisible(frac is not None)
             bar.setValue(round(1000 * min(1.0, max(0.0, frac or 0.0))))
-            want = qt_theme.bar_style(col) if col is not None else ""
+            c = qt_theme.colours(qt_theme.current_dark())     # never the accent: a red one looked like an alarm (1.65)
+            if value.__dict__.get("_level", "") != level:     # a hot spot has no bar: its number says it
+                value._level = level
+                value.setProperty("state", level)
+                value.style().unpolish(value)
+                value.style().polish(value)
+            want = qt_theme.bar_style(c[level or "handle"])
             if want != colour[0]:
                 colour[0] = want
                 bar.setStyleSheet(want)
@@ -729,8 +1018,7 @@ class RoundRowView(QFrame):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(4, 1, 2, 1)
         lay.setSpacing(6)
-        self.left, self.right = _label(), _label(cls="dim")
-        self.left.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # long names must not widen it
+        self.left, self.right = ElideLabel(), _label(cls="dim")
         lay.addWidget(self.left, 1)
         lay.addWidget(self.right)
         self.play = QPushButton()
@@ -744,7 +1032,7 @@ class RoundRowView(QFrame):
         lay.addWidget(self.play)
 
     def show_round(self, r):
-        _set(self.left, r[0])
+        self.left.set_full_text(r[0])                # FSC-0116: a long name ends in "…", it was cut in a letter
         _set(self.right, r[1])
         self._t = r[2] if len(r) > 2 else None
         has = len(r) > 3 and bool(r[3])
@@ -870,7 +1158,7 @@ class CapSlider(QSlider):
         p.end()
 
 
-SWITCH_PAGES = ("settings",)     # 1.57.88 (draft B of the settings): on these pages a tick box is an on / off switch
+SWITCH_PAGES = ("settings", "overlay")     # 1.57.88 (draft B of the settings): on these pages a tick box is an on / off switch
 ROW_COLUMN_W = 760               # 1.57.89: … and the cards are at most this wide (px × zoom): a row's name and its
                                  # control at the right end stay within one glance
 
@@ -1239,8 +1527,9 @@ def show_control(kind, w, extra, st):
         w.style().polish(w)
     if st.get("primary") and w.objectName() != "primary":     # 1.24: the main action (ui.primary)
         w.setObjectName("primary")
-        w.style().unpolish(w)
-        w.style().polish(w)
+        for part in [w] + w.findChildren(QWidget):            # (FSC-0113: a button's words and key are parts of it)
+            part.style().unpolish(part)
+            part.style().polish(part)
     elif w.objectName() == "primary" and not st.get("primary"):   # 1.57.172: it can move on (the connection window)
         w.setObjectName("")
         w.style().unpolish(w)
@@ -1257,6 +1546,13 @@ def show_control(kind, w, extra, st):
             w.setChecked(bool(st["pressed"]))                  # setChecked does not emit clicked
     if not isinstance(w, ChipButton) and ("glyph" in st or w.__dict__.get("_glyph_key")):
         set_glyph(w, st.get("glyph"), primary=bool(st.get("primary")))
+    row = w.__dict__.get("_status_row")
+    if row is not None:                                       # FSC-0111: in the status row of the recordings
+        st = row.look(w, st)
+    if st.get("bare"):                                        # … only the sign, its words in the tooltip
+        words = st.get("text", "")
+        be_bare(w, True, words)
+        st = {**st, "tip": st.get("tip") or words, "text": ""}
     if "level" in st and w.__dict__.get("_level", "") != st["level"]:   # 1.24.3: ui.level – state colour
         w._level = st["level"]                            # 1.24.5: compared in Python, not via a Qt property read
         w.setProperty("state", st["level"])
@@ -1280,7 +1576,9 @@ def show_control(kind, w, extra, st):
             w.setEchoMode(QLineEdit.Password)
     elif kind == "image":
         pil = st.get("pil")
-        if pil is not getattr(w, "_pil", None):
+        if hasattr(type(w), "show_pil"):
+            w.show_pil(pil)
+        elif pil is not getattr(w, "_pil", None):
             w._pil = pil
             if pil is None:
                 w.setText(st.get("text", ""))
@@ -1328,13 +1626,14 @@ def show_control(kind, w, extra, st):
             s.blockSignals(False)
         s.set_cap(st.get("cap"))
     elif kind in ("table", "chart", "log", "dashboard", "heatmap", "course", "tiles", "regions", "preview", "swatches", "host",
-                  "elements", "anchors"):
+                  "elements", "anchors", "rounds", "view"):
         w.show_state(st)
     elif kind == "hotkey":
         w.show_text(st.get("text", ""))
         w.show_recording(bool(st.get("recording")))
     elif kind in ("box", "card"):
-        pass
+        if "fill" in st:
+            w.set_fill(*st["fill"])
     else:                                                         # button, label, hint, value, title, big
         text = st.get("text", "")
         _set(w, text)
@@ -1392,18 +1691,20 @@ class CardColumn(QWidget):
 
     GAP = 12
 
-    def __init__(self, on_order=None, row_w: int = 0):
+    def __init__(self, on_order=None, row_w: int = 0, columns: int = 2):
         super().__init__()
         # 1.57.93 (user, on the settings in a wide window: "ich mag es nicht das es nicht ausgefüllt wird und soviel
         # schwarz bleibt"): with ``row_w`` (px, the most a card is wide) the cards stand in two columns once two
-        # fit – the first cards on the left, the rest on the right, about equally high; else one column as before
+        # fit – the first cards on the left, the rest on the right, about equally high; else one column as before.
+        # FSC-0116: up to ``columns`` of them (a full-screen window), never more than there are cards
         self._row_w = int(row_w)
-        self.two = False
+        self._most = max(2, int(columns)) if row_w else 1
+        self.count = 1                    # the columns in use
         outer = QHBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(self.GAP)
         self._cols = []
-        for _i in range(2):
+        for _i in range(max(2, self._most)):
             w = QWidget()
             v = QVBoxLayout(w)
             v.setContentsMargins(0, 0, 0, 0)
@@ -1412,12 +1713,13 @@ class CardColumn(QWidget):
             outer.addWidget(w, 1, Qt.AlignTop)
             self._cols.append((w, v))
         self._lay = self._cols[0][1]
-        self._cols[1][0].hide()
+        for w, _v in self._cols[1:]:
+            w.hide()
         if self._row_w:
             outer.addStretch(0)
-            self._cols[0][0].setMaximumWidth(self._row_w)
-            self._cols[1][0].setMaximumWidth(self._row_w)
-            self.setMaximumWidth(2 * self._row_w + self.GAP)
+            for w, _v in self._cols:
+                w.setMaximumWidth(self._row_w)
+            self.setMaximumWidth(self._most * self._row_w + (self._most - 1) * self.GAP)
         self.cards = []                   # [(id, card)] in the order shown
         self._grips = []
         self._default = []
@@ -1443,43 +1745,56 @@ class CardColumn(QWidget):
 
     TWO_FROM = 0.72        # two columns once each gets this share of ``row_w`` (below, a row's name would wrap)
 
-    def _split(self) -> int:
-        """How many of the cards (in their order) stand in the left column: all of them in one column, else the
-        count that leaves the two columns closest in height."""
-        shown = [c for _i, c in self.cards if not c.isHidden()]
-        if not self.two or len(shown) < 2:
-            return len(self.cards)
+    @property
+    def two(self) -> bool:
+        return self.count > 1
+
+    def _fit(self) -> int:
+        """The columns for this width."""
+        fit = int((self.width() + self.GAP) // (self._row_w * self.TWO_FROM + self.GAP)) if self._row_w else 1
+        return max(1, min(self._most, fit))
+
+    def _split(self) -> list:
+        """Where a column ends (places in the order of the cards, the last one always the end): the cuts that leave the
+        highest column lowest, then the columns closest in height."""
+        shown = [n for n, (_i, c) in enumerate(self.cards) if not c.isHidden()]
+        columns = min(self.count, len(shown))
+        if columns < 2:
+            return [len(self.cards)]
         def tall(c):                       # as high as it is now; before it was ever laid out, its size hint
             laid_out = c.testAttribute(Qt.WA_WState_Created) and c.height() > 1
             return c.height() if laid_out else max(c.sizeHint().height(), c.minimumHeight())
         heights = [tall(c) + self.GAP if not c.isHidden() else 0 for _i, c in self.cards]
-        total, best, left = sum(heights), (None, len(self.cards)), 0
-        for k, h in enumerate(heights[:-1], 1):
-            left += h
-            gap = abs(total - 2 * left)
-            if best[0] is None or gap < best[0]:
-                best = (gap, k)
+        best = None
+        for cuts in itertools.combinations(shown[1:], columns - 1):
+            ends = [*cuts, len(self.cards)]
+            tops = [sum(heights[a:b]) for a, b in zip([0, *cuts], ends)]
+            score = (max(tops), max(tops) - min(tops))
+            if best is None or score < best[0]:
+                best = (score, ends)
         return best[1]
 
     def _place(self):
         """The cards into the column(s), in their order."""
-        k = self._split()
+        ends = self._split()
         for n, (_i, card) in enumerate(self.cards):
-            lay = self._cols[0][1] if n < k else self._cols[1][1]
-            at = n if n < k else n - k
+            col = next(j for j, end in enumerate(ends) if n < end)
+            lay = self._cols[col][1]
+            at = n - (ends[col - 1] if col else 0)
             if lay.indexOf(card) != at:
                 hidden = card.isHidden()               # a move to the other column reparents the card, and Qt
                 for _w, other in self._cols:           # shows a reparented widget only on the next turn of the loop
                     other.removeWidget(card)
                 lay.insertWidget(at, card)
                 card.setVisible(not hidden)
-        self._cols[1][0].setVisible(k < len(self.cards))
+        for j, (w, _v) in enumerate(self._cols[1:], 1):
+            w.setVisible(j < len(ends))
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        two = bool(self._row_w) and self.width() >= 2 * self._row_w * self.TWO_FROM + self.GAP
-        if two != self.two:
-            self.two = two
+        count = self._fit()
+        if count != self.count:
+            self.count = count
             self._place()
 
     def ids(self) -> list:
@@ -1538,18 +1853,19 @@ class CardColumn(QWidget):
         at = self.mapFromGlobal(global_pos)
         y = at.y()
         others = [(i, c) for i, c in self.cards if c is not card]
-        right = self.two and at.x() > self._cols[1][0].x() - self.GAP // 2       # the column under the pointer
+        columns = [w for w, _v in self._cols if not w.isHidden()]                # the column under the pointer
+        under = max((j for j, w in enumerate(columns) if j == 0 or at.x() > w.x() - self.GAP // 2), default=0)
         pos = None
         last = -1
         for n, (_i, c) in enumerate(others):
-            if self.two and (c.parentWidget() is self._cols[1][0]) != right:
+            if self.two and c.parentWidget() is not self._cols[under][0]:
                 continue
             last = n
             if c.isVisible() and y < c.mapTo(self, c.rect().center()).y():
                 pos = n
                 break
         if pos is None:                    # below the column's last card: after it (an empty right column: the end)
-            pos = last + 1 if last >= 0 else (len(others) if right else 0)
+            pos = last + 1 if last >= 0 else (len(others) if under else 0)
         me = next(e for e in self.cards if e[1] is card)
         if self.cards.index(me) != pos:
             others.insert(pos, me)
@@ -1599,7 +1915,7 @@ class _Arranged:
         # 1.57.89: on the settings a card is at most ROW_COLUMN_W wide (rows, not a page-wide form); 1.57.93: two
         # such columns side by side in a wide window
         row_w = round(ROW_COLUMN_W * qt_theme.current_zoom()) if page_key in SWITCH_PAGES else 0
-        col = CardColumn(lambda ids, n=n: self._post("card_order", (page_key, n, ids)), row_w=row_w)
+        col = CardColumn(lambda ids, n=n: self._post("card_order", (page_key, n, ids)), row_w=row_w, columns=3)
         self.columns.append(col)
         return col
 
@@ -1609,6 +1925,7 @@ class _Arranged:
 
     # ---- 1.7.6 (user: "move the tab rows as I like"): the tabs of a row can be dragged; the order is remembered
     _tabsets = ()                          # [(tabs id, QTabWidget, {tab id: its widget})], set by the page
+    _front = ()                            # tab ids an older saved order does not know and that come first
     _applying = False                      # apply_tab_order is moving tabs: no posts
 
     @staticmethod
@@ -1633,6 +1950,7 @@ class _Arranged:
         user's order stays (before, any such list fell back to the built-in order)."""
         for tabs_id, tw, ids in self._tabsets:
             want = list(dict.fromkeys(str(i) for i in (saved or {}).get(tabs_id, []) if str(i) in ids))
+            want = [i for i in self._front if i in ids and i not in want] + want
             want += [i for i in ids if i not in want]
             if want == self._tab_ids(tw, ids):
                 continue
@@ -1721,8 +2039,8 @@ class TabList(QListWidget):
             rows, width = sum(sz.height() for sz in sizes), self.list_width()
         if self.width() != width:
             self.setFixedWidth(width)
-        if self.height() != rows + frame + 12:
-            self.setFixedHeight(rows + frame + 12)
+        if self.height() != rows + frame + 4:
+            self.setFixedHeight(rows + frame + 4)
 
     def _picked(self, row):
         if not self._syncing and 0 <= row < self._tabs.count():
@@ -1740,6 +2058,7 @@ class ListBeside(QWidget):
     too narrow for both (a small window, large text): the right edge of the settings was cut off there."""
 
     GAP = 12
+    TOP = 8                             # px above the list beside the tab: its first row level with the first card's title
 
     def __init__(self, side, tab_list, tabs):
         super().__init__()
@@ -1771,6 +2090,9 @@ class ListBeside(QWidget):
             self.box.setDirection(QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom)
             self.updateGeometry()
         self._list.set_across(0 if beside else width)
+        top = self.TOP if beside else 0                    # FSC-0116: above it the rows and the links stand close
+        if self._side.layout().contentsMargins().top() != top:
+            self._side.layout().setContentsMargins(0, top, 0, 0)
 
 
 DENSE_TABS = 11                        # from this many tabs in a row the bar gets less padding (qt_theme)
@@ -1793,6 +2115,8 @@ class HostView(QWidget):
             old.deleteLater()
         if w is not None:
             self.box.addWidget(w)
+            if self.parentWidget() is not None:              # FSC-0125: who shares out the room does it before w is laid out and
+                QGuiApplication.sendEvent(self.parentWidget(), QEvent(QEvent.LayoutRequest))    # shown, not after (PlayerSplit)
             w.show()
 
     def show_state(self, st):
@@ -1840,26 +2164,14 @@ def _accessible(text: str) -> str:
     return " ".join(text.split()).rstrip(":").strip()
 
 
-def _combo_px(w, zoom: float, px: int, top: int, whole: bool = False):
+def _combo_px(w, zoom: float, px: int, top: int):
     """A model choice ``px`` wide at 100 % (1.51), up to ``top`` where the row has room (1.55: FlowRow); 1.55.7: again
-    on every zoom change (qt_common.on_zoom). ``whole`` (FSC-0061): from the start as wide as its longest entry needs,
-    between the two."""
-    if whole:
-        w.setMinimumWidth(round(px * zoom))
-    else:
-        w.setFixedWidth(round(px * zoom))
+    on every zoom change (qt_common.on_zoom)."""
+    w.setFixedWidth(round(px * zoom))
     if top > px:                                  # a long name is cut less often
         w.setMaximumWidth(round(top * zoom))
         w._grow_to = w.maximumWidth()
     w.view().setMinimumWidth(round(260 * zoom))
-
-
-def _whole_combo(w) -> int:
-    """The width a choice needs for its longest entry. Qt's own size hint counts the drawn part of the letters only:
-    a full-width bracket at the end ("（全サバイバー）") was cut."""
-    fm, texts = w.fontMetrics(), [w.itemText(i) for i in range(w.count())]
-    more = max((fm.horizontalAdvance(t) for t in texts), default=0) - max((fm.boundingRect(t).width() for t in texts), default=0)
-    return min(w.maximumWidth(), w.sizeHint().width() + max(0, more))
 
 
 def _height_follows_width(w):
@@ -2017,12 +2329,42 @@ class FormPage(QWidget, _Arranged):
         self.controls = {}                 # key -> (kind, widget, extra)
         self.columns = []
         self._tabsets = []
-        page, lay = _scroll_page(title, page_key=page_key)
+        self.areas = None
+        if len(spec) == 1 and spec[0][0] == "tabs" and spec[0][2:] == ("areas",):      # the settings: rows in areas
+            from .qt_settings import SettingsPage
+            self.tab_links = {}
+            self.areas = SettingsPage(self, spec[0], page_key)
+            self.tab_list = self.areas.list
+            outer = QVBoxLayout(self)
+            outer.setContentsMargins(0, 0, 0, 0)
+            outer.addWidget(self.areas)
+            return
+        self._beside_title = None
+        if spec and spec[0][0] == "editor":                   # FSC-0128: its tools stand beside the page's title
+            self._beside_title = QWidget()
+            QVBoxLayout(self._beside_title).setContentsMargins(0, 0, 0, 0)
+        page, lay = _scroll_page(title, page_key=page_key, controls=self._beside_title)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(page)
         self._items(spec, lay, page_key)
-        lay.addStretch()
+        if self._beside_title is None:                        # an editor takes all the room itself
+            lay.addStretch()
+
+    def set_minimal(self, on: bool):
+        """FSC-0081: the lines of the scope in effect ("scope" in the spec)."""
+        for minimal, box in self.__dict__.get("scoped", ()):
+            box.setVisible(minimal == bool(on))
+
+    def set_title(self, text: str):
+        _set(next(w for w in self.findChildren(QLabel) if w.property("class") == "h1"), text)
+
+    def title_controls(self, bar):
+        """The part an editor puts at the right end of the page's title (below it where both do not fit)."""
+        holder = self._beside_title
+        holder.setSizePolicy(bar.sizePolicy())
+        holder.natural_width = bar.natural_width
+        holder.layout().addWidget(bar)
 
     def _items(self, spec, lay, page_key):
         """The items of a page spec (or of one column of a "split") into ``lay``."""
@@ -2058,7 +2400,10 @@ class FormPage(QWidget, _Arranged):
                         bl.setContentsMargins(*qt_theme.PAD_CARD)
                     bl.setSpacing(6)
                     self._group = []
-                    self._place(rows, bl, page_key)
+                    if self.__dict__.get("block_columns"):
+                        self._blocks(rows, bl, page_key)
+                    else:
+                        self._place(rows, bl, page_key)
                     self._align()
                     bl.addStretch()
                     tabs.addTab(body, _(label).replace("&", "&&"))
@@ -2144,6 +2489,21 @@ class FormPage(QWidget, _Arranged):
             else:
                 col = None
                 self._add(item, lay)
+
+    def _blocks(self, rows, lay, page_key):
+        """FSC-0128: the groups of a tab ("sub" begins one) side by side where the tab is wide enough."""
+        columns = BlockColumns(self.block_columns)
+        cuts = [i for i, r in enumerate(rows) if r[0] == "sub" and i]
+        if not cuts and len(rows) > 1 and rows[-1][0] == "hint":        # a few settings and what they are about
+            cuts = [len(rows) - 1]
+        cuts.append(len(rows))
+        at = 0
+        for end in cuts:
+            block = RowBlock()
+            self._place(rows[at:end], block.layout(), page_key)
+            columns.addWidget(block)
+            at = end
+        lay.addLayout(columns)
 
     def _panel(self, rows):
         card = _card()
@@ -2252,6 +2612,33 @@ class FormPage(QWidget, _Arranged):
                 self._add(c, il)
             lay.addWidget(box)
             return
+        if kind == "ways":                          # FSC-0094: lines that lead to where something is set up (last page of the setup)
+            from .qt_rows import column
+            box = QWidget()
+            column(box, *(self._way(sign, _(name), _(what), buttons) for sign, name, what, buttons in item[1]))
+            lay.addWidget(box)
+            return
+        if kind == "scope":                         # FSC-0081: ("scope", minimal, items) – there with this scope only
+            box = QWidget()
+            inner = QVBoxLayout(box)
+            inner.setContentsMargins(0, 0, 0, 0)
+            inner.setSpacing(lay.spacing())
+            for c in item[2]:
+                self._add(c, inner)
+            lay.addWidget(box)
+            self.__dict__.setdefault("scoped", []).append((item[1], box))
+            if item[1]:
+                box.hide()
+            return
+        if kind == "choices":                       # FSC-0081: ((key, what it means), …) – one of them, side by side where there is room
+            box = ChoiceBox()
+            for key, what in item[1]:
+                w = ChoiceCard(_(what), key == "st.scope_all")
+                w.clicked.connect(lambda _c=False, key=key: self._post("act", (key, True)))
+                box.grid.addWidget(w)
+                self.controls[key] = ("radio", w, None)
+            lay.addWidget(box)
+            return
         if kind == "chips":                         # 1.57.187: ("chips", keys) – several choices side by side
             row = FlowRow()
             for key in item[1]:
@@ -2260,11 +2647,6 @@ class FormPage(QWidget, _Arranged):
                 row.addWidget(w)
                 self.controls[key] = ("check", w, None)
             lay.addLayout(row)
-            return
-        if kind == "fold":                          # 1.29.1: a long explanation behind "Erklärung" – shut at first
-            bl = make_fold(item[1], lay)
-            for c in item[2]:
-                self._add(c, bl)
             return
         if kind == "note":                          # a fixed text of the page itself (setup assistant)
             lay.addWidget(_label(_(item[1]), wrap=True))
@@ -2279,7 +2661,24 @@ class FormPage(QWidget, _Arranged):
         if kind == "slider" and hasattr(self, "_group"):   # 1.8.8: its name lines up with the row labels
             self._group.append((extra[0], extra[1]))
 
+    def _way(self, sign, name, what, buttons):
+        from .qt_rows import Row
+        row = Row(name, what, icon=sign, bare=True)
+        for key, words, tip in buttons:
+            b = QPushButton(_(words))
+            b.setProperty("class", "quiet")
+            b.setFocusPolicy(Qt.TabFocus)
+            b.setToolTip(_(tip))
+            b.setAccessibleName(f"{name}: {_(words)}")
+            b.clicked.connect(lambda _c=False, key=key: self._post("setup_go", key))
+            row.ctl.add(b)
+            self.__dict__.setdefault("ways", {})[key] = b
+        return row
+
     def show_states(self, states):
+        if self.areas is not None:
+            self.areas.show_states(states)
+            return
         for key, (kind, w, extra) in self.controls.items():
             st = states.get(key)
             if st is not None:
@@ -2404,8 +2803,12 @@ FLOW_KINDS = ("button", "combo", "check", "radio", "label", "entry", "value", "b
 def _grows(node) -> bool:
     """A table, chart or the log below this node: it may take the free height of the page."""
     return (node.get("kind") in ("table", "chart", "log") and not node.get("fit")) or \
-        (node.get("kind") == "host" and bool(node.get("grow"))) or \
+        (node.get("kind") == "host" and bool(node.get("grow"))) or (node.get("board") or ("",))[0] in ("plan", "desk") or \
         any(_grows(c) for c in node.get("children", ()))
+
+
+def _tall(node) -> bool:
+    return bool(node.get("grow_row")) or any(_tall(c) for c in node.get("children", ()))
 
 
 def _fills(node) -> bool:
@@ -2425,9 +2828,10 @@ class AutoPage(QWidget, _Arranged):
         self._tabs = []                    # (key, QTabWidget, [keys of each page], [widget of each page])
         self._tabsets = []
         self._all = []
+        self._low = False
         self.columns = []
         fill = _fills(node) if node else False
-        page, lay = _scroll_page(title, scroll=not fill, page_key=page_key)
+        page, lay = _scroll_page(title, scroll=not fill or _tall(node), page_key=page_key, controls=self._title_controls(node))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(page)
@@ -2436,18 +2840,44 @@ class AutoPage(QWidget, _Arranged):
         if not fill:
             lay.addStretch()
 
+    def _title_controls(self, node):
+        """FSC-0125: the row of the page that belongs beside its title (ui: ``_dbdms_titlerow``), taken out of the page."""
+        kids = node.get("children", []) if node else []
+        n = next((c for c in kids if c.get("titlerow")), None)
+        if n is None:
+            return None
+        kids.remove(n)
+        lay = QVBoxLayout()
+        self._build(n, lay, self._all)
+        w = lay.itemAt(0).widget()
+        lay.removeWidget(w)
+        forget_items(lay)
+        return w
+
     def _build(self, n, lay, keys, top=False, column=None):
         kind, key = n["kind"], n["key"]
+        if n.get("board"):                             # FSC-0113: the pages "1v1" and "Timer"
+            from . import qt_boards
+            lay.addWidget(qt_boards.Builder(self, keys).make(n), 0 if n["board"][0] == "panel" else 1)      # a panel: as high as it needs
+            return
         keys.append(key)
         if kind in ("box", "card"):
-            holder = _card() if kind == "card" else QWidget()
+            holder = _card() if kind == "card" or n.get("bar") else QWidget()
             v = QVBoxLayout(holder)
-            v.setContentsMargins(*((14, 12, 14, 12) if kind == "card" else (0, 0, 0, 0)))
+            v.setContentsMargins(*((14, 12, 14, 12) if kind == "card" else (12, 8, 8, 8) if n.get("bar") else (0, 0, 0, 0)))
             v.setSpacing(6)
             if kind == "card":
                 head, hrow = _card_head(v)
                 self.controls[key + "#title"] = ("title", head, None)
             kids = n.get("children", [])
+            if n.get("head"):                         # FSC-0116: the filters, the links and the way back (statistics)
+                rows = HeadRows(spacing=8)
+                for c in kids:
+                    self._build(c, rows, keys)
+                v.addLayout(rows)
+                lay.addWidget(holder, 0)
+                self.controls[key] = (kind, holder, None)
+                return
             if n.get("grid"):                         # e.g. the game languages
                 g = QGridLayout()
                 g.setHorizontalSpacing(14)
@@ -2497,18 +2927,17 @@ class AutoPage(QWidget, _Arranged):
                 self.controls[key] = (kind, holder, None)
                 return
             if n.get("player"):
-                # FSC-0080: tiles and the player of the marked one: beside them from this page width on, else above them. Without
+                # FSC-0080: tiles and the player of the marked one: beside them where the window has room (FSC-0111), else above. Without
                 # a player the tiles have the whole width
-                sb = SideBySide(weights=(1, 1), over=True)
-                sb.setObjectName("player")
+                from .qt_recpage import PlayerSplit
+                sb = PlayerSplit()
                 for c in kids:
                     hw, _x = make_control("host", c["key"], self._post)
                     self.controls[c["key"]] = ("host", hw, None)
                     keys.append(c["key"])
                     sb.add(hw)
-                on_zoom(sb, lambda z, sb=sb, at=n["player"]: sb.set_limits(round(at * z), 0))
                 v.addWidget(sb, 1)
-                lay.addWidget(holder, 1 if top and _grows(n) else 0)
+                lay.addWidget(holder, 1 if top and (_grows(n) or n.get("grow_row")) else 0)
                 self.controls[key] = (kind, holder, None)
                 return
             if n.get("row") and any(c["kind"] == "host" for c in kids):
@@ -2533,6 +2962,18 @@ class AutoPage(QWidget, _Arranged):
                 return
             first = [c for c in kids if c.get("side") != "right"]
             last = list(reversed([c for c in kids if c.get("side") == "right"]))
+            if n.get("steady"):                       # FSC-0111: one line whatever is said in it
+                from .qt_recpage import StatusRow
+                row = StatusRow()
+                words = [c for c in kids if c["kind"] != "button"]
+                order = words + [c for c in reversed(kids) if c not in words]       # packed to the right one after the other
+                for c in order:
+                    self._build(c, row.box, keys)
+                row.take([(self.controls[c["key"]][1], c) for c in order])
+                v.addWidget(row)
+                lay.addWidget(holder)
+                self.controls[key] = (kind, holder, None)
+                return
             flow = n.get("row") and (n.get("wrap") or all(c["kind"] in FLOW_KINDS for c in kids))   # controls: they wrap
             inner = (FlowRow() if flow else QHBoxLayout()) if n.get("row") else v
             if inner is not v:
@@ -2560,7 +3001,9 @@ class AutoPage(QWidget, _Arranged):
                 _link_names(self.controls, [c["key"] for c in first + last])
             if inner is v and top and _grows(n):
                 v.addStretch()     # 1.11.14: the growing child hidden (empty statistics) – the rest stays on top
-            if column is not None:
+            if n.get("corner"):                        # FSC-0111: right of the tabs' names while its tab is open
+                self._corner = holder
+            elif column is not None:
                 column[0].add(column[1], holder, hrow)
             else:
                 lay.addWidget(holder, *(() if isinstance(lay, FlowRow) else (1 if top and _grows(n) else 0,)))
@@ -2576,21 +3019,30 @@ class AutoPage(QWidget, _Arranged):
                 tw.tabBar().hide()                     # App switches the pages ("Details", "‹ Übersicht")
                 tw.setDocumentMode(True)
             fill = bool(n.get("fill"))
+            tall = fill and _tall(n)                   # FSC-0111: in a small window the page scrolls, not the tab in it
             pages = []
             ids = {}                                   # model tab index (str) -> the tab's widget
+            corners = {}
             for j, c in enumerate(n.get("children", [])):
                 pw = QWidget()
                 pl = QVBoxLayout(pw)
                 pl.setContentsMargins(*((0, 0, 0, 0) if n.get("segments") else (8, 8, 8, 8)))   # segments: no frame
                 ks = []
+                self._corner = None
                 self._build(c, pl, ks, top=fill)       # filling tabs: a table takes the height of its page
-                pl.addStretch()
+                if not _tall(c):
+                    pl.addStretch()
                 if fill:                               # each page scrolls on its own, the filters stay on top
                     pw.setObjectName("page")
-                    sa = QScrollArea()
+                    if tall:
+                        from .qt_recpage import TabArea
+                    sa = TabArea() if tall else QScrollArea()
                     sa.setWidgetResizable(True)
                     sa.setFrameShape(QFrame.NoFrame)
-                    steady_scroll(sa)
+                    if tall:
+                        sa.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)       # it is as high as what it holds
+                    else:
+                        steady_scroll(sa)
                     sa.setWidget(pw)
                     tw.addTab(sa, "")
                     ids[str(j)] = sa
@@ -2600,8 +3052,16 @@ class AutoPage(QWidget, _Arranged):
                 # 1.8.82: every tab is a search hit by its name (like the hand-made pages' tabs) – the statistics'
                 # groups and parts; going there opens the tab, the App's model follows through currentChanged
                 self.controls[f"{key}#tab{j}"] = ("tab", tw, ids[str(j)])
+                if self._corner is not None:
+                    corners[ids[str(j)]] = self._corner
                 pages.append(ks)
                 keys.extend(ks)
+            if corners:
+                from .qt_recpage import TabCorners
+                tw._dbdms_corners = TabCorners(tw, corners)
+            if tall:
+                areas = [sa for sa in ids.values()]
+                tw.currentChanged.connect(lambda _i, areas=areas: [sa.follow() for sa in areas])
             by_widget = {w: int(i) for i, w in ids.items()}
             tw.currentChanged.connect(lambda i, k=key, t=tw, b=by_widget: self._post("act", (k, b.get(t.widget(i), i))))
             self._movable(key, tw, ids, self._page_key)
@@ -2618,13 +3078,14 @@ class AutoPage(QWidget, _Arranged):
             w._px = int(n["px"])
             on_zoom(w, lambda z, w=w, px=n["px"]: w.setFixedSize(round(px * z), round(px * z)))
         if kind == "combo" and n.get("px"):               # 1.51: as wide as the model says, whatever its longest
-            if n.get("whole"):                             # entry (the list shows all of it: view at its own width)
-                w.natural_width = lambda w=w: _whole_combo(w)
-            else:
-                w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            w.view().setTextElideMode(Qt.ElideNone)
-            on_zoom(w, lambda z, w=w, px=n["px"], top=n.get("px_max", 0), whole=bool(n.get("whole")):
-                    _combo_px(w, z, px, top, whole))
+            w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)   # entry (the list shows all of it:
+            w.view().setTextElideMode(Qt.ElideNone)                                  # view at its own width)
+            on_zoom(w, lambda z, w=w, px=n["px"], top=n.get("px_max", 0): _combo_px(w, z, px, top))
+        if n.get("short"):                                # FSC-0111: one line that ends in „…“
+            from .editorparts import ShortLine
+            w.deleteLater()
+            cls, w = w.property("class"), ShortLine()
+            w.setProperty("class", cls)
         if kind == "label" and n.get("px"):               # 1.52: names of one width – the choices beside them line up
             on_zoom(w, lambda z, w=w, px=n["px"]: w.setFixedWidth(round(px * z)))     # 1.55.7: and with the zoom
         if n.get("name"):                                 # 1.55.7: a choice without a label is named by the model
@@ -2643,6 +3104,15 @@ class AutoPage(QWidget, _Arranged):
         else:
             lay.addWidget(w, 1 if grow else 0)
         self.controls[key] = (kind, w, extra)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        low = self.height() < Table.LOW_H
+        if low != self._low:                           # FSC-0116: the window's height, never what the page holds
+            self._low = low
+            for kind, w, _extra in self.controls.values():
+                if kind == "table":
+                    w.set_low(low)
 
     def visible_keys(self) -> set:
         """Keys to read now: everything except the pages of tabs that are not on display. 1.8.70: by the page's
@@ -2791,12 +3261,22 @@ class MessageBox(QDialog):
         self.ok.setAutoDefault(not careful)
         self._open = True
         self.setAttribute(Qt.WA_ShowWithoutActivating, not activate)
+        self.setFixedWidth(self.WIDTH)
         self.adjustSize()
         # 1.29 (offscreen screenshot of the quality steps): adjustSize took the wrapped text's height for a wider
         # line than WIDTH leaves it – the last line of a long text was cut off; the layout's height for the width
         lay = self.layout()
         lay.activate()
-        self.resize(self.WIDTH, max(self.height(), lay.totalHeightForWidth(self.WIDTH)))
+        width, high = self.WIDTH, lay.totalHeightForWidth(self.WIDTH)
+        room = self.screen().availableGeometry()
+        while high > room.height() - 40 and width + 120 <= room.width():      # FSC-0099: a long note in large text on a small screen –
+            width += 120                                                      # wider, so that its buttons are there
+            high = lay.totalHeightForWidth(width)
+        if width > self.WIDTH:
+            self.setFixedWidth(width)
+            self.resize(width, high)
+        else:
+            self.resize(width, max(self.height(), high))
         self.show()
         self.raise_()
         if careful:
@@ -2825,7 +3305,9 @@ class MessageBox(QDialog):
         super().done(r)
 
 
-SETUP_OPTIONAL = ("Match-Daten", "Aufnahmen mit OBS", "Verbindungen", "Server")   # steps one can leave out
+SETUP_OPTIONAL = ("Weiteres einrichten",)   # what one can leave out
+SETUP_TITLES = {"Umfang": N_("Wie viel soll Fog Scout zeigen?")}      # a title of its own above the step
+SETUP_MINIMAL = {"Start und Meldungen": N_("Programmstart"), "Weiteres einrichten": ""}      # FSC-0081: with "Minimal"; "" = not there
 SETUP_SIDE_W = 190                # px (logical) of the step list beside the assistant, at least (its longest name)
 
 
@@ -2890,6 +3372,156 @@ class StepRow(QPushButton):
         p.end()
 
 
+class ChoiceScene(QWidget):
+    """What a choice shows in the game, without words: the map, a real one (show_map), its name and the time – ``more``: and what else
+    there is. Dark in every look, as the game is: the names in the maps are white. Where the cards stand below each other (ChoiceBox)
+    it is not there: both choices are seen at once."""
+    W, H = 320, 144                                  # its units
+
+    def __init__(self, more: bool):
+        super().__init__()
+        self.more, self.pic, self._pm = more, None, None
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return round(w * self.H / self.W)
+
+    def sizeHint(self):
+        return QSize(0, 0)
+
+    def paintEvent(self, _e):
+        c, s = qt_theme.colours(True), self.width() / self.W
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(c["bg"]))
+        p.drawRoundedRect(self.rect(), qt_theme.RADIUS["m"], qt_theme.RADIUS["m"])
+        p.scale(s, s)
+
+        def bar(x, y, w, h=4.0, alpha=.55):
+            q = QColor(c["dim"])
+            q.setAlphaF(alpha)
+            p.setPen(Qt.NoPen)
+            p.setBrush(q)
+            p.drawRoundedRect(QRectF(x, y, w, h), min(h / 2, 2), min(h / 2, 2))
+        side = 84.0
+        box = QRectF(14, 14, side, side)
+        if self.pic is None:
+            bar(box.x(), box.y(), side, side, .18)
+        else:
+            if self._pm is None or self._pm.height() != round(side * s * self.devicePixelRatioF()):
+                self._pm = pixmap_from_pil(self.pic, round(side * s), self.devicePixelRatioF())
+            w = side * self._pm.width() / max(1, self._pm.height())
+            p.setRenderHint(QPainter.SmoothPixmapTransform)
+            p.drawPixmap(QRectF(14, 14, w, side), self._pm, QRectF(self._pm.rect()))
+        bar(14, 106, 58, 5)                                         # its name, the time
+        bar(14, 117, 30, 4, .35)
+        if self.more:
+            for i, w in enumerate((46, 38, 42)):                    # the system values
+                bar(262 - w + 44, 16 + i * 9, w, 4, .4)
+            pen = QPen(QColor(c["dim"]), 2.4)
+            pen.setCapStyle(Qt.RoundCap)
+            for i, part in enumerate((.8, .55, .3)):                # the timers
+                p.setBrush(Qt.NoBrush)
+                p.setPen(pen)
+                p.drawArc(QRectF(276, 54 + i * 24, 15, 15), 90 * 16, -round(360 * 16 * part))
+                bar(246, 59 + i * 24, 22, 4, .4)
+            for i, h in enumerate((9, 15, 11, 20, 14, 24, 18)):      # the statistics
+                bar(122 + i * 12, 130 - h, 7, h, .4)
+            p.setPen(Qt.NoPen)                                      # a recording
+            p.setBrush(QColor(c["err"]))
+            p.drawEllipse(QRectF(122, 16, 7, 7))
+            bar(134, 17.5, 26, 4, .4)
+        p.end()
+
+
+class ChoiceBox(QWidget):
+    """The cards, side by side where there is room."""
+
+    def __init__(self):
+        super().__init__()
+        from .qt_layouts import TileGrid
+        self.grid = TileGrid(self, min_width=250, columns=2, spacing=12)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        beside = self.grid.cols_for(self.width()) > 1
+        for s in self.findChildren(ChoiceScene):
+            s.setVisible(beside)
+
+
+class ChoiceCard(QPushButton):
+    """FSC-0081: one of a few large choices – a picture, a ring, its name (the model's, like a round button) and what it means."""
+
+    def __init__(self, what: str, more: bool = False):
+        super().__init__()
+        self.setObjectName("choicecard")
+        self.setCheckable(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAccessibleDescription(what)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)      # as tall as its words
+        lay = QVBoxLayout(self)
+        self.scene, self.words = ChoiceScene(more), QVBoxLayout()
+        self.name, self.what = _label(cls="title", wrap=True), _label(what, "dim", wrap=True)
+        for w in (self.name, self.what):
+            w.setAttribute(Qt.WA_TransparentForMouseEvents)
+            self.words.addWidget(w)
+        self.words.setSpacing(4)
+        lay.setSpacing(0)
+        lay.addWidget(self.scene)
+        lay.addLayout(self.words)
+        lay.addStretch(1)
+        on_zoom(self, self._zoomed)
+
+    def _zoomed(self, z):
+        m = round(10 * z)
+        self.layout().setContentsMargins(m, m, m, m)
+        self.words.setContentsMargins(round(34 * z), round(10 * z), round(8 * z), round(6 * z))
+
+    def nextCheckState(self):
+        self.setChecked(True)                     # a click on the chosen one does not take it back
+
+    def text(self):
+        return self.name.text()
+
+    def setText(self, text):
+        self.name.setText(text)
+        self.setAccessibleName(text)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return self.layout().heightForWidth(w)
+
+    def sizeHint(self):
+        return self.layout().sizeHint()
+
+    def minimumSizeHint(self):
+        return self.layout().minimumSize()
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        c, z = qt_theme.colours(qt_theme.current_dark()), qt_theme.current_zoom()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        d = 16.0 * z
+        ring = QRectF(18 * z, self.name.geometry().y() + (self.name.fontMetrics().height() - d) / 2, d, d)
+        p.setPen(QPen(QColor(c["accent"] if self.isChecked() else c["dim"]), 1.6 * z))
+        p.drawEllipse(ring.adjusted(1, 1, -1, -1))
+        if self.isChecked():
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(c["accent"]))
+            p.drawEllipse(ring.adjusted(d * .28, d * .28, -d * .28, -d * .28))
+        p.end()
+
+
 class SetupPage(QWidget):
     """The setup assistant (first start, or "Einrichtung starten" in the settings): SETUP's steps one at a time,
     "Zurück" / "Weiter" / "Fertig" and "Überspringen". Done or skipped: post("setup_done"). 1.57.98 (user chose
@@ -2928,15 +3560,14 @@ class SetupPage(QWidget):
         self.seen_label = _label(cls="dim")
         self.seen_label.setContentsMargins(14, 0, 14, 8)
         col.addWidget(self.seen_label)
-        self.rows = []
-        opt_shown = False
+        self.rows, self.optional = [], []
         for i, (title, _items) in enumerate(SETUP):
             optional = title in SETUP_OPTIONAL
-            if optional and not opt_shown:
-                opt_shown = True
+            if optional and not self.optional:
                 lab = _label(_("Optional"), cls="navlab")
                 lab.setContentsMargins(14, 10, 14, 2)
                 col.addWidget(lab)
+                self.optional.append(lab)
             row = StepRow(_(title), optional)
             row.clicked.connect(lambda _c=False, i=i: self.go(i))
             self.rows.append(row)
@@ -2944,7 +3575,8 @@ class SetupPage(QWidget):
         col.addStretch(1)
         body.addWidget(side)
         self.steps = QStackedWidget()
-        self.pages = [FormPage(post, _("Einrichtung: {step}", step=_(title)), items) for title, items in SETUP]
+        self.pages = [FormPage(post, _(SETUP_TITLES.get(title, title)) if title in SETUP_OPTIONAL or title in SETUP_TITLES
+                               else _("Einrichtung: {step}", step=_(title)), items) for title, items in SETUP]
         for page in self.pages:
             page.setMaximumWidth(SETUP_W)               # a wide window: the keys stay next to their names
             self.steps.addWidget(page)
@@ -2956,7 +3588,7 @@ class SetupPage(QWidget):
         self.skip.clicked.connect(lambda: self._post("setup_done"))
         self.where = _label(cls="dim")
         self.back = QPushButton(_("Zurück"))
-        self.back.clicked.connect(lambda: self.go(self.steps.currentIndex() - 1))
+        self.back.clicked.connect(lambda: self._step(-1))
         self.next = QPushButton()
         self.next.setObjectName("primary")
         self.next.clicked.connect(self._next)
@@ -2969,7 +3601,24 @@ class SetupPage(QWidget):
         foot.addWidget(self.next)
         lay.addLayout(foot)
         self.seen = set()
+        self.scenes = self.findChildren(ChoiceScene)
+        self.there = list(range(len(SETUP)))             # the steps the scope in effect has (FSC-0081)
         self.go(0)
+
+    def set_minimal(self, on: bool):
+        """FSC-0081: the steps and lines of the scope in effect. The step on display stays – the choice is one of them."""
+        self.there = [i for i, (title, _items) in enumerate(SETUP) if not (on and SETUP_MINIMAL.get(title) == "")]
+        for i, (title, _items) in enumerate(SETUP):
+            name = on and SETUP_MINIMAL.get(title) or title
+            self.rows[i].setText(_(name))
+            self.rows[i].setVisible(i in self.there)
+            self.pages[i].set_minimal(on)
+            if name != title or not on and title in SETUP_MINIMAL and title not in SETUP_OPTIONAL:
+                self.pages[i].set_title(_("Einrichtung: {step}", step=_(name)))
+        for lab in self.optional:
+            lab.setVisible(any(i in self.there for i, (title, _items) in enumerate(SETUP) if title in SETUP_OPTIONAL))
+        self.seen &= set(self.there)
+        self.go(self.steps.currentIndex())
 
     def restart(self):
         """A new run of the assistant (not a resume): no step seen yet, back at the first."""
@@ -2977,23 +3626,38 @@ class SetupPage(QWidget):
         self.go(0)
 
     def go(self, i: int):
-        i = max(0, min(len(self.pages) - 1, i))
+        i = i if i in self.there else self.there[-1]
+        at, total = self.there.index(i), len(self.there)
         self.seen.add(i)
         self.steps.setCurrentIndex(i)
-        _set(self.where, _("Schritt {n} von {total}", n=i + 1, total=len(self.pages)))
-        self.back.setEnabled(i > 0)
-        _set(self.next, _("Fertig") if i == len(self.pages) - 1 else _("Weiter"))
+        _set(self.where, _("Schritt {n} von {total}", n=at + 1, total=total))
+        self.back.setEnabled(at > 0)
+        _set(self.next, _("Fertig") if at == total - 1 else _("Weiter"))
         for k, row in enumerate(self.rows):
             row.setChecked(k == i)
             row.set_done(k in self.seen)
+        self.bar.setRange(0, total)
         self.bar.setValue(len(self.seen))
-        _set(self.seen_label, _("{n} von {total} angesehen", n=len(self.seen), total=len(self.pages)))
+        _set(self.seen_label, _("{n} von {total} angesehen", n=len(self.seen), total=total))
+
+    def wants_map(self) -> bool:
+        """The choice is on display and has no map picture yet."""
+        return any(s.pic is None for s in self.scenes) and self.pages[self.steps.currentIndex()].isAncestorOf(self.scenes[0])
+
+    def show_map(self, pic):
+        if pic is not None:
+            for s in self.scenes:
+                s.pic = pic
+                s.update()
+
+    def _step(self, by: int):
+        self.go(self.there[max(0, min(len(self.there) - 1, self.there.index(self.steps.currentIndex()) + by))])
 
     def _next(self):
-        if self.steps.currentIndex() == len(self.pages) - 1:
+        if self.steps.currentIndex() == self.there[-1]:
             self._post("setup_done")
         else:
-            self.go(self.steps.currentIndex() + 1)
+            self._step(1)
 
     def show_states(self, states):
         for page in self.pages:

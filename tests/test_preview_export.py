@@ -398,7 +398,7 @@ def test_the_status_line_tells_to_take_the_suggestions_only_where_it_can_be_done
     win.goto(3.0)                                                             # the playhead goes on to the other recording
     assert zoom._pump(qapp, lambda: win.preview.suggest)
     zoom._still(qapp, win)
-    assert not win.preview.suggest_fits() and "a.mkv" in win.status.text() and "Vorschläge übernehmen" not in win.status.text()
+    assert not win.preview.suggest_fits() and "a.mkv" in win.status.text() and "„Übernehmen“ verdeckt" not in win.status.text()
     win.goto(1.0)
     zoom._still(qapp, win)
     assert win.preview.suggest_fits() and "1 Textstellen gefunden" in win.status.text()

@@ -715,6 +715,9 @@ def test_nothing_is_saved_while_it_is_open_which_project_it_is(qapp, tmp_path, r
             win._safety_net()
             assert reg.wait_idle(30)
             return len(_files(tmp_path)) - len(files)
+
+        def written():                          # a file another program holds for a moment is written again by itself
+            return _pump(qapp, lambda: due() == 1)
         assert due() == 0
         win.take_over(1.0, 6.0, 2.0)                                              # and once more
         assert due() == 0 and [(p.start, p.end) for p in win.parts] == [(1.0, 6.0)] and win.notice.key == "ambiguous"
@@ -732,13 +735,13 @@ def test_nothing_is_saved_while_it_is_open_which_project_it_is(qapp, tmp_path, r
         elif end == "none of them":
             pos = win.pos
             win.notice.choose("ignore")
-            assert due() == 1 and win.pos == pos and win.notice.key is None and win._pending_take_over is None
+            assert written() and win.pos == pos and win.notice.key is None and win._pending_take_over is None
         elif end == "saved by hand":
             win.save_project()
             assert _written(qapp, win) and due() == 1
         elif end == "cut":
             _cut(win, 3.0)
-            assert due() == 1 and win.notice.key == "ambiguous"
+            assert written() and win.notice.key == "ambiguous"
     finally:
         _close(qapp, win)
     assert reg.wait_idle(30)

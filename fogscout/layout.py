@@ -379,7 +379,8 @@ LOADOUT_PER_FACE = 1.3         # a survivor's perk diamond: this many portraits 
 # 0.11 below, the row above ends 1.07 above
 # 1.57.21 (user: "Meg Broken-Logo überlappt"): a status (Broken, the "!" marks) widens the status line – room for it
 LOADOUT_NAME_X = 2.5           # the row's left edge right of the portrait's centre (right of the status icon)
-LOADOUT_NAME_Y = -0.42         # its centre relative to the portrait's centre (the status icon's middle)
+LOADOUT_NAME_Y = -0.33         # its centre relative to the portrait's centre (the status icon's middle; 2.0: measured anew
+                               # at full size, its ring spans 0.68 above … 0.02 below – the row stood 6 px too high)
 LOADOUT_ROW_H = 0.46           # its height (a perk's diamond)
 LOADOUT_NAME_ROOM = 0.6        # at most this tall (more would reach the name or the row above)
 

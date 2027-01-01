@@ -48,7 +48,7 @@ TIPS = {
     'Beispiel laden':
         'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.',                                # 1.57.95
     'Für alle übernehmen':
-        'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.',                                # 1.57.95
+        'Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.',                                # 1.57.95
     "Einrichten": "Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon "
                   "erledigt ist.",                                                            # 1.57.90, 1.57.172
     "Redirect-URI kopieren": "Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.",
@@ -135,7 +135,7 @@ TIPS = {
         "Map“, darunter Suche/Lobby (z. B. „Suche läuft: 02:13 · Nurse“) oder die letzte Runde. Gilt nicht, "
         "wenn du die Karte selbst ausgeblendet hast.",
     "Etagen untereinander zeigen":
-        "An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie "
+        "An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie "
         "eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ "
         "oder der Hotkey schaltet jederzeit um.",
     "Eigene Bilanz unter dem Timer":
@@ -161,13 +161,13 @@ TIPS = {
         "Eine eigene Karte, solange eine Map im Match zu sehen ist: wie viele Runden du heute gespielt hast, wie "
         "lange, Ø Kills bzw. Entkommen laut Stats-Seite und die Uhrzeit. Position darunter, Grösse über den "
         "Grössenregler („Heute“ wählen).",
-    "Serie der laufenden Sitzung (4K / Entkommen)":
-        "Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der "
-        "laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.",
+    "Serie der laufenden Sitzung (ab 3K / Entkommen)":
+        "Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der "
+        "laufenden Sitzung – Farming zählt nicht.",
     "Dunkle Fläche hinter „Heute“":
         "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter „Heute“.",
     "Eingaben mit der Aufnahme speichern (für den Clip-Editor)":
-        "Mit OBS-Aufnahmen: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der "
+        "Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der "
         "Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme "
         "verschoben und gelöscht.",
     "Opfergabe neben den Perks":
@@ -279,8 +279,8 @@ TIPS = {
         "Statistik und Aufnahmen laufen weiter. Auch als Knopf in der Übersicht.",
     "In kleinen DBD-Fenstern ausblenden":
         "Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm "
-        "im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und OBS-Aufnahmen laufen weiter. Wird "
-        "das Fenster wieder gross, erscheint das Overlay von selbst.",
+        "im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird "
+        "das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.",
     "Weich ein- und ausblenden":
         "Karte, Systemwerte und „Heute“ blenden in einer Drittelsekunde ein und aus, statt hart zu erscheinen. "
         "Die Musik hat ihr eigenes Häkchen.",
@@ -332,8 +332,33 @@ TIPS = {
                                     "voll, der zweite halb, der dritte zu einem Viertel, der vierte zu einem Achtel. "
                                     "Aus: alle Boni zählen voll – zum Vergleich.",                    # 1.51
     "Rechner zurücksetzen": "Leert alle Builds und setzt die Annahmen auf die Startwerte.",          # 1.51.1
-    "Als Build A merken": "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt "
-                          "ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.",   # 1.52
+    # FSC-0115
+    "Vergleich merken": "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach "
+                        "neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.",
+    # FSC-0125
+    "Alle Annahmen": "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.",
+    "Alle Ergebnisse": "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.",
+    "Aufschlüsselung": "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.",
+    "Was die Perks tun": "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.",
+    "Bester nächster Perk": "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.",
+    "Würfeln": "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.",
+    "Quellen und Regeln": "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.",
+    "Meine Builds": "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen "
+                    "nur auf diesem PC.",
+    "Letztes Loadout übernehmen": "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten "
+                                  "Match-Daten in den Rechner.",
+    "Build speichern": "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem "
+                       "Inhalt. Derselbe Name ersetzt den alten Stand.",
+    "In die gewählte Karte laden": "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte "
+                                   "des Killers.",
+    "Build löschen": "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.",
+    "So kommt die Zeit zustande": "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu "
+                                  "bleibt gemerkt.",
+    "So kommt das Tempo zustande": "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu "
+                                   "bleibt gemerkt.",
+    "Für alle": "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. "
+                "Ein Item ersetzt das bisherige.",
+    "Herausnehmen": "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.",
     "Vergleich beenden": "Vergisst Build A; die Tabelle zeigt wieder nur die jetzige Auswahl.",          # 1.52
     "Farming ausblenden": "An: Farming-Runden (Crossplay aus, Farming-Region, Farming-Gegner) bleiben aus Statistik, "
                           "Aufnahmen und Clips draussen – ein Schalter für alle drei. Aus: sie zählen wie jede andere "
@@ -359,7 +384,9 @@ TIPS = {
                                                 "geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit "
                                                 "rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick "
                                                 "unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes "
-                                                "Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.",
+                                                "Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. "
+                                                "Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben "
+                                                "in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.",
     "Nur den hörbaren Ton hochladen":                              # FSC-0021
         "Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen "
         "Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den "
@@ -367,7 +394,7 @@ TIPS = {
         "Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür "
         "gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 "
         "oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet "
-        "sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine "
+        "sich nach den Spuren, die bei der Aufnahme gemeldet wurden, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine "
         "Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.",
     "Client-Datei laden …": "Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem "
                             "Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird "
@@ -423,11 +450,18 @@ TIPS = {
                              "reicht; der Link erscheint danach im Rechtsklick-Menü.",
     "Auch Lobby, Suche und Menü anzeigen": "Aus = der Status erscheint nur während einer Runde; sonst auch „Sucht ein "
                                            "Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.",
-    "Jede Runde mit OBS aufnehmen": "Das Programm startet die OBS-Aufnahme beim Map-Banner und stoppt sie beim "
-                                    "erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.",
+    "Jede Runde aufnehmen": "Das Programm startet die OBS-Aufnahme beim Map-Banner und stoppt sie beim "
+                            "erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.",
+    "OBS einrichten": "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal "
+                      "geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.",
+    "Einrichtung in OBS:": "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene "
+                           "Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.",
+    "Zurück zu meiner OBS-Einrichtung": "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ "
+                                        "bleibt in OBS liegen, löschen kannst du es dort.",
+    "obsproject.com öffnen": "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.",
     "Verbindung testen": "Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer "
                          "und ob der Aufnahmeordner erreichbar ist.",
-    "Aufnahmeordner wählen …": "Ordner, in den OBS die Runden legt – z. B. auf der externen Platte. Gemerkt wird das "
+    "Aufnahmeordner wählen …": "Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das "
                                "Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das "
                                "Programm den Ordner trotzdem.",
     "Killer würfeln":
@@ -453,14 +487,8 @@ TIPS = {
         "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, "
         "auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das "
         "Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows "
-        "auf; die Spielaufnahme gibt es als Häkchen darunter. Aus: die Quelle wird nur ausgeblendet, deine eigene "
+        "auf. Aus: die Quelle wird nur ausgeblendet, deine eigene "
         "Bildschirmaufnahme bleibt unangetastet.",
-    "Dafür die OBS-Spielaufnahme verwenden":
-        "Statt der Fensteraufnahme legt das Programm in OBS eine Spielaufnahme „Fog Scout – DBD-Spiel“ an und "
-        "blendet die Fensteraufnahme aus. Die Spielaufnahme braucht etwas weniger Leistung; OBS hängt sich dafür mit "
-        "seinem Anti-Cheat-kompatiblen Hook ins Spiel – das macht OBS, nicht dieses Programm. Ihr eigener Ton bleibt "
-        "aus, der Spielton kommt weiter über die Tonquelle „Fog Scout – DBD“. Nur zusammen mit „Nur das DBD-Fenster "
-        "aufnehmen“.",
     "Wiederholungspuffer mit DBD starten und stoppen": "Das Programm startet den Wiederholungspuffer in OBS, sobald "
                                                        "DBD läuft, und stoppt ihn, wenn DBD zu ist – so kostet er "
                                                        "ausserhalb des Spiels nichts und du musst nicht daran denken.",
@@ -472,14 +500,13 @@ TIPS = {
                                                       "– ohne Neukodierung, in Sekunden. Seit 1.5.5 standardmässig "
                                                       "aus: Am PC des Nutzers lief der Rundenteil der zusammengefügten "
                                                       "Datei zu schnell. Klappt es nicht, bleiben beide Dateien liegen.",
-    "Aufnahmen einrichten …": "Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).",
+    "Aufnahmen einrichten …": "Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).",
     "Qualität verbessern …": "Was die Aufnahme unscharf macht und wie OBS am besten eingestellt wird – was eine "
                              "Anfrage setzen kann (Ausgabeauflösung, Bildrate, einfache Aufnahmequalität), stellt "
                              "„In OBS einstellen“ ein, die alten Werte werden gemerkt.",
     "OBS-Werte zurücksetzen": "Stellt die OBS-Werte von vor „In OBS einstellen“ wieder her.",
-    "Serverregionen auswählen …": "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in "
-                                  "denen DBD Matches suchen soll.",
-    "Verbindung prüfen …": "Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.",
+    "Verbindung prüfen …": "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.",
+    "Probe aufnehmen": "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.",
     "Farming-Runden im Unterordner „Farming“ ablegen": "Runden, die das Programm als Farming erkennt (Crossplay aus "
                                                         "oder die Farming-Region), landen im Unterordner „Farming“ "
                                                         "des Aufnahmeordners statt zwischen den normalen Runden. "
@@ -498,14 +525,14 @@ TIPS = {
     "Aufnahme löschen": "Löscht die markierte Aufnahme (und ihren Vorlauf) von der Platte – nach Rückfrage.",
     "Aufnahmeordner öffnen": "Öffnet den Aufnahmeordner im Explorer.",
     # 1.15: the recording card
-    "Aufnahme starten": "Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du "
+    "Aufnahme starten": "Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du "
                         "sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.",
     "Aufnahme stoppen": "Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den "
                         "Aufnahmeordner.",
-    "Pause": "Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken "
+    "Pause": "Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken "
              "bleiben an ihrer Stelle.",
     "Fortsetzen": "Setzt die pausierte Aufnahme fort.",
-    "Clip speichern (F8)": "Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip "
+    "Clip speichern (F8)": "Wie F8: speichert die letzten Sekunden als Sofort-Clip "
                            "(Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.",
     "Marke setzen": "Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. "
                     "Ohne Sofort-Clip.",
@@ -541,7 +568,6 @@ TIPS = {
                     "Match übernimmt die automatische Erkennung wieder.",
     "Bild hinzufügen …": "Eigenes Kartenbild für diese unbekannte Map anlegen – Name und Realm sind schon "
                          "eingetragen, der Hintergrund wird automatisch entfernt.",
-    "Verstanden": "Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.",
     "Zuordnen …": "Der gelesene Name gehört zu einer vorhandenen Map (z. B. anders geschrieben)? Einmal "
                   "zuordnen – danach wird er automatisch erkannt.",
     "Falsch erkannt": "Die erkannte Map stimmt nicht: Karte ausblenden, Timer zurücksetzen, die Runde wird nicht "
@@ -551,8 +577,7 @@ TIPS = {
     "Server-Tab öffnen": "Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.",
     "Farming prüfen …": "Öffnet die Statistik-Übersicht mit der Zeile, die sagt, warum diese Runden nach Farming "
                         "aussehen – dort markieren oder ignorieren.",
-    "Match-Daten einrichten …": "Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den "
-                                "Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.",
+    "Match-Daten einrichten …": "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.",
     "Einrichten …": "Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, "
                     "danach zählen Kills, Entkommen und Bloodpoints in der Statistik.",
     "Weitere 100 Runden anzeigen": "Die Liste zeigt die neuesten 100 Runden der Auswahl; jeder Klick hängt 100 "
@@ -648,6 +673,9 @@ TIPS = {
     "Standard": "Alle Hotkeys auf die Voreinstellung zurücksetzen.",
     "Beim Minimieren in den Infobereich":
         "Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.",
+    "Eigenes Dateifenster":
+        "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner "
+        "wählst. Mit Administratorrechten nimmt es immer das eigene.",
     "Mit Windows starten":
         "Startet das Programm bei der Anmeldung im Infobereich.",
     "Beim Start Updates installieren":
@@ -668,9 +696,13 @@ TIPS = {
         "Schliesst du DBD nach mindestens einer Runde, öffnet das Programm stats.deadbydaylight.com im Browser. Das "
         "Userscript speichert dann die letzten 30 Matches, das Programm liest sie ein und löscht die Datei. Nie "
         "während DBD läuft.",
-    "Userscript kopieren": "Kopiert das Userscript in die Zwischenablage. In Tampermonkey „Neues Skript erstellen“, "
-                           "alles ersetzen und speichern. Es liest nur die Match-Liste, die die Seite selbst lädt – "
-                           "keine Konto- oder Login-Daten – und schickt nichts irgendwohin.",
+    "Anleitung öffnen": "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.",
+    "Skript installieren": "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt "
+                           "dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet "
+                           "sich nichts.",
+    "Skript kopieren": "Kopiert das Userscript in die Zwischenablage. In Tampermonkey „Neues Skript erstellen“, "
+                       "alles ersetzen und speichern. Es liest nur die Match-Liste, die die Seite selbst lädt – "
+                       "keine Konto- oder Login-Daten – und schickt nichts irgendwohin.",
     "Alle Matches neu speichern":                                                                   # 1.8.52
         "Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn "
         "keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.",
@@ -686,8 +718,9 @@ TIPS = {
                           "gleich danach an.",
     "Namen kopieren": "Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.",
     "Discord-Profil öffnen": "Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.",
-    "GitHub öffnen": "Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) "
-                     "hilft beim Suchen.",
+    "Fehler melden": "Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus "
+                     "„Diagnose kopieren“ (Seite Log) hilft beim Suchen.",
+    "Idee oder Feedback": "Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.",
     "Alle löschen": "Alle eigenen Map-Zuordnungen löschen (die Namen werden dann wieder als unbekannt "
                     "gemeldet).",
     "Datenordner öffnen": "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.",
@@ -702,7 +735,7 @@ TIPS = {
     "Eigenes Bild löschen": "Löscht dein Bild für die gewählte Map – danach gilt wieder das mitgelieferte.",
     "Speichern": "Bild umwandeln und speichern; die Karte wird sofort angezeigt.",
     "Abbrechen": "Schliessen, ohne etwas zu ändern.",
-    "Aufnahme schon am Ladebildschirm starten": 'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.',
+    "Aufnahme schon am Ladebildschirm starten": 'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.',
     'F8 speichert die letzten Sekunden als Sofort-Clip': 'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.',
     'Ton in OBS einstellen, sobald DBD startet:': 'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.',
     'DBD': 'Ton des Spiels in der Aufnahme.',
@@ -719,15 +752,24 @@ TIPS = {
     'Ist Farming': 'Die markierten Runden der Liste sind Farming-Runden (und kein Custom Game mehr); ihre Aufnahmen wandern in den Ordner „Farming“. Zurück: „Farming an/aus“ unter „Letzte Runden“.',
     'Kein Farming': 'Die markierten Runden der Liste sind normale Runden – sie bleiben, wie sie sind, und werden nie wieder vorgeschlagen.',
     # 1.14: the overview's card "Schnell ein/aus" (overview.switches)
+    "Loadouts der Mitspieler": "Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre "
+        "Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.",
+    "Karte zeigen": "Zeigt oder verbirgt die Karte.",
+    "Minimal": "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.",
+    "Alles": "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.",
+    "Rundenzeit zeigen": "Rundentimer unter der Karte anzeigen",
     "Automatische Erkennung":
         "Erkennt die Map beim Match-Start am Banner und blendet die Karte ein. Aus: nur noch von Hand (Scannen, "
         "Map wählen). Dasselbe Häkchen steht unter Einstellungen → Erkennung.",
     "Aufnahmen mit OBS":
         "OBS nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine "
         "F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.",
+    "Aufnahmen mit Fog Scout":
+        "Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine "
+        "F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.",
     "Lobby-Meldung":
         "Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD "
-        "nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.",
+        "nicht vorne ist“ bleiben unter Einstellungen → Meldungen.",
     "Systemwerte im Spiel":
         "Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die "
         "Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.",

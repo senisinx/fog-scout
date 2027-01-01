@@ -610,7 +610,10 @@ def test_the_app_cross_fades_a_song_change_and_the_list_slides(app_root, monkeyp
         assert app._media_trans is None and win.calls[-2][0] == "render" and win.calls[-2][1]["rows"][0][0][0] == "Save Your Tears"
         # a song that is not in the list: plain cross-fade without sliding rows
         app.media.now = media.NowPlaying("Other Song", "Someone", True, time.time())
-        app._media_card()
+        with monkeypatch.context() as clock:                         # (as above: a busy runner was past the fade by now)
+            start = time.monotonic()
+            clock.setattr(time, "monotonic", lambda: start)
+            app._media_card()
         kind, old, new, t = win.calls[-1]
         assert kind == "blend" and new.get("anim") is None            # (_forced: the sample list stays on the card)
         # fading off: the old behaviour (the card starts from nothing), no transition

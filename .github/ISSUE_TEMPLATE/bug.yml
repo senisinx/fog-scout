@@ -1,0 +1,38 @@
+name: Report a bug / Fehler melden
+description: Something in Fog Scout does not work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Please remove player names and private data from texts and pictures. English or German is fine. Security problems: please report them privately, see SECURITY.md.
+
+        Diese Seite ist öffentlich. Bitte entferne Spielernamen und private Daten aus Texten und Bildern. Deutsch oder Englisch, beides passt. Sicherheitsprobleme bitte vertraulich melden, siehe SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Was ist passiert?
+      description: "What did you do, what did you expect, what happened instead? / Was hast du gemacht, was hast du erwartet, was kam stattdessen?"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "Settings › About / Einstellungen › Über"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics / Diagnose
+      description: "Log page › Copy diagnostics, then paste here. Look through it first. / Seite Log › Diagnose kopieren, dann hier einfügen. Sieh den Text vorher durch."
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Privacy / Datenschutz
+      options:
+        - label: There are no player names and no private data in this report. / In dieser Meldung stehen keine Spielernamen und keine privaten Daten.
+          required: true

@@ -396,8 +396,8 @@ class Replay:
         replay = self
 
         class Reader(detector.BannerReader):
-            def read(self, img, frame_w, frame_h, letterboxed=False, bars=None, dim=False):
-                sep, res = super().read(img, frame_w, frame_h, letterboxed=letterboxed, bars=bars, dim=dim)
+            def read(self, img, frame_w, frame_h, letterboxed=False, bars=None, dim=False, now=None):
+                sep, res = super().read(img, frame_w, frame_h, letterboxed=letterboxed, bars=bars, dim=dim, now=now)
                 replay.banner_look(sep, res)
                 return sep, res
 

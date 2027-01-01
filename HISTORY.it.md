@@ -4,6 +4,23 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Registrare senza OBS e un inizio più facile 2.0** – Se vuoi, Fog Scout registra da solo i tuoi round. «Minimale» mostra solo la mappa, il suo nome e la durata del round. Configurazione, impostazioni, registrazioni e calcolatore sono riordinate, e una breve introduzione ti mostra l'essenziale.
+- **Avvisi e barra laterale più chiari 1.64.16** – Gli avvisi di Fog Scout mostrano con un simbolo e un colore di che cosa si tratta. «Server» ha una riga propria a sinistra, le pagine sono divise in gruppi e la finestra dell'aggiornamento mostra a che punto è.
+- **Collegare OBS passo per passo 1.64.15** – Una finestra ti guida nella configurazione di OBS e alla fine fa una breve registrazione di prova. Fog Scout apre OBS da solo.
+- **Piccole correzioni in più pagine 1.64.14** – 1v1 e Timer sfruttano meglio uno schermo largo. Nell'editor delle clip il testo più grande non sposta più i pulsanti.
+- **Un profilo separato in OBS 1.64.13** – Se vuoi, Fog Scout crea in OBS un profilo e una raccolta di scene propri, e i tuoi restano come sono. Durante una registrazione non puoi passare da OBS a Fog Scout o viceversa.
+- **Un avvio più breve e un'introduzione 1.64.12** – La configurazione ha ora solo quattro passaggi. Poi una breve introduzione ti mostra l'essenziale, anche per overlay, mappe, statistiche, registrazioni ed editor delle clip. Puoi sempre saltarla e ripeterla da «Aiuto».
+- **Collega OBS con un clic 1.64.11** – «Configura OBS» attiva da solo la connessione in OBS e ne prende porta e password. Devi solo chiudere e riaprire OBS una volta.
+- **Impostazioni riordinate 1.64.10** – Le impostazioni sono divise in otto aree con una ricerca propria. Vedi cosa hai cambiato e lo ripristini voce per voce.
+- **Serie senza la pagina delle statistiche 1.64.9** – Le serie contano ora anche senza la pagina delle statistiche, quando lo schermo mostra il risultato con certezza. Se non è chiaro, chiede la panoramica. Serie e record possono cambiare con l'aggiornamento.
+- **Configura i dati partita passo dopo passo 1.64.8** – Una guida ti accompagna nella configurazione dei dati partita, e lo script si installa da un link invece di copiarlo.
+- **Registrare senza OBS 1.64.7** – Fog Scout può registrare da solo i tuoi round e le tue clip, senza OBS. Funziona con «Schermo intero in finestra», non a schermo intero esclusivo. OBS resta l'impostazione predefinita.
+- **Pagina Registrazioni riordinata 1.64.6** – A sinistra ci sono i tuoi video, a destra il lettore grande. Clip, screenshot e scene sono organizzati allo stesso modo.
+- **Ogni pagina si adatta alla finestra 1.64.5** – Tutte le pagine sfruttano una finestra grande e restano del tutto utilizzabili in una piccola. Mentre sposti qualcosa nell'anteprima, l'overlay vero non è più d'intralcio.
+- **Calcolatore con tutti i perk 1.64.4** – Il calcolatore mostra ora tutti i perk in uno scaffale, spiega ciascuno in una breve frase e, se vuoi, mostra i tempi come barre. Un blocco all'inizio conta una sola volta e non più su ogni generatore.
+- **Editor delle clip: trascina il bordo 1.64.3** – Nell'editor grande ingrandisci o riduci riquadri di censura, testo e disegni dal bordo, e ci sono più colori. Se la scheda grafica si arrende durante l'esportazione, continua il processore.
+- **Nuove pagine 1v1 e Timer 1.64.2** – Le pagine 1v1 e Timer mostrano ora il tabellone stesso: righe grandi, barre e i tasti direttamente sul pulsante.
+- **Loadout e nomi delle mappe riconosciuti meglio 1.64.1** – Con un HUD sotto il 100 % i loadout stanno ora nella riga giusta, anche se manca un sopravvissuto. I nomi scuri delle mappe vengono letti anche in russo, cinese, giapponese e coreano.
 - **Il grande editor di clip, più chiaro e sicuro 1.64** – La versione con il grande editor di clip rinnovato: quattro pulsanti chiari, un intervallo da segnare sulla timeline e riquadri di censura che nell'anteprima stanno come nel video finito. Se vuoi, le registrazioni iniziano già dalla schermata di caricamento e restano nell'elenco; i loadout si trovano anche con un HUD più piccolo.
 - **La pagina delle registrazioni resta ferma 1.63.37** – Mentre una registrazione o una clip viene riprodotta accanto ai riquadri, i riquadri e il lettore non si allargano e restringono più di continuo.
 - **Percorsi più brevi nei messaggi 1.63.36** – Messaggi, righe di stato e notifiche mostrano la tua cartella utente come `~`, come già fanno il log e la diagnosi. La copia della diagnosi funziona anche se un testo contiene caratteri danneggiati.

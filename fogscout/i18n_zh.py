@@ -397,14 +397,6 @@ T = {
         '备份中也包含设置，采用它们将替换当前设置。',
     'Installation prüfen':
         '检查安装',
-    'Weitere Optionen':
-        '更多选项',
-    'Einzelheiten':
-        '详细信息',
-    'Lobby':
-        '大厅',
-    'Runden und Match-Daten':
-        '回合与比赛数据',
     'Prüft, ob alle Teile des Programms da sind und laufen.':
         '检查程序的所有部分是否齐全且能正常运行。',
     'Alles in Ordnung – {n} Prüfungen bestanden.':
@@ -515,7 +507,7 @@ T = {
         '切换多层地图（Midwich）的显示方式：两层上下排列 → 底层 → 顶层 → 两层。持续到下一张地图。',
     'Etagen untereinander zeigen':
         '多层地图上下排列显示',
-    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
+    'An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ oder der Hotkey schaltet jederzeit um.':
         '开启：多层地图（Midwich）将所有楼层上下排列显示，顶层在上、底层在下，在空间允许的情况下每层与普通地图一样大。关闭：从底层开始显示。“楼层”按钮或快捷键随时可以切换。',
     '{map} um {deg}° gedreht.':
         '{map} 已旋转 {deg}°。',
@@ -635,8 +627,8 @@ T = {
         '正在等待 Windows（管理员权限）…',
     'Aus':
         '关',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
-        'DBD 以 {w}×{h} 运行，小于 1920×1080：识别不太可靠（尤其是大厅按钮和杀手名称）。请把窗口调大或使用“窗口化全屏”。',
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.':
+        'DBD 以 {w}×{h} 运行，小于 1920×1080：大厅按钮和杀手名称的识别不太可靠，地图几乎不受影响。如有可能，请把窗口调大。',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD 窗口比 16:9 更窄（{w}×{h}）：此形状未经测试，地图和对局结束识别可能出错。最稳妥：16:9 或更宽。',
     'hosts-Datei nicht lesbar: {error}':
@@ -921,6 +913,12 @@ T = {
         '导入',
     'Markieren':
         '标记',
+    "Runde läuft noch":
+        "对局仍在进行",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "如果现在退出 Fog Scout，这场对局将不会完整记录。正在进行的录制会在此处结束并保留。",
+    "Weiterlaufen lassen":
+        "继续运行",
     'Trotzdem beenden':
         '仍然退出',
     'Rundenverlauf gelöscht.':
@@ -983,10 +981,34 @@ T = {
         "此更新的自动安装未完成。",
     "Update auf Fog Scout {version}":
         "更新到 Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "下载",
-    "Installieren und neu starten":
-        "安装并重新启动",
+    "Prüfung":
+        "检查",
+    "Installation":
+        "安装",
+    "Wird heruntergeladen":
+        "正在下载",
+    "Bereit zum Installieren":
+        "可以安装",
+    "Wird installiert":
+        "正在安装",
+    "Warten auf deine Zustimmung":
+        "等待你的许可",
+    "Update unterbrochen":
+        "更新已中断",
+    "Erneut versuchen":
+        "重试",
+    "Minimieren":
+        "最小化",
+    "{got} von {total} MB":
+        "{got} / {total} MB",
+    "noch etwa {n} s":
+        "大约还需 {n} 秒",
+    "noch etwa {n} min":
+        "大约还需 {n} 分钟",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows 会询问是否允许安装程序进行更改。选择“是”即可继续。",
     "Windows fragt nach Administratorrechten …": "Windows 正在请求管理员权限……",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout 即将关闭。随后安装程序会显示进度并重新启动 Fog Scout。",
@@ -1066,8 +1088,8 @@ T = {
         '从现在起随 Windows 启动到通知区域。',
     'Startet nicht mehr mit Windows.':
         '不再随 Windows 启动。',
-    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und Infobereich).':
-        '从现在起随 Windows 启动到通知区域（可在“设置 → 启动和通知区域”中关闭）。',
+    'Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Allgemein).':
+        '从现在起随 Windows 启动到通知区域（可在“设置 → 常规”中关闭）。',
     'Autostart mit Windows fehlgeschlagen: {error}':
         '无法设置随 Windows 启动：{error}',
     'Fehlgeschlagen: {error}':
@@ -1484,8 +1506,8 @@ T = {
         '对局开始时从横幅读取地图并显示地图。关闭：仅手动（扫描、选择地图）。“设置 → 识别”中有同一个复选框。',
     'OBS nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
         'OBS 录制每一局：在地图横幅时开始，对局结束时停止。关闭：不开始新录像，也没有 F8 片段；正在进行的录像照常随对局结束。其他所有设置在“设置 → 录像”中。',
-    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
-        'DBD 一找到大厅就播放声音并显示通知窗口。倒计时提醒和“仅当 DBD 不在前台时”仍在“设置 → 识别 → 通知”中。',
+    'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Meldungen.':
+        'DBD 一找到大厅就播放声音并显示通知窗口。倒计时提醒和“仅当 DBD 不在前台时”仍在“设置 → 通知”中。',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         '黑边中显示 CPU/GPU 温度、负载和内存的卡片。开启后它会回到上次所在的位置；位置和行在“悬浮窗 → 系统数值”中设置。',
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1646,8 +1668,6 @@ T = {
         '离开',
     'Stats-Seite öffnen, wenn DBD beendet wird':
         '关闭 DBD 时打开统计页面',
-    'Userscript kopieren':
-        '复制用户脚本',
     'Stats-Seite öffnen':
         '打开统计页面',
     '⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).':
@@ -1656,8 +1676,8 @@ T = {
         '⚠ 存在缺口：{start} 到 {end} 之间的比赛可能缺失，该页面只显示最近 30 场。请更频繁地打开该页面。',
     '⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.':
         '⚠ {n} 次与识别结果不同的地图，最近一次 {when}：识别为 {ours}，页面显示 {theirs}。',
-    '⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '⚠ 用户脚本已过时（版本 {old}，当前 {new}），请点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ 用户脚本已过时（版本 {old}，当前 {new}），请在“在浏览器中设置”处点击“安装脚本”，并在 Tampermonkey 中确认。",
     'Stats-Seite konnte nicht geöffnet werden: {error}':
         '无法打开统计页面：{error}',
     'DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.':
@@ -1706,8 +1726,6 @@ T = {
         '与统计页面核对',
     'Noch keine offiziellen Daten.':
         '尚无官方数据。',
-    'Neu seit {version}':
-        '{version} 以来的新内容',
     'sofort':
         '即时',
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
@@ -1746,20 +1764,16 @@ T = {
         '每天将 rounds.jsonl 和 official.jsonl 复制到 {folder}/（仅在有更改时，每个文件保留最近 {n} 份副本；“删除所有对局”前会再复制一份）：{state}',
     'Verstanden':
         '知道了',
-    'Aus HISTORY.de.md, die neuesten zuerst.':
-        '来自 HISTORY.zh.md，最新的在前。',
-    'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
-        '隐藏“…以来的新内容”卡片，直到下一个新版本发布。',
     'Offizielle Match-Daten':
         '官方比赛数据',
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. 在浏览器中安装 Tampermonkey（Chrome/Edge：在扩展详情中开启“Allow User Scripts”）。\n2. 点击“复制用户脚本”，在那里粘贴为新脚本并保存。\n3. 登录 stats.deadbydaylight.com。\n打开页面时会自动添加新的比赛（最近 30 场）。',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. 在浏览器中安装 Tampermonkey（Chrome/Edge：在扩展详情中开启“Allow User Scripts”）。\n2. 点击“安装脚本”，并在 Tampermonkey 中确认。或者点击“复制脚本”，在那里粘贴为新脚本并保存。\n3. 登录 stats.deadbydaylight.com。\n打开页面时会自动添加新的比赛（最近 30 场）。",
     'Alle Matches neu speichern':
         '重新保存所有比赛',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
         '打开统计页面，让用户脚本再次保存最近 30 场比赛，即使没有新比赛，适用于重新安装后或文件丢失时。',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）会再次保存最近 30 场比赛，即使没有新比赛；程序会立即读取，已知的比赛只计一次。如果没有生成文件：浏览器的控制台（F12）会显示脚本是否在运行。较旧的用户脚本：请先点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）会再次保存最近 30 场比赛，即使没有新比赛；程序会立即读取，已知的比赛只计一次。如果没有生成文件：浏览器的控制台（F12）会显示脚本是否在运行。较旧的用户脚本：请先点击“安装脚本”。",
     'Verlauf':
         '趋势',
     'Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl der Runden.':
@@ -1888,10 +1902,6 @@ T = {
         '中位数 {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.':
         '尚无带统计页面结果的杀手对局。',
-    'keine Killer-Runden mit Stats-Daten':
-        '没有带统计数据的杀手对局',
-    'keine Survivor-Runden mit Stats-Daten':
-        '没有带统计数据的幸存者对局',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)':
         '{map} · {killer}：平均 {kills} 击杀（{n} 局）',
     '{n} Matches':
@@ -1980,16 +1990,8 @@ T = {
         '五台发电机，全员一起',
     'Fünf Generatoren, jeder allein':
         '五台发电机，各自单独',
-    'Great Skill Checks':
-        '完美技能检定',
-    'Kicks am Generator':
-        '踢发电机次数',
     'Killer kommt bei':
         '杀手到来时的进度',
-    'Killer-Build':
-        '杀手配置',
-    'Laufweg zwischen Generatoren':
-        '发电机之间的路程',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         '应用收益递减：{on} · 不应用：{off}（一台发电机，全员，无杀手）。',
     'Rechner':
@@ -2010,10 +2012,6 @@ T = {
         '每秒技能检定概率（含所选技能）：{odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         '修理速度（每秒充能，基础值 1）：{speeds}',
-    'Verfehlte Skill Checks':
-        '失败的技能检定',
-    'Weg nach dem Kick':
-        '被踢后离开的时间',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         '数值来自 Dead by Daylight Wiki（deadbydaylight.wiki.gg，截至 {date}），每次补丁后需核对。未计算：{names}。',
     'mit Killer':
@@ -2113,13 +2111,11 @@ T = {
     'Rechner zurücksetzen':
         '重置计算器',
     'Leert alle Builds und setzt die Annahmen auf die Startwerte.':
-        '清空所有配置，并将假设恢复为初始值。',
+        '清空所有配装，并将假设恢复为初始值。',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert.':
         '从地图横幅到回合结束的回合（1 分钟起），仅保存在本机。',
     ' für Survivor {n}':
         '（逃生者 {n}）',
-    'Als Build A merken':
-        '记为配置 A',
     'Andere heilen':
         '治疗他人',
     'Aufheben und Ablegen':
@@ -2134,16 +2130,14 @@ T = {
         '条件',
     'Befreien':
         '救下钩子',
-    'Bereich':
-        '范围',
     'Bester nächster Perk':
         '最佳的下一个技能',
     'Bewegung (Haste, Hindered)':
         '移动（Haste、Hindered）',
     'Build A':
-        '配置 A',
+        '配装 A',
     'Build A ist gemerkt: die Spalten „Build A“ und „Unterschied“ zeigen ihn neben dem, was jetzt gewählt ist (− = jetzt schneller bzw. kürzer).':
-        '已记住配置 A：“配置 A”和“差值”两列将它显示在当前选择旁边（− = 现在更快或更短）。',
+        '已记住配装 A：“配装 A”和“差值”两列将它显示在当前选择旁边（− = 现在更快或更短）。',
     'Ducken':
         '蹲行',
     'Ein Generator braucht 90 Ladungen, ein Survivor schafft 1 pro Sekunde; jeder weitere am selben Generator kostet alle 15 % Tempo.':
@@ -2174,8 +2168,6 @@ T = {
         '治疗与恢复',
     'Hex-Totem segnen':
         '祝福 Hex 图腾',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        '将当前选择（配置与假设）记为配置 A。之后结果表会把它显示在您的每次更改旁边——可用来比较两套配置。',
     'Item':
         '道具',
     'Killer mit 3,85 m/s':
@@ -2247,10 +2239,10 @@ T = {
     'Vaults (Fenster, Paletten)':
         '翻越（窗户、木板）',
     'Vergisst Build A; die Tabelle zeigt wieder nur die jetzige Auswahl.':
-        '忘记配置 A；表格重新只显示当前选择。',
+        '忘记配装 A；表格重新只显示当前选择。',
     'Vergleich beenden':
         '结束比较',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         '作用于同一项的多个加成（或减益）中，最大的全额计算，第二个计一半，第三个计 25 %，第四个计 12.5 %，其余各计 5 %（自 9.6.0 补丁起）。加成相加，减益相乘。',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         '每个动作的用时；维基没有基础值的只显示速度。',
@@ -2297,13 +2289,11 @@ T = {
     '{n} Tokens':
         '{n} 个标记',
     '{side}: kein freier Platz im Build.':
-        '{side}：配置中没有空位。',
+        '{side}：配装中没有空位。',
     '{side}: kein weiterer Perk ändert hier etwas.':
         '{side}：没有其他技能能在此产生变化。',
     '{s} s lang':
         '持续 {s} 秒',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '“记为配置 A”会保存当前选择；之后表格会把每次更改显示在旁边。',
     'Tempo (relativ)':
         '相对速度',
     '+{n} Ladungen im Werkzeugkasten':
@@ -2324,8 +2314,6 @@ T = {
         '+ 另外 {n} 项',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         '更新已锁定：OBS 正在录制——重启会结束录制。请先停止录制，然后再次点击“更新并重启”。',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        '附加品：所选杀手的全部附加品。计算其中带有 Haste、Hindered、Mangled 或动作速度效果的；能力本身只在所选附加品强化它时才计入。',
     'Ohne berechenbare Wirkung: {names}.':
         '无可计算效果：{names}。',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -2669,8 +2657,6 @@ T = {
         '平滑淡入淡出',
     'In kleinen DBD-Fenstern ausblenden':
         'DBD 窗口较小时隐藏',
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und OBS-Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        '如果 DBD 在小窗口中运行（画面小于 1920×1080 或比 16:9 更窄），程序不在游戏中显示任何内容，与总开关效果相同。地图识别、统计和 OBS 录像继续进行。窗口再次变大时，悬浮窗会自动恢复。',
     'Kleines DBD-Fenster ({w}×{h}) – Overlay ausgeblendet, Runden werden weiter gezählt und aufgenommen.':
         'DBD 窗口较小（{w}×{h}），悬浮窗已隐藏，对局仍会被计入和录制。',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -2821,7 +2807,7 @@ T = {
         '最近玩过',
     'Suchen: Name, Realm, Abkürzung …':
         '搜索：名称、领域、缩写…',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim nächsten Match wieder.':
         '单击或 Enter = 大图查看 · 双击或 Ctrl+Enter = 立即显示。下一场对局时识别功能会重新接管。',
     'Zurück zu den Karten des Realms (Esc).':
         '返回该领域的地图（Esc）。',
@@ -2915,8 +2901,6 @@ T = {
         '未设置',
     'Match-Daten':
         '比赛数据',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        '你对局中的击杀、逃脱和血点来自 stats.deadbydaylight.com，由你的浏览器加载，而不是由程序加载。也可以之后再设置（设置 → 比赛数据 → 官方比赛数据）。',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '前往“设置 → 比赛数据 → 官方比赛数据”：将用户脚本装入浏览器一次，之后击杀、逃脱和血点就会计入统计。',
     'CPU DROSSELT (TEMP.)':
@@ -3033,8 +3017,6 @@ T = {
         '声音',
     'Aufräumen':
         '清理',
-    'Jede Runde mit OBS aufnehmen':
-        '用 OBS 录制每一局',
     'Port':
         '端口',
     'Passwort':
@@ -3051,8 +3033,6 @@ T = {
         '整个驱动器（满时删除最旧的）',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         '保留 OBS 回放缓存中的前导部分',
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        '由 OBS 录制，Fog Scout 在每局开始和结束时控制录制。\n1. 在 OBS 的 工具 → WebSocket 服务器设置 中启用服务器。\n2. 在 连接 → OBS 连接 中填写端口和密码。\n推荐：MKV 或混合 MP4 格式，使用窗口采集而不是游戏采集。',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         '录像文件夹（例如在外部驱动器上）',
     'Aufnahmeordner: {path}':
@@ -3113,18 +3093,12 @@ T = {
         '程序在地图横幅时开始 OBS 录制，在检测到对局结束时停止（obs-websocket，仅在这台电脑上）。OBS 必须在运行。',
     'Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer und ob der Aufnahmeordner erreichbar ist.':
         '连接一次 OBS，显示其版本、是否在录制、回放缓存以及录像文件夹是否可访问。',
-    'Ordner, in den OBS die Runden legt – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
-        'OBS 存放对局录像的文件夹，例如在外部驱动器上。记住的是驱动器而不是其盘符：如果驱动器换了盘符，程序仍能找到该文件夹。',
     'Läuft in OBS der Wiederholungspuffer, wird er beim Map-Banner gespeichert – der Anfang (Spawn) fehlt dann nicht, aber die Datei enthält auch Lobby und Ladebildschirm. Seit 1.5.5 standardmässig aus (Wunsch des Nutzers: nur die Runde). Die Datei liegt als „(Vorlauf)“ neben der Runde.':
         '如果 OBS 的回放缓存正在运行，会在地图横幅时保存它，这样开头（出生点）就不会缺失，但文件中也会包含大厅和加载界面。自 1.5.5 起默认关闭（用户希望：只录对局）。该文件以“(Vorlauf)”放在对局录像旁边。',
     'Wiederholungspuffer mit DBD starten und stoppen':
         '随 DBD 启动和停止回放缓存',
     'Nur das DBD-Fenster aufnehmen':
         '只录制 DBD 窗口',
-    'Dafür die OBS-Spielaufnahme verwenden':
-        '为此使用 OBS 的游戏采集',
-    'Statt der Fensteraufnahme legt das Programm in OBS eine Spielaufnahme „Fog Scout – DBD-Spiel“ an und blendet die Fensteraufnahme aus. Die Spielaufnahme braucht etwas weniger Leistung; OBS hängt sich dafür mit seinem Anti-Cheat-kompatiblen Hook ins Spiel – das macht OBS, nicht dieses Programm. Ihr eigener Ton bleibt aus, der Spielton kommt weiter über die Tonquelle „Fog Scout – DBD“. Nur zusammen mit „Nur das DBD-Fenster aufnehmen“.':
-        '程序会在 OBS 中创建游戏采集源“Fog Scout – DBD-Spiel”来代替窗口采集，并隐藏窗口采集。游戏采集需要的性能稍少；为此 OBS 会用其兼容反作弊的挂钩接入游戏，这是 OBS 做的，不是本程序。它自身的声音保持关闭，游戏声音仍通过音频源“Fog Scout – DBD”传入。仅与“只录制 DBD 窗口”一起使用。',
     'Bildquelle {name} über {over} gelegt':
         '图像源 {name} 已放在 {over} 之上',
     'Bildquelle angelegt: {name} (Szene „{scene}“)':
@@ -3141,8 +3115,8 @@ T = {
         '未在 OBS 中设置 DBD 窗口：{error}',
     'OBS konnte den Wiederholungspuffer nicht starten (OBS meldet einen Fehler der Ausgabe, meist des Kodierers – Details im OBS-Log). Das Programm versucht es erst beim nächsten DBD-Start wieder; bis dahin keine Sofort-Clips (F8) und kein Vorlauf.':
         'OBS 无法启动回放缓存（OBS 报告输出错误，多半是编码器问题，详见 OBS 日志）。程序只会在下次启动 DBD 时重试；在此之前没有即时片段（F8）和预录。',
-    'Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf; die Spielaufnahme gibt es als Häkchen darunter. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.':
-        '程序会在 OBS 中创建窗口采集源“Fog Scout – DBD-Fenster”（位于当前播出场景的最上层，适配画布），并将其切换到 Steam、Epic 或 Store 版本。这样只录制游戏，不含 Discord、通知以及本程序的悬浮窗。此处 OBS 通过 Windows 采集；游戏采集是下面的复选框。关闭：该源只会被隐藏，你自己的显示器采集保持不变。',
+    "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.":
+        "程序会在 OBS 中创建窗口采集源“Fog Scout – DBD-Fenster”（位于当前播出场景的最上层，适配画布），并将其切换到 Steam、Epic 或 Store 版本。这样只录制游戏，不含 Discord、通知以及本程序的悬浮窗。此处 OBS 通过 Windows 采集。关闭：该源只会被隐藏，你自己的显示器采集保持不变。",
     'Das Programm startet den Wiederholungspuffer in OBS, sobald DBD läuft, und stoppt ihn, wenn DBD zu ist – so kostet er ausserhalb des Spiels nichts und du musst nicht daran denken.':
         'DBD 一运行，程序就启动 OBS 的回放缓存，DBD 关闭时将其停止，这样在游戏之外不消耗资源，你也无需操心。',
     'Nachlauf nach dem Rundenende':
@@ -3185,8 +3159,8 @@ T = {
         '录像',
     'Aufnahmen einrichten …':
         '设置录像…',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).':
-        '打开用 OBS 录像的设置（文件夹、连接）。',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).':
+        '打开录像的设置（文件夹、连接）。',
     'Platte nicht angeschlossen':
         '驱动器未连接',
     'kein Ordner gewählt':
@@ -3426,8 +3400,6 @@ T = {
         '为了在片段编辑器中混音，在 OBS 中：设置 → 输出 → 输出模式“高级” → “录像”选项卡 → 勾选音轨 1 到 5（1 全部，2 游戏，3 Discord，4 麦克风，5 背景）',
     'Jede Tonquelle auf eine eigene OBS-Tonspur':
         '每个声源各占一条 OBS 音轨',
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil.':
-        '为此需在 OBS 中：设置 → 输出 → 输出模式“高级” → “录像”选项卡 → 勾选音轨 1 到 5。程序会在 DBD 启动时检查这一点，并在“用 OBS 录像”卡片中报告；它不会更改 OBS 配置文件中的任何内容。',
     'Sofort-Clip (F8) mit Ton von:':
         '即时片段（F8）的声音来自：',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.':
@@ -3450,8 +3422,6 @@ T = {
         '仅上传可听到的声音',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
         '通话中的所有人都必须同意录制 – 最多上传一条音轨。如果为该片段选择了 Discord 和麦克风，它们会包含在内；对局则以即时片段的选择为准。',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        '除了可听到的声音，录像和即时片段还把每个声源（包括未选的）各存为单独的音轨。开启：最多上传一条音轨。片段使用播放时听到的声音（如果你关闭了所有声源，则没有声音），对局使用为即时片段勾选的声源混音。因此如果你为此选择了 Discord 和麦克风，它们就会包含在内。如果无法确定哪个声源在哪条音轨上（例如 1.61 之前版本的对局和片段，或刚在 OBS 中更改声音之后），则不会上传，Fog Scout 会说明。Fog Scout 以 OBS 报告的音轨为准，不检查声音本身。你的文件保持不变，为此制作的副本在上传后删除。关闭：文件连同所有音轨一起上传。',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         '没有为声音选择声源（设置 → 录像 → “即时片段（F8）的声音来自”）',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -3522,8 +3492,6 @@ T = {
         'OBS 的回放缓存未运行',
     'Übriger Desktop-Ton':
         '其他桌面声音',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
-        '地图横幅在出生几秒后才出现。勾选此框后，大厅之后的加载界面一出现 OBS 就开始录制，不含大厅，包含出生画面。之后由横幅为录像命名。如果加载后 3 分钟内没有横幅，录制结束并命名为“未知地图”。如果加载后返回大厅，录像命名为“对局未开始”。',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8 保存 OBS 的回放缓存，并将其最后几秒作为 MP4 放入“Clips”文件夹，画面不重新编码，几秒钟即可完成。音轨 1 是下面选择的混音（在任何地方都能播放），其后是缓存自身的音轨，供片段编辑器使用。回放缓存需要在 OBS 中设置。F8 仍会在对局录像中设置标记。',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
@@ -3698,8 +3666,8 @@ T = {
         '保存的片段中这些框会被遮盖（为此会重新编码画面，即使是“快速”格式）。',
     'Kasten zeichnen':
         '绘制框',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.':
-        '在画面上拖出一个区域；框可以移动，并可通过右下角调整大小。再按一次结束该工具。',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.':
+        '在画面上拖出一个区域；框可以移动，并可拖动边框调整大小。再按一次结束该工具。',
     'Namen links unten':
         '左下角名称',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.':
@@ -3710,10 +3678,10 @@ T = {
         '移除标记的框（Del 键）。',
     'Alle entfernen':
         '全部移除',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
-        '还没有框。“左下角名称”会在幸存者名称上放一个框，“绘制框”可以让你拖出一个框。',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.':
-        '{n} 个框 – 拖动 = 移动，右下角 = 大小，点击 = 标记。',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.':
+        '还没有框。“名字”会在幸存者名称上放一个框，“绘制框”可以让你拖出一个框。',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.':
+        '{n} 个框 – 拖动 = 移动，拖动边框 = 大小，点击 = 标记。',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.':
         '已记住 {n} 个框，它们也会应用到下一个片段。',
     'mit Zensur neu kodiert (wie „Genau“)':
@@ -3906,8 +3874,8 @@ T = {
         '从 YouTube 获取你的播放列表（1 个单位）并填入两个选项。在 YouTube 上创建新播放列表后，请重新加载列表。',
     'YouTube: Fehler – {error}':
         'YouTube：错误 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Google 每天允许上传 100 次，你的频道可能另有每日上限；其余的等到第二天。文件保留在磁盘上。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Google 每天允许上传 100 次，你的频道可能另有每日上限；其余的等到第二天。文件保留在磁盘上。“遮住名称”开启时，只会上传一份遮住了幸存者列表、顶部中间的名称以及你的框的副本。该副本在 DBD 关闭时制作。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '在浏览器中打开 Google Cloud 控制台的凭据页面：创建项目，启用“YouTube Data API v3”，创建“Desktop app”类型的 OAuth 客户端，将客户端 ID 和密钥粘贴到这里。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -4040,8 +4008,8 @@ T = {
         '正在保存片段…',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS 缓存中的最后 {n} 秒',
-    'Clip gespeichert ✓':
-        '片段已保存 ✓',
+    'Clip gespeichert':
+        '片段已保存',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} 秒 · 位于“录像 → 片段”选项卡',
     'Kein Clip':
@@ -4101,7 +4069,7 @@ T = {
         '写入中断。hosts 文件可能已被部分更改（代码 {code}）。',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         'hosts 文件在写入后立即又被更改，可能是杀毒软件或其他程序所为（代码 {code}）。',
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'hosts 文件已写入，但之后无法检查（代码 {code}）。',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         '开始写入后出错。hosts 文件的状态不明（代码 {code}）。',
@@ -4119,8 +4087,8 @@ T = {
         '保存比赛数据的结构',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         '打开统计页面，让用户脚本将其比赛数据的结构在下载文件夹中保存一次：只有字段名和类型，没有数值。这能显示程序还可以使用哪些数据。',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        '统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）随后会将“{file}”放入下载文件夹：只有页面所发送字段的名称和类型，没有数值、名称或 ID。程序不读取此文件；你可以把它提供出去，以决定还应采用哪些字段。较旧的用户脚本：请先点击“复制用户脚本”并在 Tampermonkey 中替换。',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "统计页面将在浏览器中打开。用户脚本（版本 {n} 或更新）随后会将“{file}”放入下载文件夹：只有页面所发送字段的名称和类型，没有数值、名称或 ID。程序不读取此文件；你可以把它提供出去，以决定还应采用哪些字段。较旧的用户脚本：请先点击“安装脚本”。",
     'Gegner':
         '对手',
     'Charakter':
@@ -4133,7 +4101,7 @@ T = {
         '被杀',
     'Aufgegeben':
         '放弃',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         '来自统计页面：作为杀手时是与你对局的幸存者及其比赛结局，作为幸存者时是杀手及你的比赛结局。“被杀” = 被杀手直接杀死（例如处决），“放弃”包括中途离开的比赛。“干净平均击杀”只统计没有幸存者放弃或离开的比赛。“刷分” = 刷分对局中的遭遇，“遭遇次数”不包括这些。',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.':
         '此筛选范围内还没有带统计页面数据的对局。',
@@ -4174,7 +4142,7 @@ T = {
     'ohne':
         '不带',
     'Ergebnis: als Killer Ø Kills, als Survivor Anteil entkommen – daneben dasselbe in deinen Runden ohne diesen Eintrag. Builds und Perk-Paare ab {n} Runden. Embleme: 0 (keins) bis 4 (Iri), voll = {max} Punkte.':
-        '结果：作为杀手为平均击杀数，作为逃生者为逃脱比例；旁边是不含该项的对局的同一数值。配置和技能组合至少需要 {n} 局。徽章：0（无）到 4（彩虹），满分 = {max} 分。',
+        '结果：作为杀手为平均击杀数，作为逃生者为逃脱比例；旁边是不含该项的对局的同一数值。配装和技能组合至少需要 {n} 局。徽章：0（无）到 4（彩虹），满分 = {max} 分。',
     'Event-Modus':
         '活动模式',
     'keins':
@@ -4199,8 +4167,8 @@ T = {
         '满',
     'Killer-Wertung: {list}':
         '杀手评分：{list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '此筛选范围内还没有带配装的比赛。统计页面从用户脚本版本 3 起会发送配装（设置 → 比赛数据 → 官方比赛数据 → “复制用户脚本”）。',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "此筛选范围内还没有带配装的比赛。统计页面从用户脚本版本 3 起会发送配装（设置 → 比赛数据 → 官方比赛数据 → “安装脚本”）。",
     'Alle Modi':
         '所有模式',
     '„{name}“ nicht mehr als Farming-Gegner':
@@ -4211,8 +4179,6 @@ T = {
         '“{name}”现在计为刷分伙伴，{n} 局计为刷分（较早的也一样；录像保留在原位置）。',
     '„{name}“ gilt nicht mehr als Farming-Gegner.':
         '“{name}”不再计为刷分伙伴。',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        '刷分伙伴（在“对手”选项卡中右键单击人物）：{names}',
     'Gegner & Builds':
         '对手和配装',
     'Maps, Server & PC':
@@ -4325,10 +4291,10 @@ T = {
         '亮度、对比度和饱和度恢复为 100 %。',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'GIF 的高度，越小文件越小（Discord、聊天）。',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        '在图片中拖出一个区域使其无法辨认：名称、聊天、好友列表。框可以移动，并可通过右下角调整大小。',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        '在图片中拖动（文字：单击）。单击绘图可标记它，拖动可移动它，Del 删除它。',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        '在图片中拖出一个区域使其无法辨认：名称、聊天、好友列表。框可以移动，并可拖动边框调整大小。',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        '在图片中拖动（文字：单击）。单击绘图可标记它，拖动可移动它，拖动虚线边框可调整大小，Del 删除它。',
     'Immer':
         '始终',
     'In Zwischenablage':
@@ -4560,8 +4526,8 @@ T = {
         'OBS 正在跳帧（{total} 帧中 {n} 帧，编码器过载），请在 OBS 中降低预设或分辨率。',
     'OBS nicht erreichbar':
         '无法连接 OBS',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        '请启动 OBS，启用其 WebSocket 服务器，检查端口/密码（设置 → 连接 → OBS 连接 → 测试连接）。{why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        '请启动 OBS，启用其 WebSocket 服务器，检查端口/密码（设置 → 连接 → OBS → 测试连接）。{why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS 渲染时丢帧（{total} 帧中 {n} 帧，显卡繁忙）。',
     'Pause':
@@ -4594,16 +4560,16 @@ T = {
         '在 OBS 中开始',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         '立即停止正在进行的录制（对局没有尾段），并将其归档到录像文件夹。',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        '暂停正在进行的录制（OBS 暂停）；“继续”会在同一文件中继续录制。标记保持原位。',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        '暂停正在进行的录制；“继续”会在同一文件中继续录制。标记保持原位。',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         '在正在进行的录制中记下此刻（⚑），片段编辑器之后会跳到这里。不生成即时片段。',
     'Setzt die pausierte Aufnahme fort.':
         '继续已暂停的录制。',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        '立即手动开始 OBS 录制，在对局之外也可以。它会一直运行，直到你停止它或 DBD 关闭；地图横幅会为它命名。快捷键可配置。',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        '与 F8 相同：将 OBS 回放缓存的最后几秒保存为即时片段（时长在“设置 → 录像”中设置），如果有录制正在进行，还会设置一个标记。',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        '立即手动开始录制，在对局之外也可以。它会一直运行，直到你停止它或 DBD 关闭；地图横幅会为它命名。快捷键可配置。',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        '与 F8 相同：将最后几秒保存为即时片段（时长在“设置 → 录像”中设置），如果有录制正在进行，还会设置一个标记。',
     '1 Eintrag':
         '1 个条目',
     '{n} Einträge':
@@ -4678,8 +4644,6 @@ T = {
         '项目已加载：{name}',
     'Projekt gespeichert: {file}':
         '项目已保存：{file}',
-    'Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.':
-        '保存项目（Ctrl+S）：此录像的剪辑、裁剪、绘图、打码和导出设置，以便之后继续编辑。',
     'Rückgängig (Strg+Z).':
         '撤销（Ctrl+Z）。',
     'Rückgängig.':
@@ -4832,8 +4796,8 @@ T = {
         '跳到该处并为此位置建议一个打码框。',
     'Springt hin.':
         '跳到该处。',
-    'Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.':
-        '{at} 处的建议，“采用建议”会遮盖该位置。',
+    'Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.':
+        '{at} 处的建议，“应用”会遮盖该位置。',
     'Name lesbar':
         '名称可辨认',
     'Chat lesbar':
@@ -4862,8 +4826,8 @@ T = {
         '无法在画面中搜索文字。',
     'Kein Text gefunden, der nicht schon verdeckt ist.':
         '没有找到尚未遮盖的文字。',
-    '{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.':
-        '找到 {n} 处文字，“采用建议”会将其遮盖。',
+    '{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.':
+        '找到 {n} 处文字，“应用”会将其遮盖。',
     '{n} Kästen gesetzt.':
         '已设置 {n} 个框。',
     '{ki} sieht sich {n} Fundstellen an …':
@@ -4896,12 +4860,12 @@ T = {
         '遮住名称、选择声音，并直接在这里导出所选范围，无需打开大编辑器。',
     'Namen zensieren':
         '遮住名称',
-    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
-        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，右下角可调整大小，Del 键可删除。',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.':
+        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，拖动边框可调整大小，Del 键可删除。',
     'Aus = der Clip hat keinen Ton.':
         '关闭 = 片段没有声音。',
-    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
-        '“遮住名称”已开启，但此片段中没有框。未导出任何内容。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.':
+        '“遮住名称”已开启，但此片段中没有框。未导出任何内容。“不遮住直接导出”会将其关闭，对 YouTube 上传也生效。',
     'Kasten auf die Namen setzen':
         '在名称上放一个框',
     'Ohne Zensur exportieren':
@@ -4936,16 +4900,13 @@ T = {
         '开启：列表中不显示编辑器为 Discord 导出的片段。它们带有“已分享”标签，文件仍保留在“Clips”文件夹中。',
     'vom letzten Mal':
         '沿用上次',
-    'Nicht mehr merken':
-        '不再记住',
-    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
-        '仅在此片段中移除，下一个片段中该框仍会出现。',
+    "Nur in diesem Clip löschen": "仅在此片段中删除",
+    "Entfernen, auch für die nächsten Clips.": "移除，之后的片段也不再出现。",
     'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
         '有一个记住的框来自旧版本，请检查它在这里的位置是否正确。移动一次后，它就适用于所有画面比例。',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         '仅在此片段中移除了该框，下一个片段中仍会出现。',
-    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
-        '不再记住该框，“撤销”可将其恢复。',
+    "Kasten entfernt, auch für die nächsten Clips.": "已移除该框，之后的片段也不再出现。",
     'Art (alle Kästen)':
         '样式（所有框）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
@@ -5284,8 +5245,6 @@ T = {
         '音乐在片段结尾淡出。',
     'Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.':
         '预览中也会播放音乐；静帧在预览中无声，导出时音乐会继续播放。',
-    'Eigene Tonspur (A2)':
-        '自己的音轨（A2）',
     'Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.':
         '将你自己的音频或视频文件（音乐、解说）放到播放头处的 A2 音轨上，或将文件拖到 A2 上。',
     'Höchstens {n} Ton-Clips.':
@@ -5341,7 +5300,7 @@ T = {
     'Als Montage öffnen …':
         '作为合集打开…',
     "Anderes Bildformat: Die Zensur-Kästen verdecken hier je zwei Stellen, die der ersten Aufnahme und die umgerechnete – bitte prüfen.":
-        "画面比例不同：每个遮挡框在此处遮住两个位置，即第一段录像中的位置和换算后的位置 – 请检查。",
+        "画面比例不同：每个打码框在此处遮住两个位置，即第一段录像中的位置和换算后的位置 – 请检查。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '尺寸不同（{w}×{h}），导出时会加黑边适配。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -5428,8 +5387,6 @@ T = {
         '局 · 血点/时需要比赛数据',
     'Verbindung prüfen …':
         '检查连接…',
-    'Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.':
-        '打开“设置 → 连接”：OBS 连接（端口、密码）和“测试连接”。',
     '{n} Marken':
         '{n} 个标记',
     '1 Marke':
@@ -5506,8 +5463,8 @@ T = {
         '建议',
     'OBS-Verbindung':
         'OBS 连接',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS 端口和密码在“连接 → OBS 连接”中。',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS 端口和密码在“连接 → OBS”中。',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '画质：{word} – {size} 下 {mbps} Mbit/s',
     'Qualität: Einstellungen prüfen':
@@ -5602,8 +5559,6 @@ T = {
         '恢复“在 OBS 中设置”之前的 OBS 数值。',
     'Clips und Editor':
         '片段和编辑器',
-    'Erklärung':
-        '说明',
     'Sicherung und Ordner':
         '备份和文件夹',
     'Wann aufgenommen wird':
@@ -5632,22 +5587,6 @@ T = {
         '启动和通知',
     'Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.':
         'Fog Scout 可以随 Windows 启动，并在通知区域（时钟旁边）静静等待，直到 DBD 运行。找到对局时，大厅通知会用声音提醒你。',
-    'Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach „Weiter“.':
-        '可选：OBS Studio 录制每一局，Fog Scout 只告诉 OBS 何时录制。不使用 OBS 请直接点击“下一步”。',
-    '1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.':
-        '1. 在 OBS 中：工具 → WebSocket 服务器设置 → 勾选“开启 WebSocket 服务器”；“显示连接信息”会显示端口和密码。',
-    '2. Port und Passwort hier eintragen und „Verbindung testen“.':
-        '2. 在这里输入端口和密码，然后点击“测试连接”。',
-    '3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.':
-        '3. 选择录像文件夹并开启录制。',
-    'Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.':
-        'OBS 录得有多清晰，之后会在“录像”页面的“录像”卡片中显示，那里也有“提升画质…”。',
-    'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
-        '这里的所有内容都是可选的，之后也可以在“设置 → 连接”中设置。每个连接都需要你自己的应用 ID 或密钥，“说明”会告诉你从哪里获取。',
-    'Serverregionen auswählen …':
-        '选择服务器区域…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
-        '结束设置并打开“服务器”页面，在那里选择 DBD 应在其中匹配对局的区域。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '在资源管理器中打开存放设置、对局、日志和备份的文件夹。',
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -5914,12 +5853,8 @@ T = {
         '正在等待对局',
     'Eingaben mit der Aufnahme speichern (für den Clip-Editor)':
         '随录像保存输入（供片段编辑器使用）',
-    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer OBS-Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
-        'Fog Scout 只显示以下按键中当前按住了哪些：W、A、S、D、Q、E、R、Space、Shift、Ctrl、鼠标按键和手柄（按键、扳机、摇杆）。只在对局中且 DBD 为活动窗口时读取，Fog Scout 绝不会看到你在其他程序中的输入。这些内容不会写入日志或发送出去，也不会传给游戏；开启“随录像保存输入”后，一局的按键会作为文件保存在其 OBS 录像旁边（供片段编辑器使用）。Behaviour 并未正式批准此类显示；它们在游戏中不提供任何优势。',
     'Gelesen werden nur W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad – nur während einer Runde und nur, solange DBD vorne ist. Gesendet wird nichts; gespeichert nur mit dem Häkchen oben, als Datei neben der eigenen Aufnahme.':
         '只读取 W、A、S、D、Q、E、R、Space、Shift、Ctrl、鼠标按键和手柄，只在对局中且 DBD 处于前台时读取。不发送任何内容；只有勾选上方的框时才会保存，作为文件放在你自己的录像旁边。',
-    'Mit OBS-Aufnahmen: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
-        '使用 OBS 录像时：对局中按住的按键会保存到录像旁边的一个小文件中，片段编辑器会将其显示为一条轨道，并可将卡片烧录到视频中。该文件会随录像一起移动和删除。',
     'Aus der Datei neben der Aufnahme (Overlay › Eingaben › „Eingaben mit der Aufnahme speichern“). Clips aus F8 haben keine.':
         '来自录像旁边的文件（悬浮窗 › 输入 › “随录像保存输入”）。F8 片段没有该文件。',
     'Die Karte mit den gedrückten Tasten der Runde kommt ins fertige Video – an der gewählten Ecke, im Takt des Schnitts (Tempo und Rückwärts eingerechnet).':
@@ -6170,8 +6105,8 @@ T = {
         '第 {n} 局',
     'ab der {n}. Runde':
         '第 {n} 局及以后',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        '此筛选中还没有带总时长的逃生者比赛——统计页面从用户脚本版本 3 起提供（设置 → 比赛数据 → 官方比赛数据 → “复制用户脚本”）。',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "此筛选中还没有带总时长的逃生者比赛——统计页面从用户脚本版本 3 起提供（设置 → 比赛数据 → 官方比赛数据 → “安装脚本”）。",
     '{share} des Matches':
         '比赛的 {share}',
     '{n} Survivor-Matches':
@@ -6195,8 +6130,8 @@ T = {
         '在计时器下方显示本局各类别的分数，由右上角的得分事件统计（BRU/DEV/HUN/SAC 或 OBJ/SUR/ALT/BOL，单位为千；MAX = 类别已满）。',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         '上次在此地图（日期、结果）',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        '当前游戏时段的连胜（4K / 逃脱）',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        '当前游戏时段的连胜（3 杀起 / 逃脱）',
     'Zuletzt hier: {date} · {result}':
         '上次在此：{date} · {result}',
     'Zuletzt hier: {date}':
@@ -6209,8 +6144,8 @@ T = {
         '在系统数值中显示/隐藏此行：每秒帧数，仅当 HWiNFO 测量时（从 HWiNFO 的共享内存读取，绝不读取游戏）。默认关闭。',
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         '在战绩下方显示你上次在此地图游玩的时间——若该局已关联统计页面的数据，则附带结果（击杀数或逃脱），否则只显示日期。',
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        '在“今天”中添加一行“连胜”：当前游戏时段中连续的 4K（杀手）或逃脱（幸存者）次数——依据统计页面；刷分不计入。',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        '在“今天”中添加一行“连胜”：当前游戏时段中连续获胜（杀手，3 杀起）或逃脱（幸存者）的次数；刷分不计入。',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         '已达到 GitHub 请求上限 – 请于 {time} 后重试',
@@ -6286,21 +6221,21 @@ T = {
         '加载画面结束一分钟后仍没有地图横幅时，Fog Scout 每局提醒一次如何用“扫描屏幕”补救——带提示音和通知，即使 DBD 在前台；自定义对局中从不提醒。',
     # 1.57: the other survivors' loadouts
     'Als Survivor zeigt Dead by Daylight im Pausenmenü (Esc), was die anderen Survivor mitnehmen. Fog Scout liest das nur aus dem Bild, solange das Menü offen ist (ein paar Blicke je Runde), und zeigt die Perks danach als Raute neben jedem Mitspieler – Item und Add-ons auf Wunsch daneben. Als Killer zeigt das Menü nur die Opfergaben der Survivor – die stehen dann neben ihnen. Nichts wird gespeichert oder gesendet; Spielernamen liest es nur, um gleich aussehende Survivor auseinanderzuhalten, und nur im Arbeitsspeicher. Einmal kurz Esc drücken reicht.':
-        '作为幸存者时，Dead by Daylight 的暂停菜单（Esc）会显示其他幸存者携带的配置。Fog Scout 只在菜单打开时从画面读取（每局看几眼），之后在每位队友旁以菱形显示技能——可选在旁边显示道具和配件。作为杀手时菜单只显示幸存者的祭品——随后显示在他们旁边。不保存、不发送任何东西；只为区分外观相同的幸存者才读取玩家名字，且只在内存中。按一次 Esc 即可。',
+        '作为幸存者时，Dead by Daylight 的暂停菜单（Esc）会显示其他幸存者携带的配装。Fog Scout 只在菜单打开时从画面读取（每局看几眼），之后在每位队友旁以菱形显示技能——可选在旁边显示道具和配件。作为杀手时菜单只显示幸存者的祭品——随后显示在他们旁边。不保存、不发送任何东西；只为区分外观相同的幸存者才读取玩家名字，且只在内存中。按一次 Esc 即可。',
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
-        '比赛中按一次 Esc——Fog Scout 从菜单画面读取其他幸存者的配置（作为杀手时读取他们的祭品），之后显示在他们旁边。不保存也不发送任何内容。',
+        '比赛中按一次 Esc——Fog Scout 从菜单画面读取其他幸存者的配装（作为杀手时读取他们的祭品），之后显示在他们旁边。不保存也不发送任何内容。',
     'Opfergabe neben den Perks':
         '在技能旁显示祭品',
     'Item und Add-ons neben den Perks':
         '在技能旁显示道具和配件',
     'LOADOUTS':
-        '配置',
+        '配装',
     'Loadouts':
-        '配置',
+        '配装',
     'Loadouts der Mitspieler':
-        '队友配置',
+        '队友配装',
     'Loadouts der Mitspieler aus dem Menü gelesen ({n} Perks).':
-        '已从菜单读取队友配置（{n} 个技能）。',
+        '已从菜单读取队友配装（{n} 个技能）。',
     'Opfergaben der Survivor aus dem Menü gelesen ({n}).':
         '已从菜单读取幸存者祭品（{n} 个）。',
     'Neben der Survivor-Liste':
@@ -6338,8 +6273,8 @@ T = {
         '已在叠加层中隐藏信息。',
     'Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
         '现在无法重启：正在进行对局、OBS 正在录制或正在保存剪辑。请稍后再试。',
-    'Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die Spielaufnahme statt der Fensteraufnahme wählen.':
-        '录像是黑屏 – 只有叠加层，没有游戏画面（连续第 {n} 局）：{file}。OBS 不再显示 DBD：请重启 DBD 或 OBS，或在 设置 → 录制 中选择游戏捕获而不是窗口捕获。',
+    "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen.":
+        "录像是黑屏 – 只有叠加层，没有游戏画面（连续第 {n} 局）：{file}。OBS 不再显示 DBD：请重启 DBD 或 OBS，并在 DBD 的“图像”设置中选择“窗口化全屏”。",
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten.':
         '录像只有静止画面（连续第 {n} 局）：{file}。OBS 没有录制正在运行的游戏 – 是卡住的窗口或其他窗口（例如启动器）：请重启 DBD 或 OBS。',
     'Alle Einstellungen auf die Auslieferung zurücksetzen? Runden, Match-Daten, eigene Bilder und Notizen bleiben; die bisherigen Einstellungen werden vorher unter backup gesichert (ohne Zugangsdaten). Das Programm startet danach neu.':
@@ -6548,8 +6483,6 @@ T = {
         '平铺',
     'Liste':
         '列表',
-    'Ansicht':
-        '视图',
     'Hell':
         '浅色',
     'Über':
@@ -6588,34 +6521,16 @@ T = {
         '配件 {n}',
     'Beispiel laden':
         '载入示例',
-    'Der Killer kostet':
-        '杀手的代价',
-    'Ein Generator, alle {n}':
-        '一台发电机，{n} 人一起',
-    'Ein Generator, allein':
-        '一台发电机，单人',
     'Einsetzen':
         '放入',
-    'Fünf Generatoren':
-        '五台发电机',
     'Für alle übernehmen':
         '应用到全部',
-    'Ladungen pro Sekunde':
-        '每秒充能',
     'Perk {n}':
         '技能 {n}',
-    'Tempo Survivor 1':
-        '逃生者 1 的速度',
-    'auf fünf Generatoren':
-        '五台发电机合计',
-    'ohne Killer {t}':
-        '无杀手 {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
-        '把这个技能放进为其推荐的配置中第一个空位。',
+        '把这个技能放进为其推荐的配装中第一个空位。',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         '用一个常见情形填满计算器（四名逃生者修发电机，对抗一名杀手）——用于试用。当前的选择会丢失。',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        '把逃生者 1 的配置——技能、道具、配件——用于队伍中的所有逃生者。',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         '将这张地图顺时针旋转 90°（按地图记住）。',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -6703,6 +6618,8 @@ T = {
         "单个杀手最佳连胜",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "上一局（{map}）记为失败。",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "已记录到上一局（{map}）。但刷分对局和自定义对局不计入任何连胜。",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "上一局（{map}）记为胜利。",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -6785,14 +6702,8 @@ T = {
         "比分",
     "Namen":
         "名字",
-    "gegen":
-        "对",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        '左边是你的追逐时间，右边是对手的，中间是比分。追逐更久的一方得分。绿色 = 比对手久，橙色 = 最多少 10 秒，红色 = 少得更多。',
     "1v1-Anzeigetafel im Spiel zeigen":
         "在游戏中显示 1v1 记分牌",
-    "Als Nächstes: {name}":
-        "下一个：{name}",
     "Anzeigetafel":
         "记分牌",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -6801,8 +6712,6 @@ T = {
         "1v1 追逐计时——时间、比分和游戏中的记分牌",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "留空 = “我”和“对手”。每个名字最多 12 个字符。",
-    "Läuft: {name}":
-        "进行中：{name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "名字、比分、热键和自动停止都在左侧导航的“1v1”页面。",
     "Platz und Grösse im Overlay …":
@@ -6817,8 +6726,6 @@ T = {
         "把计时交给另一方；正在进行的追逐会先停止。",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "把双方时间和比分清零。",
-    "Wer spielt":
-        "对战双方",
     "Timer im Spiel":
         "游戏中的计时器",
     "1v1-Anzeigetafel":
@@ -6837,18 +6744,12 @@ T = {
         "（重新）开始这个计时器——与它的热键相同。",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "重置所有计时器——与热键相同。",
-    "Tasten":
-        "按键",
     "Automatik":
         "自动",
     "Erkennung und Aufnahme":
         "识别与录制",
     "Im Spiel sichtbar":
         "游戏中可见",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "每个计时器用自己的按钮或按键启动，再按一次会重新开始。时间取自 Dead by Daylight Wiki 的最高等级。",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "卡片的位置、大小、不透明度、外观和深色底在叠加层页面的“计时器”元素中设置。",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "每个计时器计什么、按键、提示音和自动启动都在左侧导航的“计时器”页面。",
     "Platz und Aussehen im Overlay …":
@@ -6863,10 +6764,6 @@ T = {
         "胜",
     "L":
         "负",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "{name} 得分 · 下一个：{next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "平局 · 下一个：{next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "局尚未同步——页面只显示最近 30 局",
     "Abgleichen …":
@@ -6935,8 +6832,6 @@ T = {
         "不再介绍此功能——接下来显示下一个。",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "“试过了吗？”卡片不再出现。所有功能都留在原处。",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "之后概览会逐一介绍更多功能，例如配装、计时器或录像——直到你试用或隐藏它们。",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "在 HUD 中每位其他幸存者的行旁显示其技能、道具和配件——从暂停菜单读取，Fog Scout 不会按任何键。",
     "Timer und Haken-Stufen":
@@ -6945,8 +6840,6 @@ T = {
         "为 Decisive Strike、Borrowed Time 等提供四个倒计时；可选择让解救计时器自动开始，作为杀手时下方会显示每位幸存者的挂钩阶段。",
     "Jede Runde aufnehmen":
         "录制每一局",
-    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
-        "借助 OBS，Fog Scout 会录制每一局，按地图和杀手命名文件，用 F8 设置标记，并按大小清理旧录像。",
     "Diagramme im Spiel":
         "游戏内图表",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
@@ -7053,12 +6946,6 @@ T = {
         'Redirect URI 已复制。',
     'Alle Einstellungen zeigen':
         '显示全部设置',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        '在 OBS 中打开“工具 → WebSocket 服务器设置”，勾选“开启 WebSocket 服务器”，并通过“显示连接信息”复制密码。',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        '在此填入 OBS 的端口和密码（端口通常是 4455）。',
-    'OBS laufen lassen und die Verbindung testen.':
-        '保持 OBS 运行并测试连接。',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         '在开发者控制台选择“Create app”：名称随意，API 选“Web API”，并在“Redirect URIs”中准确填入下面的地址。',
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -7237,8 +7124,6 @@ T = {
         'YouTube：已从队列中移除 – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         '数据文件夹 {folder} 是指向另一个文件夹的链接。Fog Scout 以管理员权限运行，因此不会写入其中。\n\n请删除该链接，并将文件放入该位置的普通文件夹中。',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        '在“服务器”页面可以选择 DBD 在哪些区域寻找比赛。这是可选的；只有此操作 Windows 才会请求管理员权限。',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         '旧的自启动任务只能由安装程序或管理员删除。',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -7327,9 +7212,9 @@ T = {
     'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
         '这里是另一幅画面：{ki} 的回答只适用于你询问的那一幅。',
     'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
-        '注意：“保存时应用”已关闭 – 检查时遮挡框是生效的，但导出不会遮挡这些位置。',
+        '注意：“保存时应用”已关闭 – 检查时打码框是生效的，但导出不会遮挡这些位置。',
     'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
-        '注意：有 {n} 个遮挡框并非在整个剪辑中都有效 – 检查时始终遮挡，但导出中在其时间之外可以看到该位置。',
+        '注意：有 {n} 个打码框并非在整个剪辑中都有效 – 检查时始终遮挡，但导出中在其时间之外可以看到该位置。',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '替换设置后的 AI 卡片',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
@@ -7551,7 +7436,7 @@ T = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "在时间轴上拖动以标记区间。",
     "Bereich|Zeitleiste": "区间",
     "Nur hier zensieren": "仅在此处打码",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "拖出一个新框或使用“左下角名称”：它只在片段的 {a} 到 {b} 有效。",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "拖出一个新框或使用“名字”：它只在片段的 {a} 到 {b} 有效。",
     "Zensiert nur von {a} bis {b} im Clip.": "仅在片段的 {a} 到 {b} 打码。",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "共 {n} 个框，每处一个，请逐个移动。",
     "Dieser Kasten ist schon da und gilt überall.": "这个框已存在，并且全程有效。",
@@ -7575,14 +7460,1919 @@ T = {
         '复制名称',
     'Discord-Profil öffnen':
         '打开 Discord 个人资料',
-    'GitHub öffnen':
-        '打开 GitHub',
+    'Fehler melden':
+        '报告错误',
+    'Idee oder Feedback':
+        '建议或反馈',
+    'Feedback auf GitHub':
+        '在 GitHub 上反馈',
+    'Öffnet ein Formular im Browser. Du brauchst dafür ein GitHub-Konto.':
+        '在浏览器中打开一个表单。需要 GitHub 账号。',
     'Kopiert: {name}':
         '已复制：{name}',
     'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
         '复制 Discord 名称。在 Discord 的“添加好友”中粘贴。',
     'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
         '在浏览器中打开 Discord 个人资料。需要先在那里登录 Discord。',
-    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
-        '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    'Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '在浏览器中打开 GitHub 上的错误报告表单。Fog Scout 本身不会发送任何内容。“复制诊断信息”（日志页面）的文本有助于查找原因。',
+    'Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.':
+        '在浏览器中打开 GitHub 上的建议和反馈表单。Fog Scout 本身不会发送任何内容。',
+    'Diese Aufnahme hat keinen Ton.':
+        '此录像没有声音。',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        '为此需在 OBS 中：设置 → 输出 → 输出模式“高级” → “录像”选项卡 → 勾选音轨 1 到 5。程序会在 DBD 启动时检查这一点，并在“录像”页面中报告；它不会更改 OBS 配置文件中的任何内容。',
+    'Aufnehmen mit:':
+        '录制方式：',
+    'Fog Scout (ohne OBS)':
+        'Fog Scout（无需 OBS）',
+    'neu':
+        '新',
+    'Fog Scout nimmt selbst auf':
+        'Fog Scout 自行录制',
+    'Verstanden, einschalten':
+        '明白，开启',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
+        '录制的内容是 Dead by Daylight 的窗口，以及电脑播放的所有声音，包括音乐。无法只录制游戏的声音。',
+    'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
+        '人声：只要你不开启，Discord 应用就不会被录入。如果它在录制过程中才启动，可能会短暂听到某人的声音。浏览器中的 Discord、TeamSpeak 等始终会被录入。只有在通话中的所有人都同意时才录制，否则可能构成犯罪。',
+    'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
+        '画面：请将 DBD 设为“窗口化全屏”。真正的全屏模式下无法录制。',
+    'Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. Es löscht das selbst wieder.':
+        '为了 F8 和预录，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，暂时最多约 3.3 GB，之后会自行删除。',
+    'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
+        '视频保留在你的文件夹中。只有当你使用 YouTube 时才会上传。',
+    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
+        '你之前为片段只选择了游戏声音，这里无法单独提供。如需电脑声音，请在“片段”下勾选。',
+    'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Discord 应用的声音，位于单独的音轨。通话中的所有人都必须同意录制。',
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "你的麦克风，位于单独的音轨。通话中的所有人都必须同意录制。",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "关闭立即生效，开启从下一次录制起生效。电脑声音取自所有输出设备。",
+    'Nur das DBD-Fenster, ohne Overlay.':
+        '仅 DBD 窗口，不含覆盖层。',
+    'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
+        '即时片段中以及上传对局时的电脑声音。其中也可能包含音乐和其他程序中的人声。',
+    'Sekunden vor der Runde mitspeichern':
+        '同时保存对局前的几秒',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
+        'Fog Scout 自行录制 DBD 窗口，并随每一局开始和停止，无需 OBS。\n仅 OBS 支持：切换场景、视频中的覆盖层、设置画质、单独的声音来源以及一同启动 OBS。',
+    'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
+        '仅录制 DBD 窗口。DBD 必须设为“窗口化全屏”。',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        '录制期间无法更改。',
+    'Gilt ab der nächsten Aufnahme.':
+        '从下一次录制起生效。',
+    'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
+        'Fog Scout 在加载画面或地图横幅出现时开始录制，并在检测到对局结束时停止，无需 OBS。',
+    'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
+        '即使录制在地图横幅出现时才开始，对局的开头也会被录入。为此，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，并自行删除不需要的部分。',
+    'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
+        '每次录像时：对局中按住的按键会保存到录像旁边的一个小文件中，片段编辑器会将其显示为一条轨道，并可将卡片烧录到视频中。该文件会随录像一起移动和删除。',
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.':
+        '如果 DBD 在小窗口中运行（画面小于 1920×1080 或比 16:9 更窄），程序不在游戏中显示任何内容，与总开关效果相同。地图识别、统计和录像继续进行。窗口再次变大时，悬浮窗会自动恢复。如果 DBD 占满整个屏幕，悬浮窗会保留。',
+    'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
+        '存放对局录像的文件夹，例如在外部驱动器上。记住的是驱动器而不是其盘符：如果驱动器换了盘符，程序仍能找到该文件夹。',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        '地图横幅在出生几秒后才出现。勾选此框后，大厅之后的加载界面一出现就开始录制，不含大厅，包含出生画面。之后由横幅为录像命名。如果加载后 3 分钟内没有横幅，录制结束并命名为“未知地图”。如果加载后返回大厅，录像命名为“对局未开始”。',
+    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
+        'Fog Scout 只显示以下按键中当前按住了哪些：W、A、S、D、Q、E、R、Space、Shift、Ctrl、鼠标按键和手柄（按键、扳机、摇杆）。只在对局中且 DBD 为活动窗口时读取，Fog Scout 绝不会看到你在其他程序中的输入。这些内容不会写入日志或发送出去，也不会传给游戏；开启“随录像保存输入”后，一局的按键会作为文件保存在其录像旁边（供片段编辑器使用）。Behaviour 并未正式批准此类显示；它们在游戏中不提供任何优势。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die bei der Aufnahme gemeldet wurden, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '除了可听到的声音，录像和即时片段还把每个声源（包括未选的）各存为单独的音轨。开启：最多上传一条音轨。片段使用播放时听到的声音（如果你关闭了所有声源，则没有声音），对局使用为即时片段勾选的声源混音。因此如果你为此选择了 Discord 和麦克风，它们就会包含在内。如果无法确定哪个声源在哪条音轨上（例如 1.61 之前版本的对局和片段，或刚在 OBS 中更改声音之后），则不会上传，Fog Scout 会说明。Fog Scout 以录制时报告的音轨为准，不检查声音本身。你的文件保持不变，为此制作的副本在上传后删除。关闭：文件连同所有音轨一起上传。',
+    'Mit OBS oder ohne nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.':
+        '无论是否使用 OBS，Fog Scout 会录制每一局，按地图和杀手命名文件，用 F8 设置标记，并按大小清理旧录像。',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den PC-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        '你的录像中也可能听到其他人的声音 – 来自 Discord、麦克风或电脑声音。请事先告诉他们，并且只在通话中所有人都同意时录制；在许多地方这是必须的。即时片段（F8）和上传到 YouTube 也是如此。',
+    'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        '再次去除 Discord：它位于单独的音轨。请在片段编辑器中关闭它 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音。哪些声音上传到 YouTube，可在 设置 → 连接 → YouTube 中设定。',
+    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        '电脑声音中可能包含音乐和其他程序中的人声。音乐的权利可能属于他人。',
+    'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '即时片段中你的麦克风声音。通话中的所有人都必须同意录制。',
+    'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
+        'F8 会将最后几秒以 MP4 保存到“Clips”文件夹，画面不重新编码，几秒即可完成。音轨 1 是下方选择的混音（任何播放器都能播放），其后是所选的各个声源，供片段编辑器使用。为此，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，并自行删除不需要的部分。F8 仍会在对局录像中设置标记。',
+    'PC-Ton':
+        '电脑声音',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        '电脑播放的所有声音，不含 Discord 应用。也包括音乐、浏览器和其他语音程序。',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord 语音聊天。关闭 = 片段中没有 Discord 声音。',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        '你的麦克风。关闭 = 片段中没有麦克风的声音。',
+    'Still in dieser Aufnahme: {names}.':
+        '此录像中无声：{names}。',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        '此处不清楚各音轨的内容。听到的是第一条音轨。',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '此录像中没有单独录制任何所选声源：Fog Scout 将游戏和背景一起录制为电脑声音。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '即时片段没有声音：此录像中没有单独录制为其选择的任何声源。',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        '此录像无法暂停。',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        '此录像不支持即时片段',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord 在此没有单独的音轨：只能开启或关闭。',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        '游戏在此没有单独的音轨：游戏开启时，其音量适用于全部声音。',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        '此处无法播放声音。画面会继续播放，导出不受影响。',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        '显卡中断了编码，正在用处理器编码 {file}…',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        '正在用处理器编码 {file} … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        '使用显卡的导出已中断：{why}',
+    'Der Prozessor hat übernommen.':
+        '已改由处理器完成。',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        '录像是黑屏（连续第 {n} 局）：{file}。请在 DBD 的“图像”设置中选择“窗口化全屏”。',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        '录像位于录像文件夹之外：{path}',
+    'Aufnahme nicht möglich':
+        '无法录制',
+    'Aufnahme nicht möglich: {why}':
+        '无法录制：{why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        '录制磁盘快满了。',
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'DBD 窗口宽度超过 4096 像素，显卡无法录制这么宽的画面。请在 DBD 中设置较低的分辨率。',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        '录制中没有麦克风声音：Windows 找不到麦克风或不允许使用。',
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        '无法访问录制文件夹。',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        '录制中没有电脑声音：Windows 未提供该声音。',
+    'Die Aufnahme hat nicht reagiert.':
+        '录制没有响应。',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        '录制中断了。详情请查看日志。',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        '无法将录制合并为一个文件。各部分仍保留在录制文件夹中。',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        '无法保存最后几秒。',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        '录制中没有 Discord：它没有打开。启动后会立即开始录制它。',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout 稍后会再试一次。',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        'Windows 缺少录制所需的组件（Media Foundation）。',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        '打开了两个 Discord 程序。在关闭其中一个之前，录制中没有电脑声音。',
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        '录像似乎已损坏（{why}）：{file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        '录像只有静止画面（连续第 {n} 局）：{file}。请在 DBD 的“图像”设置中选择“窗口化全屏”，或重启 DBD。',
+    'Aufnahmen mit Fog Scout':
+        '用 Fog Scout 录像',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        '录制已停止 – 本局的剩余部分或全部缺失。',
+    'Die Aufnahme war schon zu Ende':
+        '录制已经结束',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        '显卡无法录制此画面。',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        '最后几秒没有被保留：在下次启动 DBD 之前没有即时片段（F8）和预录。',
+    'Die letzten {n} s':
+        '最后 {n} 秒',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout 以管理员身份运行，这样不会录制。请正常启动。',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout 录制每一局：在地图横幅时开始，对局结束时停止。关闭：不开始新录像，也没有 F8 片段；正在进行的录像照常随对局结束。其他所有设置在“设置 → 录像”中。',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout 会自动录制每个对局，并按地图和角色命名。F8 保存片段，编辑器负责剪辑。',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        '没有 DBD 的画面。请在 DBD 的“图像”设置中选择“窗口化全屏”。',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        '现在无法重启：正在进行对局或录制，或正在保存剪辑。请稍后再试。',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        '还没有录像，从下一个地图横幅起开始录制。对局显示在这里，片段（F8 或来自编辑器的）显示在“片段”选项卡中。',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        '更新已锁定：正在录制——重启会结束录制。请先停止录制，然后再次点击“更新并重启”。',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        '录制进行中，不会补录任何内容，录像正在写入录像文件夹。',
+    'die Aufnahme endete vor dem Rundenende':
+        '录制在对局结束前就停止了',
+    'die Aufnahme ist nicht angelaufen':
+        '录制没有开始',
+    'die Aufnahme liess sich nicht vorbereiten':
+        '无法准备录制',
+    'die letzten Sekunden laufen gerade nicht mit':
+        '目前没有保留最后几秒',
+    'die letzten Sekunden liessen sich nicht speichern':
+        '无法保存最后几秒',
+    'die letzten {n} s für F8 laufen mit':
+        '为 F8 保留最后 {n} 秒',
+    'nicht benutzt':
+        '未使用',
+    'nicht bereit':
+        '未就绪',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        '没有录像：对局录像和片段会显示在这里，“导入”可导入其他视频文件。',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': '已重新适配画面来源：{name}（{old} → {new}）',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        '画面没有填满录像。在 OBS 中点击来源“{name}”，然后选择“编辑 → 变换 → 比例适配屏幕”（Ctrl+F）。',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        '从这里起',
+    'Bis hier':
+        '到这里止',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        '以数字表示的颜色，例如 #ff8800，按回车键应用。',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        '移除此框（Ctrl+Z 可恢复）。',
+    'Dieser Ton-Clip':
+        '此音频片段',
+    'Eigene Musik (Spur A2)':
+        '自己的音乐（音轨 A2）',
+    'Farbton':
+        '色相',
+    'Freie Farbe':
+        '自选颜色',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        '自选颜色：单击可在下方打开选择，最后一次的颜色会被记住。',
+    'Ganze Aufnahme':
+        '整个录像',
+    'Gefundener Text':
+        '找到的文字',
+    'Gespeichert':
+        '已保存',
+    'Hinzufügen':
+        '添加',
+    'Kasten {n}':
+        '框 {n}',
+    'Kästen in diesem Clip':
+        '此片段中的框',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS 在那里没有录到任何内容。请在 OBS 中检查：来源位于录制场景中、未静音、已勾选音轨。',
+    'Retusche':
+        '修补',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        '保存 = 供继续编辑的项目（Ctrl+S）：此录像的剪辑、裁剪、绘图、打码和导出设置。',
+    'Exportieren = das fertige Video.':
+        '导出 = 完成的视频。',
+    'Sättigung und Helligkeit':
+        '饱和度和亮度',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        '打码已关闭：完成的片段中不会有这些框。',
+    'Zuschauen':
+        '观战',
+    'in OBS aus':
+        'OBS 中已关闭',
+    'keine Quelle':
+        '没有来源',
+    'nichts aufgenommen':
+        '未录到内容',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "还没有任何更改，第一次更改后会创建项目。",
+    "Auf YouTube hochladen: zuerst in den Einstellungen unter Verbindungen mit YouTube verbinden.": "上传到 YouTube：请先在设置的“连接”中连接 YouTube。",
+    "Clip teilen": "分享片段",
+    "Das Video ist auf YouTube, sein Link kommt gleich.": "视频已在 YouTube 上，链接马上就到。",
+    "Editor": "编辑器",
+    "Lautstärke: {n} %": "音量：{n} %",
+    "Mehr: Aufnahmen nachtragen …": "更多：补录遗漏的录像 …",
+    "Nur Spielbild": "仅游戏画面",
+    "Nur Spielbild: ohne die schwarzen Ränder der Aufnahme. Gilt nur für die Anzeige.": "仅游戏画面：不显示录像的黑边。只影响显示。",
+    "Qualität und OBS-Werte": "画质与 OBS 数值",
+    "Schon auf YouTube. Link und erneutes Hochladen stehen unter „…“.": "已在 YouTube 上。链接和重新上传在“…”中。",
+    "Ton aus / an": "声音关 / 开",
+    "Wartet schon auf das Hochladen zu YouTube.": "已在等待上传到 YouTube。",
+    "{n} Aufnahmen markiert": "已标记 {n} 个录像",
+    "{n} Clips markiert": "已标记 {n} 个片段",
+    "Alle zurücksetzen": "全部重置",
+    "Anzeige im Spiel": "游戏内显示",
+    "Automatik und Farben": "自动与颜色",
+    "Bei einem Down stoppen": "有人倒地时停止",
+    "Chase starten": "开始追逐",
+    "Chase stoppen": "停止追逐",
+    "Die längere Chase bekommt den Punkt.": "追逐时间更长的一方得分。",
+    "Dort lässt es sich auch mit der Maus verschieben.": "在那里也可以用鼠标移动。",
+    "Dunkle Fläche": "深色背景",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "再按一次会重新开始。时间为最高等级，来自 Dead by Daylight Wiki。",
+    "Hook-Stufen zeigen": "显示挂钩阶段",
+    "Im Overlay …": "在叠加层中 …",
+    "Im Spiel": "游戏中",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "还没有对局——双方都轮过后会显示在这里。",
+    "Punkt geholt": "得分",
+    "Punkt: {name}": "得分：{name}",
+    "Runde {n}": "第 {n} 局",
+    "Seite wechseln": "换另一方",
+    "Taste für „{action}“": "“{action}”的按键",
+    "Ton am Ende": "结束时提示音",
+    "Unentschieden": "平局",
+    "Unhook automatisch starten": "自动开始救人计时",
+    "höchstens 10 s darunter": "最多少 10 秒",
+    "ist als Nächstes dran": "下一个",
+    "länger als der Gegner": "比对手更长",
+    "s": "秒",
+    "weiter darunter": "少得更多",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "以后只需在玩完后打开统计页面。也可以在“设置 → 比赛数据”中让 Fog Scout 代劳。",
+    "Adresse kopieren":
+        "复制地址",
+    "Adresse kopiert.":
+        "地址已复制。",
+    "Anderer":
+        "其他",
+    "Anleitung öffnen":
+        "打开指南",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "点击 Tampermonkey，打开“权限”。",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "在页面上选择你的浏览器并添加扩展。",
+    "Auf der Stats-Seite anmelden":
+        "登录统计页面",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "在 Tampermonkey 处点击“详情”。",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "你是否已登录统计页面，页面上是否显示比赛？",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "设置需要几分钟，只需做一次。",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "无法复制脚本。详情见日志。",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "脚本只读取统计页面自己加载的内容，不会额外请求任何数据，也不保存其他玩家的名字。",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "你的登录信息留在浏览器中，Fog Scout 永远看不到。",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "你的脚本已过时。请点击“安装脚本”，并在 Tampermonkey 中确认。",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "开启用户脚本开关（“Allow User Scripts”）或开发者模式（“Developer mode”）。",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "浏览器保存下载内容的文件夹。Fog Scout 只读取其中自己的比赛文件，读取后将其删除。",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "复制地址并粘贴到浏览器顶部的地址栏：{address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "指南会显示适用于此浏览器的步骤。",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "无法删除该文件。你可以自行删除。",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "打开扩展页面，找到 Tampermonkey。",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "无法打开页面。请将地址复制到浏览器中。",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "连接正常，但统计页面上还没有比赛。",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "此文件夹当前不存在：{folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "无法读取此文件夹：{folder}",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "让 Fog Scout 一直开在浏览器旁边。关闭指南后，下次会从同一步继续。",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "关闭指南。它会记住你进行到哪一步。",
+    "Ereignisse":
+        "事件",
+    "Notiz":
+        "备注",
+    "Datum":
+        "日期",
+    "Punkte":
+        "分数",
+    "Angaben zur Runde":
+        "对局信息",
+    "Ein Klick springt kurz davor ins Video.":
+        "点击即可跳到视频中该事件稍前的位置。",
+    "Einen Schritt zurück.":
+        "返回上一步。",
+    "Es kommt nichts an?":
+        "什么都没收到？",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "已保存 {n} 场比赛。你仍可以按步骤操作。",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "准确的击杀、逃脱和血点",
+    "Geschafft":
+        "完成",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "如果没有这个开关：在扩展页面开启开发者模式，英文为“Developer mode”。",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey 帮助",
+    "In welchen Ordner speichert dein Browser?":
+        "你的浏览器保存到哪个文件夹？",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "脚本是否已在 Tampermonkey 中、已启用并完整粘贴？",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "第 3 步的开关是否已开启？然后重新加载统计页面。",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "不同版本的浏览器中，开关名称可能略有不同。",
+    "Kopiert das Skript in die Zwischenablage.":
+        "将脚本复制到剪贴板。",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "将地址复制到剪贴板。",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "已复制。在 Tampermonkey 中选择“添加新脚本”，全部替换（Ctrl+A、Ctrl+V），再按 Ctrl+S 保存。",
+    "Match-Daten einrichten":
+        "设置比赛数据",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "都找不到？Tampermonkey 的帮助会告诉你怎么做。",
+    "Nimm das Konto, mit dem du spielst.":
+        "请使用你玩游戏的账号。",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "请选择你用来登录统计页面的浏览器，后续步骤会与之对应。",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "允许用户脚本。如果 Firefox 在添加时就询问：请同意。",
+    "Ohne diesen Schalter passiert nichts.":
+        "不开启这个开关，什么都不会发生。",
+    "Ordner wählen …":
+        "选择文件夹 …",
+    "Schalter im Browser umlegen":
+        "打开浏览器中的开关",
+    "Schalter zeigen":
+        "显示开关",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "重新查看 Windows 的下载文件夹。",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "以前设置过？那么脚本只保存新的比赛。“重新保存所有比赛”会再次获取全部。",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "无法打开页面：{error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "没有这些数据，Fog Scout 也能统计连胜。准确的数字在 Dead by Daylight 的统计页面上。浏览器会把它们保存到文件，由 Fog Scout 读取。",
+    "Skript installieren":
+        "安装脚本",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "文件一到，这里就会自动继续。Fog Scout 每隔几秒查看一次。",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "浏览器保存到了别处？Fog Scout 查看的是这个文件夹：{folder}",
+    "Tampermonkey hinzufügen":
+        "添加 Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey 是一个浏览器扩展。它运行保存比赛的小脚本。",
+    "Tampermonkey öffnen":
+        "打开 Tampermonkey",
+    "Warten auf deine Matches":
+        "正在等待你的比赛",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "等待页面显示你的比赛，脚本随后会自动保存。",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "请在游戏结束后继续：Dead by Daylight 运行期间，Fog Scout 不会打开任何页面。",
+    "Welchen Browser benutzt du?":
+        "你用哪个浏览器？",
+    "Wieder der Download-Ordner":
+        "改回下载文件夹",
+    "Zum nächsten Schritt.":
+        "前往下一步。",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "请先选择浏览器，然后这里会显示下一步操作。",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "打开指南：一步一步让击杀、逃脱和血点计入统计。",
+    "Zurück zu Schritt 3.":
+        "返回第 3 步。",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} 已到达，但暂时无法读取。",
+    "{n} Matches gelesen, davon {new} neu.":
+        "已读取 {n} 场比赛，其中 {new} 场为新比赛。",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "已读取 {n} 场比赛，全部为已有比赛。",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "在浏览器中打开 tampermonkey.net 上的帮助。",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "打开统计页面。脚本会再次保存最近 30 场比赛。",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "如果打开的不是你用的浏览器，请把地址复制过去。",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "在浏览器中打开 stats.deadbydaylight.com。",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "在浏览器中打开 tampermonkey.net。",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "开启允许用户脚本的开关，英文为“Allow User Scripts”。",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "点击“打开统计页面”并在那里登录。",
+    "„Tampermonkey öffnen“ klicken.":
+        "点击“打开 Tampermonkey”。",
+    "„Skript installieren“ klicken.":
+        "点击“安装脚本”。",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "一步一步引导你设置比赛数据，并记住你进行到哪一步。",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        '附加品：所选杀手的全部附加品。计算其中带有 Haste、Hindered、Mangled 或动作速度效果的；能力本身只在所选附加品强化它时才计入。',
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "修理",
+    "Heilen":
+        "治疗",
+    "Bewegung":
+        "移动",
+    "Vaults":
+        "翻越",
+    "Totems, Tore":
+        "图腾、大门",
+    "Am Haken":
+        "挂钩",
+    "Angriffe":
+        "攻击",
+    "Ein Generator, alle zusammen":
+        "一台发电机，全员一起",
+    "wirkt hier nicht":
+        "此处无效",
+    "nicht berechnet":
+        "未计算",
+    "kein Einfluss":
+        "无影响",
+    "Keine Perks":
+        "无技能",
+    "Items und Add-ons":
+        "道具和附加品",
+    "Kicks des Killers":
+        "杀手的踢击",
+    "Add-ons des Killers":
+        "杀手的附加品",
+    "Dein Ergebnis":
+        "你的结果",
+    "Was die grosse Zahl zeigt":
+        "大号数字的含义",
+    "Gespeicherter Build":
+        "已保存的配装",
+    "Name des Builds":
+        "配装名称",
+    "Gespeichert: {name}":
+        "已保存：{name}",
+    "Build löschen":
+        "删除配装",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "要从已保存的配装中删除“{name}”吗？",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "条形按顺序逐项累加。“哪个影响最大？”则显示只去掉这一项时会有什么变化，因此数字可能不同。",
+    "Was bringt am meisten?":
+        "哪个影响最大？",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "尚未选择任何内容。配装中的内容会按效果大小显示在这里。",
+    "Meine Builds":
+        "我的配装",
+    "Letztes Loadout übernehmen":
+        "使用上次配装",
+    "So kommt die Zeit zustande":
+        "时间的构成",
+    "So kommt das Tempo zustande":
+        "速度的构成",
+    "Für alle":
+        "全部放入",
+    "Great Checks":
+        "完美检定",
+    "Verfehlt":
+        "失败",
+    "Kicks je Generator":
+        "每台发电机踢击",
+    "Weg nach Kick":
+        "踢后离开",
+    "Laufweg":
+        "路程",
+    "Alle Ergebnisse":
+        "全部结果",
+    "In die gewählte Karte laden":
+        "载入所选卡片",
+    "In dieser Karte ist noch nichts gewählt.":
+        "此卡片中尚未选择任何内容。",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "最多只能保存 {n} 个配装，请先删除一个。",
+    "Geladen: {name}":
+        "已载入：{name}",
+    "Gelöscht: {name}":
+        "已删除：{name}",
+    "fünf, alle zusammen":
+        "五台，全员一起",
+    "ein Generator, alle":
+        "一台，全员",
+    "fünf, jeder allein":
+        "五台，各自单独",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "没有基础值，此处无可分解的内容。",
+    "Perk für {who}, Platz {n}":
+        "{who}的技能，第 {n} 格",
+    "Add-on für {who}, Platz {n}":
+        "{who}的附加品，第 {n} 格",
+    "Item für {who}":
+        "{who}的道具",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "请先在上方选择杀手，其附加品会显示在这里。",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "请先选择道具，其附加品会显示在这里。",
+    "Für dieses Item gibt es keine Add-ons.":
+        "此道具没有附加品。",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "按 {n} % 完美技能检定计算。",
+    "der Killer kostet":
+        "杀手耗时",
+    "Killer wählen":
+        "选择杀手",
+    "Spart {t} bei „{what}“.":
+        "“{what}”节省 {t}。",
+    "Kostet {t} bei „{what}“.":
+        "“{what}”增加 {t}。",
+    "Ändert „{what}“ um {t}.":
+        "“{what}”变化 {t}。",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "在此计入，但在当前配装下没有变化。",
+    "Tokens: {names}":
+        "标记：{names}",
+    "Build speichern":
+        "保存配装",
+    "Vergleich merken":
+        "留作比较",
+    "Perks":
+        "技能",
+    "Items":
+        "道具",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "点击一个方块，这里会显示它的效果。",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "不影响此结果，而是影响其他方面。",
+    "Ohne berechenbare Wirkung.":
+        "没有可计算的效果。",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "按对结果的影响排序",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "开：仅显示会改变结果的内容。关：显示全部，包括此处无效或未计算的内容。",
+    "Auswahl":
+        "选择",
+    "leer":
+        "空",
+    "Nichts gefunden.":
+        "未找到任何内容。",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "显示或隐藏已保存的配装：载入、删除，并为下一个命名。它们只保存在这台电脑上。",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "将已导入比赛数据中最新一局的技能、道具或杀手及附加品带入计算器。",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "以“我的配装”中输入的名称保存所选卡片的配装；未命名时按其内容命名。同名会替换旧的。",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "将已保存的配装放入所选卡片。杀手配装始终放入杀手的卡片。",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "从列表中删除已保存的配装。卡片中的内容保持不变。",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "将当前选择（配装和假设）记为配装 A。之后它会在顶部和表格中与你的更改并列显示，便于比较两套配装。",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "逐步显示配装和杀手如何改变结果。展开或收起状态会被记住。",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "将所示内容放入所选格子。双击方块也可以。",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "将所示内容放入队伍中每位尚未拥有且有空格的逃生者。道具会替换现有道具。",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "清空所选格子。右键点击格子或按 Del 也可以。",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "将所选卡片的配装（技能、道具、附加品）应用到队伍中的所有逃生者。",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "手动设置：在 OBS 中打开 工具 → WebSocket 服务器设置，启用服务器，然后在这里填写端口和密码。",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "请关闭 OBS，之后会自动继续。",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "现在请打开 OBS，Fog Scout 会自动连接。",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS 没有响应。请关闭 OBS 后重新打开。",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS 已连接，端口和密码已自动填入。",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout 正以管理员身份运行，此时不会更改 OBS 的任何设置。",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "未找到 OBS。可在 obsproject.com 免费下载。",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "你的 OBS 是便携版，Fog Scout 无法为它设置。",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "OBS 的 WebSocket 服务器设置为无密码。你网络中的其他设备可能借此控制 OBS，因此 Fog Scout 不会启用它。",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout 无法安全地更改 OBS 的设置。",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "等待 OBS 的时间过长，请再试一次。",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "端口或密码在此期间已被手动更改，因此没有自动填入。",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "OBS 中的 WebSocket 服务器已启用。",
+    # the page "Einstellungen" (FSC-0118)
+    "Zeigt oder verbirgt die Karte.": "显示或隐藏地图。",
+    "Nächste Fassung derselben Map.": "同一地图的下一个版本。",
+    "Karte im Spiel mit der Maus ziehen.": "在游戏中用鼠标拖动地图。",
+    "Dreht um 90 Grad.": "旋转 90 度。",
+    "Bei Maps mit mehreren Etagen.": "适用于多层地图。",
+    "Sucht den Map-Namen sofort.": "立即查找地图名称。",
+    "Nimmt die Karte weg und sucht neu.": "移除地图并重新查找。",
+    "Zählt für deine Serie.": "计入你的连胜。",
+    "Beendet deine Serie.": "结束你的连胜。",
+    "Speichert zugleich den Sofort-Clip.": "同时保存即时片段。",
+    "Auch ausserhalb einer Runde.": "对局之外也可用。",
+    "Stoppt alle vier.": "停止全部四个。",
+    "Du wechselst zwischen Killer und Survivor.": "在杀手和幸存者之间切换。",
+    "So sieht Fog Scout aus.": "Fog Scout 的外观。",
+    "Was beim Anmelden und Minimieren geschieht.": "登录和最小化时的行为。",
+    "Sicherung": "备份",
+    "Damit nichts verloren geht.": "确保不会丢失任何内容。",
+    "Fog Scout fragt vorher nach.": "Fog Scout 会先询问。",
+    "Im Match": "比赛中",
+    "Was Fog Scout vom Bildschirm liest.": "Fog Scout 从屏幕读取的内容。",
+    "Sprache im Spiel": "游戏语言",
+    "Map-Namen": "地图名称",
+    "Selten nötig.": "很少需要。",
+    "Nach der Runde": "对局之后",
+    "Beginn und Ende": "开始和结束",
+    "Bild und Ton": "画面和声音",
+    "Was im Video zu sehen und zu hören ist.": "视频中看到和听到的内容。",
+    "Mehr mit OBS": "OBS 的更多功能",
+    "Von stats.deadbydaylight.com.": "来自 stats.deadbydaylight.com。",
+    "Runden, die nicht als normale zählen.": "不算作正常对局的对局。",
+    "Dienste": "服务",
+    "Jeder ist freiwillig. Fog Scout läuft auch ohne.": "均为可选。没有它们 Fog Scout 也能运行。",
+    "Gelten auch im Spiel. Zum Ändern die Tasten anklicken und neue drücken.": "在游戏中同样有效。要更改，请点击按键再按下新的按键。",
+    "Pop-up": "弹窗",
+    "Ganze Platte": "整个磁盘",
+    "Sprache / Language": "语言 / Language",
+    "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.": "用于 Fog Scout。游戏语言在“识别”中设置。",
+    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "浅色、深色，或适合 OLED 屏幕的纯黑。",
+    "Für Schalter, Knöpfe und Markierungen.": "用于开关、按钮和高亮。",
+    "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.": "深绿色背景，纸张般的浅色文字，琥珀色点缀。",
+    "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.": "用于 Fog Scout 的所有页面，不影响游戏中的叠加层。",
+    "Anordnung": "排列",
+    "Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge.": "页面、标签和卡片恢复原来的顺序。",
+    "Startet nach der Anmeldung und wartet unten rechts bei der Uhr.": "登录后启动，并在右下角时钟旁等待。",
+    "Beim Minimieren zur Uhr": "最小化到时钟旁",
+    "Das Fenster verschwindet aus der Taskleiste. Doppelklick auf das Symbol holt es zurück.": "窗口从任务栏消失。双击图标即可恢复。",
+    "Führt noch einmal Schritt für Schritt durch das Wichtigste.": "再次逐步引导你完成最重要的设置。",
+    "Version": "版本",
+    "Fragt GitHub, nur bei diesem Klick.": "仅在点击时查询 GitHub。",
+    "Neue Version": "新版本",
+    "Installiert wird nie, solange DBD läuft.": "DBD 运行时绝不安装。",
+    "Updates beim Start holen": "启动时获取更新",
+    "Nur über die Verknüpfung. Eigene Änderungen werden nie überschrieben.": "仅通过快捷方式。你自己的修改永远不会被覆盖。",
+    "Tägliche Kopie": "每日副本",
+    "Runden und Match-Daten, jeweils die letzten 14 Stände.": "对局和比赛数据，各保留最近 14 份。",
+    "Runden, Match-Daten, Einstellungen und eigene Karten in einer Datei. Ohne Aufnahmen.":
+        "对局、比赛数据、设置和自定义地图合为一个文件。不含录像。",
+    "In eine Datei speichern oder aus einer Datei laden.": "保存到文件或从文件加载。",
+    "Ordner": "文件夹",
+    "Deine Daten und die mitgelieferten Karten im Explorer.": "在资源管理器中打开你的数据和自带地图。",
+    "Fragt vorher nach und legt eine Kopie an.": "会先询问并创建副本。",
+    "Runden, Match-Daten, eigene Bilder und Notizen bleiben. Danach startet Fog Scout neu.":
+        "对局、比赛数据、自定义图片和笔记会保留。之后 Fog Scout 重新启动。",
+    "Map automatisch erkennen": "自动识别地图",
+    "Die passende Karte erscheint, sobald der Map-Name im Spiel steht.": "游戏中一出现地图名称，就会显示对应的地图。",
+    "Nach der Runde ausblenden": "对局后隐藏",
+    "Auch in der Lobby, beim Laden und wenn DBD zu ist.": "在大厅、加载时和 DBD 关闭时也会隐藏。",
+    "In Menüs ausblenden": "在菜单中隐藏",
+    "Solange im Spiel der Mauszeiger zu sehen ist, zum Beispiel mit Esc.": "游戏中显示鼠标指针时，例如按下 Esc。",
+    "Punkte mitzählen": "统计分数",
+    "Zählt die Punkte oben rechts und speichert sie je Kategorie bei der Runde.": "统计右上角的分数，并按类别随对局保存。",
+    "Ergebnis mitschreiben": "记录结果",
+    "Merkt sich am Ende, wer entkommen ist, bis die offiziellen Daten da sind.": "结束时记下谁逃脱了，直到有官方数据。",
+    "Sprachen im Spiel": "游戏中的语言",
+    "In welchen Sprachen Fog Scout Map-Namen sucht.": "Fog Scout 用哪些语言查找地图名称。",
+    "Sprache selbst erkennen": "自动识别语言",
+    "Steht das Spiel auf einer anderen Sprache, kommt sie von selbst dazu.": "如果游戏使用其他语言，会自动添加。",
+    "Auch erkennen, wenn etwas über DBD liegt": "DBD 被遮挡时也识别",
+    "Zum Beispiel ein Browserfenster. Nur solange DBD im Hintergrund ist.": "例如浏览器窗口。仅当 DBD 在后台时。",
+    "Wie oft nachsehen": "查看频率",
+    "Mehr Blicke erkennen die Map etwas früher und brauchen mehr Leistung.": "查看越频繁，识别越早，占用也越多。",
+    "Verdecktes Fenster, wie oft nachgesehen wird": "窗口被遮挡时的查看频率",
+    "Mit Ton, damit du in der Wartezeit etwas anderes tun kannst.": "带提示音，等待时你可以做别的事。",
+    "READY nicht vergessen": "别忘了准备",
+    "Wenn der Countdown abläuft und du noch nicht bereit bist.": "倒计时即将结束而你还没准备时。",
+    "Runde ohne Blutpunkte": "没有血点的对局",
+    "Dein Bestand ist nach der Runde gleich, das Limit ist wohl erreicht.": "对局后数量不变，可能已达上限。",
+    "Eine Minute nach Beginn stand noch kein Map-Name im Bild.": "开局一分钟后画面中仍没有地图名称。",
+    "Bilanz der Sitzung": "本次游戏数据",
+    "Runden, Spielzeit und Kills, sobald du DBD beendest.": "关闭 DBD 后显示对局数、游戏时间和击杀。",
+    "Match-Daten holen": "获取比赛数据",
+    "Wenn viele Runden noch nicht mit der Stats-Seite abgeglichen sind.": "当许多对局尚未与统计页面同步时。",
+    "Match-Daten eingelesen": "比赛数据已读入",
+    "Wie viele Matches dazukamen und dass die Datei gelöscht ist.": "新增了多少场比赛，以及文件已删除。",
+    "Nur wenn DBD im Hintergrund ist": "仅当 DBD 在后台时",
+    "Solange du im Spiel bist, bleibt es still.": "你在游戏中时保持安静。",
+    "Meldung ausprobieren": "测试通知",
+    "Im Spiel erscheint ein eigenes Fenster unten rechts, sonst eine Meldung von Windows.":
+        "游戏中在右下角显示独立窗口，否则显示 Windows 通知。",
+    "Aufnehmen mit": "录制方式",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm.": "OBS 选项更多，Fog Scout 不需要其他程序。",
+    "Startet und stoppt von selbst.": "自动开始和停止。",
+    "Ordner für Aufnahmen": "录像文件夹",
+    "Ist er voll, gehen die ältesten Aufnahmen zuerst.": "满了之后先删除最旧的录像。",
+    "Schon beim Laden beginnen": "加载时就开始",
+    "Der Anfang der Runde ist sicher drauf, dazu der Ladebildschirm.": "一定能录到对局开头，也包括加载画面。",
+    "Nach dem Ende weiter aufnehmen": "结束后继续录制",
+    "So ist das Ergebnis noch zu sehen.": "这样还能看到结果。",
+    "Sekunden davor mitspeichern": "同时保存之前的几秒",
+    "Nimmt mit, was kurz vor der Aufnahme war.": "包含录制前不久的内容。",
+    "Nur das DBD-Fenster": "仅 DBD 窗口",
+    "Ohne Discord, Benachrichtigungen und andere Fenster.": "不含 Discord、通知和其他窗口。",
+    "Overlay ins Video": "视频中的叠加层",
+    "Wähle, was davon im Video zu sehen ist.": "选择视频中显示哪些部分。",
+    "Stellt OBS ein, sobald DBD startet.": "DBD 启动后立即设置 OBS。",
+    "Sofort-Clip mit F8": "按 F8 保存即时片段",
+    "Speichert die letzten Sekunden als eigenes Video.": "将最后几秒保存为单独的视频。",
+    "Editor-Projekte von selbst speichern": "自动保存编辑器项目",
+    "Ausgeschaltet speichert nur Strg+S.": "关闭后只有 Ctrl+S 会保存。",
+    "Farming-Runden getrennt ablegen": "单独存放刷分对局",
+    "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "已保留和带标记的录像不会删除。",
+    "OBS mit DBD starten": "随 DBD 启动 OBS",
+    "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "如果尚未运行。OBS 会以最小化方式打开。",
+    "Zwischenspeicher nur beim Spielen": "仅在游戏时使用回放缓存",
+    "Startet den Wiederholungspuffer von OBS mit DBD und stoppt ihn danach. F8 braucht ihn.":
+        "随 DBD 启动 OBS 回放缓存，之后停止。F8 需要它。",
+    "Szene mit dem Spiel wechseln": "随游戏切换场景",
+    "Zum Beispiel mit Kamera in der Lobby und ohne im Match.": "例如在大厅显示摄像头，比赛中不显示。",
+    "Zugang zu OBS": "OBS 访问",
+    "OBS mitstarten, Zwischenspeicher, Szenen wechseln": "启动 OBS、回放缓存、切换场景",
+    "Abgleich": "同步",
+    "Stats-Seite nach dem Spielen öffnen": "游戏结束后打开统计页面",
+    "Holt die letzten 30 Matches, sobald du DBD beendest. Nie während des Spiels.": "关闭 DBD 后获取最近 30 场比赛。游戏期间绝不会。",
+    "Im Browser einrichten": "在浏览器中设置",
+    "Einmal nötig, damit die Seite deine Matches speichert.": "只需一次，让页面保存你的比赛。",
+    "Ohne Crossplay ist Farming": "关闭跨平台即为刷分",
+    "Runden, bei denen Crossplay in der Lobby aus war.": "在大厅中关闭了跨平台的对局。",
+    "Alle Runden auf diesem Server": "此服务器上的所有对局",
+    "Zählen ebenfalls als Farming.": "同样算作刷分。",
+    "Farming-Gegner": "刷分对手",
+    "Rechtsklick auf einen Charakter unter Statistik › Gegner.": "在“统计 › 对手”中右键点击角色。",
+    "Alle Matches neu holen": "重新获取所有比赛",
+    "Die letzten 30, zum Beispiel nach einer Neuinstallation.": "最近 30 场，例如重新安装之后。",
+    "Für die Fehlersuche: nur Feldnamen, keine Werte.": "用于排查问题：只有字段名，没有数值。",
+    "Neu holen, Aufbau speichern": "重新获取、保存结构",
+    "Nimmt deine Runden auf.": "录制你的对局。",
+    "Zeigt in der Musikkarte, was als Nächstes kommt.": "在音乐卡片中显示接下来的歌曲。",
+    "Lädt deine Clips hoch, Runden nur auf Wunsch.": "上传你的片段，对局仅在你需要时上传。",
+    "Hilft in der Suche und in den Editoren, nur auf deinen Klick.": "在搜索和编辑器中提供帮助，仅在你点击时。",
+    "Spielserver": "游戏服务器",
+    "Welche Regionen DBD für dich nehmen darf, mit Ping.": "DBD 可为你使用哪些区域，附带延迟。",
+    "Alle Tasten zurücksetzen": "重置所有按键",
+    "Setzt alle auf die Belegung vom ersten Start.": "全部恢复为首次启动时的按键。",
+    "Fragen und Ideen": "问题和建议",
+    "Starten": "开始",
+    "Jetzt suchen": "立即检查",
+    "Sichern …": "备份…",
+    "Wiederherstellen …": "恢复…",
+    "Importieren …": "导入…",
+    "Daten öffnen": "打开数据",
+    "Karten öffnen": "打开地图",
+    "Löschen …": "删除…",
+    "Zurücksetzen …": "重置…",
+    "{n} pro Sekunde": "每秒 {n} 次",
+    "Testen": "测试",
+    "Ändern …": "更改…",
+    "Skript kopieren": "复制脚本",
+    "Öffnen": "打开",
+    "Meldungen": "通知",
+    "Mit der Runde zu einer Datei verbinden": "与对局合并为一个文件",
+    "Sonst liegt der Anfang als eigene Datei daneben.": "否则开头会作为单独的文件放在旁边。",
+    "Im Video zeigen": "在视频中显示",
+    "Aufnehmen": "录制",
+    "Jede Quelle auf eigener Tonspur": "每个声源单独一条音轨",
+    "So kannst du später im Clip-Editor zum Beispiel Discord ausschalten.": "这样之后可以在片段编辑器中关闭 Discord 等声音。",
+    "Kurze Meldung zeigen": "显示简短通知",
+    "Unten rechts, auch im Spiel, ohne Ton.": "在右下角，游戏中也显示，无声音。",
+    "Zugang": "访问",
+    "„Als nächstes“ zeigen": "显示“接下来播放”",
+    "Unter oder neben dem laufenden Lied.": "在当前歌曲的下方或旁边。",
+    "Einmal einrichten": "一次性设置",
+    "Clips von selbst hochladen": "自动上传片段",
+    "Wer sie sehen darf": "谁可以观看",
+    "In Playlists einsortieren": "归入播放列表",
+    "Danach einmal neu verbinden.": "之后需要重新连接一次。",
+    "Dienst": "服务",
+    "Jeder hat seinen eigenen Schlüssel, sein Modell und seine Kosten.": "每个服务都有自己的密钥、模型和费用。",
+    "Fragen in der Suche": "在搜索中提问",
+    "Fragen zur Statistik": "关于统计的提问",
+    "Vorschläge im Clip-Editor": "片段编辑器中的建议",
+    "Dabei Standbilder mitschicken": "同时发送静帧",
+    "Vorschläge im Bild-Editor": "图片编辑器中的建议",
+    "Was gesendet wird": "发送的内容",
+    "Kosten": "费用",
+    "Alle im Gespräch müssen mit der Aufnahme einverstanden sein.": "通话中的所有人都必须同意录音。",
+    "In Lobby und Menü": "在大厅和菜单中",
+    "Dashboard öffnen": "打开控制台",
+    "Trennen": "断开",
+    "Datei laden …": "加载文件…",
+    "Schlüssel (API-Key)": "密钥（API key）",
+    "Übriger PC-Ton": "其他电脑声音",
+    "Alles zusammen": "全部合在一起",
+    "Ein": "开",
+    "heute": "今天",
+    "nichts": "无",
+    "gestern": "昨天",
+    "{n} von {total} Meldungen sind ein.": "{total} 个通知中已开启 {n} 个。",
+    "Kostenlos und offen, ein Fan-Projekt.": "免费开源的粉丝项目。",
+    "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.": "已用 {used}，剩余 {free}。满了则删除最旧的。",
+    "zuletzt {day}": "最近：{day}",
+    "keine": "无",
+    "ein": "开",
+    "Maps werden von selbst erkannt.": "自动识别地图。",
+    "Maps werden nicht von selbst erkannt.": "不自动识别地图。",
+    "{n} fehlen": "{n} 未同步",
+    "{n} offen": "{n} 局未定",
+    "Noch keine offiziellen Match-Daten.": "还没有官方比赛数据。",
+    "{n} von {total} Diensten verbunden, Spielserver: {words}.": "已连接 {n}/{total} 个服务，游戏服务器：{words}。",
+    "{n} von {total} Diensten verbunden.": "已连接 {n}/{total} 个服务。",
+    "{n} von {total} Hotkeys belegt, keiner doppelt.": "已设置 {n}/{total} 个快捷键，无重复。",
+    "{n} von {total} Hotkeys belegt, {double} doppelt.": "已设置 {n}/{total} 个快捷键，{double} 个重复。",
+    "Letzte Aufnahme": "最近的录像",
+    "alles abgeglichen": "全部已同步",
+    "{n} Runden seit dem letzten Abgleich.": "上次同步后有 {n} 局。",
+    "Alle Runden sind abgeglichen.": "所有对局均已同步。",
+    "Ohne": "无",
+    "Belegt": "已设置",
+    "Ohne Taste": "无按键",
+    "Doppelt": "重复",
+    "Nur solange DBD vorne ist": "仅当 DBD 在前台时",
+    "Mehr dazu": "更多",
+    "Zuklappen": "收起",
+    "{n} geändert": "已更改 {n} 项",
+    "In Einstellungen suchen": "在设置中搜索",
+    "Zeigt nur, was du anders eingestellt hast als beim ersten Start": "只显示与首次启动不同的设置",
+    "Weitere zeigen": "显示更多",
+    "Suche": "搜索",
+    "Geändert": "已更改",
+    "{n} Einstellungen, ein Klick links öffnet wieder einen Bereich.": "{n} 项设置，点击左侧可重新打开分区。",
+    "Wofür": "用途",
+    "Zustand": "状态",
+    "Auf Standard: {value}": "恢复默认：{value}",
+    "Deine Belegung": "你的按键",
+    "Alles wie beim ersten Start.": "一切与首次启动时相同。",
+    "Noch keine Aufnahme. Die nächste erscheint hier.": "还没有录像。下一个会显示在这里。",
+    "Stand": "概况",
+    "Anders als beim ersten Start": "与首次启动不同",
+    "Runde": "对局",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "启动",
+    "Runden werden nicht aufgenommen.": "不录制对局。",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.": "每一局都用 {name} 录制，剩余 {size}。",
+    "Jede Runde wird mit {name} aufgenommen.": "每一局都用 {name} 录制。",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}，最近备份：{day}。",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}，还没有备份。",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "连胜 {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} 局来自屏幕或手动",
+    "keine Killer-Runden mit Ergebnis":
+        "没有带结果的杀手对局",
+    "keine Survivor-Runden mit Ergebnis":
+        "没有带结果的幸存者对局",
+    "zählt nicht (von Hand)":
+        "不计入（手动）",
+    "wahrscheinlich {result}":
+        "可能{result}",
+    "{result} (laut Ergebnis)":
+        "{result}（据结果画面）",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 局需要你填写结果",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} 局需要你填写结果",
+    "Alle ansehen":
+        "查看全部",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "该局不计入任何连胜。可在“统计 → 最近对局”中更改。",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "结果未保存，文件暂时被锁定。请再点一次。",
+    "Ergebnis unbekannt":
+        "结果未知",
+    "Letzte Antwort zurückgenommen.":
+        "已撤销上次的回答。",
+    "Nein, gewonnen":
+        "不对，赢了",
+    "Nein, verloren":
+        "不对，输了",
+    "Nicht zählen":
+        "不计入",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "撤销你上次的回答：{round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "在“统计 → 最近对局”中标出所有未定的对局。",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "在统计页面收录该局之前，连胜中将其计为胜利。",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "在统计页面收录该局之前，连胜中将其计为失败。",
+    "als gewonnen gezählt":
+        "已计为胜利",
+    "als verloren gezählt":
+        "已计为失败",
+    "wird nicht gezählt":
+        "不计入",
+    "gewonnen":
+        "获胜",
+    "verloren":
+        "失败",
+    "noch {n} offen":
+        "还有 {n} 局未定",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "设置 OBS",
+    "obsproject.com öffnen":
+        "打开 obsproject.com",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "在 OBS 中启用 WebSocket 服务器，并自动填入端口和密码。仅在你点击时执行。",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout 会在 OBS 中启用 WebSocket 服务器，并自动填入端口和密码。为此需要先关闭一次 OBS。",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "停止等待。你之前的值保持不变。",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "在浏览器中打开 OBS 的下载页面。Fog Scout 不会下载或安装任何内容。",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "请稍候 …",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "浏览器只显示文字？说明没有安装 Tampermonkey，或开关未打开。请返回第 2 步或第 3 步。",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "不成功，或者打开的不是你用的浏览器？那就用“复制脚本”。",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "然后在 Tampermonkey 中删除旧脚本“DbD Map Scout – match export”，否则两个脚本都会保存。",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "无法打开页面。请使用“复制脚本”。",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "在浏览器中打开脚本，来自 Fog Scout 的 GitHub 页面。",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "浏览器中会打开 Tampermonkey 的标签页。在那里点击“安装”。如果浏览器只显示文字，说明没有安装 Tampermonkey，或用户脚本的开关未打开。设置 → 比赛数据中的指南可以帮助你。",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "在浏览器中打开脚本，来自 Fog Scout 的 GitHub 页面。随后 Tampermonkey 会询问你是否安装。Fog Scout 从不自行下载脚本。DBD 运行期间不会打开任何页面。",
+    "Eine Station zurück (Pfeil nach links).":
+        "返回上一站（左方向键）。",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "下一步（回车键或右方向键）。",
+    "Beendet die Einführung (Esc).":
+        "结束介绍（Esc）。",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "介绍已关闭：站点 {name} 出错",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "介绍：未找到站点 {name} 的目标，卡片显示在中间。",
+    "Willkommen bei Fog Scout":
+        "欢迎使用 Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "大约两分钟，带你看看这个程序能为你做什么。你的设置不会有任何改变。",
+    "Los geht’s":
+        "开始吧",
+    "Das meiste passiert von selbst":
+        "大部分都会自动完成",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "直接启动 DBD 即可。Fog Scout 会识别地图，在游戏中显示对应的地图图片，并在对局结束后隐藏。这里可以看到当前状态。",
+    "Du bestimmst, was im Spiel erscheint":
+        "游戏中显示什么由你决定",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "在这一行中打开或关闭各个元素。用“排列”可以把它们移动到你想要的位置。",
+    "Alle Karten zum Nachschauen":
+        "随时查看所有地图",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "点击地图会打开大图。你可以收藏地图、写备注，也可以添加自己的地图图片。",
+    "Starke Szene? Drück {key}":
+        "精彩瞬间？按 {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} 会在录像中标记这个位置，也可以立即把最后几秒保存为片段。{recording}",
+    "Starke Szene? Merk sie dir":
+        "精彩瞬间？标记下来",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "一个按键就能在录像中标记这个位置，也可以立即把最后几秒保存为片段。目前还没有选择按键，可以在“设置 → 快捷键”中选择。{recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "录像目前关闭，可以在“设置 → 录像”中开启。",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout 会自己录制你的对局。",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "对局由 OBS 录制，Fog Scout 告诉它何时开始和结束。",
+    "Clips schnell teilen":
+        "快速分享片段",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "用“快速分享”可以剪短片段、遮住名称并保存，不需要打开大编辑器。",
+    "Sieh, wie es läuft":
+        "看看战绩如何",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "对局、地图、等待时间和连胜由 Fog Scout 自己统计。如需准确的击杀和逃脱，可以加入你的比赛数据，之后在“帮助”中设置。",
+    "Nicht gefunden? Such danach":
+        "找不到？搜一下",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "按 Ctrl+F 可以找到每个设置、每个页面和每张地图。",
+    "Das war’s schon":
+        "就是这些",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "左下角的“帮助”可以随时重新开始这段介绍。那里还有比赛数据的说明和手册。{pages}",
+    "Kurze Einführung":
+        "简短介绍",
+    "Hilfe":
+        "帮助",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "介绍、手册、设置向导和联系方式。",
+    "Einführung starten":
+        "开始介绍",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "大约两分钟了解最重要的内容。",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "用于准确的击杀、逃脱和血点。",
+    "Einrichtung nochmals starten":
+        "重新开始设置",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "语言、悬浮窗、快捷键等。",
+    "Handbuch":
+        "手册",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "所有细节，在浏览器中打开 GitHub（英文）。",
+    "Fragen, Fehler und Ideen.":
+        "问题、错误和建议。",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "无法打开页面。地址：{url}",
+    "Bewegung im Fenster":
+        "窗口中的动画",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "用于介绍中的小图和搜索的淡入。选“关”时一切静止不动。",
+    "Wie Windows":
+        "跟随 Windows",
+    "An":
+        "开",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "设置更多功能",
+    "Alles hier ist freiwillig und geht auch später.":
+        "这里的一切都是可选的，以后再设置也可以。",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "用于准确的击杀、逃脱和血点。有指南一步步带你完成。",
+    "Anleitung öffnen …":
+        "打开指南…",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "打开比赛数据的指南。",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "自动录制每一局，用 OBS 或只用 Fog Scout。",
+    "Auswählen …":
+        "选择…",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "前往录制设置：用什么录、存到哪里、保留多少。",
+    "Mit OBS verbinden …":
+        "连接 OBS…",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify、YouTube 和一个 AI 服务。",
+    "Ansehen …":
+        "查看…",
+    "Zu den Diensten in den Einstellungen.":
+        "前往设置中的服务。",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "DBD 在哪些地区寻找比赛。只有这一项会让 Windows 请求管理员权限。",
+    "Regionen wählen …":
+        "选择地区…",
+    "Öffnet die Seite Server.":
+        "打开“服务器”页面。",
+    "Genaue Kills und Escapes":
+        "准确的击杀和逃脱",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "数据来自统计页面。指南会一步步带你设置，只需几分钟。",
+    "Jetzt einrichten":
+        "现在设置",
+    "Nicht mehr zeigen":
+        "不再显示",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "此提示不会再出现。指南在“帮助”里。",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "此提示不会再出现。介绍在“帮助”里。",
+    "Einführung fortsetzen?":
+        "继续介绍？",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "从上次停下的地方继续。",
+    "Weitermachen":
+        "继续",
+    "Zeigt die nächste Station der Einführung.":
+        "显示介绍的下一站。",
+    "Neu: kurze Einführung":
+        "新功能：简短介绍",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "大约两分钟了解最重要的内容。你的设置不会改变。",
+    "Zeigen":
+        "显示",
+    "Startet die Einführung.":
+        "开始介绍。",
+    "Zieh es, wohin du willst":
+        "拖到你想要的位置",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "点击“排列”，然后在这里的预览中或直接在游戏里拖动元素。方向键可以精确微调所选元素。",
+    "Schneller Platz, passende Grösse":
+        "快速定位，大小合适",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "在“快速位置”中点一下，所选元素就会到位。大小和不透明度也在那里设置。",
+    "Jedes Element, wie du es magst":
+        "每个元素都随你心意",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "在上方选择一个元素，这里就会显示它自己的设置。例如系统数值要显示哪些行。",
+    "Alles auf einmal, ohne Risiko":
+        "一次排好，毫无风险",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "预设会重新排列所有元素。如果不喜欢，“撤销”会恢复原来的样子。",
+    "Schnell zur richtigen Karte":
+        "快速找到正确的地图",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "输入几个字母就够了，按 Enter 会在游戏中显示第一个结果。旁边可以只看收藏、最近玩过的地图或某个领域。",
+    "Deine Notiz spielt mit":
+        "你的笔记陪你一起玩",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "打开一张地图，写下想记住的内容。下次在那里对局时，它会显示在游戏中的地图下方。",
+    "Karten nach deinem Geschmack":
+        "地图样式随你挑",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "在这里选择所有地图的样式。用页面底部的“添加地图图片…”可以使用你自己的图片。",
+    "Nach der ersten Runde geht es los":
+        "第一局之后就开始",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "到时在这里一眼就能看出战况。“详情”会打开更多内容。",
+    "Vom Überblick ins Detail":
+        "从概览到详情",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "“详情”会打开图表的更多内容，“概览”带你返回。点击一张地图或一名杀手，只显示那些对局。",
+    "Nur die Runden, die du meinst":
+        "只看你想看的对局",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "时间范围和角色可以直接选择。“筛选”里还有更多，例如杀手、地图和区域。",
+    "Deine Rekorde":
+        "你的记录",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "“记录”里有你最长的连胜、最好的一周和最长的一局。",
+    "Noch mehr mit Match-Daten":
+        "有了比赛数据，内容更多",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "这样还能看到技能和血点。“帮助”→“设置比赛数据”会一步步带你完成。",
+    "„{page}“ kurz vorstellen?":
+        "简单介绍一下“{page}”？",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "一分钟了解本页最重要的内容。以后也可以在“帮助”中找到。",
+    "Nicht jetzt":
+        "现在不用",
+    "Nie mehr fragen":
+        "不再询问",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "在本页不再询问。介绍可以在“帮助”中找到。",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "在任何页面都不再询问。所有介绍都可以在“帮助”中找到。",
+    "Einführung: {page}":
+        "介绍：{page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "简短介绍“{page}”页面。",
+    "Schneiden auf der Zeitleiste":
+        "在时间轴上剪辑",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "拖动片段的开头或结尾即可缩短。“分割”在播放头处切开片段，“删除”移除标记的片段。",
+    "Klick ins Bild":
+        "点击画面",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "点击空白处会打开菜单。打码框、文字、箭头或方框会正好放在那里。",
+    "Abspielen, Anfang und Ende":
+        "播放、开头和结尾",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "空格键用于播放和暂停。旁边可以设定片段从哪里开始、到哪里结束，还可以观看整个剪辑。",
+    "Alles Weitere unter „Mehr“":
+        "其他功能都在“更多”",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "右侧栏有“打码”“文字和缩放”和“声音”。其他功能都在“更多”中，用搜索（Ctrl+F）最快。",
+    "Fertig? Dann exportieren":
+        "完成了？那就导出",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "选择片段的用途，例如 Discord 或 YouTube，Fog Scout 会生成合适的视频。“保存”只保存项目，方便以后继续。",
+    "Stellt den Editor in einer Minute vor.":
+        "一分钟介绍编辑器。",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "一分钟了解最重要的内容。以后也可以在“键盘快捷键”（? 键）中找到。",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "在编辑器中不再询问。介绍可以在“键盘快捷键”（? 键）中找到。",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "任何地方都不再询问。这个介绍可以在“键盘快捷键”（? 键）中找到，其他介绍在主窗口的“帮助”中。",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "OBS 中的配置",
+    "Einrichtung in OBS:":
+        "OBS 中的配置：",
+    "Meine Einrichtung behalten":
+        "保留我的配置",
+    "Eigenes Profil anlegen":
+        "创建独立的配置文件",
+    "Meine behalten":
+        "保留我的",
+    "Eigenes Profil":
+        "独立配置文件",
+    "Zurück zu meiner OBS-Einrichtung":
+        "恢复我的 OBS 配置",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "使用独立配置文件时，你的场景和设置保持不变。录制的是 DBD 窗口：请将 DBD 设为“窗口化全屏”，独占全屏下无法录制。",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "下次点击“设置 OBS”时生效。独立配置文件“Fog Scout”有自己的场景集合。DBD 启动时 OBS 切换过去，之后再切回来，录制或直播期间绝不切换。",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS 恢复使用之前的配置文件和场景集合。配置文件“Fog Scout”保留在 OBS 中，你可以在那里删除它。",
+    "Richte das eigene Profil in OBS ein …":
+        "正在 OBS 中设置独立配置文件…",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "配置文件“Fog Scout”已设置好。DBD 启动时 OBS 会切换过去，之后再切回来。",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS 正在使用配置文件“Fog Scout”，DBD 结束后会切回来。",
+    "Fog Scout hat OBS geöffnet": "Fog Scout 已打开 OBS",
+    "Deine Runden werden aufgenommen.": "你的对局会被录制。",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS 使用配置文件“Fog Scout”。",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS 正在录制、直播或保留最后几秒。此时 Fog Scout 不会切换配置文件。之后请再次点击“设置 OBS”。",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "你在 OBS 中自行切换了，因此保持不变。“设置 OBS”可重新启用独立配置文件。",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "OBS 中已没有你之前的配置文件或场景集合。请在 OBS 中自行选择。",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "OBS 中已没有配置文件“Fog Scout”。“设置 OBS”会重新创建它。",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "无法设置独立配置文件。你在 OBS 中的配置没有变化。",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout 无法记住你的配置，因此 OBS 保持原样。",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "无法连接 OBS。请打开 OBS，然后再次点击“设置 OBS”。",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS 已恢复使用你的配置。配置文件“Fog Scout”保留在 OBS 中。",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "OBS 中的回放缓存仍在运行。请在 OBS 中停止它，之后 OBS 会切回你的配置。",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "来源“{name}”不是窗口采集。请在 OBS 中将其重命名，之后 Fog Scout 会新建一个。",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS 不再录制且可连接后，会立即切回你的配置。",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "只有用 OBS 录制时才有独立配置文件。请先选择“录制方式：OBS”。",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS 当前不在配置文件“Fog Scout”中。“设置 OBS”可重新启用它。",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "录制的是你在 OBS 中自行设置的内容。",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "只更改 OBS 设置中的一项：启用 WebSocket 服务器。为此需要先关闭一次 OBS。之后 Fog Scout 会打开 OBS 并连接。",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "在此端口上响应的不是 OBS。请点击“设置 OBS”，或手动填写端口。",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "测试录制已变成正式录制，并继续进行。",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "你还把 OBS 用于其他用途吗？使用独立的配置文件，你的场景和设置保持不变。",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "录像驱动器几乎已满。请腾出空间或选择其他文件夹。",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "密码与 OBS 不符。请点击“设置 OBS”，或手动填写密码。",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "无法访问录像文件夹。请连接驱动器或选择其他文件夹。",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "无法在 OBS 中设置声音，因此 Fog Scout 没有录制任何内容。",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "OBS 的回放缓存正在运行，测试录制可能会干扰它。Fog Scout 会改为检查你下一局的文件。",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "设置仍在进行。请在完成后再次点击。",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "测试录制失败。详情请查看日志。",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "测试录像为空或无法读取。请在 OBS 的“设置 → 输出”中选择其他编码器。",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "测试录像为黑屏。请将 DBD 设为“窗口化全屏”，然后再次点击。",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "测试录制早已结束，OBS 现在正在录制其他内容。测试文件会保留。",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "测试录制已中断。请再次点击。",
+    "Die Probeaufnahme läuft …":
+        "正在进行测试录制…",
+    "Die Probedatei bleibt liegen: {file}":
+        "测试文件会保留：{file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "只有在这里启用后，才会录入 Discord 和你的麦克风。通话中的所有人都必须同意录制。",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "一个窗口带你完成全部步骤：文件夹、声音、连接和测试录制。",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "正在录制。请在结束后再次点击。",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "完成。OBS 可以录制，画面和音轨都有。",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "完成。OBS 可以录制。画面和游戏声音会在下次启动 DBD 时检查。",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout 目前不使用 OBS 录制。请先选择“录制方式：OBS”。",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout 正在检查测试录像…",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "无法写入录像文件夹。请选择其他文件夹。",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "测试录像缺少声音：{want} 条音轨中只有 {got} 条。请在 OBS 的“设置 → 输出”中检查音轨。",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "请先点击“设置 OBS”，以创建独立的配置文件。",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "仅在上述方法无效时手动操作：在 OBS 的“工具 → WebSocket 服务器设置”中启用服务器，在这里填写端口和密码并测试。",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
+        "OBS 不再响应。一旦恢复，Fog Scout 就会停止测试录制。如果它在 OBS 中仍在运行，你也可以在那里停止。",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "你的 OBS 中有你自己添加的音频来源，可能会录下你的声音或 Discord：{names}。Fog Scout 不会将它们静音，在你的对局中也不会。如果没有问题，请再次点击。",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "使用独立的配置文件时，它们绝不会被录入。",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "无法连接 OBS。请打开 OBS，然后再次点击。",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "由 OBS 录制，Fog Scout 在每局开始和结束时控制录制。\n在“连接 → OBS → 设置”中，一个窗口会带你完成全部步骤，最后进行一次测试录制。\n推荐：MKV 或混合 MP4 格式，使用窗口采集而不是游戏采集。",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS 可以录制。由于缺少 ffmpeg，无法检查测试录像。",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS 自己正在录制。请在 OBS 中结束录制，然后再次点击。",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS 最多录制五秒。Fog Scout 会检查该文件，然后将其删除。",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS 录制到了其他文件夹。请在 OBS 的“设置 → 输出”中设置你的录像文件夹。",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS 没有开始录制，通常是编码器的原因。请在 OBS 的“设置 → 输出”中选择其他编码器。",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS 正在直播或使用虚拟摄像头。请在结束后再次点击。",
+    "Probe aufnehmen":
+        "测试录制",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "启用录制，并选择视频的保存位置。",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "对局进行时无法进行测试录制。",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "“在 OBS 中设置声音”已关闭：测试会录制你自己在 OBS 中设置的内容，可能也包括你的麦克风。",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "由 OBS 或 Fog Scout 录制",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS 选项更多，Fog Scout 不需要其他程序。可以在“设置 → 录像”中选择。如果你录制语音，例如来自 Discord 或你的麦克风，通话中的所有人都必须同意。",
+    "Jede Runde zum Nachschauen":
+        "每一局都能回看",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "点击一局，就会在这里的播放器中打开。筛选和排序能帮你查找，还可以在平铺和列表之间切换。",
+    "Hier landen deine Clips":
+        "你的片段都在这里",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "用 {key} 保存的内容会进入“片段”选项卡，编辑器中的片段也一样。保存多少秒，可以在“设置 → 录像”中设定。",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "你的所有片段都会进入“片段”选项卡，包括编辑器中的片段。想用一个按键立即保存最后几秒，可以在“设置 → 快捷键”中选择。",
+    "Behalten, was dir wichtig ist":
+        "保留你看重的对局",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "空间不足时，Fog Scout 会删除旧的对局。在播放器中点亮星标（“保留”），这一局就会留下。最多占用多少空间，可以在“设置 → 录像”中设定。",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "现在是哪张地图？",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "始终显示在最上方。如果没有识别出来，点“扫描”。用“选择地图…”可以自己选。",
+    "Ist alles bereit?":
+        "一切就绪了吗？",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "识别、录制、电脑和服务器集中显示在这里。哪里出了问题，这里最先看到。",
+    "Schnell ein und aus":
+        "快速开关",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "最重要的功能在这里直接开关，不用去设置里找。",
+    "Dein Tag auf einen Blick":
+        "今天一目了然",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "Fog Scout 在这里统计你今天的对局。下面是最近的对局和电脑的数值。",
+    "Wer hält länger durch?":
+        "谁坚持得更久？",
+    "Erklärung":
+        "说明",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "请先打开最上方的“游戏中”。“开始追逐”启动计时，被击倒后按“换另一方”。追逐时间更长的一方得分。",
+    "Im Spiel mit Tasten":
+        "在游戏里用按键",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "点击按钮里的小框，再按下你的按键。这样不用离开 DBD 就能操作计时。",
+    "Die Tafel im Spiel":
+        "游戏里的记分牌",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "最上方的“游戏中”开关用来打开它。位置、大小和不透明度在这里选择。",
+    "Vier Timer, deine Wahl":
+        "四个计时器，由你决定",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "点击名称，选择它要计什么：解救保护、某个技能或你自己的时间。",
+    "Ein Tastendruck genügt":
+        "按一下就够了",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "点击右侧的小框，再按下你的按键。最上方的“游戏中”打开时，它会启动计时器。",
+    "Manches geht von selbst":
+        "有些会自动进行",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "需要的话，有人从钩子上被救下时计时器会自动开始。玩杀手时还可以显示挂钩阶段。",
+    "Die Timer im Spiel":
+        "游戏里的计时器",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "最上方的“游戏中”开关用来打开它们。位置、外观和大小在这里选择。",
+    "Stell ein Team zusammen":
+        "组一支队伍",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "点击一个空格，在下面选择技能，双击即可放入。用右键可以复制或取出。",
+    "Wer repariert mit wem?":
+        "谁和谁一起修？",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "点击“逃生者”旁边的字母可以把队伍分开。相同的字母表示同一台发电机。",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "技能按对结果的影响大小排序。在上面选择要算什么，例如治疗。",
+    "Das Ergebnis":
+        "结果",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "大数字会随每次更改重新计算。“留作比较”会记住当前状态，让你看到差别。",
+    "Gute Builds behalten":
+        "保留好配装",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "“保存配装”会保存全部内容，“我的配装”可以取回。",
+    "Wo soll DBD suchen?":
+        "让 DBD 在哪里匹配？",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "每个方块上都有你的延迟。点击你想玩的地区。选得越少，匹配可能越久。",
+    "Erst anwenden, dann gilt es":
+        "应用之后才生效",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "这时 Windows 会征求你的同意。之后重新启动 DBD，选择才会生效。",
+    "Alles wieder wie vorher":
+        "恢复原样",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "“全部允许”会撤销选择。之后 DBD 又会在所有地区匹配。",
+    "Nach Themen geordnet":
+        "按主题整理",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "在这里选择一个部分。空间足够时，旁边会直接显示当前的设置。",
+    "Ein Wort genügt":
+        "一个词就够了",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "输入你要找的内容，只会留下符合的行。旁边的按钮显示你改过什么。",
+    "Was hast du geändert?":
+        "你改过什么？",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "这个按钮只显示与首次启动时设置不同的行。",
+    "Damit nichts verloren geht":
+        "避免丢失",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "“备份…”把对局、比赛数据、设置和你自己的地图放进一个文件，例如换新电脑时使用。录像和片段不包含在内。",
+    "Was Fog Scout gemacht hat":
+        "Fog Scout 做了什么",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "每次识别和每条消息都带时间列在这里，最新的在最下面。",
+    "Nur das, was du suchst":
+        "只看你要找的",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "这些按钮只显示一类行，例如错误。旁边可以搜索某个词。",
+    "Etwas klappt nicht?":
+        "有什么不正常？",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "“复制诊断信息”会收集有助于查找问题的内容。把它粘贴到你的消息里，联系我们请看“帮助”→“联系方式”。",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "其他页面在第一次打开时会简短介绍自己，每次启动一个。",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "每个页面在那里也有自己的简短介绍。",
+    "Verbinden": "连接",
+    "Was ist neu": "新功能",
+    "Die Neuerungen dieser Version und der früheren.": "此版本和以前版本的新内容。",
+    "Ausserdem": "此外",
+    "Frühere Versionen": "以前的版本",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} 已安装",
+    "Später findest du das unter „Hilfe“.": "以后可在“帮助”中找到。",
+    # FSC-0127: the sound of our own profile in OBS
+    "In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter „Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus.":
+        "OBS 中没有设置麦克风，所以录像里没有你的声音。请在 OBS 的“设置 → 音频 → 麦克风/辅助音频”中选择。",
+    "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
+        "“其他桌面声音”也会录下 Discord，尽管“Discord”已关闭。",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "仅当有其他逃生者在同一台发电机旁",
+    "nach der Performance, solange sie wirkt": "演奏之后，效果持续期间",
+    "nach einem Kick": "踢击之后",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "在彼此最靠近的三台发电机上",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung": "净化或祝福图腾之后，直到下次受伤",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung": "净化或祝福 Hex 图腾之后，直到下次受伤",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "共同修好一台发电机后持续 {s} 秒",
+    "nur mit Great Skill Checks in Folge": "仅在连续完美检定时",
+    "nach der Invocation im Keller": "在地下室完成召唤之后",
+    "mit allen Tokens aus Truhen": "从箱子获得全部标记时",
+    "mit allen Tokens aus Befreiungen": "从救人下钩获得全部标记时",
+    "nur bei verfehlten Skill Checks": "仅在检定失败时",
+    "nach der Performance, nur bei den anderen": "演奏之后，仅对其他人有效",
+    "Bedingung: {what}": "条件：{what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "选择希望改善的方面。数字表示所选技能中有几个在该处有效。",
+    "Gilt immer.": "始终有效。",
+    "Was die Perks tun": "技能说明",
+    "Quellen und Regeln": "来源与规则",
+    "Füllen": "填充",
+    "Tauschen": "替换",
+    "Eingesetzt ({n})": "已放入（{n}）",
+    "Getauscht": "已替换",
+    "{new} statt {old}": "用 {new} 代替 {old}",
+    "Alle Annahmen": "全部假设",
+    "{name} spart am meisten: {t}.": "{name} 节省最多：{t}。",
+    "{name} hilft am meisten: {t}.": "{name} 帮助最大：{t}。",
+    "Keiner der gewählten Perks hilft hier.": "所选技能在此处都没有帮助。",
+    "Der Killer kostet {t}, das meiste durch {what}.": "杀手耗时 {t}，主要来自{what}。",
+    "Der Killer kostet {t}.": "杀手耗时 {t}。",
+    "{name} bremst am meisten: {t}.": "{name} 妨碍最大：{t}。",
+    "Freie Perk-Plätze beim Killer: {n}.": "杀手的空技能格：{n}。",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "逃生者的空技能格：{n}。",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "对此结果影响最大的假设",
+    "So viele Builds zählen mit.": "计入这么多套配装。",
+    "Setzt die Builds zurück auf den Stand davor.": "将配装恢复到之前的状态。",
+    "Freie Plätze des Killers füllen ({n})": "填充杀手的空格（{n}）",
+    "{name} bringt hier wenig": "{name} 在此处作用很小",
+    "gerechnet mit {n} ({what})": "按 {n} 计算（{what}）",
+    "den Kick an jedem Generator": "对每台发电机的踢击",
+    "die {n} Kicks an jedem Generator": "对每台发电机的 {n} 次踢击",
+    "Ohne Wirkung auf „{area}“": "对“{area}”无效",
+    "Sie wirken anderswo.": "它们在别处有效。",
+    "Nicht berechnet": "未计算",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.": "不影响速度或时间，或没有可靠的数值。",
+    "ändert hier nichts": "此处没有变化",
+    "Freie Survivor-Plätze füllen ({n})": "填充逃生者的空格（{n}）",
+    "Freie Plätze von Survivor {i} füllen ({n})": "填充逃生者 {i} 的空格（{n}）",
+    "{name} zählt nur halb": "{name} 只计一半",
+    "{name} zählt nur zu {p} %": "{name} 只计 {p} %",
+    "{name} ist der grössere Bonus.": "{name} 是更大的加成。",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "将{who}的 {old} 换成 {new}。",
+    "{name} wirkt hier nicht": "{name} 在此处无效",
+    "Öffnet den Bereich „{area}“.": "打开“{area}”。",
+    "zählt hier nur zu {p} %": "此处只计 {p} %",
+    "So viele der gewählten Perks wirken hier: {n}": "在此处有效的所选技能：{n}",
+    "Mit {v}: {t} schneller": "设为 {v}：快 {t}",
+    "Mit {v}: {t} langsamer": "设为 {v}：慢 {t}",
+    "Gute Perks für „{area}“: {a} wird {b}.": "适合“{area}”的好技能：{a} 变为 {b}。",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "它对“{area}”有效：{row} {b}，而非 {a}。",
+    "Rechnet …": "正在计算……",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "对这些配装没有可建议的内容。",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "这里没有对空格有帮助的技能。",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who} 已没有空格。请选择另一名逃生者的空格。",
+    "{name} stattdessen: {a} wird {b}.": "换成 {name}：{a} 变为 {b}。",
+    "Setzt diese Perks ein:": "放入以下技能：",
+    "Nur was hier wirkt": "仅显示此处有效的",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
+        "在下方打开全部假设：检定、踢击、路程、收益递减和示例。再次点击即可关闭。",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
+        "在下方打开包含全部结果的表格，旁边是已保留的比较。再次点击即可关闭。",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
+        "在下方打开每个数字的构成：来源、数值、权重和条件。再次点击即可关闭。",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
+        "在下方打开所选技能中对发电机有效者的说明。再次点击即可关闭。",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
+        "在下方显示双方下一个最有帮助的单个技能。再次点击即可关闭。",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
+        "在下方打开随机功能：随机杀手或随机技能。再次点击即可关闭。",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
+        "在下方显示数值来源和计算规则。再次点击即可关闭。",
+    'ein gemerkter Kasten ist nicht lesbar':
+        '有一个记住的框无法读取',
+    'die Bildgrösse ist nicht bekannt':
+        '画面尺寸未知',
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        '画面中可见内容太少，无法找到游戏区域',
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        '游戏区域不在画面正中',
+    'die Spielfläche ist sehr klein':
+        '游戏区域非常小',
+    'ffmpeg konnte das Bild nicht lesen':
+        'ffmpeg 无法读取画面',
+    'ffmpeg konnte das Bild nicht verdecken':
+        'ffmpeg 无法遮住画面',
+    'die Festplatte ist voll':
+        '磁盘已满',
+    'Namen liessen sich nicht verdecken: {why}':
+        '无法遮住名称：{why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        '无法遮住名称：{why}。请在片段编辑器中用自己的框导出该视频',
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        '等待 DBD 关闭（遮住名称）',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        '{drive} 空间不足，无法存放遮住名称的副本',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube：正在准备上传（遮住名称）',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        '只要还有 YouTube 上传在等待，“遮住名称”和记住的框也保持现在的设置。',
+    '{a} bis {b}':
+        '{a} 至 {b}',
+    'Verdeckt hochladen':
+        '遮住名称后上传',
+    'Runde auf YouTube hochladen':
+        '将对局上传到 YouTube',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        '也适用于 YouTube 上传：幸存者列表、顶部中间的名称以及你的框。',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        '对局会以遮住名称的形式上传。结算画面和大厅中的名称仍然可以看到。',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '“遮住名称”已开启。上传前，Fog Scout 会制作一份副本，遮住幸存者列表、顶部中间的名称以及你的框。\n\n大约需要 {minutes} 分钟，仅在 DBD 关闭时进行。副本大约 {size} GB，上传后会删除。\n\n结算界面和大厅中的名称仍然可读。如果不想让人看到，请先剪掉这些部分。',
+    # FSC-0130: a preview slower than real time
+    "Nicht hochgeladen: In {file} können Namen lesbar sein. Prüfe den Clip und lade ihn selbst hoch.":
+        "未上传：{file} 中的名称可能仍可辨认。请检查该片段后自行上传。",
+    "Die Survivor-Liste und der Name oben sind darin verdeckt.":
+        "其中的幸存者列表和顶部名称已被遮住。",
+    "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
+        "速度跟不上实时播放：画面会以较慢的速度无声继续，导出不受影响。",
+    "Standard von Windows":
+        "Windows 默认",
+    "{name} (nicht angeschlossen)":
+        "{name}（未连接）",
+    "Welches Mikrofon":
+        "使用哪个麦克风",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "更改立即生效，录制过程中也一样。",
+    "{what} (nach dem Spiel)":
+        "{what}（游戏结束后）",
+    "wartet auf YouTube":
+        "等待上传 YouTube",
+    "lädt hoch, {pct} %":
+        "正在上传，{pct}%",
+    "{n} Videos warten":
+        "{n} 个视频等待中",
+    "1 Video wartet":
+        "1 个视频等待中",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "将视频移出队列，文件会保留。",
+    "YouTube-Einstellungen":
+        "YouTube 设置",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "已在 YouTube 上，尚未加入播放列表",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "等待重新选择其录像文件夹",
+    "wartet":
+        "等待中",
+    "Namen werden verdeckt":
+        "名称将被遮住",
+    "Export läuft weiter": "导出仍在继续",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "关闭窗口后片段仍会完成：{files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "你的片段和对局会显示在这里，直到上传到 YouTube。",
+    "Kein Video wartet":
+        "没有等待中的视频",
+    "Jetzt hochladen":
+        "立即上传",
+    "kommt gleich dran":
+        "即将开始",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "只立即上传这个视频，在大厅和对局中也会上传。这可能会提高延迟，并占用少量性能。",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "暂停此上传，直到大厅和对局结束。",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "对局进行时，Fog Scout 只上传你自己启动的视频。",
+    "Rechner zurückgesetzt":
+        "计算器已重置",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "所有配装已清空，假设已恢复为初始值。",
+    "{name} kopieren":
+        "复制：{name}",
+    "{name} einfügen":
+        "粘贴：{name}",
+    "{name} eingefügt.":
+        "已粘贴：{name}。",
+    "Einfügen":
+        "粘贴",
+    "Ganzen Build kopieren":
+        "复制整套配装",
+    "Build von Survivor {n}":
+        "逃生者 {n} 的配装",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "复制整套配装。单个技能：右键或 Ctrl+C，用 Ctrl+V 粘贴。",
+    "{name} kopiert.": "已复制：{name}。",
+    "Fünf Generatoren, wie aufgeteilt": "五台发电机，按分组",
+    "fünf, wie aufgeteilt": "五台，按分组",
+    "Ein Generator, allein": "一台发电机，单独",
+    "ein Generator, allein": "一台发电机，单独",
+    "ein Generator, zu {n}.": "一台发电机，{n} 人",
+    "An getrennten Generatoren: {groups}.": "分别在不同的发电机：{groups}。",
+    "Repariert mit {names}": "与{names}一起修理",
+    "Generator {letter}": "发电机 {letter}",
+    "Klick: wer mit wem repariert.": "点击：选择谁和谁一起修理。",
+    "Team aufteilen: {how}": "分组：{how}",
+    "Alle zusammen": "所有人一起",
+    "Jeder allein": "各自单独",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "没有 {name} 时，{other} 的计入比例更高：{a} %，而不是 {b} %。",
+    "Reihenfolge – das Stärkste zählt ganz:": "顺序 – 最强的全额计入：",
+    "allein": "单独",
+    "Repariert allein": "单独修理",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "刷分录像驱动器未连接。",
+    "Farming: {size} frei":
+        "刷分：剩余 {size}",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "刷分录像驱动器未连接。刷分对局会先留在普通录像文件夹，之后再移动。",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "刷分录像驱动器空间不足，{file} 暂时留在普通录像文件夹。",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "普通录像文件夹空间不足，{file} 暂时留在刷分文件夹。",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} 对刷分录像驱动器来说太大（FAT32：每个文件最多 4 GB），会留在原处。",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "无法移动 {file}，它会留在原处。Fog Scout 下次启动后会再试。",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "刷分对局会存到这个文件夹，也可以在另一个硬盘上。对局结束后，Fog Scout 会把录像复制过去，检查副本，然后才删除原文件。以前的刷分对局留在原处。记住的是驱动器本身，而不是盘符。",
+    "Ordner für Farming-Runden wählen …":
+        "选择刷分对局文件夹 …",
+    "Zurück zum Unterordner":
+        "恢复为子文件夹",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "这原本是刷分对局的文件夹。现在所有对局都存到这里，刷分对局重新存入子文件夹“Farming”。",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "录像文件夹和刷分对局文件夹不能互相包含。请选择其他文件夹。",
+    "Ordner für Farming-Runden":
+        "刷分对局文件夹",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "此驱动器的格式为 FAT32。4 GB 及以上的对局无法存入，会留在普通录像文件夹。",
+    "Ordner für Farming-Runden gewählt.":
+        "已选择刷分对局文件夹。",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "刷分对局重新存入子文件夹。",
+    "Nicht zwischen den normalen Runden.":
+        "不与普通对局混在一起。",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "刷分对局重新存入录像文件夹的子文件夹“Farming”。单独文件夹里的录像留在原处，也仍在列表中。",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "片段驱动器未连接。",
+    "Warte auf das Clip-Laufwerk …":
+        "正在等待片段驱动器 …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "片段驱动器未连接。{file} 现在位于普通录像文件夹的“Clips”中。",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "片段驱动器未连接。它们现在位于普通录像文件夹的“Clips”中。",
+    "das Fenster wurde vorher geschlossen":
+        "窗口已提前关闭",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "片段驱动器未连接。即时片段会先留在普通录像文件夹，之后再移动。",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "无法将 {file} 移到片段文件夹，它会留在普通录像文件夹。",
+    "Ordner für Clips":
+        "片段文件夹",
+    "Im Aufnahmeordner unter „Clips“.":
+        "在录像文件夹的“Clips”中。",
+    "Ordner für Clips wählen …":
+        "选择片段文件夹 …",
+    "Zurück zum Aufnahmeordner":
+        "恢复为录像文件夹",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "新的片段、拼接和静态图片会存到这个文件夹的子文件夹“Clips”中，也可以在另一个硬盘上。即时片段（F8）在对局结束后移过去。以前的片段留在原处，也仍在列表中。如果驱动器不在，新片段会存到录像文件夹。",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "片段重新存入录像文件夹的子文件夹“Clips”。单独文件夹里的片段留在原处，也仍在列表中。",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "这与片段文件夹重叠：其中的视频会重复或错误地列出。请选择其他文件夹。",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "该文件夹与录像文件夹或刷分对局文件夹重叠。请选择其他文件夹。",
+    "Ordner für Clips gewählt.":
+        "已选择片段文件夹。",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "片段重新存入录像文件夹。",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "视频不完整，比文件标明的时长更早结束",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "完成。OBS 可以录制，但测试录制中听不到游戏声音。可能 DBD 当时正好没有声音，例如在后台运行。如果你的录像里也没有声音，请在“连接 → OBS”中检查。",
+    'Aufnahmen löschen ({n})': '删除录像（{n}）',
+    'Clips löschen ({n})': '删除片段（{n}）',
+    'Diese {n} Dateien von der Platte löschen?': '要从驱动器中删除这 {n} 个文件吗？',
+    'Löscht alles Markierte von der Platte – nach Rückfrage.': '询问后，从驱动器中删除所有选中的文件。',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "功能范围",
+    "Minimal":
+        "精简",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "“精简”在游戏中只显示地图、地图名称和对局时间，也可以选择显示配装。对局仍会计数，已设置的比赛数据仍会读取。此时不会从画面读取分数和结果。",
+    "die Datei ist noch in einem Programm geöffnet":
+        "文件仍被某个程序打开",
+    "verdeckt nichts":
+        "没有遮住任何内容",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "已隐藏：统计、录像、计算器、1v1、计时器以及悬浮窗的其他部分。只有选择了区域时才保留“服务器”。你的数据会保留。",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "可在“设置 → 常规 → 功能范围”中切换。",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "“{page}”仅在“全部”中提供。",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "对局和录制结束后切换。",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "无法切换功能范围。一切保持原样。",
+    "Karte zeigen":
+        "显示地图",
+    "Rundenzeit zeigen":
+        "显示对局时间",
+    "Status und aktuelle Map auf einen Blick":
+        "状态和当前地图一览",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}，大小 {size}%，不透明度 {opacity}%",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "你对这张地图的备注，输入时即保存。留空 = 无备注。",
+    "Gilt für alle Maps.":
+        "适用于所有地图。",
+    "Nur bei „Alles“":
+        "仅限“全部”",
+    "Wie viel soll Fog Scout zeigen?":
+        "Fog Scout 应显示多少内容？",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "只有地图、地图名称和对局时间。可以另外开启配装。",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "还有统计、录像、计算器、计时器、1v1、服务器以及游戏中的更多内容。",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "不选择则保持“全部”。",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout 可以随 Windows 启动，并在通知区域（时钟旁边）静静等待，直到 DBD 运行。",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "左下角的“帮助”可以随时重新开始这段介绍。那里还有手册。{pages}",
+    "Namen verdecken":
+        "遮住名称",
+    "Nur eine Tonspur nehmen":
+        "只保留一条音轨",
+    "In die Playlist":
+        "加入播放列表",
+    "ist auf YouTube":
+        "已在 YouTube 上",
+    "fertig":
+        "完成",
+    "Speicherorte":
+        "保存位置",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "每个文件夹都可以放在不同的驱动器上。",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "位于子文件夹“Farming”中（需在下方启用单独存放）。",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "这已经是默认位置：{path}\n\n如需其他位置，请选择录像文件夹以外的文件夹。",
+    "Eigenes Dateifenster":
+        "使用自带的文件窗口",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "仅当 Windows 的保存或选择窗口出现问题时才需要。",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "保存文件或选择文件夹时，Fog Scout 使用自带的窗口，而不是 Windows 的窗口。以管理员权限运行时始终使用自带的窗口。",
 }

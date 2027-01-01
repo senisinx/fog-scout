@@ -336,10 +336,11 @@ def test_16_a_slow_obs_costs_a_fixed_time_not_one_per_source(obs, tmp_path, monk
         obs.inputs[f"Quelle {n}"] = {"muted": False}
     r, _posted = _set_up(obs, tmp_path)
     _begin(r)
-    stopped, real = [], FakeObs._send
+    stopped, asked, real = [], [], FakeObs._send
 
     def slow(conn, obj):
         if obj.get("d", {}).get("requestType") == "GetInputAudioTracks":
+            asked.append(1)
             time.sleep(0.5)
         if obj.get("d", {}).get("requestType") == "StopRecord":
             stopped.append(time.monotonic())
@@ -347,8 +348,8 @@ def test_16_a_slow_obs_costs_a_fixed_time_not_one_per_source(obs, tmp_path, monk
     monkeypatch.setattr(FakeObs, "_send", staticmethod(slow))
     begun = time.monotonic()
     r._finish({})
-    took = time.monotonic() - begun
-    assert stopped[0] - begun < 1.0 and took < 4.0                           # one by one: 7 s
+    # counted, not timed (a busy runner needed 4.3 s): asked until LOOK_S is over – one by one it would be all 12
+    assert stopped[0] - begun < 1.0 and 1 <= len(asked) <= obsrec.LOOK_S / 0.5 + 1
     assert obsrec.load_index(str(tmp_path))[-1].extra.get("tracks", 0) == 0
 
 

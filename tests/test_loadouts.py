@@ -482,6 +482,7 @@ def test_below_each_name_the_perks_stand_in_one_row():
     assert abs(x - (0.177 * 3440 + face * layout.LOADOUT_NAME_X)) <= 1          # right of the status icon
     assert abs(y - (0.504 * 1440 + face * layout.LOADOUT_NAME_Y - size / 2)) <= 1   # beside the status icon
     assert pic.size == loadout_size(size, round((0.586 - 0.504) * 1440) + size, True, row=True)
+    assert abs(y + size / 2 - (0.504 * 1440 - 24)) <= 2               # test round 2.0: the middle of the icon's ring
     assert y + size <= 0.504 * 1440 + 0.11 * face                     # 1.57.17: above the name and the bar below it
     assert y >= 0.504 * 1440 - 1.07 * face                            # … below the row above
     assert x >= 0.177 * 3440 + 2.4 * face                             # … right of the status icon and its marks
@@ -1470,6 +1471,17 @@ def test_a_controller_menu_without_a_pointer_is_read_by_its_quit(tmp_path, monke
         wk.join(timeout=10)
 
 
+@pytest.mark.parametrize("full, text, gone", [(True, "", True), (True, "QUIT", False), (True, "BEENDEN", False), (False, "", False)])
+def test_the_scene_after_a_round_is_not_the_pause_menu(full, text, gone):
+    """Test round 2.0: the map went at once, the loadouts stood for another 4.5 s until the results were there."""
+    from fogscout import detector, worker
+    wk = worker.DetectionWorker.__new__(worker.DetectionWorker)
+    wk._note_menu_text(detector.EndObservation(full_width=full, continue_text=text))
+    assert wk.no_menu_text is gone
+    wk._note_menu_text(None)                                  # covered or unreadable: nothing is hidden for it
+    assert not wk.no_menu_text
+
+
 def test_the_killers_row_is_left_out_even_with_an_offering(reader):
     """User (1.57.20, public match: The Pig had a hidden offering): the killer's row was read as a fifth survivor
     with only that offering and drawn over the own row. _strip averaged the pixels' hues – red lies at 0 and 179,
@@ -2118,6 +2130,60 @@ def test_a_portrait_never_takes_a_row_with_another_survivors_name():
     for _ in range(2):
         v.place(wrong, grid)
     assert _on_list(v, grid) == [1, None, 2, None]
+
+
+def test_a_name_on_another_row_speaks_against_the_portrait_of_one_who_looks_the_same():
+    """Two alike survivors, one of them never read in the menu: the portrait of the one known fits both rows, and
+    nothing says there are two. Where their own name stands on another row, the portrait here is the other one's."""
+    grid = loadouts.list_grid(3440, 1440)
+    gx, gy, step, side = grid
+    faces = [_drawn_face(k) for k in (1, 2, 3)]
+    lines = (LINES[0], LINES[2], LINES[3])
+    found = {0: (gx, gy, side), 1: (gx, gy + 2 * step, side)}
+    for read, right in (({0: "Teapotfox", 1: "Morningstar"}, [1, 2, None]),       # the other one's name was never read
+                        ({1: "Morningstar"}, [1, 2, None]),                       # no name at the found row
+                        ({0: "Morningstar", 1: "Teapotfox"}, [0, 2, None]),       # as found
+                        ({0: "Morningstar", 1: "Morningstar"}, [0, 2, None]),     # says nothing: as ever
+                        ({}, [0, 2, None])):
+        v = _killer_round(faces, lines)
+        for _ in range(3):                                          # the worker's order: portraits, then names
+            v.place(found, grid)
+            v.place_by_names(read, grid)
+        assert _on_list(v, grid) == right, read
+    v = _killer_round(faces + [None], lines + ("",))                # read, but for the portrait: the same
+    for _ in range(3):
+        v.place(found, grid)
+        v.place_by_names({1: "Morningstar"}, grid)
+    assert _on_list(v, grid)[0] == 1
+    v = _killer_round(faces + [_drawn_face(4)], lines + ("",))      # all four seen, nobody alike: the portrait counts
+    v.place_by_names({1: "Morningstar"}, grid)
+    for _ in range(2):
+        v.place(found, grid)
+    assert _on_list(v, grid)[0] == 0
+
+
+def test_a_portrait_on_two_rows_waits_when_somebody_is_missing_from_the_menu():
+    """The same without names: both alike survivors to be seen in one look – the one read in the menu is one of them,
+    which one is unknown. With all four read ``twins`` tells, and one portrait on one row is placed as ever."""
+    hud = np.full((1440, 3440, 3), 30, np.uint8)
+    grid = loadouts.list_grid(3440, 1440)
+    gx, gy, step, side = grid
+    px = int(round(side * 1440))
+    faces = [_drawn_face(k) for k in (1, 2, 3)]
+
+    def paint(k, face):
+        x, y = int(round(gx * 3440)) - px // 2, int(round((gy + k * step) * 1440)) - px // 2
+        hud[y:y + px, x:x + px] = cv2.resize(face, (px, px), interpolation=cv2.INTER_CUBIC)[:, :, None]
+    for both in (False, True):
+        for k, face in enumerate((faces[0], faces[1], faces[0] if both else faces[2])):
+            paint(k, face)
+        v = _killer_round(faces, ("", "", ""))
+        for _ in range(3):
+            v.find_list(hud)
+            v.place({0: (gx, gy, side), 1: (gx, gy + step, side)}, grid)
+        assert _on_list(v, grid) == ([None, 1, None] if both else [0, 1, None])
+    v.reset()
+    assert not v._twice                                             # counts for one round only
 
 
 def test_the_last_one_never_takes_a_row_with_another_survivors_name():

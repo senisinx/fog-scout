@@ -42,6 +42,7 @@ def user_data_dir() -> str | None:
 KNOWN_FOLDERS = {"ProgramFiles": "{905e63b6-c1bf-494e-b29c-65b732d3d21a}",
                  "Startup": "{B97D20BB-F46A-4C97-BA10-5E3608430854}",      # … → Autostart (autostart.startup_link)
                  "UserPinned": "{9E3995AB-1F9C-4F13-B827-48B24B6C7174}",   # … → User Pinned (autostart.repair_pins)
+                 "RoamingAppData": "{3EB685DB-65F9-4CF6-A03A-E3EF65729F3D}",   # %APPDATA% (obssetup)
                  "Programs": "{A77F5D77-2E2B-44C3-A6A2-ABA601054A51}"}       # Start menu → Programs of this user
 
 

@@ -246,6 +246,43 @@ def _saved_montage(path):
     return d["sources"], [(p[3] if len(p) > 3 else {}).get("src", 0) for p in d["parts"]]
 
 
+@pytest.mark.parametrize("which", [(0,), (1,), (0, 1)])
+def test_a_montage_goes_on_with_recordings_that_went_to_another_folder(qapp, tmp_path, reg, three, which):
+    """FSC-0132: into the folder for farming rounds, or out of it. Once it is saved the file says where they are."""
+    from types import SimpleNamespace
+    from fogscout import recroots
+    paths, saved = three
+    root, now = recroots.Root(str(tmp_path / "E"), "e|rec", recroots.FARMING), list(paths[:2])
+    os.makedirs(root.folder)
+    for k in which:
+        now[k] = os.path.join(root.folder, os.path.basename(paths[k]))
+
+        def went(k=k):                                      # the pictures of the strip may hold it for a moment
+            try:
+                if not os.path.exists(now[k]):
+                    os.replace(paths[k], now[k])
+            except OSError:
+                return False
+            return True
+        assert _pump(qapp, went, 20)
+    with open(saved, encoding="utf-8") as fh:
+        data = json.load(fh)
+    recs = [SimpleNamespace(file=os.path.basename(now[k]), root=root) for k in which]
+    moved = recroots.moved(data["sources"], data["source"], recs, str(tmp_path))
+    assert moved == {paths[k]: now[k] for k in which}
+    win = _window(qapp, now[0], tmp_path, reg, montage_file=saved, montage_moved=moved)
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound" and len(win.parts) == 2)
+        assert win.sources == now and not win._missing and win.save_btn.isEnabled() and win.edit_plan().sources == now
+        win.goto(1.0)
+        win.split_at_playhead()
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
+    finally:
+        _close(qapp, win)
+    assert reg.wait_idle(30) and _saved_montage(saved) == (now, [0, 0, 1])
+
+
 @pytest.mark.parametrize("running", [False, True])
 def test_a_montage_shows_clips_and_recordings_of_one_state(qapp, tmp_path, reg, three, monkeypatch, running):
     """A third recording is being saved while the montage is opened again: its save ends after the recordings were looked
@@ -781,8 +818,8 @@ def beside(qapp, tmp_path, reg, monkeypatch):
             win.mix_boxes[key].setChecked(discord or key != "discord")
         win.timeline.dropped.emit(b)
         assert _pump(qapp, lambda: len(win.parts) == 2)
-        win.preview.boxes = []
         win.censor_box.setChecked(censor)
+        win.preview.boxes = []                                  # the one on the names, too, that comes with the switch
         win.save_project()
         assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
         win.notice.clear()

@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
+import sys
 import threading
 
 from PIL import Image
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, QStandardPaths, Qt
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout,
-                               QLabel, QScrollArea, QVBoxLayout, QWidget, QPushButton, QSizePolicy)
+from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QMenu,
+                               QLabel, QScrollArea, QVBoxLayout, QWidget)
 
 from . import qt_layouts
 from . import qt_theme           # 1.24.6: at module level – an import statement in set_glyph cost ~1.9 µs per call
@@ -18,6 +20,77 @@ from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
 qt_layouts.layouts_forget()
+
+
+OWN_FILES = [False]          # the setting "own_file_window"
+_files_open: list = []       # the file windows open now: kept alive, and closed before the program ends
+_files_at = [""]            # … the folder the program was in before them
+
+
+def windows_files() -> bool:
+    """Whether the file window is the one of Windows. Never with administrator rights: the additions other programs
+    put into it run in this process, they would get these rights too."""
+    from . import launch
+    return sys.platform == "win32" and not OWN_FILES[0] and not launch.elevated()
+
+
+def ask_file(parent, mode: str, title: str, start: str, filters: str, done, suffix: str = ""):
+    """Asks for a file ("open", "save"), several ("many") or a folder ("dir"); ``done(path, list or None)`` comes once,
+    not at all when the window it belongs to goes.
+    Only ever ``open()``: Windows' window then has a thread of its own, the program's loop goes on – ``exec()`` and
+    Qt's getOpenFileName would stop the overlay and the detection."""
+    if not os.path.isabs(start or ""):                # else it begins in the program's own folder
+        home = next((p for p in map(QStandardPaths.writableLocation, (QStandardPaths.DocumentsLocation, QStandardPaths.HomeLocation))
+                     if p and os.path.isdir(p)), "")
+        start = os.path.join(home, start or "")
+    dlg = QFileDialog(parent, title, start, filters)
+    dlg.setOption(QFileDialog.DontUseNativeDialog, not windows_files())
+    dlg.setAcceptMode(QFileDialog.AcceptSave if mode == "save" else QFileDialog.AcceptOpen)
+    dlg.setFileMode({"dir": QFileDialog.Directory, "save": QFileDialog.AnyFile, "many": QFileDialog.ExistingFiles}.get(
+        mode, QFileDialog.ExistingFile))
+    if mode == "dir":
+        dlg.setOption(QFileDialog.ShowDirsOnly, True)
+    if suffix:
+        dlg.setDefaultSuffix(suffix)
+    told = []
+    if not _files_open:
+        _files_at[0] = os.getcwd()
+
+    def over():
+        told.append(True)
+        _files_open[:] = [d for d in _files_open if d is not dlg]
+        try:
+            if os.getcwd() != _files_at[0]:           # Windows' window may move it into the folder picked
+                os.chdir(_files_at[0])
+        except OSError:
+            pass
+
+    def finish(picked):
+        if not told:
+            over()
+            done(picked)
+    dlg.setAttribute(Qt.WA_DeleteOnClose)             # gone when closed (each one stayed until the end)
+    dlg.filesSelected.connect(lambda paths: finish(list(paths) if mode == "many" else paths[0] if paths else None))
+    dlg.finished.connect(lambda *_a: finish(None))    # … also after something without a path was picked (a phone, an address)
+    dlg.destroyed.connect(lambda *_a: told or over())                # with the window it belongs to, unanswered
+    _files_open.append(dlg)
+    dlg.open()
+    return dlg
+
+
+def asking(dlg) -> bool:
+    """Is this file window still open?"""
+    return dlg is not None and any(d is dlg for d in _files_open)
+
+
+def close_files():
+    """Before the program ends: no file window stays behind."""
+    for dlg in list(_files_open):
+        try:
+            dlg.reject()
+        except RuntimeError:                          # its window is gone, and it with it
+            pass
+    _files_open.clear()
 
 
 class Channel:
@@ -84,6 +157,7 @@ class Bridge:
 
 
 # 1.24 (phase 2, prompt_phase2.md): one line under each page's title – what the page is for
+OVERVIEW_MINIMAL = N_("Status und aktuelle Map auf einen Blick")      # FSC-0081
 PAGE_SUBTITLES = {
     "overview": N_("Status, aktuelle Map und deine Runden auf einen Blick"),
     "maps": N_("Alle Callout-Karten – ansehen, von Hand einblenden, eigene Bilder und Notizen"),
@@ -291,6 +365,16 @@ class TitleRow(QFrame):
         self.label.setText(text)
 
 
+def be_bare(w, on: bool, words: str = ""):
+    """FSC-0111: a button that is only its sign; ``words`` name it for screen readers."""
+    if on and w.accessibleName() != words:
+        w.setAccessibleName(words)
+    if bool(w.property("bare")) != on:
+        w.setProperty("bare", on)
+        w.style().unpolish(w)
+        w.style().polish(w)
+
+
 def set_glyph(w, name, primary=False, tone="fg"):
     """1.24 (phase 2): a drawn sign (qt_icons) on a button in the colours of the theme now – set again only when the
     sign, the mode, the accent or the screen's pixel ratio changed (show_control runs on every refresh). The name is
@@ -327,6 +411,47 @@ def refresh_glyphs(root):
         args = w.__dict__.get("_glyph_args")
         if args and args[0]:
             set_glyph(w, *args)
+
+
+class Menu(QMenu):
+    """The program's popup menu (1.65, user: "die context action darunter auch nicht"): one look everywhere (QMenu in
+    qt_theme.stylesheet), round corners – they need a window without a frame that lets the background through."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.setWindowFlags(self.windowFlags() | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.aboutToShow.connect(self._room)
+
+    def _room(self):
+        """Room left of the words only where a line has a tick or a picture there."""
+        signs = any(a.isCheckable() or not a.icon().isNull() for a in self.actions())
+        if bool(self.property("signs")) != signs:
+            self.setProperty("signs", signs)
+            self.style().unpolish(self)
+            self.style().polish(self)
+
+    def sizeHint(self):
+        self._room()
+        return super().sizeHint()
+
+    def popup(self, *args):
+        self._room()
+        super().popup(*args)
+
+    def addMenu(self, *what):
+        """A submenu by its title, or its icon and title: one made by Qt would be a plain QMenu."""
+        sub = Menu(what[-1], self)
+        if len(what) > 1:
+            sub.setIcon(what[0])
+        super().addMenu(sub)
+        return sub
+
+
+def drop_sign(b, up=False, primary=False):
+    """The button ``b`` opens something: a drawn chevron right of its words, not the sign ▾ of some font."""
+    b.setLayoutDirection(Qt.RightToLeft)                      # Qt draws a button's picture on the leading side
+    set_glyph(b, "chevron_up" if up else "chevron_down", primary)
 
 
 def _tip(label: str) -> str:
@@ -401,11 +526,9 @@ def steady_scroll(sa):
     return sa
 
 
-# 1.57.81 (user picked "sechs Seiten"): pages that are no row of the navigation any more – page key -> (the page
-# they are reached from, its name); the log has none (the button at the navigation's foot opens it). 1.57.101
-# (user: "wo ist calculator hin?" → "wieder in die Seitenleiste"): the calculator has its row again
-NAV_PARENT = {"server": ("settings", N_("Einstellungen"))}
-NAV_HIDDEN = ("server", "log")
+# 1.57.81 (user picked "sechs Seiten"): pages that are no row of the navigation – the log (the button at the navigation's
+# foot opens it). The calculator (1.57.101) and the server (FSC-0120) have their row again
+NAV_HIDDEN = ("log",)
 
 
 HISTORY_MAX = 50                   # places the window's back/forward keeps
@@ -458,20 +581,10 @@ class PageHistory:
 
 
 def page_head(title: str, page_key: str = "") -> QVBoxLayout:
-    """1.24: a page's title and the line under it (PAGE_SUBTITLES) – close together, apart from the page. 1.57.81:
-    a page reached from another one (NAV_PARENT) has the way back above its title."""
+    """1.24: a page's title and the line under it (PAGE_SUBTITLES) – close together, apart from the page."""
     head = QVBoxLayout()
     head.setContentsMargins(0, 0, 0, 0)
     head.setSpacing(2)
-    parent = NAV_PARENT.get(page_key)
-    if parent:
-        back = QPushButton("‹ " + _(parent[1]))
-        back.setObjectName("pageback")
-        back.setCursor(Qt.PointingHandCursor)
-        back.setToolTip(_("Zurück zu {page}", page=_(parent[1])))
-        back.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        back.clicked.connect(lambda _c=False, b=back, k=parent[0]: getattr(b.window(), "show_page", lambda _k: None)(k))
-        head.addWidget(back, 0, Qt.AlignLeft)
     head.addWidget(_label(title, "h1", wrap=True))       # FSC-0061: "Einrichtung: Aufnahmen mit OBS" in a small window
     sub = PAGE_SUBTITLES.get(page_key)
     if sub:
@@ -479,9 +592,30 @@ def page_head(title: str, page_key: str = "") -> QVBoxLayout:
     return head
 
 
-def _scroll_page(title, scroll=True, page_key=""):
+def _beside_title(head, controls: QWidget):
+    """FSC-0125: a page's own controls at the right end of its title where both fit, else below it."""
+    from PySide6.QtWidgets import QSizePolicy
+    words = QWidget()
+    words.setLayout(head)
+    labels = [head.itemAt(i).widget() for i in range(head.count())]
+    qt_layouts.forget_items(head)
+    words.natural_width = lambda: max(min(w.fontMetrics().horizontalAdvance(w.text()), round(420 * qt_theme.current_zoom()))
+                                      for w in labels) + 4
+    policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+    policy.setHeightForWidth(True)
+    words.setSizePolicy(policy)
+    for part in (words, controls):         # the row asks each for its height at the width it gets; their own minimum is that
+        part.setMinimumHeight(1)           # of a narrow column of text: the page then scrolled for nothing (FSC-0128)
+    rows = qt_layouts.HeadRows(spacing=8)
+    rows.addWidget(words)
+    rows.addWidget(controls)
+    return rows
+
+
+def _scroll_page(title, scroll=True, page_key="", controls=None):
     """(page, body layout): a page that scrolls as a whole, with its title on top (``scroll`` False: a page that
-    fits the window, its parts scroll on their own); 1.24: the page's purpose under the title (``page_key``)."""
+    fits the window, its parts scroll on their own); 1.24: the page's purpose under the title (``page_key``);
+    FSC-0125: ``controls`` beside the title."""
     page = QWidget()
     page.setObjectName("page")
     outer = QVBoxLayout(page)
@@ -500,5 +634,6 @@ def _scroll_page(title, scroll=True, page_key=""):
     lay = QVBoxLayout(body)
     lay.setContentsMargins(22, 18, 22, 18)
     lay.setSpacing(12)
-    lay.addLayout(page_head(title, page_key))
+    head = page_head(title, page_key)
+    lay.addLayout(_beside_title(head, controls) if controls is not None else head)
     return page, lay

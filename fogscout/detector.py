@@ -29,7 +29,7 @@ import numpy as np
 
 from .i18n import N_
 from .ocr import LexiconScorer, Recognizer, best_path_logp
-from .textnorm import MAIN, MODEL_FILES, fold_any, name_chars
+from .textnorm import MAIN, MODEL_FILES, fold_any, model_of, name_chars
 
 # Part of the game frame that is captured for detection (fractions of w/h). 1.49.2: right edge 0.64 → 0.80 – the
 # game does not wrap long names (user's Russian RPD East Wing ran past 0.64 of 3440; on 16:9 it ends near 0.71).
@@ -44,6 +44,10 @@ SEPARATOR_PASSES = ((12, 105), (25, 40))
 # So faint a line is also found where no banner is: it counts only with a clean name (``_dim_banner``)
 DIM_PASS = (8, 40)
 DIM_NAME_CHARS = 8           # … a shorter name only with its realm below it ("GAME" in a menu fits The Game cleanly)
+# Maps whose name in another script is an everyday word or a heading of a menu («Игра», «ゲームについて», «遊戲方式», «地下施設»,
+# «精神病房»): at a faint line they always need their realm below them, however long the name is
+EVERYDAY_NAMES = frozenset({"the-game", "underground-complex", "disturbed-ward"})
+OTHERS_EVERY = 0.9           # s: after a look that found nothing, the other scripts' models rest this long (a line that stays)
 DIM_LIFT = 0.6               # … read as it is, then with the picture lifted by this gamma (the letters' faint edges)
 MAX_LINE = 0.80              # 1.49.2: longest banner line in 16:9 widths (was 0.60; Russian RPD ≈ 0.64)
 SMALL_PICTURE_H = 1200       # the second pass only for pictures below this height (1440p reads fine with the first)
@@ -519,6 +523,7 @@ class FrameResult:
     name_fit: float = -1e9           # best name log-prob minus best-path log-prob (≈0 = perfect fit)
     name_logp: float = 0.0           # 1.57.210: best name log-prob per letter (≈0: the name stands there, reads_name)
     name_model: str = MAIN           # … and the model that read it: the limit is measured for the main model only
+    name_key: str = ""               # … and the known name it was taken for (folded)
     realm_fit: float | None = None
     ms: float = 0.0
     faint: bool = False              # 1.63.13: read at the faint line of a dark picture – one look alone decides nothing
@@ -543,6 +548,7 @@ class BannerReader:
         self.pool = pool
         self._seen = None                # (picture, line) of the read under way – for the other scripts' crop
         self._wide = None                # … its text lines found the script-neutral way (locate_text_wide)
+        self._others_at = None           # when the other scripts' models last found nothing at a faint line
         main = self._view(MAIN, recognizer)
         self.name_scorer, self.realm_scorer = main.names, main.realms
         self._views = None if len(catalog.models) > 1 else [main]
@@ -572,13 +578,16 @@ class BannerReader:
         _ = self.views
         return self
 
-    def score_lines(self, lines: TextLines, main_only: bool = False) -> FrameResult | None:
+    def score_lines(self, lines: TextLines) -> FrameResult | None:
         t0 = time.perf_counter()
-        if lines.name is None or lines.name.size == 0:
-            return None
-        read = {}                        # model -> what it made of the two lines
-        latin = lines
-        for view in ([self._main] if main_only else self.views):
+        return self._ranked(self._read_lines(lines, self.views), t0)
+
+    def _read_lines(self, latin: TextLines, views) -> dict:
+        """model -> what it made of the two lines, for each of ``views``."""
+        read = {}
+        if latin.name is None or latin.name.size == 0:
+            return read
+        for view in views:
             # the main model reads Latin capitals from the crop it always had; another script gets its own crop
             lines = latin if view.model == MAIN else self._wide_lines(latin)
             if lines.name is None or lines.name.size == 0:
@@ -594,6 +603,13 @@ class BannerReader:
                 realm_lp = view.realms.score(gr)
                 realm_bp = best_path_logp(gr)
             read[view.model] = (view, pn, name_lp, name_bp, pr, realm_lp, realm_bp)
+        return read
+
+    def _ranked(self, read: dict, t0: float) -> FrameResult | None:
+        """The best map of what the models read (``_read_lines``, since ``t0``), or None without a name line."""
+        if not read:
+            return None
+
         def rank(with_realm: bool):
             scores, best_name = {}, {}
             for h in self.catalog.hypotheses:
@@ -640,7 +656,7 @@ class BannerReader:
             h = best_name[best]
             res.name_fit = float(name_lp[view.names.index[h.name_key]] - name_bp)
             res.name_logp = float(name_lp[view.names.index[h.name_key]]) / max(1, len(h.name_key))
-            res.name_model = h.model
+            res.name_model, res.name_key = h.model, h.name_key
             if realm_used and realm_lp is not None and h.realm_keys:
                 res.realm_fit = float(max(realm_lp[view.realms.index[r]] for r in h.realm_keys) - realm_bp)
         res.ms = (time.perf_counter() - t0) * 1000
@@ -670,16 +686,17 @@ class BannerReader:
         return out
 
     def read(self, img: np.ndarray, frame_w: int, frame_h: int, letterboxed: bool = False, bars=None,
-             dim: bool = False):
+             dim: bool = False, now: float | None = None):
         """Full pipeline on one captured ROI. Returns (Separator|None, FrameResult|None).
         ``bars``: (top, bottom) black bars of a letterboxed trial – without a line the name is read where the banner
         sits (``anchored_separator``) and counts only when it fits a known name cleanly.
-        ``dim`` (1.63.13): without a line, look for the faint one of a dark picture as well (not well into a round)."""
+        ``dim`` (1.63.13): without a line, look for the faint one of a dark picture as well (not well into a round).
+        ``now``: the clock of a caller that looks again and again (``OTHERS_EVERY``); without it every look asks all."""
         pic = _line_picture(img, frame_h) if img is not None and img.size else None
         sep = find_separator(img, frame_w, frame_h, letterboxed, pic)
         if sep is None:
             if dim:
-                found = self._dim_banner(img, frame_w, frame_h, pic)
+                found = self._dim_banner(img, frame_w, frame_h, pic, now)
                 if found is not None:
                     return found
             sep = anchored_separator(frame_w, frame_h, bars) if letterboxed else None
@@ -698,28 +715,57 @@ class BannerReader:
         lines = locate_text(img, sep)
         return sep, self.score_lines(lines)
 
-    def _dim_banner(self, img, frame_w: int, frame_h: int, pic=None):
-        """1.63.13: (Separator, FrameResult) of a banner in a dark picture, or None. Only a name of the main model
-        that fits a known map cleanly counts, a short one only with its realm – anything else is no banner (no
-        message, no evidence)."""
+    def _dim_banner(self, img, frame_w: int, frame_h: int, pic=None, now: float | None = None):
+        """1.63.13: (Separator, FrameResult) of a banner in a dark picture, or None. Only a name that fits a known
+        map cleanly counts, a short one only with its realm – anything else is no banner (no message, no evidence).
+        The main model reads first and alone; the models of the other ticked scripts are asked where it finds no
+        name, and theirs must be as probable as one of the main model (``MIN_NAME_LOGP``, which ``reads_name`` does
+        not ask of them). Scripts that are not ticked are not asked at a faint line (gamelang): it is found in many
+        pictures without a banner, and each would cost a look of every model. An assignment of the user's in a script
+        that is not ticked asks no further model here either, and after a look without a name the others rest
+        (``OTHERS_EVERY``): a line that stays – the edge of a menu – must not slow the worker down."""
         sep = dim_separator(img, frame_w, frame_h, pic)
         if sep is None:
             return None
+        t0, looks = time.perf_counter(), []      # (picture, its text lines, what the main model read there)
         for gamma in (1.0, DIM_LIFT):
             picture = img if gamma == 1.0 else lifted(img, gamma)
-            self._seen, self._wide = (picture, sep), None
-            res = self.score_lines(locate_text(picture, sep), main_only=True)
-            if res is not None and res.name_fit >= ANCHOR_FIT and reads_name(res) and faint_name(res):
-                res.faint = True
+            lines = locate_text(picture, sep)
+            looks.append((picture, lines, self._read_lines(lines, [self._main])))
+            res = self._ranked(looks[-1][2], t0)
+            if faint_banner(res):
+                self._seen, self._wide = (picture, sep), None
                 return sep, res
-        self._seen = None                        # no banner: nothing for the other scripts' probe either
+        rests = now is not None and self._others_at is not None and 0 <= now - self._others_at < OTHERS_EVERY
+        ticked = {model_of(lang) for lang in self.catalog.languages} - {MAIN}
+        others = [v for v in self.views if v.model in ticked] if ticked and not rests else []
+        for picture, lines, main in looks if others else ():
+            self._seen, self._wide = (picture, sep), None
+            res = self._ranked({**main, **self._read_lines(lines, others)}, t0)      # the main model's name may still win
+            if faint_banner(res):
+                return sep, res
+        if others:
+            self._others_at = now
+        self._seen = self._wide = None           # no banner: nothing for the other scripts' probe either
         return None
 
 
+def faint_banner(res: FrameResult | None) -> bool:
+    """Does this read at a faint line count? Marks it as ``faint`` then."""
+    if res is None or res.name_fit < ANCHOR_FIT or res.name_logp < MIN_NAME_LOGP or not faint_name(res):
+        return False
+    res.faint = True
+    return True
+
+
 def faint_name(res: FrameResult) -> bool:
-    """1.63.13: a name at a faint line is long enough to count, or its realm is read below it."""
-    return (name_chars(res.name_text) >= DIM_NAME_CHARS
-            or (res.realm_fit is not None and res.realm_fit >= ANCHOR_FIT))
+    """1.63.13: a name at a faint line is long enough to count, or its realm is read below it. In another script the
+    known name is measured, not the text read (one sign more would do), and an everyday word needs the realm."""
+    if res.realm_fit is not None and res.realm_fit >= ANCHOR_FIT:
+        return True
+    if res.name_model == MAIN:
+        return name_chars(res.name_text) >= DIM_NAME_CHARS
+    return name_chars(res.name_key) >= DIM_NAME_CHARS and res.best[0] not in EVERYDAY_NAMES
 
 
 def anchored_separator(frame_w: int, frame_h: int, bars) -> Separator | None:
@@ -821,9 +867,12 @@ class Accumulator:
     decided_unsure: bool = False
     fits: dict = field(default_factory=dict)       # map_id -> best name fit of the frames that read it
     _floor: float = 0.0                            # what a map not seen in any look so far has missed
+    _held: FrameResult | None = None               # a faint name in another script, not yet read a second time
+    _twice: str | None = None                      # … the map that was
 
     def reset(self):
         self._floor = 0.0
+        self._held = self._twice = None
         self.maps, self.variants = {}, {}
         self.frames = self.good_frames = 0
         self.last_texts = ("", "")
@@ -860,24 +909,16 @@ class Accumulator:
         self.last_texts = (fr.name_text, fr.realm_text)
         if fr.name_fit < self.fit_ok or name_chars(fr.name_text) < MIN_NAME_CHARS or not reads_name(fr):
             return None                   # unreadable / unknown text: no evidence (nothing read fits short names)
-        self.good_frames += 1
-        if fr.best is not None:
-            self.fits[fr.best[0]] = max(self.fits.get(fr.best[0], -1e9), fr.name_fit)
-        per_map = {}
-        # a map that cannot be the text of this look counts as the worst of the others – not less: a picture cut off
-        # once must not rule out the right (longer) name for good
-        worst = min((sc for sc in fr.scores.values() if np.isfinite(sc)), default=0.0)
-        for (m, v), sc in fr.scores.items():
-            per_map[m] = max(per_map.get(m, -np.inf), sc if np.isfinite(sc) else worst)
-        for m in self.maps.keys() - per_map.keys():
-            self.maps[m] += self.temperature * worst
-        for m, sc in per_map.items():
-            self.maps[m] = self.maps.get(m, self._floor) + self.temperature * sc
-        self._floor += self.temperature * worst           # what a map not seen so far has missed
-        # variant evidence fades so the latest (fully faded-in) frames count most
-        for (m, v), sc in fr.scores.items():
-            sc = sc if np.isfinite(sc) else worst
-            self.variants[(m, v)] = self.variant_decay * self.variants.get((m, v), 0.0) + max(-60.0, sc - per_map[m])
+        held, self._held = self._held, None
+        if fr.faint and fr.name_model != MAIN and fr.best[0] != self._twice:
+            # a faint name in another script counts from the second look that reads the same map: alone it could
+            # outvote the clean read of the banner that follows it
+            if held is None or held.best[0] != fr.best[0]:
+                self._held = fr
+                return None
+            self._twice = fr.best[0]
+            self._collect(held)
+        self._collect(fr)
         post = self.map_posterior()
         best_map = max(post, key=post.get)
         p = float(post[best_map])
@@ -904,6 +945,27 @@ class Accumulator:
         self.decided, self.decided_unsure = choice, unsure
         return Decision(best_map, best_v, p, float(vpost[best_v]), self.good_frames, fr.name_text, fr.realm_text,
                         name_fit=fit, unsure=unsure)
+
+    def _collect(self, fr: FrameResult):
+        """The scores of one good look into the sums."""
+        self.good_frames += 1
+        if fr.best is not None:
+            self.fits[fr.best[0]] = max(self.fits.get(fr.best[0], -1e9), fr.name_fit)
+        per_map = {}
+        # a map that cannot be the text of this look counts as the worst of the others – not less: a picture cut off
+        # once must not rule out the right (longer) name for good
+        worst = min((sc for sc in fr.scores.values() if np.isfinite(sc)), default=0.0)
+        for (m, v), sc in fr.scores.items():
+            per_map[m] = max(per_map.get(m, -np.inf), sc if np.isfinite(sc) else worst)
+        for m in self.maps.keys() - per_map.keys():
+            self.maps[m] += self.temperature * worst
+        for m, sc in per_map.items():
+            self.maps[m] = self.maps.get(m, self._floor) + self.temperature * sc
+        self._floor += self.temperature * worst           # what a map not seen so far has missed
+        # variant evidence fades so the latest (fully faded-in) frames count most
+        for (m, v), sc in fr.scores.items():
+            sc = sc if np.isfinite(sc) else worst
+            self.variants[(m, v)] = self.variant_decay * self.variants.get((m, v), 0.0) + max(-60.0, sc - per_map[m])
 
 
 # --------------------------------------------------------------------------
@@ -1049,7 +1111,13 @@ HEADING_BOX = (0.05, 0.06, 0.45, 0.24)     # where the result's heading stands: 
 
 
 def result_heading(frame) -> bool:
-    """1.57.204 (user: "Beachte noch verschiedene Bildschirmgrössen"): the "MATCH RESULT" heading top left, seconds
+    """Does ``frame`` show the result screen's heading? (``heading_place``)"""
+    return heading_place(frame) is not None
+
+
+def heading_place(frame):
+    """(x, y, height) of the red result right below the heading, in pixels of ``frame`` (its left end, its top); None: no
+    heading. 1.57.204 (user: "Beachte noch verschiedene Bildschirmgrössen"): the "MATCH RESULT" heading top left, seconds
     before CONTINUE and the currency – the only sign of that screen in a 16:9 window, which has no side bars to fill.
     By its shape, not its words (every game language): a light line and right below it, flush left and about 1.7
     times as high, the result in pure red (ESCAPED, SACRIFICED, MERCILESS KILLER …). It stands at the left edge of the
@@ -1082,8 +1150,8 @@ def result_heading(frame) -> bool:
         light = cv2.inRange(np.ascontiguousarray(above), (105, 105, 105), (255, 255, 255))
         for c in _chains(_components(light), 0.35 * high, 0.85 * high, img.shape[1], min_letters=4):
             if abs(x + c.x0 - start) <= 0.35 * high and 0 <= top - y - c.bottom <= 0.8 * high:
-                return True
-    return False
+                return left + int(x0) + start, up + int(y0) + top, high
+    return None
 
 
 def has_loading_bar(frame) -> bool:
@@ -1139,6 +1207,7 @@ class EndObservation:
     dark: bool = False                     # upper picture almost black (loading screen)
     full_width: bool = False               # picture fills the ultrawide bars (menus, result screen)
     heading: bool = False                  # the "MATCH RESULT" heading top left (``result_heading``)
+    heading_at: tuple | None = None        # … where the red result below it stands (``heading_place``)
     wide: bool = False                     # … or did, and it has been black since (the loading screen after it)
     reason: str | None = None
     sure: bool = False
@@ -1198,7 +1267,8 @@ class OutOfMatchWatcher:
         # 1.57.204: a trial never fills the bars – the overlay pauses at once (matchend); black after such a screen is
         # the way from the result to the lobby, not the trial again
         ob.wide = self._wide = full or (getattr(self, "_wide", False) and is_dark(frame))
-        ob.heading = result_heading(frame)
+        ob.heading_at = heading_place(frame)
+        ob.heading = ob.heading_at is not None
         ob.continue_fit, ob.continue_text = self._continue_fit(_right_region(frame, 0.78, 0.86, 0.99, full), H)
         if ob.continue_fit is not None and ob.continue_fit >= self.CONTINUE_OK:
             ob.reason, ob.sure = N_("Ergebnisbildschirm"), ob.continue_fit >= self.CONTINUE_SURE

@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QAbstractItemView, QListView, QListWidget, QListWi
 
 from . import qt_theme, thumbs
 from .i18n import _
-from .qt_common import steady_scroll
+from .qt_common import on_zoom, steady_scroll
 
 TILE_W, TILE_H = 248, 140          # px (logical) of the picture inside a tile (16:9) at the least
 GROW = 1.3                         # tiles widen up to this much so that a row fills the width
@@ -85,11 +85,13 @@ class _TileDelegate(QStyledItemDelegate):
         f.setWeight(QFont.DemiBold)
         p.setFont(f)
         p.setPen(QColor(c["head"]))
-        text_r = QRect(int(pic.left()), int(pic.bottom() + 6), int(pic.width()), 20)
-        p.drawText(text_r, Qt.AlignLeft | Qt.AlignVCenter, caption)
+        z = self.view.zoom
+        text_r = QRect(int(pic.left()), int(pic.bottom() + 6), int(pic.width()), round(20 * z))
+        p.drawText(text_r, Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(caption, Qt.ElideRight, text_r.width()))
         p.setFont(_smaller(option.font))
         p.setPen(QColor(c["dim"]))
-        p.drawText(text_r.translated(0, 19), Qt.AlignLeft | Qt.AlignVCenter, sub)
+        p.drawText(text_r.translated(0, round(19 * z)), Qt.AlignLeft | Qt.AlignVCenter,
+                   p.fontMetrics().elidedText(sub, Qt.ElideRight, text_r.width()))
         for text, right in ((badge, False), (quiet, True)):    # "Bearbeitet": a small pill on the picture
             if not text:
                 continue
@@ -146,6 +148,7 @@ class ShotGallery(QListWidget):
         self._ask_soon.setInterval(60)
         self._ask_soon.timeout.connect(self._ask_visible)
         self.verticalScrollBar().valueChanged.connect(lambda _v: self._ask_soon.start())
+        on_zoom(self, self._rezoom)
 
     def colours(self) -> dict:
         return qt_theme.colours(self.dark)
@@ -157,18 +160,45 @@ class ShotGallery(QListWidget):
         """What a tile without a picture says: ``failed`` – none could be made; else it is still to come."""
         return _("Kein Vorschaubild") if failed else _("Bild wird erstellt …")
 
+    least_w = TILE_W                                           # px (text zoom 1.0) of the picture in a tile at the least
+    zoom = 1.0                                                 # FSC-0111: the words under a picture grow with the text
+
+    def _rezoom(self, zoom: float):
+        self.zoom = zoom
+        self._fit_tiles()
+        self.updateGeometry()
+
+    def _least(self) -> int:
+        return round(self.least_w * self.zoom) + 2 * PAD + GAP
+
+    def _tile_h(self, width: int) -> int:
+        return round((width - GAP - 2 * PAD) / self.aspect) + 2 * PAD + GAP + round(CAPTION_H * self.zoom)
+
+    def column_width(self) -> int:
+        """px one full column needs, with the scroll bar."""
+        return self._least() + 4 + self.verticalScrollBar().sizeHint().width() + 2 * self.frameWidth()
+
+    def row_height(self) -> int:
+        """px one full row needs."""
+        return self._tile.height() + 2 * self.frameWidth() + 4
+
+    def minimumSizeHint(self):                                 # noqa: N802
+        """FSC-0111: one full row; the page scrolls where its window is too low for that."""
+        return QSize(super().minimumSizeHint().width(), self.row_height())
+
     def _fit_tiles(self):
         """As many tiles per row as fit at their least width, widened so that the row ends at the edge. 1.57.94:
         two or more per row always fill it (a tile is then under twice its least width) – before, they widened by
         GROW at most and a strip stayed empty on the right; a single tile per row still stops at GROW."""
         avail = max(1, self.viewport().width() - 4)            # Qt wraps a row that would end exactly at the edge
-        least = TILE_W + 2 * PAD + GAP
+        least = self._least()
         n = max(1, avail // least)
         w = avail // n - 1 if n > 1 else min(int(least * GROW), avail - 1)
-        size = QSize(w, round((w - GAP - 2 * PAD) / self.aspect) + 2 * PAD + GAP + CAPTION_H)
+        size = QSize(w, self._tile_h(w))
         if size != self._tile:
             self._tile = size
             self.setGridSize(size)
+            self.updateGeometry()                              # FSC-0111: PlayerSplit keeps one row in sight
 
     # ---- data
     def set_items(self, items, selected: str | None = None):
@@ -181,7 +211,7 @@ class ShotGallery(QListWidget):
                 it = QListWidgetItem()
                 it.setData(PATH_ROLE, path)
                 it.setData(INFO_ROLE, (caption, sub, badge, quiet[0] if quiet else ""))
-                it.setToolTip(path)
+                it.setToolTip("\n".join(x for x in (caption, sub, path) if x))      # the words may end in „…“
                 self.addItem(it)
             self.blockSignals(False)
             known = {i[0] for i in items}

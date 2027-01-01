@@ -5,6 +5,8 @@ DBDMS_HOSTS_FILE there on purpose (security of the elevated helper), so any test
 there fails at once instead of writing C:\\Windows\\System32\\drivers\\etc\\hosts.
 """
 import ctypes
+import functools
+import gc
 import importlib
 import ipaddress
 import os
@@ -12,6 +14,7 @@ import socket
 import sys
 import warnings
 import threading
+import weakref
 import zlib
 
 import pytest
@@ -228,6 +231,73 @@ def _never_the_real_data_folder(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def _the_text_zoom_of_the_start():
+    """A test with a window at 150 % left its zoom to the next one, whose sizes were then others than it expects."""
+    yield
+    theme = sys.modules.get("fogscout.qt_theme")
+    if theme is not None and theme.current_zoom() != 1.0:
+        theme.set_dark(theme.current_dark(), 1.0)
+
+
+@pytest.fixture(autouse=True)
+def _the_language_of_the_start():
+    """A program started in Russian (its ``ui_language``) left that to the next test, which then looked for German words."""
+    lang = sys.modules.get("fogscout.i18n")
+    before = lang.current() if lang is not None else None
+    yield
+    lang = sys.modules.get("fogscout.i18n")
+    if lang is not None and lang.current() != (before or lang.resolve(os.environ["DBDMS_LANG"])):
+        lang.set_language(before or os.environ["DBDMS_LANG"])
+
+
+_PROGRAMS = weakref.WeakSet()           # every App made in this process (_the_program_of_a_test_goes)
+
+
+def _note_programs(mod):
+    first = mod.App.__init__
+    if getattr(first, "noted", False):
+        return
+
+    @functools.wraps(first)
+    def init(self, *args, **kw):
+        _PROGRAMS.add(self)
+        first(self, *args, **kw)
+    init.noted = True
+    mod.App.__init__ = init
+
+
+@pytest.fixture(autouse=True)
+def _the_program_of_a_test_goes():
+    """31.12.2026: the window and the controls of a program that a test has ended stayed, 60 to 160 MB each – some hundred such
+    tests in four processes were more than GitHub's Linux runner has: it was shut down at 91 to 99 %, without a word why."""
+    if "fogscout.app" in sys.modules:
+        _note_programs(sys.modules["fogscout.app"])
+    yield
+    mod = sys.modules.get("fogscout.app")
+    if mod is None:
+        return
+    if not getattr(mod.App.__init__, "noted", False):          # imported in this test
+        _note_programs(mod)
+        _PROGRAMS.update(o for o in gc.get_objects() if type(o) is mod.App)
+    ended = [app for app in _PROGRAMS if app.__dict__.get("_quitting")]
+    for app in ended:
+        import shiboken6
+        win, loop = app.__dict__.get("qt"), app.__dict__.get("root")
+        for job in list(getattr(loop, "_jobs", ())):
+            loop.after_cancel(job)
+        if isinstance(win, shiboken6.Object) and shiboken6.isValid(win):
+            shiboken6.delete(win)
+        for name in [n for n, v in app.__dict__.items() if n == "_qt_reg" or type(v).__module__.startswith(
+                ("fogscout.uimodel", "fogscout.qt_", "PySide6", "PIL"))]:
+            del app.__dict__[name]
+        _PROGRAMS.discard(app)
+    if ended:
+        del ended[:]
+        app = win = loop = None
+        gc.collect()
+
+
+@pytest.fixture(autouse=True)
 def _never_the_real_hosts_file(monkeypatch):
     if WIN:
         from fogscout import hostsedit
@@ -237,6 +307,24 @@ def _never_the_real_hosts_file(monkeypatch):
         monkeypatch.setattr(hostsedit, "hosts_path", refuse)
         monkeypatch.setattr(hostsedit, "flush_dns", lambda: pytest.fail("test reached the real DNS cache"))
     yield
+
+
+@pytest.fixture(autouse=True)
+def _never_the_settings_of_obs(monkeypatch):
+    """FSC-0100: %APPDATA%, where OBS keeps its settings: only obssetup asks for it, and a test gives it a folder of its
+    own. A try fails the test, also from a thread and when the program caught the error."""
+    from fogscout import paths
+    real, asked = paths.known_folder, []
+
+    def known_folder(name):
+        if name == "RoamingAppData":
+            asked.append(name)
+            raise OSError("no settings of OBS in tests")
+        return real(name)
+    monkeypatch.setattr(paths, "known_folder", known_folder)
+    yield
+    if asked:
+        pytest.fail("the test tried to reach the settings of OBS", pytrace=False)
 
 
 @pytest.fixture(autouse=True)

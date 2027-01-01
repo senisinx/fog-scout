@@ -214,12 +214,13 @@ def test_an_upload_job_keeps_no_value_of_the_wrong_type():
             "attempts": 2, "video": "abc"}
     assert dataclasses.asdict(ytupload.Job.from_dict(good)) == dict(
         good, session="", ident="", tracks=0, copy="", copy_ident="", copy_mix="", mix=False,
-        ended=False, held=False, look=True, folder="")    # a good one as stored; no mark: an older version's
+        ended=False, held=False, look=True, folder="", hide=False, edited=False, copy_cover="")    # a good one as stored; no mark: an older version's
     rnd = random.Random(20261204)
     seen = 0
     for _ in range(ROUNDS * 2):
         d = {k: _junk(rnd) for k in ("kind", "title", "description", "added", "session", "size", "attempts",
-                                     "video", "tracks", "copy", "copy_ident", "copy_mix", "mix", "ended", "held", "look", "folder")
+                                     "video", "tracks", "copy", "copy_ident", "copy_mix", "mix", "ended", "held", "look", "folder",
+                                     "hide", "edited", "copy_cover")
              if rnd.random() < 0.7}
         assert ytupload.Job.from_dict({**d, "rel": _junk(rnd)}) is None, d        # junk is no file name of a video …
         d["rel"] = "Clips/a.mp4"                                     # … FSC-0021: with one the checks below are reached
@@ -230,10 +231,11 @@ def test_an_upload_job_keeps_no_value_of_the_wrong_type():
         assert j is not None, d
         seen += 1
         assert j.kind in ("clip", "round") and type(j.mix) is bool and (not j.mix or d["mix"] is True), d
-        for k in ("ended", "held"):                       # FSC-0032: anything but a clear no counts as a yes
+        assert j.edited is (d.get("edited") is True), d   # FSC-0126: nothing but a clear yes sends a picture as it is
+        for k in ("ended", "held", "hide"):               # FSC-0032: anything but a clear no counts as a yes
             assert getattr(j, k) is (k in d and d[k] is not False), d
         assert all(isinstance(v, str) for v in (j.rel, j.kind, j.title, j.description, j.session, j.video,
-                                                  j.copy, j.copy_ident, j.copy_mix)), d
+                                                  j.copy, j.copy_ident, j.copy_mix, j.copy_cover)), d
         assert type(j.tracks) is int and j.tracks >= 0 and (j.copy == "" or ytupload.COPY_RE.fullmatch(j.copy)), d
         assert type(j.size) is int and type(j.attempts) is int and j.size >= 0 and j.attempts >= 0, d
         assert isinstance(j.added, (int, float)) and math.isfinite(j.added), d

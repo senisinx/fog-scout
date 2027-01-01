@@ -103,7 +103,7 @@ def page(qapp, tmp_path, settings):
 def test_the_page_says_what_it_has_open_before_it_opens_it(page, qapp, monkeypatch, tiles):
     from fogscout import qt_clip
     app, real, seen = page.app, qt_clip.ClipWindow, []
-    app._recs_as_tiles = lambda: tiles
+    app._recs_as_tiles, app._rec_facts = lambda: tiles, lambda _r: None
 
     def window(path, *a, **kw):                                                     # cleaning up just before it is there
         app.recorder._expire_farming(force=True)

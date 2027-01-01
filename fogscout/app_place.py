@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 
 from . import layout, mapnotes
-from .capture import IS_WIN, foreground_root, is_game_window, monitors, window_kind
+from .capture import IS_WIN, foreground_root, is_game_window, monitors, overlaps, shown_rect, window_kind
 from .i18n import _
 from .lobby import killer_label
 from .textnorm import fmt_duration
@@ -40,6 +40,13 @@ def small_window(w, h) -> bool:
     return min(h, w * 9 / 16) < SMALL_PICTURE or narrower_than_16_9(w, h)
 
 
+def fills_monitor(g) -> bool:
+    """DBD covers its monitor (without the taskbar) from edge to edge: on a small screen, such as a laptop's 1366×768,
+    that is as big as it gets – no small window beside other things (2.0: such a screen never showed the map)."""
+    frame = g.outer or g.window or g.client
+    return bool(frame and g.monitor and frame[2] >= g.monitor[2] and frame[3] >= g.monitor[3])
+
+
 class OverlayPlacement:
     """Where the map (and what hangs on it) goes on screen, every tick (App._tick_overlay → _place_overlay)."""
 
@@ -54,7 +61,7 @@ class OverlayPlacement:
         es zählen und aufnehmen"): the box is on and the DBD window is small (small_window)."""
         g = self.game
         small = bool(self.settings.get("overlay_small_off", True) and g is not None and not g.minimized
-                     and g.client and small_window(g.width, g.height))
+                     and g.client and small_window(g.width, g.height) and not fills_monitor(g))
         if small != getattr(self, "_small_told", False):
             self._small_told = small
             self._log(_("Kleines DBD-Fenster ({w}×{h}) – Overlay ausgeblendet, Runden werden weiter gezählt und "
@@ -128,6 +135,10 @@ class OverlayPlacement:
         if self._overlay_off():
             self._overlay_all_off()
             return
+        self._arrange_here = self._arranging_here()
+        if self._arrange_here:
+            self._arrange_hide()
+            return
         self._el_orig = {}
         if not hasattr(self, "_el_shift"):
             self._el_shift = {}
@@ -142,6 +153,32 @@ class OverlayPlacement:
             self._loadouts_place()                  # 1.57: the other survivors' loadouts beside DBD's list
             self._el_resolve()                      # 1.8.25: nothing on top of anything else
             self._guides_place()                    # centre cross while moving (1.64.5)
+
+    def _arranging_here(self) -> bool:
+        """Moving is on and the user is at Fog Scout's own window, which lies where the elements show: they are on top of every
+        window and take the mouse while moving, so they would cover the preview (user: "verhindert das man das Overlay verschieben
+        kann weil das overlay darüber ist"). They come as soon as another window, DBD above all, is the active one. On another screen
+        than the elements, or with them in a window of their own, nothing is in the way."""
+        if not self.overlay.editing or self._stage_live() or time.time() < getattr(self, "_force_until", 0):
+            return False
+        hwnd = self._qt_hwnd()
+        if not hwnd or foreground_root() != hwnd:
+            return False
+        mine, area = shown_rect(hwnd), self._map_screen(self._game_rect())
+        return mine is not None and overlaps(mine, [r for r in (self._game_rect(), area) if r])
+
+    def _arrange_hide(self):
+        """Every element away at once, none is placed or drawn; the round's record still gets the system values."""
+        self._tell_worker_map()
+        self._hud_place(*self._game_rect(), show=False)
+        for name in ("map", "hud", "today", "music", "charts", "timers", "duel"):
+            self._fade_hide(name, False)
+        self._info_hide(False)
+        self._inputs_hide()
+        self._loadouts_hide()
+        w = self.worker
+        w.overlay_rect = w.hud_rect = w.today_rect = w.media_rect = w.charts_rect = w.timers_rect = w.duel_rect = None
+        self._guides_place()
 
     def _place_overlay_map(self):
         o = self.settings["overlay"]
@@ -492,8 +529,8 @@ class OverlayPlacement:
         flags = (min(g.height, g.width * 9 / 16) < SMALL_PICTURE, narrower_than_16_9(g.width, g.height))
         told = getattr(self, "_window_told", (False, False))
         if flags[0] and not told[0]:
-            self._log(_("DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem "
-                        "Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.",
+            self._log(_("DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer "
+                        "gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.",
                         w=g.width, h=g.height), "Erkennung")
         if flags[1] and not told[1]:
             self._log(_("DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und "

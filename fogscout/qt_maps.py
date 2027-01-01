@@ -8,16 +8,16 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QImage, QPalette, QPixmap
-from PySide6.QtWidgets import (QApplication, QBoxLayout, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu,
+from PySide6.QtWidgets import (QApplication, QBoxLayout, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem,
                                QPlainTextEdit, QPushButton, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QScrollArea,
                                QGridLayout, QSizePolicy, QVBoxLayout, QWidget)
 
 from . import i18n, mapprofile, qt_theme, thumbs
-from .qt_layouts import FlowRow, TileGrid, forget_items
+from .qt_layouts import FlowRow, TileGroups, forget_items
 from .i18n import N_, _
 from .mapnotes import MAX_CHARS as NOTE_CHARS
-from .qt_views import ElideButton, FactBox
-from .qt_common import guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph, TitleRow
+from .qt_views import ElideButton, ElideLabel, FactBox
+from .qt_common import Menu, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph, TitleRow
 
 
 # px (logical) of a map tile on the maps page (1.2.18: + info line). 1.57.103 (user picked draft B "grosse Kacheln"):
@@ -26,7 +26,8 @@ TILE_W, TILE_H = 180, 214
 
 
 TILE_PIC = 144                     # the picture in it
-TILE_COLS = 12                     # at most this many tiles side by side
+TILE_COLS = 16                     # at most this many tiles side by side (FSC-0116: a 3440-px window full of them)
+LOW_H = 600                        # px: FSC-0116 in a lower window the rows above and below the tiles scroll with them
 
 PUMP_MS = 20                       # 1.8.72: how often the window thread takes finished thumbnails (≤ 8 each)
 PUMP_TAKE = 8
@@ -82,48 +83,6 @@ class _Buttons(QWidget):
             self.lay.setDirection(want)
 
 
-class ElideLabel(QLabel):
-    """A line of the map profile that ends in "…" when its column is narrower – the whole text is then its tooltip
-    ("Niederlage (von Hand)" in a narrow pane); it never asks for more room than "…"."""
-
-    def __init__(self):
-        super().__init__()
-        self.setTextFormat(Qt.PlainText)
-        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        self._full = ""
-
-    def full_text(self) -> str:
-        return self._full
-
-    def set_full_text(self, text: str):
-        if text != self._full:
-            self._full = text
-            self.updateGeometry()
-            self._elide()
-
-    def sizeHint(self):                         # noqa: N802
-        s = super().sizeHint()
-        return QSize(self.fontMetrics().horizontalAdvance(self._full) + 2, s.height())
-
-    def minimumSizeHint(self):                  # noqa: N802
-        s = super().minimumSizeHint()
-        return QSize(self.fontMetrics().horizontalAdvance("…") + 2, s.height())
-
-    def resizeEvent(self, e):                   # noqa: N802
-        super().resizeEvent(e)
-        self._elide()
-
-    def _elide(self):
-        fm = self.fontMetrics()
-        fits = fm.horizontalAdvance(self._full) <= self.width()
-        text = self._full if fits else fm.elidedText(self._full, Qt.ElideRight, self.width())
-        if self.text() != text:
-            self.setText(text)
-        tip = "" if fits else self._full
-        if self.toolTip() != tip:
-            self.setToolTip(tip)
-
-
 class MapTile(QFrame):
     """One map of the grid: its picture and name; a click shows it big, a double click shows it in the game.
     1.8.72: Enter does what the click does, Ctrl+Enter what the double click does, the arrows walk the grid."""
@@ -155,7 +114,7 @@ class MapTile(QFrame):
         self._elide()
 
     def _elide(self):
-        room = max(TILE_W, self.width()) - 16
+        room = max(TILE_W, self.width()) - 20               # the margins and the tile's own edge
         self.name.setText(self.name.fontMetrics().elidedText(self._label, Qt.ElideRight, room))
         if self._mark is not None:
             self.info.setText(self.info.fontMetrics().elidedText(self._mark[0], Qt.ElideRight, room))
@@ -268,6 +227,13 @@ class MapsPage(QWidget):
     """1.66.4 (user picked variant A): realms on the left (with "Alle Maps" and "Zuletzt gespielt" on top), the
     maps of the chosen one as tiles with their picture; a click shows a map big (with "Anzeigen"), a double click
     shows it in the game. The search filters over all realms. Pictures load bit by bit (``thumbs``: key -> path)."""
+    # FSC-0094: what the introduction can point at here (tour.Station, kind "part")
+    PARTS = {"find": "top_row", "search": "search", "chips": "realms", "tiles": "grid_scroll", "styles": "style_row", "note": "p_note"}
+
+    def part(self, name: str):
+        if name == "tile":                                    # the first one on display
+            return next(iter(self.visible_tiles()), None)
+        return getattr(self, self.PARTS.get(name, ""), None)
 
     def __init__(self, post, cache_dir=None):
         super().__init__()
@@ -284,9 +250,9 @@ class MapsPage(QWidget):
         self._pix = {}                     # path -> QPixmap (made once)
         self._awaited = set()              # paths the loader still owes (1.8.72)
         self._tiles = {}                   # (map_id, variant) -> MapTile of the realm grid
-        self._groups = []                  # [(realm, heading, TileGrid, [tiles])]
+        self._groups = []                  # [(realm, heading, [tiles])]
         self._recent_tiles = []            # own tiles of "Zuletzt gespielt" (a map can be in both)
-        self._recent_head = self._recent_flow = None
+        self._recent_head = None
         self._marks = {}                   # (map_id, variant) -> (info text, tooltip) (1.2.18)
         self._menu = None
         self._realm = None                 # chosen entry of the list (None: not yet – the shown map's realm)
@@ -300,7 +266,7 @@ class MapsPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(page)
-        top_row = QWidget()
+        top_row = self.top_row = QWidget()
         row = FlowRow(top_row, spacing=8)               # 1.57.207: wraps when narrow – at 700 px the choice lay on
         row.fill_lines = True                           # the chips; the search fills its line
         # 1.57.103 (user picked draft B): "Alle · Zuletzt · Favoriten" as chips and the realms in one choice box –
@@ -334,7 +300,7 @@ class MapsPage(QWidget):
         # the same setting as Overlay → Karte → Kartenstil, so the tiles and the game switch together
         self._style = None
         self.style_btns = {}
-        style_row = QWidget()
+        style_row = self.style_row = QWidget()
         styles = FlowRow(style_row, spacing=6)
         style_label = QLabel(_("Kartenstil"))
         style_label.setProperty("class", "dim")
@@ -351,6 +317,7 @@ class MapsPage(QWidget):
             self._style_group.addButton(b)
             styles.addWidget(b)
             self.style_btns[key] = b
+        self._low = self._lowing = False                # the rows are in the scroll area; a move is on its way (_low_due)
         lay.addWidget(top_row)
         lay.addWidget(style_row)                        # 1.8.16: six styles – a row of their own, wraps when narrow
         body = QHBoxLayout()
@@ -364,7 +331,7 @@ class MapsPage(QWidget):
         inner.setObjectName("page")
         wrap = QVBoxLayout(inner)
         wrap.setContentsMargins(0, 0, 4, 0)
-        wrap.setSpacing(0)
+        wrap.setSpacing(12)
         # 1.24.1 (phase 2): a search without a hit says so and offers the way back – not an empty grid
         self.no_hits = QWidget()
         nh = QVBoxLayout(self.no_hits)
@@ -382,11 +349,10 @@ class MapsPage(QWidget):
         nh.addLayout(nh_row)
         self.no_hits.setVisible(False)
         wrap.addWidget(self.no_hits)
-        self.grid_lay = QVBoxLayout()
-        self.grid_lay.setContentsMargins(0, 0, 0, 0)
-        self.grid_lay.setSpacing(10)
-        self.grid_lay.addStretch()
-        wrap.addLayout(self.grid_lay, 1)
+        self.tiles_box = QWidget()
+        self.grid_lay = TileGroups(self.tiles_box, min_width=TILE_W, columns=TILE_COLS, spacing=12)
+        wrap.addWidget(self.tiles_box)
+        wrap.addStretch(1)
         grid_page.setWidget(inner)
         # 1.57.207: in a window too low for the page the tiles give way (and the part of the pane that scrolls), not the
         # rows above and below them – those wrap now, so a narrow page is taller; Qt squeezed the tallest rows first
@@ -471,7 +437,8 @@ class MapsPage(QWidget):
         self.p_media.addWidget(self.p_profile)
         il.addLayout(self.p_media, 1)
         # 1.8.54 (user: "Notizen für die Map"): the own note, saved while typing, shown in the game with the map
-        il.addWidget(_label(_("Eigene Notiz (im Spiel unter dem Timer)"), "dim", wrap=True))
+        self.p_note_head = _label(_("Eigene Notiz (im Spiel unter dem Timer)"), "dim", wrap=True)
+        il.addWidget(self.p_note_head)
         self.p_note = QPlainTextEdit()
         self.p_note.setPlaceholderText(_("z. B. Shack links vom Main, Gen im Keller …"))
         self.p_note.setToolTip(_tip("Eigene Notiz"))
@@ -492,10 +459,12 @@ class MapsPage(QWidget):
         lay.addLayout(body, 1)
         self._arrange_detail()
         on_zoom(self, lambda _z: self._arrange_due())
-        self.hint = _label(_("Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die "
+        self.hint = _label(_("Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die "
                              "Erkennung übernimmt beim nächsten Match wieder."), "dim", wrap=True)
         lay.addWidget(self.hint)
-        prow = QHBoxLayout()
+        add_row = QWidget()
+        prow = QHBoxLayout(add_row)
+        prow.setContentsMargins(0, 0, 0, 0)
         b = QPushButton(_("Kartenbild hinzufügen …"))
         b.setToolTip(_tip("Kartenbild hinzufügen …"))
         b.clicked.connect(lambda: self._post("add_picture"))
@@ -503,7 +472,8 @@ class MapsPage(QWidget):
         # 1.57.207: the text wraps in the room beside the button – on one line it made the page wider than a narrow
         # window (German at 100 % in the narrowest one): the text was cut, in Russian the button too
         prow.addWidget(_label(_("eigenes Bild für eine Map (Hintergrund wird entfernt)"), "dim", wrap=True), 1)
-        lay.addLayout(prow)
+        lay.addWidget(add_row)
+        self._column, self._scrolled, self._rows = lay, wrap, ((top_row, style_row), (self.hint, add_row))
         self._pump = QTimer(self)
         self._pump.setInterval(PUMP_MS)
         self._pump.timeout.connect(self._load_some)
@@ -607,47 +577,39 @@ class MapsPage(QWidget):
     def _clear_grid(self):
         self._awaited.clear()
         self._pump.stop()
-        while self.grid_lay.count() > 1:                    # all but the stretch at the end
-            it = self.grid_lay.takeAt(0)
-            w = it.widget()
-            if w is not None:
-                w.deleteLater()
-            elif it.layout() is not None:
-                lay = it.layout()
-                while lay.count():
-                    sub = lay.takeAt(0).widget()
-                    if sub is not None:
-                        sub.deleteLater()
+        for head in [g[1] for g in self._groups] + [self._recent_head]:
+            self._drop_group(head)
         self._tiles, self._groups, self._recent_tiles = {}, [], []
-        self._recent_head = self._recent_flow = None
+        self._recent_head = None
+
+    def _drop_group(self, head):
+        for w in self.grid_lay.take_group(head):
+            w.deleteLater()
 
     def _add_group(self, heading, maps) -> tuple:
-        """A heading and a TileGrid of tiles for ``maps`` [(label, key)] at the end of the grid (1.57.103: the tiles
-        of a row share the whole width – before, fixed tiles left a third of the row empty)."""
+        """A heading and the tiles for ``maps`` [(label, key)] at the end of the grid (1.57.103: the tiles of a row
+        share the whole width – before, fixed tiles left a third of the row empty; FSC-0116: small groups side by side)."""
         head = TitleRow(heading)
-        self.grid_lay.insertWidget(self.grid_lay.count() - 1, head)
-        flow = TileGrid(min_width=TILE_W, columns=TILE_COLS, spacing=12, stretch=False)
         tiles = []
         for label, key in maps:
             t = MapTile(self, key, label)
-            flow.addWidget(t)
             tiles.append(t)
             mark = self._marks.get(key)
             if mark:
                 t.set_mark(*mark[:2])
-        self.grid_lay.insertLayout(self.grid_lay.count() - 1, flow)
+        self.grid_lay.add_group(head, tiles)
         # 1.8.72: shown now, not by Qt's queued show – the first layout pass counted the tiles as hidden (zero
         # height), the scroll area sized the grid to its viewport and the tiles piled up until a resize
         head.show()
         for t in tiles:
             t.show()
-        return head, flow, tiles
+        return head, tiles
 
     def _grid_batch(self, change):
         """Run ``change`` (showing/hiding/adding tiles) with the grid's widget hidden meanwhile: showing a tile
         under a visible parent costs ~1.2 ms each (measured: 56 tiles 68 ms, under a hidden parent 3 ms); nothing
         is painted in between, the scroll position stays. A tile that had the focus keeps it."""
-        inner = self.grid_scroll.widget()
+        inner = self.tiles_box
         focus = QApplication.focusWidget()
         inner.setVisible(False)
         try:
@@ -666,8 +628,8 @@ class MapsPage(QWidget):
             for realm, label, mid, v in self._items or []:
                 groups.setdefault(realm, []).append((label, (mid, v)))
             for realm, maps in groups.items():
-                head, flow, tiles = self._add_group(realm, maps)
-                self._groups.append((realm, head, flow, tiles))
+                head, tiles = self._add_group(realm, maps)
+                self._groups.append((realm, head, tiles))
                 for t in tiles:
                     self._tiles[t.key] = t
             self._build_recent()
@@ -675,22 +637,15 @@ class MapsPage(QWidget):
 
     def _build_recent(self):
         """The tiles of "Zuletzt gespielt" (newest first, each map once) – made anew when the list changes."""
-        if self._recent_flow is not None:
-            self.grid_lay.removeWidget(self._recent_head)
-            self._recent_head.deleteLater()
-            while self._recent_flow.count():
-                sub = self._recent_flow.takeAt(0).widget()
-                if sub is not None:
-                    sub.deleteLater()
-            self.grid_lay.removeItem(self._recent_flow)
-            self._recent_head = self._recent_flow = None
+        self._drop_group(self._recent_head)
+        self._recent_head = None
         self._recent_tiles = []
         by_mid = {}
         for _r, label, mid, v in self._items or []:
             by_mid.setdefault(mid, (label, (mid, v)))
         maps = [by_mid[m] for m in self._recent if m in by_mid]
         if maps:
-            self._recent_head, self._recent_flow, self._recent_tiles = self._add_group(_("Zuletzt gespielt"), maps)
+            self._recent_head, self._recent_tiles = self._add_group(_("Zuletzt gespielt"), maps)
         self._apply_filter()
 
     def _all_tiles(self):
@@ -698,15 +653,15 @@ class MapsPage(QWidget):
 
     def visible_tiles(self) -> list:
         """The tiles on display, in grid order (the realm chosen, the search's hits or the recent maps)."""
-        if self._recent_flow is not None and not self._recent_head.isHidden():
+        if self._recent_head is not None and not self._recent_head.isHidden():
             return list(self._recent_tiles)
-        return [t for _r, _h, _f, tiles in self._groups for t in tiles if not t.isHidden()]
+        return [t for _r, _h, tiles in self._groups for t in tiles if not t.isHidden()]
 
     def _apply_filter(self):
         """Show the tiles of the chosen realm (or all), with a search those it found in every realm, for
         "Zuletzt gespielt" its own group – nothing is built here."""
         found = self._found
-        recent_mode = self._realm == RECENT and found is None and self._recent_flow is not None
+        recent_mode = self._realm == RECENT and found is None and self._recent_head is not None
         favs_mode = self._realm == FAVS and found is None
 
         def wanted(realm, t):
@@ -716,19 +671,19 @@ class MapsPage(QWidget):
                     and (found is not None or self._realm in (None, ALL_MAPS, RECENT, FAVS) or realm == self._realm))
 
         def apply():
-            for realm, head, _flow, tiles in self._groups:
+            for realm, head, tiles in self._groups:
                 any_on = False
                 for t in tiles:
                     on = wanted(realm, t)
                     t.setVisible(on)
                     any_on = any_on or on
                 head.setVisible(any_on)
-            if self._recent_flow is not None:
+            if self._recent_head is not None:
                 self._recent_head.setVisible(recent_mode)
                 for t in self._recent_tiles:
                     t.setVisible(recent_mode)
-        changes = any(t.isHidden() == wanted(realm, t) for realm, _h, _f, tiles in self._groups for t in tiles) \
-            or (self._recent_flow is not None and self._recent_head.isHidden() == recent_mode)
+        changes = any(t.isHidden() == wanted(realm, t) for realm, _h, tiles in self._groups for t in tiles) \
+            or (self._recent_head is not None and self._recent_head.isHidden() == recent_mode)
         if changes:                                   # a refresh that changes nothing costs nothing
             self._grid_batch(apply)
         empty = found is not None and bool(self._tiles) and not (found & self._tiles.keys())
@@ -853,7 +808,7 @@ class MapsPage(QWidget):
 
     def open_menu(self, key, pos):
         """A popup (no exec: no second event loop); every entry posts ("map_action", (action, key))."""
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         post = lambda _c=False, a="", k=tuple(key): self._post("map_action", (a, k))    # noqa: E731
         for action, label, enabled in self.menu_entries(key):
@@ -944,6 +899,32 @@ class MapsPage(QWidget):
         finally:
             self._arranging = False
 
+    def _low_due(self):
+        """FSC-0116: another place for the rows above and below the tiles when the window gets low or high again – right
+        after this event (like _arrange_due), by the page's height alone: nothing in the page changes that."""
+        if not self._lowing and (self.height() < LOW_H) != self._low:
+            self._lowing = True
+            QTimer.singleShot(0, self, self._low_now)
+
+    def _low_now(self):
+        self._lowing = False
+        low = self.height() < LOW_H
+        if low == self._low:
+            return
+        self._low = low
+        focus = QApplication.focusWidget()
+        above, below = self._rows
+        inner, page = self._scrolled, self._column
+        head = 1                                              # the page's title stays above
+        for i, w in enumerate(above):
+            inner.insertWidget(i, w) if low else page.insertWidget(head + i, w)
+        for w in below:
+            (inner if low else page).addWidget(w)
+        for w in (*above, *below):
+            w.show()
+        if focus is not None and self.isAncestorOf(focus) and focus is not QApplication.focusWidget():
+            focus.setFocus(Qt.OtherFocusReason)
+
     def _fit_realms(self):
         """The chips' row as tall as its lines at this width (it never scrolls)."""
         n = self.realms.count()
@@ -989,8 +970,9 @@ class MapsPage(QWidget):
             self.p_tiles.append(box)
         sl.addLayout(tiles)
 
-        def rows(title, count, columns, stretch):
-            stretch = (stretch,) if isinstance(stretch, int) else stretch
+        def rows(title, count, columns, stretch, below=None):
+            """``below``: this one stands under the others of its row, with their width (test round 1.65: beside them "probably
+            escaped" was cut off)."""
             head = _label(title, "dim")
             sl.addSpacing(6)
             sl.addWidget(head)
@@ -1003,24 +985,34 @@ class MapsPage(QWidget):
                 line = []
                 for c in range(columns):
                     w = ElideLabel()
-                    if c not in stretch:
+                    if c not in (stretch, below):
                         w.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
-                    grid.addWidget(w, r, c)
+                    if c == below:
+                        w.setProperty("class", "dim")
+                        w.setContentsMargins(0, 0, 0, 4)
+                        grid.addWidget(w, 2 * r + 1, stretch, 1, columns - stretch)
+                    else:
+                        grid.addWidget(w, 2 * r, c)
                     line.append(w)
                 out.append(line)
-            for c in stretch:
-                grid.setColumnStretch(c, 1)
+            grid.setColumnStretch(stretch, 1)
             sl.addLayout(grid)
             return head, out
 
         self.p_killers_head, self.p_killers = rows(_("Killer auf dieser Map"), mapprofile.KILLERS_KEPT, 3, 0)
-        self.p_recent_head, self.p_recent = rows(_("Letzte Runden"), mapprofile.RECENT_KEPT, 4, (1, 2))
+        self.p_recent_head, self.p_recent = rows(_("Letzte Runden"), mapprofile.RECENT_KEPT, 4, 1, below=2)
         lay.addWidget(self.p_stats)
         lay.addStretch(1)
         self._profile = None
         self.p_empty.hide()
         self.p_stats.hide()
         return panel
+
+    def set_minimal(self, on: bool):
+        """FSC-0081: with "Minimal" the note is not shown in the game – its words do not say so then."""
+        self.p_note_head.setText(_("Eigene Notiz") if on else _("Eigene Notiz (im Spiel unter dem Timer)"))
+        self.p_note.setToolTip(_("Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.") if on
+                               else _tip("Eigene Notiz"))
 
     def show_profile(self, profile):
         """``profile``: mapprofile.Profile of the chosen map (None: no map, or the app sent none)."""
@@ -1160,12 +1152,14 @@ class MapsPage(QWidget):
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
+        self._low_due()
         self._arrange_due()
         self._fit_realms()
         self._scale_preview()
 
     def showEvent(self, e):                     # noqa: N802 – Qt's name
         super().showEvent(e)
+        self._low_due()
         self._arrange_due()                             # a zoom changed while another page was on display
 
     def _pick_first(self):

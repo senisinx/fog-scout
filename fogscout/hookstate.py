@@ -437,6 +437,8 @@ class Tracker:
         self.hits = 0                       # 1.57.139: healthy → injured
         self._blind = [False] * ROWS        # … healed in a look that read all four healthy (the list hidden?)
         self._all_healthy = False
+        self._shown = True                  # FSC-0097: the last round-end look saw the trial (list_shown)
+        self._healed = [None] * ROWS        # … (state, state_at) before a row turned healthy since that look
         self.looks = 0
         self.endgame = None                 # 1.57.123: "orange" / "grey" once the collapse bar was seen twice
         self._pend_end = [None, 0]
@@ -472,6 +474,19 @@ class Tracker:
             return True
         return False
 
+    def list_shown(self, shown: bool) -> None:
+        """FSC-0097: what the round-end look (about once a second, taken after the looks fed so far) says about the
+        list. ``shown`` False = result screen, menu or lobby: there is no list, which reads as four healthy survivors.
+        A row that turned healthy since the last look at the trial goes back to what it was – the screen may have
+        changed right after that look – and no portrait counts until the trial is seen again."""
+        for k, was in enumerate(self._healed):
+            if not shown and was is not None and self.states[k] == HEALTHY:
+                self.states[k], self.state_at[k] = was
+            if not shown and self._pend[k][0] == HEALTHY:
+                self._pend[k] = [None, 0, None]
+        self._healed = [None] * ROWS
+        self._shown = bool(shown)
+
     def feed(self, t: float, rows) -> list:
         """One look (read). Returns what it confirmed: [("unhook" | "down" | "hit" | "state" | "stage", row)] – empty
         when nothing changed. 1.57.139: "hit" = healthy → injured (a hit on an injured survivor is a "down")."""
@@ -499,6 +514,8 @@ class Tracker:
         hook, a cage in the dark) and with a stroke in the same look (a survivor on the hook always has one)."""
         if state not in (HEALTHY, INJURED):
             return True
+        if not self._shown:
+            return False                          # FSC-0097: not the trial (list_shown)
         known = self._stages[k]
         if self.states[k] == HOOKED and state == HEALTHY:
             return False                          # off the hook a survivor is always injured: a misread symbol
@@ -515,6 +532,8 @@ class Tracker:
         p[0], p[1], p[2] = (state, p[1] + 1, p[2]) if p[0] == state else (state, 1, t)
         if p[1] < self.LOOKS:
             return []
+        if state == HEALTHY and before is not None:
+            self._healed[k] = (before, self.state_at[k])
         self.states[k] = state
         self.state_at[k] = p[2]
         p[0], p[1], p[2] = None, 0, None

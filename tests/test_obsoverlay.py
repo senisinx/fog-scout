@@ -99,6 +99,54 @@ def test_the_writer_writes_a_png_once_per_change_and_reports_the_box(tmp_path):
     assert not w.is_alive()
 
 
+def _until(done):
+    end = time.time() + 10
+    while not done():
+        assert time.time() < end
+        time.sleep(0.02)
+
+
+def _size(file):
+    with Image.open(file) as img:
+        return img.size
+
+
+def test_no_picture_of_before_stays_in_obs(tmp_path, monkeypatch):
+    """The last card lay over every video: after the end of the program, after the next start until an element came, and when the
+    file was locked just as it was to go."""
+    from fogscout import fsops
+    file, red = obsoverlay.path(str(tmp_path)), Image.new("RGBA", (4, 4), (255, 0, 0, 255))
+    shown = [(red, (0, 0), 1.0)], (0, 0), ("map", 0, 0, 1)
+    w = obsoverlay.Writer(file)
+    w.start()
+    w.submit(*shown)
+    _until(lambda: w.writes == 1)
+    w.stop()                                                                  # it crashed
+    w.join(timeout=5)
+    assert _size(file) == (4, 4)
+
+    monkeypatch.setattr(obsoverlay, "RETRY_S", 0.0)
+    w = obsoverlay.Writer(file)
+    w.start()
+    assert w.submit([], (0, 0), None)                                         # the next start: nothing is shown
+    _until(lambda: w.writes == 1)
+    assert _size(file) == obsoverlay.EMPTY and not w.submit([], (0, 0), None)
+    w.submit(*shown)
+    _until(lambda: w.writes == 2)
+    with monkeypatch.context() as m:
+        m.setattr(fsops, "write_atomic_stream", lambda *_a, **_k: (_ for _ in ()).throw(PermissionError(13, "locked")))
+        w.submit([], (0, 0), None)
+        _until(lambda: w.last_error)
+        assert _size(file) == (4, 4)
+    _until(lambda: w.submit([], (0, 0), None) or w.writes == 3)               # said again at the next tick
+    _until(lambda: w.writes == 3)
+    assert _size(file) == obsoverlay.EMPTY
+    w.submit(*shown)
+    _until(lambda: w.writes == 4)
+    w.clear()                                                                 # the program ends
+    assert not w.is_alive() and _size(file) == obsoverlay.EMPTY
+
+
 # ---------------------------------------------------------------- 1.57.178: which elements the video gets
 def _fed(off, show_map=True):
     """The names of the elements SettingsTab._overlay_feed hands to the writer when all of them are shown."""
@@ -112,7 +160,7 @@ def _fed(off, show_map=True):
         settings=Settings(rec_on=True, rec_window=True, rec_overlay=True, rec_overlay_off=off,
                           overlay={"show_map": show_map}),
         game=object(), worker=SimpleNamespace(), _stage_live=lambda: False, _game_rect=lambda: (0, 0, 100, 100),
-        OVERLAY_FEED=SettingsTab.OVERLAY_FEED,
+        OVERLAY_FEED=SettingsTab.OVERLAY_FEED, recorder=None,
         _overlay_writer=SimpleNamespace(key=None, submit=lambda elements, xy, key: sent.append((elements, key))))
     for i, (name, attr, rect) in enumerate(SettingsTab.OVERLAY_FEED):
         pic = pics[name] = Image.new("RGBA", (5, 5), (i, 0, 0, 255))

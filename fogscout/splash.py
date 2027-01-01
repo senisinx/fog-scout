@@ -9,21 +9,22 @@ card away once the main loop runs, i.e. while the window behind it comes up. Not
 answers None on any error. Colours: the user's theme from settings.json (theme_from_file), the title in Fira Sans
 like the map names. Not shown for the silent autostart in the tray (--tray).
 
-``UpdateWindow`` (1.57.181) is what stays on the screen while an update is fetched."""
+``UpdateWindow`` (1.57.181) is what stays on the screen while an update is fetched; it wears the same card."""
 from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import time
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (QColor, QFont, QGuiApplication, QLinearGradient, QPainter, QPainterPath, QPen,
                            QRadialGradient)
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QToolButton, QVBoxLayout, QWidget
 
 from . import icon, qt_icons, qt_layouts, qt_theme
-from .i18n import _
+from .i18n import N_, _
 
 qt_layouts.layouts_forget()
 
@@ -52,6 +53,38 @@ def theme_from_file(path: str) -> bool:
     qt_theme.set_theme(str(data.get("color_theme", "gold")), bool(data.get("oled_black", False)),
                        data.get("accent_custom"))
     return bool(data.get("dark_mode", True))
+
+
+def paint_card(p: QPainter, card: QRectF, c: dict, dark: bool, radius: int = RADIUS, tint: str = ""):
+    """The card of the splash screen, of the update's window and of a note (toast): soft shadow, a breath of the accent
+    – or, smaller, of the colour ``tint`` –, thin outline."""
+    # soft shadow: rings growing outwards (a little more below), alpha falling off
+    peak = 34 if dark else 22
+    for i in range(SHADOW, 0, -1):
+        ring = card.adjusted(-i, -i + 3, i, i + 5)
+        path = QPainterPath()
+        path.addRoundedRect(ring, radius + i, radius + i)
+        p.fillPath(path, QColor(0, 0, 0, int(peak * (1 - i / (SHADOW + 1)) ** 2)))
+    path = QPainterPath()
+    path.addRoundedRect(card, radius, radius)
+    grad = QLinearGradient(card.topLeft(), card.bottomLeft())
+    grad.setColorAt(0.0, QColor(c["card"]).lighter(114) if dark else QColor(c["card"]))
+    grad.setColorAt(1.0, QColor(c["bg"]))
+    p.fillPath(path, grad)
+    p.save()
+    p.setClipPath(path)
+    at, reach, share = ((36, 20), 220, .65) if tint else ((70, 10), 300, 1)
+    glow = QRadialGradient(card.topLeft() + QPointF(*at), reach)       # a breath of the accent, top left
+    a0, a1 = QColor(tint or c["accent"]), QColor(tint or c["accent"])
+    a0.setAlpha(round((64 if dark else 40) * share))
+    a1.setAlpha(0)
+    glow.setColorAt(0.0, a0)
+    glow.setColorAt(1.0, a1)
+    p.fillRect(card, glow)
+    p.restore()
+    p.setPen(QPen(QColor(c["border"]), 1))
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(card.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
 
 
 class Splash(QWidget):
@@ -122,33 +155,7 @@ class Splash(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         card = QRectF(MARGIN, MARGIN, CARD_W, CARD_H)
-        # soft shadow: rings growing outwards (a little more below), alpha falling off
-        peak = 34 if self.dark else 22
-        for i in range(SHADOW, 0, -1):
-            ring = card.adjusted(-i, -i + 3, i, i + 5)
-            path = QPainterPath()
-            path.addRoundedRect(ring, RADIUS + i, RADIUS + i)
-            p.fillPath(path, QColor(0, 0, 0, int(peak * (1 - i / (SHADOW + 1)) ** 2)))
-        path = QPainterPath()
-        path.addRoundedRect(card, RADIUS, RADIUS)
-        grad = QLinearGradient(card.topLeft(), card.bottomLeft())
-        grad.setColorAt(0.0, QColor(c["card"]).lighter(114) if self.dark else QColor(c["card"]))
-        grad.setColorAt(1.0, QColor(c["bg"]))
-        p.fillPath(path, grad)
-        p.save()
-        p.setClipPath(path)
-        glow = QRadialGradient(card.topLeft() + QPointF(70, 10), 300)      # a breath of the accent, top left
-        a0, a1 = QColor(c["accent"]), QColor(c["accent"])
-        a0.setAlpha(64 if self.dark else 40)
-        a1.setAlpha(0)
-        glow.setColorAt(0.0, a0)
-        glow.setColorAt(1.0, a1)
-        p.fillRect(card, glow)
-        p.restore()
-        p.setPen(QPen(QColor(c["border"]), 1))
-        p.setBrush(Qt.NoBrush)
-        p.drawRoundedRect(card.adjusted(0.5, 0.5, -0.5, -0.5), RADIUS, RADIUS)
-
+        paint_card(p, card, c, self.dark)
         x0 = card.left() + 28
         p.drawPixmap(QPointF(x0, card.top() + 30), self._icon)
         tx = x0 + ICON + 26
@@ -188,81 +195,230 @@ class Splash(QWidget):
         p.end()
 
 
+def breakable(text: str) -> str:
+    """A path has no place to break: without one a long one would be cut off at the window's edge."""
+    return text.replace("\\", "\\\u200b").replace("/", "/\u200b")
+
+
 class UpdateWindow(QWidget):
     """1.57.181 (Saru: "wenn man auf update klickt geht das grosse window zu und ein kleines erscheint wo man sieht was
     passiert"): the steps of an update in a small window of its own while the big one is hidden. The last step belongs
     to the setup – it replaces this program's files, so the program (and this window) must be gone by then; the setup
-    shows its own progress. ``on_close``: X or "Schliessen" – the big window comes back, a download goes on."""
+    shows its own progress. ``on_close``: X or "Schliessen" – the big window comes back, a download goes on.
+    FSC-0119 (Saru: "dieses fenster soll auch profesioneller wirken", draft B): the card of the splash screen, the
+    share as a ring around the symbol, what is loaded and how long it takes, "Erneut versuchen" (``on_retry``)."""
 
-    WIDTH = 420
+    WIDTH = 500                       # logical px of the card at text zoom 1.0
+    RING, STROKE, PIC = 106, 6, 60    # the ring's diameter and line, the symbol in it
+    RATE_AFTER_S = 2.0                # no remaining time from less than this
+    HEADS = (N_("Wird heruntergeladen"), N_("Bereit zum Installieren"), N_("Wird installiert"))
+    STEPS = (N_("Download"), N_("Prüfung"), N_("Installation"))
 
-    def __init__(self, version: str, dark: bool, zoom: float, on_close):
-        super().__init__(None, Qt.Window | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint
+    def __init__(self, version: str, dark: bool, zoom: float, on_close, on_retry=None):
+        super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowSystemMenuHint
                          | Qt.WindowMinimizeButtonHint)
         self.setAttribute(Qt.WA_DeleteOnClose)
-        self.setAttribute(Qt.WA_StyledBackground, True)
-        self._on_close, self._dark = on_close, bool(dark)
-        self.setWindowTitle("Fog Scout")
-        self.setStyleSheet(qt_theme.stylesheet(self._dark, zoom))
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self._on_close, self._on_retry, self._dark = on_close, on_retry, bool(dark)
+        self.c, self._k = qt_theme.colours(self._dark), max(0.5, float(zoom))
+        self.setWindowTitle(_("Update auf Fog Scout {version}", version=version))
+        self.setStyleSheet(qt_theme.stylesheet(self._dark, zoom) + "\nQLabel { background: transparent; }")
+        self.step, self.share, self.failed, self.text = 0, 0, False, ""
+        self._since = None                        # (when, how much) the first piece of this download was here, and the last
+        self._got = 0
+        k = self._px
+        from .qt_common import pixmap_from_pil
+        self._icon = pixmap_from_pil(icon.draw(k(self.PIC) * 2), k(self.PIC), self.devicePixelRatioF())
+
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(24, 20, 24, 18)
-        lay.setSpacing(10)
-        head = self._text(_("Update auf Fog Scout {version}", version=version))
-        head.setProperty("class", "big")
-        lay.addWidget(head)
-        self.steps = []
-        for name in (_("Herunterladen"), _("Prüfen"), _("Installieren und neu starten")):
-            row = QHBoxLayout()
-            row.setSpacing(10)
-            dot, label, right = QLabel(), self._text(name), self._text("")
-            row.addWidget(dot)
-            row.addWidget(label, 1)
-            row.addWidget(right)
-            lay.addLayout(row)
-            self.steps.append((dot, label, right))
-        self.bar = QProgressBar()
-        self.bar.setRange(0, 100)
-        self.bar.setTextVisible(False)
-        lay.addWidget(self.bar)
-        self.line = self._text("")
+        lay.setContentsMargins(MARGIN + k(26 + self.RING + 28), MARGIN + k(12), MARGIN + k(22), MARGIN + k(20))
+        lay.setSpacing(0)
+        top = QHBoxLayout()
+        top.setSpacing(k(4))
+        title = self._text(f"Fog Scout {version}", "map")
+        top.addWidget(title, 1, Qt.AlignBottom)
+        self.min_btn = self._sign("minimize", _("Minimieren"), self.showMinimized)
+        self.x_btn = self._sign("close", _("Schliessen"), self.close)
+        top.addWidget(self.min_btn, 0, Qt.AlignTop)
+        top.addWidget(self.x_btn, 0, Qt.AlignTop)
+        lay.addLayout(top)
+        lay.addSpacing(k(8))
+        row = QHBoxLayout()
+        row.setSpacing(k(12))
+        self.head = self._text("", "title")
+        self.head.setWordWrap(True)
+        self.percent = self._text("", "kpi")
+        row.addWidget(self.head, 1, Qt.AlignVCenter)
+        row.addWidget(self.percent, 0, Qt.AlignVCenter)
+        lay.addLayout(row)
+        self.line = self._text("", "hint")
         self.line.setWordWrap(True)
+        self.line.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         lay.addWidget(self.line)
-        foot = QHBoxLayout()
-        foot.addStretch(1)
+        lay.addStretch(1)
+        lay.addSpacing(k(12))
+        self.foot = QGridLayout()                 # a line over each name (paintEvent)
+        self.foot.setHorizontalSpacing(k(6))
+        self.steps = []
+        for i, name in enumerate(self.STEPS):
+            lbl = self._text(_(name), "step")
+            lbl.setWordWrap(True)
+            lbl.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+            lbl.setContentsMargins(0, k(8), 0, 0)
+            self.foot.addWidget(lbl, 0, i)
+            self.foot.setColumnStretch(i, 1)
+            self.foot.setColumnMinimumWidth(i, 1)
+            self.steps.append(lbl)
+        lay.addLayout(self.foot)
+        self.gap = QWidget()
+        self.gap.setFixedHeight(k(14))
+        lay.addWidget(self.gap)
+        btns = QHBoxLayout()
+        btns.setSpacing(k(8))
+        btns.addStretch(1)
         self.close_btn = QPushButton(_("Schliessen"))
         self.close_btn.clicked.connect(self.close)
-        self.close_btn.hide()
-        foot.addWidget(self.close_btn)
-        lay.addLayout(foot)
-        self.setFixedWidth(self.WIDTH)
-        self.step, self.failed = 0, False
+        self.retry_btn = QPushButton(_("Erneut versuchen"))
+        self.retry_btn.setObjectName("primary")
+        self.retry_btn.clicked.connect(self._retry)
+        btns.addWidget(self.close_btn)
+        btns.addWidget(self.retry_btn)
+        lay.addLayout(btns)
+        for w in (self.close_btn, self.retry_btn, self.gap):
+            w.hide()
+        self.setFixedWidth(k(self.WIDTH) + 2 * MARGIN)
+        self.head.setMinimumHeight(self.percent.sizeHint().height())       # the line stays where it is without the share
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setFocus()                           # no frame around "–" from the start; Tab goes on from here
         self.say("", 0, 0)
 
-    @staticmethod
-    def _text(text: str) -> QLabel:
+    def _px(self, n: float) -> int:
+        return round(n * self._k)
+
+    def _text(self, text: str, kind: str) -> QLabel:
         lbl = QLabel(text)
         lbl.setTextFormat(Qt.PlainText)
+        lbl.setProperty("class", kind)
+        size, weight = {"title": ("title", 600), "hint": ("body", 400), "step": ("label", 400)}.get(kind, (None, 0))
+        if size:
+            lbl.setProperty("base", f"font-size: {max(8, self._px(qt_theme.TYPE[size]))}px; font-weight: {weight};")
+            self._tint(lbl, "dim")
         return lbl
 
-    def say(self, text: str, step: int | None = None, percent: int | None = None):
-        """The step now (0 fetch, 1 check, 2 install; None = as before), its share and a line in words."""
+    def _tint(self, lbl: QLabel, colour: str):
+        style = f"{lbl.property('base')} color: {self.c[colour]};"
+        if lbl.styleSheet() != style:
+            lbl.setStyleSheet(style)
+
+    def _sign(self, name: str, words: str, act) -> QToolButton:
+        b = QToolButton()
+        b.setObjectName("ovicon")
+        size = self._px(14)
+        b.setIcon(qt_icons.icon(name, self.c["dim"], self.c["fg"], size=size, ratio=self.devicePixelRatioF()))
+        b.setIconSize(QSize(size, size))
+        b.setFixedSize(self._px(28), self._px(28))
+        b.setToolTip(words)
+        b.setAccessibleName(words)
+        b.clicked.connect(act)
+        return b
+
+    def say(self, text: str, step: int | None = None, percent: int | None = None, amount=None, head: str = ""):
+        """The step now (0 fetch, 1 checked, 2 install; None = as before), its share and a line in words.
+        ``amount`` = (bytes here, all bytes) says the line of a download, ``head`` the words over the line."""
         if step is not None:
             self.step = step
         if percent is not None:
-            self.bar.setValue(max(0, min(100, int(percent))))
+            self.share = max(0, min(100, int(percent)))
         elif self.step > 0:
-            self.bar.setValue(100)
-        for i, (dot, _label, right) in enumerate(self.steps):
-            kind = "ok" if i < self.step else "idle" if i > self.step else "err" if self.failed else "info"
-            dot.setPixmap(qt_icons.pixmap("record", qt_theme.dot_colour(kind, self._dark), 16, self.devicePixelRatioF()))
-            right.setText("✓" if i < self.step else f"{self.bar.value()} %" if i == self.step == 0 else "")
-        self.line.setText(text)
+            self.share = 100
+        self.text = text                          # for the note when this window is closed
+        self.head.setText(_("Update unterbrochen") if self.failed else head or _(self.HEADS[self.step]))
+        self._tint(self.head, "err" if self.failed else "head")
+        loads = self.step == 0 and not self.failed
+        self.percent.setText(f"{self.share} %" if loads else "")
+        self.percent.setVisible(loads)
+        if loads and amount:
+            text = self._amount(*amount)
+        elif loads and percent is not None:       # "Lade Update … 35 %": both are said above the line
+            text = ""
+        self.line.setText(breakable(text))
+        for i, lbl in enumerate(self.steps):
+            self._tint(lbl, "fg" if i == self.step else "dim")
+        self._fit()
+        self.update()
+
+    def _amount(self, got: int, total: int) -> str:
+        """What is here and how long the rest takes, at the speed of this download so far."""
+        now = time.monotonic()
+        if self._since is None or got < self._got:                  # the first piece, also of another try
+            self._since = (now, got)
+        self._got = got
+        words = _("{got} von {total} MB", got=round(got / 1024 ** 2), total=round(total / 1024 ** 2))
+        took, came = now - self._since[0], got - self._since[1]
+        if took < self.RATE_AFTER_S or came <= 0 or got >= total:
+            return words
+        left = (total - got) * took / came
+        rest = (_("noch etwa {n} s", n=max(5, math.ceil(left / 5) * 5)) if left < 90 else
+                _("noch etwa {n} min", n=round(left / 60)))
+        return f"{words}  ·  {rest}"
+
+    def _fit(self):
+        """As high as its words need – never lower than the ring, and never lower again while it is open."""
+        lay = self.layout()
+        lay.activate()
+        need = max(lay.totalHeightForWidth(self.width()), 2 * MARGIN + self._px(26 + self.RING + 26), self.minimumHeight())
+        if need != self.height() or self.minimumHeight() != need:
+            self.setFixedHeight(need)
 
     def fail(self, text: str):
-        """It stops here: why, and the button back to the program."""
+        """It stops here: why, the button back to the program and one to try it again."""
         self.failed = True
+        for w in (self.close_btn, self.gap):
+            w.show()
+        self.retry_btn.setVisible(self._on_retry is not None)
+        (self.retry_btn if self._on_retry is not None else self.close_btn).setFocus()
         self.say(text)
-        self.close_btn.show()
+
+    def _retry(self):
+        self.failed, self._since = False, None
+        for w in (self.close_btn, self.retry_btn, self.gap):
+            w.hide()
+        self.setFocus()
+        self.say("", 0, 0)
+        self._on_retry()
+
+    def mousePressEvent(self, e):
+        """No title bar: the card itself is what moves the window."""
+        if e.button() == Qt.LeftButton and self.windowHandle() is not None:
+            self.windowHandle().startSystemMove()
+        super().mousePressEvent(e)
+
+    def paintEvent(self, _event):
+        c, k = self.c, self._px
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        card = QRectF(self.rect()).adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
+        paint_card(p, card, c, self._dark)
+        on = QColor(c["err"] if self.failed else c["accent"])
+        ring = QRectF(card.left() + k(26), card.top() + k(26), k(self.RING), k(self.RING))
+        d = k(self.STROKE) / 2
+        ring = ring.adjusted(d, d, -d, -d)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(QColor(c["border"]), k(self.STROKE)))
+        p.drawEllipse(ring)
+        if self.share:
+            p.setPen(QPen(on, k(self.STROKE), Qt.SolidLine, Qt.RoundCap))
+            p.drawArc(ring, 90 * 16, -round(360 * 16 * self.share / 100))
+        side = k(self.PIC)
+        p.drawPixmap(QPointF(ring.center().x() - side / 2, ring.center().y() - side / 2), self._icon)
+        p.setPen(Qt.NoPen)
+        high = max(2, k(3))
+        for i, lbl in enumerate(self.steps):      # done and now in colour, what is to come only as a track
+            g = lbl.geometry()
+            p.setBrush(QColor(c["border"]) if i > self.step else on if i == self.step else QColor(c["accent"]))
+            p.drawRoundedRect(QRectF(g.left(), g.top(), g.width(), high), high / 2, high / 2)
+        p.end()
 
     def closeEvent(self, e):
         super().closeEvent(e)

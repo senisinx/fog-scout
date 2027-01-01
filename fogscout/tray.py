@@ -36,8 +36,9 @@ def windows_shows_notes() -> bool:
 
 
 class Tray:
-    def __init__(self, post):
+    def __init__(self, post, minimal=False):
         self._post = post
+        self.minimal = minimal            # FSC-0081: the menu without the pages that are only there with "Alles"
         self._icon = None
         self.error = ""
         self.why = ""                     # 1.57.214: why the last notify() was not possible (log, diagnostics)
@@ -59,8 +60,8 @@ class Tray:
             pystray.MenuItem(_("Fenster öffnen"), lambda icon, item: self._post("open"), default=True),
             pystray.MenuItem(_("Karte ein/aus"), lambda icon, item: self._post("toggle")),
             pystray.Menu.SEPARATOR,                     # 1.17: the pages one opens after a session, straight away
-            pystray.MenuItem(_("Statistik"), lambda icon, item: self._post("page:stats")),
-            pystray.MenuItem(_("Aufnahmen"), lambda icon, item: self._post("page:recordings")),
+            pystray.MenuItem(_("Statistik"), lambda icon, item: self._post("page:stats"), visible=lambda item: not self.minimal),
+            pystray.MenuItem(_("Aufnahmen"), lambda icon, item: self._post("page:recordings"), visible=lambda item: not self.minimal),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(_("Beenden"), lambda icon, item: self._post("quit")),
         )
@@ -72,6 +73,14 @@ class Tray:
             self._icon = None
             return False
         return True
+
+    def update_menu(self) -> None:
+        """After ``minimal`` changed."""
+        if self._icon is not None:
+            try:
+                self._icon.update_menu()
+            except Exception:
+                log.debug("tray menu", exc_info=True)
 
     def set_title(self, text: str) -> None:
         if self._icon is not None:

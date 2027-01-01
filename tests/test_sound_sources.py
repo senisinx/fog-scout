@@ -215,7 +215,7 @@ def test_what_is_silent_in_one_recording_is_not_called_silent_beside_another(qap
     a, b = _rec(app, tmp_path, "a.mkv", 31), _rec(app, tmp_path, "b.mkv", 31)
     win = _open(qapp, app, a)
     assert _pump(qapp, lambda: "still" in win.mix_boxes["mic"].text())
-    assert win.mix_hint.isVisibleTo(win) and "(Spur 4)" in win.mix_hint.text()
+    assert not win.mix_hint.isVisibleTo(win) and "Auf Spur 4 " in win.mix_boxes["mic"].toolTip()
     _add(qapp, win, b)
     assert "still" not in win.mix_boxes["mic"].text() and not win.mix_hint.isVisibleTo(win)
     win.undo()
@@ -435,9 +435,11 @@ def test_a_source_that_is_off_and_in_the_one_track_is_named(qapp, app, tmp_path,
 @needs_ffmpeg
 @pytest.mark.parametrize("compact", [False, True], ids=["editor", "compact"])
 def test_a_microphone_mixed_into_the_game_is_named_as_well(qapp, app, tmp_path, compact):
+    from fogscout import qt_clip
     app.settings["clip_mix_on"] = {**dict.fromkeys(obsrec.SOURCES, True), "mic": False}
     win = _open(qapp, app, _rec(app, tmp_path, "a.mkv", 0b101), compact)
-    assert _notes(win) == NOTE.format("Mikrofon")
+    locked = [] if compact else [qt_clip.LEVEL_WHOLE]                 # FSC-0092: Discord's slider, the game being on
+    assert _notes(win).split("\n") == [NOTE.format("Mikrofon"), *locked]
     win.mix_boxes["dbd"].setChecked(False)
     assert _notes(win) == ""
     win.mix_boxes["dbd"].setChecked(True)

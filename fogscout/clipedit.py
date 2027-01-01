@@ -25,7 +25,8 @@ from . import filekey, fsops
 from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
-from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, PART_EXT, PARTS_WRITING, audio_graph,
+from .imageedit import pixel_cells, too_flat
+from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, Named, PART_EXT, PARTS_WRITING, TRACK_TITLE, audio_graph,
                      ffmpeg_exe, media_input, part_key)
 from .pictures import open_picture
 
@@ -84,6 +85,7 @@ class Info:
     audio_tracks: int = 0           # 1.8.5: OBS writes track 2 (without Discord) when set up for it
     kind: str = ""                  # 1.62: what ffmpeg read it as ("matroska", "mov") – obsrec.media_input
     mask: int = 0                   # FSC-0076: the OBS tracks its audio tracks are (obsrec.track_sources); export sets it
+    titles: tuple = ()              # FSC-0099: what the file itself calls its audio tracks, when Fog Scout named them all
     stamp: tuple = field(default=(), compare=False, repr=False)     # FSC-0107: (size, mtime_ns) of the file it is of
 
     @property
@@ -95,6 +97,8 @@ def _flags() -> int:
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
+STREAM_RE = re.compile(rb"Stream #")
+TITLE_RE = re.compile(rb"\n\s+(?:title|handler_name)\s*: " + re.escape(TRACK_TITLE.encode("ascii")) + rb"([a-z]+)\r?\n")
 PROBE_KEPT = 16                     # 1.12.3: probe results kept (preview, then the big editor of the same file)
 _PROBED = OrderedDict()             # (path, size, mtime_ns) -> Info
 _PROBED_LOCK = threading.Lock()
@@ -156,10 +160,18 @@ def _probe(path: str, ffmpeg: str) -> Info:
     if m:
         info.width, info.height = int(m.group(1)), int(m.group(2))
     info.audio_tracks = len(AUDIO_STREAM_RE.findall(err))
+    info.titles = _track_titles(err)
     m = FPS_RE.search(err)
     if m:
         info.fps = float(m.group(1)) or 30.0
     return info
+
+
+def _track_titles(err: bytes) -> tuple:
+    """The names after TRACK_TITLE of the audio tracks in ffmpeg's summary ``err`` (a title in MKV, the handler in MP4); () when
+    none has one, a Named that says nothing when only some have: a recording without OBS, but not known which track is whose."""
+    found = [TITLE_RE.search(s) for s in STREAM_RE.split(err)[1:] if AUDIO_STREAM_RE.match(b"Stream #" + s)]
+    return tuple(m.group(1).decode("ascii") for m in found) if all(found) else Named() if any(found) else ()
 
 
 def scaled(info: Info, height: int) -> tuple[int, int]:
@@ -678,15 +690,9 @@ def _sides(lit) -> tuple:
     return on[0] / len(lit), 1.0 - (on[-1] + 1) / len(lit)
 
 
-def content_box(images, dark: int = CONTENT_DARK, share: float = CONTENT_SHARE, margin: float = CONTENT_MARGIN,
-                skew: float = CONTENT_SKEW, frames: int = CONTENT_FRAMES):
-    """1.12.6 (user's screenshot: the round small in a big black box, the strip in slivers): the part of the
-    recording that holds the game when it has black borders, as fractions (x, y, w, h) – None without borders.
-    From the strip's pictures together: a row or column belongs to the game when it holds picture in any of
-    them (a dark corner of one moment is lit in another). Borders count only in pairs: both sides of an axis at
-    least ``margin`` and alike within ``skew`` – a source centred in a bigger canvas (or DBD's 16:9 in a 21:9
-    window) has even bars, a dark ceiling over a whole round would be one side only. Needs ``frames`` pictures
-    with anything in them; pictures of another size are left out. Pure."""
+def lit_sides(images, dark: int = CONTENT_DARK, share: float = CONTENT_SHARE) -> tuple | None:
+    """What stays black on all of ``images`` together: (how many hold a picture at all, (top, bottom), (left, right)) as fractions
+    of their size; None when nothing is lit. Pictures of another size than the first are left out. Pure."""
     rows = cols = None
     seen = 0
     shape = None
@@ -703,14 +709,29 @@ def content_box(images, dark: int = CONTENT_DARK, share: float = CONTENT_SHARE, 
         seen += 1
         rows = lit[0] if rows is None else rows | lit[0]
         cols = lit[1] if cols is None else cols | lit[1]
-    if seen < frames or rows is None or not rows.any() or not cols.any():
+    if rows is None or not rows.any() or not cols.any():
+        return None
+    return seen, _sides(rows), _sides(cols)
+
+
+def content_box(images, dark: int = CONTENT_DARK, share: float = CONTENT_SHARE, margin: float = CONTENT_MARGIN,
+                skew: float = CONTENT_SKEW, frames: int = CONTENT_FRAMES):
+    """1.12.6 (user's screenshot: the round small in a big black box, the strip in slivers): the part of the
+    recording that holds the game when it has black borders, as fractions (x, y, w, h) – None without borders.
+    From the strip's pictures together: a row or column belongs to the game when it holds picture in any of
+    them (a dark corner of one moment is lit in another). Borders count only in pairs: both sides of an axis at
+    least ``margin`` and alike within ``skew`` – a source centred in a bigger canvas (or DBD's 16:9 in a 21:9
+    window) has even bars, a dark ceiling over a whole round would be one side only. Needs ``frames`` pictures
+    with anything in them; pictures of another size are left out. Pure."""
+    sides = lit_sides(images, dark, share)
+    if sides is None or sides[0] < frames:
         return None
 
     def pair(a, b):
         return (a, b) if min(a, b) >= margin and abs(a - b) <= skew else (0.0, 0.0)
 
-    top, bottom = pair(*_sides(rows))
-    left, right = pair(*_sides(cols))
+    top, bottom = pair(*sides[1])
+    left, right = pair(*sides[2])
     w, h = 1.0 - left - right, 1.0 - top - bottom
     if not (left or top) or w < CONTENT_MIN or h < CONTENT_MIN:
         return None
@@ -894,7 +915,7 @@ def _publish(tmp: str, out: str) -> tuple[bool, str]:
         except OSError as e:
             if attempt == PUBLISH_TRIES - 1:
                 _remove(tmp)
-                return False, str(e)
+                return False, e.strerror or type(e).__name__
             time.sleep(0.2 * (attempt + 1))
     return True, ""
 
@@ -1032,6 +1053,14 @@ def names_box(width: int, height: int) -> tuple:
     off = (width - gw) / 2 / width
     x, y, w, h = NAMES_BOX
     return (off + x * gw / width, y, w * gw / width, h)
+
+
+def names_share(boxes, width: int, height: int) -> float:
+    """How much of ``names_box`` lies under ``boxes`` that are there for the whole recording, 0 to 1."""
+    x, y, w, h = names_box(width, height)
+    whole = [b for b in boxes if box_window(b) is None]
+    grid = [((i + 0.5) / 24 * w + x, (j + 0.5) / 24 * h + y) for i in range(24) for j in range(24)]
+    return sum(any(b[0] <= px <= b[0] + b[2] and b[1] <= py <= b[1] + b[3] for b in whole) for px, py in grid) / len(grid)
 
 
 def game_part(width: int, height: int) -> float | None:
@@ -1188,7 +1217,7 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
                  out: str = "[vout]", tag: str = "", base: float = 0.0, still_at: float | None = None,
                  fps: float = 30.0, filled: bool = False) -> str:
     """1.7.2 (user: censor the names on the left): the ffmpeg filter graph that hides ``boxes`` (fraction
-    boxes) in a ``width`` × ``height`` picture – "pixel" = coarse blocks, "blur" = blurred, "black" = a black
+    boxes) in a ``width`` × ``height`` picture – "pixel" = coarse blocks, "blur" = blurred (a flat box: blocks, too_flat), "black" = a black
     box, "retouch" = ffmpeg's delogo (the area is interpolated from its surroundings, no visible box); ``tail`` =
     filters to run after it (scale/fps of the Discord mode). From ``src`` (default [0:v]) to ``out`` (default
     [vout]); ``tag`` = a suffix for the labels inside (one graph per part of an edit). 1.41: a box with a time window
@@ -1215,12 +1244,12 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
             w, h = max(2, min(w, width - EDGE_PX - x)), max(2, min(h, height - EDGE_PX - y))
             parts.append(f"{cur}delogo=x={x}:y={y}:w={w}:h={h}{when}{nxt}")
         else:
-            if style == "blur":
+            if style == "blur" and not too_flat(w, h, height):
                 r = max(2, min(w, h) // 6)
                 inner = f"boxblur=luma_radius={r}:luma_power=3:chroma_radius={max(1, r // 2)}:chroma_power=3"
             else:
-                p = max(4, min(w, h) // 8)
-                inner = f"scale={max(1, w // p)}:{max(1, h // p)}:flags=area,scale={w}:{h}:flags=neighbor"
+                across, down = pixel_cells(w, h, height)
+                inner = f"scale={across}:{down}:flags=area,scale={w}:{h}:flags=neighbor"
             a, b, pix = f"[a{i}{tag}]", f"[b{i}{tag}]", f"[p{i}{tag}]"
             parts.append(f"{cur}split{a}{b};{b}crop={w}:{h}:{x}:{y},{inner}{pix};{a}{pix}overlay={x}:{y}{when}{nxt}")
         cur = nxt
@@ -1285,15 +1314,16 @@ def discord_plan(seconds: float, target_mb: float, info: Info | None = None) -> 
 
 def sound_wav(path: str, start: float, end: float, ffmpeg: str | None = None, mix=None,
               n_tracks: int = 0, speed: float = 1.0, volume: float = 1.0, reverse: bool = False,
-              music=None, mask: int = 0) -> str | None:
+              music=None, mask: int = 0, failed=None) -> str | None:
     """The sound of ``start``..``end`` as a temporary WAV (for winsound while the preview plays); None on failure
     or when the ``mix`` (1.8.6, as in cut(); ``n_tracks`` = the file's audio tracks, ``mask`` = which) leaves no sound. 1.16:
-    ``speed`` = the part's tempo (atempo, as the saved clip has it), ``volume`` = the preview's own level (0–1)."""
+    ``speed`` = the part's tempo (atempo, as the saved clip has it), ``volume`` = the preview's own level (0–1). FSC-0092:
+    ``failed()`` is called when there is sound to be made and it could not be."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg or end <= start:
         return None
     if music is not None:                                    # 1.21: the stretch with the user's own track under it
-        return _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask)
+        return _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask, failed)
     flt, amap = audio_graph(n_tracks, mix, mask=mask)
     if amap is None or volume <= 0:
         return None
@@ -1325,6 +1355,8 @@ def sound_wav(path: str, start: float, end: float, ffmpeg: str | None = None, mi
         os.remove(tmp)
     except OSError:
         pass
+    if failed is not None and n_tracks > 0:
+        failed()
     return None
 
 
@@ -1358,7 +1390,8 @@ def sound_chunks(start: float, end: float, speed: float = 1.0, reverse: bool = F
     return out
 
 
-def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask=0):
+def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask=0,
+                      failed=None):
     """sound_wav for a stretch whose output window ``music`` = (MusicSpec, window start, window length, total)
     has the user's track: the game sound of start..end (mix, backwards, tempo) and musictrack.chain over it."""
     from . import musictrack
@@ -1375,7 +1408,7 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
         game = "[gpre]"
     mflt, mlabel = musictrack.chain(spec, w0, wl, total, 1, game, tag="p")
     if not mflt:
-        return sound_wav(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, mask=mask)
+        return sound_wav(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, mask=mask, failed=failed)
     parts.append(mflt)
     parts.append(f"{mlabel}volume={volume:.3f}[aout]")
     fd, tmp = tempfile.mkstemp(prefix="dbdms-clip-", suffix=".wav")
@@ -1395,13 +1428,17 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
         os.remove(tmp)
     except OSError:
         pass
+    if failed is not None:
+        failed()
     return None
 
 
 class FramePlayer(threading.Thread):
     """Streams scaled frames from ``start`` on through ffmpeg (rawvideo on stdout) and hands each one to
     ``on_frame(t, image)`` at the file's pace (frames that come late are dropped, at most FPS_CAP shown);
-    ``on_end()`` when the file or the stretch is over. ``stop()`` ends it at once."""
+    ``on_end()`` when the file or the stretch is over. ``stop()`` ends it at once. FSC-0130: ``slow`` = ffmpeg does not
+    keep up with that pace: from then on every frame is shown, as slowly as they come."""
+    PATIENCE_S = 0.5              # late for so long without having caught up half of it: that is not a short stall
 
     def __init__(self, path: str, start: float, info: Info, on_frame, on_end, end: float | None = None,
                  height: int = PREVIEW_H, ffmpeg: str | None = None, speed: float = 1.0, vf=None,
@@ -1421,6 +1458,7 @@ class FramePlayer(threading.Thread):
         self._stop = threading.Event()
         self._proc = None
         self.position = self.start_t
+        self.slow = False
 
     def stop(self):
         """Ends the player (any thread): ffmpeg is killed and reaped; its pipe is closed by the player's own thread
@@ -1485,6 +1523,7 @@ class FramePlayer(threading.Thread):
         need = w * h * 3
         t0 = None                                         # the clock starts with the first frame (ffmpeg's start-up
         i = 0                                             # and seek take 0.1–0.5 s and must not count as "late")
+        since = behind = None                             # late since then, and by how much at that moment
         try:
             while not self._stop.is_set():
                 buf = self._read(need)                    # a pipe gives short reads: collect a whole frame
@@ -1494,10 +1533,19 @@ class FramePlayer(threading.Thread):
                 i += 1
                 if t0 is None:
                     t0 = time.monotonic()
-                due = t0 + (t - self.start_t) / self.speed
-                late = time.monotonic() - due
-                if late > 2.0 / fps:                      # behind: drop this frame, catch up
-                    continue
+                now = time.monotonic()
+                late = now - (t0 + (t - self.start_t) / self.speed)
+                if late <= 2.0 / fps:
+                    since = None
+                elif self.slow:
+                    t0 += late                            # the clock waits for the pictures
+                else:                                     # behind: drop this frame, catch up …
+                    if since is None or now - since >= self.PATIENCE_S and late <= behind / 2:
+                        since, behind = now, late
+                    if now - since < self.PATIENCE_S:
+                        continue
+                    self.slow = True                      # … FSC-0130: which would drop every frame to come
+                    t0 += late
                 if late < 0:
                     self._stop.wait(-late)
                     if self._stop.is_set():
@@ -1992,7 +2040,7 @@ def trim_end(start: float, end: float) -> str:
 def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = DEFAULT_TARGET_MB, censor=None,
                censor_style: str = "pixel", mix=None, shape_inputs=(), gif_h: int = DEFAULT_GIF_H,
                palette: int | None = None, encoding: Encoding | None = None, text_inputs=(),
-               music_input: int | None = None, infos=None, card_input=None, most: int | None = None):
+               music_input: int | None = None, infos=None, card_input=None, most: int | None = None, places=None):
     """The filter graph of ``edit`` (graph, video label, audio label or None, encoder arguments). The first inputs
     are the recording as part_inputs reads it (each seeked to its first part); an input that holds several parts is
     split and cut (trim) per part – the gaps are dropped right there, censor, drawings and crop work on the part
@@ -2005,7 +2053,8 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
     picture, then ``fit_filter`` makes it the first one's – a single recording keeps exactly the old graph.
     ``card_input`` (1.39.1) = (input index, x, y) of the input card (a concat list of its pictures in output time),
     laid over the finished cut – after the shorts canvas, before frame rate, scaling and fades. ``most``: as in
-    source_inputs, the same as for the inputs. Pure – tested without ffmpeg."""
+    source_inputs, the same as for the inputs. ``places`` (FSC-0131) = {source: boxes on its own picture} hidden besides
+    ``censor``. Pure – tested without ffmpeg."""
     w, h = info.width, info.height
     infos = list(infos) if infos else [info]
     multi = edit.montage() if hasattr(edit, "montage") else False
@@ -2050,6 +2099,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
         own_fps = src_info(p.src).fps if multi else fps
         mine = keptboxes.on_picture(censor or (), info, src_info(p.src)) if multi else censor or ()
+        mine = [*mine, *(places or {}).get(getattr(p, "src", 0), ())]
         mine = boxes_in(mine, p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if shared:                                       # this part of the input (its times stay those of the input)
             # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
@@ -2263,7 +2313,7 @@ def cannot_start(e) -> str:
 def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | None = None, run=None,
            target_mb: float = DEFAULT_TARGET_MB, info: Info | None = None, censor=None, censor_style: str = "pixel",
            mix=None, gif_h: int = DEFAULT_GIF_H, retry: bool = True,
-           encoding: Encoding | None = None, limit_mb: float | None = None, masks=None) -> tuple[bool, str]:
+           encoding: Encoding | None = None, limit_mb: float | None = None, masks=None, places=None) -> tuple[bool, str]:
     """1.12: write ``edit`` of ``path`` to ``out`` (mp4, or gif in mode "gif"). A simple edit (one part, nothing
     else) goes through cut() – stream copy stays possible; anything else re-encodes (mode "copy" becomes "exact").
     The recording is read as part_inputs says (input seeking: overlapping parts from inputs of their own, the gaps
@@ -2273,7 +2323,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
     drawing (measured: 10 s 1080p60, four drawings, 5.5 s → 4.2 s). A GIF is made in two runs (palette, then the
     GIF – memory stays flat) and is at most GIF_MAX_S long. ffmpeg writes ``out`` + PART_EXT, renamed to ``out``
     once it succeeded. 1.62: when the command would be too long for Windows, the scenes of a recording share inputs across
-    longer gaps (decoded too: slower, the same pictures). FSC-0076: ``masks`` = {recording: Info.mask}. Returns (ok, ffmpeg's last words or the reason on failure)."""
+    longer gaps (decoded too: slower, the same pictures). FSC-0076: ``masks`` = {recording: Info.mask}. FSC-0131:
+    ``places`` = {recording: boxes on its own picture} hidden besides ``censor``. Returns (ok, ffmpeg's last words or the reason on failure)."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return False, "ffmpeg fehlt"
@@ -2303,6 +2354,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
                 edit.music.copy() if getattr(edit.music, "copy", None) else None, list(paths) if len(paths) > 1 else [],
                 (card[0].copy(), dict(card[1])) if card else None)
     if edit.simple() and mode not in ("gif", "shorts"):
+        censor = [*(censor or ()), *(places or {}).get(path, ())]
         extra = {"censor": censor, "censor_style": censor_style} if censor else {}
         if mode == "copy" and not edit.copies(info.duration if info.ok else 0.0):
             mode = "exact"
@@ -2401,7 +2453,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
         def graph(palette=None):
             return edit_graph(edit, info, mode, target_mb, censor, censor_style, mix, shape_inputs, gif_h, palette,
                               encoding=encoding, text_inputs=text_inputs, music_input=music_input, infos=infos,
-                              card_input=card_input, most=most)
+                              card_input=card_input, most=most,
+                              places={k: (places or {}).get(f, ()) for k, f in enumerate(paths)})
         if mode == "gif":
             pal = os.path.join(tmpdir, "palette.png")              # "-update 1": a file name, not a pattern
             rc, err = call(args, graph()[0], ["-map", "[vout]", "-frames:v", "1", "-update", "1", "-f", "image2", pal])
@@ -2424,5 +2477,5 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
             return False, _over_size(tmp, limit_mb)
         _remove(tmp)
         return export(path, edit, out, mode, ffmpeg, run, target_mb * 0.8, info, censor, censor_style, mix, gif_h,
-                      retry=False, encoding=encoding, limit_mb=limit_mb, masks=masks)
+                      retry=False, encoding=encoding, limit_mb=limit_mb, masks=masks, places=places)
     return _publish(tmp, out)

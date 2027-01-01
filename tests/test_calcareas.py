@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from fogscout import app_calc, perkicons  # noqa: E402
+from fogscout import app_calc, perkicons, perkinfo  # noqa: E402
 from fogscout import gencalc as g  # noqa: E402
 
 D = g.load()
@@ -72,7 +72,8 @@ def test_the_killers_penalties_multiply_and_rank_among_themselves():
     assert ln.mult == pytest.approx(1.5 * (1 - 0.30) * (1 - 0.23 * 0.5))
     assert [p.weight for p in ln.parts] == [1.0, 1.0, 0.5]                      # the bonus is ranked on its own
     assert line("heal", "heal_other", [S()], K(("Hex: Pentimento",), {"Hex: Pentimento": 0})).mult == 1.0
-    assert line("heal", "heal_other", [S()], K(("Hex: Pentimento",))).mult == pytest.approx(1 - 0.32)   # 5 Tokens
+    assert line("heal", "heal_other", [S()], K(("Hex: Pentimento",), {"Hex: Pentimento": 5})).mult == pytest.approx(1 - 0.32)
+    assert line("heal", "heal_other", [S()], K(("Hex: Pentimento",))).mult == pytest.approx(1 - 0.20)   # not said: its usual one
     # Thanatophobia: 2 % per Survivor, 20 % with all four (the wiki's secondary effect)
     assert line("objects", "cleanse", [S()], K(("Thanatophobia",), {"Thanatophobia": 2})).mult == \
         pytest.approx(0.96)
@@ -118,7 +119,11 @@ def test_a_perk_acts_only_on_its_rows_and_on_the_right_survivors():
     assert line("objects", "bless", flow).mult == pytest.approx(1.75)
     assert line("objects", "bless", flow, scen=Sc(stacks=0.5)).mult == pytest.approx(1 + 0.15 * 2)
     assert line("objects", "bless", flow, scen=Sc(stacks=0.0)).mult == pytest.approx(1.15)
-    assert line("objects", "gate", [S(("Wake Up!",))]).mult == pytest.approx(1.7)        # 10 % + 4 · 15 %
+    # Wake Up! (wiki as read on 2026-12-30): 10 % and 20 % for each *other* living Survivor, 70 % at most
+    wake = [S(("Wake Up!",))]
+    assert line("objects", "gate", wake).mult == pytest.approx(1.7)
+    assert line("objects", "gate", wake, scen=Sc(stacks=0.0)).mult == pytest.approx(1.1)
+    assert line("objects", "gate", wake, scen=Sc(stacks=0.5)).mult == pytest.approx(1.3)
     # Counterforce: the wiki says it raises the default cleansing speed *to* 125 % (not by 125 %, as 1.52 had it),
     # and +25 % for every totem cleansed
     assert line("objects", "cleanse", [S(("Counterforce",))], scen=Sc(stacks=0.0)).result == pytest.approx(14 / 1.5)
@@ -155,6 +160,23 @@ def test_the_values_changed_by_patch_10_3_0():
     # with Unrelenting (+40 % after a miss): bonuses add, the penalty multiplies – 1.5 / (1.4 · 0.85)
     both = K(("Dark Arrogance", "Unrelenting"))
     assert line("k_attack", "miss", [S()], both, subject=g.KILLER).result == pytest.approx(1.5 / (1.4 * 0.85))
+
+
+def test_haste_perks_that_were_missing_count_for_the_one_they_help():
+    """Every perk read again (2026-12-30): the Haste of these was not in the data. One Survivor's 4.0 m/s and the
+    Killer's 4.6 m/s as the base; what a perk gives to others is on their line, not on its owner's."""
+    def run(perks, subject=0, scen=None):
+        return line("move", "run", [S(perks), S()], subject=subject, **({"scen": scen} if scen else {})).mult
+    assert run(("Fruits of Your Labor",)) == pytest.approx(1.25)                 # five Generators done
+    assert run(("Fruits of Your Labor",), scen=Sc(stacks=0.0)) == pytest.approx(1.05)
+    assert run(("Slippery Meat",)) == pytest.approx(1.07) and run(("Plot Twist",)) == pytest.approx(1.5)
+    assert run(("No One Left Behind",)) == 1.0 and run(("No One Left Behind",), 1) == pytest.approx(1.1)
+
+    def kill(row, *perks):
+        return line("k_move", row, [S()], K(perks), subject=g.KILLER).mult
+    assert kill("k460", "Whispers") == pytest.approx(1.07) and kill("k460", "Gaining Steam") == pytest.approx(1.05)
+    assert kill("k460", "Ravenous") == 1.0 and kill("carry", "Ravenous") == pytest.approx(1.16)      # 4 Tokens
+    assert line("k_action", "hooking", [S()], K(("Ravenous",)), subject=g.KILLER).mult == pytest.approx(1.16)
 
 
 def test_skill_check_perks_count_on_generators_and_are_named_where_they_cannot():
@@ -509,22 +531,28 @@ def test_perk_pictures_are_found_by_the_perks_name_or_the_packs_file_name(tmp_pa
 # what the wiki has no picture for that can be told apart by its name (1.54) – these entries stand without one
 NO_PICTURE = {("addon", "Anti-Exhaustion Syringe"), ("addon", "Misty Day, Remains of Judgement"),
               ("addon", "Mysterious Elixir"), ("addon", "Spattered Handkerchief"),
-              ("addon", "Vorpal Sword")}    # 1.57: the two maps came with the loadout reader; 1.57.18: the
+              ("addon", "Vorpal Sword"),
+              ("perks", "In the Dark"), ("perks", "Overconfidence"),    # never in the game: the wiki has no picture
+              # new in the wiki since the pictures were fetched – the same perks as Batteries Included, Hex: Two Can
+              # Play and Friends 'til the End, which have theirs
+              ("perks", "Gaining Steam"), ("perks", "Hex: Eye for an Eye"), ("perks", "One-Track Mind")}
+                                                # 1.57: the two maps came with the loadout reader; 1.57.18: the
                                                 # three Banquet items too
 
 
 def test_every_perk_of_the_calculator_has_its_picture_in_the_program():
     """Saru: "Wiki ist in Ordnung" – the pictures come with the program (64 px PNG from the Dead by Daylight Wiki,
     THIRD_PARTY.md): one for every perk of perkdata.json and (1.53/1.54, "ja") for every item and every add-on,
-    each of its own kind – but for the ten the wiki has none for; nothing else in the folder, each a small
-    picture."""
+    each of its own kind – but for those the wiki has none for (``NO_PICTURE``); nothing else in the folder, each a
+    small picture. Every perk of the game: the Killer perks the calculator does not know as well."""
     from PIL import Image
     folder = os.path.join(perkicons.HERE, perkicons.FOLDER)
     index = perkicons.Index([folder])
-    want = [(n, "perks") for n in set(D.survivor) | set(D.killer) | set(D.perks)] + \
+    every = set(perkinfo.catalogue())
+    want = [(n, "perks") for n in every | set(D.survivor) | set(D.killer) | set(D.perks)] + \
         [(n, "items") for n in g.item_names(D)] + \
         [(n, "addon") for v in list(D.killer_addon_lists.values()) + list(D.item_addon_lists.values()) for n in v]
-    assert len(want) == len(set(want)) == 1106        # 1.56.5: + Hex: Huntress Lullaby
+    assert len(want) == len(set(want)) == 1336
     assert {(kind, n) for n, kind in want if index.find(n, kind) is None} == NO_PICTURE
     for n, kind in want:                                      # a picture is of the kind asked for
         path = index.find(n, kind)
@@ -580,11 +608,21 @@ def shown(app, w) -> bool:
     return app_qt.ui_shown(w)
 
 
+def offered(app, who, kind, slot) -> list:
+    """What the shelf offers for a place of a build (FSC-0115; before: the values of that place's list)."""
+    app._calc_place_act(("place", who, kind, slot))
+    return [t[0] for t in app._calc_view()["shelf"]["tiles"]]
+
+
+def cards(app) -> list:
+    """The builds on display."""
+    return [c["who"] for c in app._calc_view()["builds"]["cards"]]
+
+
 def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
-    """One Survivor chosen → one build; the choices list the perks of the area; the result, the breakdown and
-    the best next perk follow; Build A stands beside what is chosen later."""
+    """One Survivor chosen → one build; the shelf lists every perk and says which act in the area; the result, the
+    breakdown and the best next perk follow; Build A stands beside what is chosen later."""
     from fogscout.app import App
-    from fogscout import app_qt
     (app_root / perkicons.USER_FOLDER).mkdir()
     (app_root / perkicons.USER_FOLDER / "Botany Knowledge.png").write_bytes(b"\x89PNG")
     calc = {"area": "heal", "n": 1, "survivors": [[["Botany Knowledge", "Prove Thyself"], "Ranger Med-Kit"],
@@ -594,23 +632,26 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
         assert app.calc_area_var.get() == "Heilen und Erholen" and app.calc_n_var.get() == "1"
-        assert [bool(b.winfo_manager()) for b in app.calc_surv_rows] == [True, False, False, False]
-        box, var, side = app.calc_perk_boxes[0]
-        values = list(box.cget("values"))
-        assert "Botany Knowledge" in values and "Déjà Vu" not in values and side == "S"
-        box2, var2, _side = app.calc_perk_boxes[1]
-        assert var2.get() == "Prove Thyself" and "Prove Thyself" in box2.cget("values")   # chosen before: stays
-        # 1.54.1: the box is narrower than many names – hovering shows the whole name, an empty place nothing
-        assert app_qt.ui_state(box)["tip"] == "Botany Knowledge"
-        assert app_qt.ui_state(app.calc_perk_boxes[2][0])["tip"] == ""
-        assert "Prove Thyself" not in values
-        kbox = app.calc_perk_boxes[16][0]
-        assert "Coulrophobia" in kbox.cget("values") and "Pop Goes the Weasel" not in kbox.cget("values")
+        assert cards(app) == [g.KILLER, 0]
+        values = offered(app, 0, "perk", 0)
+        state = {t[0]: t[3] for t in app._calc_view()["shelf"]["tiles"]}
+        # FSC-0115: every perk of the side is there; what does nothing here says so (before: it was left out)
+        assert state["Botany Knowledge"] == "acts" and state["Déjà Vu"] == "area" and "Coulrophobia" not in values
+        var2 = app.calc_surv[0][0][1]
+        assert var2.get() == "Prove Thyself" and "Prove Thyself" in offered(app, 0, "perk", 1)   # chosen before: stays
+        assert "Prove Thyself" not in values                                      # in this build already
+        places = {(k, i): name for k, i, name, _path, _what in app._calc_view()["builds"]["cards"][1]["places"]}
+        assert places[("perk", 0)] == "Botany Knowledge" and places[("perk", 2)] == ""
+        offered(app, g.KILLER, "perk", 0)
+        state = {t[0]: t[3] for t in app._calc_view()["shelf"]["tiles"]}
+        assert state["Coulrophobia"] == "acts" and state["Pop Goes the Weasel"] == "area"
         # the assumptions of the Generators are away; 1.55: the Tokens are asked per build, and only for a build
         # with a perk that counts some
         assert not shown(app, app.calc_opt_rows["kicks"]) and "stacks" not in app.calc_opt_rows
         assert not shown(app, app.calc_tokens[0][0])
-        assert not shown(app, app.calc_effects_frame)
+        assert app.calc_effects_btn.instate(["disabled"])       # FSC-0125: a card opens on a click; these are about Generators
+        app._calc_open_card("assume")
+        assert shown(app, app.calc_dr_box) and not shown(app, app.calc_opt_rows["kicks"])
         t = app.calc_tree
         assert list(t.cget("columns")) == ["base", "now", "speed"]
         assert list(t.get_children()) == ["0:heal_other", "0:heal_dying", "0:heal_self", "0:recover"]
@@ -624,14 +665,16 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
         assert rows == [("Botany Knowledge", "+50 %", "100 %", "+50 %", ""),
                         ("Ranger Med-Kit", "+50 %", "50 %", "+25 %", ""),
                         ("Coulrophobia", "−30 %", "100 %", "−30 %", "im Terrorradius")]
+        app._calc_open_card("tips")
         tips = "\n".join(app.calc_tip_lines())                 # 1.57.95: a row with "Einsetzen" per proposal
         assert tips.startswith("Survivor: ") and "Killer: " in tips and "→" in tips
         assert "Self-Care" in app.calc_source_var.get()
-        # the picture of a perk goes to the page with the choice's state
-        st = app_qt.ui_state(box)
-        assert st["icons"][st["values"].index("Botany Knowledge")].endswith("Botany Knowledge.png")   # the user's own
-        assert st["icons"][0] is None and all(st["icons"][1:])                    # every perk has its picture
-        assert os.path.dirname(st["icons"][st["values"].index("Leader")]) == \
+        # the picture of a perk goes to the page with the shelf
+        offered(app, 0, "perk", 0)
+        pics = {t[0]: t[2] for t in app._calc_view()["shelf"]["tiles"]}
+        assert pics["Botany Knowledge"].endswith("Botany Knowledge.png")          # the user's own
+        assert all(pics.values())                                                 # every perk has its picture
+        assert os.path.dirname(pics["Leader"]) == \
             os.path.join(perkicons.HERE, perkicons.FOLDER)
         # Build A, then a change: both stand in the table
         assert app.calc_drop_btn.instate(["disabled"])
@@ -647,28 +690,28 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
         # a second Survivor: the second build appears and counts (Leader helps the first)
         app.calc_n_var.set("2")
         app._calc_changed()
-        assert [bool(b.winfo_manager()) for b in app.calc_surv_rows] == [True, True, False, False]
-        assert shown(app, app.calc_surv_rows[1]) and not shown(app, app.calc_surv_rows[2])
+        assert cards(app) == [g.KILLER, 0, 1]
         assert t.item("0:heal_other", "text") == "Survivor 1 · Andere heilen" and "1:heal_other" in t.get_children()
         assert t.item("1:heal_other", "values")[3] == "–"                         # Build A had one Survivor
         app._calc_drop()
         assert list(t.cget("columns")) == ["base", "now", "speed"] and app.settings.get("calc")["compare"] is None
         # the Killer's own area: one line per action, the Tokens of Fire Up as the count
         app.calc_area_var.set("Killer: Aktionen")
-        app.calc_kill[1][0].set("Fire Up")
-        app._calc_killer_picked(1)
+        app._calc_put((g.KILLER, "perk", 1), "Fire Up")
         assert app.calc_kill[1][1].get() == "5" and "Tokens des Perks" in app.calc_kill[1][2].get()
         assert t.item(f"{g.KILLER}:break", "values")[:3] == ("2.34 s", f"{2.34 / 1.4:.2f} s", "140 %")
         assert t.item(f"{g.KILLER}:pickup", "values")[:3] == ("–", "–", "140 %")
-        assert "Fire Up" in app.calc_perk_boxes[17][0].cget("values")
+        assert "Fire Up" in offered(app, g.KILLER, "perk", 1)
         assert app.settings.get("calc")["area"] == "k_action"
         # back to the Generators: their assumptions and table are there again
         app.calc_area_var.set("Reparieren (Generatoren)")
         app._calc_changed()
+        app._calc_open_card("assume")
         assert shown(app, app.calc_opt_rows["kicks"]) and not shown(app, app.calc_tokens[0][0])
-        assert shown(app, app.calc_effects_frame)
+        app._calc_open_card("effects")
+        assert shown(app, app.calc_effects_frame) and not shown(app, app._calc_folds["assume"])        # one card at a time
         assert list(t.cget("columns")) == ["calm", "killer"] and list(t.get_children()) == ["k1", "k2", "all", "split"]
-        assert "Prove Thyself" in app.calc_perk_boxes[0][0].cget("values")
+        assert "Prove Thyself" in offered(app, 0, "perk", 0)
         parts = app.calc_parts_tree
         assert parts.get_children() == ()                          # no perk of the builds acts on a Generator
         app.calc_surv[0][0][2].set("Prove Thyself")
@@ -714,7 +757,8 @@ def test_tokens_count_per_survivor_and_a_timed_speed_says_its_metres():
 
 
 def test_the_page_asks_tokens_per_build_and_counts_only_where_a_perk_has_them(app_root):
-    """1.55: the Token line of a build is there only while one of its perks counts Tokens (and says which); a
+    """1.55: the Token line of a build is there only while one of its perks counts Tokens (and says which; FSC-0115: of
+    the build picked, beside the shelf); a
     Killer perk without a count has no "Anzahl" beside it; the breakdown gives a timed Haste in metres; an entry
     saved before 1.55 takes the one choice all Survivors shared."""
     from fogscout.app import App
@@ -739,7 +783,12 @@ def test_the_page_asks_tokens_per_build_and_counts_only_where_a_perk_has_them(ap
         app._calc_changed()
         assert not shown(app, row0)                                            # no perk with Tokens left
         # the Killer's counts: Fire Up has Tokens, Brutal Strength counts nothing, an empty place neither
-        assert [shown(app, b) for b in app.calc_count_boxes] == [True, False, False, False]
+        counted = []
+        for slot in range(4):                                                  # FSC-0115: the count of the place picked
+            app._calc_place_act(("place", g.KILLER, "perk", slot))
+            counted.append([shown(app, b) for b in app.calc_count_boxes])
+        assert counted == [[True, False, False, False]] + [[False] * 4] * 3
+        app._calc_place_act(("place", 0, "perk", 0))
         app.calc_area_var.set("Bewegung (Haste, Hindered)")
         app.calc_surv[0][0][0].set("Sprint Burst")
         app._calc_changed()
@@ -753,13 +802,12 @@ def test_the_page_asks_tokens_per_build_and_counts_only_where_a_perk_has_them(ap
         app.quit()
 
 
-def test_the_result_stands_beside_the_choices_on_a_wide_page(app_root):
-    """1.55 (user's yes to "Ergebnis neben die Eingaben" – it began 900 px down the page): two columns from
-    BESIDE_FROM px on, what is chosen on the left, what comes of it on the right (at most BESIDE_MAX wide, so
-    the rest goes to the choices, which grow up to PERK_MAX); below each other on a narrow page, as before."""
-    from PySide6.QtWidgets import QApplication, QComboBox
+def test_the_cards_stand_beside_each_other_on_a_wide_page(app_root):
+    """1.55 (user's yes to "Ergebnis neben die Eingaben"), FSC-0115 (draft "B"): below each other in a narrow window; from
+    MID_FROM on the shelf with what a perk does beside it; three columns on a full screen."""
+    from PySide6.QtWidgets import QApplication
     from fogscout.app import App
-    from fogscout import qt_pages
+    from fogscout import qt_boards
     calc = {"area": "heal", "n": 2, "survivors": [[["Botany Knowledge"], "Ranger Med-Kit", []], [[], "", []]],
             "killer": [], "counts": {}}
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "calc": calc}), encoding="utf-8")
@@ -774,31 +822,25 @@ def test_the_result_stands_beside_the_choices_on_a_wide_page(app_root):
         for _i in range(6):
             QApplication.processEvents()
         page = q._page("calc")
-        sb = page.findChild(qt_pages.SideBySide, "beside")
-        left, right = sb.cards
+        desk = page.findChild(qt_boards.Desk)
         widget = lambda w: page.controls[str(w)][1]
-        assert left.isAncestorOf(widget(app.calc_perk_boxes[0][0])) and left.isAncestorOf(widget(app.calc_dr_box))
-        assert right.isAncestorOf(widget(app.calc_tree)) and right.isAncestorOf(widget(app.calc_parts_tree))
-        sb.arrange(app_calc.BESIDE_FROM)
-        assert sb.beside() and right.maximumWidth() == qt_pages.BESIDE_MAX
-        sb.arrange(app_calc.BESIDE_FROM - 1)
-        assert not sb.beside() and right.maximumWidth() > 10000                # below each other: the full width
-        # the choices: a name's width at least, more where the row has room, never past the limit
-        box = widget(app.calc_perk_boxes[0][0])
-        assert isinstance(box, QComboBox)
-        # 1.57.95 (draft B "Build-Karten"): a perk is a place of the build – a tile, wider where the row has room
-        assert isinstance(box, qt_pages.SlotCombo) and box._what == "Perk 1"
-        assert box.minimumWidth() == qt_pages.SLOT_W and box.maximumWidth() == qt_pages.SLOT_MAX == box._grow_to
-        assert box.height() == qt_pages.SLOT_H
-        addon = widget(app.calc_item_addons[0][0][0])                          # an add-on stays a plain choice
-        assert not isinstance(addon, qt_pages.SlotCombo)
-        assert addon.minimumWidth() == app_calc.PERK_PX and addon.maximumWidth() == app_calc.PERK_MAX == addon._grow_to
-        sb.arrange(sb.width())
-        for _i in range(6):
-            QApplication.processEvents()
-        # every card can still be moved within its column: a card per Survivor now, the Killer and the assumptions
-        assert [len(c.cards) for c in page.columns] == [1, g.MAX_SURVIVORS, 2, 4, 1]   # area · builds · Killer,
-        #                                                assumptions · the result · 1.57.120 the shuffle below it all
+        assert desk.cards["assume"].isAncestorOf(widget(app.calc_dr_box))
+        assert desk.cards["times"].isAncestorOf(widget(app.calc_tree))
+        assert desk.cards["parts"].isAncestorOf(widget(app.calc_parts_tree))
+        at = {}
+        for width in (desk.MID_FROM - 1, desk.MID_FROM, desk.WIDE_FROM):
+            desk.resize(width, desk.height())
+            desk.arrange()
+            at[width] = {k: w.geometry() for k, w in desk.cards.items() if not w.isHidden()}
+        one, two, three = at.values()
+        assert len({r.x() for r in one.values()}) == 1 and all(r.width() == desk.MID_FROM - 1 for r in one.values())
+        assert two["advice"].top() == two["shelf"].top() and two["detail"].left() == two["advice"].left() > two["shelf"].right()
+        assert two["builds"].width() == desk.MID_FROM
+        assert three["builds"].left() < three["detail"].left() < three["gains"].left()
+        assert three["builds"].top() == three["advice"].top() == three["gains"].top()
+        for rects in at.values():
+            rects = list(rects.values())
+            assert not any(a.intersects(b) for i, a in enumerate(rects) for b in rects[i + 1:])
     finally:
         app.quit()
 
@@ -835,14 +877,12 @@ def test_the_page_takes_a_killer_its_add_ons_and_the_items_add_ons(app_root):
     try:
         t = app.calc_tree
         assert app.calc_killer_var.get() == "The Clown"
-        (box1, add1), (box2, add2) = app.calc_killer_addons
+        add1, add2 = app.calc_killer_addons
         assert add1.get() == "Cheap Gin Bottle" and add2.get() == app_calc.NONE
-        from fogscout import app_qt
-        st = app_qt.ui_state(box1)                                   # the add-ons' pictures go to the page
-        named = [p for p in st["icons"][1:] if p]
-        assert st["icons"][0] is None and len(named) >= 19 and all("addon_" in os.path.basename(p).lower()
-                                                                  for p in named)
-        assert list(box1.cget("values")) == [app_calc.NONE] + g.killer_addon_names(D, "The Clown")
+        fits = offered(app, g.KILLER, "addon", 0)
+        named = [t[2] for t in app._calc_view()["shelf"]["tiles"] if t[2]]           # the add-ons' pictures go to the page
+        assert len(named) >= 19 and all("addon_" in os.path.basename(p).lower() for p in named)
+        assert sorted(fits) == sorted(g.killer_addon_names(D, "The Clown"))
         assert list(t.get_children()) == [f"{g.KILLER}:kbase", f"{g.KILLER}:kalt0", f"{g.KILLER}:carry"]
         assert t.item(f"{g.KILLER}:kbase", "text") == "Grundgeschwindigkeit"
         assert t.item(f"{g.KILLER}:kalt0", "text") == "Reloading"
@@ -857,28 +897,28 @@ def test_the_page_takes_a_killer_its_add_ons_and_the_items_add_ons(app_root):
         assert add2.get() == app_calc.NONE
         app.calc_killer_var.set("The Shape")
         app._calc_changed()
-        assert add1.get() == app_calc.NONE and "Hair Brush" in box1.cget("values")
+        assert add1.get() == app_calc.NONE and "Hair Brush" in offered(app, g.KILLER, "addon", 0)
         assert t.item(f"{g.KILLER}:kbase", "text") == "Grundgeschwindigkeit (Stalker Mode)"
         assert t.item(f"{g.KILLER}:kbase", "values")[0] == "4.20 m/s"
         saved = app.settings.get("calc")
         assert saved["killer_name"] == "The Shape" and saved["killer_addons"] == []
         app.calc_killer_var.set("The Trapper")
         app._calc_changed()
-        assert not box1.instate(["disabled"])
+        assert offered(app, g.KILLER, "addon", 0)
         app.calc_killer_var.set("The Cenobite")                         # 1.54: every Killer has all 20 add-ons
         app._calc_changed()
-        assert not box1.instate(["disabled"]) and len(box1.cget("values")) == 21
-        assert "Ohne berechenbare Wirkung" not in app.calc_killer_hint.get()
+        assert len(offered(app, g.KILLER, "addon", 0)) == 20
+        assert "Ohne berechenbare Wirkung" not in app.calc_plain_var.get()
         add1.set(g.killer_addon_names(D, "The Cenobite")[0])           # none of them changes a speed
         app._calc_changed()
         assert add1.get() != app_calc.NONE and app.settings.get("calc")["killer_addons"] == [add1.get()]
-        assert f"Ohne berechenbare Wirkung: {add1.get()}." in app.calc_killer_hint.get()
+        assert app.calc_plain_var.get() == f"Ohne berechenbare Wirkung: Killer: {add1.get()}."
         app.calc_killer_var.set(app_calc.NONE)
         app._calc_changed()
         assert list(t.get_children())[0] == f"{g.KILLER}:k460" and app.settings.get("calc")["killer_name"] == ""
         # the item's add-ons: a med-kit's for the med-kit, gone with the item
-        (ibox, iadd), (_ibox2, iadd2) = app.calc_item_addons[0]
-        assert list(ibox.cget("values")) == [app_calc.NONE] + g.item_addon_names(D, "Ranger Med-Kit")
+        iadd, iadd2 = app.calc_item_addons[0]
+        assert sorted(offered(app, 0, "addon", 0)) == sorted(g.item_addon_names(D, "Ranger Med-Kit"))
         app.calc_area_var.set("Heilen und Erholen")
         iadd.set("Abdominal Dressing")
         iadd2.set("Medical Scissors")
@@ -889,7 +929,7 @@ def test_the_page_takes_a_killer_its_add_ons_and_the_items_add_ons(app_root):
                                                              ["Abdominal Dressing", "Medical Scissors"], 100]
         app.calc_surv[0][1].set("Toolbox")
         app._calc_changed()
-        assert iadd.get() == app_calc.NONE and "Socket Swivels" in ibox.cget("values")
+        assert iadd.get() == app_calc.NONE and "Socket Swivels" in offered(app, 0, "addon", 0)
         assert app.settings.get("calc")["survivors"][0][2] == []
         # Generators: the add-ons are explained with the toolbox
         app.calc_area_var.set("Reparieren (Generatoren)")
@@ -904,11 +944,12 @@ def test_the_page_takes_a_killer_its_add_ons_and_the_items_add_ons(app_root):
         assert t.item("k1", "values")[0] == g.fmt(calm)
         app.calc_surv[0][1].set(app_calc.NONE)
         app._calc_changed()
-        assert ibox.instate(["disabled"]) and iadd.get() == app_calc.NONE
+        assert offered(app, 0, "addon", 0) == [] and iadd.get() == app_calc.NONE
+        assert app._calc_view()["shelf"]["empty"]                       # why there are none
         # 1.54: a flashlight and its add-ons can be chosen; the page says that they change nothing it works out
         app.calc_surv[0][1].set("Flashlight")
         app._calc_changed()
-        assert not ibox.instate(["disabled"]) and list(ibox.cget("values"))[1:] == g.item_addon_names(D, "Flashlight")
+        assert sorted(offered(app, 0, "addon", 0)) == sorted(g.item_addon_names(D, "Flashlight"))
         iadd.set("Battery")
         app._calc_changed()
         assert app.settings.get("calc")["survivors"][0][1:] == ["Flashlight", ["Battery"], 100]
@@ -945,11 +986,12 @@ def test_a_perk_is_in_a_build_only_once(app_root):
         assert [v.get() for v in first] == ["Resilience", "Prove Thyself", none, none]      # the second one is out
         assert second[0].get() == "Resilience"                                           # another build: its own
         assert [v.get() for v, _n, _m in app.calc_kill] == ["Thanatophobia", none, none, none]
-        boxes = [box for box, _var, _side in app.calc_perk_boxes]
-        assert "Resilience" in boxes[0].cget("values") and "Prove Thyself" not in boxes[0].cget("values")
-        assert "Resilience" not in boxes[2].cget("values") and "Déjà Vu" in boxes[2].cget("values")
-        assert "Resilience" not in boxes[5].cget("values")                                # Survivor 2, second place
-        assert "Thanatophobia" not in boxes[17].cget("values") and "Thanatophobia" in boxes[16].cget("values")
+        at = lambda place: offered(app, *([0, "perk", place] if place < 4 else [1, "perk", place - 4] if place < 8 else
+                                          [g.KILLER, "perk", place - 16]))
+        assert "Resilience" in at(0) and "Prove Thyself" not in at(0)
+        assert "Resilience" not in at(2) and "Déjà Vu" in at(2)
+        assert "Resilience" not in at(5)                                                  # Survivor 2, second place
+        assert "Thanatophobia" not in at(17) and "Thanatophobia" in at(16)
         # chosen twice all the same (by hand in the settings, or a list not yet refreshed): taken out, kept once
         first[3].set("Prove Thyself")
         app._calc_changed()
@@ -958,58 +1000,57 @@ def test_a_perk_is_in_a_build_only_once(app_root):
         # the two kinds of Overzealous are one perk
         first[2].set("Overzealous (Dull Totem)")
         app._calc_changed()
-        assert "Overzealous (Hex Totem)" not in boxes[3].cget("values")
-        assert {"Overzealous (Dull Totem)", "Overzealous (Hex Totem)"} <= set(boxes[2].cget("values"))
+        assert "Overzealous (Hex Totem)" not in at(3)
+        assert {"Overzealous (Dull Totem)", "Overzealous (Hex Totem)"} <= set(at(2))
         first[3].set("Overzealous (Hex Totem)")
         app._calc_changed()
         assert first[3].get() == none
         # a place given up offers the perk again; in another area the rule is the same
         first[0].set(none)
         app._calc_changed()
-        assert "Resilience" in boxes[1].cget("values") and "Resilience" in boxes[3].cget("values")
+        assert "Resilience" in at(1) and "Resilience" in at(3)
         app.calc_area_var.set("Heilen und Erholen")
         first[0].set("Botany Knowledge")
         app._calc_changed()
-        assert "Botany Knowledge" not in boxes[3].cget("values") and "Botany Knowledge" in boxes[4].cget("values")
+        assert "Botany Knowledge" not in at(3) and "Botany Knowledge" in at(4)
         # the add-on chosen in one place is not offered in the other
         app.calc_surv[0][1].set("Toolbox")
         app._calc_changed()
-        (abox, avar), (bbox, _bvar) = app.calc_item_addons[0]
-        avar.set("Socket Swivels")
+        app.calc_item_addons[0][0].set("Socket Swivels")
         app._calc_changed()
-        assert "Socket Swivels" not in bbox.cget("values") and "Socket Swivels" in abox.cget("values")
+        assert "Socket Swivels" not in offered(app, 0, "addon", 1) and "Socket Swivels" in offered(app, 0, "addon", 0)
     finally:
         app.quit()
 
 
 
 def test_the_build_cards_an_example_the_same_for_all_and_a_proposal_put_in(app_root):
-    """1.57.95 (user picked draft B "Build-Karten"): a card per Survivor with five places, the answer as tiles,
+    """1.57.95 (user picked draft B "Build-Karten"): a card per Survivor with its places, the answer as large figures,
     "Beispiel laden", "Für alle übernehmen" and "Einsetzen" beside each proposal of "Bester nächster Perk"."""
-    from fogscout import app_qt
     from fogscout.app import App
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
-        assert [b.cget("text") for b in app.calc_surv_rows] == [f"Survivor {i}" for i in range(1, 5)]   # a card each
-        first = app.calc_perk_boxes[0][0]
-        node = app_qt.ui_layout(first, {})
-        assert first._dbdms_slot == "Perk 1" and node["kind"] == "combo" and node["slot"] == "Perk 1"
-        assert [t.title for t in app.calc_tiles.data][:2] == ["Ein Generator, alle 4", "Fünf Generatoren"]
-        before = app.calc_tiles.data[0].value
+        view = lambda: app._calc_view()["result"]
+        assert [c["title"] for c in app._calc_view()["builds"]["cards"]] == ["Killer"] + [f"Survivor {i}" for i in range(1, 5)]
+        assert [p[4] for p in app._calc_view()["builds"]["cards"][1]["places"]] == [
+            "Perk 1", "Perk 2", "Perk 3", "Perk 4", "Item", "Add-on 1", "Add-on 2"]
+        titles = ["ohne Killer", "der Killer kostet", "ein Generator, alle", "fünf, jeder allein"]
+        assert [f[0] for f in view()["figures"]] == titles and app.calc_metric_var.get() == "Fünf Generatoren, alle zusammen"
+        before = view()["figures"][2][1]
         app._calc_example()
         perks, tool = app.calc_surv[0]
         assert perks[0].get() == "Prove Thyself" and tool.get() != app_calc.NONE
         assert app.calc_kill[0][0].get() == "Corrupt Intervention"
-        assert app.calc_tiles.data[0].value != before                      # the Killer's perk costs time
-        assert [t.title for t in app.calc_tiles.data] == ["Ein Generator, alle 4", "Fünf Generatoren",
-                                                          "Der Killer kostet", "Tempo Survivor 1"]
-        assert app.calc_tiles.data[2].value.startswith("+")
+        assert view()["figures"][2][1] != before                           # the Killer's perk costs time
+        assert [f[0] for f in view()["figures"]] == titles and view()["figures"][1][1].startswith("+")
+        assert app._calc_view()["builds"]["cards"][1]["right"].endswith(" c/s")          # the Survivor's speed
         # "Für alle übernehmen": the build of Survivor 1 for the team
         assert app.calc_surv[1][0][0].get() == app_calc.NONE
         app._calc_same_for_all()
         assert all(p[0].get() == "Prove Thyself" and t.get() == tool.get() for p, t in app.calc_surv)
         # "Einsetzen": the first proposal into the first free place of its build
+        app._calc_open_card("tips")
         rows = [r for r, _tv in app.calc_tip_rows if r.winfo_manager()]
         assert rows and len(app._calc_tips_now) == len(rows) and len(app.calc_tip_lines()) >= len(rows)
         side, tip = app._calc_tips_now[0]
@@ -1018,9 +1059,9 @@ def test_the_build_cards_an_example_the_same_for_all_and_a_proposal_put_in(app_r
         app._calc_tip_use(0)
         assert tip.name in [v.get() for v in places]
         app._calc_tip_use(99)                                              # no such row: nothing happens
-        # another area: no tiles (they are about Generators)
+        # another area: its own number (nothing about Generators)
         app.calc_area_var.set(app_calc._(app_calc.AREAS["move"]))
         app._calc_changed()
-        assert app.calc_tiles.data == []
+        assert view()["big"].endswith(" m/s") and not set(titles) & {f[0] for f in view()["figures"]}
     finally:
         app.quit()

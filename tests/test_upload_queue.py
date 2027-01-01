@@ -669,7 +669,7 @@ def test_what_waits_under_settings_that_are_gone_waits_for_the_answer(small, tmp
     d2.tick(3)
     assert small.inserts == 0 and d2.up.held() == [REL] and _kept(d.store)["jobs"][0]["held"] is True
     src = inspect.getsource(YouTubeUpload._youtube_init)
-    assert src.index("_youtube_setting(") < src.index("youtube_client_id") < src.index("youtube.hold()") < src.index("youtube.start()")
+    assert src.index("_youtube_setting(") < src.index("youtube_client_id") < src.index("youtube.hold()") < src.index("_youtube_start()")
 
 
 # ------------------------------------------------------------------ the file is broken or locked
@@ -1102,6 +1102,20 @@ def test_14_a_choice_that_reached_only_one_of_the_files_is_asked_about(small, tm
     assert not d2.up.held()
     d3 = Desk(tmp_path, **({} if lost == "settings" else new))            # the answer counts for the choice of then
     assert d3.up.jobs and not d3.up.held()
+
+
+@pytest.mark.parametrize("stored, now, asks", [(None, False, False), (None, True, False), (False, True, True), (True, False, True), (True, True, False), (False, False, False)])
+def test_14_the_sound_of_the_pc_belongs_to_the_choice(tmp_path, stored, now, asks):
+    """FSC-0099. A file from before there was that choice says nothing of it, and holds nothing recorded that way: no reason to ask."""
+    sources = [*obsrec.SOURCES, *([obsrec.PC] if now else [])]
+    _write(tmp_path, {"rel": REL, "ident": "1-1"}, sound={"one_sound": False, "sources": list(obsrec.SOURCES), **({} if stored is None else {"pc": stored})})
+    d = Desk(tmp_path, sources=sources)
+    assert d.up.held() == ([REL] if asks else [])
+    d.up.release({})
+    d.up.set_sources(sources[:1])                                                 # stored with it, and by its own name
+    assert _kept(d.store)["sound"] == {"one_sound": False, "sources": sources[:1], "pc": False}
+    d.up.set_sources(sources)
+    assert _kept(d.store)["sound"]["pc"] is now and not Desk(tmp_path, sources=sources).up.held()
 
 
 @pytest.mark.parametrize("sound", [None, 5, {}, {"one_sound": False}, {"one_sound": False, "sources": ["dbd"]}])

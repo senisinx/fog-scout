@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from . import inputs, layout
+from . import inputs, layout, scope
 from .appconst import INPUT_LAYOUTS, INPUT_SPOTS
 from .capture import IS_WIN
 from .i18n import _
@@ -28,6 +28,10 @@ class InputsCard:
         self._inputs_seen = -1              # Reader.changes drawn last
         self._inputs_drawn = None           # (height, sample) of the picture on display
         self.inputs_win = None
+        if scope.has(self.settings, "inputs"):
+            self._inputs_window()
+
+    def _inputs_window(self):
         if IS_WIN:
             try:
                 from .overlay_win32 import HudWindow
@@ -225,6 +229,6 @@ def INPUTS_NOTE() -> str:          # noqa: N802 – a text, translated when aske
              "Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer "
              "Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. "
              "Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme "
-             "speichern“ liegen die Tasten einer Runde als Datei neben ihrer OBS-Aufnahme (für den Clip-Editor). "
+             "speichern“ liegen die Tasten einer Runde als Datei neben ihrer Aufnahme (für den Clip-Editor). "
              "Eine offizielle "
              "Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.")

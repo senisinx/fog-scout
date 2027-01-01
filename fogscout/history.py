@@ -72,16 +72,18 @@ class Round:
     est: float | None = None        # DBD's queue estimate ("EST.") when the search began, seconds (None: not read)
     score: dict | None = None       # 1.57.56: points per category counted from the score events ({category: points})
     chases: list | None = None      # 1.57.117: the 1v1 chases timed by hotkey, [[side, seconds]] (0 = own, 1 = opponent)
-    verdict: str | None = None      # 1.57.118: the user's own win/loss by hotkey ("W" / "L") – official data wins over it
+    verdict: str | None = None      # 1.57.118: the user's own word (VERDICTS) – official data wins over it
     # 1.57.134: the survivor list's last confirmed states at the round's end (hookstate) – only measured against the
     # stats page so far, shown nowhere: {"dead": n, "escaped": n, "own": state of row 0 | None, "looks": n}
     hud: dict | None = None
+    end: str | None = None          # FSC-0097: what the result screen said of a survivor (ENDS), None: not read – never its text
     # 1.57.145: what happened when – kept for normal rounds only (a farming round's course says nothing). Seconds
     # since the round's start; never a player's name: ``events`` = the survivor list's changes and chase ends
     # [[second, kind, row 0–4]] (EVENT_KINDS, as "<file>.events.json" beside a recording), ``points`` = the score
     # events counted top right [[second, category, points, the game's own name of the event]]
     events: list | None = None
     points: list | None = None
+    asks: bool | None = None        # FSC-0097: True: saved by a version that asks for an unclear result – older rounds never are
     # FSC-0026: True for a round made from an official match alone (official.alone), in memory only. No annotation on
     # purpose: that makes it no field of the dataclass, so it never reaches rounds.jsonl
     match_only = False
@@ -410,6 +412,7 @@ def _round_line(line: str):
                  killer=str(d.get("killer") or ""), sys=_sys(d.get("sys")), **_stalls(d),
                  balance=_balance(d.get("balance")), score=_score(d.get("score")), chases=_chases(d.get("chases")),
                  verdict=d.get("verdict") if d.get("verdict") in VERDICTS else None, hud=_hud(d.get("hud")),
+                 end=d.get("end") if d.get("end") in ENDS else None, asks=True if d.get("asks") is True else None,
                  events=_events(d.get("events")), points=_points(d.get("points")),
                  **_extra(d))
 
@@ -448,7 +451,8 @@ def _hud(v) -> dict | None:
     return out
 
 
-VERDICTS = ("W", "L")         # 1.57.118: Round.verdict
+VERDICTS = ("W", "L", "X")    # 1.57.118: Round.verdict; FSC-0097: "X" = the user does not want the round counted
+ENDS = ("escaped", "dead")    # FSC-0097: Round.end
 MAX_CHASES = 50               # 1.57.117: chases kept per round – more is a broken line
 
 
@@ -852,14 +856,15 @@ def set_role(path: str, t: float, role: str):
     return _first(set_role_many(path, [t], role))
 
 
-def set_verdict(path: str, t: float, verdict: str | None):
-    """1.57.118: the user's own win/loss ("W" / "L", None = none) of the round that started at ``t``. Returns the
-    changed round, or None (no such round / already so)."""
+def set_verdict(path: str, t: float, verdict: str | None, was=...):
+    """1.57.118: the user's own word (VERDICTS, None = none) on the round that started at ``t``. Returns the
+    changed round, or None (no such round / already so). FSC-0097: ``was``: only while it still says this – the
+    question on the overview never writes over a word given elsewhere since it was drawn."""
     if verdict is not None and verdict not in VERDICTS:
         raise ValueError(verdict)
 
     def change(hit):
-        if hit.verdict == verdict:
+        if hit.verdict == verdict or (was is not ... and hit.verdict != was):
             return False
         hit.verdict = verdict
         return True

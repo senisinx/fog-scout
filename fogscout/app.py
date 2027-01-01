@@ -10,7 +10,7 @@ import threading
 import time
 import traceback
 
-from . import corpus, fsops, i18n, inputs, launch, layout, mapimage, mapnotes, mapstyle, obsrec, regions, restart, tooltip
+from . import corpus, fsops, i18n, inputs, launch, layout, mapimage, mapnotes, mapstyle, obsrec, regions, restart, scope, tooltip
 from . import duel, scoreview, sysview, timers
 from .skin import accent_rgba
 from . import uimodel as ui
@@ -40,7 +40,7 @@ from .app_sysinfo import HUD_SHOWN, OPACITY_KEYS, SysInfo
 from .app_qt import QtShell
 from .app_overlay import OverlayTab, anchor_label
 from .app_place import MAX_HEIGHT, OverlayPlacement
-from .app_recordings import RecordingsTab
+from .app_recordings import RecordingsTab, editors_asked
 from .app_scenes import ScenesTab
 from .app_export import ExportDialog
 from .app_spotify import SpotifyUpNext
@@ -51,6 +51,9 @@ from .app_loadouts import SAMPLE as LOADOUT_SAMPLE, LoadoutsCard, placed as load
 from .app_charts import ChartsCard, picture as charts_picture, samples as charts_samples
 from .app_timers import TimersCard, picture as timers_picture
 from .app_calc import CalcTab
+from .app_minimal import MinimalMixin
+from .app_scope import ScopeMixin
+from .app_tour import TourMixin
 from .pictures import open_picture
 
 LANGS = [("en", "EN"), ("de", "DE"), ("fr", "FR"), ("es", "ES"), ("es-MX", "ES-MX"), ("it", "IT"),
@@ -97,7 +100,7 @@ log = logging.getLogger("fogscout")
 
 
 class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUpNext, YouTubeUpload, LobbyInfo,
-          Hotkeys, SettingsTab, PaletteMixin, CalcTab,
+          Hotkeys, SettingsTab, PaletteMixin, CalcTab, TourMixin, ScopeMixin, MinimalMixin,
           SysInfo, InputsCard, LoadoutsCard, ChartsCard, TimersCard, OverlayPlacement, LayoutMemory, OverlayTab, QtShell):
     def __init__(self, root_dir: str, simulate: str | None = None, start_in_tray: bool = False, progress=None,
                  data_dir: str | None = None, start_clock=None):
@@ -123,7 +126,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             askai.service(name).told = name == askai.DEFAULT_SERVICE or self.settings.get(name + "_told") is True
         self._ai_names()
         self._secrets_plain = self._secrets_upgrade()     # 1.28: "plain:" → encrypted, before anything reads them
-        self._joined_preload()           # 1.16.2: the statistics files are parsed while the window is built
+        if not self._minimal():
+            self._joined_preload()       # 1.16.2: the statistics files are parsed while the window is built
         self._matches_since_decide()
         self._start_step("Einstellungen (App)")
         self._progress(0.3, _("Lade Maps …"))
@@ -165,8 +169,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._off_watch = FolderWatch()          # 1.38.7: the download folder listed only when it changed
         self._off_next = self._off_fast_until = 0.0     # next look into the download folder / look often until
         self._off_script = 0             # version of the userscript that saved the last file
+        self._mguide = None              # FSC-0095: matchguide.Guide while it is open
         self._off_told = set()           # files / statuses already reported in the log
         self.toast = Toast(self.root)
+        self.toast.clear_of = self._note_clear_of
         self._queue = {"state": "idle"}  # lobby (worker "queue" events): search since / role / found lobby
         self.bloodpoints = BloodpointWatch()   # 1.13: balance from the lobby, before/after a round (cap reached?)
         self.game = None
@@ -192,8 +198,12 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._srv_busy = False
         self._srv_last_ping = 0.0
         self.recorder = obsrec.Recorder(lambda kind, **d: self.events.put(("obs", kind, d)),   # 1.4: OBS on this PC
-                                        os.path.join(self.data_dir, obsrec.WAITING))
+                                        os.path.join(self.data_dir, obsrec.WAITING),
+                                        os.path.join(self.data_dir, obsrec.obsown.FILE))
         self.recorder.protect(None)      # FSC-0032: nothing is cleaned up before the waiting uploads are known (_rec_protect)
+        self.recorder.in_round = lambda: self._hist is not None       # FSC-0132
+        self.recorder.saving = self._clips_saving                     # FSC-0133
+        self.recorder.link_due = lambda rel, place: self.youtube.linking(rel, place)      # (asked once protect knows the uploads)
         self.recorder.start()
         self._start_step("OBS")
 
@@ -262,11 +272,12 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._srv_refresh(log_summary=True)
         self._show_update_status()
         self._release_check_at_start()          # 1.33: the installed program – a new release? (only looks)
-        self._news_check()                      # 1.8.79: "Neu seit …" on the overview after an update
+        self._news_check()                      # 1.8.79: "Was ist neu" after an update
         self._crash_check()                     # 1.36: the last run crashed – ask once to copy the diagnosis
         self.root.after(self.CRASH_ASK_DELAY_MS, self._voices_check)   # 1.57.216: records voices already – told once
         self._backup_start()                    # 1.8.80: daily copy of rounds.jsonl/official.jsonl → backup/
-        self._score_icons_load()                # 1.57.67: the game's category icons seen so far (cache/score_icons)
+        if not self._minimal():
+            self._score_icons_load()            # 1.57.67: the game's category icons seen so far (cache/score_icons)
         if not IS_WIN and not simulate:
             self._log(_("Kein Windows: Fenstersuche, Hotkeys und Click-Through sind nur unter Windows aktiv."), "System")
 
@@ -274,7 +285,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._progress(0.72, _("Öffne Fenster …"))
         # notification area icon; "minimise" hides the window there
         from .tray import Tray
-        self.tray = Tray(self._tray_post)
+        self.tray = Tray(self._tray_post, self._minimal())
         if IS_WIN and self.settings.get("tray", True):
             self._tray_start()
         self._start_step("Infobereich")
@@ -563,7 +574,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
     # -------------------------------------------------------------- tab: log
     def _tab_log(self):
         outer, f = self._fixed_tab()
-        top = ui.Frame(f)
+        self.log_top = top = ui.Frame(f)
         top.pack(fill="x", pady=(0, 6))
         # 1.57.104 (user picked draft "Log A"): the categories as chips with their number of lines, "Alle" and
         # "Nur Fehler" one click each, "Diagnose kopieren" up here (was at the foot)
@@ -580,7 +591,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self.log_chips[c] = b
         self.log_only_err = ui.Button(top, text=_("Nur Fehler"), command=self._log_only_errors)
         self.log_only_err.pack(side="left", padx=(12, 0))
-        ui.Button(top, text=_("Diagnose kopieren"), command=self.show_diagnose).pack(side="right")
+        self.log_diagnose_btn = ui.Button(top, text=_("Diagnose kopieren"), command=self.show_diagnose)
+        self.log_diagnose_btn.pack(side="right")
         self.log_search_var = ui.StringVar(value="")       # 1.2.19: a text filter over the lines
         self._log_search_last = ""
         search = ui.Entry(top, textvariable=self.log_search_var, width=22)
@@ -607,6 +619,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._qt_maps_rev = getattr(self, "_qt_maps_rev", 0) + 1
         self._fill_list()
         if self.qt is not None:
+            self._news_aside()
             self.qt.show_page("maps", search=text)
 
     # ============================================================ actions
@@ -693,7 +706,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._thumb_rev = getattr(self, "_thumb_rev", 0) + 1
 
     def _overview_thumb(self):
-        """The current map's picture for the overview page (≤ 480 px), made once per map."""
+        """The current map's picture for the overview page, made once per map."""
         full = getattr(self, "_thumb_full", None)
         if getattr(self, "_thumb_src", None) is None and full is not None:
             ahead = getattr(self, "_thumb_ahead", None)       # 1.57.34: made by the worker with the picture
@@ -703,10 +716,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                 self._thumb_src = self._thumb_of(full)
         return getattr(self, "_thumb_src", None)
 
-    @staticmethod
-    def _thumb_of(full):
+    def _thumb_of(self, full):
+        side = 960 if self._minimal() else 480         # FSC-0081: larger there
         src = full.copy()
-        src.thumbnail((480, 480))
+        src.thumbnail((side, side))
         return src
 
     @staticmethod
@@ -932,8 +945,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                 self.show_map(first[0], first[1], "manual", _("Testanzeige"))
                 self._test_map = True            # loaded only for the test: hidden again when it ends
         self._force_until = time.time() + 10
-        self._log(_("Test: Overlay 10 s lang an seiner normalen Position, mit Systemwerten, „Heute“ und Musik "
-                    "(Beispielwerte, wenn nichts anliegt) – nochmal drücken beendet den Test."), "Overlay")
+        if not self._minimal():                  # the words name what "Minimal" has not
+            self._log(_("Test: Overlay 10 s lang an seiner normalen Position, mit Systemwerten, „Heute“ und Musik "
+                        "(Beispielwerte, wenn nichts anliegt) – nochmal drücken beendet den Test."), "Overlay")
         self.test_btn.configure(text=_("Test beenden"))
         self._tick_overlay(reschedule=False)
 
@@ -966,7 +980,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._unload_test_map()              # still the test map (no map chosen meanwhile): away again
         self.edit_btn.configure(text=_("Fertig") if on else _("Anordnen"))
         self.overlay.set_locked(on and "map" in self._locked_names())       # 1.46: a locked map stays put
-        if on:                     # 1.64.1: also without a map – the preview (tab Overlay) shows everything
+        if on and not self._minimal():     # 1.64.1: also without a map – the preview (tab Overlay) shows everything
             self._log(_("Alle Elemente mit der Maus ziehen (im Spiel oder in der Vorschau): Karte, Infos, "
                         "Systemwerte, Heute, Eingaben, Musik. Rechtsklick auf ein Element = Menü "
                         "(Ausblenden, Position zurücksetzen, Sperren), Strg+Mausrad = Grösse. Danach „Fertig“ oder Hotkey."), "Overlay")
@@ -1273,6 +1287,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._hotkey(ev[1])
         elif isinstance(ev, tuple) and ev[0] == "hotkey_failed":
             self._hotkey_failed(*ev[1:])
+        elif isinstance(ev, tuple) and ev[0] == "calc":
+            self._calc_advised(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "srv_ping":
             self._srv_ping_done(ev[1])
         elif isinstance(ev, tuple) and ev[0] == "srv_fw":
@@ -1289,7 +1305,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                     self.qt.show_page(ev[1][5:])
             else:
                 {"open": self._show_main, "toggle": self.toggle_overlay,
-                 "quit": self.quit}.get(ev[1], lambda: None)()
+                 "quit": self._quit_asked}.get(ev[1], lambda: None)()
         elif isinstance(ev, tuple) and ev[0] == "autostart":
             self._autostart_state(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "setup_done":
@@ -1300,7 +1316,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._update_checked(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "status_upd":
             self.upd_status.set(ev[1])
-            self._update_say(ev[1], percent=ev[2] if len(ev) > 2 else None)
+            self._update_say(ev[1], percent=ev[2] if len(ev) > 2 else None, amount=ev[3] if len(ev) > 3 else None)
         elif isinstance(ev, tuple) and ev[0] == "upd_ready":
             self._release_ready(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "upd_failed":
@@ -1327,6 +1343,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._event(ev)
 
     def _hotkey(self, name):
+        if not scope.visible(self.settings, (name,), scope.HIDDEN_HOTKEYS):        # pressed just before "Minimal" gave the key back
+            return
         {"toggle_overlay": self.toggle_overlay, "next_variant": self.next_variant, "scan_now": self.scan_now,
          "next_map": lambda: self.step_map(1), "prev_map": lambda: self.step_map(-1),
          "bigger": lambda: self._resize(0.03), "smaller": lambda: self._resize(-0.03),
@@ -1446,7 +1464,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             # stats page) must not keep the map up: the worker sends no second match_end
             self._closed_round = (d.get("gen"), (self._hist or {}).get("t"))      # 1.11.8: for a later role
             try:
-                self._hist_close(d.get("t") or time.time(), d.get("role"))
+                self._hist_close(d.get("t") or time.time(), d.get("role"), d.get("end"))
             except Exception:
                 self._report_once("Rundenverlauf", traceback.format_exc())
         elif k == "result_role":                  # 1.11.8: the result screen's role on a second look
@@ -1553,7 +1571,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         return (0, 0) + self.root.screen_size()
 
     # the tick's steps: (name for errors and the lag list, methods) – each in its own try
-    TICK_STEPS = (("overlay", ("_tick_unsure", "_tick_timer", "_stage_sync", "_place_overlay", "_stage_feed")),
+    TICK_STEPS = (("Umfang", ("_scope_tick",)),                    # FSC-0081: first – the others see what is switched off
+                  ("overlay", ("_tick_unsure", "_tick_timer", "_stage_sync", "_place_overlay", "_stage_feed")),
                   ("layout", ("_layout_size_tick",)),
                   ("offizielle Daten", ("_official_tick", "_joined_ahead_tick")),
                   ("show", ("_show_tick",)),
@@ -1564,10 +1583,13 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
     def _tick_overlay(self, reschedule=True):
         # 1.8.67 (user: "Statistik dauert ewig zum Laden"; the diagnosis only said "App._tick_overlay 6005 ms"): each
         # step that holds the window up gets its own line in the lag list ("Takt: Qt", "Takt: offizielle Daten" …)
+        idle = scope.IDLE_STEPS if scope.minimal(self.settings) else ()
         for key, names in self.TICK_STEPS:
             t0, slow = time.perf_counter(), False
             try:
                 for name in names:
+                    if name in idle:
+                        continue
                     t1 = time.perf_counter()
                     try:
                         getattr(self, name)()
@@ -2082,6 +2104,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                  for t in ts]
         self.alias_var.set("; ".join(items) if items else
                            _("Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen."))
+        self.alias_clear_btn.configure(state="normal" if items else "disabled")
 
     def _clear_aliases(self):
         if not self.settings.get("user_aliases"):
@@ -2255,6 +2278,21 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             askai.end_questions()
         self.events.put(("tray", action))
 
+    def _quit_asked(self):
+        """The user closed the window or chose „Beenden“ in the tray (user, 31.12.2026: a warning while a round runs). Not for a restart,
+        an update or the end of the Windows session: those go to quit() themselves."""
+        if self._hist is not None and self.game is not None and not self._quitting:
+            self._show_main()                    # from the tray: the question is asked in the window
+            if self.qt is not None:
+                from . import askai
+                askai.questions_again()          # it may stay open
+                if not self._ask(_("Runde läuft noch"),
+                                 _("Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und "
+                                   "bleibt erhalten."), self._quit_asked, ok_text=_("Trotzdem beenden"), danger=True,
+                                 cancel_text=_("Weiterlaufen lassen")):
+                    return
+        self.quit()
+
     def quit(self):
         if self._quitting:                       # e.g. tray "Beenden" and the window's X in the same poll
             return
@@ -2276,7 +2314,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                                 getattr(self, "duel_win", None))
                     if w is not None]
             # first the clip saves still running: stopped, or done ones into the clips list while the recorder runs
-            steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
+            steps = [lambda: editors_asked(self, True),
+                     self.obs_setup_cancel,                    # FSC-0100: nothing is written to OBS's settings any more
+                     self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
                      self._yt_quit,                              # FSC-0021: before the save – its queue goes with it
                      self._stage_close, self._qt_close,
@@ -2290,6 +2330,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                      lambda: self.worker.join(timeout=4),        # let a running OCR call finish cleanly
                      # 1.8.38: OBS stops a round still running – else it records on and blocks the next start
                      lambda: self.recorder.join(timeout=QUIT_RECORDER_S),
+                     lambda: getattr(self, "_overlay_writer", None) is not None and self._overlay_writer.clear(),
                      # FSC-0069: the answer to a question that was out already may have come meanwhile – it was paid for
                      # (not into settings that were replaced: they are not saved any more)
                      lambda: not self.settings.frozen and askai.book(self.settings.data) and self.settings.save()]

@@ -289,14 +289,6 @@ EN = {
     "Einstellungen der Sicherung nicht lesbar: {error}": "The backup's settings cannot be read: {error}",
     "Die Sicherung enthält auch Einstellungen – übernehmen ersetzt die aktuellen.": "The backup holds settings too – taking them replaces the current ones.",
     "Installation prüfen": "Check installation",
-    'Weitere Optionen':
-        'More options',
-    'Einzelheiten':
-        'Details',
-    'Lobby':
-        'Lobby',
-    'Runden und Match-Daten':
-        'Rounds and match data',
     'Prüft, ob alle Teile des Programms da sind und laufen.':
         'Checks that every part of the program is there and works.',
     'Alles in Ordnung – {n} Prüfungen bestanden.':
@@ -384,7 +376,7 @@ EN = {
         "Switches what maps with floors (Midwich) show: both one below the other → bottom → top → both. Lasts "
         "until the next map.",
     "Etagen untereinander zeigen": "Show floors one below the other",
-    "An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so groß wie "
+    "An: Karten mit Etagen (Midwich) zeigen alle Etagen untereinander, oben über unten – jede so gross wie "
     "eine normale Karte, soweit der Platz reicht. Aus: Sie starten mit der unteren Etage. Der Knopf „Etage“ "
     "oder der Hotkey schaltet jederzeit um.":
         "On: maps with floors (Midwich) show all floors one below the other, top above bottom – each as big as "
@@ -481,10 +473,8 @@ EN = {
         'With a VPN you can still end up elsewhere. BHVR has neither allowed nor forbidden programs like this – it is up to you.',
     "Warte auf Windows (Administratorrechte) …": "Waiting for Windows (administrator rights) …",
     "Aus": "Off",
-    "DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem "
-    "Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.":
-        "DBD runs at {w}×{h}, smaller than 1920×1080: detection is less reliable (above all the lobby "
-        "button and killer name). Make the window bigger or use “Windowed Fullscreen”.",
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.':
+        'DBD runs at {w}×{h}, smaller than 1920×1080: the lobby button and the killer name are read less reliably, the map hardly so. Make the window bigger if you can.',
     "DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und "
     "Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.":
         "DBD window is narrower than 16:9 ({w}×{h}): this shape is untested, map and round-end "
@@ -683,6 +673,12 @@ EN = {
     "Freigeben": "Unblock",
     "Importieren": "Import",
     "Markieren": "Mark",
+    "Runde läuft noch":
+        "Round still running",
+    "Beendest du Fog Scout jetzt, wird diese Runde nicht fertig erfasst. Eine laufende Aufnahme endet hier und bleibt erhalten.":
+        "If you quit Fog Scout now, this round is not recorded to its end. A running recording ends here and is kept.",
+    "Weiterlaufen lassen":
+        "Keep running",
     "Trotzdem beenden": "Quit anyway",
     "Rundenverlauf gelöscht.": "Round history deleted.",
     "Löscht alle gespeicherten Runden (Datei rounds.jsonl) – nach einer Rückfrage, vorher kommt eine Kopie in den Ordner backup.":
@@ -730,10 +726,34 @@ EN = {
         "The automatic installation of this update did not finish.",
     "Update auf Fog Scout {version}":
         "Update to Fog Scout {version}",
-    "Herunterladen":
+    "Download":
         "Download",
-    "Installieren und neu starten":
-        "Install and restart",
+    "Prüfung":
+        "Check",
+    "Installation":
+        "Installation",
+    "Wird heruntergeladen":
+        "Downloading",
+    "Bereit zum Installieren":
+        "Ready to install",
+    "Wird installiert":
+        "Installing",
+    "Warten auf deine Zustimmung":
+        "Waiting for your permission",
+    "Update unterbrochen":
+        "Update interrupted",
+    "Erneut versuchen":
+        "Try again",
+    "Minimieren":
+        "Minimise",
+    "{got} von {total} MB":
+        "{got} of {total} MB",
+    "noch etwa {n} s":
+        "about {n} s left",
+    "noch etwa {n} min":
+        "about {n} min left",
+    "Windows fragt, ob das Setup Änderungen vornehmen darf. Mit „Ja“ geht es weiter.":
+        "Windows asks whether the setup may make changes. It goes on with “Yes”.",
     "Windows fragt nach Administratorrechten …": "Windows is asking for administrator rights …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout closes in a moment. The setup then shows the progress and starts Fog Scout again.",
@@ -790,9 +810,9 @@ EN = {
     "Wird eingerichtet …": "Setting up …",
     "Startet ab jetzt mit Windows im Infobereich.": "From now on starts with Windows in the notification area.",
     "Startet nicht mehr mit Windows.": "No longer starts with Windows.",
-    "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und Infobereich).":
-        "From now on starts with Windows in the notification area (can be switched off under Settings → "
-        "Start and notification area).",
+    "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Allgemein).":
+        "From now on starts with Windows in the notification area (can be switched off under "
+        "Settings → General).",
     "Autostart mit Windows fehlgeschlagen: {error}": "Starting with Windows could not be set up: {error}",
     "Fehlgeschlagen: {error}": "Failed: {error}",
     "Nur unter Windows.": "Windows only.",
@@ -1056,9 +1076,9 @@ EN = {
         "no F8 clips – a running recording ends with the round as usual. Everything else under Settings → "
         "Recordings.",
     "Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD "
-    "nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.":
+    "nicht vorne ist“ bleiben unter Einstellungen → Meldungen.":
         "Sound and notification window as soon as DBD has found a lobby. The countdown reminder and “only while "
-        "DBD is not in front” stay under Settings → Detection → Notifications.",
+        "DBD is not in front” stay under Settings → Messages.",
     "Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die "
     "Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.":
         "The card with CPU/GPU temperature, load and memory in the black bar. Switching it on puts it back where "
@@ -1225,7 +1245,6 @@ EN = {
     "aufgegeben": "abandoned",
     "verlassen": "left",
     "Stats-Seite öffnen, wenn DBD beendet wird": "Open the stats page when DBD is closed",
-    "Userscript kopieren": "Copy userscript",
     "Stats-Seite öffnen": "Open stats page",
     "⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden („Diagnose kopieren“).":
         "⚠ Unknown status on the stats page: {list} – not counted. Please report (\"Copy diagnostics\").",
@@ -1235,10 +1254,8 @@ EN = {
         "more often.",
     "⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.":
         "⚠ {n}× a different map than detected, last {when}: detected {ours}, the page says {theirs}.",
-    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und in Tampermonkey "
-    "ersetzen.":
-        "⚠ The userscript is outdated (version {old}, current {new}) – \"Copy userscript\" and replace it in "
-        "Tampermonkey.",
+    "⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – unter „Im Browser einrichten“ auf „Skript installieren“ klicken und in Tampermonkey bestätigen.":
+        "⚠ The userscript is outdated (version {old}, current {new}) – under \"Set up in the browser\" click \"Install script\" and confirm it in Tampermonkey.",
     "Stats-Seite konnte nicht geöffnet werden: {error}": "Could not open the stats page: {error}",
     "DBD beendet – Stats-Seite geöffnet; das Userscript speichert die Matches.":
         "DBD closed – stats page opened; the userscript saves the matches.",
@@ -1291,7 +1308,6 @@ EN = {
         "to past rounds.",
     "Abgleich mit der Stats-Seite": "Check against the stats page",
     "Noch keine offiziellen Daten.": "No official data yet.",
-    "Neu seit {version}": "New since {version}",
     "sofort": "instant",
     'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
         'HWiNFO is not running: CPU temperature, CPU power and FPS are missing.',
@@ -1316,25 +1332,16 @@ EN = {
     "Tägliche Kopie von rounds.jsonl und official.jsonl nach {folder}/ (nur bei Änderungen, die letzten {n} Stände je Datei; vor „Alle Runden löschen“ eine zusätzliche): {state}":
         "Daily copy of rounds.jsonl and official.jsonl to {folder}/ (only on changes, the last {n} copies per file; one more before \"Delete all rounds\"): {state}",
     "Verstanden": "Got it",
-    "Aus HISTORY.de.md, die neuesten zuerst.": "From HISTORY.md, newest first.",
-    "Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.":
-        "Hides the card \"New since …\" until the next new version arrives.",
     "Offizielle Match-Daten": "Official match data",
-    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
-        '1. Install Tampermonkey in the browser (Chrome/Edge: switch on "Allow User Scripts" in the extension\'s details).\n2. "Copy userscript", paste it there as a new script and save it.\n3. Sign in on stats.deadbydaylight.com.\nWhen the page opens, new matches are added by themselves (the last 30).',
+    "1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Skript installieren“ klicken und in Tampermonkey bestätigen. Oder „Skript kopieren“ und dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).":
+        "1. Install Tampermonkey in the browser (Chrome/Edge: switch on \"Allow User Scripts\" in the extension's details).\n2. Click \"Install script\" and confirm it in Tampermonkey. Or \"Copy script\", paste it there as a new script and save it.\n3. Sign in on stats.deadbydaylight.com.\nWhen the page opens, new matches are added by themselves (the last 30).",
     "Alle Matches neu speichern": "Save all matches again",
     "Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines "
     "neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.":
         "Opens the stats page so that the userscript saves its last 30 matches once more although none is new – "
         "after a new install or when the file got lost.",
-    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch "
-    "einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine "
-    "Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher „Userscript "
-    "kopieren“ und in Tampermonkey ersetzen.":
-        "The stats page opens in the browser. The userscript (version {n} or newer) saves its last 30 matches once "
-        "more although none is new; the program takes them right away – known ones count once. If no file comes: the "
-        "browser's console (F12) says whether the script runs. Older userscripts: \"Copy userscript\" first and "
-        "replace it in Tampermonkey.",
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) speichert ihre letzten 30 Matches noch einmal, auch wenn keines neu ist; das Programm übernimmt sie gleich – bekannte zählen nur einmal. Kommt keine Datei: in der Console des Browsers (F12) steht, ob das Skript läuft. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "The stats page opens in the browser. The userscript (version {n} or newer) saves its last 30 matches once more although none is new; the program takes them right away – known ones count once. If no file comes: the browser's console (F12) says whether the script runs. Older userscripts: click \"Install script\" first.",
     # statistics: trend page, today line (1.37)
     "Verlauf": "Trend",
     "Nur Runden, die einem Match auf der Stats-Seite zugeordnet sind. Die Maus über einer Säule zeigt Wert und Anzahl "
@@ -1415,8 +1422,6 @@ EN = {
     'Maps – am häufigsten gespielt': 'Maps – most played',
     'Median {time}': 'median {time}',
     'Noch keine Killer-Runde mit Ergebnis von der Stats-Seite.': 'No killer round with a result from the stats page yet.',
-    'keine Killer-Runden mit Stats-Daten': 'no killer rounds with stats data',
-    'keine Survivor-Runden mit Stats-Daten': 'no survivor rounds with stats data',
     '{map} · {killer}: Ø {kills} Kills ({n} Runden)': '{map} · {killer}: avg. {kills} kills ({n} rounds)',
     '{n} Matches': '{n} matches',
     '{time} gespielt': '{time} played',
@@ -1486,16 +1491,8 @@ EN = {
         'Five generators, everyone together',
     'Fünf Generatoren, jeder allein':
         'Five generators, everyone alone',
-    'Great Skill Checks':
-        'Great skill checks',
-    'Kicks am Generator':
-        'Kicks on the generator',
     'Killer kommt bei':
         'Killer arrives at',
-    'Killer-Build':
-        'Killer build',
-    'Laufweg zwischen Generatoren':
-        'Walk between generators',
     'Mit Diminishing Returns: {on} · ohne: {off} (ein Generator, alle, ohne Killer).':
         'With diminishing returns: {on} · without: {off} (one generator, everyone, no killer).',
     'Rechner':
@@ -1516,10 +1513,6 @@ EN = {
         'Skill check chance per second (with the chosen perks): {odds}',
     'Tempo am Generator (Ladungen pro Sekunde, Grundwert 1): {speeds}':
         'Speed on the generator (charges per second, base 1): {speeds}',
-    'Verfehlte Skill Checks':
-        'Missed skill checks',
-    'Weg nach dem Kick':
-        'Away after the kick',
     'Werte aus dem Dead by Daylight Wiki (deadbydaylight.wiki.gg, Stand {date}), nach jedem Patch zu prüfen. Nicht berechnet: {names}.':
         'Values from the Dead by Daylight Wiki (deadbydaylight.wiki.gg, as of {date}), to be checked after every patch. Not calculated: {names}.',
     'mit Killer':
@@ -1624,8 +1617,6 @@ EN = {
         'Rounds from the map banner to the end of the round (from 1 min), stored only locally.',
     ' für Survivor {n}':
         ' for survivor {n}',
-    'Als Build A merken':
-        'Keep as build A',
     'Andere heilen':
         'Healing others',
     'Aufheben und Ablegen':
@@ -1640,8 +1631,6 @@ EN = {
         'Condition',
     'Befreien':
         'Unhooking',
-    'Bereich':
-        'Area',
     'Bester nächster Perk':
         'Best next perk',
     'Bewegung (Haste, Hindered)':
@@ -1680,8 +1669,6 @@ EN = {
         'Healing and recovering',
     'Hex-Totem segnen':
         'Blessing a Hex totem',
-    'Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Die Ergebnistabelle zeigt ihn danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.':
-        'Keeps what is chosen now (builds and assumptions) as build A. The result table then shows it beside everything you change – a way to compare two builds.',
     'Item':
         'Item',
     'Killer mit 3,85 m/s':
@@ -1756,7 +1743,7 @@ EN = {
         'Forgets build A; the table shows only what is chosen now again.',
     'Vergleich beenden':
         'End comparison',
-    'Von mehreren Boni (oder Mali) auf dasselbe zählt der größte voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
+    'Von mehreren Boni (oder Mali) auf dasselbe zählt der grösste voll, der zweite zur Hälfte, der dritte zu 25 %, der vierte zu 12,5 %, jeder weitere zu 5 % (seit Patch 9.6.0). Boni werden addiert, Mali multipliziert.':
         'Of several bonuses (or penalties) on the same thing the largest counts fully, the second half, the third 25 %, the fourth 12.5 %, every further one 5 % (since patch 9.6.0). Bonuses add up, penalties multiply.',
     'Zeit je Aktion; ohne Grundwert im Wiki steht nur das Tempo da.':
         'Time per action; without a base value in the wiki only the speed is shown.',
@@ -1808,8 +1795,6 @@ EN = {
         '{side}: no further perk changes anything here.',
     '{s} s lang':
         'for {s} s',
-    '„Als Build A merken“ hält die jetzige Auswahl fest; danach zeigt die Tabelle jede Änderung daneben.':
-        '“Keep as build A” holds what is chosen now; the table then shows every change beside it.',
     'Tempo (relativ)':
         'Relative speed',
     '+{n} Ladungen im Werkzeugkasten':
@@ -1830,8 +1815,6 @@ EN = {
         '+ {n} more',
     'Update gesperrt: OBS nimmt gerade auf – der Neustart würde die Aufnahme beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
         'Update locked: OBS is recording – the restart would end the recording. Stop the recording, then click “Update and restart” again.',
-    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
-        'Add-ons: all of the chosen killer. Worked out are those with Haste, Hindered, Mangled or an action speed; the power itself only counts where a chosen add-on strengthens it.',
     'Ohne berechenbare Wirkung: {names}.':
         'Without an effect the calculator works out: {names}.',
     '1 = die Survivor leiden nach dem Heilen unter dem Effekt':
@@ -2097,7 +2080,6 @@ EN = {
         'previous one back.',
     "Weich ein- und ausblenden": "Fade in and out smoothly",
     "In kleinen DBD-Fenstern ausblenden": "Hide in small DBD windows",
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und OBS-Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.': 'If DBD runs in a small window (picture smaller than 1920×1080 or narrower than 16:9), the program shows nothing in the game – like the master switch. Map detection, statistics and OBS recordings go on. When the window is big again, the overlay comes back by itself.',
     'Kleines DBD-Fenster ({w}×{h}) – Overlay ausgeblendet, Runden werden weiter gezählt und aufgenommen.': 'Small DBD window ({w}×{h}) – overlay hidden, rounds are still counted and recorded.',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.': 'Update locked: a round is running. Click “Update and restart” again after the round ends.',
     'Alle Farming-Runden der Auswahl, auch mit „Farming ausblenden“. Falsch erkannt? Unter „Letzte Runden“ ändern. Wartezeit „sofort“: Die Lobby war schon voll.': 'All farming rounds of the selection, even with "Hide farming" on. Wrongly detected? Change it under "Last rounds". Wait "instant": the lobby was full already.',
@@ -2209,7 +2191,7 @@ EN = {
     'Alle Maps': 'All maps',
     'Zuletzt gespielt': 'Played last',
     'Suchen: Name, Realm, Abkürzung …': 'Search: name, realm, abbreviation …',
-    'Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim '
+    'Klick oder Enter = gross ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die Erkennung übernimmt beim '
     'nächsten Match wieder.':
         'Click or Enter = view big · double click or Ctrl+Enter = show now. Detection takes over again at the next '
         'match.',
@@ -2273,10 +2255,6 @@ EN = {
     'Stats-Seite': 'Stats page',
     'nicht eingerichtet': 'not set up',
     'Match-Daten': 'Match data',
-    'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem '
-    'Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
-        'Kills, escapes and bloodpoints of your rounds come from stats.deadbydaylight.com – loaded by your browser, '
-        'not by the program. Can be set up later too (Settings → Match data → Official match data).',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, '
     'Entkommen und Bloodpoints in der Statistik.': 'To Settings → Match data → Official match data: the userscript into '
                                                    'the browser once, then kills, escapes and bloodpoints count in '
@@ -2345,7 +2323,6 @@ EN = {
     "Verbindungen": "Connections",
     "Ton": "Sound",
     "Aufräumen": "Clean-up",
-    'Jede Runde mit OBS aufnehmen': 'Record every round with OBS',
     'Port': 'Port',
     'Passwort': 'Password',
     'Verbindung testen': 'Test connection',
@@ -2354,8 +2331,6 @@ EN = {
     'Platz für Aufnahmen': 'Room for recordings',
     'Ganze Platte (Älteste weg, wenn sie voll wird)': 'Whole drive (oldest go when it fills up)',
     "Vorlauf aus dem OBS-Wiederholungspuffer sichern": "Keep a lead-in from OBS's replay buffer",
-    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
-        'OBS records, Fog Scout starts and stops it for each round.\n1. In OBS enable the server under Tools → WebSocket Server Settings.\n2. Enter port and password under Connections → OBS connection.\nRecommended: format MKV or hybrid MP4, window rather than game capture.',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)': 'Folder for the recordings (e.g. on the external drive)',
     'Aufnahmeordner: {path}': 'Recording folder: {path}',
     'Verbinde mit OBS …': 'Connecting to OBS …',
@@ -2386,20 +2361,10 @@ EN = {
     'Gespeichert: {file}': 'Saved: {file}',
     'Das Programm startet die OBS-Aufnahme beim Map-Banner und stoppt sie beim erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.': 'The program starts the OBS recording at the map banner and stops it at the detected end of the round (obs-websocket, on this PC only). OBS must be running.',
     'Verbindet sich einmal mit OBS und zeigt Version, Aufnahmezustand, Wiederholungspuffer und ob der Aufnahmeordner erreichbar ist.': 'Connects to OBS once and shows its version, whether it records, the replay buffer and whether the recording folder is reachable.',
-    'Ordner, in den OBS die Runden legt – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.': 'Folder OBS puts the rounds in – e.g. on the external drive. The drive is remembered, not its letter: if the drive gets another one, the program still finds the folder.',
     'Läuft in OBS der Wiederholungspuffer, wird er beim Map-Banner gespeichert – der Anfang (Spawn) fehlt dann nicht, aber die Datei enthält auch Lobby und Ladebildschirm. Seit 1.5.5 standardmässig aus (Wunsch des Nutzers: nur die Runde). Die Datei liegt als „(Vorlauf)“ neben der Runde.': 'If OBS\'s replay buffer is running, it is saved at the map banner – the start (spawn) is not missing then, but the file also holds the lobby and the loading screen. Off by default since 1.5.5 (user\'s wish: the round only). The file lies next to the round as "(Vorlauf)".',
     # 1.4.1
     'Wiederholungspuffer mit DBD starten und stoppen': "Start and stop the replay buffer with DBD",
     "Nur das DBD-Fenster aufnehmen": "Record only the DBD window",
-    "Dafür die OBS-Spielaufnahme verwenden": "Use OBS's game capture for it",
-    "Statt der Fensteraufnahme legt das Programm in OBS eine Spielaufnahme „Fog Scout – DBD-Spiel“ an und blendet "
-    "die Fensteraufnahme aus. Die Spielaufnahme braucht etwas weniger Leistung; OBS hängt sich dafür mit seinem "
-    "Anti-Cheat-kompatiblen Hook ins Spiel – das macht OBS, nicht dieses Programm. Ihr eigener Ton bleibt aus, der "
-    "Spielton kommt weiter über die Tonquelle „Fog Scout – DBD“. Nur zusammen mit „Nur das DBD-Fenster aufnehmen“.":
-        "Instead of the window capture the program creates a game capture \"Fog Scout – DBD-Spiel\" in OBS and hides "
-        "the window capture. The game capture needs a little less power; for it OBS hooks into the game with its "
-        "anti-cheat-compatible hook – OBS does that, not this program. Its own sound stays off, the game sound still "
-        "comes through the audio source \"Fog Scout – DBD\". Only together with \"Record only the DBD window\".",
     "Bildquelle {name} über {over} gelegt": "Picture source {name} put over {over}",
     "Bildquelle angelegt: {name} (Szene „{scene}“)": "Picture source created: {name} (scene \"{scene}\")",
     "Bildquelle in der Szene „{scene}“ ausgeblendet: {name}": "Picture source hidden in the scene \"{scene}\": {name}",
@@ -2410,8 +2375,8 @@ EN = {
     "DBD-Fenster in OBS nicht eingerichtet: {error}": "DBD window not set up in OBS: {error}",
     "OBS konnte den Wiederholungspuffer nicht starten (OBS meldet einen Fehler der Ausgabe, meist des Kodierers – Details im OBS-Log). Das Programm versucht es erst beim nächsten DBD-Start wieder; bis dahin keine Sofort-Clips (F8) und kein Vorlauf.":
         "OBS could not start the replay buffer (OBS reports an output error, mostly the encoder – details in the OBS log). The program tries again only at the next DBD start; until then no instant clips (F8) and no pre-roll.",
-    "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf; die Spielaufnahme gibt es als Häkchen darunter. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.":
-        "The program creates a window capture \"Fog Scout – DBD-Fenster\" in OBS (on top of the scene on air, fitted to the canvas) and switches it to Steam, Epic or the Store. Only the game is recorded then – without Discord, notifications and without this program's overlay. OBS captures through Windows here; game capture is the box below. Off: the source is only hidden, your own display capture stays untouched.",
+    "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.":
+        "The program creates a window capture \"Fog Scout – DBD-Fenster\" in OBS (on top of the scene on air, fitted to the canvas) and switches it to Steam, Epic or the Store. Only the game is recorded then – without Discord, notifications and without this program's overlay. OBS captures through Windows here. Off: the source is only hidden, your own display capture stays untouched.",
     'Das Programm startet den Wiederholungspuffer in OBS, sobald DBD läuft, und stoppt ihn, wenn DBD zu ist – so kostet er ausserhalb des Spiels nichts und du musst nicht daran denken.': "The program starts OBS's replay buffer as soon as DBD runs and stops it when DBD is closed – so it costs nothing outside the game and you need not think of it.",
     'Nachlauf nach dem Rundenende': 'Tail after the end of the round',
     "Overlay mit in die Aufnahme": "Overlay into the recording",
@@ -2435,7 +2400,7 @@ EN = {
     'Keine Aufnahme läuft – keine Clip-Marke gesetzt.': 'No recording is running – no clip mark set.',
     'Aufnahmen': 'Recordings',
     'Aufnahmen einrichten …': 'Set up recordings …',
-    'Öffnet die Einstellungen für die Aufnahmen mit OBS (Ordner, Verbindung).': 'Opens the settings for the recordings with OBS (folder, connection).',
+    'Öffnet die Einstellungen für die Aufnahmen (Ordner, Verbindung).': 'Opens the settings for the recordings (folder, connection).',
     'Platte nicht angeschlossen': 'drive not connected',
     'kein Ordner gewählt': 'no folder chosen',
     'Platz wird gemessen …': 'measuring room …',
@@ -2561,7 +2526,6 @@ EN = {
     'OBS bereit – Runden werden aufgenommen. {problem}': 'OBS ready – rounds are recorded. {problem}',
     'Für die Tonmischung im Clip-Editor in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken (1 alles, 2 Spiel, 3 Discord, 4 Mikrofon, 5 Hintergrund)': 'For the sound mix in the clip editor, in OBS: Settings → Output → Output mode "Advanced" → tab Recording → tick audio tracks 1 to 5 (1 everything, 2 game, 3 Discord, 4 microphone, 5 background)',
     "Jede Tonquelle auf eine eigene OBS-Tonspur": "Each sound source on an OBS track of its own",
-    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es im Kasten „Aufnahmen mit OBS“; es ändert nichts am OBS-Profil.': 'For this, in OBS: Settings → Output → Output mode "Advanced" → tab Recording → tick audio tracks 1 to 5. The program checks this when DBD starts and reports it in the card “Recordings with OBS”; it changes nothing in the OBS profile.',
     'Sofort-Clip (F8) mit Ton von:': 'Instant clip (F8) with sound from:',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.': 'Like Medal: the program assigns every sound source in OBS to track 1 (everything – plays in any player) and to its own track: DBD only 2, Discord 3, microphone 4, every other sound source in OBS (e.g. Spotify, browser) 5 = background. Windows\' desktop sound holds DBD and Discord too and therefore sits on track 1 only. In the clip editor you switch each source on or off and set its level; ffmpeg mixes them when saving. OBS writes the tracks only in the output mode "Advanced" with audio tracks 1 to 5 ticked (MKV or MP4, not FLV); the program checks this when DBD starts and reports it, but changes nothing in the OBS profile. Off = the tracks stay as set in OBS.',
     'Nur der Ton von DBD im Sofort-Clip.': 'Only the sound of DBD in the instant clip.',
@@ -2579,8 +2543,6 @@ EN = {
         'Upload only the audible sound',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
         'Everyone in the call must agree to the recording – at most one audio track is uploaded. Discord and microphone are in it if they were chosen for the clip, or for instant clips in the case of rounds.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Behind the audible sound, recordings and instant clips hold every source once more on a track of its own, even one you left out. On: at most one audio track is uploaded. For clips that is the sound you hear when playing them (none if you switched every source off), for rounds a mix of the sources ticked for instant clips. So Discord and microphone are in it if you chose them for that. If it is not certain which source is where, as in rounds and clips from versions before 1.61 or shortly after a change to the sound in OBS, nothing is uploaded and Fog Scout says so. Fog Scout goes by the tracks OBS reports, it does not check the sound itself. Your file stays as it is, a copy made for this is deleted after the upload. Off: the file is uploaded with all its audio tracks.',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         'no source is chosen for the sound (Settings → Recordings → “Instant clip (F8) with sound from”)',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -2627,7 +2589,6 @@ EN = {
     'Unbekannte Map': 'Unknown map',
     'Wiederholungspuffer in OBS läuft nicht': "OBS's replay buffer is not running",
     'Übriger Desktop-Ton': 'Other desktop sound',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.': 'The map banner comes a few seconds after the spawn. With this box OBS starts as soon as the loading screen comes after the lobby – no lobby, with the spawn. The banner names the recording afterwards. Without a banner for 3 minutes after loading the recording ends and is called "Unknown map". If loading leads back to the lobby, it ends as "Match not started".',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.': 'F8 saves OBS\'s replay buffer and puts its last seconds as an MP4 into the folder "Clips" – picture without re-encoding, seconds of work. Track 1 is the sound mix chosen below (plays everywhere), behind it lie the buffer\'s own tracks for the clip editor. The replay buffer has to be set up in OBS. F8 still sets the mark in the round recording.',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.': 'The program creates one application audio capture each for DBD and Discord in the current OBS scene (once) and mutes or unmutes the sound sources as chosen – when DBD starts and on every change here, also mid-round. OBS does the capture, the program does not touch DBD. Needs OBS 28 or newer.',
     'Ton des Spiels in der Aufnahme.': "The game's sound in the recording.",
@@ -2722,14 +2683,14 @@ EN = {
     'Beim Speichern anwenden': 'Apply when saving',
     'Die Kästen werden im gespeicherten Clip unkenntlich gemacht (dafür wird das Bild neu kodiert, auch im Format „Schnell“).': 'The boxes are hidden in the saved clip (the picture is re-encoded for that, also in the "Fast" format).',
     'Kasten zeichnen': 'Draw box',
-    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern. Nochmal drücken beendet das Werkzeug.': 'Drag out an area on the picture; boxes can be moved and resized at their bottom-right corner. Press again to end the tool.',
+    'Im Bild einen Bereich aufziehen; Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen. Nochmal drücken beendet das Werkzeug.': 'Drag out an area on the picture; boxes can be moved and resized by dragging a border. Press again to end the tool.',
     'Namen links unten': 'Names bottom left',
     'Setzt einen Kasten dorthin, wo DBD die Namen der Survivor zeigt (links unten im Spielbild) – bei Bedarf verschieben.': 'Puts a box where DBD shows the survivor names (bottom left of the game picture) – move it if needed.',
     'Kasten entfernen': 'Remove box',
     'Entfernt den markierten Kasten (Taste Entf).': 'Removes the marked box (Del key).',
     'Alle entfernen': 'Remove all',
-    'Noch kein Kasten. „Namen links unten“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.': 'No box yet. "Names bottom left" puts one on the survivor names, "Draw box" lets you drag one out.',
-    '{n} Kasten/Kästen – ziehen = verschieben, Ecke rechts unten = Grösse, Klick = markieren.': '{n} box(es) – drag = move, bottom-right corner = size, click = mark.',
+    'Noch kein Kasten. „Namen“ setzt einen auf die Survivor-Namen, „Kasten zeichnen“ lässt dich einen aufziehen.': 'No box yet. "Names" puts one on the survivor names, "Draw box" lets you drag one out.',
+    '{n} Kasten/Kästen – ziehen = verschieben, Rand ziehen = Grösse, Klick = markieren.': '{n} box(es) – drag = move, drag a border = size, click = mark.',
     '{n} Kasten/Kästen gemerkt – sie gelten auch für den nächsten Clip.': '{n} box(es) remembered – they apply to the next clip too.',
     'mit Zensur neu kodiert (wie „Genau“)': 're-encoded for the censoring (like "Exact")',
     'Retusche (aus der Umgebung übermalt)': 'Retouch (painted over from the surroundings)',
@@ -2859,8 +2820,8 @@ EN = {
         'Fetches the list of your playlists from YouTube (1 unit) into the two choices. New playlists you create on YouTube, then load the list again.',
     'YouTube: Fehler – {error}': 'YouTube: error – {error}',
     # tooltips
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        'Every new clip (F8 and from the editor) joins the queue and goes to your channel as soon as you are in neither a lobby nor a round – with the visibility on the right, private by default. Rounds are uploaded only on request (right click under Recordings). Google allows 100 uploads a day, your channel can have a daily limit of its own; the rest waits until the next day. The file stays on the disk.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte. Ist „Namen zensieren“ an, geht nur eine Kopie hoch, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind. Sie entsteht, solange DBD geschlossen ist.':
+        'Every new clip (F8 and from the editor) joins the queue and goes to your channel as soon as you are in neither a lobby nor a round – with the visibility on the right, private by default. Rounds are uploaded only on request (right click under Recordings). Google allows 100 uploads a day, your channel can have a daily limit of its own; the rest waits until the next day. The file stays on the disk. With “Hide names” on, only a copy goes up in which the survivor list, the name at the top centre and your boxes are covered. It is made while DBD is closed.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Opens the credentials page of the Google Cloud console in the browser: create a project, enable "YouTube Data API v3", create an OAuth client "Desktop app", paste client ID and secret here.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -2947,7 +2908,7 @@ EN = {
     'mit kurzer Meldung': 'with a short notification',
     'Clip wird gespeichert …': 'Saving clip …',
     'Die letzten {n} s aus dem Puffer von OBS': "The last {n} s from OBS's buffer",
-    'Clip gespeichert ✓': 'Clip saved ✓',
+    'Clip gespeichert': 'Clip saved',
     '{n} s · im Tab Aufnahmen → Clips': '{n} s · in the tab Recordings → Clips',
     'Kein Clip': 'No clip',
     'Zeigt beim Sofort-Clip (F8) unten rechts ein kleines Hinweisfenster – „Clip wird gespeichert …“ und danach „Clip gespeichert“ bzw. warum nicht. Auch im Spiel, ohne Ton; nimmt nie den Fokus.':
@@ -2995,7 +2956,7 @@ EN = {
         'Writing broke off. The hosts file may be partly changed (code {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
         'The hosts file was changed again right after writing, perhaps by antivirus or another program (code {code}).',
-    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+    'Die hosts-Datei wurde geschrieben, liess sich danach aber nicht prüfen (Code {code}).':
         'The hosts file was written but could not be checked afterwards (code {code}).',
     'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
         'Error after writing had begun. The state of the hosts file is unclear (code {code}).',
@@ -3013,15 +2974,15 @@ EN = {
     'Aufbau der Match-Daten speichern': 'Save the structure of the match data',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
         'Opens the stats page so that the userscript saves the structure of its match data once in the download folder: field names and types only, no values. That shows which further data the program could use.',
-    'Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher „Userscript kopieren“ und in Tampermonkey ersetzen.':
-        'The stats page opens in the browser. The userscript (version {n} or newer) then puts "{file}" into the download folder: only the names and kinds of the fields the page sends – no values, no names, no IDs. The program does not read this file; you can pass it on to decide which further fields should be taken. Older userscripts: first "Copy userscript" and replace it in Tampermonkey.',
+    "Die Stats-Seite öffnet sich im Browser. Das Userscript (ab Version {n}) legt danach „{file}“ in den Download-Ordner: nur die Namen und Arten der Felder, die die Seite liefert – keine Werte, keine Namen, keine IDs. Das Programm liest diese Datei nicht; du kannst sie weitergeben, um zu entscheiden, welche Felder zusätzlich übernommen werden sollen. Ältere Userscripts: vorher auf „Skript installieren“ klicken.":
+        "The stats page opens in the browser. The userscript (version {n} or newer) then puts \"{file}\" into the download folder: only the names and kinds of the fields the page sends – no values, no names, no IDs. The program does not read this file; you can pass it on to decide which further fields should be taken. Older userscripts: click \"Install script\" first.",
     'Gegner': 'Opponents',
     'Charakter': 'Character',
     'Begegnungen': 'Encounters',
     'Geopfert': 'Sacrificed',
     'Getötet': 'Killed',
     'Aufgegeben': 'Abandoned',
-    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
+    'Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt getötet (z. B. Mori), „Aufgegeben“ schliesst verlassene Matches ein. „Ø Kills ohne Aufgaben“ zählt nur Matches, in denen kein Survivor aufgab oder ging. „Farming“ = Begegnungen in Farming-Runden, die „Begegnungen“ nicht zählen.':
         'From the stats page: as killer the survivors against you and how their match ended, as survivor the killer and how your match ended. "Killed" = killed by the killer directly (e.g. a mori), "Abandoned" includes matches left. "Clean Ø kills" counts only matches in which no survivor abandoned or left. "Farming" = encounters in farming rounds, which "Encounters" leave out.',
     'Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.': 'No rounds with stats-page data in this selection yet.',
     'Schnellste 4K': 'Fastest 4K',
@@ -3062,8 +3023,8 @@ EN = {
     'Ø Punkte': 'Ø points',
     'voll': 'full',
     'Killer-Wertung: {list}': 'Killer rating: {list}',
-    'Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'No matches with a loadout in this selection yet – the stats page sends it from userscript version 3 (Settings → Match data → Official match data → "Copy userscript").',
+    "Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "No matches with a loadout in this selection yet – the stats page sends it from userscript version 3 (Settings → Match data → Official match data → \"Install script\").",
     # 1.8.49
     'Alle Modi': 'All modes',
     # 1.8.73: farming partners by character (right click in "Gegner")
@@ -3075,8 +3036,6 @@ EN = {
         '"{name}" now counts as a farming partner – {n} rounds count as farming (older ones too; recordings stay '
         'where they are).',
     '„{name}“ gilt nicht mehr als Farming-Gegner.': '"{name}" no longer counts as a farming partner.',
-    'Farming-Gegner (Rechtsklick auf einen Charakter im Reiter „Gegner“): {names}':
-        'Farming partners (right click on a character on the "Opponents" tab): {names}',
     # 1.8.76: the statistics' groups
     'Gegner & Builds': 'Opponents & builds',
     'Maps, Server & PC': 'Maps, servers & PC',
@@ -3186,10 +3145,10 @@ EN = {
         'Brightness, contrast and saturation back to 100 %.',
     'Höhe des GIFs – kleiner = kleinere Datei (Discord, Chats).':
         'Height of the GIF – smaller = smaller file (Discord, chats).',
-    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und an der Ecke rechts unten vergrössern.':
-        'Drag an area in the picture that is made unreadable – names, chat, friends list. Boxes can be moved and resized at their bottom right corner.',
-    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, Entf löscht sie.':
-        'Drag in the picture (text: click). Click a drawing to mark it, drag to move it, Del removes it.',
+    'Im Bild einen Bereich aufziehen, der unkenntlich wird – Namen, Chat, Freundesliste. Kästen lassen sich verschieben und am Rand grösser oder kleiner ziehen.':
+        'Drag an area in the picture that is made unreadable – names, chat, friends list. Boxes can be moved and resized by dragging a border.',
+    'Im Bild ziehen (Text: klicken). Eine Zeichnung anklicken markiert sie, ziehen verschiebt sie, am gestrichelten Rand ziehen ändert die Grösse, Entf löscht sie.':
+        'Drag in the picture (text: click). Click a drawing to mark it, drag to move it, drag its dashed border to resize it, Del removes it.',
     'Immer':
         'Always',
     'In Zwischenablage':
@@ -3388,8 +3347,8 @@ EN = {
     'OBS lässt Bilder aus ({n} von {total}, Kodierer überlastet) – in OBS Voreinstellung oder Auflösung senken.':
         'OBS is skipping frames ({n} of {total}, encoder overloaded) – lower the preset or resolution in OBS.',
     'OBS nicht erreichbar': 'OBS not reachable',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'Start OBS, enable its WebSocket server, check port/password (Settings → Connections → OBS connection → Test connection). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'Start OBS, enable its WebSocket server, check port/password (Settings → Connections → OBS → Test connection). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS is missing frames while rendering ({n} of {total}, graphics card busy).',
     'Pause': 'Pause',
@@ -3410,15 +3369,15 @@ EN = {
     'von OBS selbst gestartet': 'started in OBS itself',
     'Beendet die laufende Aufnahme jetzt (bei einer Runde ohne Nachlauf) und legt sie in den Aufnahmeordner.':
         'Stops the running recording now (a round without its tail) and files it in the recording folder.',
-    'Hält die laufende Aufnahme an (OBS pausiert); „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
-        'Pauses the running recording (OBS pauses); “Resume” continues it in the same file. Marks keep their place.',
+    'Hält die laufende Aufnahme an; „Fortsetzen“ setzt sie in derselben Datei fort. Marken bleiben an ihrer Stelle.':
+        'Pauses the running recording; “Resume” continues it in the same file. Marks keep their place.',
     'Merkt diesen Moment in der laufenden Aufnahme (⚑) – der Clip-Editor springt später dorthin. Ohne Sofort-Clip.':
         'Notes this moment in the running recording (⚑) – the clip editor jumps there later. Without an instant clip.',
     'Setzt die pausierte Aufnahme fort.': 'Continues the paused recording.',
-    'Startet jetzt eine OBS-Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
-        'Starts an OBS recording by hand now – outside a round too. It runs until you stop it or DBD closes; a map banner names it. Hotkey configurable.',
-    'Wie F8: speichert die letzten Sekunden aus dem OBS-Wiederholungspuffer als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
-        'Like F8: saves the last seconds of OBS\'s replay buffer as an instant clip (length under Settings → Recordings) and sets a mark if a recording is running.',
+    'Startet jetzt eine Aufnahme von Hand – auch ausserhalb einer Runde. Sie läuft, bis du sie stoppst oder DBD beendet wird; ein Map-Banner benennt sie. Hotkey einstellbar.':
+        'Starts a recording by hand now – outside a round too. It runs until you stop it or DBD closes; a map banner names it. Hotkey configurable.',
+    'Wie F8: speichert die letzten Sekunden als Sofort-Clip (Länge unter Einstellungen → Aufnahmen) und setzt eine Marke, falls eine Aufnahme läuft.':
+        'Like F8: saves the last seconds as an instant clip (length under Settings → Recordings) and sets a mark if a recording is running.',
 
     # 1.16: the editor window (qt_editor, qt_timeline, qt_library, medialib)
     "1 Eintrag": "1 entry",
@@ -3459,8 +3418,6 @@ EN = {
     "Projekt": "Project",
     "Projekt geladen: {name}": "Project loaded: {name}",
     "Projekt gespeichert: {file}": "Project saved: {file}",
-    "Projekt speichern (Strg+S) – Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme, zum späteren Weiterarbeiten.":
-        "Save the project (Ctrl+S) – cut, crop, drawings, censoring and export settings of this recording, to carry on later.",
     "Rückgängig (Strg+Z).": "Undo (Ctrl+Z).",
     "Rückgängig.": "Undone.",
     "Sichtbar": "Visible",
@@ -3545,7 +3502,7 @@ EN = {
     "{ki} hat nichts gefunden, das so nicht geteilt werden sollte.": "{ki} found nothing that should not be shared like this.",
     "Springt hin und schlägt einen Zensurkasten für diese Stelle vor.": "Jumps there and suggests a censor box for this spot.",
     "Springt hin.": "Jumps there.",
-    "Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.": "Suggestion at {at} – \"Take the suggestions\" hides the spot.",
+    "Vorschlag bei {at} – „Übernehmen“ verdeckt die Stelle.": "Suggestion at {at} – \"Apply\" hides the spot.",
     "Name lesbar": "Name readable",
     "Chat lesbar": "Chat readable",
     "Auffällig": "Stands out",
@@ -3560,7 +3517,7 @@ EN = {
     "Suche Text im Bild …": "Looking for text in the picture …",
     "Das Bild liess sich nicht nach Text durchsuchen.": "The picture could not be searched for text.",
     "Kein Text gefunden, der nicht schon verdeckt ist.": "No text found that is not hidden already.",
-    "{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.": "{n} text spots found – \"Take the suggestions\" hides them.",
+    "{n} Textstellen gefunden – „Übernehmen“ verdeckt sie.": "{n} text spots found – \"Apply\" hides them.",
     "{n} Kästen gesetzt.": "{n} boxes set.",
     "{ki} sieht sich {n} Fundstellen an …": "{ki} is looking at {n} finds …",
     "{ki} hält keine Fundstelle für einen Namen oder Chat.": "{ki} thinks none of the finds is a name or chat.",
@@ -3577,9 +3534,9 @@ EN = {
     "Schnell teilen": "Quick share",
     "Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.": "Hide names, choose the sound and export the range right here – without the big editor.",
     "Namen zensieren": "Hide names",
-    "Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.": "Covers the boxes in the clip. If there is none yet, one is put on the survivor names at the bottom left. In the picture: drag to move, the bottom-right corner resizes, Del removes.",
+    "Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, am Rand ziehen ändert die Grösse, Entf entfernt.": "Covers the boxes in the clip. If there is none yet, one is put on the survivor names at the bottom left. In the picture: drag to move, dragging a border resizes, Del removes.",
     "Aus = der Clip hat keinen Ton.": "Off = the clip has no sound.",
-    "„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.": "“Hide names” is on, but there is no box in this clip. Nothing was exported.",
+    "„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert. „Ohne Zensur exportieren“ schaltet es aus, auch für YouTube-Uploads.": "“Hide names” is on, but there is no box in this clip. Nothing was exported. “Export without hiding” switches it off, for YouTube uploads too.",
     "Kasten auf die Namen setzen": "Put a box on the names",
     "Ohne Zensur exportieren": "Export without hiding",
     "Ton beim Abspielen": "Sound on playback",
@@ -3597,12 +3554,12 @@ EN = {
     "Geteilte ausblenden": "Hide shared",
     "An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.": "On: clips the editor exported for Discord are left out of the list. They carry the label “shared” and stay in the folder “Clips”.",
     "vom letzten Mal": "from last time",
-    "Nicht mehr merken": "Stop remembering",
-    "Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.": "Remove in this clip only – the box is back in the next one.",
+    "Nur in diesem Clip löschen": "Delete in this clip only",
+    "Entfernen, auch für die nächsten Clips.": "Remove, for the next clips too.",
     "Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.":
         "A remembered box comes from an older version – please check that it is in the right place here. Once moved, it fits every picture format.",
     "Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.": "Box removed in this clip only – it is back in the next one.",
-    "Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.": "The box is no longer remembered – “Undo” brings it back.",
+    "Kasten entfernt, auch für die nächsten Clips.": "Box removed, for the next clips too.",
     "Art (alle Kästen)": "Style (all boxes)",
     "Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.": "The marked box applies only from the picture at the playhead on – e.g. when a name appears only later.",
     "Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.": "The marked box applies only up to the picture at the playhead.",
@@ -3912,8 +3869,6 @@ EN = {
         "The music fades out towards the end of the clip.",
     "Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im Export läuft die Musik weiter.":
         "The preview plays the music too – stills are silent in the preview, in the export the music keeps playing.",
-    "Eigene Tonspur (A2)":
-        "Own audio track (A2)",
     "Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die Spur A2 legen – oder die Datei direkt auf A2 ziehen.":
         "Put an audio or video file of your own (music, commentary) on track A2 at the playhead – or drag the file onto A2.",
     "Höchstens {n} Ton-Clips.":
@@ -4041,8 +3996,6 @@ EN = {
     "Runden · BP/h erst mit Match-Daten": "rounds · BP/h needs the match data",
     # 1.24.3 (phase 2): recordings, server, settings, log – states in words and colour, the next step
     "Verbindung prüfen …": "Check connection …",
-    "Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.":
-        "Opens Settings → Connections: the OBS connection (port, password) and “Test connection”.",
     "{n} Marken": "{n} marks",
     "1 Marke": "1 mark",
     "Keine Aufnahme passt zu den Filtern oben.": "No recording matches the filters above.",
@@ -4114,8 +4067,8 @@ EN = {
     "Vorschläge": "Suggestions",
     # 1.28 (user): the connection to OBS on the tab "Verbindungen"
     "OBS-Verbindung": "OBS connection",
-    "Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.":
-        "OBS port and password are under Connections → OBS connection.",
+    "Port und Passwort von OBS stehen unter Verbindungen → OBS.":
+        "OBS port and password are under Connections → OBS.",
     # 1.29 (user: "OBS-Aufnahmen mit guter Qualität"): recquality, the recording card
     "Qualität: {word} – {mbps} Mbit/s bei {size}": "Quality: {word} – {mbps} Mbit/s at {size}",
     "Qualität: Einstellungen prüfen": "Quality: check the settings",
@@ -4185,7 +4138,6 @@ EN = {
         "Restores the OBS values from before “Set in OBS”.",
     # 1.29.1 (user: "unübersichtlich, Gemeinsamkeiten zusammentun"): the settings tabs regrouped
     "Clips und Editor": "Clips and editor",
-    "Erklärung": "Explanation",
     "Sicherung und Ordner": "Backup and folders",
     "Wann aufgenommen wird": "When to record",
     # review F-03: the advanced mode's steps per encoder family (recquality.encoder_family)
@@ -4212,24 +4164,6 @@ EN = {
     "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft. Die Lobby-Meldung sagt dir mit einem Ton, wenn ein Match gefunden wurde.":
         "Fog Scout can start with Windows and wait quietly in the notification area (next to the clock) until DBD "
         "runs. The lobby notification tells you with a sound when a match was found.",
-    "Optional: OBS Studio nimmt jede Runde auf, Fog Scout sagt OBS nur, wann. Ohne OBS einfach „Weiter“.":
-        "Optional: OBS Studio records every round, Fog Scout only tells OBS when. Without OBS just “Next”.",
-    "1. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“ anhaken; unter „Verbindungsinformationen anzeigen“ stehen Port und Passwort.":
-        "1. In OBS: Tools → WebSocket Server Settings → tick “Enable WebSocket server”; “Show Connect Info” shows "
-        "port and password.",
-    "2. Port und Passwort hier eintragen und „Verbindung testen“.":
-        "2. Enter port and password here and click “Test connection”.",
-    "3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.":
-        "3. Choose a folder for the recordings and switch recording on.",
-    "Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort auch „Qualität verbessern …“.":
-        "How sharp OBS records is shown afterwards by the card “Recording” on the Recordings page – with “Improve "
-        "quality …” there too.",
-    "Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.":
-        "Everything here is optional and can be set up later under Settings → Connections. Each connection needs an "
-        "app ID or key of your own – “Explanation” says where to get it.",
-    "Serverregionen auswählen …": "Choose server regions …",
-    "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.":
-        "Ends the setup and opens the Server page – select the regions there in which DBD should look for matches.",
     "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.":
         "Opens the folder with the settings, rounds, log and backups in Explorer.",
     'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
@@ -4433,9 +4367,7 @@ EN = {
     'Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Tasten.': 'A half-transparent dark area with round corners behind the keys.',
     'wartet auf eine Runde': 'waiting for a round',
     'Eingaben mit der Aufnahme speichern (für den Clip-Editor)': 'Save the inputs with the recording (for the clip editor)',
-    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer OBS-Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.': 'Fog Scout only shows which of these keys are held right now: W, A, S, D, Q, E, R, Space, Shift, Ctrl, the mouse buttons and a gamepad (buttons, triggers, sticks). They are read only during a round and only while DBD is the active window – Fog Scout never sees typing in other programs. Nothing of it is logged or sent, and nothing goes to the game; with "Save the inputs with the recording" a round\'s keys are kept as a file next to its OBS recording (for the clip editor). Behaviour has no official approval for such displays; they give no advantage in the game.',
     'Gelesen werden nur W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad – nur während einer Runde und nur, solange DBD vorne ist. Gesendet wird nichts; gespeichert nur mit dem Häkchen oben, als Datei neben der eigenen Aufnahme.': 'Only W, A, S, D, Q, E, R, Space, Shift, Ctrl, the mouse buttons and a gamepad are read – only during a round and only while DBD is in front. Nothing is sent; stored only with the box above, as a file next to your own recording.',
-    'Mit OBS-Aufnahmen: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.': 'With OBS recordings: the keys held during the round go into a small file next to the recording – the clip editor shows them as a track and can burn the card into the video. The file is moved and deleted with the recording.',
     'Aus der Datei neben der Aufnahme (Overlay › Eingaben › „Eingaben mit der Aufnahme speichern“). Clips aus F8 haben keine.': 'From the file next to the recording (Overlay › Inputs › "Save the inputs with the recording"). F8 clips have none.',
     'Die Karte mit den gedrückten Tasten der Runde kommt ins fertige Video – an der gewählten Ecke, im Takt des Schnitts (Tempo und Rückwärts eingerechnet).': "The card with the round's held keys goes into the finished video – in the chosen corner, in time with the cut (tempo and backwards included).",
     'Dunkle Fläche hinter den Tasten': 'Dark area behind the keys',
@@ -4611,8 +4543,8 @@ EN = {
         'Round {n}',
     'ab der {n}. Runde':
         'Round {n} and later',
-    'Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).':
-        'No survivor matches with a total length in this selection yet – the stats page gives it from userscript version 3 on (Settings → Match data → Official match data → "Copy userscript").',
+    "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Skript installieren“).":
+        "No survivor matches with a total length in this selection yet – the stats page gives it from userscript version 3 on (Settings → Match data → Official match data → \"Install script\").",
     '{share} des Matches':
         '{share} of the match',
     '{n} Survivor-Matches':
@@ -4636,8 +4568,8 @@ EN = {
         'Shows the points of this round per category below the timer, counted from the score events top right (BRU/DEV/HUN/SAC or OBJ/SUR/ALT/BOL, in thousands; MAX = category full).',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         'Last time on this map (date, result)',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        'Streak of the current session (4K / escaped)',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        'Streak of the current session (3K+ / escaped)',
     'Zuletzt hier: {date} · {result}':
         'Last here: {date} · {result}',
     'Zuletzt hier: {date}':
@@ -4650,8 +4582,8 @@ EN = {
         "Row in the system values on/off: frames per second, only when HWiNFO measures them (read from HWiNFO's shared memory, never from the game). Off by default.",
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         'Shows below the record when you last played this map – with the result if the round is linked to data from the stats page (kills or escaped), otherwise only the date.',
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        'A row “Streak” in “Today”: how many 4Ks (killer) or escapes (survivor) in a row in the current session – from the stats page; farming does not count.',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        'A row “Streak” in “Today”: how many wins (killer, from 3 kills) or escapes (survivor) in a row in the current session; farming does not count.',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         'GitHub limit reached – try again from {time}',
@@ -4779,8 +4711,8 @@ EN = {
         'Info hidden in the overlay.',
     'Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
         'Cannot restart right now: a round is running, OBS is recording or a clip is being saved. Try again afterwards.',
-    'Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die Spielaufnahme statt der Fensteraufnahme wählen.':
-        'Recording is black – only the overlay, no game picture ({n}. round in a row): {file}. OBS no longer shows DBD: restart DBD or OBS, or choose the game capture instead of the window capture under Settings → Recordings.',
+    "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen.":
+        "Recording is black – only the overlay, no game picture ({n}. round in a row): {file}. OBS no longer shows DBD: restart DBD or OBS, and choose “Windowed Fullscreen” under Graphics in DBD.",
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten.':
         'Recording shows only a still picture ({n}. round in a row): {file}. OBS is not recording the running game – a hung or a different window (e.g. the launcher): restart DBD or OBS.',
     'Alle Einstellungen auf die Auslieferung zurücksetzen? Runden, Match-Daten, eigene Bilder und Notizen bleiben; die bisherigen Einstellungen werden vorher unter backup gesichert (ohne Zugangsdaten). Das Programm startet danach neu.':
@@ -4989,8 +4921,6 @@ EN = {
         'Tiles',
     'Liste':
         'List',
-    'Ansicht':
-        'View',
     'Hell':
         'Light',
     'Über':
@@ -5029,34 +4959,16 @@ EN = {
         'Add-on {n}',
     'Beispiel laden':
         'Load an example',
-    'Der Killer kostet':
-        'The Killer costs',
-    'Ein Generator, alle {n}':
-        'One Generator, all {n}',
-    'Ein Generator, allein':
-        'One Generator, alone',
     'Einsetzen':
         'Put in',
-    'Fünf Generatoren':
-        'Five Generators',
     'Für alle übernehmen':
         'Use for all',
-    'Ladungen pro Sekunde':
-        'charges per second',
     'Perk {n}':
         'Perk {n}',
-    'Tempo Survivor 1':
-        'Speed of Survivor 1',
-    'auf fünf Generatoren':
-        'on five Generators',
-    'ohne Killer {t}':
-        'without the Killer {t}',
     'Setzt diesen Perk in den ersten freien Platz des Builds, für den er vorgeschlagen ist.':
         'Puts this perk into the first free place of the build it is proposed for.',
     'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.':
         'Fills the calculator with a common case (four Survivors on the Generators against a Killer) – to try it out. The present choice is lost.',
-    'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.':
-        'Takes the build of Survivor 1 – perks, item, add-ons – for every Survivor of the team.',
     'Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt).':
         'Turns this map by 90° clockwise (remembered for the map).',
     'Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten.':
@@ -5144,6 +5056,8 @@ EN = {
         "Best streak with one killer",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "Last round ({map}) counted as a loss.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "Noted for the last round ({map}). Farming rounds and custom games count in no streak, though.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "Last round ({map}) counted as a win.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -5226,14 +5140,8 @@ EN = {
         "SCORE",
     "Namen":
         "Names",
-    "gegen":
-        "vs",
-    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
-        "Your chase time on the left, your opponent's on the right, the score in the middle. The longer chase gets the point. Green = longer than the opponent, orange = at most 10 s below, red = further below.",
     "1v1-Anzeigetafel im Spiel zeigen":
         "Show the 1v1 scoreboard in the game",
-    "Als Nächstes: {name}":
-        "Next: {name}",
     "Anzeigetafel":
         "Scoreboard",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
@@ -5242,8 +5150,6 @@ EN = {
         "Chase clock for 1v1 – times, score and the scoreboard in the game",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Empty = \"ME\" and \"OPPONENT\". At most 12 characters per name.",
-    "Läuft: {name}":
-        "Running: {name}",
     "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
         "Names, score, hotkeys and the automatic stop are on the page \"1v1\" in the navigation on the left.",
     "Platz und Grösse im Overlay …":
@@ -5258,8 +5164,6 @@ EN = {
         "Hands the clock to the other side; a running chase is stopped first.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Sets both times and the score to zero.",
-    "Wer spielt":
-        "Who plays",
     "Timer im Spiel":
         "Timers in the game",
     "1v1-Anzeigetafel":
@@ -5278,18 +5182,12 @@ EN = {
         "Starts this timer (again) – like its hotkey.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Resets all timers – like the hotkey.",
-    "Tasten":
-        "Keys",
     "Automatik":
         "Automation",
     "Erkennung und Aufnahme":
         "Detection and recording",
     "Im Spiel sichtbar":
         "Visible in the game",
-    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
-        "Each timer starts with its button or its key; pressing again starts it anew. The times are those of the highest tier according to the Dead by Daylight Wiki.",
-    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
-        "The card's place, size, opacity, look and dark area are on the Overlay page at the element \"Timers\".",
     "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
         "What each timer counts, the keys, the sound and the automatic start are on the page \"Timers\" in the navigation on the left.",
     "Platz und Aussehen im Overlay …":
@@ -5304,10 +5202,6 @@ EN = {
         "W",
     "L":
         "L",
-    "Punkt für {name} · Als Nächstes: {next}":
-        "Point for {name} · Next: {next}",
-    "Unentschieden · Als Nächstes: {next}":
-        "Draw · Next: {next}",
     "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
         "rounds not synced yet – the page shows only the last 30",
     "Abgleichen …":
@@ -5376,8 +5270,6 @@ EN = {
         "Don't introduce this feature any more – the next one follows.",
     "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
         "The card \"Tried this yet?\" won't come any more. Every feature stays where it is.",
-    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
-        "More features such as loadouts, timers or recordings are introduced afterwards on the overview – one after the other, until you try them or hide them.",
     "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
         "Shows the other survivors' perks, items and add-ons beside their row in the HUD – read from the pause menu, without Fog Scout pressing a key.",
     "Timer und Haken-Stufen":
@@ -5386,8 +5278,6 @@ EN = {
         "Four countdowns for Decisive Strike, Borrowed Time and the like; if you want, the unhook timer starts by itself, and as killer each survivor's hook stage stands below.",
     "Jede Runde aufnehmen":
         "Record every round",
-    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
-        "With OBS, Fog Scout records every round, names the file after map and killer, sets marks with F8 and tidies old recordings by size.",
     "Diagramme im Spiel":
         "Charts in the game",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
@@ -5494,12 +5384,6 @@ EN = {
         'Redirect URI copied.',
     'Alle Einstellungen zeigen':
         'Show all settings',
-    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
-        'In OBS open “Tools → WebSocket Server Settings”, tick “Enable WebSocket server” and copy the password from “Show Connect Info”.',
-    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
-        'Enter the port and password from OBS here (the port is usually 4455).',
-    'OBS laufen lassen und die Verbindung testen.':
-        'Keep OBS running and test the connection.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         'In the developer dashboard choose “Create app”: any name, “Web API” as the API, and under “Redirect URIs” exactly the address below.',
     'Die „Client ID“ der App kopieren und hier einfügen.':
@@ -5678,8 +5562,6 @@ EN = {
         'YouTube: removed from the queue – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'The data folder {folder} is a link to another folder. Fog Scout runs with administrator rights and therefore does not write into it.\n\nPlease remove the link and put the files into a normal folder in its place.',
-    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
-        'On the Server page you can choose in which regions DBD looks for matches. That is optional; Windows asks for administrator rights only for this.',
     'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
         'Only the setup or an administrator can remove the old autostart task.',
     'Festlegen, in welchen Regionen DBD Matches sucht':
@@ -5995,7 +5877,7 @@ EN = {
     "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Drag across the timeline to mark a range.",
     "Bereich|Zeitleiste": "Range",
     "Nur hier zensieren": "Censor only here",
-    "Neuen Kasten aufziehen oder „Namen links unten“: Er gilt nur von {a} bis {b} im Clip.": "Draw a new box or use “Names bottom left”: it counts only from {a} to {b} in the clip.",
+    "Neuen Kasten aufziehen oder „Namen“: Er gilt nur von {a} bis {b} im Clip.": "Draw a new box or use “Names”: it counts only from {a} to {b} in the clip.",
     "Zensiert nur von {a} bis {b} im Clip.": "Censored only from {a} to {b} in the clip.",
     "{n} Kästen, einer je Stelle – einzeln verschieben.": "{n} boxes, one for each place – move them one by one.",
     "Dieser Kasten ist schon da und gilt überall.": "This box is already there and counts everywhere.",
@@ -6020,14 +5902,1959 @@ EN = {
         'Copy name',
     'Discord-Profil öffnen':
         'Open Discord profile',
-    'GitHub öffnen':
-        'Open GitHub',
+    'Fehler melden':
+        'Report a bug',
+    'Idee oder Feedback':
+        'Idea or feedback',
+    'Feedback auf GitHub':
+        'Feedback on GitHub',
+    'Öffnet ein Formular im Browser. Du brauchst dafür ein GitHub-Konto.':
+        'Opens a form in the browser. You need a GitHub account for it.',
     'Kopiert: {name}':
         'Copied: {name}',
     'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
         'Copies the Discord name. In Discord, paste it under “Add Friend”.',
     'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
         'Opens the Discord profile in the browser. You must be signed in to Discord there.',
-    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
-        'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'Öffnet das Formular für Fehler auf GitHub im Browser. Fog Scout sendet selbst nichts. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Opens the form for bugs on GitHub in the browser. Fog Scout itself sends nothing. The text from “Copy diagnostics” (Log page) helps to find the cause.',
+    'Öffnet das Formular für Ideen und Feedback auf GitHub im Browser. Fog Scout sendet selbst nichts.':
+        'Opens the form for ideas and feedback on GitHub in the browser. Fog Scout itself sends nothing.',
+    'Diese Aufnahme hat keinen Ton.':
+        'This recording has no sound.',
+    'Dafür in OBS: Einstellungen → Ausgabe → Ausgabemodus „Erweitert“ → Reiter Aufnahme → Audiospur 1 bis 5 anhaken. Das Programm prüft das beim DBD-Start und meldet es auf der Seite „Aufnahmen“; es ändert nichts am OBS-Profil.':
+        'For this, in OBS: Settings → Output → Output mode "Advanced" → tab Recording → tick audio tracks 1 to 5. The program checks this when DBD starts and reports it on the page “Recordings”; it changes nothing in the OBS profile.',
+    'Aufnehmen mit:':
+        'Record with:',
+    'Fog Scout (ohne OBS)':
+        'Fog Scout (without OBS)',
+    'neu':
+        'new',
+    'Fog Scout nimmt selbst auf':
+        'Fog Scout records by itself',
+    'Verstanden, einschalten':
+        'Got it, switch on',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
+        'What is recorded is the window of Dead by Daylight and everything your PC plays, music included. Recording only the sound of the game is not possible.',
+    'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
+        'Voices: The Discord app stays out unless you switch it on. If it starts only during the recording, somebody may be heard for a moment. Discord in the browser, TeamSpeak and the like are always in it. Record only when everyone in the call agrees, otherwise it can be a criminal offence.',
+    'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
+        'Picture: Set DBD to “Windowed Fullscreen”. It does not work in real fullscreen.',
+    'Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. Es löscht das selbst wieder.':
+        'For F8 and the pre-roll Fog Scout keeps writing to the recordings folder while DBD runs – up to about 3.3 GB for a while. It deletes that again by itself.',
+    'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
+        'The videos stay in your folder. Something is uploaded only if you use YouTube.',
+    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
+        'For clips you had chosen only the game sound. That does not exist on its own here. With PC sound: tick under “Clips”.',
+    'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'The sound of the Discord app, on an audio track of its own. Everyone in the call must agree to the recording.',
+    "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Your microphone, on an audio track of its own. Everyone in the call must agree to the recording.",
+    "Ausschalten wirkt sofort, einschalten ab der nächsten Aufnahme. Der PC-Ton kommt von allen Ausgabegeräten.":
+        "Switching off counts at once, switching on from the next recording. The PC sound is taken from all output devices.",
+    'Nur das DBD-Fenster, ohne Overlay.':
+        'Only the DBD window, without the overlay.',
+    'Der PC-Ton im Sofort-Clip und beim Hochladen einer Runde. Darin können auch Musik und Stimmen aus anderen Programmen sein.':
+        'The PC sound in the instant clip and when a round is uploaded. It can also hold music and voices from other programs.',
+    'Sekunden vor der Runde mitspeichern':
+        'Keep the seconds before the round',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
+        'Fog Scout records the DBD window by itself and starts and stops with each round. It does not need OBS for that.\nOnly with OBS: switching scenes, the overlay in the video, setting the quality, single sound sources and starting OBS along.',
+    'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
+        'Records only the DBD window. DBD must be set to “Windowed Fullscreen”.',
+    'Während einer Aufnahme lässt sich das nicht umstellen.':
+        'This cannot be changed during a recording.',
+    'Gilt ab der nächsten Aufnahme.':
+        'Counts from the next recording.',
+    'Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es dafür nicht.':
+        'Fog Scout starts the recording at the loading screen or the map banner and stops it when the end of the round is detected. It does not need OBS for that.',
+    'Der Anfang einer Runde kommt mit in die Aufnahme, auch wenn sie erst beim Map-Banner beginnt. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird.':
+        'The beginning of a round gets into the recording even if that starts only at the map banner. For this Fog Scout keeps writing to the recordings folder while DBD runs, and deletes what is not needed by itself.',
+    'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
+        'With every recording: the keys held during the round go into a small file next to the recording – the clip editor shows them as a track and can burn the card into the video. The file is moved and deleted with the recording.',
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.':
+        'If DBD runs in a small window (picture smaller than 1920×1080 or narrower than 16:9), the program shows nothing in the game – like the master switch. Map detection, statistics and recordings go on. When the window is big again, the overlay comes back by itself. If DBD fills the whole screen, it stays.',
+    'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
+        'Folder the rounds go into – e.g. on the external drive. The drive is remembered, not its letter: if the drive gets another one, the program still finds the folder.',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        'The map banner comes a few seconds after the spawn. With this box the recording starts as soon as the loading screen comes after the lobby – no lobby, with the spawn. The banner names the recording afterwards. Without a banner for 3 minutes after loading the recording ends and is called "Unknown map". If loading leads back to the lobby, it ends as "Match not started".',
+    'Fog Scout zeigt nur, welche dieser Tasten gerade gedrückt sind: W, A, S, D, Q, E, R, Leertaste, Shift, Strg, die Maustasten und ein Gamepad (Knöpfe, Trigger, Sticks). Gelesen wird nur während einer Runde und nur, solange DBD das aktive Fenster ist – Tippen in anderen Programmen sieht Fog Scout nie. Nichts davon wird geloggt oder gesendet, und nichts geht an das Spiel; mit „Eingaben mit der Aufnahme speichern“ liegen die Tasten einer Runde als Datei neben ihrer Aufnahme (für den Clip-Editor). Eine offizielle Freigabe von Behaviour gibt es für solche Anzeigen nicht; sie geben keinen Spielvorteil.':
+        'Fog Scout only shows which of these keys are held right now: W, A, S, D, Q, E, R, Space, Shift, Ctrl, the mouse buttons and a gamepad (buttons, triggers, sticks). They are read only during a round and only while DBD is the active window – Fog Scout never sees typing in other programs. Nothing of it is logged or sent, and nothing goes to the game; with "Save the inputs with the recording" a round\'s keys are kept as a file next to its recording (for the clip editor). Behaviour has no official approval for such displays; they give no advantage in the game.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die bei der Aufnahme gemeldet wurden, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Behind the audible sound, recordings and instant clips hold every source once more on a track of its own, even one you left out. On: at most one audio track is uploaded. For clips that is the sound you hear when playing them (none if you switched every source off), for rounds a mix of the sources ticked for instant clips. So Discord and microphone are in it if you chose them for that. If it is not certain which source is where, as in rounds and clips from versions before 1.61 or shortly after a change to the sound in OBS, nothing is uploaded and Fog Scout says so. Fog Scout goes by the tracks reported when it was recorded, it does not check the sound itself. Your file stays as it is, a copy made for this is deleted after the upload. Off: the file is uploaded with all its audio tracks.',
+    'Mit OBS oder ohne nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.':
+        'With OBS or without it, Fog Scout records every round, names the file after map and killer, sets marks with F8 and tidies old recordings by size.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den PC-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        'Other people may be heard in your recordings too – through Discord, the microphone or the PC sound. Please tell them beforehand and only record when everyone in the call agrees; in many places this is required. The same goes for instant clips (F8) and uploads to YouTube.',
+    'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Removing Discord again: it has an audio track of its own. Switch it off in the clip editor and save again – the new file is then without Discord. The recording and the instant clip themselves keep the sound. What of it goes to YouTube is set under Settings → Connections → YouTube.',
+    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        'The PC sound can hold music and voices from other programs. Others may own the rights to music.',
+    'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'The sound of your microphone in the instant clip. Everyone in the call must agree to the recording.',
+    'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
+        "F8 puts the last seconds as an MP4 into the folder “Clips” – the picture is not re-encoded, it takes seconds. Track 1 is the sound mix chosen below (plays everywhere), behind it are the chosen sources one by one for the clip editor. For this Fog Scout keeps writing to the recordings folder while DBD runs, and deletes what is not needed by itself. F8 still sets the mark in the round's recording.",
+    'PC-Ton':
+        'PC sound',
+    'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'Everything your PC plays, without the Discord app. Music, browser and other voice programs too.',
+    'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
+        'Discord voice chat. Off = the clip has no Discord sound.',
+    'Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.':
+        'Your microphone. Off = the clip has no sound from the microphone.',
+    'Still in dieser Aufnahme: {names}.':
+        'Silent in this recording: {names}.',
+    'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
+        'It is not known here which audio track holds what. You hear the first one.',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'none of the chosen sound sources is on its own in this recording: Fog Scout records game and background together as PC sound. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'The instant clip is silent: none of the sound sources chosen for it is on its own in this recording.',
+    'Diese Aufnahme lässt sich nicht pausieren.':
+        'This recording cannot be paused.',
+    'mit dieser Aufnahme gibt es keine Sofort-Clips':
+        'there are no instant clips with this recording',
+    'Discord hat hier keine eigene Tonspur: Es geht nur an oder aus.':
+        'Discord has no audio track of its own here: it can only be on or off.',
+    'Das Spiel hat hier keine eigene Tonspur: Solange es an ist, gilt seine Lautstärke für den ganzen Ton.':
+        'The game has no audio track of its own here: while it is on, its volume applies to all of the sound.',
+    'Der Ton lässt sich hier nicht abspielen. Das Bild läuft weiter, der Export ist davon nicht betroffen.':
+        'The sound cannot be played here. The picture goes on, the export is not affected by this.',
+    'Die Grafikkarte hat abgebrochen – kodiere {file} mit dem Prozessor …':
+        'The graphics card gave up – encoding {file} with the processor …',
+    'Kodiere {file} mit dem Prozessor … {n} %':
+        'Encoding {file} with the processor … {n}%',
+    'Export mit der Grafikkarte abgebrochen: {why}':
+        'Export with the graphics card aborted: {why}',
+    'Der Prozessor hat übernommen.':
+        'The processor took over.',
+    'Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'Recording is black ({n}. round in a row): {file}. In DBD, choose “Windowed Fullscreen” under Graphics.',
+    'Aufnahme liegt ausserhalb des Aufnahmeordners: {path}':
+        'Recording is outside the recordings folder: {path}',
+    'Aufnahme nicht möglich':
+        'Cannot record',
+    'Aufnahme nicht möglich: {why}':
+        'Cannot record: {why}',
+    'Das Aufnahme-Laufwerk ist fast voll.':
+        'The recording drive is almost full.',
+    'Das DBD-Fenster ist breiter als 4096 Punkte, so breit nimmt die Grafikkarte nicht auf. Stelle in DBD eine kleinere Auflösung ein.':
+        'The DBD window is wider than 4096 pixels; the graphics card does not record that wide. Set a lower resolution in DBD.',
+    'Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei.':
+        'The microphone is missing in the recording: Windows finds none or does not allow access to it.',
+    'Der Aufnahmeordner ist nicht erreichbar.':
+        'The recording folder cannot be reached.',
+    'Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her.':
+        "The PC's sound is missing in the recording: Windows does not provide it.",
+    'Die Aufnahme hat nicht reagiert.':
+        'The recording did not respond.',
+    'Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.':
+        'The recording broke off. The log says more.',
+    'Die Aufnahme liess sich nicht zusammenfügen. Ihre Teile bleiben im Aufnahmeordner.':
+        'The recording could not be joined into one file. Its parts stay in the recording folder.',
+    'Die letzten Sekunden liessen sich nicht speichern.':
+        'The last seconds could not be saved.',
+    'Discord fehlt in der Aufnahme: Es ist nicht offen. Sobald es läuft, wird es aufgenommen.':
+        'Discord is missing in the recording: it is not open. It is recorded as soon as it runs.',
+    'Fog Scout versucht es später noch einmal.':
+        'Fog Scout will try again later.',
+    'Windows fehlt ein Teil, den die Aufnahme braucht (Media Foundation).':
+        'Windows lacks a part that recording needs (Media Foundation).',
+    'Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon.':
+        "Two Discord programs are open. Until you close one of them, the PC's sound is missing in the recording.",
+    'Aufnahme sieht beschädigt aus ({why}): {file}':
+        'Recording looks broken ({why}): {file}',
+    'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein oder starte DBD neu.':
+        'Recording shows only a still picture ({n}. round in a row): {file}. In DBD, choose “Windowed Fullscreen” under Graphics or restart DBD.',
+    'Aufnahmen mit Fog Scout':
+        'Recordings with Fog Scout',
+    'Die Aufnahme läuft nicht mehr – von dieser Runde fehlt der Rest oder alles.':
+        'The recording has stopped – the rest of this round, or all of it, is missing.',
+    'Die Aufnahme war schon zu Ende':
+        'The recording had already ended',
+    'Die Grafikkarte kann dieses Bild nicht aufnehmen.':
+        'The graphics card cannot record this picture.',
+    'Die letzten Sekunden laufen nicht mit: bis zum nächsten DBD-Start keine Sofort-Clips (F8) und kein Vorlauf.':
+        'The last seconds are not being kept: no instant clips (F8) and no pre-roll until the next DBD start.',
+    'Die letzten {n} s':
+        'The last {n} s',
+    'Fog Scout läuft als Administrator, so nimmt es nicht auf. Bitte normal starten.':
+        'Fog Scout runs as administrator and does not record that way. Please start it normally.',
+    'Fog Scout nimmt jede Runde auf: Start beim Map-Banner, Stopp beim Rundenende. Aus: keine neue Aufnahme und keine F8-Clips – eine laufende Aufnahme endet normal mit der Runde. Alles Weitere unter Einstellungen → Aufnahmen.':
+        'Fog Scout records every round: start at the map banner, stop at the end of the round. Off: no new recording and no F8 clips – a running recording ends with the round as usual. Everything else under Settings → Recordings.',
+    'Fog Scout nimmt jede Runde von selbst auf und benennt sie nach Map und Rolle. F8 speichert einen Clip, der Editor schneidet ihn.':
+        'Fog Scout records every round by itself and names it after the map and your role. F8 saves a clip, the editor cuts it.',
+    'Kein Bild von DBD. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein.':
+        'No picture of DBD. In DBD, choose “Windowed Fullscreen” under Graphics.',
+    'Neustart gerade nicht möglich: eine Runde oder eine Aufnahme läuft oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
+        'Cannot restart right now: a round or a recording is running or a clip is being saved. Try again afterwards.',
+    'Noch keine Aufnahmen – aufgenommen wird ab dem nächsten Map-Banner. Runden erscheinen hier, Clips (F8 oder aus dem Editor) im Reiter „Clips“.':
+        'No recordings yet – recording starts with the next map banner. Rounds show up here, clips (F8 or from the editor) on the "Clips" tab.',
+    'Update gesperrt: eine Aufnahme läuft – der Neustart würde sie beenden. Aufnahme stoppen, dann noch einmal auf „Aktualisieren und neu starten“ klicken.':
+        'Update locked: a recording is running – the restart would end it. Stop the recording, then click “Update and restart” again.',
+    'Während einer Aufnahme wird nichts nachgetragen – sie wird gerade in den Aufnahmeordner geschrieben.':
+        'Nothing is added while a recording runs – it is being written into the recordings folder.',
+    'die Aufnahme endete vor dem Rundenende':
+        'the recording ended before the round did',
+    'die Aufnahme ist nicht angelaufen':
+        'the recording did not start',
+    'die Aufnahme liess sich nicht vorbereiten':
+        'the recording could not be prepared',
+    'die letzten Sekunden laufen gerade nicht mit':
+        'the last seconds are not being kept right now',
+    'die letzten Sekunden liessen sich nicht speichern':
+        'the last seconds could not be saved',
+    'die letzten {n} s für F8 laufen mit':
+        'the last {n} s are kept for F8',
+    'nicht benutzt':
+        'not used',
+    'nicht bereit':
+        'not ready',
+    'Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
+        'No recordings – rounds and clips appear here, “Import” brings in another video file.',
+    # ---- FSC-0112: the picture source in OBS
+    'Bildquelle neu eingepasst: {name} ({old} → {new})': 'Picture source fitted again: {name} ({old} → {new})',
+    'Das Bild füllt die Aufnahme nicht ganz. In OBS die Quelle „{name}“ anklicken, dann „Bearbeiten → Transformieren → An Bildschirm anpassen“ (Strg+F).':
+        'The picture does not fill the recording. In OBS click the source “{name}”, then “Edit → Transform → Fit to screen” (Ctrl+F).',
+    # ---- FSC-0110: the pages of the big editor
+    'Ab hier':
+        'From here',
+    'Bis hier':
+        'Until here',
+    'Die Farbe als Zahl, z. B. #ff8800 – Eingabetaste übernimmt sie.':
+        'The colour as a number, e.g. #ff8800 – Enter takes it.',
+    'Diesen Kasten entfernen (Strg+Z holt ihn zurück).':
+        'Remove this box (Ctrl+Z brings it back).',
+    'Dieser Ton-Clip':
+        'This sound clip',
+    'Eigene Musik (Spur A2)':
+        'Own music (track A2)',
+    'Farbton':
+        'Hue',
+    'Freie Farbe':
+        'Free colour',
+    'Freie Farbe – ein Klick öffnet die Auswahl darunter, die letzte wird gemerkt.':
+        'Free colour – a click opens the choice below, the last one is remembered.',
+    'Ganze Aufnahme':
+        'Whole recording',
+    'Gefundener Text':
+        'Text found',
+    'Gespeichert':
+        'Saved',
+    'Hinzufügen':
+        'Add',
+    'Kasten {n}':
+        'Box {n}',
+    'Kästen in diesem Clip':
+        'Boxes in this clip',
+    'OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.':
+        'OBS recorded nothing there. Check in OBS: source in the scene of the recording, not muted, track ticked.',
+    'Retusche':
+        'Retouch',
+    'Speichern = das Projekt zum Weiterbearbeiten (Strg+S): Schnitt, Ausschnitt, Zeichnungen, Zensur und Export-Einstellungen dieser Aufnahme.':
+        'Save = the project to go on working on (Ctrl+S): cut, crop, drawings, censoring and export settings of this recording.',
+    'Exportieren = das fertige Video.':
+        'Export = the finished video.',
+    'Sättigung und Helligkeit':
+        'Saturation and brightness',
+    'Zensur ist aus: Die Kästen sind im fertigen Clip nicht drin.':
+        'Censoring is off: the boxes are not in the finished clip.',
+    'Zuschauen':
+        'Spectating',
+    'in OBS aus':
+        'off in OBS',
+    'keine Quelle':
+        'no source',
+    'nichts aufgenommen':
+        'nothing recorded',
+    "Noch nichts geändert – das Projekt entsteht mit der ersten Änderung.":
+        "Nothing changed yet – the project is made with the first change.",
+    "Auf YouTube hochladen: zuerst in den Einstellungen unter Verbindungen mit YouTube verbinden.": "Upload to YouTube: first connect YouTube in the settings under Connections.",
+    "Clip teilen": "Share clip",
+    "Das Video ist auf YouTube, sein Link kommt gleich.": "The video is on YouTube, its link is on its way.",
+    "Editor": "Editor",
+    "Lautstärke: {n} %": "Volume {n} %",
+    "Mehr: Aufnahmen nachtragen …": "More: add missing recordings …",
+    "Nur Spielbild": "Game only",
+    "Nur Spielbild: ohne die schwarzen Ränder der Aufnahme. Gilt nur für die Anzeige.": "Game only: without the black borders of the recording. Only changes what is shown here.",
+    "Qualität und OBS-Werte": "Quality and OBS values",
+    "Schon auf YouTube. Link und erneutes Hochladen stehen unter „…“.": "Already on YouTube. The link and uploading again are under “…”.",
+    "Ton aus / an": "Sound off / on",
+    "Wartet schon auf das Hochladen zu YouTube.": "Already waiting to be uploaded to YouTube.",
+    "{n} Aufnahmen markiert": "{n} recordings marked",
+    "{n} Clips markiert": "{n} clips marked",
+    "Alle zurücksetzen": "Reset all",
+    "Anzeige im Spiel": "In-game display",
+    "Automatik und Farben": "Automation and colours",
+    "Bei einem Down stoppen": "Stop on a down",
+    "Chase starten": "Start chase",
+    "Chase stoppen": "Stop chase",
+    "Die längere Chase bekommt den Punkt.": "The longer chase gets the point.",
+    "Dort lässt es sich auch mit der Maus verschieben.": "There it can also be moved with the mouse.",
+    "Dunkle Fläche": "Dark area",
+    "Ein zweiter Druck startet neu. Zeiten der höchsten Stufe laut Dead by Daylight Wiki.": "A second press starts again. Times of the highest tier according to the Dead by Daylight Wiki.",
+    "Hook-Stufen zeigen": "Show hook stages",
+    "Im Overlay …": "In the overlay …",
+    "Im Spiel": "In game",
+    "Noch keine Runde – sie steht hier, sobald beide Seiten dran waren.": "No round yet – it appears here once both sides had their turn.",
+    "Punkt geholt": "Got the point",
+    "Punkt: {name}": "Point: {name}",
+    "Runde {n}": "Round {n}",
+    "Seite wechseln": "Change side",
+    "Taste für „{action}“": "Key for \"{action}\"",
+    "Ton am Ende": "Sound at the end",
+    "Unentschieden": "Draw",
+    "Unhook automatisch starten": "Start unhook automatically",
+    "höchstens 10 s darunter": "at most 10 s below",
+    "ist als Nächstes dran": "is next",
+    "länger als der Gegner": "longer than the opponent",
+    "s": "s",
+    "weiter darunter": "further below",
+    # FSC-0095: the guide for the match data
+    "Ab jetzt reicht es, nach dem Spielen die Stats-Seite zu öffnen. Unter Einstellungen → Match-Daten kann Fog Scout das übernehmen.":
+        "From now on it is enough to open the stats page after playing. Under Settings → Match data, Fog Scout can do that for you.",
+    "Adresse kopieren":
+        "Copy address",
+    "Adresse kopiert.":
+        "Address copied.",
+    "Anderer":
+        "Other",
+    "Anleitung öffnen":
+        "Open the guide",
+    "Auf Tampermonkey klicken und „Berechtigungen“ öffnen.":
+        "Click Tampermonkey and open \"Permissions\".",
+    "Auf der Seite deinen Browser wählen und die Erweiterung hinzufügen.":
+        "Choose your browser on the page and add the extension.",
+    "Auf der Stats-Seite anmelden":
+        "Sign in on the stats page",
+    "Bei Tampermonkey auf „Details“ klicken.":
+        "Click \"Details\" at Tampermonkey.",
+    "Bist du auf der Stats-Seite angemeldet, und zeigt sie Matches?":
+        "Are you signed in on the stats page, and does it show matches?",
+    "Das Einrichten dauert ein paar Minuten und ist nur einmal nötig.":
+        "Setting it up takes a few minutes and is needed only once.",
+    "Das Skript liess sich nicht kopieren. Mehr dazu steht im Log.":
+        "The script could not be copied. The log says more.",
+    "Das Skript liest nur mit, was die Stats-Seite selbst lädt. Es fragt nichts zusätzlich ab und speichert keine Namen anderer Spieler.":
+        "The script only reads what the stats page loads itself. It asks for nothing more and saves no names of other players.",
+    "Dein Login bleibt im Browser, Fog Scout sieht ihn nie.":
+        "Your login stays in the browser, Fog Scout never sees it.",
+    "Dein Skript ist veraltet. Klick auf „Skript installieren“ und bestätige es in Tampermonkey.":
+        "Your script is out of date. Click \"Install script\" and confirm it in Tampermonkey.",
+    "Den Schalter für Nutzerskripte einschalten („Allow User Scripts“) oder den Entwicklermodus („Developer mode“).":
+        "Switch on \"Allow User Scripts\" or \"Developer mode\".",
+    "Der Ordner, in den dein Browser Downloads speichert. Fog Scout liest dort nur seine eigenen Match-Dateien und löscht sie danach.":
+        "The folder your browser saves downloads to. Fog Scout reads only its own match files there and deletes them afterwards.",
+    "Die Adresse kopieren und oben im Browser einfügen: {address}":
+        "Copy the address and paste it at the top of the browser: {address}",
+    "Die Anleitung zeigt die Schritte für diesen Browser.":
+        "The guide shows the steps for this browser.",
+    "Die Datei liess sich nicht löschen. Du kannst sie selbst entfernen.":
+        "The file could not be deleted. You can remove it yourself.",
+    "Die Seite der Erweiterungen öffnen und Tampermonkey suchen.":
+        "Open the extensions page and look for Tampermonkey.",
+    "Die Seite liess sich nicht öffnen. Kopiere die Adresse in deinen Browser.":
+        "The page could not be opened. Copy the address into your browser.",
+    "Die Verbindung klappt. Auf der Stats-Seite stehen aber noch keine Matches.":
+        "The connection works. But the stats page has no matches yet.",
+    "Diesen Ordner gibt es gerade nicht: {folder}":
+        "This folder is not there right now: {folder}",
+    "Dieser Ordner lässt sich nicht lesen: {folder}":
+        "This folder cannot be read: {folder}",
+    "Lass Fog Scout neben dem Browser offen. Schliesst du die Anleitung, geht es später beim selben Schritt weiter.":
+        "Leave Fog Scout open beside the browser. If you close the guide, you continue at the same step later.",
+    "Schliesst die Anleitung. Sie merkt sich, wo du bist.":
+        "Closes the guide. It remembers where you are.",
+    "Ereignisse":
+        "Events",
+    "Notiz":
+        "Note",
+    "Datum":
+        "Date",
+    "Punkte":
+        "Points",
+    "Angaben zur Runde":
+        "About the round",
+    "Ein Klick springt kurz davor ins Video.":
+        "A click jumps to just before it in the video.",
+    "Einen Schritt zurück.":
+        "One step back.",
+    "Es kommt nichts an?":
+        "Nothing arrives?",
+    "Es sind schon {n} Matches gespeichert. Die Schritte kannst du trotzdem durchgehen.":
+        "{n} matches are already saved. You can go through the steps all the same.",
+    "Genaue Kills, Escapes und Bloodpoints":
+        "Exact kills, escapes and bloodpoints",
+    "Geschafft":
+        "All done",
+    "Gibt es diesen Schalter nicht: auf der Seite der Erweiterungen den „Entwicklermodus“ einschalten, auf Englisch „Developer mode“.":
+        "If there is no such switch: turn on \"Developer mode\" on the extensions page.",
+    "Hilfe von Tampermonkey":
+        "Tampermonkey's help",
+    "In welchen Ordner speichert dein Browser?":
+        "Which folder does your browser save to?",
+    "Ist das Skript in Tampermonkey vorhanden, eingeschaltet und ganz eingefügt?":
+        "Is the script in Tampermonkey, switched on and pasted completely?",
+    "Ist der Schalter aus Schritt 3 an? Danach die Stats-Seite neu laden.":
+        "Is the switch from step 3 on? Then reload the stats page.",
+    "Je nach Version des Browsers heissen die Schalter etwas anders.":
+        "The names of the switches differ a little between browser versions.",
+    "Kopiert das Skript in die Zwischenablage.":
+        "Copies the script to the clipboard.",
+    "Kopiert die Adresse in die Zwischenablage.":
+        "Copies the address to the clipboard.",
+    "Kopiert. In Tampermonkey „Neues Skript erstellen“ wählen, alles ersetzen (Strg+A, Strg+V) und mit Strg+S speichern.":
+        "Copied. In Tampermonkey choose \"Create a new script\", replace everything (Ctrl+A, Ctrl+V) and save with Ctrl+S.",
+    "Match-Daten einrichten":
+        "Set up match data",
+    "Nichts davon zu finden? Die Hilfe von Tampermonkey zeigt den Weg.":
+        "Can't find either? Tampermonkey's help shows the way.",
+    "Nimm das Konto, mit dem du spielst.":
+        "Use the account you play with.",
+    "Nimm den, mit dem du dich auf der Stats-Seite anmeldest. Die nächsten Schritte passen dann dazu.":
+        "Take the one you sign in on the stats page with. The next steps then match it.",
+    "Nutzerskripte erlauben. Fragt Firefox schon beim Hinzufügen danach: zustimmen.":
+        "Allow user scripts. If Firefox asks for it when you add the extension: agree.",
+    "Ohne diesen Schalter passiert nichts.":
+        "Nothing happens without this switch.",
+    "Ordner wählen …":
+        "Choose folder …",
+    "Schalter im Browser umlegen":
+        "Turn on the switch in the browser",
+    "Schalter zeigen":
+        "Show the switch",
+    "Schaut wieder in den Download-Ordner von Windows.":
+        "Looks in Windows' download folder again.",
+    "Schon früher einmal eingerichtet? Dann speichert das Skript nur neue Matches. „Alle Matches neu speichern“ holt alle noch einmal.":
+        "Set up once before? Then the script saves new matches only. \"Save all matches again\" gets all of them once more.",
+    "Seite konnte nicht geöffnet werden: {error}":
+        "Could not open the page: {error}",
+    "Serien zählt Fog Scout auch ohne diese Daten. Die genauen Zahlen stehen auf der Stats-Seite von Dead by Daylight. Dein Browser speichert sie in eine Datei, und Fog Scout liest sie.":
+        "Fog Scout counts streaks without this data too. The exact numbers are on the stats page of Dead by Daylight. Your browser saves them to a file, and Fog Scout reads it.",
+    "Skript installieren":
+        "Install script",
+    "Sobald die Datei da ist, geht es hier von selbst weiter. Fog Scout schaut alle paar Sekunden nach.":
+        "As soon as the file is there, it goes on by itself here. Fog Scout looks every few seconds.",
+    "Speichert dein Browser woanders? Fog Scout schaut in diesen Ordner: {folder}":
+        "Does your browser save elsewhere? Fog Scout looks in this folder: {folder}",
+    "Tampermonkey hinzufügen":
+        "Add Tampermonkey",
+    "Tampermonkey ist eine Erweiterung für den Browser. Sie führt das kleine Skript aus, das deine Matches speichert.":
+        "Tampermonkey is an extension for the browser. It runs the small script that saves your matches.",
+    "Tampermonkey öffnen":
+        "Open Tampermonkey",
+    "Warten auf deine Matches":
+        "Waiting for your matches",
+    "Warten, bis deine Matches zu sehen sind. Das Skript speichert sie dann von selbst.":
+        "Wait until your matches are shown. The script then saves them by itself.",
+    "Weiter nach dem Spiel: Solange Dead by Daylight läuft, öffnet Fog Scout keine Seite.":
+        "Go on after the game: Fog Scout opens no page while Dead by Daylight is running.",
+    "Welchen Browser benutzt du?":
+        "Which browser do you use?",
+    "Wieder der Download-Ordner":
+        "Back to the download folder",
+    "Zum nächsten Schritt.":
+        "To the next step.",
+    "Wähle zuerst einen Browser. Danach steht hier, wie es weitergeht.":
+        "Choose a browser first. Then you see here how to go on.",
+    "Öffnet die Anleitung: Schritt für Schritt zu Kills, Entkommen und Bloodpoints in der Statistik.":
+        "Opens the guide: step by step to kills, escapes and Bloodpoints in the statistics.",
+    "Zurück zu Schritt 3.":
+        "Back to step 3.",
+    "{name} ist da, lässt sich aber noch nicht lesen.":
+        "{name} is there but cannot be read yet.",
+    "{n} Matches gelesen, davon {new} neu.":
+        "{n} matches read, {new} of them new.",
+    "{n} Matches gelesen. Alle waren schon bekannt.":
+        "{n} matches read. All of them were known already.",
+    "Öffnet die Hilfe auf tampermonkey.net in deinem Browser.":
+        "Opens the help on tampermonkey.net in your browser.",
+    "Öffnet die Stats-Seite. Das Skript speichert ihre letzten 30 Matches noch einmal.":
+        "Opens the stats page. The script saves its last 30 matches once more.",
+    "Öffnet sich ein anderer Browser als deiner, kopiere die Adresse dorthin.":
+        "If another browser than yours opens, copy the address into yours.",
+    "Öffnet stats.deadbydaylight.com in deinem Browser.":
+        "Opens stats.deadbydaylight.com in your browser.",
+    "Öffnet tampermonkey.net in deinem Browser.":
+        "Opens tampermonkey.net in your browser.",
+    "„Nutzerscripts zulassen“ einschalten, auf Englisch „Allow User Scripts“.":
+        "Switch on \"Allow User Scripts\".",
+    "„Stats-Seite öffnen“ klicken und dich dort anmelden.":
+        "Click \"Open stats page\" and sign in there.",
+    "„Tampermonkey öffnen“ klicken.":
+        "Click \"Open Tampermonkey\".",
+    "„Skript installieren“ klicken.":
+        "Click \"Install script\".",
+    "Führt Schritt für Schritt durch das Einrichten der Match-Daten. Sie merkt sich, wo du bist.":
+        "Goes through setting up the match data step by step. It remembers where you are.",
+    'Add-ons: alle des gewählten Killers. Berechnet werden die mit Haste, Hindered, Mangled oder Aktionstempo; die Kraft selbst zählt nur dort mit, wo ein gewähltes Add-on sie verstärkt.':
+        'Add-ons: all of the chosen killer. Worked out are those with Haste, Hindered, Mangled or an action speed; the power itself only counts where a chosen add-on strengthens it.',
+    # FSC-0115: the calculator's page
+    "Reparieren":
+        "Repairing",
+    "Heilen":
+        "Healing",
+    "Bewegung":
+        "Movement",
+    "Vaults":
+        "Vaults",
+    "Totems, Tore":
+        "Totems, gates",
+    "Am Haken":
+        "At the hook",
+    "Angriffe":
+        "Attacks",
+    "Ein Generator, alle zusammen":
+        "One generator, everyone together",
+    "wirkt hier nicht":
+        "no effect here",
+    "nicht berechnet":
+        "not calculated",
+    "kein Einfluss":
+        "no influence",
+    "Keine Perks":
+        "No perks",
+    "Items und Add-ons":
+        "Items and add-ons",
+    "Kicks des Killers":
+        "The killer's kicks",
+    "Add-ons des Killers":
+        "The killer's add-ons",
+    "Dein Ergebnis":
+        "Your result",
+    "Was die grosse Zahl zeigt":
+        "What the large number shows",
+    "Gespeicherter Build":
+        "Saved build",
+    "Name des Builds":
+        "Name of the build",
+    "Gespeichert: {name}":
+        "Saved: {name}",
+    "Build löschen":
+        "Delete build",
+    "„{name}“ aus den gespeicherten Builds löschen?":
+        "Delete “{name}” from the saved builds?",
+    "Die Balken zählen der Reihe nach. „Was bringt am meisten?“ zeigt dagegen, was ohne das Teil allein anders wäre – darum können sich die Zahlen unterscheiden.":
+        "The bars add up one after the other. “What helps the most?” shows what would change without that one thing – so the numbers can differ.",
+    "Was bringt am meisten?":
+        "What helps the most?",
+    "Noch nichts gewählt. Was in den Builds steckt, erscheint hier nach seiner Wirkung sortiert.":
+        "Nothing chosen yet. What is in the builds appears here, sorted by its effect.",
+    "Meine Builds":
+        "My builds",
+    "Letztes Loadout übernehmen":
+        "Use last loadout",
+    "So kommt die Zeit zustande":
+        "How the time comes about",
+    "So kommt das Tempo zustande":
+        "How the speed comes about",
+    "Für alle":
+        "For all",
+    "Great Checks":
+        "Great checks",
+    "Verfehlt":
+        "Missed",
+    "Kicks je Generator":
+        "Kicks per generator",
+    "Weg nach Kick":
+        "Away after kick",
+    "Laufweg":
+        "Walk",
+    "Alle Ergebnisse":
+        "All results",
+    "In die gewählte Karte laden":
+        "Load into the chosen card",
+    "In dieser Karte ist noch nichts gewählt.":
+        "Nothing is chosen in this card yet.",
+    "Mehr als {n} Builds lassen sich nicht speichern – zuerst einen löschen.":
+        "No more than {n} builds can be saved – delete one first.",
+    "Geladen: {name}":
+        "Loaded: {name}",
+    "Gelöscht: {name}":
+        "Deleted: {name}",
+    "fünf, alle zusammen":
+        "five, everyone together",
+    "ein Generator, alle":
+        "one generator, everyone",
+    "fünf, jeder allein":
+        "five, each alone",
+    "Ohne Grundwert gibt es hier nichts, was sich zusammensetzt.":
+        "Without a base value there is nothing here to add up.",
+    "Perk für {who}, Platz {n}":
+        "Perk for {who}, slot {n}",
+    "Add-on für {who}, Platz {n}":
+        "Add-on for {who}, slot {n}",
+    "Item für {who}":
+        "Item for {who}",
+    "Zuerst oben den Killer wählen – seine Add-ons stehen dann hier.":
+        "Choose the killer above first – the add-ons are then listed here.",
+    "Zuerst ein Item wählen – seine Add-ons stehen dann hier.":
+        "Choose an item first – its add-ons are then listed here.",
+    "Für dieses Item gibt es keine Add-ons.":
+        "There are no add-ons for this item.",
+    "Rechnet mit {n} % Great Skill Checks.":
+        "Assumes {n} % great skill checks.",
+    "der Killer kostet":
+        "the killer costs",
+    "Killer wählen":
+        "Choose killer",
+    "Spart {t} bei „{what}“.":
+        "Saves {t} on “{what}”.",
+    "Kostet {t} bei „{what}“.":
+        "Costs {t} on “{what}”.",
+    "Ändert „{what}“ um {t}.":
+        "Changes “{what}” by {t}.",
+    "Zählt hier mit, ändert mit diesen Builds aber nichts.":
+        "Counts here, but changes nothing with these builds.",
+    "Tokens: {names}":
+        "Tokens: {names}",
+    "Build speichern":
+        "Save build",
+    "Vergleich merken":
+        "Keep for comparison",
+    "Perks":
+        "Perks",
+    "Items":
+        "Items",
+    "Auf ein Feld klicken: hier steht, was es bringt.":
+        "Click a tile: what it does is shown here.",
+    "Wirkt nicht auf dieses Ergebnis, sondern in einem anderen Bereich.":
+        "Does not affect this result, but another area.",
+    "Ohne berechenbare Wirkung.":
+        "Without a calculable effect.",
+    "sortiert nach Wirkung auf dein Ergebnis":
+        "sorted by effect on your result",
+    "An: nur, was das Ergebnis ändert. Aus: alles, auch was hier nicht wirkt oder nicht berechnet wird.":
+        "On: only what changes the result. Off: everything, also what has no effect here or is not calculated.",
+    "Auswahl":
+        "Selection",
+    "leer":
+        "empty",
+    "Nichts gefunden.":
+        "Nothing found.",
+    "Zeigt oder verbirgt die gespeicherten Builds: laden, löschen und dem nächsten einen Namen geben. Sie liegen nur auf diesem PC.":
+        "Shows or hides the saved builds: load, delete, and name the next one. They are kept on this PC only.",
+    "Übernimmt Perks, Item bzw. Killer und Add-ons aus dem neuesten Match der importierten Match-Daten in den Rechner.":
+        "Takes the perks, item or killer and add-ons of the newest match in the imported match data into the calculator.",
+    "Speichert den Build der gewählten Karte unter dem Namen aus „Meine Builds“; ohne Namen nach seinem Inhalt. Derselbe Name ersetzt den alten Stand.":
+        "Saves the build of the chosen card under the name typed in “My builds”; without a name, after its contents. The same name replaces the older one.",
+    "Setzt den gespeicherten Build in die gewählte Karte. Einen Killer-Build immer in die Karte des Killers.":
+        "Puts the saved build into the chosen card. A killer build always goes into the killer's card.",
+    "Löscht den gespeicherten Build aus der Liste. Was in den Karten steht, bleibt.":
+        "Deletes the saved build from the list. What is in the cards stays.",
+    "Hält die jetzige Auswahl (Builds und Annahmen) als Build A fest. Oben und in der Tabelle steht er danach neben allem, was Sie ändern – so lassen sich zwei Builds vergleichen.":
+        "Keeps the current choice (builds and assumptions) as build A. It then stands beside everything you change, at the top and in the table – so two builds can be compared.",
+    "Zeigt Schritt für Schritt, was die Builds und der Killer am Ergebnis ändern. Auf oder zu bleibt gemerkt.":
+        "Shows step by step what the builds and the killer change about the result. Open or closed is remembered.",
+    "Setzt das Gezeigte in den gewählten Platz. Geht auch mit einem Doppelklick auf das Feld.":
+        "Puts what is shown into the chosen slot. A double click on the tile does the same.",
+    "Setzt das Gezeigte bei jedem Survivor des Teams ein, der es noch nicht hat und einen freien Platz dafür hat. Ein Item ersetzt das bisherige.":
+        "Puts what is shown into the build of every survivor of the team who does not have it yet and has a free slot. An item replaces the present one.",
+    "Leert den gewählten Platz. Geht auch mit einem Rechtsklick auf den Platz oder mit Entf.":
+        "Empties the chosen slot. A right click on the slot or Del does the same.",
+    "Übernimmt den Build der gewählten Karte – Perks, Item, Add-ons – für alle Survivor des Teams.":
+        "Uses the build of the chosen card – perks, item, add-ons – for every survivor of the team.",
+    # FSC-0100: OBS einrichten
+    "Von Hand geht es so: in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten, dann Port und Passwort hier eintragen.":
+        "By hand: in OBS open Tools → WebSocket Server Settings and switch the server on, then enter port and password here.",
+    "Bitte OBS schliessen. Danach geht es von selbst weiter.":
+        "Please close OBS. It then continues by itself.",
+    "Bitte jetzt OBS öffnen. Fog Scout verbindet sich dann von selbst.":
+        "Now please open OBS. Fog Scout then connects by itself.",
+    "OBS antwortet nicht. Bitte OBS einmal schliessen und wieder öffnen.":
+        "OBS does not answer. Please close OBS and open it again.",
+    "OBS ist verbunden. Port und Passwort sind übernommen.":
+        "OBS is connected. Port and password have been taken over.",
+    "Fog Scout läuft als Administrator und ändert dann nichts an OBS.":
+        "Fog Scout is running as administrator and then changes nothing in OBS.",
+    "OBS nicht gefunden. Du bekommst es kostenlos auf obsproject.com.":
+        "OBS not found. You can get it for free at obsproject.com.",
+    "Dein OBS ist eine portable Version, die Fog Scout nicht einrichten kann.":
+        "Your OBS is a portable version, which Fog Scout cannot set up.",
+    "Der WebSocket-Server von OBS ist ohne Passwort eingestellt. Andere Geräte in deinem Netz könnten OBS damit steuern, darum schaltet Fog Scout ihn nicht ein.":
+        "The WebSocket server of OBS is set to work without a password. Other devices in your network could control OBS that way, so Fog Scout does not switch it on.",
+    "Fog Scout kann die Einstellungen von OBS nicht sicher ändern.":
+        "Fog Scout cannot safely change the settings of OBS.",
+    "Zu lange auf OBS gewartet. Versuche es noch einmal.":
+        "Waited too long for OBS. Please try again.",
+    "Port oder Passwort wurde inzwischen von Hand geändert, darum wurde nichts übernommen.":
+        "Port or password was changed by hand meanwhile, so nothing was taken over.",
+    "Der WebSocket-Server in OBS ist schon eingeschaltet.":
+        "The WebSocket server in OBS is already switched on.",
+    # the page "Einstellungen" (FSC-0118)
+    "Zeigt oder verbirgt die Karte.": "Shows or hides the map.",
+    "Nächste Fassung derselben Map.": "Next version of the same map.",
+    "Karte im Spiel mit der Maus ziehen.": "Drag the map with the mouse in the game.",
+    "Dreht um 90 Grad.": "Turns it by 90 degrees.",
+    "Bei Maps mit mehreren Etagen.": "For maps with several floors.",
+    "Sucht den Map-Namen sofort.": "Looks for the map name at once.",
+    "Nimmt die Karte weg und sucht neu.": "Takes the map away and looks again.",
+    "Zählt für deine Serie.": "Counts for your streak.",
+    "Beendet deine Serie.": "Ends your streak.",
+    "Speichert zugleich den Sofort-Clip.": "Saves the instant clip as well.",
+    "Auch ausserhalb einer Runde.": "Also outside a round.",
+    "Stoppt alle vier.": "Stops all four.",
+    "Du wechselst zwischen Killer und Survivor.": "You switch between killer and survivor.",
+    "So sieht Fog Scout aus.": "What Fog Scout looks like.",
+    "Was beim Anmelden und Minimieren geschieht.": "What happens when you sign in and minimise.",
+    "Sicherung": "Backup",
+    "Damit nichts verloren geht.": "So that nothing gets lost.",
+    "Fog Scout fragt vorher nach.": "Fog Scout asks first.",
+    "Im Match": "In the match",
+    "Was Fog Scout vom Bildschirm liest.": "What Fog Scout reads from the screen.",
+    "Sprache im Spiel": "Language in the game",
+    "Map-Namen": "Map names",
+    "Selten nötig.": "Rarely needed.",
+    "Nach der Runde": "After the round",
+    "Beginn und Ende": "Start and end",
+    "Bild und Ton": "Picture and sound",
+    "Was im Video zu sehen und zu hören ist.": "What the video shows and what you hear.",
+    "Mehr mit OBS": "More with OBS",
+    "Von stats.deadbydaylight.com.": "From stats.deadbydaylight.com.",
+    "Runden, die nicht als normale zählen.": "Rounds that do not count as normal ones.",
+    "Dienste": "Services",
+    "Jeder ist freiwillig. Fog Scout läuft auch ohne.": "Each is optional. Fog Scout works without them too.",
+    "Gelten auch im Spiel. Zum Ändern die Tasten anklicken und neue drücken.":
+        "They work in the game too. To change one, click the keys and press new ones.",
+    "Pop-up": "Pop-up",
+    "Ganze Platte": "Whole drive",
+    "Sprache / Language": "Language / Sprache",
+    "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.":
+        "For Fog Scout. The language of the game is under Detection.",
+    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "Light, dark or fully black for OLED screens.",
+    "Für Schalter, Knöpfe und Markierungen.": "For switches, buttons and highlights.",
+    "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.":
+        "Dark green surfaces, light paper-like writing, amber as the colour.",
+    "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.":
+        "For all pages of Fog Scout, not for the overlay in the game.",
+    "Anordnung": "Arrangement",
+    "Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge.":
+        "Pages, tabs and boxes back in their original order.",
+    "Startet nach der Anmeldung und wartet unten rechts bei der Uhr.":
+        "Starts after you sign in and waits at the bottom right by the clock.",
+    "Beim Minimieren zur Uhr": "Minimise to the clock",
+    "Das Fenster verschwindet aus der Taskleiste. Doppelklick auf das Symbol holt es zurück.":
+        "The window leaves the taskbar. A double click on the icon brings it back.",
+    "Führt noch einmal Schritt für Schritt durch das Wichtigste.":
+        "Leads you through the most important things again, step by step.",
+    "Version": "Version",
+    "Fragt GitHub, nur bei diesem Klick.": "Asks GitHub, only on this click.",
+    "Neue Version": "New version",
+    "Installiert wird nie, solange DBD läuft.": "Never installs while DBD is running.",
+    "Updates beim Start holen": "Get updates at the start",
+    "Nur über die Verknüpfung. Eigene Änderungen werden nie überschrieben.":
+        "Only via the shortcut. Your own changes are never overwritten.",
+    "Tägliche Kopie": "Daily copy",
+    "Runden und Match-Daten, jeweils die letzten 14 Stände.": "Rounds and match data, the last 14 copies of each.",
+    "Runden, Match-Daten, Einstellungen und eigene Karten in einer Datei. Ohne Aufnahmen.":
+        "Rounds, match data, settings and your own maps in one file. Without recordings.",
+    "In eine Datei speichern oder aus einer Datei laden.": "Save to a file or load from a file.",
+    "Ordner": "Folders",
+    "Deine Daten und die mitgelieferten Karten im Explorer.": "Your data and the supplied maps in Explorer.",
+    "Fragt vorher nach und legt eine Kopie an.": "Asks first and makes a copy.",
+    "Runden, Match-Daten, eigene Bilder und Notizen bleiben. Danach startet Fog Scout neu.":
+        "Rounds, match data, your own pictures and notes stay. Fog Scout restarts afterwards.",
+    "Map automatisch erkennen": "Detect the map automatically",
+    "Die passende Karte erscheint, sobald der Map-Name im Spiel steht.":
+        "The right map appears as soon as its name shows in the game.",
+    "Nach der Runde ausblenden": "Hide after the round",
+    "Auch in der Lobby, beim Laden und wenn DBD zu ist.": "Also in the lobby, while loading and when DBD is closed.",
+    "In Menüs ausblenden": "Hide in menus",
+    "Solange im Spiel der Mauszeiger zu sehen ist, zum Beispiel mit Esc.":
+        "While the mouse pointer is visible in the game, for example with Esc.",
+    "Punkte mitzählen": "Count the points",
+    "Zählt die Punkte oben rechts und speichert sie je Kategorie bei der Runde.":
+        "Counts the points at the top right and saves them by category with the round.",
+    "Ergebnis mitschreiben": "Note the result",
+    "Merkt sich am Ende, wer entkommen ist, bis die offiziellen Daten da sind.":
+        "Remembers at the end who escaped, until the official data is there.",
+    "Sprachen im Spiel": "Languages in the game",
+    "In welchen Sprachen Fog Scout Map-Namen sucht.": "The languages in which Fog Scout looks for map names.",
+    "Sprache selbst erkennen": "Detect the language itself",
+    "Steht das Spiel auf einer anderen Sprache, kommt sie von selbst dazu.":
+        "If the game is set to another language, it is added by itself.",
+    "Auch erkennen, wenn etwas über DBD liegt": "Detect even when something covers DBD",
+    "Zum Beispiel ein Browserfenster. Nur solange DBD im Hintergrund ist.":
+        "A browser window, for example. Only while DBD is in the background.",
+    "Wie oft nachsehen": "How often to look",
+    "Mehr Blicke erkennen die Map etwas früher und brauchen mehr Leistung.":
+        "More looks find the map a little sooner and need more power.",
+    "Verdecktes Fenster, wie oft nachgesehen wird": "Covered window, how often to look",
+    "Mit Ton, damit du in der Wartezeit etwas anderes tun kannst.":
+        "With a sound, so you can do something else while you wait.",
+    "READY nicht vergessen": "Do not forget READY",
+    "Wenn der Countdown abläuft und du noch nicht bereit bist.":
+        "When the countdown runs out and you are not ready yet.",
+    "Runde ohne Blutpunkte": "Round without bloodpoints",
+    "Dein Bestand ist nach der Runde gleich, das Limit ist wohl erreicht.":
+        "You have as many after the round as before, so the limit is probably reached.",
+    "Eine Minute nach Beginn stand noch kein Map-Name im Bild.":
+        "A minute after the start there was still no map name in the picture.",
+    "Bilanz der Sitzung": "Numbers of the session",
+    "Runden, Spielzeit und Kills, sobald du DBD beendest.": "Rounds, play time and kills as soon as you close DBD.",
+    "Match-Daten holen": "Fetch match data",
+    "Wenn viele Runden noch nicht mit der Stats-Seite abgeglichen sind.":
+        "When many rounds are not synced with the stats page yet.",
+    "Match-Daten eingelesen": "Match data read in",
+    "Wie viele Matches dazukamen und dass die Datei gelöscht ist.":
+        "How many matches were added and that the file is deleted.",
+    "Nur wenn DBD im Hintergrund ist": "Only when DBD is in the background",
+    "Solange du im Spiel bist, bleibt es still.": "It stays quiet while you are in the game.",
+    "Meldung ausprobieren": "Try a message",
+    "Im Spiel erscheint ein eigenes Fenster unten rechts, sonst eine Meldung von Windows.":
+        "In the game a window of its own appears at the bottom right, otherwise a Windows message.",
+    "Aufnehmen mit": "Record with",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm.":
+        "OBS offers more choice, Fog Scout needs no second program.",
+    "Startet und stoppt von selbst.": "Starts and stops by itself.",
+    "Ordner für Aufnahmen": "Folder for recordings",
+    "Ist er voll, gehen die ältesten Aufnahmen zuerst.": "When it is full, the oldest recordings go first.",
+    "Schon beim Laden beginnen": "Begin while loading",
+    "Der Anfang der Runde ist sicher drauf, dazu der Ladebildschirm.":
+        "The start of the round is surely in it, and the loading screen too.",
+    "Nach dem Ende weiter aufnehmen": "Keep recording after the end",
+    "So ist das Ergebnis noch zu sehen.": "So the result can still be seen.",
+    "Sekunden davor mitspeichern": "Save the seconds before too",
+    "Nimmt mit, was kurz vor der Aufnahme war.": "Takes along what happened just before the recording.",
+    "Nur das DBD-Fenster": "Only the DBD window",
+    "Ohne Discord, Benachrichtigungen und andere Fenster.": "Without Discord, notifications and other windows.",
+    "Overlay ins Video": "Overlay in the video",
+    "Wähle, was davon im Video zu sehen ist.": "Choose which parts of it the video shows.",
+    "Stellt OBS ein, sobald DBD startet.": "Sets up OBS as soon as DBD starts.",
+    "Sofort-Clip mit F8": "Instant clip with F8",
+    "Speichert die letzten Sekunden als eigenes Video.": "Saves the last seconds as a video of its own.",
+    "Editor-Projekte von selbst speichern": "Save editor projects by themselves",
+    "Ausgeschaltet speichert nur Strg+S.": "Switched off, only Ctrl+S saves.",
+    "Farming-Runden getrennt ablegen": "Keep farming rounds apart",
+    "Behaltene Aufnahmen und solche mit einer Marke bleiben.": "Kept recordings and those with a mark stay.",
+    "OBS mit DBD starten": "Start OBS with DBD",
+    "Falls es noch nicht läuft. OBS öffnet sich minimiert.": "If it is not running yet. OBS opens minimised.",
+    "Zwischenspeicher nur beim Spielen": "Replay buffer only while playing",
+    "Startet den Wiederholungspuffer von OBS mit DBD und stoppt ihn danach. F8 braucht ihn.":
+        "Starts OBS's replay buffer with DBD and stops it afterwards. F8 needs it.",
+    "Szene mit dem Spiel wechseln": "Switch scenes with the game",
+    "Zum Beispiel mit Kamera in der Lobby und ohne im Match.":
+        "For example with a camera in the lobby and without one in the match.",
+    "Zugang zu OBS": "Access to OBS",
+    "OBS mitstarten, Zwischenspeicher, Szenen wechseln": "Start OBS too, replay buffer, switch scenes",
+    "Abgleich": "Sync",
+    "Stats-Seite nach dem Spielen öffnen": "Open the stats page after playing",
+    "Holt die letzten 30 Matches, sobald du DBD beendest. Nie während des Spiels.":
+        "Fetches the last 30 matches as soon as you close DBD. Never during the game.",
+    "Im Browser einrichten": "Set up in the browser",
+    "Einmal nötig, damit die Seite deine Matches speichert.": "Needed once, so that the page saves your matches.",
+    "Ohne Crossplay ist Farming": "Without crossplay it is farming",
+    "Runden, bei denen Crossplay in der Lobby aus war.": "Rounds with crossplay switched off in the lobby.",
+    "Alle Runden auf diesem Server": "All rounds on this server",
+    "Zählen ebenfalls als Farming.": "Count as farming too.",
+    "Farming-Gegner": "Farming opponents",
+    "Rechtsklick auf einen Charakter unter Statistik › Gegner.":
+        "Right-click a character under Statistics › Opponents.",
+    "Alle Matches neu holen": "Fetch all matches again",
+    "Die letzten 30, zum Beispiel nach einer Neuinstallation.": "The last 30, for example after a new installation.",
+    "Für die Fehlersuche: nur Feldnamen, keine Werte.": "For troubleshooting: only field names, no values.",
+    "Neu holen, Aufbau speichern": "Fetch again, save the structure",
+    "Nimmt deine Runden auf.": "Records your rounds.",
+    "Zeigt in der Musikkarte, was als Nächstes kommt.": "Shows in the music card what comes next.",
+    "Lädt deine Clips hoch, Runden nur auf Wunsch.": "Uploads your clips, rounds only if you want.",
+    "Hilft in der Suche und in den Editoren, nur auf deinen Klick.":
+        "Helps in the search and the editors, only on your click.",
+    "Spielserver": "Game servers",
+    "Welche Regionen DBD für dich nehmen darf, mit Ping.": "Which regions DBD may use for you, with ping.",
+    "Alle Tasten zurücksetzen": "Reset all keys",
+    "Setzt alle auf die Belegung vom ersten Start.": "Sets them all back to the keys of the first start.",
+    "Fragen und Ideen": "Questions and ideas",
+    "Starten": "Start",
+    "Jetzt suchen": "Search now",
+    "Sichern …": "Back up …",
+    "Wiederherstellen …": "Restore …",
+    "Importieren …": "Import …",
+    "Daten öffnen": "Open data",
+    "Karten öffnen": "Open maps",
+    "Löschen …": "Delete …",
+    "Zurücksetzen …": "Reset …",
+    "{n} pro Sekunde": "{n} per second",
+    "Testen": "Test",
+    "Ändern …": "Change …",
+    "Skript kopieren": "Copy script",
+    "Öffnen": "Open",
+    "Meldungen": "Messages",
+    "Mit der Runde zu einer Datei verbinden": "Join with the round into one file",
+    "Sonst liegt der Anfang als eigene Datei daneben.": "Otherwise the start lies beside it as a file of its own.",
+    "Im Video zeigen": "Show in the video",
+    "Aufnehmen": "Record",
+    "Jede Quelle auf eigener Tonspur": "Each source on a track of its own",
+    "So kannst du später im Clip-Editor zum Beispiel Discord ausschalten.":
+        "So you can switch Discord off later in the clip editor, for example.",
+    "Kurze Meldung zeigen": "Show a short message",
+    "Unten rechts, auch im Spiel, ohne Ton.": "At the bottom right, in the game too, without a sound.",
+    "Zugang": "Access",
+    "„Als nächstes“ zeigen": "Show “Up next”",
+    "Unter oder neben dem laufenden Lied.": "Below or beside the current song.",
+    "Einmal einrichten": "Set up once",
+    "Clips von selbst hochladen": "Upload clips by themselves",
+    "Wer sie sehen darf": "Who may see them",
+    "In Playlists einsortieren": "Sort into playlists",
+    "Danach einmal neu verbinden.": "Connect again once afterwards.",
+    "Dienst": "Service",
+    "Jeder hat seinen eigenen Schlüssel, sein Modell und seine Kosten.":
+        "Each has its own key, its own model and its own costs.",
+    "Fragen in der Suche": "Questions in the search",
+    "Fragen zur Statistik": "Questions about the statistics",
+    "Vorschläge im Clip-Editor": "Suggestions in the clip editor",
+    "Dabei Standbilder mitschicken": "Send still pictures along",
+    "Vorschläge im Bild-Editor": "Suggestions in the picture editor",
+    "Was gesendet wird": "What is sent",
+    "Kosten": "Costs",
+    "Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Everyone in the talk must agree to the recording.",
+    "In Lobby und Menü": "In lobby and menu",
+    "Dashboard öffnen": "Open dashboard",
+    "Trennen": "Disconnect",
+    "Datei laden …": "Load file …",
+    "Schlüssel (API-Key)": "Key (API key)",
+    "Übriger PC-Ton": "Other PC sound",
+    "Alles zusammen": "All together",
+    "Ein": "On",
+    "heute": "today",
+    "nichts": "nothing",
+    "gestern": "yesterday",
+    "{n} von {total} Meldungen sind ein.": "{n} of {total} messages are on.",
+    "Kostenlos und offen, ein Fan-Projekt.": "Free and open, a fan project.",
+    "{used} belegt, {free} frei. Voll? Dann gehen die ältesten.":
+        "{used} used, {free} free. Full? Then the oldest go.",
+    "zuletzt {day}": "last {day}",
+    "keine": "none",
+    "ein": "on",
+    "Maps werden von selbst erkannt.": "Maps are detected by themselves.",
+    "Maps werden nicht von selbst erkannt.": "Maps are not detected by themselves.",
+    "{n} fehlen": "{n} missing",
+    "{n} offen": "{n} open",
+    "Noch keine offiziellen Match-Daten.": "No official match data yet.",
+    "{n} von {total} Diensten verbunden, Spielserver: {words}.":
+        "{n} of {total} services connected, game servers: {words}.",
+    "{n} von {total} Diensten verbunden.": "{n} of {total} services connected.",
+    "{n} von {total} Hotkeys belegt, keiner doppelt.": "{n} of {total} hotkeys set, none twice.",
+    "{n} von {total} Hotkeys belegt, {double} doppelt.": "{n} of {total} hotkeys set, {double} twice.",
+    "Letzte Aufnahme": "Last recording",
+    "alles abgeglichen": "all synced",
+    "{n} Runden seit dem letzten Abgleich.": "{n} rounds since the last sync.",
+    "Alle Runden sind abgeglichen.": "All rounds are synced.",
+    "Ohne": "None",
+    "Belegt": "Set",
+    "Ohne Taste": "Without a key",
+    "Doppelt": "Twice",
+    "Nur solange DBD vorne ist": "Only while DBD is in front",
+    "Mehr dazu": "More about it",
+    "Zuklappen": "Close",
+    "{n} geändert": "{n} changed",
+    "In Einstellungen suchen": "Search the settings",
+    "Zeigt nur, was du anders eingestellt hast als beim ersten Start":
+        "Shows only what you set differently from the first start",
+    "Weitere zeigen": "Show more",
+    "Suche": "Search",
+    "Geändert": "Changed",
+    "{n} Einstellungen, ein Klick links öffnet wieder einen Bereich.":
+        "{n} settings, a click on the left opens an area again.",
+    "Wofür": "What for",
+    "Zustand": "State",
+    "Auf Standard: {value}": "To the default: {value}",
+    "Deine Belegung": "Your keys",
+    "Alles wie beim ersten Start.": "Everything as at the first start.",
+    "Noch keine Aufnahme. Die nächste erscheint hier.": "No recording yet. The next one appears here.",
+    "Stand": "State of things",
+    "Anders als beim ersten Start": "Different from the first start",
+    "Runde": "Round",
+    # the page "Einstellungen" (FSC-0118)
+    "Programmstart": "Start-up",
+    "Runden werden nicht aufgenommen.": "Rounds are not recorded.",
+    "Jede Runde wird mit {name} aufgenommen, {size} frei.": "Every round is recorded with {name}, {size} free.",
+    "Jede Runde wird mit {name} aufgenommen.": "Every round is recorded with {name}.",
+    "Fog Scout {version}, letzte Sicherung {day}.": "Fog Scout {version}, last backup {day}.",
+    "Fog Scout {version}, noch keine Sicherung.": "Fog Scout {version}, no backup yet.",
+    # FSC-0097: one rule for every streak
+    "Serie {n}":
+        "Streak {n}",
+    "{n} vom Bildschirm oder von Hand":
+        "{n} from the screen or by hand",
+    "keine Killer-Runden mit Ergebnis":
+        "no killer rounds with a result",
+    "keine Survivor-Runden mit Ergebnis":
+        "no survivor rounds with a result",
+    "zählt nicht (von Hand)":
+        "not counted (by hand)",
+    "wahrscheinlich {result}":
+        "probably {result}",
+    "{result} (laut Ergebnis)":
+        "{result} (per the result screen)",
+    # FSC-0097: the overview asks for an unclear result
+    "1 Runde braucht dein Ergebnis":
+        "1 round needs your result",
+    "{n} Runden brauchen dein Ergebnis":
+        "{n} rounds need your result",
+    "Alle ansehen":
+        "Show all",
+    "Die Runde zählt in keiner Serie. Ändern kannst du das unter Statistik → Letzte Runden.":
+        "The round counts in no streak. You can change this under Statistics → Last rounds.",
+    "Ergebnis nicht gespeichert, die Datei ist gerade gesperrt. Bitte noch einmal klicken.":
+        "Result not saved, the file is locked right now. Please click again.",
+    "Ergebnis unbekannt":
+        "result unknown",
+    "Letzte Antwort zurückgenommen.":
+        "Last answer taken back.",
+    "Nein, gewonnen":
+        "No, won",
+    "Nein, verloren":
+        "No, lost",
+    "Nicht zählen":
+        "Don't count",
+    "Nimmt deine letzte Antwort zurück: {round}":
+        "Takes back your last answer: {round}",
+    "Zeigt alle offenen Runden markiert unter Statistik → Letzte Runden.":
+        "Shows all open rounds marked under Statistics → Last rounds.",
+    "Zählt die Runde in den Serien als gewonnen, bis die Stats-Seite sie kennt.":
+        "Counts the round as won in the streaks until the stats page has it.",
+    "Zählt die Runde in den Serien als verloren, bis die Stats-Seite sie kennt.":
+        "Counts the round as lost in the streaks until the stats page has it.",
+    "als gewonnen gezählt":
+        "counted as won",
+    "als verloren gezählt":
+        "counted as lost",
+    "wird nicht gezählt":
+        "not counted",
+    "gewonnen":
+        "won",
+    "verloren":
+        "lost",
+    "noch {n} offen":
+        "{n} more open",
+    # FSC-0100: der Knopf
+    "OBS einrichten":
+        "Set up OBS",
+    "obsproject.com öffnen":
+        "Open obsproject.com",
+    "Schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. Nur auf deinen Klick.":
+        "Switches on the WebSocket server in OBS and takes over port and password. Only when you click.",
+    "Fog Scout schaltet in OBS den WebSocket-Server ein und übernimmt Port und Passwort. OBS muss dafür einmal geschlossen sein.":
+        "Fog Scout switches on the WebSocket server in OBS and takes over port and password. OBS has to be closed once for this.",
+    "Hört auf zu warten. Deine bisherigen Werte bleiben.":
+        "Stops waiting. Your previous values stay.",
+    "Öffnet die Download-Seite von OBS im Browser. Fog Scout lädt und installiert nichts.":
+        "Opens the download page of OBS in the browser. Fog Scout downloads and installs nothing.",
+    # FSC-0100: kurze Pause
+    "Einen Moment …":
+        "One moment …",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken.":
+        "A Tampermonkey tab opens in the browser. Click \"Install\" there.",
+    "Zeigt der Browser nur Text? Dann fehlt Tampermonkey oder der Schalter ist aus. Geh zurück zu Schritt 2 oder 3.":
+        "Does the browser only show text? Then Tampermonkey is missing or the switch is off. Go back to step 2 or 3.",
+    "Klappt das nicht, oder öffnet sich ein anderer Browser als deiner? Dann nimm „Skript kopieren“.":
+        "Does that not work, or does another browser than yours open? Then use \"Copy script\".",
+    "Lösch danach in Tampermonkey das alte Skript „DbD Map Scout – match export“, sonst speichern beide.":
+        "Then delete the old script \"DbD Map Scout – match export\" in Tampermonkey, otherwise both save.",
+    "Die Seite liess sich nicht öffnen. Nimm „Skript kopieren“.":
+        "The page could not be opened. Use \"Copy script\".",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub.":
+        "Opens the script in your browser, from Fog Scout's page on GitHub.",
+    "Im Browser öffnet sich ein Tab von Tampermonkey. Dort auf „Installieren“ klicken. Zeigt der Browser nur Text, fehlt Tampermonkey oder der Schalter für Nutzerskripte ist aus. Die Anleitung unter Einstellungen → Match-Daten hilft weiter.":
+        "A Tampermonkey tab opens in the browser. Click \"Install\" there. If the browser only shows text, Tampermonkey is missing or the switch for user scripts is off. The guide under Settings → Match data helps.",
+    "Öffnet das Skript in deinem Browser, von der Seite von Fog Scout auf GitHub. Tampermonkey fragt dann, ob du es installieren willst. Fog Scout lädt es nie selbst. Solange DBD läuft, öffnet sich nichts.":
+        "Opens the script in your browser, from Fog Scout's page on GitHub. Tampermonkey then asks whether you want to install it. Fog Scout never downloads it itself. Nothing opens while DBD is running.",
+    "Eine Station zurück (Pfeil nach links).":
+        "One stop back (left arrow).",
+    "Weiter (Eingabe oder Pfeil nach rechts).":
+        "Next (Enter or right arrow).",
+    "Beendet die Einführung (Esc).":
+        "Ends the introduction (Esc).",
+    "Einführung geschlossen: Fehler an der Station {name}":
+        "Introduction closed: error at the stop {name}",
+    "Einführung: Ziel der Station {name} nicht gefunden – die Karte steht in der Mitte.":
+        "Introduction: target of the stop {name} not found – the card is in the middle.",
+    "Willkommen bei Fog Scout":
+        "Welcome to Fog Scout",
+    "In rund zwei Minuten siehst du, was das Programm für dich macht. An deinen Einstellungen ändert sich dabei nichts.":
+        "In about two minutes you see what the program does for you. None of your settings change.",
+    "Los geht’s":
+        "Let's go",
+    "Das meiste passiert von selbst":
+        "Most of it happens by itself",
+    "Starte einfach DBD. Fog Scout erkennt die Map, zeigt dir die Karte im Spiel und blendet sie nach der Runde wieder aus. Hier siehst du, was gerade läuft.":
+        "Just start DBD. Fog Scout recognises the map, shows you its callout map in the game and hides it again after the round. Here you see what is going on.",
+    "Du bestimmst, was im Spiel erscheint":
+        "You decide what appears in the game",
+    "In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben willst.":
+        "In this row you turn the elements on and off. With \"Arrange\" you move them to where you want them.",
+    "Alle Karten zum Nachschauen":
+        "All maps to look up",
+    "Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene Kartenbilder hinzufügen.":
+        "A click on a map opens the large view. You can set favourites, write notes and add map pictures of your own.",
+    "Starke Szene? Drück {key}":
+        "Great moment? Press {key}",
+    "{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. {recording}":
+        "{key} marks the spot in the recording and, if you like, saves the last seconds as a clip right away. {recording}",
+    "Starke Szene? Merk sie dir":
+        "Great moment? Mark it",
+    "Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}":
+        "One key marks the spot in the recording and, if you like, saves the last seconds as a clip right away. None is chosen yet, you do that under Settings → Hotkeys. {recording}",
+    "Die Aufnahme ist noch aus, einschalten kannst du sie unter Einstellungen → Aufnahmen.":
+        "Recording is still off, you can turn it on under Settings → Recordings.",
+    "Fog Scout nimmt deine Runden selbst auf.":
+        "Fog Scout records your rounds itself.",
+    "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann.":
+        "OBS records your rounds, Fog Scout tells it when.",
+    "Clips schnell teilen":
+        "Share clips quickly",
+    "Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du dafür nicht.":
+        "With \"Quick share\" you trim a clip, cover the names and save it. You do not need the large editor for that.",
+    "Sieh, wie es läuft":
+        "See how it is going",
+    "Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein.":
+        "Fog Scout counts rounds, maps, waiting times and streaks itself. For exact kills and escapes you can add your match data. You set that up later under \"Help\".",
+    "Nicht gefunden? Such danach":
+        "Can't find it? Search for it",
+    "Strg+F findet jede Einstellung, jede Seite und jede Map.":
+        "Ctrl+F finds every setting, every page and every map.",
+    "Das war’s schon":
+        "That's it",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die Match-Daten und das Handbuch. {pages}":
+        "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the guide for the match data and the manual there. {pages}",
+    "Kurze Einführung":
+        "Short introduction",
+    "Hilfe":
+        "Help",
+    "Einführung, Handbuch, Einrichtung und Kontakt.":
+        "Introduction, manual, setup and contact.",
+    "Einführung starten":
+        "Start the introduction",
+    "In rund zwei Minuten durch das Wichtigste.":
+        "The most important things in about two minutes.",
+    "Für genaue Kills, Escapes und Bloodpoints.":
+        "For exact kills, escapes and bloodpoints.",
+    "Einrichtung nochmals starten":
+        "Start the setup again",
+    "Sprache, Overlay, Hotkeys und mehr.":
+        "Language, overlay, hotkeys and more.",
+    "Handbuch":
+        "Manual",
+    "Alles im Einzelnen, auf GitHub im Browser.":
+        "Everything in detail, on GitHub in the browser.",
+    "Fragen, Fehler und Ideen.":
+        "Questions, bugs and ideas.",
+    "Die Seite liess sich nicht öffnen. Hier findest du sie: {url}":
+        "The page could not be opened. You find it here: {url}",
+    "Bewegung im Fenster":
+        "Movement in the window",
+    "Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still.":
+        "For the small pictures of the introduction and the search fading in. With \"Off\" everything stands still.",
+    "Wie Windows":
+        "Like Windows",
+    "An":
+        "On",
+    # FSC-0094: the last page of the setup and the overview's one card
+    "Weiteres einrichten":
+        "Set up more",
+    "Alles hier ist freiwillig und geht auch später.":
+        "Everything here is optional and can wait.",
+    "Für genaue Kills, Escapes und Bloodpoints. Eine Anleitung führt dich hin.":
+        "For exact kills, escapes and bloodpoints. A guide takes you there.",
+    "Anleitung öffnen …":
+        "Open the guide …",
+    "Öffnet die Anleitung für die Match-Daten.":
+        "Opens the guide for the match data.",
+    "Jede Runde von selbst aufnehmen, mit OBS oder mit Fog Scout allein.":
+        "Record every round by itself, with OBS or with Fog Scout alone.",
+    "Auswählen …":
+        "Choose …",
+    "Zu den Einstellungen für Aufnahmen: womit, wohin und wie viel.":
+        "To the settings for recordings: with what, where to and how much.",
+    "Mit OBS verbinden …":
+        "Connect to OBS …",
+    "Spotify, YouTube und ein KI-Dienst.":
+        "Spotify, YouTube and an AI service.",
+    "Ansehen …":
+        "View …",
+    "Zu den Diensten in den Einstellungen.":
+        "To the services in the settings.",
+    "In welchen Regionen DBD nach Matches sucht. Nur dafür fragt Windows nach Administratorrechten.":
+        "In which regions DBD looks for matches. Only for this Windows asks for administrator rights.",
+    "Regionen wählen …":
+        "Choose regions …",
+    "Öffnet die Seite Server.":
+        "Opens the page Server.",
+    "Genaue Kills und Escapes":
+        "Exact kills and escapes",
+    "Die Zahlen kommen von der Stats-Seite. Eine Anleitung führt dich Schritt für Schritt hin, das dauert ein paar Minuten.":
+        "The numbers come from the stats page. A guide takes you there step by step, that takes a few minutes.",
+    "Jetzt einrichten":
+        "Set up now",
+    "Nicht mehr zeigen":
+        "Don't show again",
+    "Der Hinweis kommt nicht wieder. Die Anleitung findest du unter „Hilfe“.":
+        "The hint does not come back. You find the guide under \"Help\".",
+    "Der Hinweis kommt nicht wieder. Die Einführung findest du unter „Hilfe“.":
+        "The hint does not come back. You find the introduction under \"Help\".",
+    "Einführung fortsetzen?":
+        "Continue the introduction?",
+    "Es geht dort weiter, wo du aufgehört hast.":
+        "It goes on where you stopped.",
+    "Weitermachen":
+        "Go on",
+    "Zeigt die nächste Station der Einführung.":
+        "Shows the next stop of the introduction.",
+    "Neu: kurze Einführung":
+        "New: a short introduction",
+    "In rund zwei Minuten durch das Wichtigste. An deinen Einstellungen ändert sich nichts.":
+        "The most important things in about two minutes. Nothing changes in your settings.",
+    "Zeigen":
+        "Show",
+    "Startet die Einführung.":
+        "Starts the introduction.",
+    "Zieh es, wohin du willst":
+        "Drag it where you want it",
+    "Klick auf „Anordnen“, dann ziehst du die Elemente hier in der Vorschau oder direkt im Spiel. Die Pfeiltasten rücken das gewählte Element genau zurecht.":
+        "Click \"Arrange\", then drag the elements here in the preview or right in the game. The arrow keys move the chosen element bit by bit.",
+    "Schneller Platz, passende Grösse":
+        "Quick place, right size",
+    "Unter „Schnellposition“ setzt ein Klick das gewählte Element an seinen Platz. Grösse und Deckkraft stellst du gleich dort ein.":
+        "Under \"Quick place\" one click puts the chosen element in its spot. You set size and opacity right there too.",
+    "Jedes Element, wie du es magst":
+        "Every element the way you like it",
+    "Wähl oben ein Element, dann stehen seine eigenen Einstellungen hier. Bei den Systemwerten zum Beispiel, welche Zeilen du siehst.":
+        "Pick an element at the top and its own settings appear here. For the system values, for example, which lines you see.",
+    "Alles auf einmal, ohne Risiko":
+        "Everything at once, no risk",
+    "Eine Vorlage ordnet alle Elemente neu an. Gefällt es dir nicht, holt „Rückgängig“ den alten Stand zurück.":
+        "A preset arranges all elements anew. If you do not like it, \"Undo\" brings back what you had.",
+    "Schnell zur richtigen Karte":
+        "Quickly to the right map",
+    "Ein paar Buchstaben genügen, Enter zeigt den ersten Treffer im Spiel. Daneben siehst du nur deine Favoriten, die zuletzt gespielten Maps oder einen Realm.":
+        "A few letters are enough, Enter shows the first match in the game. Next to it you can show only your favourites, the maps played last or one realm.",
+    "Deine Notiz spielt mit":
+        "Your note plays along",
+    "Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der Karte.":
+        "Open a map and write down what you want to remember. In your next round there it stands below the map in the game.",
+    "Karten nach deinem Geschmack":
+        "Maps to your taste",
+    "Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes Bild.":
+        "Here you choose the style of all maps. With \"Add map picture …\" at the bottom of the page you use a picture of your own.",
+    "Nach der ersten Runde geht es los":
+        "It starts after your first round",
+    "Dann siehst du hier auf einen Blick, wie es läuft. „Details“ öffnet jeweils mehr dazu.":
+        "Then you see here at a glance how it is going. \"Details\" opens more about each part.",
+    "Vom Überblick ins Detail":
+        "From the overview to the details",
+    "„Details“ öffnet mehr zu einem Diagramm, „Übersicht“ bringt dich zurück. Ein Klick auf eine Map oder einen Killer zeigt nur diese Runden.":
+        "\"Details\" opens more about a chart, \"Overview\" brings you back. A click on a map or a killer shows only those rounds.",
+    "Nur die Runden, die du meinst":
+        "Only the rounds you mean",
+    "Zeitraum und Rolle wählst du direkt. „Filter“ hat noch mehr, zum Beispiel Killer, Map und Region.":
+        "You choose time range and role directly. \"Filters\" has more, for example killer, map and region.",
+    "Deine Rekorde":
+        "Your records",
+    "Unter „Rekorde“ stehen deine längsten Serien, deine beste Woche und deine längste Runde.":
+        "Under \"Records\" you find your longest streaks, your best week and your longest round.",
+    "Noch mehr mit Match-Daten":
+        "Even more with match data",
+    "Damit siehst du auch Perks und Bloodpoints. „Hilfe“ → „Match-Daten einrichten“ führt dich Schritt für Schritt durch.":
+        "They also show you perks and bloodpoints. \"Help\" → \"Set up match data\" guides you step by step.",
+    "„{page}“ kurz vorstellen?":
+        "A quick look at \"{page}\"?",
+    "Das Wichtigste dieser Seite in einer Minute. Später findest du das auch unter „Hilfe“.":
+        "The most important things on this page in one minute. You also find it later under \"Help\".",
+    "Nicht jetzt":
+        "Not now",
+    "Nie mehr fragen":
+        "Never ask again",
+    "Fragt auf dieser Seite nicht noch einmal. Unter „Hilfe“ findest du die Einführung.":
+        "Does not ask again on this page. You find the introduction under \"Help\".",
+    "Fragt auf keiner Seite mehr. Unter „Hilfe“ findest du alle Einführungen.":
+        "Does not ask on any page any more. You find all introductions under \"Help\".",
+    "Einführung: {page}":
+        "Introduction: {page}",
+    "Stellt die Seite „{page}“ kurz vor.":
+        "Gives a quick look at the page \"{page}\".",
+    "Schneiden auf der Zeitleiste":
+        "Cut on the timeline",
+    "Zieh am Anfang oder Ende eines Clips, um ihn zu kürzen. „Teilen“ trennt ihn am Abspielkopf, „Löschen“ entfernt den markierten Clip.":
+        "Drag the start or the end of a clip to shorten it. \"Split\" cuts it at the playhead, \"Delete\" removes the marked clip.",
+    "Klick ins Bild":
+        "Click the picture",
+    "Ein Klick auf eine freie Stelle öffnet ein Menü. Zensurkasten, Text, Pfeil oder Rahmen landen genau dort.":
+        "A click on a free spot opens a menu. A censor box, text, an arrow or a box lands exactly there.",
+    "Abspielen, Anfang und Ende":
+        "Play, start and end",
+    "Die Leertaste spielt ab und hält an. Rechts daneben legst du fest, wo der Clip beginnt und wo er endet, und siehst dir den ganzen Schnitt an.":
+        "The space bar plays and pauses. Beside it you set where the clip starts and where it ends, and you watch the whole cut.",
+    "Alles Weitere unter „Mehr“":
+        "Everything else under \"More\"",
+    "In der Spalte rechts hast du „Zensieren“, „Text & Zoom“ und „Ton“. Alles Übrige findest du unter „Mehr“, am schnellsten mit der Suche (Strg+F).":
+        "The column on the right has \"Censor\", \"Text & zoom\" and \"Sound\". Everything else is under \"More\", quickest with the search (Ctrl+F).",
+    "Fertig? Dann exportieren":
+        "Finished? Then export",
+    "Wähl, wofür der Clip ist, zum Beispiel Discord oder YouTube. Fog Scout macht daraus das passende Video. „Speichern“ sichert nur das Projekt zum Weiterarbeiten.":
+        "Choose what the clip is for, for example Discord or YouTube. Fog Scout makes the right video from it. \"Save\" only keeps the project so you can go on later.",
+    "Stellt den Editor in einer Minute vor.":
+        "Introduces the editor in one minute.",
+    "Das Wichtigste in einer Minute. Später findest du das auch unter „Tastenkürzel“ (Taste ?).":
+        "The most important things in one minute. You also find it later under \"Keyboard shortcuts\" (key ?).",
+    "Fragt im Editor nicht noch einmal. Unter „Tastenkürzel“ (Taste ?) findest du die Einführung.":
+        "Does not ask again in the editor. You find the introduction under \"Keyboard shortcuts\" (key ?).",
+    "Fragt nirgends mehr. Diese Einführung findest du unter „Tastenkürzel“ (Taste ?), alle anderen im Hauptfenster unter „Hilfe“.":
+        "Does not ask anywhere any more. You find this introduction under \"Keyboard shortcuts\" (key ?), all others in the main window under \"Help\".",
+    # FSC-0100: Fog Scout's own profile and scene collection in OBS
+    "Einrichtung in OBS":
+        "Setup in OBS",
+    "Einrichtung in OBS:":
+        "Setup in OBS:",
+    "Meine Einrichtung behalten":
+        "Keep my setup",
+    "Eigenes Profil anlegen":
+        "Create a separate profile",
+    "Meine behalten":
+        "Keep mine",
+    "Eigenes Profil":
+        "Separate profile",
+    "Zurück zu meiner OBS-Einrichtung":
+        "Back to my OBS setup",
+    "Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt. Aufgenommen wird dann das Fenster von DBD: Stelle DBD auf „Fenster-Vollbild“, im echten Vollbild geht es nicht.":
+        "With a separate profile your scenes and settings stay untouched. It records the DBD window: set DBD to “Windowed Fullscreen”; exclusive fullscreen does not work.",
+    "Gilt mit dem nächsten Klick auf „OBS einrichten“. Das eigene Profil „Fog Scout“ hat eine eigene Szenensammlung. OBS wechselt mit DBD dorthin und danach zurück, nie während einer Aufnahme oder eines Streams.":
+        "Applies with the next click on “Set up OBS”. The separate profile “Fog Scout” has its own scene collection. OBS switches to it with DBD and back afterwards, never during a recording or a stream.",
+    "OBS nutzt wieder das Profil und die Szenensammlung von vorher. Das Profil „Fog Scout“ bleibt in OBS liegen, löschen kannst du es dort.":
+        "OBS uses the previous profile and scene collection again. The profile “Fog Scout” stays in OBS; you can delete it there.",
+    "Richte das eigene Profil in OBS ein …":
+        "Setting up the separate profile in OBS …",
+    "Das Profil „Fog Scout“ ist eingerichtet. OBS wechselt dorthin, wenn DBD startet, und danach zurück.":
+        "The profile “Fog Scout” is set up. OBS switches to it when DBD starts, and back afterwards.",
+    "OBS nutzt gerade das Profil „Fog Scout“ und wechselt nach DBD zurück.":
+        "OBS is using the profile “Fog Scout” and switches back after DBD.",
+    "Fog Scout hat OBS geöffnet": "Fog Scout has opened OBS",
+    "Deine Runden werden aufgenommen.": "Your rounds are recorded.",
+    "OBS nutzt das Profil „Fog Scout“.":
+        "OBS uses the profile “Fog Scout”.",
+    "OBS nimmt gerade auf, streamt oder hält die letzten Sekunden bereit. Fog Scout wechselt das Profil dann nicht. Klicke danach noch einmal auf „OBS einrichten“.":
+        "OBS is recording, streaming or keeping the last seconds ready. Fog Scout does not switch the profile then. Click \"Set up OBS\" again afterwards.",
+    "Du hast in OBS selbst gewechselt, dabei bleibt es. „OBS einrichten“ schaltet das eigene Profil wieder ein.":
+        "You switched in OBS yourself, and it stays that way. “Set up OBS” turns the separate profile on again.",
+    "Dein früheres Profil oder deine Szenensammlung gibt es in OBS nicht mehr. Bitte wähle in OBS selbst.":
+        "Your previous profile or scene collection no longer exists in OBS. Please choose in OBS yourself.",
+    "Das Profil „Fog Scout“ gibt es in OBS nicht mehr. „OBS einrichten“ legt es neu an.":
+        "The profile “Fog Scout” no longer exists in OBS. “Set up OBS” creates it again.",
+    "Das eigene Profil liess sich nicht einrichten. Deine Einrichtung in OBS ist unverändert.":
+        "The separate profile could not be set up. Your setup in OBS is unchanged.",
+    "Fog Scout kann sich deine Einrichtung nicht merken, darum bleibt OBS, wie es ist.":
+        "Fog Scout cannot remember your setup, so OBS stays as it is.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal auf „OBS einrichten“.":
+        "OBS cannot be reached. Open OBS and click \"Set up OBS\" again.",
+    "OBS nutzt wieder deine Einrichtung. Das Profil „Fog Scout“ bleibt in OBS liegen.":
+        "OBS uses your setup again. The profile “Fog Scout” stays in OBS.",
+    "In OBS läuft noch der Wiederholungspuffer. Bitte beende ihn in OBS, dann wechselt OBS zurück zu deiner Einrichtung.":
+        "The replay buffer is still running in OBS. Please stop it in OBS, then OBS switches back to your setup.",
+    "Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.":
+        "The source “{name}” is not a window capture. Rename it in OBS, then Fog Scout creates a new one.",
+    "OBS wechselt zurück zu deiner Einrichtung, sobald es nichts mehr aufnimmt und erreichbar ist.":
+        "OBS switches back to your setup as soon as it no longer records and can be reached.",
+    "Das eigene Profil gibt es nur, wenn OBS aufnimmt. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "The separate profile exists only when OBS records. First choose “Record with: OBS”.",
+    # FSC-0100: OBS is somewhere else while ours is chosen
+    "OBS ist nicht im Profil „Fog Scout“. „OBS einrichten“ schaltet es wieder ein.":
+        "OBS is not in the profile “Fog Scout”. “Set up OBS” turns it on again.",
+    "Aufgenommen wird, was du in OBS selbst eingerichtet hast.":
+        "OBS records what you have set up in it yourself.",
+    # FSC-0100: Fog Scout opens OBS itself
+    "Ändert in den Einstellungen von OBS nur eines: Der WebSocket-Server geht an. OBS muss dafür einmal geschlossen sein. Danach öffnet Fog Scout OBS und verbindet sich.":
+        "Changes only one thing in the settings of OBS: the WebSocket server goes on. OBS has to be closed once for this. Then Fog Scout opens OBS and connects.",
+    # FSC-0100: the guided set-up and its trial recording
+    "Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein.":
+        "It is not OBS that answers on this port. Click “Set up OBS” or enter the port by hand.",
+    "Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter.":
+        "The test has become a real recording, and it goes on.",
+    "Benutzt du OBS auch für anderes? Mit eigenem Profil bleiben deine Szenen und Einstellungen unberührt.":
+        "Do you use OBS for other things too? With a separate profile your scenes and settings stay untouched.",
+    "Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner.":
+        "The recording drive is almost full. Make room or choose another folder.",
+    "Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein.":
+        "The password does not match OBS. Click “Set up OBS” or enter it by hand.",
+    "Der Aufnahmeordner ist nicht erreichbar. Schliesse die Platte an oder wähle einen anderen Ordner.":
+        "The recording folder cannot be reached. Connect the drive or choose another folder.",
+    "Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen.":
+        "The sound could not be set in OBS. That is why Fog Scout recorded nothing.",
+    "Der Wiederholungspuffer von OBS läuft, und eine Probe könnte ihn stören. Fog Scout prüft stattdessen die Datei deiner nächsten Runde.":
+        "The replay buffer of OBS is running, and a test could disturb it. Fog Scout checks the file of your next round instead.",
+    "Die Einrichtung läuft noch. Klicke danach noch einmal.":
+        "The setup is still running. Click again afterwards.",
+    "Die Probe ging nicht. Mehr dazu steht im Log.":
+        "The test did not work. The log says more.",
+    "Die Probe ist leer oder nicht lesbar. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen Encoder.":
+        "The test is empty or cannot be read. Choose another encoder in OBS under “Settings → Output”.",
+    "Die Probe ist schwarz. Stelle DBD auf „Fenster-Vollbild“ und klicke noch einmal.":
+        "The test is black. Set DBD to “Windowed Fullscreen” and click again.",
+    "Die Probe war schon zu Ende, und OBS nimmt inzwischen etwas anderes auf. Ihre Datei bleibt liegen.":
+        "The test had already ended, and OBS is recording something else by now. Its file stays where it is.",
+    "Die Probe wurde unterbrochen. Klicke noch einmal.":
+        "The test was interrupted. Click again.",
+    "Die Probeaufnahme läuft …":
+        "The test recording is running …",
+    "Die Probedatei bleibt liegen: {file}":
+        "The test file stays where it is: {file}",
+    "Discord und dein Mikrofon kommen nur mit drauf, wenn du sie hier einschaltest. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
+        "Discord and your microphone are recorded only when you switch them on here. Everyone in the call must agree to the recording.",
+    "Ein Fenster führt durch alles: Ordner, Ton, Verbindung und eine Probeaufnahme.":
+        "One window leads through everything: folder, sound, connection and a test recording.",
+    "Es läuft gerade eine Aufnahme. Klicke danach noch einmal.":
+        "A recording is running. Click again afterwards.",
+    "Fertig. OBS nimmt auf, Bild und Tonspuren sind da.":
+        "Done. OBS records, picture and audio tracks are there.",
+    "Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft.":
+        "Done. OBS records. Picture and game sound are checked the next time DBD starts.",
+    "Fog Scout nimmt gerade ohne OBS auf. Wähle zuerst „Aufnehmen mit: OBS“.":
+        "Fog Scout is set to record without OBS. First choose “Record with: OBS”.",
+    "Fog Scout prüft die Probe …":
+        "Fog Scout is checking the test …",
+    "In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner.":
+        "Nothing can be written to the recording folder. Choose another folder.",
+    "In der Probe fehlt Ton: {got} von {want} Tonspuren sind da. Prüfe in OBS die Audiospuren unter „Einstellungen → Ausgabe“.":
+        "Sound is missing in the test: {got} of {want} audio tracks are there. Check the audio tracks in OBS under “Settings → Output”.",
+    "Klicke zuerst auf „OBS einrichten“, damit das eigene Profil angelegt wird.":
+        "First click “Set up OBS” so that the separate profile is created.",
+    "Nur wenn das nicht geht, von Hand: In OBS „Werkzeuge → WebSocket-Servereinstellungen“ den Server aktivieren, Port und Passwort hier eintragen und testen.":
+        "Only if that does not work, by hand: in OBS enable the server under “Tools → WebSocket Server Settings”, enter port and password here and test.",
+    "OBS antwortet nicht mehr. Fog Scout stoppt die Probe, sobald es wieder geht. Läuft sie in OBS noch, kannst du sie auch dort stoppen.":
+        "OBS no longer answers. Fog Scout stops the test as soon as it can again. If it is still running in OBS, you can stop it there too.",
+    "In deinem OBS gibt es eigene Tonquellen, die deine Stimme oder Discord aufnehmen können: {names}. Fog Scout schaltet sie nicht stumm, auch in deinen Runden nicht. Ist das in Ordnung, klicke noch einmal.":
+        "Your OBS has sources of your own that can record your voice or Discord: {names}. Fog Scout does not mute them, not in your rounds either. If that is all right, click again.",
+    "Mit eigenem Profil sind sie nie dabei.":
+        "With a separate profile they are never included.",
+    "OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal.":
+        "OBS cannot be reached. Open OBS and click again.",
+    "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\nUnter „Verbindungen → OBS → Einrichten“ führt dich ein Fenster durch alles und macht am Ende eine Probeaufnahme.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.":
+        "OBS records, Fog Scout starts and stops it for each round.\nUnder “Connections → OBS → Set up” a window leads you through everything and makes a test recording at the end.\nRecommended: format MKV or hybrid MP4, window rather than game capture.",
+    "OBS nimmt auf. Prüfen lässt sich die Probe nicht, weil ffmpeg fehlt.":
+        "OBS records. The test cannot be checked because ffmpeg is missing.",
+    "OBS nimmt gerade selbst auf. Beende das in OBS und klicke noch einmal.":
+        "OBS is recording something itself. End that in OBS and click again.",
+    "OBS nimmt höchstens fünf Sekunden auf. Fog Scout prüft die Datei und löscht sie wieder.":
+        "OBS records for five seconds at most. Fog Scout checks the file and deletes it again.",
+    "OBS nimmt in einen anderen Ordner auf. Stelle in OBS unter „Einstellungen → Ausgabe“ deinen Aufnahmeordner ein.":
+        "OBS records to another folder. Set your recording folder in OBS under “Settings → Output”.",
+    "OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen.":
+        "OBS does not start the recording, mostly because of the encoder. Choose another one in OBS under “Settings → Output”.",
+    "OBS streamt gerade oder nutzt die virtuelle Kamera. Klicke danach noch einmal.":
+        "OBS is streaming or using the virtual camera. Click again afterwards.",
+    "Probe aufnehmen":
+        "Record a test",
+    "Schalte die Aufnahme ein und wähle, wohin die Videos kommen.":
+        "Switch recording on and choose where the videos go.",
+    "Während einer Runde gibt es keine Probeaufnahme.":
+        "There is no test recording during a round.",
+    "„Ton in OBS einstellen“ ist aus: Die Probe nimmt auf, was du in OBS selbst eingestellt hast, vielleicht auch dein Mikrofon.":
+        "“Set the sound in OBS” is off: the test records what you have set in OBS yourself, perhaps your microphone too.",
+    # FSC-0094: the chapter of the recordings
+    "OBS oder Fog Scout nimmt auf":
+        "OBS or Fog Scout records",
+    "OBS bietet mehr Auswahl, Fog Scout braucht kein zweites Programm. Wählen kannst du unter Einstellungen → Aufnahmen. Nimmst du Stimmen auf, etwa über Discord oder dein Mikrofon, müssen alle im Gespräch einverstanden sein.":
+        "OBS offers more choice, Fog Scout needs no second program. You choose under Settings → Recordings. If you record voices, for example from Discord or your microphone, everyone in the talk must agree.",
+    "Jede Runde zum Nachschauen":
+        "Every round to watch again",
+    "Ein Klick auf eine Runde öffnet sie gleich hier im Player. Filter und Sortierung helfen dir beim Suchen, und du wechselst zwischen Kacheln und Liste.":
+        "A click on a round opens it in the player right here. Filters and sorting help you search, and you can switch between tiles and list.",
+    "Hier landen deine Clips":
+        "This is where your clips go",
+    "Was du mit {key} speicherst, kommt in den Reiter „Clips“, genau wie die Clips aus dem Editor. Wie viele Sekunden es sind, stellst du unter Einstellungen → Aufnahmen ein.":
+        "What you save with {key} goes to the \"Clips\" tab, just like the clips from the editor. How many seconds it is, you set under Settings → Recordings.",
+    "Alle deine Clips kommen in den Reiter „Clips“, auch die aus dem Editor. Eine Taste, die gleich die letzten Sekunden speichert, wählst du unter Einstellungen → Hotkeys.":
+        "All your clips go to the \"Clips\" tab, those from the editor too. A key that saves the last seconds right away is chosen under Settings → Hotkeys.",
+    "Behalten, was dir wichtig ist":
+        "Keep what matters to you",
+    "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
+        "When room gets short, Fog Scout deletes old rounds. With the star in the player (\"Keep\") a round stays all the same. How much room it may be, you set under Settings → Recordings.",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "Which map is on right now?",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "It is always at the very top. If the detection missed it, \"Scan\" helps. With \"Choose map …\" you pick it yourself.",
+    "Ist alles bereit?":
+        "Is everything ready?",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "Detection, recording, PC and server are together here. If something does not work, you see it here first.",
+    "Schnell ein und aus":
+        "Quickly on and off",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "Here you switch the most important things directly, without looking for them in the settings.",
+    "Dein Tag auf einen Blick":
+        "Your day at a glance",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "Here Fog Scout counts your rounds of today. Below are the last rounds and the values of your PC.",
+    "Wer hält länger durch?":
+        "Who lasts longer?",
+    "Erklärung":
+        "Explanation",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "First turn on \"In game\" at the very top. \"Start chase\" starts the clock, after the down you press \"Change side\". The longer chase gets the point.",
+    "Im Spiel mit Tasten":
+        "With keys in the game",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "Click on the small field in the button and press your key. That way you run the clock without leaving DBD.",
+    "Die Tafel im Spiel":
+        "The board in the game",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "The switch \"In game\" at the very top turns it on. Place, size and opacity are chosen here.",
+    "Vier Timer, deine Wahl":
+        "Four timers, your choice",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "Click on a name and choose what it counts: the unhook protection, a perk or a time of your own.",
+    "Ein Tastendruck genügt":
+        "One key press is enough",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "Click on the small field on the right and press your key. With \"In game\" on at the very top, it starts the timer.",
+    "Manches geht von selbst":
+        "Some of it happens by itself",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "If you like, the unhook timer starts as soon as somebody comes off the hook. As the Killer you can have the hook stages shown too.",
+    "Die Timer im Spiel":
+        "The timers in the game",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "The switch \"In game\" at the very top turns them on. Place, look and size are chosen here.",
+    "Stell ein Team zusammen":
+        "Put a team together",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "Click on a place and choose a perk below, a double click puts it in. With a right click you copy it or take it out.",
+    "Wer repariert mit wem?":
+        "Who repairs with whom?",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "A click on the letter beside \"Survivor\" splits the team. The same letter means the same Generator.",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "The perks are sorted by how much they change your result. Above them you choose what it is about, healing for example.",
+    "Das Ergebnis":
+        "The result",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "The large number follows every change. \"Keep for comparison\" holds on to the current state, and you see the difference.",
+    "Gute Builds behalten":
+        "Keep good builds",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "\"Save build\" puts everything away, \"My builds\" brings it back.",
+    "Wo soll DBD suchen?":
+        "Where should DBD search?",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "Each tile shows your ping. Click on the regions you want to play in. The fewer there are, the longer the search can take.",
+    "Erst anwenden, dann gilt es":
+        "It counts once you apply it",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "Windows asks for your consent then. Restart DBD afterwards so that it takes over the selection.",
+    "Alles wieder wie vorher":
+        "Everything as it was before",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "\"Allow all\" takes the selection back. Then DBD searches in all regions again.",
+    "Nach Themen geordnet":
+        "Sorted by topic",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "Choose an area here. If there is enough room, you see right beside it how it is set.",
+    "Ein Wort genügt":
+        "One word is enough",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "Type what you are looking for, and only the lines that fit stay. The button beside it shows what you have changed.",
+    "Was hast du geändert?":
+        "What have you changed?",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "This button shows only the lines you have set differently from the first start.",
+    "Damit nichts verloren geht":
+        "So that nothing gets lost",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "\"Back up …\" puts rounds, match data, settings and your own maps into one file, for a new PC for example. Recordings and clips are not in it.",
+    "Was Fog Scout gemacht hat":
+        "What Fog Scout has done",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "Every detection and every message is here with its time, the newest at the bottom.",
+    "Nur das, was du suchst":
+        "Only what you are looking for",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "The buttons show only one kind of line, errors for example. Beside them you can search for a word.",
+    "Etwas klappt nicht?":
+        "Something does not work?",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "\"Copy diagnostics\" gathers what helps to find the fault. Paste it into your message, the way to us is under \"Help\" → \"Contact\".",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "The other pages introduce themselves briefly when you first open them, one per start.",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "Every page also has a short introduction of its own there.",
+    "Verbinden": "Connect",
+    "Was ist neu": "What’s new",
+    "Die Neuerungen dieser Version und der früheren.":
+        "The news of this version and the earlier ones.",
+    "Ausserdem": "Also new",
+    "Frühere Versionen": "Earlier versions",
+    "Fog Scout {version} ist installiert": "Fog Scout {version} is installed",
+    "Später findest du das unter „Hilfe“.": "You find this later under “Help”.",
+    # FSC-0127: the sound of our own profile in OBS
+    "In OBS ist kein Mikrofon eingestellt, deine Stimme fehlt in den Aufnahmen. Wähle es in OBS unter „Einstellungen → Audio → Mikrofon-/AUX-Audio“ aus.":
+        "No microphone is set in OBS, so your voice is missing from the recordings. Choose it in OBS under “Settings → Audio → Mic/Auxiliary Audio”.",
+    "„Übriger Desktop-Ton“ nimmt auch Discord auf, obwohl „Discord“ ausgeschaltet ist.":
+        "“Other desktop sound” also records Discord, although “Discord” is switched off.",
+    # FSC-0125
+    "nur mit weiteren Survivorn am selben Generator": "only with other Survivors on the same generator",
+    "nach der Performance, solange sie wirkt": "after the performance, while it lasts",
+    "nach einem Kick": "after a kick",
+    "an den drei Generatoren, die am nächsten beieinander stehen": "on the three generators closest to each other",
+    "nach einem gereinigten oder gesegneten Totem, bis zur nächsten Verletzung":
+        "after cleansing or blessing a totem, until the next injury",
+    "nach einem gereinigten oder gesegneten Hex-Totem, bis zur nächsten Verletzung":
+        "after cleansing or blessing a Hex totem, until the next injury",
+    "{s} s lang nach einem gemeinsam fertigen Generator": "for {s} s after a generator finished together",
+    "nur mit Great Skill Checks in Folge": "only with great skill checks in a row",
+    "nach der Invocation im Keller": "after the invocation in the basement",
+    "mit allen Tokens aus Truhen": "with all tokens from chests",
+    "mit allen Tokens aus Befreiungen": "with all tokens from unhooks",
+    "nur bei verfehlten Skill Checks": "only on missed skill checks",
+    "nach der Performance, nur bei den anderen": "after the performance, for the others only",
+    "Bedingung: {what}": "Condition: {what}",
+    "Wähle, wobei es helfen soll. Die Zahl sagt, wie viele der gewählten Perks dort wirken.":
+        "Choose what it should help with. The number says how many of the chosen perks work there.",
+    "Gilt immer.": "Always applies.",
+    "Was die Perks tun": "What the perks do",
+    "Quellen und Regeln": "Sources and rules",
+    "Füllen": "Fill",
+    "Tauschen": "Swap",
+    "Eingesetzt ({n})": "Put in ({n})",
+    "Getauscht": "Swapped",
+    "{new} statt {old}": "{new} instead of {old}",
+    "Alle Annahmen": "All assumptions",
+    "{name} spart am meisten: {t}.": "{name} saves the most: {t}.",
+    "{name} hilft am meisten: {t}.": "{name} helps the most: {t}.",
+    "Keiner der gewählten Perks hilft hier.": "None of the chosen perks helps here.",
+    "Der Killer kostet {t}, das meiste durch {what}.": "The killer costs {t}, most of it through {what}.",
+    "Der Killer kostet {t}.": "The killer costs {t}.",
+    "{name} bremst am meisten: {t}.": "{name} hinders the most: {t}.",
+    "Freie Perk-Plätze beim Killer: {n}.": "Free perk slots on the Killer: {n}.",
+    "Freie Perk-Plätze bei den Survivorn: {n}.": "Free perk slots on the Survivors: {n}.",
+    "Annahmen, die dieses Ergebnis am meisten ändern": "Assumptions that change this result the most",
+    "So viele Builds zählen mit.": "That many builds count.",
+    "Setzt die Builds zurück auf den Stand davor.": "Puts the builds back to how they were before.",
+    "Freie Plätze des Killers füllen ({n})": "Fill the Killer's free slots ({n})",
+    "{name} bringt hier wenig": "{name} does little here",
+    "gerechnet mit {n} ({what})": "counted with {n} ({what})",
+    "den Kick an jedem Generator": "the kick on every generator",
+    "die {n} Kicks an jedem Generator": "the {n} kicks on every generator",
+    "Ohne Wirkung auf „{area}“": "No effect on “{area}”",
+    "Sie wirken anderswo.": "They work somewhere else.",
+    "Nicht berechnet": "Not calculated",
+    "Kein Einfluss auf ein Tempo oder eine Zeit, oder ohne belegte Zahl.":
+        "No influence on a speed or a time, or no documented number.",
+    "ändert hier nichts": "changes nothing here",
+    "Freie Survivor-Plätze füllen ({n})": "Fill the free Survivor slots ({n})",
+    "Freie Plätze von Survivor {i} füllen ({n})": "Fill Survivor {i}'s free slots ({n})",
+    "{name} zählt nur halb": "{name} counts only half",
+    "{name} zählt nur zu {p} %": "{name} counts only {p} %",
+    "{name} ist der grössere Bonus.": "{name} is the larger bonus.",
+    "Setzt {new} an die Stelle von {old} bei {who}.": "Puts {new} in the place of {old} on {who}.",
+    "{name} wirkt hier nicht": "{name} has no effect here",
+    "Öffnet den Bereich „{area}“.": "Opens the area “{area}”.",
+    "zählt hier nur zu {p} %": "counts only {p} % here",
+    "So viele der gewählten Perks wirken hier: {n}": "Chosen perks that work here: {n}",
+    "Mit {v}: {t} schneller": "With {v}: {t} faster",
+    "Mit {v}: {t} langsamer": "With {v}: {t} slower",
+    "Gute Perks für „{area}“: {a} wird {b}.": "Good perks for “{area}”: {a} becomes {b}.",
+    "Es wirkt bei „{area}“: {row} {b} statt {a}.": "It works on “{area}”: {row} {b} instead of {a}.",
+    "Rechnet …": "Calculating …",
+    "Für diese Builds gibt es hier nichts vorzuschlagen.": "There is nothing to suggest for these builds here.",
+    "Für die freien Plätze gibt es hier keinen Perk, der hilft.": "No perk helps with the free slots here.",
+    "{who} hat keinen freien Platz mehr. Wähle einen freien Platz bei einem anderen Survivor.":
+        "{who} has no free slot left. Pick a free slot of another Survivor.",
+    "{name} stattdessen: {a} wird {b}.": "{name} instead: {a} becomes {b}.",
+    "Setzt diese Perks ein:": "Puts in these perks:",
+    "Nur was hier wirkt": "Only what works here",
+    "Öffnet unten alle Annahmen: Skill Checks, Kicks, Wege, Diminishing Returns und das Beispiel. Noch ein Klick schliesst sie.":
+        "Opens all assumptions below: skill checks, kicks, walking, diminishing returns and the example. Another click closes them.",
+    "Öffnet unten die Tabelle mit allen Ergebnissen, mit einem gemerkten Vergleich daneben. Noch ein Klick schliesst sie.":
+        "Opens the table with all results below, with a kept comparison beside them. Another click closes it.",
+    "Öffnet unten, was in jede Zahl eingeht: Quelle, Wert, Gewicht und Bedingung. Noch ein Klick schliesst sie.":
+        "Opens below what goes into each number: source, value, weight and condition. Another click closes it.",
+    "Öffnet unten die Sätze zu den gewählten Perks, die an Generatoren wirken. Noch ein Klick schliesst sie.":
+        "Opens below the sentences about the chosen perks that work on generators. Another click closes them.",
+    "Öffnet unten, welcher einzelne Perk je Seite als Nächstes am meisten bringt. Noch ein Klick schliesst es.":
+        "Opens below which single perk helps each side the most next. Another click closes it.",
+    "Öffnet unten das Würfeln: ein zufälliger Killer oder zufällige Perks. Noch ein Klick schliesst es.":
+        "Opens the shuffle below: a random Killer or random perks. Another click closes it.",
+    "Öffnet unten, woher die Werte stammen und nach welchen Regeln gerechnet wird. Noch ein Klick schliesst es.":
+        "Opens below where the values come from and the rules of the calculation. Another click closes it.",
+    # FSC-0126: YouTube uploads with hidden names
+    'ein gemerkter Kasten ist nicht lesbar':
+        'a remembered box cannot be read',
+    'die Bildgrösse ist nicht bekannt':
+        'the picture size is not known',
+    'auf den Bildern ist zu wenig zu sehen, um die Spielfläche zu finden':
+        'too little can be seen in the pictures to find the game area',
+    'die Spielfläche liegt nicht in der Mitte des Bilds':
+        'the game area is not in the middle of the picture',
+    'die Spielfläche ist sehr klein':
+        'the game area is very small',
+    'ffmpeg konnte das Bild nicht lesen':
+        'ffmpeg could not read the picture',
+    'ffmpeg konnte das Bild nicht verdecken':
+        'ffmpeg could not cover the picture',
+    'die Festplatte ist voll':
+        'the disk is full',
+    'Namen liessen sich nicht verdecken: {why}':
+        'names could not be hidden: {why}',
+    'Namen liessen sich nicht verdecken: {why}. Exportiere das Video dafür im Clip-Editor mit eigenen Kästen':
+        'names could not be hidden: {why}. Export the video in the clip editor with boxes of your own instead',
+    'wartet, bis DBD geschlossen ist (Namen verdecken)':
+        'waiting until DBD is closed (hiding names)',
+    'zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen':
+        'not enough room on {drive} for the copy with hidden names',
+    'YouTube: bereitet den Upload vor (Namen verdecken)':
+        'YouTube: preparing the upload (hiding names)',
+    'Solange YouTube-Uploads warten, bleiben auch „Namen zensieren“ und die gemerkten Kästen so, wie sie jetzt sind.':
+        'As long as YouTube uploads are waiting, "Hide names" and the remembered boxes stay as they are now, too.',
+    '{a} bis {b}':
+        '{a} to {b}',
+    'Verdeckt hochladen':
+        'Upload with hidden names',
+    'Runde auf YouTube hochladen':
+        'Upload round to YouTube',
+    'Gilt auch für YouTube-Uploads: Survivor-Liste, Name oben in der Mitte und deine Kästen.':
+        'Also applies to YouTube uploads: survivor list, name at the top centre and your boxes.',
+    'Runden gehen mit verdeckten Namen hoch. Auf dem Ergebnisbildschirm und in der Lobby bleiben Namen lesbar.':
+        'Rounds go up with hidden names. On the result screen and in the lobby names can still be read.',
+    '„Namen zensieren“ ist an. Vor dem Hochladen rechnet Fog Scout eine Kopie, in der die Survivor-Liste, der Name oben in der Mitte und deine Kästen verdeckt sind.\n\nDas dauert ungefähr {minutes} Minuten, nur solange DBD geschlossen ist. Die Kopie wird ungefähr {size} GB gross und nach dem Upload gelöscht.\n\nNamen auf dem Ergebnisbildschirm und in der Lobby bleiben lesbar. Schneide sie vorher weg, wenn sie nicht zu sehen sein sollen.':
+        '“Hide names” is on. Before the upload Fog Scout makes a copy in which the survivor list, the name at the top centre and your boxes are covered.\n\nThis takes about {minutes} minutes, only while DBD is closed. The copy gets about {size} GB large and is deleted after the upload.\n\nNames on the results screen and in the lobby stay readable. Cut those parts off first if they should not be seen.',
+    # FSC-0130: a preview slower than real time
+    "Nicht hochgeladen: In {file} können Namen lesbar sein. Prüfe den Clip und lade ihn selbst hoch.":
+        "Not uploaded: names may be readable in {file}. Check the clip and upload it yourself.",
+    "Die Survivor-Liste und der Name oben sind darin verdeckt.":
+        "The survivor list and the name at the top are covered in it.",
+    "Zu langsam für Echtzeit: Das Bild läuft langsamer und ohne Ton weiter, der Export ist davon nicht betroffen.":
+        "Too slow for real time: the picture goes on more slowly and without sound, the export is not affected by this.",
+    "Standard von Windows":
+        "Windows default",
+    "{name} (nicht angeschlossen)":
+        "{name} (not connected)",
+    "Welches Mikrofon":
+        "Which microphone",
+    "Ein Wechsel gilt sofort, auch mitten in der Aufnahme.":
+        "A change counts at once, even in the middle of a recording.",
+    "{what} (nach dem Spiel)":
+        "{what} (after the game)",
+    "wartet auf YouTube":
+        "waiting for YouTube",
+    "lädt hoch, {pct} %":
+        "uploading, {pct}%",
+    "{n} Videos warten":
+        "{n} videos waiting",
+    "1 Video wartet":
+        "1 video waiting",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "Takes the video out of the queue. The file stays.",
+    "YouTube-Einstellungen":
+        "YouTube settings",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "is on YouTube, the playlist is still to come",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "waits until its recordings folder is chosen again",
+    "wartet":
+        "waiting",
+    "Namen werden verdeckt":
+        "names will be hidden",
+    "Export läuft weiter": "Export still running",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "The clip will be finished without the window, too: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Your clips and rounds are listed here until they are on YouTube.",
+    "Kein Video wartet":
+        "No video waiting",
+    "Jetzt hochladen":
+        "Upload now",
+    "kommt gleich dran":
+        "up next",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "Uploads only this video at once, also in the lobby and during a round. That can raise your ping and cost some performance.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "Holds this upload until lobby and round are over.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "During a round Fog Scout uploads only what you start yourself.",
+    "Rechner zurückgesetzt":
+        "Calculator reset",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "All builds are empty, the assumptions are back to their start values.",
+    "{name} kopieren":
+        "Copy {name}",
+    "{name} einfügen":
+        "Paste {name}",
+    "{name} eingefügt.":
+        "{name} pasted.",
+    "Einfügen":
+        "Paste",
+    "Ganzen Build kopieren":
+        "Copy the whole build",
+    "Build von Survivor {n}":
+        "build of Survivor {n}",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "Copies the whole build. Single perks: right-click or Ctrl+C, paste with Ctrl+V.",
+    "{name} kopiert.": "{name} copied.",
+    "Fünf Generatoren, wie aufgeteilt": "Five generators, as split up",
+    "fünf, wie aufgeteilt": "five, as split up",
+    "Ein Generator, allein": "One generator, alone",
+    "ein Generator, allein": "one generator, alone",
+    "ein Generator, zu {n}.": "one generator, {n} on it",
+    "An getrennten Generatoren: {groups}.": "At separate generators: {groups}.",
+    "Repariert mit {names}": "Repairs with {names}",
+    "Generator {letter}": "Generator {letter}",
+    "Klick: wer mit wem repariert.": "Click: who repairs with whom.",
+    "Team aufteilen: {how}": "Split the team: {how}",
+    "Alle zusammen": "Everyone together",
+    "Jeder allein": "Each alone",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Without {name}, {other} counts for more: {a} % instead of {b} %.",
+    "Reihenfolge – das Stärkste zählt ganz:": "Order – the strongest counts in full:",
+    "allein": "alone",
+    "Repariert allein": "Repairs alone",
+    # FSC-0132: a folder of their own for farming rounds
+    "Farming-Laufwerk nicht angeschlossen.":
+        "Farming drive not connected.",
+    "Farming: {size} frei":
+        "Farming: {size} free",
+    "Farming-Laufwerk nicht angeschlossen – Farming-Runden bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Farming drive not connected – until it is back, farming rounds stay in the normal recording folder and are moved later.",
+    "Kein Platz auf dem Farming-Laufwerk – {file} bleibt vorerst im normalen Aufnahmeordner.":
+        "No room on the farming drive – {file} stays in the normal recording folder for now.",
+    "Kein Platz im normalen Aufnahmeordner – {file} bleibt vorerst im Farming-Ordner.":
+        "No room in the normal recording folder – {file} stays in the farming folder for now.",
+    "{file} ist zu gross für das Farming-Laufwerk (FAT32: höchstens 4 GB je Datei) und bleibt, wo sie ist.":
+        "{file} is too large for the farming drive (FAT32: 4 GB per file at most) and stays where it is.",
+    "{file} liess sich nicht verschieben und bleibt, wo sie ist. Fog Scout versucht es nach dem nächsten Start wieder.":
+        "{file} could not be moved and stays where it is. Fog Scout tries again after its next start.",
+    "Farming-Runden kommen in diesen Ordner, auch auf einer anderen Festplatte. Nach der Runde kopiert Fog Scout sie dorthin, prüft die Kopie und löscht erst dann das Original. Farming-Runden von vorher bleiben, wo sie sind. Gemerkt wird das Laufwerk, nicht der Buchstabe.":
+        "Farming rounds go into this folder, on another drive too. After the round Fog Scout copies them there, checks the copy and only then deletes the original. Farming rounds from before stay where they are. The drive is remembered, not its letter.",
+    "Ordner für Farming-Runden wählen …":
+        "Choose folder for farming rounds …",
+    "Zurück zum Unterordner":
+        "Back to the subfolder",
+    "Das war der Ordner für Farming-Runden. Jetzt kommen alle Runden hierher, Farming-Runden wieder in den Unterordner „Farming“.":
+        "That was the folder for farming rounds. Now all rounds go here, farming rounds into the subfolder “Farming” again.",
+    "Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.":
+        "The recording folder and the folder for farming rounds must not lie inside one another. Choose another folder.",
+    "Ordner für Farming-Runden":
+        "Folder for farming rounds",
+    "Dieses Laufwerk ist mit FAT32 formatiert. Runden ab 4 GB passen nicht darauf und bleiben im normalen Aufnahmeordner.":
+        "This drive is formatted with FAT32. Rounds of 4 GB and more do not fit on it and stay in the normal recording folder.",
+    "Ordner für Farming-Runden gewählt.":
+        "Folder for farming rounds chosen.",
+    "Farming-Runden kommen wieder in den Unterordner.":
+        "Farming rounds go into the subfolder again.",
+    "Nicht zwischen den normalen Runden.":
+        "Not among the normal rounds.",
+    "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Farming rounds go into the subfolder “Farming” of the recording folder again. What lies in their own folder stays there and in the list.",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "Clip drive not connected.",
+    "Warte auf das Clip-Laufwerk …":
+        "Waiting for the clip drive …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "The clip drive is not connected. {file} is now in the normal recording folder under “Clips”.",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "The clip drive is not connected. They are now in the normal recording folder under “Clips”.",
+    "das Fenster wurde vorher geschlossen":
+        "the window was closed before",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Clip drive not connected – until it is back, instant clips stay in the normal recording folder and are moved later.",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "{file} could not be moved into the folder for clips and stays in the normal recording folder.",
+    "Ordner für Clips":
+        "Folder for clips",
+    "Im Aufnahmeordner unter „Clips“.":
+        "In the recording folder under “Clips”.",
+    "Ordner für Clips wählen …":
+        "Choose folder for clips …",
+    "Zurück zum Aufnahmeordner":
+        "Back to the recording folder",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "New clips, montages and still pictures go into this folder, into its subfolder “Clips”, on another drive too. Instant clips (F8) follow after the round. Clips from before stay where they are and in the list. If the drive is missing, new clips go into the recording folder.",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Clips go into the subfolder “Clips” of the recording folder again. What lies in their own folder stays there and in the list.",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "That overlaps with the folder for clips: its videos would be listed twice or wrongly. Choose another folder.",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "The folder overlaps with the recording folder or the folder for farming rounds. Choose another folder.",
+    "Ordner für Clips gewählt.":
+        "Folder for clips chosen.",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "Clips go into the recording folder again.",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "the video is incomplete, it ends earlier than the file says",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "Done. OBS records, but nothing of the game was heard in the test recording. Maybe DBD was silent just then, for example in the background. If the sound is missing in your recordings too, check it under “Connections → OBS”.",
+    'Aufnahmen löschen ({n})': 'Delete recordings ({n})',
+    'Clips löschen ({n})': 'Delete clips ({n})',
+    'Diese {n} Dateien von der Platte löschen?': 'Delete these {n} files from the drive?',
+    'Löscht alles Markierte von der Platte – nach Rückfrage.': 'Deletes everything marked from the drive – after asking.',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "Feature set",
+    "Minimal":
+        "Minimal",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "\"Minimal\" shows only the map, its name and the round time in the game, and loadouts if you like. Rounds are still counted, and match data you have set up are still read in. Fog Scout does not read points and result from the picture then.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "the file is still open in a program",
+    "verdeckt nichts":
+        "hides nothing",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "Hidden: statistics, recordings, calculator, 1v1, timers and the other parts of the overlay. Server stays only if you have chosen regions. Your data stay.",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "Change it under Settings → General → Feature set.",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "\"{page}\" is only there with \"Everything\".",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "Changes as soon as the round and the recording are over.",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "The feature set could not be changed. Everything stays as it was.",
+    "Karte zeigen":
+        "Show the map",
+    "Rundenzeit zeigen":
+        "Show the round time",
+    "Status und aktuelle Map auf einen Blick":
+        "Status and current map at a glance",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}, size {size}%, opacity {opacity}%",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "Your note on this map – saved while you type. Empty = no note.",
+    "Gilt für alle Maps.":
+        "Applies to all maps.",
+    "Nur bei „Alles“":
+        "Only with \"Everything\"",
+    "Wie viel soll Fog Scout zeigen?":
+        "How much should Fog Scout show?",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "Only the map, its name and the round time. You can add loadouts.",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "Also statistics, recordings, calculator, timers, 1v1, server and more in the game.",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "Without a choice it stays at \"Everything\".",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout can start with Windows and wait quietly in the notification area (next to the clock) until DBD runs.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the manual there. {pages}",
+    "Namen verdecken":
+        "Hide the names",
+    "Nur eine Tonspur nehmen":
+        "Take only one sound track",
+    "In die Playlist":
+        "Add to the playlist",
+    "ist auf YouTube":
+        "is on YouTube",
+    "fertig":
+        "done",
+    "Speicherorte":
+        "Storage locations",
+    "Jeder Ordner kann auf einer anderen Festplatte liegen.":
+        "Each folder can be on a different drive.",
+    "Im Unterordner „Farming“, wenn du sie unten getrennt ablegst.":
+        "In the subfolder “Farming” if you store them separately below.",
+    "Das ist schon der normale Ort: {path}\n\nFür einen anderen Ort wähle einen Ordner ausserhalb des Aufnahmeordners.":
+        "This is already the normal place: {path}\n\nFor another place, choose a folder outside the recording folder.",
+    "Eigenes Dateifenster":
+        "Own file window",
+    "Nur nötig, wenn das Fenster von Windows beim Speichern oder Wählen Probleme macht.":
+        "Only needed if the Windows window for saving or choosing causes trouble.",
+    "Fog Scout nimmt sein eigenes Fenster statt dem von Windows, wenn du eine Datei speicherst oder einen Ordner wählst. Mit Administratorrechten nimmt es immer das eigene.":
+        "Fog Scout uses its own window instead of the Windows one when you save a file or choose a folder. With administrator rights it always uses its own.",
 }

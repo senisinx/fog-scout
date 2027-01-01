@@ -4,9 +4,14 @@ import os
 import sys
 from types import SimpleNamespace
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fogscout import app_settings, app_youtube  # noqa: E402
 from fogscout.overlay_win32 import PictureOverlay  # noqa: E402
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class _Root:
@@ -69,8 +74,30 @@ def test_resetting_or_importing_waits_for_a_round_and_for_the_editors(monkeypatc
     assert not (tmp_path / "backup").exists()                                       # no copy for an import not made
     s, saved, told, _w = _settings_app(tmp_path)
     app_settings.SettingsTab._import_settings_go(s, "x.json", {"y": 2})
-    assert saved == [1] and s.settings.data == {"y": 2}
+    assert saved == [1] and s.settings.data["y"] == 2 and "x" not in s.settings.data
     assert len(list((tmp_path / "backup").glob("settings-*.json"))) == 1            # 1.57.193: a copy first
+
+
+def test_a_reset_remembers_where_recordings_lie_outside_the_normal_folder(monkeypatch, tmp_path):
+    """Without that, the rounds on the farming drive and the clips on theirs left the list with "Alle Einstellungen zurücksetzen"."""
+    from fogscout import recroots, restart
+    monkeypatch.setattr(restart, "spawn_helper", lambda root: False)
+    s, saved, _told, _w = _settings_app(tmp_path)
+    s._reset_all_settings_go = None
+    s.settings.data = {"rec_farming_volume": "V1", "rec_farming_rel": "Farm", "rec_farming_folder": "F:/Farm",
+                       "rec_farming_was": [["V0", "Old", "E:/Old"], 5], "rec_clips_volume": "V2", "rec_clips_rel": "C", "rec_clips_folder": "G:/C"}
+    for _again in range(2):
+        app_settings.SettingsTab._reset_all_settings_go(s)
+        data = s.settings.data
+        assert not recroots.farming(data).place and not recroots.farming(data, recroots.CLIP_KEYS).place       # chosen is none of them
+        assert [x.folder for x in recroots.former(data)] == ["F:/Farm", "E:/Old"]
+        assert [x.folder for x in recroots.former(data, recroots.CLIP_KEYS)] == ["G:/C"]
+        assert not data.get("rec_own_was")                                                      # Fog Scout itself never recorded
+    assert saved == [1, 1]
+    s.settings.data = {"rec_volume": "V3", "rec_rel": "R", "rec_folder": "H:/R", "rec_own_told": True, "rec_own_was": [["V4", "Q", "I:/Q"]]}
+    for _again in range(2):                                                                     # parts of its recordings may be left there
+        app_settings.SettingsTab._reset_all_settings_go(s)
+        assert not s.settings.data.get("rec_folder") and [row[2] for row in s.settings.data["rec_own_was"]] == ["H:/R", "I:/Q"]
 
 
 def test_a_new_spotify_client_id_clears_the_stored_sign_in():
@@ -119,3 +146,31 @@ def test_a_projects_broken_mix_level_is_clamped_or_skipped():
     s = SimpleNamespace(_mix_on={}, _mix_vol={k: 100 for k in src}, _mix_fill=lambda: None)
     qt_editor.EditorWindow._apply_project_extra(s, {"mix_vol": {src[0]: "x", src[1]: 900, src[2]: -5}})
     assert s._mix_vol[src[0]] == 100 and s._mix_vol[src[1]] == qt_editor.MIX_MAX and s._mix_vol[src[2]] == 0
+
+
+@pytest.mark.parametrize("message", ("shown", "fails too"))
+def test_a_start_that_failed_leaves_no_process_behind(tmp_path, message):
+    """FSC-0121: the tray icon runs (its thread is no daemon), then building the window fails. The process stayed for ever and
+    kept the name of the running copy, so the start again the message asks for was refused."""
+    import subprocess
+    code = """if True:
+        import sys, threading, types
+        import fogscout.__main__ as m
+        def App(*a, **k):
+            threading.Thread(target=threading.Event().wait).start()
+            raise ValueError("the window")
+        sys.modules["fogscout.app"] = types.SimpleNamespace(App=App)
+        def told(text, error=False):
+            print("told", "the window" in text, flush=True)
+            if message == "fails too":
+                raise OSError("no message either")
+        folder, message = sys.argv[1:]
+        sys.argv[1:] = ["--tray"]
+        m._data, m._message, m._single_instance = lambda: folder, told, lambda: True
+        m.main()
+    """
+    env = dict(os.environ, DBDMS_DATA_DIR=str(tmp_path), PYTHONIOENCODING="utf-8")
+    out = subprocess.run([sys.executable, "-c", code, str(tmp_path), message], capture_output=True, text=True, encoding="utf-8",
+                         env=env, cwd=ROOT, timeout=60)
+    assert (out.returncode, out.stdout.split()) == (1, ["told", "True"]), out.stderr
+    assert "ValueError: the window" in (tmp_path / "fogscout.log").read_text(encoding="utf-8")

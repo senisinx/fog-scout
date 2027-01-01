@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import clipedit, obsrec  # noqa: E402
+from fogscout import clipedit, encoders, obsrec  # noqa: E402
 
 FF = obsrec.ffmpeg_exe()
 needs_ffmpeg = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
@@ -81,6 +81,7 @@ def settings():
 @pytest.fixture
 def opened(editor, settings):
     def make(path=None, **kw):
+        kw.setdefault("encoding", encoders.Encoding())                 # by the CPU: the same on every PC
         win = editor(path, mode=settings["clip_mode"], target_mb=settings["clip_target_mb"], on_setting=settings.__setitem__, **kw)
         win.purpose_now = lambda: settings["clip_purpose"]
         return win
@@ -128,10 +129,11 @@ def _done(qapp, win):
 def _menu(win):
     win._export_menu()
     menu = win._menu
-    top = [(a.text().split("\t")[0], a.isEnabled(), a) for a in menu.actions() if a.text()]
+    words = lambda a: re.sub("\t(?!.* MB$).*", "", a.text()).replace("\t", ", ")      # noqa: E731 – the size stands in a column of its own
+    top = [(words(a), a.isEnabled(), a) for a in menu.actions() if a.text()]
     if hasattr(win, "page_bar"):                                               # the big editor
         assert top.pop()[0] == "Vorher prüfen lassen: KI und Vorlagen …"       # FSC-0080: only the way there
-    files = [(a.text(), a.isEnabled(), a) for a in next(a for _t, _e, a in top if a.menu()).menu().actions() if a.text()]
+    files = [(words(a), a.isEnabled(), a) for a in next(a for _t, _e, a in top if a.menu()).menu().actions() if a.text()]
     menu.hide()
     return top, files
 
@@ -353,6 +355,7 @@ def test_a_yes_to_a_still_counts_for_that_picture(opened, settings, qapp):
     assert zoom._pump(qapp, lambda: not qt_clip._SAVES, 30)
     assert ["0-01" in f for f in os.listdir(win.clips_dir) if f.endswith(".png")] == [True]
     win.censor_box.setChecked(True)
+    win.preview.clear_boxes()                                          # on brought the one on the names
     win.save_still(1.5)
     win.preview.crop, now = (0.1, 0.1, 0.5, 0.5), win.crop_box
     now.setCurrentIndex(next(i for i in range(now.count()) if now.itemData(i) not in ("none", "content")))

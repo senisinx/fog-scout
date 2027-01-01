@@ -14,7 +14,7 @@ import logging
 
 import numpy as np
 
-from . import layout, loadouts
+from . import layout, loadouts, scope
 from .appconst import LOADOUT_LOOKS, LOADOUT_SPOTS, LOADOUT_STYLES
 from .capture import IS_WIN
 from .i18n import _
@@ -178,6 +178,10 @@ class LoadoutsCard:
         self._loadout_key, self._loadout_at = None, None     # (picture, x, y) for the last board / window / settings
         self._loadout_usual = None           # FSC-0104: (what it holds for, box) where they last stood at DBD's list
         self.loadouts_win = None
+        if scope.has(self.settings, "loadouts"):
+            self._loadouts_window()
+
+    def _loadouts_window(self):
         if IS_WIN:
             try:
                 from .overlay_win32 import HudWindow
@@ -226,8 +230,9 @@ class LoadoutsCard:
         board = self._loadout_board
         # 1.57.40 (user: "wieso verschwindet die perk ansicht immer wenn ich ins menü gehe? Die soll drin bleiben"):
         # the pause menu no longer hides them (1.57.2 did: DBD hides its HUD there) – neither DBD's menu read by
-        # the worker nor the map's menu pause; everything else that hides the map still hides them (1.57.23)
-        menu_only = getattr(self, "_map_by_menu", False)
+        # the worker nor the map's menu pause; everything else that hides the map still hides them (1.57.23); 2.0: so does
+        # the scene after a round, which is no menu (DetectionWorker._note_menu_text)
+        menu_only = getattr(self, "_map_by_menu", False) and not self.worker.no_menu_text
         if (board is None or self.hidden_after_match
                 or not self.overlay.has_map() or not self.user_visible
                 or (getattr(self, "_map_reason", None) and not menu_only)):     # hidden with the map (DBD not in
@@ -301,11 +306,16 @@ class LoadoutsCard:
         """The box "Loadouts der Mitspieler zeigen"; the first time a note says what is read."""
         on = bool(self.loadouts_on_var.get())
         self.settings["overlay"]["show_loadouts"] = on
-        if on and not self.settings.get("loadouts_told", False):
-            self.settings.set("loadouts_told", True)
-            self._inform(_("Loadouts der Mitspieler"), LOADOUTS_NOTE())
+        if on:
+            self._loadouts_tell()
         self._save_soon()
         self._tick_overlay(reschedule=False)
+
+    def _loadouts_tell(self) -> None:
+        """Switched on, here or for "Minimal" (ScopeMixin.set_scope_extra)."""
+        if not self.settings.get("loadouts_told", False):
+            self.settings.set("loadouts_told", True)
+            self._inform(_("Loadouts der Mitspieler"), LOADOUTS_NOTE())
 
     def _loadouts_spot_changed(self) -> None:
         self._layout_mark()

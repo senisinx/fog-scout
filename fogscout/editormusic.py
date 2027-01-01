@@ -16,10 +16,12 @@ import threading
 from dataclasses import replace
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QSlider, QWidget
+from PySide6.QtWidgets import QGridLayout, QLabel, QSlider, QVBoxLayout, QWidget
 
 from . import launch, musictrack
+from .editorparts import grid
 from .i18n import N_, _
+from . import qt_common
 from .qt_common import guard_wheel
 from .qt_layouts import FlowRow
 
@@ -36,41 +38,68 @@ class MusicMixin:
         self._music_probing = set()
 
     # ---- the inspector (called from _section_sound)
-    def _slider(self, lo, hi, value, tip, slot):
+    def _slider(self, text, lo, hi, value, tip, slot):
+        """A line of the grid of the sound (qt_clip._mix_row): the word, the slider, its value – all three, or none, are seen."""
+        g, n = self.music_grid, self.music_grid.rowCount()
+        lab = QLabel(text)
         sl = guard_wheel(QSlider(Qt.Horizontal))
         sl.setRange(lo, hi)
         sl.setValue(value)
         sl.setToolTip(tip)
+        sl.setAccessibleName(text)
         sl.setFocusPolicy(Qt.NoFocus)
-        val = QLabel("")
+        val = QLabel(f"{value} %")
         val.setProperty("class", "dim")
-        val.setMinimumWidth(42)
-        box = QHBoxLayout()
-        box.setSpacing(6)
-        box.setContentsMargins(0, 0, 0, 0)
-        box.addWidget(sl, 1)
-        box.addWidget(val)
-        holder = QWidget()
-        holder.setLayout(box)
-        sl.value_label = val
+        val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        for col, w in enumerate((lab, sl, val)):
+            g.addWidget(w, n, col)
+        g.setRowMinimumHeight(n, 0)
+        sl.name_label, sl.value_label = lab, val
         sl.valueChanged.connect(slot)
         sl.valueChanged.connect(lambda v: val.setText(f"{v} %"))
-        val.setText(f"{value} %")
-        return sl, holder
+        return sl
+
+    @staticmethod
+    def _slider_seen(sl, on: bool):
+        for w in (sl.name_label, sl, sl.value_label):
+            w.setVisible(on)
+
+    def _mix_fill(self):
+        super()._mix_fill()
+        if getattr(self, "music_clip_vol", None) is not None:
+            self._sound_seen()
+
+    def _sound_seen(self):
+        """The slider of the game's sound: with music, where the recording has none of its own, and where it is not as recorded."""
+        spec = self._music_spec()
+        self._slider_seen(self.music_vol, bool(spec.clips))
+        self._slider_seen(self.game_vol, not spec.empty() or not self._sources)
+        self._sound_align()
+
+    def _sound_align(self):
+        """The two grids of the page have the same columns: every slider begins and ends at the same place."""
+        grids = (self.mix_grid, self.music_grid)
+        names = [w for w in (*self.mix_boxes.values(), *(sl.name_label for sl in (self.game_vol, self.music_vol, self.music_clip_vol)))
+                 if not w.isHidden()]
+        for w in names:
+            w.ensurePolished()
+        wide = max((w.sizeHint().width() for w in names), default=0)
+        value = self.game_vol.value_label.fontMetrics().horizontalAdvance("150 %") + 4
+        for g in grids:
+            g.setColumnMinimumWidth(0, wide)
+            g.setColumnMinimumWidth(2, value)
 
     def _section_music(self, sec, mode):
         self.bridge.music.connect(self._music_probed)
-        lbl = QLabel(_("Eigene Tonspur (A2)"))
-        lbl.setProperty("class", "label")
-        sec.body.addWidget(lbl)
-        row = FlowRow(spacing=6)
-        self.music_add_btn = self._btn(row, _("Musik hinzufügen …"), lambda: self._music_add_dialog(),
-                                       _("Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die "
-                                         "Spur A2 legen – oder die Datei direkt auf A2 ziehen."))
-        self.music_lib_btn = self._btn(row, _("Audiomediathek"), self._music_library,
-                                       _("Öffnet YouTubes Audiomediathek im Browser: kostenlose Musik und Effekte, "
-                                         "für Videos freigegeben (keine Content-ID-Ansprüche). Heruntergeladene "
-                                         "MP3s erscheinen hier darunter."))
+        self._group(sec, _("Eigene Musik (Spur A2)"))
+        row = grid(2)
+        self.music_add_btn = self._wide(row, "music", _("Musik hinzufügen …"), lambda: self._music_add_dialog(),
+                                        _("Eine eigene Ton- oder Videodatei (Musik, Kommentar) am Abspielkopf auf die "
+                                          "Spur A2 legen – oder die Datei direkt auf A2 ziehen."))
+        self.music_lib_btn = self._wide(row, "external", _("Audiomediathek"), self._music_library,
+                                        _("Öffnet YouTubes Audiomediathek im Browser: kostenlose Musik und Effekte, "
+                                          "für Videos freigegeben (keine Content-ID-Ansprüche). Heruntergeladene "
+                                          "MP3s erscheinen hier darunter."))
         sec.body.addLayout(row)
         self.music_recent_label = QLabel(_("Neu im Download-Ordner – Klick legt sie am Abspielkopf auf A2:"))
         self.music_recent_label.setProperty("class", "dim")
@@ -80,39 +109,41 @@ class MusicMixin:
         sec.body.addLayout(self.music_recent_row)
         self.music_recent_btns = []
         self._music_recent_fill()
-        tip_game = _("Lautstärke des Spieltons im fertigen Clip.")
-        self.game_vol, holder = self._slider(0, round(musictrack.VOL_MAX * 100), 100, tip_game, self._music_levels)
-        sec.row(_("Spielton"), holder)
-        self.music_vol, holder = self._slider(0, round(musictrack.VOL_MAX * 100), 80,
-                                              _("Lautstärke der ganzen Spur A2."), self._music_levels)
-        sec.row(_("Musik"), holder)
+        g = self.music_grid = QGridLayout()
+        g.setHorizontalSpacing(10)
+        g.setVerticalSpacing(8)
+        g.setColumnStretch(1, 1)
+        top = round(musictrack.VOL_MAX * 100)
+        self.game_vol = self._slider(_("Spielton"), 0, top, 100, _("Lautstärke des Spieltons im fertigen Clip."), self._music_levels)
+        self.music_vol = self._slider(_("Musik"), 0, top, 80, _("Lautstärke der ganzen Spur A2."), self._music_levels)
+        self.music_clip_vol = self._slider(_("Dieser Ton-Clip"), 0, top, 100, _("Lautstärke nur dieses Ton-Clips."), self._music_clip_level)
+        sec.body.addLayout(g)
+        self.music_clip_label = QLabel("")
+        self.music_clip_label.setProperty("class", "dim")
+        self.music_clip_label.setWordWrap(True)
+        sec.body.addWidget(self.music_clip_label)
+        row = grid(2)
+        self.music_here_btn = self._wide(row, "to_start", _("Ab hier"), self._music_here,
+                                         _("Der markierte Ton-Clip beginnt am Abspielkopf."), name=_("Beginnt am Abspielkopf"))
+        self.music_del_btn = self._wide(row, "trash", _("Entfernen"), lambda: self._music_remove(),
+                                        _("Nimmt den markierten Ton-Clip von der Spur A2 – die Datei bleibt."), name=_("Ton-Clip entfernen"))
+        sec.body.addLayout(row)
+        self.music_more = QWidget()                              # FSC-0110: only while there is music
+        more = QVBoxLayout(self.music_more)
+        more.setContentsMargins(0, 0, 0, 0)
+        more.setSpacing(8)
         self.duck_box = self._combo(None, [(k, _(DUCK_LABELS[k])) for k in musictrack.DUCK_ORDER], "medium",
                                     _("Der Spielton wird von selbst leiser, solange Musik läuft – „stark“ drückt "
                                       "ihn am meisten. Aus: beide gleich laut wie eingestellt."), self._music_duck)
-        sec.row(_("Spielton unter Musik"), self.duck_box)
         fades = [(f, _("aus") if f == 0 else f"{f:g} s") for f in FADES]
         self.music_in_box = self._combo(None, fades, 0.0, _("Die Musik wird am Anfang des Clips lauter."),
                                         self._music_fades)
         self.music_out_box = self._combo(None, fades, 2.0, _("Die Musik wird zum Ende des Clips leiser."),
                                          self._music_fades)
-        sec.row(_("Musik ein"), self.music_in_box)
-        sec.row(_("Musik aus"), self.music_out_box)
-        self.music_clip_label = QLabel("")
-        self.music_clip_label.setProperty("class", "dim")
-        self.music_clip_label.setWordWrap(True)
-        sec.body.addWidget(self.music_clip_label)
-        self.music_clip_vol, self.music_clip_row = self._slider(
-            0, round(musictrack.VOL_MAX * 100), 100, _("Lautstärke nur dieses Ton-Clips."), self._music_clip_level)
-        lab = QLabel(_("Clip"))
-        lab.setProperty("class", "label")
-        self.music_clip_row.layout().insertWidget(0, lab)
-        sec.body.addWidget(self.music_clip_row)
-        row = FlowRow(spacing=6)
-        self.music_here_btn = self._btn(row, _("Beginnt am Abspielkopf"), self._music_here,
-                                        _("Der markierte Ton-Clip beginnt am Abspielkopf."))
-        self.music_del_btn = self._btn(row, _("Ton-Clip entfernen"), lambda: self._music_remove(),
-                                       _("Nimmt den markierten Ton-Clip von der Spur A2 – die Datei bleibt."))
-        sec.body.addLayout(row)
+        for text, box in ((_("Spielton unter Musik"), self.duck_box), (_("Musik ein"), self.music_in_box),
+                          (_("Musik aus"), self.music_out_box)):
+            more.addLayout(sec.form_row(text, box))
+        sec.body.addWidget(self.music_more)
         self.music_hint = QLabel(_("Die Vorschau spielt die Musik mit – Standbilder sind in der Vorschau still, im "
                                    "Export läuft die Musik weiter."))
         self.music_hint.setProperty("class", "dim")
@@ -201,9 +232,10 @@ class MusicMixin:
         k = self.timeline.music_sel
         clip = spec.clips[k] if k is not None and k < len(spec.clips) else None
         has = bool(spec.clips)
-        for w in (self.music_vol, self.duck_box, self.music_in_box, self.music_out_box):
-            w.setEnabled(has)
-        self.music_clip_row.setVisible(clip is not None)
+        self._slider_seen(self.music_clip_vol, clip is not None)
+        self.music_more.setVisible(has)
+        self.music_clip_label.setVisible(has)
+        self._sound_seen()
         self.music_here_btn.setVisible(clip is not None)
         self.music_del_btn.setVisible(clip is not None)
         self.music_hint.setVisible(has)
@@ -304,18 +336,14 @@ class MusicMixin:
 
     # ---- adding a file
     def _music_add_dialog(self, at=None):
-        """Qt's own non-modal file dialog (no second message loop, like the library's import)."""
+        """A file of one's own for A2 (qt_common.ask_file)."""
         at = self.pos if at is None else at
         start = os.path.dirname(self._music.clips[-1].path) if self._music and self._music.clips else \
             os.path.join(os.path.expanduser("~"), "Music")
         if not os.path.isdir(start):
             start = os.path.expanduser("~")
-        dlg = QFileDialog(self, _("Musik hinzufügen"), start, _("Ton und Video") + f" ({FILTER});;* (*.*)")
-        dlg.setOption(QFileDialog.DontUseNativeDialog, True)
-        dlg.setFileMode(QFileDialog.ExistingFile)
-        dlg.fileSelected.connect(lambda path: self._music_add(path, at))
-        dlg.open()
-        self._music_dialog = dlg
+        self._music_dialog = qt_common.ask_file(self, "open", _("Musik hinzufügen"), start, _("Ton und Video") + f" ({FILTER});;* (*.*)",
+                                                lambda path: path and self._music_add(path, at))
 
     def _music_add(self, path, at):
         """A file for A2 at output second ``at``: its length is read in a thread, ``_music_probed`` places it."""

@@ -4,6 +4,23 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Recording without OBS and an easier start 2.0** – Fog Scout records your rounds itself if you like. “Minimal” shows only the map, its name and the round time. Setup, settings, recordings and the calculator are rearranged, and a short introduction shows you what matters.
+- **Clearer notes and navigation 1.64.16** – The notes of Fog Scout show with a sign and a colour what they are about. “Server” has its own row on the left, the pages stand in groups, and the update window shows how far it is.
+- **Connect OBS step by step 1.64.15** – A window leads you through setting up OBS and makes a short test recording at the end. Fog Scout opens OBS itself.
+- **Small corrections on several pages 1.64.14** – 1v1 and Timer use a wide screen better. In the clip editor, larger text no longer pushes the buttons aside.
+- **A separate profile in OBS 1.64.13** – If you like, Fog Scout creates a profile and scene collection of its own in OBS, and yours stay as they are. While something is being recorded you cannot switch between OBS and Fog Scout.
+- **A shorter start and an introduction 1.64.12** – The setup has only four steps now. After it a short introduction shows you what matters, also for the overlay, maps, statistics, recordings and the clip editor. You can always skip it and repeat it under “Help”.
+- **Connect OBS with one click 1.64.11** – “Set up OBS” switches on the connection in OBS by itself and takes over port and password. You only close and open OBS once.
+- **Settings rearranged 1.64.10** – The settings stand in eight areas with a search of their own. You see what you have changed and put it back one by one.
+- **Streaks without the stats page 1.64.9** – Streaks now count without the stats page too, when the screen shows the result for certain. If it is unclear, the overview asks. Streaks and records can change with this update.
+- **Set up match data step by step 1.64.8** – A guide leads you through setting up the match data, and you install the script by a link instead of copying it.
+- **Record without OBS 1.64.7** – Fog Scout can record your rounds and clips itself, without OBS. This works in borderless windowed mode, not in exclusive full screen. OBS stays the default.
+- **Recordings page rearranged 1.64.6** – Your videos are on the left, the big player on the right. Clips, screenshots and scenes are built the same way.
+- **Every page fits its window 1.64.5** – All pages use the room of a large window and stay fully usable in a small one. While you move something in the preview, the real overlay is no longer in the way.
+- **Calculator with every perk 1.64.4** – The calculator now shows every perk on one shelf, explains each in a short sentence, and shows times as bars if you like. A block at the start counts once and no longer on each generator.
+- **Clip editor: drag the border 1.64.3** – In the big clip editor you make censor boxes, text and drawings larger or smaller by their border, and there are more colours. If the graphics card gives up during an export, the processor carries on.
+- **New pages 1v1 and Timer 1.64.2** – The pages 1v1 and Timer now show the board itself: large rows, bars, and the keys right on the button.
+- **Loadouts and map names recognised more reliably 1.64.1** – With a HUD below 100 % the loadouts now stand in the right row, also when a survivor is missing. Dark map names are read in Russian, Chinese, Japanese and Korean too.
 - **The big clip editor, clearer and safer 1.64** – The release with the redesigned big clip editor: four clear buttons, a range you mark on the timeline, and censor boxes that sit in the preview as in the finished video. Recordings also start at the loading screen if you like, stay in the list, and loadouts are found with a smaller HUD too.
 - **The recordings page stays still 1.63.37** – While a recording or a clip plays beside the tiles, the tiles and the player no longer get a little wider and narrower all the time.
 - **Shorter paths in messages 1.63.36** – Messages, status lines and notifications show your user folder as `~`, as the log and the diagnosis already do. "Copy diagnosis" also works when a text in it contains damaged characters.

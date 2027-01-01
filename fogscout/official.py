@@ -42,12 +42,16 @@ URL = "https://stats.deadbydaylight.com/match-history"
 # field names and types of the page's answer, no values; the program never reads it (it is for the user)
 STRUCTURE_HASH = "#fogscout-structure"
 STRUCTURE_FILE = "fogscout-structure.json"
+NAME_SCRIPT = 5                         # from this version on the script has Fog Scout's name; an older one stays beside a new one
 STRUCTURE_SCRIPT = 5                    # 1.9: the hash carries the new name
 # 1.8.52: opened with this hash, the userscript (from version RESAVE_SCRIPT) saves the matches once more although
 # none is new (new install, lost file) – the program merges them, known ones count once
 RESAVE_HASH = "#fogscout-resave"
 RESAVE_SCRIPT = 5                       # 1.9: the hash carries the new name
 SCRIPT = "matchexport.user.js"          # next to this module
+# FSC-0094: the same file as the last release has it (branch main – a release's tag is deleted once a newer one is out).
+# Only ever opened in the user's browser on a click, never loaded by the program (docs/regeln/offizielle-matchdaten.md)
+SCRIPT_URL = "https://raw.githubusercontent.com/senisinx/fog-scout/main/fogscout/matchexport.user.js"
 MAX_FILE = 5_000_000                    # bytes; the page's 30 matches are ~20 kB
 MAX_MATCHES = 500                       # per file
 KEEP = 5000                             # newest matches kept in official.jsonl
@@ -1115,49 +1119,24 @@ def accuracy(rounds, tied, map_id_of, killer_of=lambda name: name) -> dict:
 
 
 HUD_MIN_LOOKS = 20        # looks at the survivor list a round needs before its end counts as a result
-HUD_ALIVE = ("healthy", "injured", "escaped")     # the own row's last state of a survivor who got out
+HUD_ALIVE = ("healthy", "injured", "escaped")     # a row's last state of a survivor who got out
 
 
-def hud_result(role, hud):
-    """1.57.146: the round's result from the survivor list's last states (``Round.hud``) – measured against the stats
-    page on the user's 13 rounds (survivor 10/10, killer 3/3; the first rule, dead rows = kills, was right 1/3: a
-    sacrificed survivor's row ends as "hooked"). Killer: kills = 4 − rows that escaped (1.57.147: rows that did not
-    end alive, when every row's end is stored); survivor: escaped when the
-    own row ended healthy, injured or escaped (the gates' last looks often miss the "escaped" symbol), not when it
-    ended on the hook, on the ground, carried or dead. -> ("killer", kills) / ("survivor", escaped) / None (no
-    reading, too few looks, no role). A survivor who left the match alive reads as escaped – the page wins then."""
+def hud_kills(hud):
+    """1.57.146: a killer round's kills from the survivor list's last states (``Round.hud``) – 4 minus the rows that
+    escaped; 1.57.147: minus the rows that ended alive, when every row's end is stored. None: no reading or too few
+    looks. The number is for display: measured on the user's 59 killer rounds it was right in 38 (a survivor who gives
+    up counts as a kill, his row ends alive). Whether a round is won or lost only roundresult.screen says."""
     if not isinstance(hud, dict) or (hud.get("looks") or 0) < HUD_MIN_LOOKS:
         return None
-    if role == "killer":
-        rows = hud.get("rows")
-        # 1.57.147 (user's round of 03.12.2026 23:55: three dead, the last one's escape not read any more – 4K by
-        # the list, 3K on the page): with every row's end known a row that ended alive got out, like the own row
-        # of a survivor; with a row unknown the count of escaped rows stays the rule
-        if isinstance(rows, list) and len(rows) == 4 and None not in rows:
-            return ("killer", sum(1 for s in rows if s not in HUD_ALIVE))
-        out = hud.get("escaped")
-        return ("killer", 4 - out) if isinstance(out, int) and 0 <= out <= 4 else None
-    if role == "survivor" and hud.get("own") is not None:
-        return ("survivor", hud["own"] in HUD_ALIVE)
-    return None
-
-
-def hud_check(rounds, tied) -> dict:
-    """1.57.134: the round's result read from the survivor list at its end (``hud_result``) against the stats page –
-    as killer the kills (abandons count there), as survivor escaped or not.
-    -> {"killer": (same, counted), "survivor": (same, counted)}; custom games and rounds without a reading or
-    without a result on the page are not counted."""
-    out = {"killer": [0, 0], "survivor": [0, 0]}
-    for i, m in tied.items():
-        r = rounds[i]
-        res = hud_result(m.role, getattr(r, "hud", None))
-        if res is None or m.custom or r.custom:
-            continue
-        real = kills(m) if m.role == "killer" else escaped(m)
-        if real is not None:
-            out[m.role][0] += res[1] == real
-            out[m.role][1] += 1
-    return {k: tuple(v) for k, v in out.items()}
+    rows = hud.get("rows")
+    # 1.57.147 (user's round of 03.12.2026 23:55: three dead, the last one's escape not read any more – 4K by
+    # the list, 3K on the page): with every row's end known a row that ended alive got out; with a row unknown the
+    # count of escaped rows stays the rule
+    if isinstance(rows, list) and len(rows) == 4 and None not in rows:
+        return sum(1 for s in rows if s not in HUD_ALIVE)
+    out = hud.get("escaped")
+    return 4 - out if isinstance(out, int) and 0 <= out <= 4 else None
 
 
 def detection(matches, linked_ids, since=None) -> tuple:

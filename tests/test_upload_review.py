@@ -249,7 +249,7 @@ def test_6_a_source_taken_out_is_handed_on_at_once():
     """The box tells the uploader itself (test_upload_queue: how and with what), not a later tick."""
     from fogscout.app_settings import SettingsTab
     calls = []
-    app = types.SimpleNamespace(_rec_setting=lambda: calls.append("set"), _yt_sound_now=lambda: calls.append("uploader"),
+    app = types.SimpleNamespace(settings={}, _rec_setting=lambda: calls.append("set"), _yt_sound_now=lambda: calls.append("uploader"),
                                 rec_clip_src_vars={"dbd": types.SimpleNamespace(get=lambda: False)})
     SettingsTab._rec_clip_source_changed(app, "dbd")
     assert calls == ["uploader", "set"]                                      # FSC-0032: before the rest, not after it
@@ -333,6 +333,41 @@ def test_12_a_copy_that_is_held_goes_in_the_same_session(tmp_path):
 
 
 # ------------------------------------------------------------------ 13: the program ends
+def test_ffmpeg_ends_when_its_progress_cannot_be_read(monkeypatch):
+    """Test round 2.0: no thread starts any more (the program ends) – ffmpeg stayed, and nobody knew of it."""
+    begun = []
+
+    class Process:
+        returncode = None
+
+        def __init__(self, *_a, **_k):
+            begun.append(self)
+
+        def poll(self):
+            return self.returncode
+
+        def kill(self):
+            self.returncode = 1
+
+        def communicate(self, timeout=None):
+            return None, b""
+
+    class Thread:
+        ident = None
+
+        def __init__(self, *_a, **_k):
+            pass
+
+        def start(self):
+            raise RuntimeError("can't create new thread at interpreter shutdown")
+    monkeypatch.setattr(yt.obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    monkeypatch.setattr(yt.subprocess, "Popen", Process)
+    monkeypatch.setattr(yt.threading, "Thread", Thread)
+    with pytest.raises(RuntimeError):
+        yt._ffmpeg(["-i", "x"], lambda: False, at=lambda s: None)
+    assert begun[0].returncode == 1 and not yt._RUNNING
+
+
 def test_13_no_ffmpeg_starts_after_the_program_ended(monkeypatch):
     up, begun = yt.Uploader(lambda *a: None), []
     monkeypatch.setattr(yt.obsrec, "ffmpeg_exe", lambda: "ffmpeg")

@@ -197,6 +197,17 @@ def create_exclusive(src: str, dst: str):
         raise _unsupported("exclusive create", dst)
 
 
+def biggest_file(folder: str) -> int:
+    """How many bytes a file in ``folder`` can have at most, 0 = no limit that matters: FAT32 stops at 4 GB."""
+    if not WIN:
+        return 0
+    k, root, kind = ctypes.WinDLL("kernel32"), ctypes.create_unicode_buffer(1024), ctypes.create_unicode_buffer(64)
+    if not k.GetVolumePathNameW(ctypes.c_wchar_p(folder), root, 1024) or \
+            not k.GetVolumeInformationW(root, None, 0, None, None, None, kind, 64):
+        return 0
+    return (1 << 32) - 1 if kind.value.upper().startswith("FAT") else 0
+
+
 def tmp_name(path: str) -> str:
     """A unique temp name beside ``path`` (same folder = same volume): ``.<name>.<pid>.<random>.tmp``."""
     folder, name = os.path.split(path)
@@ -576,6 +587,34 @@ def _by_handle(h):
     return info
 
 
+def _born_ns(ft) -> int:
+    return (((ft.dwHighDateTime << 32) | ft.dwLowDateTime) - 116444736000000000) * 100
+
+
+def _handle_which(h) -> str:
+    i = _by_handle(h)
+    return f"{i.dwVolumeSerialNumber}-{(i.nFileIndexHigh << 32) | i.nFileIndexLow}-{_born_ns(i.ftCreationTime)}"
+
+
+def _handle_identity(h) -> str:
+    """``identity`` of the open file, not of what has its name."""
+    i = _by_handle(h)
+    return f"{(i.nFileSizeHigh << 32) | i.nFileSizeLow}-{_born_ns(i.ftLastWriteTime)}-{_born_ns(i.ftCreationTime)}"
+
+
+def which(path: str) -> str:
+    """FSC-0100: which file has this name now, also while it is still being written (``identity`` changes with every write). Only to be
+    compared on this PC and soon after; a file system that renumbers its files makes it another one – then it is left alone."""
+    if not WIN:
+        st = os.lstat(path)
+        return f"{st.st_dev}-{st.st_ino}"
+    h = _open_handle(path, FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, FILE_FLAG_OPEN_REPARSE_POINT)
+    try:
+        return _handle_which(h)
+    finally:
+        _k32().CloseHandle(h)
+
+
 def _link_count(h) -> int:
     return _by_handle(h).nNumberOfLinks
 
@@ -613,15 +652,22 @@ def _posix_plain(folder: str, parts: list) -> str:
     return cur
 
 
-def delete_inside(folder: str, path: str) -> None:
+def delete_inside(folder: str, path: str, ident: str = "", key: str = "") -> None:
     """Delete the plain file ``path`` – only when it really lies inside ``folder``: no part below the folder may be a
     link or junction, and the file itself is not one either. Windows: opened without following reparse points, the
     real path checked against the folder's, deleted through that handle (FileDispositionInfo) – a part swapped for a
     junction in between changes nothing. Raises like ``os.remove`` (FileNotFoundError, PermissionError while a
-    player has it open) and NotInside when it is not ours to delete."""
+    player has it open) and NotInside when it is not ours to delete. ``ident`` (identity) and
+    ``key`` (which): only this very file – asked of the open file itself, so that another one that got its name is not meant."""
     parts = _inside_text(folder, path)
+
+    def meant(now, which_now):
+        if ident and not same_file(ident, now()) or key and key != which_now():
+            raise NotInside(errno.EPERM, "another file by now", path)
     if not WIN:
-        os.remove(_posix_plain(folder, parts))
+        at = _posix_plain(folder, parts)
+        meant(lambda: identity(os.stat(at)), lambda: which(at))
+        os.remove(at)
         return
     from ctypes import wintypes
     root = os.path.normcase(_folder_final(folder)).rstrip("\\")
@@ -631,6 +677,7 @@ def delete_inside(folder: str, path: str) -> None:
             raise NotInside(errno.EPERM, "a link or not a plain file", path)
         if not os.path.normcase(_final_path(h)).startswith(root + "\\"):
             raise NotInside(errno.EPERM, "not inside the folder", path)
+        meant(lambda: _handle_identity(h), lambda: _handle_which(h))
 
         class FILE_DISPOSITION_INFO(ctypes.Structure):
             _fields_ = [("DeleteFile", wintypes.BOOLEAN)]
@@ -665,6 +712,80 @@ def open_plain_for_write(path: str):
             raise NotInside(errno.EPERM, "a link or not a plain file", path)
     os.ftruncate(fd, 0)
     return os.fdopen(fd, "w", encoding="utf-8")
+
+
+class Changed(OSError):
+    """The file is not (or no longer) as the caller read it, or somebody else has it open: nothing was written."""
+
+
+def overwrite_inside(folder: str, path: str, read: bytes, at: int, word: bytes, still) -> None:
+    """FSC-0100: ``word`` put over as many bytes at ``at`` of the plain file ``path`` inside ``folder`` – in place, for a file
+    that is not ours: the one switch in OBS's own config.json (obssetup.switch_on), on the user's click and with OBS closed.
+    Not write_atomic: that writes the whole file anew, with a copy of OBS's password beside it if it is broken off, and what
+    somebody wrote right before the replace would be lost. Here no other file comes to be, the length stays, and every other
+    byte is left alone.
+
+    All of it under one handle: it is a plain file with one name that really lies inside ``folder`` (NotInside), it holds
+    exactly ``read``, and ``still()`` – asked last – is true; otherwise Changed. Windows: meanwhile nobody can write, rename
+    or delete it. Reading stays shared on purpose: OBS, started in this very moment, takes a file it cannot read for a
+    missing one and writes a new one with a new password. POSIX (tests/CI): the same without that lock. A write that fails
+    is taken back."""
+    if at < 0 or at + len(word) > len(read):
+        raise ValueError("not inside the file")
+    parts = _inside_text(folder, path)
+    if WIN:
+        import msvcrt
+        root = os.path.normcase(_folder_final(folder)).rstrip("\\")
+        try:
+            h = _open_handle(path, GENERIC_READ | GENERIC_WRITE, 0x1, FILE_FLAG_OPEN_REPARSE_POINT)
+        except OSError as e:
+            if e.winerror == ERROR_SHARING_VIOLATION:
+                raise Changed(errno.EBUSY, "somebody else has it open", path) from None
+            raise
+        try:
+            if _attributes(h) & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY):
+                raise NotInside(errno.EPERM, "a link or not a plain file", path)
+            if not os.path.normcase(_final_path(h)).startswith(root + "\\"):
+                raise NotInside(errno.EPERM, "not inside the folder", path)
+            fd = msvcrt.open_osfhandle(h, os.O_RDWR | os.O_BINARY)
+        except BaseException:
+            _k32().CloseHandle(h)
+            raise
+    else:
+        fd = os.open(_posix_plain(folder, parts), os.O_RDWR | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        if os.fstat(fd).st_nlink != 1:
+            raise NotInside(errno.EPERM, "a second name", path)
+        if _read_fd(fd, len(read)) != read or not still():
+            raise Changed(errno.EBUSY, "changed meanwhile", path)
+        try:
+            _put(fd, at, word)
+            if _read_fd(fd, len(read)) != read[:at] + word + read[at + len(word):]:
+                raise OSError(errno.EIO, "not what was written", path)
+        except OSError:
+            _put(fd, at, read[at:at + len(word)])
+            raise
+    finally:
+        os.close(fd)
+
+
+def _read_fd(fd: int, size: int) -> bytes:
+    """The file from its start, one byte more than ``size`` at most (it grew)."""
+    os.lseek(fd, 0, os.SEEK_SET)
+    out = b""
+    while len(out) <= size:
+        chunk = os.read(fd, size + 1 - len(out))
+        if not chunk:
+            break
+        out += chunk
+    return out
+
+
+def _put(fd: int, at: int, word: bytes) -> None:
+    os.lseek(fd, at, os.SEEK_SET)
+    if os.write(fd, word) != len(word):
+        raise OSError(errno.EIO, "not all of it was written")
+    os.fsync(fd)
 
 
 def keep_copy(src: str, dst: str) -> None:

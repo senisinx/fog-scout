@@ -13,8 +13,9 @@ import time
 import traceback
 
 
-from . import __version__, i18n, mapnotes, mapprofile, overview, tooltip
+from . import __version__, i18n, mapnotes, mapprofile, obsrec, overview, tooltip
 from . import uimodel as ui
+from .appconst import WARM_STEP_MS
 from .capture import IS_WIN, foreground_root, is_game_window
 from .diagnose import home_masked
 from .i18n import _
@@ -25,7 +26,6 @@ from .pictures import open_picture
 log = logging.getLogger("fogscout")
 
 WARM_AFTER_MS = 300                  # 1.3.4: pages laid out once after the start (1.8.72: built here, so sooner)
-WARM_STEP_MS = 40                    # 1.8.72: pause between building two pages in the warm-up (each 20–70 ms)
 WARM_QUIET_S = 0.4                   # 1.25: no warm-up step this soon after a click or key (_ui_refresh_t)
 WARM_EXTRA_RETRY_MS = 60000         # 1.57.100: a round runs – the background pictures wait this long
 WARM_HIDDEN_MS = 2000                # 1.50.4: a tray start looks this often whether the window was opened yet
@@ -39,8 +39,10 @@ def ui_shown(w) -> bool:
     """The widget and all its frames up to the tab or the dialog are placed (a row hidden with pack_forget is not)."""
     # 1.11.14: a notebook inside a page hidden itself (pack_forget) counts too; a window's own notebook is shown
     first = not (isinstance(w, ui.Notebook) and (w.master is None or isinstance(w.master, (ui.Root, ui.Toplevel))))
+    top = w
     while w is not None and (first or not isinstance(w, (ui.Notebook, ui.Toplevel))):
-        if not w.winfo_exists() or not w.winfo_manager():
+        closed = w is not top and getattr(w, "_dbdms_opens", False)      # a closed card hides what is in it by itself: the search
+        if not closed and (not w.winfo_exists() or not w.winfo_manager()):       # has to know what is in there (calculator)
             return False
         w, first = w.master, False
     return True
@@ -55,10 +57,10 @@ def _side(w) -> str:
 
 KINDS = ((ui.Treeview, "table"), (ui.Checkbutton, "check"), (ui.Button, "button"), (ui.Combobox, "combo"),
          (ui.Scale, "slider"), (ui.Entry, "entry"), (ui.Radiobutton, "radio"), (ui.Log, "log"),
-         (ui.Chart, "chart"), (ui.Dashboard, "dashboard"), (ui.Tiles, "tiles"), (ui.Regions, "regions"),
+         (ui.Chart, "chart"), (ui.Dashboard, "dashboard"), (ui.Tiles, "tiles"), (ui.Regions, "regions"), (ui.Rounds, "rounds"),
          (ui.Heatmap, "heatmap"), (ui.Course, "course"),
          (ui.Elements, "elements"), (ui.Anchors, "anchors"),          # 1.46: before Preview (subclasses)
-         (ui.Preview, "preview"), (ui.Swatches, "swatches"), (ui.Host, "host"))
+         (ui.Painted, "view"), (ui.Preview, "preview"), (ui.Swatches, "swatches"), (ui.Host, "host"))
 
 
 def ui_layout(w, reg: dict):
@@ -95,8 +97,12 @@ def ui_layout(w, reg: dict):
             node["px"] = int(w._dbdms_px)
         if getattr(w, "_dbdms_px_max", None):        # 1.55: … that grows to this width where its row has room
             node["px_max"] = int(w._dbdms_px_max)
-        if getattr(w, "_dbdms_whole", None):         # FSC-0061: … and is never narrower than its longest entry
-            node["whole"] = True
+        if getattr(w, "_dbdms_like", None):          # FSC-0111: other words the button can have: it is as wide as the longest
+            node["like"] = [str(t) for t in w._dbdms_like]
+        if getattr(w, "_dbdms_short", None):         # … a label of one line that ends in „…“
+            node["short"] = True
+        if getattr(w, "_dbdms_look", None):          # FSC-0113: a control of a row of qt_boards
+            node["look"] = w._dbdms_look
         if getattr(w, "_dbdms_slot", None):          # 1.57.95: drawn as a place of a build (the calculator)
             node["slot"] = str(w._dbdms_slot)
         if getattr(w, "_dbdms_name", None):          # 1.55.7: the accessible name of a choice without a label
@@ -138,8 +144,16 @@ def ui_layout(w, reg: dict):
             "row": not grid and any(n["side"] in ("left", "right") for n in nodes)}
     if getattr(w, "_dbdms_beside", None) and len(nodes) == 2:    # 1.55: two columns beside each other on a wide
         node["beside"] = int(w._dbdms_beside)                    # page (the calculator: choices | result)
-    if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player, beside each other from this page width on
-        node["player"] = int(w._dbdms_player)
+    if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player; the row takes the free height of the page
+        node["player"] = node["grow_row"] = True
+    for name in ("bar", "corner", "steady", "titlerow"):    # FSC-0111: a card of one line; controls beside the tabs; a row that
+        # never wraps; FSC-0125: controls beside the page's title
+        if getattr(w, "_dbdms_" + name, False):
+            node[name] = True
+    if getattr(w, "_dbdms_board", None):         # FSC-0113: drawn by qt_boards
+        node["board"] = w._dbdms_board
+    if getattr(w, "_dbdms_head", False):         # FSC-0116: rows, the second of them beside another one (HeadRows)
+        node["head"] = True
     if getattr(w, "_dbdms_wrap", False):         # 1.57.200: a row of small groups that wraps like one of controls
         node["wrap"] = True
     return node
@@ -158,10 +172,12 @@ def ui_state(w) -> dict:
         return st
     if isinstance(w, ui.Host):
         return st
+    if getattr(w, "_dbdms_fill", None) is not None:
+        st["fill"] = w._dbdms_fill()
     if isinstance(w, ui.Swatches):
         st.update(values=[tuple(v) for v in w.values], current=w.current, dark=w.dark)
         return st
-    if isinstance(w, ui.Tiles):
+    if isinstance(w, (ui.Tiles, ui.Rounds)):
         st.update(data=w.data)
         return st
     if isinstance(w, (ui.Dashboard, ui.Heatmap, ui.Course, ui.Regions)):
@@ -220,6 +236,7 @@ def ui_state(w) -> dict:
         st["pressed"] = bool(pressed())
     if getattr(w, "_dbdms_glyph", None):         # 1.24: a drawn sign before the text (ui.glyph)
         st["glyph"] = w._dbdms_glyph
+        st["bare"] = bool(getattr(w, "_dbdms_bare", False))
     if hasattr(w, "_dbdms_level"):               # 1.24.3: a label's state colour (ui.level)
         st["level"] = w._dbdms_level
     if isinstance(w, (ui.Button, ui.Checkbutton, ui.Radiobutton, ui.Combobox, ui.Entry)):
@@ -354,6 +371,9 @@ class QtShell:
                                           os.path.join(self.data_dir, THUMB_CACHE))
         self.qt.on_slow = self.root.note
         self.qt.palette.permit_of = self._palette_permit_of       # FSC-0028 (Codex 04): the key is the one of the click
+        self._tour_init()
+        self._scope_window()                     # FSC-0081: before the first page is shown or built
+        self.scope_changed += (self._scope_shown,)
         self.qt.setWindowTitle(f"Fog Scout {__version__}")
         if IS_WIN:                        # 1.9.1: the taskbar's icon, name and pin command without a shortcut
             from . import appid, autostart
@@ -361,7 +381,10 @@ class QtShell:
                                       ico if os.path.exists(ico) else "", "Fog Scout")
         self._qt_theme()
         # first start: the setup assistant (language, overlay, keys) instead of the overview
-        first = not self.settings.get("welcome_seen") and not self.settings.get("qt_geometry")
+        # FSC-0094: closed half-way it comes again (setup_open) – the size of the window alone does not say it was seen
+        first = not self.settings.get("welcome_seen") and (not self.settings.get("qt_geometry") or bool(self.settings.get("setup_open")))
+        self.settings.set("setup_open", first)
+        self._setup_wait = first and (start_in_tray or updating)
         self.qt.restore_b64(self.settings.get("qt_geometry") or "")
         if first:
             self.qt.show_setup(True)
@@ -406,12 +429,13 @@ class QtShell:
         if self._hist:
             self.root.after(WARM_EXTRA_RETRY_MS, self._qt_warm)
             return True
-        if not self.__dict__.get("_maps_warmed"):
+        if not self.__dict__.get("_maps_warmed") and not self._minimal():      # FSC-0081: its rounds are counted when it is opened
             self._maps_warmed = True
             self._qt_show_maps(force=True)
             return True
         self._extras_done = True
-        self._tiles_prewarm()
+        if not self._minimal():
+            self._tiles_prewarm()
         return False
 
     def _qt_warm(self):
@@ -440,11 +464,13 @@ class QtShell:
             if queue is None:
                 queue = self._warm_queue = list(self.qt.forms)
             if not queue:
-                if self._qt_warm_extras() and not self._hist:
+                if not self._qt_warm_extras():
+                    self._warm_rests = True              # _scope_shown starts it again
+                elif not self._hist:
                     self.root.after(WARM_STEP_MS, self._qt_warm)
                 return
             page = queue.pop(0)
-            form = self.qt.forms.get(page)
+            form = self.qt.forms.get(page) if self.qt.page_there(page) else None
             if form is not None:
                 reg, auto = self.__dict__.get("_qt_reg", {}), self._qt_auto
                 src = auto if page in self._qt_mod.AUTO_PAGES else reg
@@ -514,10 +540,9 @@ class QtShell:
             self.qt.show_dialog_states(key, {k: ui_state(self._qt_auto[k]) for k in keys if k in self._qt_auto})
 
     def _qt_file(self, mode, title, initial, callback, pattern="JSON (*.json)"):
-        """Ask for a file (Qt's own non-modal dialog); ``callback(path)`` runs once one is chosen."""
-        self._qt_file_cb = callback
+        """Ask for a file (not modal: qt_common.ask_file); ``callback(path)`` runs once one is chosen."""
         if self.qt is not None:
-            self.qt.choose_file(mode, title, initial, pattern)
+            self.qt.choose_file(mode, title, initial, pattern, callback)
 
     def _qt_answer(self, ok: bool, seen=None):
         """``seen`` = what stood in the message window when it was clicked (see _qt_post)."""
@@ -566,7 +591,7 @@ class QtShell:
                 return
             action = "act"
         if action == "quit":
-            self.quit()
+            (self.quit if arg else self._quit_asked)()           # ``arg``: Windows ends the session, nobody is asked
             return
         if action == "minimised":
             if self.qt is not None and self.qt.isMinimized() and self.tray.active and self.settings.get("tray", True):
@@ -601,10 +626,18 @@ class QtShell:
             entry = self._qt_dialogs.get(arg)
             if entry is not None:
                 entry[0].destroy()
+        elif action == "tour":                       # FSC-0094: a station came on display, the introduction ended
+            self._tour_event(*arg)
+        elif action == "chapter":                    # FSC-0094: an answer to "… kurz vorstellen?"
+            self._chapter_answer(*arg)
+        elif action == "help":                       # FSC-0094: a line of "Hilfe" at the foot of the navigation
+            self._help_open(arg)
+        elif action == "mguide":                     # FSC-0095: a click in the guide for the match data
+            self._match_guide_act(*arg)
         elif action == "file":
-            cb, self._qt_file_cb = getattr(self, "_qt_file_cb", None), None
-            if cb is not None and arg:
-                cb(arg)
+            cb, path = arg                           # 2.0: each window answers the one who asked – a second one took the first's place
+            if cb is not None and path:
+                cb(path)
         elif action == "page":
             tab = getattr(self, f"tab_{arg}", None)
             self._qt_overview = arg == "overview"
@@ -612,6 +645,7 @@ class QtShell:
                 self._rec_preview_stop()             # "shown": the clip played on, the page was drawn and OBS asked
             if tab is not None and self.nb.select() != str(tab):
                 self.nb.select(tab)                  # its "opened" work runs (statistics computed, pings …)
+            self._chapter_page = arg                 # FSC-0094: _tour_tick may offer its chapter
             if arg == "log":
                 self._log_alert = False
             if arg != "overlay" and getattr(self, "_editor_focus", False):
@@ -629,16 +663,21 @@ class QtShell:
             self.qt.build_all()                      # 1.8.72: the pages not visited yet
             reg, auto = self.__dict__.get("_qt_reg", {}), self._qt_auto
             for page, form in self.qt.forms.items():
-                src = auto if page in self._qt_mod.AUTO_PAGES else reg
-                self.qt.show_states(page, {k: ui_state(src[k]) for k in form.controls if k in src})
+                if self.qt.page_there(page):
+                    src = auto if page in self._qt_mod.AUTO_PAGES else reg
+                    self.qt.show_states(page, {k: ui_state(src[k]) for k in form.controls if k in src})
             self.qt.update_search_index()
         elif action in ("palette_open", "palette_pick", "palette_ask", "palette_ask_stats"):     # 1.26 (CR-004)
             self._palette_event(action, arg)
         elif action == "setup_done":                 # assistant finished or skipped: not again on the next start
-            self.settings.set("welcome_seen", True)
-            self._save_soon()
+            self._setup_seen()
             self.qt.show_setup(False, done=True)
             self._qt_refresh(force=True)
+            self._tour_after_setup()
+        elif action == "setup_go":                   # FSC-0094: a line of its last page
+            self._setup_go(arg)
+        elif action == "hint":                       # FSC-0094: the overview's line about the match data / the introduction
+            self._hint_answer(*arg)
         elif action == "table_cols":                 # 1.3.6: columns hidden by a right-click on a table's heading
             key, cols = arg
             hidden = dict(self.settings.get("hidden_columns") or {})
@@ -710,6 +749,10 @@ class QtShell:
                 from .picturedlg import PictureDialog
                 self._picture_from_unknown = False
                 PictureDialog(self, "", "", map_id=mid, variant=v)
+        elif action == "scope":                      # FSC-0081: the switch beside the overview's title
+            self._scope_ask(arg)
+        elif action == "page_gone":                  # FSC-0081: MainWindow.show_page
+            self._page_gone(arg)
         elif action == "server_page":                # 1.2.15: "Server aus" on the overview → the server tab
             self.qt.show_page("server")
         elif action == "official_setup":             # 1.2.15: "noch keine Stats-Daten" → the card under "Mehr"
@@ -718,8 +761,14 @@ class QtShell:
             self._official_sync()
         elif action in ("discover_open", "discover_hide", "discover_off"):     # 1.57.132: "Schon ausprobiert?"
             self._discover(action, arg)
-        elif action == "news_seen":                  # 1.8.79: "Verstanden" on the card "Neu seit …"
-            self._news_seen()
+        elif action == "news":                       # FSC-0122: "Was ist neu" was closed
+            self._news_go(arg)
+        elif action == "uploads":                    # the window of what waits for YouTube: to be opened, or what is to be done with one of them
+            self._yt_list_do(*arg) if arg else self._yt_list_open()
+        elif action == "ask_answer":                 # FSC-0097: the overview's question about a round's result
+            self._ask_answer(*arg)
+        elif action == "ask_undo":
+            self._ask_undo()
         elif action == "farm_suggest":               # 1.8.88: tile "Farming?" → the statistics' overview with the row
             self.qt.show_page("stats")
             self._stats_select("Übersicht")
@@ -735,7 +784,7 @@ class QtShell:
         elif action == "rec_setup":                  # 1.4.2: tile "Aufnahmen" without a folder/drive
             self._reveal_rec()
         elif action == "rec_setup_obs":              # 1.57.96: "OBS" at the foot of the navigation
-            self._reveal_rec("st.more.obs")
+            self._reveal_rec("st.more.rec" if obsrec.by_itself(self.recorder) else "st.more.obs")
         elif action == "switch":                     # 1.14: a tick box of the card "Schnell ein/aus"
             key, on = arg
             self.quick_switch(key, on)
@@ -754,8 +803,11 @@ class QtShell:
 
     def _show_main(self):
         """Tray "Öffnen"."""
-        if self.qt is not None:
-            self.qt.bring_to_front()
+        q = self.qt
+        if q is not None:
+            if self.__dict__.get("_setup_wait") and (q.isMinimized() or not q.isVisible()):
+                self._setup_waits(False, now=True)
+            q.bring_to_front()
 
     def _qt_theme(self):
         if self.qt is not None:
@@ -787,10 +839,16 @@ class QtShell:
             if text != self.settings.get("qt_geometry"):
                 self.settings.set("qt_geometry", text)
                 self._save_soon()
+        if self.__dict__.get("_setup_wait"):
+            self._setup_waits(visible)
         if not (visible or force):
             return
+        self._scope_window()
         st = self._user_state()                       # 1.24: the state at the foot of the navigation, every page
-        q.show_status(st.kind, st.text)
+        if time.monotonic() < self._gone_note[0]:
+            q.show_status("done", self._gone_note[1])
+        else:
+            q.show_status(st.kind, st.text)
         q.show_status_rows(overview.status_rows(self, now, IS_WIN))                           # 1.57.80: OBS, server
         page = q.current_key()
         if page == "overview":
@@ -801,10 +859,15 @@ class QtShell:
             self._qt_show_maps(force)
         reg = self.__dict__.get("_qt_reg", {})
         keys = self._qt_mod.page_keys(page)
-        if page == "settings" and hasattr(self, "link_vars"):
-            self._links_summary()                    # 1.57.89: how each connection is now
+        if page in ("settings", "setup") and hasattr(self, "link_vars"):
+            self._minimal_follow()
+            if page == "settings" and not self._minimal():
+                self._links_summary()                # 1.57.89: how each connection is now
         if keys:
-            q.show_states(page, {k: ui_state(reg[k]) for k in keys if k in reg})
+            states = {k: ui_state(reg[k]) for k in keys if k in reg}
+            q.show_states(page, states)
+            if page == "settings" and hasattr(self, "link_vars"):
+                q.show_facts(page, self._settings_facts(states))
         elif page in self._qt_mod.AUTO_PAGES:
             q.show_states(page, {k: ui_state(self._qt_auto[k]) for k in q.visible_keys(page) if k in self._qt_auto})
         self._guide_tick()                           # 1.57.172: "erledigt"/"offen" in the connection window
@@ -816,6 +879,7 @@ class QtShell:
             front = getattr(self, "game", None) is not None and not getattr(self, "simulate", False) \
                 and is_game_window(foreground_root())
             q.show_question((qq[0], qq[1], qq[2] is not None) + tuple(qq[3:7]), activate=not front)
+        self._tour_tick()                            # FSC-0094: DBD in front, a question open – the introduction waits
 
     def _qt_preview(self, sel):
         """(map_id, variant, name, realm, picture, own note, map profile) of the map selected on the maps page (the
@@ -977,6 +1041,11 @@ class QtShell:
         """On quit: remember the size, then really close."""
         if self.qt is None:
             return
+        try:
+            from . import qt_common
+            qt_common.close_files()
+        except Exception:
+            log.error("Qt: %s", traceback.format_exc())
         try:
             note = self.qt.maps.pending_note()       # 1.57.174: typed within the last moment before the end
             if note is not None and note[0] in self.catalog.maps:

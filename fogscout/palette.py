@@ -10,7 +10,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-KINDS = ("action", "page", "setting", "map", "round")      # the order of the groups in the list
+KINDS = ("action", "page", "setting", "map", "round", "only")      # the order of the groups in the list
+ONLY_MAX = 3                     # FSC-0081: "only" – what the scope in effect does not have, where nothing else fits
 LIMIT = 12                       # rows shown at most
 PER_KIND = 6                     # … and at most this many of one kind (a map search does not hide the settings)
 TYPO_MIN = 4                     # a typo is forgiven from words this long on
@@ -55,7 +56,7 @@ class Entry:
 
     def prepare(self) -> "Entry":
         # a setting's sub is its page: "Overlay" would find every setting of that page (1.8.38) – not matched
-        sub = "" if self.kind == "setting" else self.sub
+        sub = "" if self.kind in ("setting", "only") else self.sub
         self._words = tuple(_words(" ".join((self.title, sub, self.words, _also(self.title)))))
         return self
 
@@ -133,6 +134,7 @@ def rank(query: str, entries, recent=(), limit: int = LIMIT) -> list[Entry]:
     """The entries for ``query``, best first and grouped by kind (the kind of the best hit first, ties in KINDS
     order); at most ``limit`` rows and PER_KIND of one kind. An empty query: the recent picks, then the actions."""
     recent = list(recent or ())
+    entries, only = [e for e in entries if e.kind != "only"], [e for e in entries if e.kind == "only"]
     if not str(query or "").strip():
         by_id = {e.id: e for e in entries}
         out = [by_id[i] for i in recent if i in by_id]
@@ -148,6 +150,10 @@ def rank(query: str, entries, recent=(), limit: int = LIMIT) -> list[Entry]:
                     s += RECENT_BONUS
                 scored.append((s, i, e))
         if scored:
+            break
+        scored = [(s, i, e) for i, e in enumerate(only) if (s := score(query, e, memo, need))]
+        if scored:
+            limit = min(limit, ONLY_MAX)
             break
     scored.sort(key=lambda t: (-t[0], t[1]))
     picked, per = [], {}

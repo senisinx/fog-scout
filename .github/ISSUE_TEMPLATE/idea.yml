@@ -1,0 +1,20 @@
+name: Idea or feedback / Idee oder Feedback
+description: A wish, an idea, or what you like or do not like about Fog Scout.
+title: "[Feedback] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Please remove player names and private data from texts and pictures. English or German is fine.
+        Fog Scout never sends input to the game, never reads its process or its files. Ideas that need this cannot be built.
+
+        Diese Seite ist öffentlich. Bitte entferne Spielernamen und private Daten aus Texten und Bildern. Deutsch oder Englisch, beides passt.
+        Fog Scout sendet nie Eingaben ans Spiel und liest weder dessen Prozess noch dessen Dateien. Ideen, die das brauchen, gehen nicht.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea or feedback / Deine Idee oder dein Feedback
+      description: "For an idea: what would it help you with? / Bei einer Idee: Wobei würde sie dir helfen?"
+    validations:
+      required: true

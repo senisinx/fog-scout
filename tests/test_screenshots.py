@@ -30,7 +30,7 @@ def app_root(tmp_path):
 
 def test_every_page_tab_and_setup_step_gives_a_picture(app_root):
     from fogscout.app import App
-    from fogscout import qt_window
+    from fogscout import qt_window, settingspec
     tool = _tool()
     app = App(str(app_root), simulate=str(app_root / "sim"))
     app.qt.resize(1100, 760)
@@ -41,12 +41,12 @@ def test_every_page_tab_and_setup_step_gives_a_picture(app_root):
         app.quit()
     names = sorted(os.path.basename(f) for f in files)
     assert all(os.path.getsize(f) > 1000 for f in files)
-    tabs = qt_window.SPECS["settings"][0][1]                       # ("tabs", ((key, title, items), …))
-    assert len(tabs) == 7                                          # 1.57.85: + "Über"
+    tabs = [t for t in qt_window.SPECS["settings"][0][1] if t[0] != settingspec.MAP_TAB]      # ("tabs", ((key, title, items), …))
+    assert len(tabs) == 8                                          # 1.57.85: + "Über", FSC-0118: + "Meldungen"
     for _key, title, _items in tabs:
         assert any(n.startswith("settings-" + tool._name(title)[:-4]) for n in names), (title, names)
     assert "log.png" in names and "overlay-Karte.png" in names
-    assert [n for n in names if n.startswith("setup-")] == [f"setup-{i}.png" for i in range(1, 9)]
+    assert [n for n in names if n.startswith("setup-")] == [f"setup-{i}.png" for i in range(1, 7)]
     assert all(not n.startswith(("overview", "stats", "maps")) for n in names)        # only the pages asked for
 
 

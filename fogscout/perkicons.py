@@ -46,10 +46,10 @@ def candidates(name: str) -> list:
     out = []
     for part in [name] + [p for p in name.split(" / ") if p != name]:
         for text in (part, part.split(" (")[0]):           # "Jump Rope (Dream Demon)": with the bracket first
-            k = key(text)
-            for cand in [k] + [k[len(p):] for p in PREFIXES if k.startswith(p) and len(k) > len(p)]:
-                if cand and cand not in out:
-                    out.append(cand)
+            for k in (key(text), key(text.replace("&", "and"))):      # the game's file: "iconPerks_quickAndQuiet"
+                for cand in [k] + [k[len(p):] for p in PREFIXES if k.startswith(p) and len(k) > len(p)]:
+                    if cand and cand not in out:
+                        out.append(cand)
     return out
 
 

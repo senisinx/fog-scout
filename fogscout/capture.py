@@ -107,9 +107,10 @@ def _class_name(hwnd) -> str:
     return buf.value
 
 
-def top_windows() -> list:
+def top_windows(strict: bool = False) -> list:
     """1.8.47: [(title, class)] of every top-level window, hidden ones too (EnumWindows) – window-manager
-    information only, no process is opened. Used to see whether OBS is already open before starting it."""
+    information only, no process is opened. Used to see whether OBS is already open before starting it.
+    ``strict`` (FSC-0100): OSError when Windows did not list them all."""
     if not IS_WIN:
         return []
     out = []
@@ -118,7 +119,8 @@ def top_windows() -> list:
         out.append((_window_text(hwnd), _class_name(hwnd)))
         return True
 
-    user32.EnumWindows(WNDENUMPROC(cb), 0)
+    if not user32.EnumWindows(WNDENUMPROC(cb), 0) and strict:
+        raise OSError("EnumWindows")
     return out
 
 
@@ -397,6 +399,13 @@ def windows_above(hwnd, limit: int = 500) -> list:
             pass
         h = user32.GetWindow(h, GW_HWNDPREV)
     return out
+
+
+def shown_rect(hwnd):
+    """(x, y, w, h) of one of the program's own windows on the screen; None when it is not to be seen."""
+    if not IS_WIN or not hwnd or not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+        return None
+    return _outer_rect(hwnd) or _window_rect(hwnd)
 
 
 def overlaps(box, rects) -> bool:

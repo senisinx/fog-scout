@@ -15,16 +15,18 @@ import time
 
 from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QApplication,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout,
                                QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QPushButton,
-                               QScrollArea, QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
+                               QScrollArea, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem, QTabWidget,
+                               QVBoxLayout, QWidget)
 
-from . import i18n, qt_icons, qt_theme
+from . import i18n, qt_icons, qt_theme, scope, settingspec
+from .qt_settings import LIST_FROM
 from .status import DOT_STYLE
 from .i18n import N_, _
 from .qt_app import FIRA, application          # 1.14.2: made before the heavy imports (splash)
-from .qt_common import NAV_HIDDEN, NAV_PARENT                # 1.57.81: pages off the navigation
-from .qt_common import (SLIDER_MAX, PageHistory, WheelGuard, guard_wheel, pixmap_from_pil, rezoom, set_glyph, _label, _tip,
+from .qt_common import NAV_HIDDEN                            # 1.57.81: pages off the navigation
+from .qt_common import (SLIDER_MAX, Menu, PageHistory, WheelGuard, guard_wheel, pixmap_from_pil, rezoom, set_glyph, _label, _tip,
                         _card, _set, _scroll_page)
 from .qt_views import (FactBox, CHECKS, _check, Table, LogView, HotkeyButton, Chart, HEAT_RAMP,
                        heat_colour, ink_on, MapBars, Heatmap, SwatchView, TilesView, DashboardView)
@@ -97,22 +99,17 @@ __all__ = (
 )
 
 # key, label (the navigation's icons are drawn by nav_icon: same size and place for all)
-NAV_KEYS = 9                      # 1.17: Ctrl+1 … Ctrl+9 jump to the pages of the navigation
-PAGES = (("overview", N_("Übersicht")), ("maps", N_("Maps")), ("overlay", N_("Overlay")), ("stats", N_("Statistik")),
-         ("recordings", N_("Aufnahmen")), ("calc", N_("Rechner")), ("duel", N_("1v1")),      # 1.57.126: 1v1
-         ("timers", N_("Timer")),                                                            # 1.57.127
-         ("server", N_("Server")),
-         ("settings", N_("Einstellungen")),
+NAV_KEYS = 10                     # 1.17: Ctrl+1 … Ctrl+9 and Ctrl+0 (the tenth) jump to the pages of the navigation
+# FSC-0120 (Saru: "server hochnehmen", draft B): the server has its row again, and the rows stand in groups – in the match,
+# after it, the program; a thin line before the first of each (NAV_GROUPS)
+PAGES = (("overview", N_("Übersicht")),
+         ("maps", N_("Maps")), ("overlay", N_("Overlay")), ("duel", N_("1v1")), ("timers", N_("Timer")),
+         ("stats", N_("Statistik")), ("recordings", N_("Aufnahmen")), ("calc", N_("Rechner")),
+         ("server", N_("Server")), ("settings", N_("Einstellungen")),
          ("log", N_("Log")))          # 1.8.78: "Erkennung" went into the settings (cards) and the log ("Erweitert")
-
-
-HOTKEY_GROUPS = (                  # 1.25: the hotkeys tab in groups (keys and bindings unchanged)
-    (N_("Karte im Spiel"), ("toggle_overlay", "next_variant", "prev_map", "next_map", "edit_position",   # the grid
-                            "bigger", "smaller", "rotate_map", "next_floor")),    # fills by column: pairs stay together
-    (N_("Erkennung"), ("scan_now", "reject_map", "streak_win", "streak_loss")),                 # 1.57.118
-    (N_("Aufnahmen"), ("mark_clip", "record_toggle", "record_pause")),
-    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear")),                # 1.57.116
-    (N_("1v1"), ("chase_toggle", "chase_swap", "chase_reset")))                 # 1.57.117; 1.57.127 its own group
+NAV_GROUPS = ("maps", "stats", "server")
+NAV_GAP, NAV_GAP_LEAST = 15, 5    # px (logical) such a row is higher: room for the line above it; less in a low window
+NAV_TIGHT = (0, 10, 14)           # px a row is lower when they do not all fit (qt_theme: 8 -> 3 -> 1 px above and below its words)
 
 
 NAV_ICON = 18                     # px (logical): every icon of the navigation in the same box
@@ -170,7 +167,9 @@ SPECS = {
         # settings tab – the tab row is hidden, the list picks the tab). Before: preview + tools | six tabs (1.11.14).
         ("editor",
          (("button", "ov.edit"), ("button", "ov.undo"), ("label", "ov.preset.label"), ("combo", "ov.preset"),
-          ("button", "ov.preset_apply"), ("button", "ov.preset_save"), ("button", "ov.test"), ("stretch",),
+          ("button", "ov.preset_apply"), ("button", "ov.preset_save"),
+          ("label", "ov.map_screen.label"), ("combo", "ov.map_screen"),     # FSC-0128 (user: "recht versteckt"): was in "Karte"
+          ("button", "ov.test"), ("stretch",),
           ("button", "ov.focus_mode"), ("hint", "ov.preset_state")),     # FSC-0082: the hint stands below the row
          (("elements", "ov.elements"),),
          (("preview", "ov.preview"),),
@@ -180,11 +179,8 @@ SPECS = {
           ("tabs", (
               ("ov.look", N_("Karte"), (
                   ("sub", N_("Position")),
-                  ("row", (("label", "ov.anchor.label"), ("combo", "ov.anchor"), ("stretch",))),
-                  ("row", (("button", "ov.reset"), ("stretch",))),
+                  ("row", (("label", "ov.anchor.label"), ("stretch",), ("combo", "ov.anchor"), ("button", "ov.reset"))),
                   ("slider", "ov.posx"), ("slider", "ov.posy"), ("hint", "ov.pos_hint"),
-                  ("row", (("label", "ov.map_screen.label"), ("combo", "ov.map_screen"), ("stretch",))),  # 1.57.159
-                  ("hint", "ov.map_screen_hint"),
                   ("check", "ov.keep_bar"), ("check", "ov.grow"), ("check", "ov.fill_bar"),
                   ("row", (("hint", "ov.map_size"), ("stretch",), ("button", "ov.map_size_reset"))),
                   ("check", "ov.same_size"),
@@ -219,8 +215,8 @@ SPECS = {
                   ("check", "ov.media_cover"),
                   ("row", (("label", "ov.media_shape.label"), ("combo", "ov.media_shape"), ("stretch",))),   # 1.8.24
                   ("check", "ov.media_progress"), ("check", "ov.media_accent"),
-                  ("check", "ov.media_remaining"), ("check", "ov.media_backdrop"), ("check", "ov.media_fade"),
-                  ("check", "ov.media_videos"),
+                  ("check", "ov.media_remaining"), ("check", "ov.media_backdrop"),
+                  ("sub", N_("Verhalten")), ("check", "ov.media_fade"), ("check", "ov.media_videos"),
                   ("row", (("label", "ov.media_next.label"), ("combo", "ov.media_next"), ("stretch",))),   # 1.8
                   ("slider", "ov.media_next_n"), ("hint", "ov.media_next_hint"))),
               ("ov.inputs_f", N_("Eingaben"), (                                                    # 1.39
@@ -259,9 +255,9 @@ SPECS = {
                   ("row", (("label", "ov.bar_align.label"), ("combo", "ov.bar_align"), ("stretch",))),
                   ("sub", N_("Grenzen und Platz")),
                   ("check", "ov.limits"),                                                          # 1.8.14
-                  ("row", (("check", "ov.limits_same"), ("button", "ov.limits_reset"), ("stretch",))),
+                  ("check", "ov.limits_same"), ("row", (("stretch",), ("button", "ov.limits_reset"))),
                   ("hint", "ov.limits_hint"),
-                  ("row", (("check", "ov.same_width"), ("button", "ov.merge_column"), ("stretch",))),   # 1.8.29
+                  ("check", "ov.same_width"), ("row", (("stretch",), ("button", "ov.merge_column"))),   # 1.8.29
                   ("sub", N_("Verhalten")),
                   ("check", "ov.fade"), ("check", "ov.per_size"), ("hint", "ov.per_size_hint"), ("check", "ov.auto_preset"),
                   ("sub", N_("Eigene Vorlagen")),                                                  # 1.57.42
@@ -269,192 +265,7 @@ SPECS = {
                            ("button", "ov.own_preset_save"), ("button", "ov.own_preset_delete"), ("stretch",))),
                   ("hint", "ov.own_preset_hint"))))))),
     ),
-    "settings": (
-        # 1.8.90 (user: "Bei Settings ist es riesig geworden"): six tabs instead of one column of 15 cards and the
-        # fold "Mehr" (shut 1.8 window heights, open 3.9 on a 820-px window) – every tab fits about one screen
-        ("tabs", (
-            ("st.tab.general", N_("Allgemein"), (
-                ("card", "st.look", (
-                    ("row", (("label", "st.lang.label"), ("combo", "st.lang"), ("stretch",))), ("hint", "st.lang_note"),
-                    ("row", (("label", "st.dark.label"), ("combo", "st.dark"), ("stretch",))),   # 1.57.85: one choice
-                    ("swatches", "st.swatches"), ("check", "st.table"),          # 1.57.86: the look „Kartentisch“
-                    ("row", (("label", "st.zoom.label"), ("combo", "st.zoom"), ("stretch",))),
-                    ("row", (("button", "st.card_reset"), ("hint", "st.card_hint"))))),
-                ("card", "st.start", (("check", "st.tray"), ("check", "st.autostart"), ("hint", "st.autostart_info"),
-                                      ("row", (("button", "st.setup_again"), ("stretch",))))),
-                ("card", "st.updates", (
-                    ("check", "st.update"),
-                    ("row", (("label", "st.update_mode.label"), ("combo", "st.update_mode"), ("stretch",))),   # 1.57.180
-                    ("hint", "st.update_note"),
-                    ("row", (("button", "st.upd_btn"), ("button", "st.upd_apply"), ("stretch",))), ("hint", "st.upd_status"))),
-                # 1.29.1 (user: "unübersichtlich, Gemeinsamkeiten zusammentun"): backup and folders in one card
-                ("card", "st.more.backup", (("row", (("button", "st.more.export"), ("button", "st.more.import"),
-                                                     ("button", "st.more.archive"), ("button", "st.more.restore"),
-                                                     ("button", "st.more.dir"), ("button", "st.more.maps_dir"), ("stretch",))),
-                                            ("hint", "st.more.backup_hint"),
-                                            ("row", (("button", "st.more.clear_hist"), ("button", "st.more.reset_all"),
-                                                     ("stretch",))))))),
-            ("st.tab.detect", N_("Erkennung"), (
-                # 1.8.78: the page "Erkennung" is gone – its cards live here, "Erweitert" on the log page
-                ("card", "st.detect", (("check", "st.det_auto"), ("check", "st.det_hide"), ("hint", "st.det_hide_hint"),
-                                       ("check", "st.det_menu"), ("hint", "st.det_menu_hint"),
-                                       ("check", "st.det_score"), ("hint", "st.det_score_hint"),          # 1.57.56
-                                       ("check", "st.det_hud"), ("hint", "st.det_hud_hint"))),            # 1.57.134
-                # 1.38.12: window capture and scan rate came from Log → "Erweitert" (that keeps only the tools)
-                ("card", "st.det_tech", (("check", "st.det_wgc"), ("hint", "st.det_wgc_hint"), ("slider", "st.det_rate"))),
-                ("card", "st.langs", (("chips", tuple(f"det.lang.{code}" for code in GAME_LANGS)),
-                                      ("check", "det.lang_auto"))),                                      # 1.48
-                ("card", "st.more.own", (("row", (("hint", "st.more.aliases"), ("button", "st.more.aliases_clear"))),)),
-                ("card", "st.notify", (
-                    ("sub", N_("Lobby")),
-                    ("check", "st.lobby_notify"), ("check", "st.lobby_remind"), ("check", "st.notify_background_only"),
-                    ("sub", N_("Runden und Match-Daten")),
-                    ("check", "st.bp_cap_notify"), ("check", "st.banner_missed_notify"),
-                    ("check", "st.session_notify"), ("check", "st.official_remind"),        # 1.57.130
-                    ("hint", "st.notify_text"), ("row", (("button", "st.notify_test"), ("stretch",))))))),
-            ("st.tab.hotkeys", N_("Hotkeys"), (
-                ("card", "st.hotkeys", tuple(                    # 1.25: in groups – 14 keys were one block
-                    part for title, keys in HOTKEY_GROUPS for part in (
-                        ("sub", title),
-                        ("grid", 2, tuple(("row", (("label", f"st.hk.{k}.label"), ("stretch",), ("hotkey", f"st.hk.{k}")))
-                                          for k in keys)))) + (
-                    ("row", (("button", "st.hk_defaults"), ("hint", "st.hk_status"))),)),)),
-            ("st.tab.data", N_("Match-Daten"), (
-                ("card", "st.more.official", (("check", "st.more.off_open"), ("check", "st.more.off_notify"),
-                                              ("label", "st.more.off_check.label"), ("hint", "st.more.off_sum"),
-                                              ("row", (("button", "st.more.script"), ("stretch",))),
-                                              ("fold", N_("Einzelheiten"), (("hint", "st.more.off_check"),)),
-                                              ("fold", N_("Weitere Optionen"), (
-                                                  ("row", (("button", "st.more.resave"), ("button", "st.more.structure"),
-                                                           ("stretch",))),)),
-                                              ("fold", N_("Erklärung"), (("hint", "st.more.off_text"),)))),
-                ("card", "st.more.farming", (("check", "st.more.farm_cross"),                       # 1.2.20
-                                             ("row", (("label", "st.more.farm_region.label"), ("combo", "st.more.farm_region"),
-                                                      ("stretch",))),
-                                             ("hint", "st.more.farm_opp"), ("fold", N_("Erklärung"), (("hint", "st.more.farm_text"),)))))),
-            ("st.tab.rec", N_("Aufnahmen"), (
-                # 1.4: OBS recordings – 1.8.90 one card in five groups; 1.29.1 (user: "unübersichtlich, was gehört zu
-                # was") six cards, options that only count with the one above them indented, explanations folded
-                ("card", "st.more.rec", (
-                    ("check", "st.more.rec_on"),
-                    ("row", (("button", "st.more.rec_dir"), ("hint", "st.more.rec_folder"))),
-                    ("row", (("label", "st.more.rec_limit.label"), ("combo", "st.more.rec_limit"), ("stretch",))),
-                    ("check", "st.more.rec_obs_start"),
-                    ("hint", "st.more.rec_status"), ("hint", "st.more.rec_ffmpeg"),
-                    ("fold", N_("Weitere Optionen"), (                       # 1.57.187: what is rarely set, folded
-                        ("check", "st.more.rec_scenes"),                                            # 1.57.119
-                        ("indent", (("row", (("label", "st.more.rec_scene_lobby.label"),
-                                             ("entry", "st.more.rec_scene_lobby"), ("stretch",))),
-                                    ("row", (("label", "st.more.rec_scene_match.label"),
-                                             ("entry", "st.more.rec_scene_match"), ("stretch",))),
-                                    ("hint", "st.more.rec_scenes_hint"))),
-                        ("hint", "st.more.rec_link_hint"))),
-                    ("fold", N_("Erklärung"), (("hint", "st.more.rec_text"),)))),
-                ("card", "st.rec.when", (
-                    ("check", "st.more.rec_early"),
-                    ("row", (("label", "st.more.rec_tail.label"), ("combo", "st.more.rec_tail"), ("stretch",))),
-                    ("fold", N_("Weitere Optionen"), (
-                        ("check", "st.more.rec_buffer"),
-                        ("check", "st.more.rec_pre"), ("indent", (("check", "st.more.rec_merge"),)))))),
-                ("card", "st.rec.picture", (
-                    ("check", "st.more.rec_window"),
-                    ("indent", (("check", "st.more.rec_overlay"),
-                                ("hint", "st.more.rec_ov_hint"),                                # 1.57.178
-                                ("chips", ("st.more.rec_ov_map", "st.more.rec_ov_text", "st.more.rec_ov_hud",
-                                           "st.more.rec_ov_today", "st.more.rec_ov_music", "st.more.rec_ov_loadouts",
-                                           "st.more.rec_ov_charts", "st.more.rec_ov_timers", "st.more.rec_ov_duel")))),
-                    ("fold", N_("Weitere Optionen"), (("indent", (("check", "st.more.rec_game"),)),)))),
-                ("card", "st.rec.sound", (
-                    ("check", "st.more.rec_audio"),
-                    ("indent", (("chips", ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
-                                           "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),)),
-                    ("fold", N_("Weitere Optionen"), (
-                        ("check", "st.more.rec_tracks"),                                              # 1.8.6
-                        ("indent", (("hint", "st.more.rec_tracks_hint"),)))))),
-                ("card", "st.rec.clips", (
-                    ("row", (("check", "st.more.rec_instant"), ("combo", "st.more.rec_clip"), ("stretch",))),
-                    ("indent", (("label", "st.more.rec_clip_src.label"),
-                                ("chips", ("st.more.rec_clip_dbd", "st.more.rec_clip_discord", "st.more.rec_clip_mic",
-                                           "st.more.rec_clip_other")))),
-                    ("fold", N_("Weitere Optionen"), (
-                        ("indent", (("check", "st.more.rec_clip_notify"),)),
-                        ("check", "st.more.rec_autosave"))))),                                     # 1.18.1
-                ("card", "st.rec.cleanup", (
-                    ("check", "st.more.rec_farming"),
-                    ("row", (("label", "st.more.rec_farming_days.label"),           # 1.8.23
-                             ("combo", "st.more.rec_farming_days"), ("stretch",))))))),
-            ("st.tab.links", N_("Verbindungen"), (
-                # 1.57.89 (draft B): one line per connection – its name and its state now
-                # 1.57.90: "Einrichten" at the end of each line leads to that connection's box below
-                ("card", "st.links", (
-                    ("row", (("hint", "st.link.obs"), ("stretch",), ("button", "st.link.obs.go"))),
-                    ("row", (("hint", "st.link.spotify"), ("stretch",), ("button", "st.link.spotify.go"))),
-                    ("row", (("hint", "st.link.youtube"), ("stretch",), ("button", "st.link.youtube.go"))),
-                    ("row", (("hint", "st.link.claude"), ("stretch",), ("button", "st.link.claude.go"))))),
-                # 1.28 (user): the connection to OBS here, the recording settings stay on "Aufnahmen"
-                ("card", "st.more.obs", (("row", (("label", "st.more.rec_port.label"), ("entry", "st.more.rec_port"),
-                                                  ("label", "st.more.rec_pw.label"), ("entry", "st.more.rec_pw"),
-                                                  ("button", "st.more.rec_test"), ("stretch",))),
-                                         ("hint", "st.more.obs_status"))),
-                ("card", "st.more.spotify", (("check", "st.more.sp_on"),                             # 1.8: "Als nächstes"
-                                             ("row", (("label", "st.more.sp_id.label"), ("entry", "st.more.sp_id"),
-                                                      ("button", "st.more.sp_dash"), ("stretch",))),
-                                             ("row", (("button", "st.more.sp_login"), ("button", "st.more.sp_logout"),
-                                                      ("stretch",))),
-                                             ("hint", "st.more.sp_status"), ("fold", N_("Erklärung"), (("hint", "st.more.sp_text"),)))),
-                ("card", "st.more.youtube", (("check", "st.more.yt_on"),                             # 1.10: upload
-                                             ("check", "st.more.yt_sound"),                          # FSC-0021
-                                             ("hint", "st.more.yt_voices"),                          # 1.57.216
-                                             # 1.38.12: ID and secret on two rows (one row was wider than the card)
-                                             ("row", (("label", "st.more.yt_id.label"), ("entry", "st.more.yt_id"),
-                                                      ("stretch",))),
-                                             ("row", (("label", "st.more.yt_secret.label"), ("entry", "st.more.yt_secret"),
-                                                      ("button", "st.more.yt_file"), ("stretch",))),
-                                             ("row", (("button", "st.more.yt_login"), ("button", "st.more.yt_logout"),
-                                                      ("stretch",))),
-                                             ("row", (("label", "st.more.yt_privacy.label"), ("combo", "st.more.yt_privacy"),
-                                                      ("stretch",))),
-                                             ("check", "st.more.yt_pl_on"),                       # 1.11: playlists
-                                             ("indent", (("row", (("label", "st.more.yt_pl_clip.label"), ("combo", "st.more.yt_pl_clip"),
-                                                                  ("label", "st.more.yt_pl_round.label"),
-                                                                  ("combo", "st.more.yt_pl_round"), ("button", "st.more.yt_pl_load"),
-                                                                  ("stretch",))),)),
-                                             ("hint", "st.more.yt_status"),
-                                             ("row", (("button", "st.more.yt_elsewhere"), ("stretch",))),      # FSC-0087
-                                             ("fold", N_("Erklärung"), (("hint", "st.more.yt_text"),
-                                                           ("row", (("button", "st.more.yt_console"), ("stretch",))))))),
-                ("card", "st.more.claude", (("row", (("label", "st.more.cl_service.label"),       # FSC-0016: who answers
-                                                     ("combo", "st.more.cl_service"), ("stretch",))),
-                                            ("hint", "st.more.cl_service.hint"),
-                                            ("hint", "st.more.cl_needs"),        # 1.61.12: paid key, 18 (Gemini)
-                                            ("check", "st.more.cl_on"),                              # 1.26: search
-                                            ("check", "st.more.cl_stats"),                           # 1.35: statistics
-                                            ("check", "st.more.cl_editor"),                          # 1.27: clip editor
-                                            ("indent", (("check", "st.more.cl_frame"),)),            # 1.35: its stills
-                                            ("check", "st.more.cl_image"),                           # 1.35: image editor
-                                            ("hint", "st.more.cl_privacy"),
-                                            ("row", (("label", "st.more.cl_model.label"), ("combo", "st.more.cl_model"),
-                                                     ("stretch",))),                                  # 1.36: model
-                                            ("hint", "st.more.cl_newer"),        # FSC-0022: one whose price is not known
-                                            ("hint", "st.more.cl_cost"),                             # 1.36: this month
-                                            ("row", (("label", "st.more.cl_key.label"), ("entry", "st.more.cl_key"),
-                                                     ("button", "st.more.cl_test"), ("button", "st.more.cl_clear"),
-                                                     ("stretch",))),
-                                            ("row", (("button", "st.more.cl_keys"), ("button", "st.more.cl_billing"),
-                                                     ("stretch",))),                                  # 1.26.1
-                                            ("hint", "st.more.cl_status"),
-                                            ("fold", N_("Erklärung"), (("hint", "st.more.cl_text"),)))))),
-            # 1.57.85 (draft B): what the program is, its version and credits, and the check of the installation
-            ("st.tab.about", N_("Über"), (
-                ("card", "st.about", (("hint", "st.version"),
-                                      ("row", (("button", "st.more.selftest"), ("hint", "st.more.selftest_state"))))),
-                ("card", "st.contact", (("hint", "st.contact.text"),                       # FSC-0096
-                                        ("row", (("button", "st.contact.copy"), ("button", "st.contact.discord"),
-                                                 ("button", "st.contact.github"), ("stretch",))),
-                                        ("hint", "st.contact.said"))))),),
-         "list",           # 1.57.78 (user picked draft B "Liste links"): the tabs as a list beside the open one
-         (("server", N_("Server")),)),     # 1.57.81: under the list – pages reached from here (NAV_PARENT)
-    ),
+    "settings": settingspec.PAGE,
 }
 
 
@@ -468,8 +279,6 @@ def _spec_keys(items):
             yield from _spec_keys(it[1])
         elif kind == "chips":                       # 1.57.187: (chips, keys)
             yield from it[1]
-        elif kind == "fold":                        # 1.29.1: (fold, title, items)
-            yield from _spec_keys(it[2])
         elif kind in ("split", "editor"):           # 1.11.14: columns of items; 1.46: the overlay editor's parts
             for items in it[1:]:
                 yield from _spec_keys(items)
@@ -479,6 +288,12 @@ def _spec_keys(items):
                 yield from _spec_keys(rows)
         elif kind == "grid":
             yield from _spec_keys(it[2])
+        elif kind == "scope":                       # FSC-0081: there with one scope only
+            yield from _spec_keys(it[2])
+        elif kind == "choices":
+            yield from (key for key, _what in it[1])
+        elif kind in ("group", "item", "part"):     # the settings' areas (settingspec)
+            yield from settingspec.keys((it,))
         elif kind in ("check", "button", "combo", "slider", "label", "hint", "value", "plain", "hotkey", "preview", "entry",
                       "swatches", "elements", "anchors"):
             yield it[1]
@@ -583,6 +398,7 @@ def nav_icon(key: str, colour: str, ratio: float = 1.0, alert: bool = False) -> 
     return pm
 
 
+HOTKEY_GROUPS = settingspec.HOTKEY_GROUPS
 SEARCH_KINDS = ("check", "radio", "button", "title", "label", "slider", "tab")   # what the search finds on a page
 # 1.28 (audit F1): the kinds whose text may go to Claude – never "label" (status lines, paths, pings, statistics)
 STATIC_KINDS = ("check", "radio", "button", "title", "slider", "tab")
@@ -621,12 +437,19 @@ def _folds_of(w):
 def _open_folds(w):
     for body in _folds_of(w):
         if not body.isVisibleTo(body.parentWidget()):
-            btn = next((b for b in body.parentWidget().findChildren(QPushButton, "fold")
-                        if b.__dict__.get("_dbdms_fold") is body), None)
+            btn = body.__dict__.get("_dbdms_opener") or next(       # (FSC-0125: a card of the calculator and its button)
+                (b for b in body.parentWidget().findChildren(QPushButton, "fold") if b.__dict__.get("_dbdms_fold") is body), None)
             if btn is not None:
                 btn.click()
             else:
                 body.show()
+
+
+def _setting_row(w):
+    """The row of the settings ``w`` stands in (qt_rows.SettingRow), or None."""
+    while w is not None and w.property("class") != "setrow":
+        w = w.parentWidget()
+    return w
 
 
 def _reachable(w, page) -> bool:
@@ -775,9 +598,11 @@ class NavFoot(QFrame):
     """Under the state (1.57.80, draft D "Einklappbar"; 1.57.92, the user picked draft C "Liste mit Beschriftung"
     for the foot): an entry each for OBS and the server like the state above them – the dot in the level's colour
     on the icons' column, a small heading, the state in words below it – then "Log" and the arrow that folds the
-    navigation to its icons or opens it again. Folded: only the dots (the words as hover text) and the arrow."""
+    navigation to its icons or opens it again. Folded: only the dots (the words as hover text), "Hilfe" as its sign
+    (FSC-0094) and the arrow below it."""
+    KEYS = ("rec", "server", "youtube")           # what the entries are about, whatever their headings say
 
-    def __init__(self, on_log, on_fold, on_row=None):
+    def __init__(self, on_log, on_fold, on_row=None, on_help=None):
         super().__init__()
         self.setObjectName("navfoot")
         self._on_row = on_row                     # 1.57.96: a click on an entry leads to where it is set up
@@ -790,7 +615,7 @@ class NavFoot(QFrame):
         v.setSpacing(7)
         self._lay = v
         self.rows = []
-        for _i in range(2):
+        for _i in self.KEYS:
             row = QWidget()
             h = QHBoxLayout(row)
             h.setContentsMargins(0, 0, 0, 0)
@@ -812,17 +637,25 @@ class NavFoot(QFrame):
             self.rows.append((row, dot, name, words))
         outer.addWidget(self.rows_box)
         foot = QWidget()
-        self._foot = QHBoxLayout(foot)
+        self._foot = QBoxLayout(QBoxLayout.LeftToRight, foot)
         self._foot.setSpacing(4)
+        self.help_btn = QPushButton(_("Hilfe"))
+        self.help_btn.setObjectName("navfootbtn")
+        self.help_btn.setToolTip(_("Einführung, Handbuch, Einrichtung und Kontakt."))
+        self.help_btn.setAccessibleName(_("Hilfe"))
+        self.help_btn.setFocusPolicy(Qt.TabFocus)
+        if on_help is not None:
+            self.help_btn.clicked.connect(on_help)
         self.log_btn = QPushButton(_("Log"))
         self.log_btn.setObjectName("navfootbtn")
         self.log_btn.setToolTip(_("Öffnet das Log."))
         self.log_btn.setFocusPolicy(Qt.TabFocus)
         self.log_btn.clicked.connect(on_log)
         self.fold_btn = QPushButton()
-        self.fold_btn.setObjectName("navfootbtn")
+        self.fold_btn.setObjectName("navfoldbtn")
         self.fold_btn.setFocusPolicy(Qt.TabFocus)
         self.fold_btn.clicked.connect(on_fold)
+        self._foot.addWidget(self.help_btn)
         self._foot.addWidget(self.log_btn)
         self._foot.addStretch(1)
         self._foot.addWidget(self.fold_btn)
@@ -834,7 +667,7 @@ class NavFoot(QFrame):
         if e.type() == QEvent.MouseButtonRelease and e.button() == Qt.LeftButton and self._on_row is not None:
             for i, (row, _dot, _name, _words) in enumerate(self.rows):
                 if obj is row and i < len(self._data):
-                    self._on_row(self._data[i][0])
+                    self._on_row(self.KEYS[i])
                     return True
         return super().eventFilter(obj, e)
 
@@ -850,7 +683,7 @@ class NavFoot(QFrame):
         self._shown = None
 
     def show_rows(self, rows, compact: bool, folded: bool, dark: bool, ratio: float = 1.0):
-        """``rows``: [(title, words, level)]; ``compact``: only icons now; ``folded``: the user folded it."""
+        """``rows``: [(title, words, level[, more for the tooltip])]; ``compact``: only icons now; ``folded``: the user folded it."""
         key = (tuple(rows), compact, folded, dark, ratio)
         if key == self._shown:
             return
@@ -861,7 +694,7 @@ class NavFoot(QFrame):
             row.setVisible(data is not None)
             if data is None:
                 continue
-            title, text, level = data
+            title, text, level, *more = data
             style = level if level in ("ok", "warn", "err") else "idle"
             dot.setPixmap(qt_icons.pixmap("record", qt_theme.dot_colour(style, dark), side, ratio))
             _set(name, title)
@@ -874,10 +707,14 @@ class NavFoot(QFrame):
             name.setVisible(not compact)
             words.setVisible(not compact)
             dot.setFixedHeight(side if compact else name.sizeHint().height() + side)
-            row.setToolTip(f"{title}: {text}")
+            row.setToolTip("\n".join([f"{title}: {text}", *filter(None, more)]))
             row.setAccessibleName(f"{title}: {text}")
         self.log_btn.setVisible(not compact)
-        _set(self.fold_btn, "»" if compact else "«")
+        _set(self.help_btn, "" if compact else _("Hilfe"))
+        set_glyph(self.help_btn, "help" if compact else "", tone="dim")
+        self._foot.setDirection(QBoxLayout.TopToBottom if compact else QBoxLayout.LeftToRight)
+        self._foot.setSpacing(4 if compact else 0)            # side by side their own padding is enough: Russian is long
+        set_glyph(self.fold_btn, "nav_out" if compact else "nav_in", tone="dim")
         self.fold_btn.setToolTip(_("Navigation ausklappen") if folded else _("Navigation einklappen (nur Symbole)"))
         self.fold_btn.setAccessibleName(self.fold_btn.toolTip())
 
@@ -893,6 +730,74 @@ class _NavList(QListWidget):
             self.viewport().update()
             return
         super().focusInEvent(e)
+
+    def keyPressEvent(self, e):
+        """Home and End: the first and the last row that is shown. Qt takes the last one there is, and opened the log."""
+        shown = [r for r in range(self.count()) if not self.isRowHidden(r)]
+        if e.key() in (Qt.Key_Home, Qt.Key_End) and not e.modifiers() & ~Qt.KeypadModifier and shown:
+            self.setCurrentRow(shown[0 if e.key() == Qt.Key_Home else -1])
+            return
+        super().keyPressEvent(e)
+
+    groups = ()                       # page keys with a line above their row (MainWindow._nav_hide)
+
+    _gap = NAV_GAP
+
+    def gap(self, key) -> int:
+        """How much higher the row of ``key`` is, for the line above it (px)."""
+        return self._gap if key in self.groups else 0
+
+    def fit(self):
+        """In a low window the lines move together, then the rows, then the lines go: the settings, last, stay in sight."""
+        rows = [r for r in range(self.count()) if not self.isRowHidden(r)]
+        if not rows:
+            return
+        tight = int(self.property("tight") or 0)
+        high = self.sizeHintForRow(rows[0]) - self.gap(self.item(rows[0]).data(Qt.UserRole)) + NAV_TIGHT[tight]
+        free, lines = self.viewport().height() - high * len(rows), max(1, len(self.groups))
+        least = qt_theme.icon_px(NAV_GAP_LEAST)
+        want = 0 if free >= (least * lines if self.groups else 0) else 1 if free + NAV_TIGHT[1] * len(rows) >= 0 else 2
+        gap = min(qt_theme.icon_px(NAV_GAP), (free + NAV_TIGHT[want] * len(rows)) // lines)
+        gap = gap if gap >= least else 0
+        if (want, gap) == (tight, self._gap):
+            return
+        self._gap = gap
+        if want != tight:
+            self.setProperty("tight", str(want))
+            self.style().unpolish(self)
+            self.style().polish(self)
+        self.scheduleDelayedItemsLayout()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit()
+
+    def doItemsLayout(self):                      # … other rows, another text size, another order
+        self.fit()
+        super().doItemsLayout()
+
+    def row_rect(self, item):
+        """Where the row itself is, without the line above it."""
+        return self.visualItemRect(item).adjusted(0, self.gap(item.data(Qt.UserRole)), 0, 0)
+
+
+class _NavRows(QStyledItemDelegate):
+    """FSC-0120: the rows of the navigation, with a thin line above the first of a group."""
+
+    def sizeHint(self, option, index):
+        size = super().sizeHint(option, index)
+        return QSize(size.width(), size.height() + self.parent().gap(index.data(Qt.UserRole)))
+
+    def paint(self, painter, option, index):
+        gap = self.parent().gap(index.data(Qt.UserRole))
+        if gap:
+            option = QStyleOptionViewItem(option)
+            r = option.rect
+            side = qt_theme.icon_px(12)
+            painter.fillRect(r.left() + side, r.top() + gap // 2, r.width() - 2 * side, 1,
+                             QColor(qt_theme.colours(qt_theme.current_dark())["border"]))
+            option.rect = r.adjusted(0, gap, 0, 0)
+        super().paint(painter, option, index)
 
 
 class MainWindow(QMainWindow):
@@ -912,6 +817,7 @@ class MainWindow(QMainWindow):
         lay.setSpacing(0)
         self.nav = _NavList()
         self.nav.setObjectName("nav")
+        self.nav.setItemDelegate(_NavRows(self.nav))
         self.nav.setFixedWidth(nav_w())
         self._nav_compact = False
         self._nav_kept = False
@@ -949,6 +855,8 @@ class MainWindow(QMainWindow):
         self._unread = False              # the page on display has not shown the App's state since it was opened
         self._led = False                 # a tab was opened here in the window (not by the App's state) …
         self._goal = None                 # … and the App's state has not followed to this place yet
+        self.minimal = False              # FSC-0081: set_scope
+        self.gone, self._gone_rows = frozenset(), settingspec.gone(False)
         self._nav_hide()
         self.nav.setCurrentRow(0)
         self.nav.currentRowChanged.connect(self._page_changed)
@@ -1020,7 +928,7 @@ class MainWindow(QMainWindow):
         sl.addWidget(self.status_btn)
         self._nav_user = False                    # 1.57.80: folded by the user (setting nav_collapsed)
         self._status_rows = []
-        self.nav_foot = NavFoot(lambda: self.show_page("log"), self._fold_clicked, self._foot_row_clicked)
+        self.nav_foot = NavFoot(lambda: self.show_page("log"), self._fold_clicked, self._foot_row_clicked, self._help_clicked)
         self.nav_foot.setFixedWidth(nav_w())
         sl.addWidget(self.nav_foot)
         self._found = {}                  # search entry text -> (page key, widget, folded)
@@ -1029,9 +937,10 @@ class MainWindow(QMainWindow):
         from PySide6.QtGui import QKeySequence, QShortcut
         QShortcut(QKeySequence.Find, self, activated=self.focus_search)
         # 1.65: undo of place/size on the overlay page (a text field keeps its own Ctrl+Z)
-        QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and self._post("undo"))
-        for n in range(1, NAV_KEYS + 1):        # 1.17: Ctrl+1 … Ctrl+9 = the n-th page of the navigation (its order)
-            QShortcut(QKeySequence(f"Ctrl+{n}"), self, activated=lambda n=n: self.nav_jump(n - 1))
+        QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and not self._covered()
+                  and self._post("undo"))
+        for n in range(1, NAV_KEYS + 1):        # 1.17: Ctrl+1 … Ctrl+9, Ctrl+0 = the n-th page of the navigation (its order)
+            QShortcut(QKeySequence(f"Ctrl+{n % 10}"), self, activated=lambda n=n: self.nav_jump(n - 1))
         # FSC-0012: keys of this window only (no global hotkey). A field that knows the combination itself keeps it:
         # Qt asks the focused widget first (ShortcutOverride). Not QKeySequence.Back: that is Backspace, too
         for keys, step in (("Alt+Left", -1), ("Alt+Right", 1)):
@@ -1050,6 +959,13 @@ class MainWindow(QMainWindow):
         # 1.26: the command palette over the whole content (Ctrl+F, the navigation's field)
         from .qt_palette import CommandPalette
         self.palette = CommandPalette(central, post)
+        from .qt_tour import ChapterCard, TourLayer
+        self.chapter_card = ChapterCard(self, central, post)     # below the introduction, over the page
+        self.tour = TourLayer(self, central, post)        # FSC-0094: the introduction, over the same content
+        from .qt_news import NewsLayer
+        self.news = NewsLayer(self, central, post)        # FSC-0122: "Was ist neu"
+        self.match_guide = None                           # FSC-0124: qt_matchguide.MatchGuideLayer while it is open
+        self.uploads = None                               # qt_uploads.UploadsLayer while it is open
         self._palette_entries, self._palette_recent, self._palette_claude = [], [], False
         self.resize(1100, 760)
         self._min_size()
@@ -1104,6 +1020,8 @@ class MainWindow(QMainWindow):
             old.deleteLater()
         if self._qss:
             page.setStyleSheet(self._qss)
+        if getattr(page, "areas", None) is not None:
+            page.areas.set_gone(self._gone_rows, first=True)
         self._pages[key] = page
         self._parts[key] = _sections(page.controls)             # FSC-0012: from here on a tab opened is a place
         for tw in {id(way[-1][0]): way[-1][0] for _k, way in self._parts[key]}.values():
@@ -1119,8 +1037,36 @@ class MainWindow(QMainWindow):
         return self._form(key) or self._pages.get(key)
 
     def pending_pages(self) -> list:
-        """The form pages not built yet, in navigation order."""
-        return [k for k in self.nav_keys() if self._form_kind(k) and not dict.__contains__(self.forms, k)]
+        """The form pages not built yet, in navigation order – none that the scope hides (FSC-0081)."""
+        return [k for k in self.nav_keys() if self.page_there(k) and self._form_kind(k) and not dict.__contains__(self.forms, k)]
+
+    # ------------------------------------------------------------- "Minimal / Alles" (FSC-0081)
+    def page_there(self, key) -> bool:
+        """Does the scope in effect have the page ``key``? Every way to a page asks here (show_page)."""
+        return key not in self.gone
+
+    def place_there(self, place) -> bool:
+        """… and what a tile of "Was ist neu" leads to (whatsnew.PLACES)?"""
+        return not self.minimal or place not in scope.HIDDEN_PLACES or place == scope.SERVER and self.page_there(place)
+
+    def set_scope(self, minimal: bool, pages, rows):
+        """What is to be seen now: ``pages`` and ``rows`` (settingspec.row_id) are not. A page on display that is gone gives
+        way to the overview; pages already built stay as they are and are not filled any more."""
+        minimal, pages, rows = bool(minimal), frozenset(pages), frozenset(rows)
+        if (minimal, pages, rows) == (self.minimal, self.gone, self._gone_rows):
+            return
+        self.minimal, self.gone, self._gone_rows = minimal, pages, rows
+        if not self._setup_on and not self.page_there(self.current_key()):
+            self.show_page("overview")
+        self._nav_hide()
+        self._nav_texts()
+        self.overview.set_minimal(minimal)
+        self.maps.set_minimal(minimal)
+        self.setup.set_minimal(minimal)
+        settings = dict.get(self.forms, "settings")
+        if settings is not None:
+            settings.areas.set_gone(rows)
+        self._history_buttons()
 
     def build_next(self) -> bool:
         """Build one more page (the idle warm-up); False when all are there."""
@@ -1139,6 +1085,9 @@ class MainWindow(QMainWindow):
         self._setup_on = False                                     # the navigation leaves the assistant
         if row < 0:
             return
+        self.tour.page_left()                                      # FSC-0094: not opened by it – it gives way
+        self.leave_layers()
+        self.chapter_card.close_card()
         key = self.nav.item(row).data(Qt.UserRole)
         # 1.57.112: before the "page" event, so in none of its times
         t0 = time.perf_counter()
@@ -1174,7 +1123,7 @@ class MainWindow(QMainWindow):
 
     def _leads(self, place) -> bool:
         """Going to ``place`` would change what is on display."""
-        return self._nav_row(place[0]) >= 0 and (place[0] != self.current_key() or any(
+        return self._nav_row(place[0]) >= 0 and self.page_there(place[0]) and (place[0] != self.current_key() or any(
             tw.currentWidget() is not body for tw, body in self._way(place)))
 
     @contextlib.contextmanager
@@ -1206,6 +1155,23 @@ class MainWindow(QMainWindow):
                 else:
                     self.history.visit(place)
         self._history_buttons()
+
+    def hold_places(self):
+        """FSC-0094: the introduction walks through the pages – none of that is a place until ``release_places``."""
+        self._hist_hold += 1
+
+    def release_places(self, places, page: str = ""):
+        """The introduction is over: the sections of the pages it visited as they were (``places``), ``page`` on display again
+        ("": the one that is there now stays, a place like any other)."""
+        try:
+            for place in places:
+                for tw, body in self._way(place):
+                    tw.setCurrentWidget(body)
+            if page and page != self.current_key():
+                self.nav.setCurrentRow(self._nav_row(page))
+        finally:
+            self._hist_hold -= 1
+            self._note_place(correct=True)
 
     def _page_opened(self):
         self._came += 1
@@ -1258,9 +1224,47 @@ class MainWindow(QMainWindow):
                 tw.setCurrentWidget(body)
 
     def _go_by_hand(self, step: int):
-        """The keys and the mouse's side buttons: not behind the open search."""
-        if not self.palette.isVisible():
+        """The keys and the mouse's side buttons: not behind the open search, the introduction, "Was ist neu" or the guide."""
+        if not self.palette.isVisible() and not self._covered():
             self.go(step)
+
+    def _covered(self) -> bool:
+        return self.tour.running() or self.news.release is not None or bool(self._guide_layer())
+
+    def leave_layers(self, guide: bool = True):
+        """Another page, the search or the setup is opened: "Was ist neu", the uploads and the match data's guide give way."""
+        self.news.leave()
+        if self.uploads is not None:
+            self.uploads.leave()
+        if guide and self.match_guide is not None:
+            self.match_guide.leave()
+
+    def open_match_guide(self, post):
+        """FSC-0124: the guide of the match data over the page on display; the layer, to be filled and then opened."""
+        from .qt_matchguide import MatchGuideLayer
+        self.tour.end(stay=True)
+        self.leave_layers(guide=False)
+        self.chapter_card.close_card()
+        self.close_match_guide()
+        self.match_guide = MatchGuideLayer(self, self.centralWidget(), post)
+        self.match_guide.setStyleSheet(self._qss)
+        return self.match_guide
+
+    def open_uploads(self, uploads, pictures=None):
+        """What waits for YouTube, over the page on display. ``pictures``: the loader of the videos' pictures."""
+        from .qt_uploads import UploadsLayer
+        self.tour.end(stay=True)
+        self.leave_layers()
+        self.chapter_card.close_card()
+        self.uploads = UploadsLayer(self, self.centralWidget(), self._post)
+        self.uploads.setStyleSheet(self._qss)
+        self.uploads.open(uploads, pictures)
+
+    def close_match_guide(self):
+        layer, self.match_guide = self.match_guide, None
+        if layer is not None:
+            layer.shut()
+            layer.deleteLater()
 
     def _history_buttons(self):
         for b, step in ((self.back_btn, -1), (self.forward_btn, 1)):
@@ -1290,28 +1294,27 @@ class MainWindow(QMainWindow):
             b.setVisible(want)
 
     def _nav_mark(self, key):
-        """1.57.96: a page without a row of its own (the calculator, the server, the log) marks where it belongs –
-        the row it is reached from gets the accent icon and bold text, "Log" at the foot its accent."""
-        parent = NAV_PARENT.get(key, (None,))[0]
-        if parent == getattr(self, "_nav_marked", None) and (key == "log") == bool(self.nav_foot.log_btn.property("on")):
-            return
-        self._nav_marked = parent
-        for r in range(self.nav.count()):
-            item = self.nav.item(r)
-            f = item.font()
-            f.setBold(item.data(Qt.UserRole) == parent)
-            item.setFont(f)
-        self._nav_icons()
+        """1.57.96: the page without a row of its own, the log, marks where it is opened: "Log" at the foot gets its accent."""
         b = self.nav_foot.log_btn
         if bool(b.property("on")) != (key == "log"):
             b.setProperty("on", key == "log")
             b.style().unpolish(b)
             b.style().polish(b)
 
-    def _foot_row_clicked(self, title: str):
-        """A click on "OBS" or "Server" at the foot: the OBS connection in the settings, the server page."""
-        if title == "OBS":
+    def _help_clicked(self):
+        """FSC-0094: "Hilfe" at the foot – the introduction, the guide, the setup, the manual, whom to write to."""
+        from .qt_tour import HelpPanel
+        b = self.nav_foot.help_btn
+        self._help = HelpPanel(self, self._post)               # it goes when it is closed
+        self._help.open_at(b, self._nav_compact, b.hasFocus())
+
+    def _foot_row_clicked(self, key: str):
+        """A click on "OBS" or "Server" at the foot: the OBS connection in the settings (FSC-0099: the recordings, when Fog Scout
+        records by itself), the server page."""
+        if key == "rec":
             self._post("rec_setup_obs")
+        elif key == "youtube":                    # what waits, and why (app_youtube)
+            self._post("uploads", None)
         else:
             self.show_page("server")
 
@@ -1321,19 +1324,25 @@ class MainWindow(QMainWindow):
 
     def _nav_hide(self):
         """1.57.81: the pages off the navigation (NAV_HIDDEN) keep their row – hidden; a hidden row is a row of the
-        view, so this runs again after the rows were put into another order."""
+        view, so this runs again after the rows were put into another order. In an order of the user's own the groups say nothing:
+        no lines. FSC-0081: nor the pages the scope hides."""
+        self.nav.groups = NAV_GROUPS if self.nav_shown() == [k for k, _l in PAGES if k not in NAV_HIDDEN] else ()
+        self.nav.scheduleDelayedItemsLayout()                  # rows get higher or lower with it
         for row in range(self.nav.count()):
-            self.nav.setRowHidden(row, self.nav.item(row).data(Qt.UserRole) in NAV_HIDDEN)
+            key = self.nav.item(row).data(Qt.UserRole)
+            self.nav.setRowHidden(row, key in NAV_HIDDEN or not self.page_there(key))
 
     def nav_shown(self) -> list:
         """The page keys the navigation shows, in its order."""
-        return [k for k in self.nav_keys() if k not in NAV_HIDDEN]
+        return [k for k in self.nav_keys() if k not in NAV_HIDDEN and self.page_there(k)]
 
     def nav_jump(self, row: int):
         """1.17: Ctrl+<n> – the page in the n-th shown row of the navigation (leaves the setup assistant like a
         click)."""
         shown = self.nav_shown()
         if 0 <= row < len(shown):
+            self.tour.end("skipped")
+            self.leave_layers()
             with self._one_move():
                 if self._setup_on:
                     self.show_setup(False)
@@ -1385,6 +1394,10 @@ class MainWindow(QMainWindow):
         (user: "wenn man beim Einrichtungsassistent den Tab wechselt, kommt man nicht mehr zurück"): left that way,
         it is only put aside – "Einrichtung fortsetzen" above the navigation brings it back at the step it was on
         (``resume``), until it is finished or skipped (``done``)."""
+        if on:
+            self.tour.page_left()
+            self.leave_layers()
+            self.chapter_card.close_card()
         self._setup_on = bool(on)
         if on:
             self._setup_open = True
@@ -1401,7 +1414,8 @@ class MainWindow(QMainWindow):
             self.nav.blockSignals(False)
         else:
             if self.nav.currentRow() < 0:
-                self.nav.setCurrentRow(0)              # posts "page" → the App fills the overview
+                # by its key: the first row may be another page (nav_order), and "server" pings when it opens
+                self.nav.setCurrentRow(self._nav_row("overview"))      # posts "page" → the App fills the overview
             page = self._page(self.current_key()) or self.stack.widget(0)
             self._style_page(page)
             self.stack.setCurrentWidget(page)
@@ -1419,6 +1433,8 @@ class MainWindow(QMainWindow):
         found = []
         labels = dict(PAGES)
         for key, page in self.forms.items():
+            if not self.page_there(key):
+                continue
             for ckey, (kind, w, extra) in page.controls.items():
                 if kind not in SEARCH_KINDS:
                     continue
@@ -1428,7 +1444,7 @@ class MainWindow(QMainWindow):
                     folded = not (tw.isTabVisible(tw.indexOf(w)) and _reachable(tw, page))
                 else:
                     target = extra[0] if kind == "slider" else w
-                    text = target.text()
+                    text = target.__dict__.get("_dbdms_title") or target.text()      # the settings: a short name on show …
                     folded = not _reachable(w, page)
                 text = " ".join(text.split())
                 if text[:1] in ("▸", "▾"):            # 1.23: a fold's button – found without its arrow,
@@ -1438,11 +1454,25 @@ class MainWindow(QMainWindow):
                 if folded:
                     continue
                 static = kind in STATIC_KINDS and i18n.is_program_text(text)
-                found.append((text, key, w, folded, _haystack(text, i18n.other(text)), static, kind))
+                full = ""                                  # … and the full one is found too
+                if kind != "tab" and target.__dict__.get("_dbdms_title") or w.__dict__.get("_dbdms_alias"):
+                    full = " ".join((w.__dict__.get("_dbdms_alias") or target.text()).split())
+                found.append((text, key, w, folded, _haystack(text, i18n.other(text), full, i18n.other(full) if full else ""), static, kind))
         # 1.57.99: a button that only opens a tab of the same name (statistics "Weitere Auswertungen") is no hit of
-        # its own – the tab is, and going there opens it
+        # its own – the tab is, and going there opens it; nor is a card named like the tab it stands on
         tabs = {(text, key) for text, key, *_r, kind in found if kind == "tab"}
-        found = [f[:6] for f in found if f[6] != "button" or (f[0], f[1]) not in tabs]
+        found = [f for f in found if f[6] not in ("button", "title") or (f[0], f[1]) not in tabs]
+        found, kinds = [f[:6] for f in found], [f[6] for f in found]
+        rows = {}                                          # a row and the control in it with the same name: one place,
+        for f, kind in zip(found, kinds):                  # the control, found by the words of both
+            at = (f[0], f[1], id(_setting_row(f[2]) or f[2]))
+            was, was_kind = rows.get(at, (None, ""))
+            if was is None:
+                rows[at] = (f, kind)
+            else:
+                first, kind = (f, kind) if was_kind in ("label", "title") else (was, was_kind)
+                rows[at] = (first[:4] + (was[4] + " | " + f[4],) + first[5:], kind)
+        found = [f for f, _kind in rows.values()]
         count = collections.Counter((text, key) for text, key, *_rest in found)
         out = {}
         for text, key, w, folded, hay, static in found:
@@ -1477,6 +1507,8 @@ class MainWindow(QMainWindow):
     def focus_search(self):
         """1.26: Ctrl+F, the navigation's field or its button – the palette over the window, at once with what it
         knew last; the App fills the pages and sends the entries (``palette_open`` → ``palette.update_entries``)."""
+        self.tour.end("skipped")                          # FSC-0094: before the focus is asked for
+        self.leave_layers()
         back = QApplication.focusWidget()                 # 1.28: Esc gives the focus back here
         self.search.clearFocus()
         if not self.palette.isVisible():
@@ -1502,7 +1534,12 @@ class MainWindow(QMainWindow):
         if hit is None:
             return
         key, w, folded = hit
-        self.show_page(key)
+        areas = getattr(dict.get(self.forms, key), "areas", None)
+        if areas is not None and not areas.has(w):     # FSC-0081: the scope changed since
+            self.reveal(key, "st.scope")
+            return
+        if not self.show_page(key):
+            return
         self.search.clearFocus()
         if isinstance(w, QPushButton) and w.property("glyph") == "chevron_right":   # 1.24: the fold's sign
             w.click()                                  # 1.23: a closed fold opens (Log → Erweitert)
@@ -1513,8 +1550,14 @@ class MainWindow(QMainWindow):
 
     def reveal(self, page: str, key: str):
         """1.2.15: open ``page``, scroll to the control ``key`` of a hand-made page and light up its card (the
-        overview's "Match-Daten einrichten" leads to the card on the tab "Match-Daten"; its tab is opened)."""
+        overview's "Match-Daten einrichten" leads to the card on the tab "Match-Daten"; its tab is opened). FSC-0081: a row
+        the scope hides leads to the row "Umfang"."""
+        if not self.page_there(page):
+            self.show_page(page)                       # says so
+            return
         form = self._form(page)
+        if form is not None and page == "settings" and not form.areas.leads_to(key):
+            key = "st.scope"
         ctl = form.controls.get(key) if form is not None else None
         if ctl is None:
             return
@@ -1526,6 +1569,9 @@ class MainWindow(QMainWindow):
 
         def scroll():
             with self._one_move(correct=came):
+                areas = getattr(self.forms.get("settings"), "areas", None)
+                if areas is not None and areas.isAncestorOf(w):
+                    areas.reach(w)                         # its own filter hides nothing the search leads to
                 _open_tabs(w)
             sa = w.parentWidget()
             while sa is not None and not isinstance(sa, QScrollArea):
@@ -1533,7 +1579,7 @@ class MainWindow(QMainWindow):
             if sa is not None:
                 sa.ensureWidgetVisible(w, 0, 120)
             card = w
-            while card is not None and card.property("class") != "card" and card.objectName() != "formtabs":
+            while card is not None and card.property("class") not in ("card", "setrow") and card.objectName() != "formtabs":
                 card = card.parentWidget()
             target = card or w
             target.setProperty("found", True)
@@ -1558,13 +1604,22 @@ class MainWindow(QMainWindow):
                 if page == self.current_key():
                     self._states_shown()
 
+    def show_facts(self, page, facts):
+        """What a page of rows says about itself besides its controls (settingstate)."""
+        form = self._form(page)
+        if form is not None and form.areas is not None:
+            form.areas.show_facts(facts)
+
     def visible_keys(self, page) -> set:
         f = self._form(page)
         return f.visible_keys() if isinstance(f, AutoPage) else set()
 
     def open_dialog(self, key, title, node):
         self.close_dialog(key)
-        dlg = DialogWindow(self, self._post, key, title, node)
+        self.show_dialog(key, DialogWindow(self, self._post, key, title, node))
+
+    def show_dialog(self, key, dlg):
+        """A window of its own beside this one, in its theme and text size (they follow while it is open)."""
         dlg.setStyleSheet(self._qss)
         self.dialogs[key] = dlg
         dlg.show()
@@ -1583,27 +1638,18 @@ class MainWindow(QMainWindow):
         if dlg is not None:
             dlg.page.show_states(states)
 
-    def choose_file(self, mode, title, initial, pattern="JSON (*.json)"):
-        """Non-modal file dialog (Qt's own, not the system one: no second message loop); the result goes out as
-        post("file", path or None)."""
-        from PySide6.QtWidgets import QFileDialog
-        dlg = QFileDialog(self, title, initial, "" if mode == "dir" else f"{pattern};;* (*.*)")
-        dlg.setOption(QFileDialog.DontUseNativeDialog, True)
-        dlg.setAcceptMode(QFileDialog.AcceptSave if mode == "save" else QFileDialog.AcceptOpen)
-        if mode == "dir":                             # 1.4: a folder (the recordings)
-            dlg.setFileMode(QFileDialog.Directory)
-            dlg.setOption(QFileDialog.ShowDirsOnly, True)
-        else:
-            dlg.setFileMode(QFileDialog.AnyFile if mode == "save" else QFileDialog.ExistingFile)
-        if mode == "save":
-            import re                                 # 1.57.174: of the kind asked for – a ZIP came out as ".json.zip"
-            ext = re.search(r"\*\.(\w+)", pattern)
-            dlg.setDefaultSuffix(ext.group(1) if ext else "json")
-        dlg.setAttribute(Qt.WA_DeleteOnClose)         # … and gone when closed (each one stayed until the end)
-        dlg.fileSelected.connect(lambda path: self._post("file", path))
-        dlg.rejected.connect(lambda: self._post("file", None))
-        dlg.open()
-        self._file_dialog = dlg                       # keep it alive while it is open
+    def choose_file(self, mode, title, initial, pattern="JSON (*.json)", about=None):
+        """Asks for a file or a folder (qt_common.ask_file); the result goes out as post("file", (about, path or None)). While one is
+        open, another click (a double one) opens no second."""
+        import re
+
+        from . import qt_common                       # 1.57.174: of the kind asked for – a ZIP came out as ".json.zip"
+        if qt_common.asking(getattr(self, "_file_dialog", None)):
+            return
+        ext = re.search(r"\*\.(\w+)", pattern)
+        self._file_dialog = qt_common.ask_file(
+            self, mode, title, initial, "" if mode == "dir" else f"{pattern};;* (*.*)", lambda path: self._post("file", (about, path)),
+            suffix=(ext.group(1) if ext else "json") if mode == "save" else "")
 
     def show_question(self, q, activate: bool = True):
         """q = (title, text, ask[, ok_text, danger, cancel_text, unasked]) or None; ask False = only a note with OK.
@@ -1665,7 +1711,11 @@ class MainWindow(QMainWindow):
             page.layout().activate()
 
     def show_page(self, key, search=None):
-        """Go to a page (e.g. the maps with a search: a scan found only the realm)."""
+        """Go to a page (e.g. the maps with a search: a scan found only the realm). FSC-0081: the net under every way
+        there – a page the scope hides is not opened (False), the App says why."""
+        if not self.page_there(key):
+            self._post("page_gone", key)
+            return False
         with self._one_move():
             if self._setup_on:
                 self.show_setup(False)
@@ -1676,6 +1726,7 @@ class MainWindow(QMainWindow):
             row = self._nav_row(key)
             if row >= 0:
                 self.nav.setCurrentRow(row)
+        return True
 
     def popup_menu(self, items, pos):
         """1.8.10: a context menu at screen ``pos``; a picked line posts ("menu_act", id). Not modal (popup).
@@ -1683,8 +1734,7 @@ class MainWindow(QMainWindow):
         device pixels there, Qt places in its own units – the pointer is where the click was)."""
         from PySide6.QtCore import QPoint
         from PySide6.QtGui import QCursor
-        from PySide6.QtWidgets import QMenu
-        menu = QMenu(self)
+        menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
         if self._qss:
             menu.setStyleSheet(self._qss)
@@ -1707,13 +1757,13 @@ class MainWindow(QMainWindow):
 
     def host(self, key: str):
         """1.8.8: the HostView of a model Host (recordings tab: the clip preview), None if no page holds it.
-        1.8.72: the page that holds it is built for it when it is not yet (only that one)."""
+        1.8.72: the page that holds it is built for it when it is not yet (only that one; FSC-0081: none the scope hides)."""
         for page in self.findChildren(AutoPage):
             ctl = page.controls.get(key)
             if ctl is not None and ctl[0] == "host":
                 return ctl[1]
         for page_key, node in self._layouts.items():
-            if _node_has(node, key):
+            if _node_has(node, key) and self.page_there(page_key):
                 form = self._form(page_key)
                 ctl = form.controls.get(key) if form is not None else None
                 if ctl is not None and ctl[0] == "host":
@@ -1723,7 +1773,7 @@ class MainWindow(QMainWindow):
     def open_tab(self, page: str, frame: str):
         """1.2.12 (analysis point 10): open the tab of a hand-made page that holds ``frame`` (an element picked in
         the overlay preview opens its settings)."""
-        form = self._form(page)
+        form = self._form(page) if self.page_there(page) else None
         ctl = form.controls.get(frame) if form is not None else None
         if ctl is not None and ctl[0] == "tab" and ctl[1].currentWidget() is not ctl[2]:
             ctl[1]._by_app = True          # 1.46: the overlay editor does not report it back (it was a loop)
@@ -1745,15 +1795,23 @@ class MainWindow(QMainWindow):
         self._min_size()
         self._style_lazily(qt_theme.stylesheet(dark, zoom))
         if zoom is not None and float(zoom) != old_zoom:           # 1.55.7: sizes set at build follow (on_zoom)
-            for w in [self.stack.widget(i) for i in range(self.stack.count())] + list(self.dialogs.values()):
+            for w in [self.stack.widget(i) for i in range(self.stack.count())] + [*self.dialogs.values(), *self._guide_layer()]:
                 rezoom(w, float(zoom))
         self._dark = bool(dark)
         self._signs_paint()                               # 1.24: navigation icons, compass, state dot, drawn signs
+        self.tour.look_changed()
+        self.chapter_card.look_changed()
+        self.news.look_changed()
+        for w in self._guide_layer():
+            w.look_changed()
         try:
             hints = QApplication.styleHints()
             hints.setColorScheme(Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light)   # title bar (Qt 6.8+)
         except AttributeError:
             pass
+
+    def _guide_layer(self) -> tuple:
+        return tuple(w for w in (self.match_guide, self.uploads) if w is not None)
 
     def _style_lazily(self, qss: str):
         """1.3.4: the style sheet per part, not on the window – Qt repolishes every widget of a window whose sheet
@@ -1762,7 +1820,8 @@ class MainWindow(QMainWindow):
         if qss == self._qss:
             return
         self._qss = qss
-        for w in (self._side, self.message, self.palette, *self.dialogs.values()):   # 1.55.7: open dialogs too
+        for w in (self._side, self.message, self.palette, self.tour, self.chapter_card, self.news, *self._guide_layer(),
+                  *self.dialogs.values()):   # 1.55.7: open dialogs too
             w.setStyleSheet(qss)
         current = self.stack.currentWidget()
         self._stale = [self.stack.widget(i) for i in range(self.stack.count())]
@@ -1799,8 +1858,7 @@ class MainWindow(QMainWindow):
             key = self.nav.item(row).data(Qt.UserRole)
             alert = key == "log" and self._log_alert
             icon = QIcon()
-            icon.addPixmap(nav_icon(key, c["accent" if key == getattr(self, "_nav_marked", None) else "dim"], ratio,
-                                    alert), QIcon.Normal)
+            icon.addPixmap(nav_icon(key, c["dim"], ratio, alert), QIcon.Normal)
             icon.addPixmap(nav_icon(key, c["accent"], ratio, alert), QIcon.Selected)
             icon.addPixmap(nav_icon(key, c["fg"], ratio, alert), QIcon.Active)
             self.nav.item(row).setIcon(icon)
@@ -1841,7 +1899,7 @@ class MainWindow(QMainWindow):
             e.accept()
         else:
             e.ignore()
-            self._post("quit")
+            self._post("quit", QApplication.instance().isSavingSession() or None)      # True: Windows ends the session
 
     def event(self, e):
         # 1.24.5 (review): another screen scale – the drawn signs again in its pixel ratio (they are pixmaps)
@@ -1885,6 +1943,10 @@ class MainWindow(QMainWindow):
 
     def _want_compact(self) -> bool:
         return self._focus_nav or self._nav_user or self.width() < NAV_COMPACT_BELOW
+
+    def settings_roomy(self) -> bool:
+        """Whether the settings have room for their search field (qt_settings: with the list beside the area)."""
+        return self.stack.width() >= round(LIST_FROM * qt_theme.current_zoom())
 
     def set_nav_collapsed(self, on: bool):
         """1.57.80: the user's choice (the arrow at the navigation's foot) – only icons until opened again."""
@@ -2020,5 +2082,5 @@ class MainWindow(QMainWindow):
             label = labels.get(item.data(Qt.UserRole), "")
             item.setText("" if on else _(label))
             n = shown.index(item.data(Qt.UserRole)) if item.data(Qt.UserRole) in shown else NAV_KEYS
-            key = _("Strg+{n}", n=n + 1) if n < NAV_KEYS else ""          # 1.17: Ctrl+1 … Ctrl+9
+            key = _("Strg+{n}", n=(n + 1) % 10) if n < NAV_KEYS else ""   # 1.17: Ctrl+1 … Ctrl+9, Ctrl+0
             item.setToolTip((_(label) + " · " + key if key else _(label)) if on else key)

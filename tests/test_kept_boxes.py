@@ -324,20 +324,29 @@ def test_the_label_grows_with_the_text_size(opened, monkeypatch):
 
 
 @needs_ffmpeg
+def test_the_label_says_when_the_box_hides_nothing(opened):
+    """Test round 2.0 ("muss ich die entfernen davor?"): with the censoring off a remembered box is only kept."""
+    win = opened([A])
+    for on, text in ((True, "vom letzten Mal"), (False, "verdeckt nichts"), (True, "vom letzten Mal")):
+        win._censor_toggled(on)
+        assert win.preview._tag_text() == text and len(win.preview._tags()) == 1
+
+
+@needs_ffmpeg
 def test_redo_takes_the_step_that_was_undone(opened, settings):
     """The same box taken away twice: here only, then for good."""
     win = opened([A])
     win.preview.selected = 0
-    win._remove_box()
+    win._remove_box_here()
     win.preview.add_box(A)
     win.preview.selected = 0
-    win._forget_box()
+    win._remove_box()
     assert _kept(settings) == []
     for _i in range(3):
         win.undo()
     assert win.preview.boxes == [A] and _kept(settings) == [A]
     win.redo()
-    assert win.preview.boxes == [] and _kept(settings) == [A]                       # „Löschen“ was here only
+    assert win.preview.boxes == [] and _kept(settings) == [A]                       # that was here only
     win.redo()
     win.redo()
     assert win.preview.boxes == [] and _kept(settings) == []
@@ -397,12 +406,26 @@ def test_the_status_promises_a_box_only_that_is_still_remembered(opened, setting
 
 
 @needs_ffmpeg
-def test_the_cross_takes_the_box_out_of_this_clip_only(opened, settings, qapp):
+def test_the_cross_takes_the_box_out_of_the_next_clips_too(opened, settings, qapp):
+    """1.65 (user: "die sind wieder von alleine gekommen obwohl ich die entfernt habe")."""
     win = opened([A, B])
     assert win.mode == "select"
     _click(win, _tag(win, A)[1])
-    assert win.preview.boxes == [B] and _kept(settings) == [A, B] and win.mode == "select"
-    assert "nur in diesem Clip" in win.status.text()
+    assert win.preview.boxes == [B] and _kept(settings) == [B] and win.mode == "select"
+    assert "auch für die nächsten Clips" in win.status.text()
+    assert opened().preview.boxes == [B]
+    win.undo()
+    assert win.preview.boxes == [A, B] and _tag(win, A) and sorted(_kept(settings)) == [A, B]
+    win.redo()
+    assert win.preview.boxes == [B] and _kept(settings) == [B]
+
+
+@needs_ffmpeg
+def test_a_box_can_go_in_this_clip_only(opened, settings):
+    win = opened([A, B])
+    win.preview.selected = 0
+    win._remove_box_here()
+    assert win.preview.boxes == [B] and _kept(settings) == [A, B] and "nur in diesem Clip" in win.status.text()
     assert opened().preview.boxes == [A, B]
     win.undo()
     assert win.preview.boxes == [A, B] and _tag(win, A) and _kept(settings) == [A, B]
@@ -412,11 +435,11 @@ def test_the_cross_takes_the_box_out_of_this_clip_only(opened, settings, qapp):
 
 @needs_ffmpeg
 @pytest.mark.parametrize("how", ["_remove_box", "_clear_boxes"])
-def test_removing_a_remembered_box_is_for_this_clip(opened, settings, how):
+def test_removing_a_remembered_box_is_for_the_next_clips_too(opened, settings, how):
     win = opened([A])
     win.preview.selected = 0
     getattr(win, how)()
-    assert win.preview.boxes == [] and _kept(settings) == [A]
+    assert win.preview.boxes == [] and _kept(settings) == []
 
 
 @needs_ffmpeg
@@ -445,7 +468,7 @@ def test_a_moved_box_is_remembered_at_its_new_place(opened, settings):
     win.redo()
     assert clipedit.has_box(_kept(settings), moved) and len(_kept(settings)) == 2
     win.preview.selected = 1
-    win._remove_box()                                                              # still one of last time's
+    win._remove_box_here()                                                         # still one of last time's
     assert clipedit.has_box(_kept(settings), moved) and len(_kept(settings)) == 2
 
 
@@ -453,7 +476,7 @@ def test_a_moved_box_is_remembered_at_its_new_place(opened, settings):
 def test_not_to_be_remembered_any_more(opened, settings):
     win = opened([A, B])
     win.preview.selected = 0
-    win._forget_box()
+    win._remove_box()
     assert win.preview.boxes == [B] and _kept(settings) == [B]
     win.undo()
     assert win.preview.boxes == [A, B] and sorted(_kept(settings)) == sorted([A, B]) and _tag(win, A)
@@ -469,7 +492,7 @@ def test_the_menu_offers_it_for_a_remembered_box_only(opened, settings):
     for i, there in ((0, True), (1, False)):
         win._box_menu(i, win.mapToGlobal(QPoint(10, 10)))
         win._menu.close()
-        assert ("Nicht mehr merken" in [a.text() for a in win._menu.actions()]) is there
+        assert ("Nur in diesem Clip löschen" in [a.text() for a in win._menu.actions()]) is there
 
 
 @needs_ffmpeg
@@ -537,7 +560,7 @@ def test_with_censoring_off_the_boxes_are_remembered_all_the_same(opened, settin
     assert zoom._where(zoom._export(win, tmp_path, [2.0])[0], zoom.GREEN)
     _click(win, _tag(win, B)[1])
     win.preview.add_box(C)
-    assert win.preview.boxes == [MARKED, C] and _kept(settings) == [MARKED, B, C]
+    assert win.preview.boxes == [MARKED, C] and _kept(settings) == [MARKED, C]
 
 
 # ---- the compact editor
@@ -569,9 +592,9 @@ def test_the_compact_editor_has_the_label_and_the_cross(compact, settings):
     _click(win, middle)
     assert win.preview.boxes == [A, B] and win.preview.selected is None
     _click(win, cross)
-    assert win.preview.boxes == [B] and _kept(settings) == [A, B]
+    assert win.preview.boxes == [B] and _kept(settings) == [B]
     assert win.hand_over([A, B, C], False)["censor_boxes"] == [B + [1.0], C]
-    assert win._censor_args()["censor"] == [tuple(B)] and "nur in diesem Clip" in win.status.text()
+    assert win._censor_args()["censor"] == [tuple(B)] and "auch für die nächsten Clips" in win.status.text()
 
 
 @needs_ffmpeg
@@ -765,7 +788,7 @@ def test_of_two_boxes_on_each_other_the_one_that_stays_is_remembered(opened, set
 
 @needs_ffmpeg
 def test_the_label_keeps_its_word_after_a_box_was_there_for_a_while_only(opened, settings):
-    """„Gilt ab hier“, „Gilt immer“, another one of last time's dragged onto it and back: its × is for this clip only."""
+    """„Gilt ab hier“, „Gilt immer“, another one of last time's dragged onto it and back: here only stays here only."""
     a, b = [0.1, 0.7, 0.2, 0.1], [0.7, 0.7, 0.2, 0.1]
     win = opened([a, b])
     _limit(win, a)
@@ -775,7 +798,8 @@ def test_the_label_keeps_its_word_after_a_box_was_there_for_a_while_only(opened,
     win.preview.selected = 1
     win.preview.boxes[1] = list(b)
     win.preview.boxes_changed.emit()
-    _click(win, _tag(win, b)[1])
+    win.preview.selected = 1
+    win._remove_box_here()
     assert win.preview.boxes == [a] and "nur in diesem Clip" in win.status.text()
     assert sorted(_kept(settings)) == [a, b] == sorted(_next(opened))
 
@@ -885,7 +909,7 @@ class _App:
         self._hist, self._probe_seq, self.marked = None, {}, None
         self._rec_jump = None
 
-    _claude_editor_key = _log = _rec_dirty = lambda self, *_a: None
+    _claude_editor_key = _log = _rec_dirty = _tour_editor = lambda self, *_a: None
     _rec_on_display = _clips_as_tiles = _recs_as_tiles = lambda self: False
     _rec_selected = _clip_selected = lambda self: self.marked
     _editor_for = _rec_jump_take = lambda self, *_a: None
@@ -961,7 +985,7 @@ def test_the_big_editor_opens_the_recording_that_is_shown(page, settings):
     page.app.marked = page.b
     win = page.big(compact)
     assert os.path.basename(win.path) == "a.mkv" and win.preview.boxes == [B]
-    assert page.big(page.beside(page.b)).preview.boxes == [A, B]
+    assert page.big(page.beside(page.b)).preview.boxes == [B]
 
 
 @needs_ffmpeg
@@ -969,6 +993,7 @@ def test_a_box_that_was_left_out_and_put_back_is_still_remembered(page, settings
     names = [round(v, 4) for v in clipedit.NAMES_BOX]
     settings["clip_censor_boxes"] = [names]
     compact = page.beside(page.a)
+    compact._this_clip_only = True                                                 # as „Nur in diesem Clip löschen“
     _click(compact, _tag(compact, names)[1])
     win = page.big(compact)
     assert win.preview.boxes == []

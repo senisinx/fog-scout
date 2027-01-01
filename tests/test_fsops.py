@@ -383,6 +383,21 @@ def test_every_rename_or_replace_is_a_reviewed_place():
     assert set(REPLACE_PLACES) - found == set(), "a reviewed place is gone – drop its line"
 
 
+# FSC-0100: fsops.overwrite_inside writes into a file that is not ours, without a copy of it.
+IN_PLACE = {("obssetup", "switch_on"): "the one word of the WebSocket switch in OBS's config.json: OBS is closed, the user clicked, and a "
+                                       "file written anew would mean a copy of OBS's password and a change of its other values"}
+
+
+def test_a_foreign_file_is_changed_in_place_at_the_reviewed_place_only():
+    found = set()
+    for name in sorted(os.listdir(os.path.join(ROOT, "fogscout"))):
+        if name.endswith(".py"):
+            tree = ast.parse(open(os.path.join(ROOT, "fogscout", name), encoding="utf-8").read())
+            for func in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
+                found |= {(name[:-3], func.name) for n in ast.walk(func) if isinstance(n, ast.Attribute) and n.attr == "overwrite_inside"}
+    assert found == set(IN_PLACE)
+
+
 def test_write_atomic_sweeps_only_its_own_stale_temp_files(tmp_path, monkeypatch):
     """1.38.5: the random temp names are not overwritten by the next save – a hard stop between write and replace
     would leave one for good. The first write of a path sweeps those older than STALE_TMP_S; fresh ones (another
@@ -605,3 +620,29 @@ def test_the_elevated_program_uses_no_linked_data_folder(tmp_path, monkeypatch, 
     monkeypatch.setattr(launch, "elevated", lambda: True)
     assert entry._linked_data(str(linked)) and not entry._linked_data(str(real))
     assert not entry._linked_data(entry.ROOT)
+
+
+def test_only_the_very_file_is_deleted_when_it_is_told_which(tmp_path):
+    f = tmp_path / "a.mkv"
+    f.write_bytes(b"first")
+    ident = fsops.identity(os.stat(f))
+    f.write_bytes(b"another one")
+    with pytest.raises(fsops.NotInside):
+        fsops.delete_inside(str(tmp_path), str(f), ident)
+    key = fsops.which(str(f))
+    with open(f, "ab") as fh:                                  # written on: still the same file
+        fh.write(b"more")
+    assert fsops.which(str(f)) == key
+    (tmp_path / "new").write_bytes(b"new")
+    os.replace(tmp_path / "new", f)                            # Windows may give it the first one's time of making
+    with pytest.raises(fsops.NotInside):
+        fsops.delete_inside(str(tmp_path), str(f), key=key)
+    if fsops.WIN:                                              # asked of the open file, in the words of identity()
+        h = fsops._open_handle(str(f), fsops.FILE_READ_ATTRIBUTES, fsops.FILE_SHARE_ALL, 0)
+        try:
+            assert fsops._handle_identity(h) == fsops.identity(os.stat(f))
+        finally:
+            fsops._k32().CloseHandle(h)
+    assert f.read_bytes() == b"new"
+    fsops.delete_inside(str(tmp_path), str(f), fsops.identity(os.stat(f)), fsops.which(str(f)))
+    assert not f.exists()
