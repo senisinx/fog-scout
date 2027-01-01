@@ -1173,7 +1173,8 @@ class Uploader(threading.Thread):
     def steps(self, job: Job) -> list:
         """[(step, state)] of one upload for that window, asked without the lock. Steps: "names" (they are hidden in a copy), "sound" (a
         copy with one track), "send", "list" (into its playlist); states: "done", "run", "todo"."""
-        up, busy, copied = job.video, job is self._busy, job.copy not in ("", PLAIN)       # (``up`` once: the thread may set it any moment)
+        up, busy = job.video, job is self._busy                       # (``up`` once: the thread may set it any moment)
+        copied = job.copy not in ("", PLAIN) and any(k[0] == job.copy for k in list(self._checked))     # one of the last start may be gone
         if up:                                     # only what went up for certain: never a tick at names that are to be read
             first = job.made
         else:

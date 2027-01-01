@@ -160,7 +160,7 @@ jobs:
           python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 --part=${{ matrix.part }}/8 --durations=15 -n auto tests $others
       - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
         if: matrix.part == 1
-        run: python -m pytest -q -s --timeout=300 -o faulthandler_timeout=120 tests/test_windows.py -k media_foundation
+        run: python -m pytest -q -s --timeout=300 -o faulthandler_timeout=120 tests/test_windows.py -k "media_foundation or file_window_of_windows"
 
   windows:
     name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}

@@ -805,6 +805,7 @@ def test_the_file_window_of_windows_leaves_the_program_running(tmp_path, mode, h
     out = run.stdout.decode("utf-8", "replace")
     said = [line for line in out.splitlines() if line.startswith("RESULT")]
     assert run.returncode == 0 and said, (run.returncode, out, run.stderr.decode("utf-8", "replace")[-2000:])
+    print("The file window of Windows:", mode, how, said[0].rsplit(" ", 1)[-1])
     seen, n, rest = said[0].split(" ", 3)[1:]
     assert (seen, n) == ("True", "1") and rest.endswith(" True"), said
     path = rest[:-len(" True")]

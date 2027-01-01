@@ -780,10 +780,16 @@ def test_a_buffer_that_stops_growing_is_given_up(talk, monkeypatch):
     t.after("clip", {})
     assert [d["ok"] for _k, d in _posted(t, "clip")][-1] is False and 29 <= now[0] - begun <= 32
     os.remove(_path)
+    _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)        # … and a round begins meanwhile: it does not wait for the clip that long
+    begun = now[0]
+    t.recorder.cmds.put(("start", ROUND))
+    assert t.recorder._save_replay(t.recorder._client()) == "" and 9 <= now[0] - begun <= 12
+    t.recorder.cmds.get_nowait()
+    os.remove(_path)
     _on(t, "GetLastReplayBufferReplay", grow, 10 ** 6)        # … and the program is quit meanwhile: it waits for OBS only so long
     begun, t.recorder._left_at = now[0], now[0]
     t.recorder._leaving.set()
-    assert t.recorder._save_replay(t.recorder._client()) == "" and now[0] - begun <= 5
+    assert t.recorder._save_replay(t.recorder._client()) == "" and now[0] - begun <= 3
 
 
 def test_a_replay_named_by_the_event_is_taken_too(talk):
@@ -870,6 +876,27 @@ def test_a_replay_that_may_be_the_users_is_left_alone(talk, tmp_path_factory, mo
     asked = t.after("clip", {})
     assert asked[:4] == SAVE and set(asked[4:]) <= {"GetLastReplayBufferReplay"}
     assert [d["ok"] for _k, d in _posted(t, "clip")] == [False] and open(old, "rb").read() == b"old"
+
+
+@pytest.mark.parametrize("when", ["before", "then"])
+@pytest.mark.parametrize("ours", [True, False])
+def test_a_replay_the_user_saved_a_moment_before_is_not_ours(talk, monkeypatch, when, ours):
+    """OBS tells of it while F8 asks its first questions, or writes on it still when ours is asked for. It was cut and deleted."""
+    monkeypatch.setattr(obsrec, "REPLAY_WAIT", 0.5)
+    t = talk(instant=True, replay=True)
+    old = _users_replay(t)
+    conns, serve, t.obs.replay_delay = [], t.obs.serve, 3 if ours else 10 ** 6
+    t.obs.serve = lambda conn: conns.append(conn) or serve(conn)
+    if when == "then":
+        t.obs.last_replay = ""
+
+    def told(answer):
+        t.obs.__class__._send(conns[-1], {"op": 5, "d": {"eventType": "ReplayBufferSaved", "eventData": {"savedReplayPath": old}}})
+        return answer
+    _on(t, "GetReplayBufferStatus" if when == "before" else "SaveReplayBuffer", told)
+    t.after("clip", {})
+    assert [d["ok"] for _k, d in _posted(t, "clip")] == [ours] and open(old, "rb").read() == b"old"
+    assert not os.path.exists(t.folder + "/Replay_1.mkv")
 
 
 def _again(t) -> list:
@@ -981,6 +1008,8 @@ def test_a_source_that_keeps_nothing_before_a_recording_is_not_asked_for_it(talk
 @pytest.mark.parametrize("code, error", [(None, obsrec.AnswerLost), (500, obsrec.Refused)])
 def test_everything_that_is_asked_goes_wrong_in_the_same_three_ways(ask, code, error):
     class Obs:
+        events = []
+
         def request(self, kind, data=None):
             raise obsrec.ObsError("no", code)
     with pytest.raises(error) as e:

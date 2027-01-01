@@ -167,6 +167,7 @@ def test_each_step_has_its_circle_and_its_tick(win, qapp, tmp_path, monkeypatch)
     assert shown()[0] == ("Namen verdecken", "run") and layer._rows[(id(a), a.rel)][2][0][1].text() == "Namen verdecken · 35 %"
     a.far, a.copy = None, "0011223344556677.mp4"                           # one in which they can be read (the switch came later): no tick
     assert shown() == [("Namen verdecken", "run"), ("Hochladen", "todo"), ("In die Playlist", "todo")]
+    up._checked.add((a.copy,))
     a.copy_cover, app._yt_sent_pct, up.status = "boxes", 40, "YouTube: lädt hoch (40 %)"
     assert shown() == [("Namen verdecken", "done"), ("Hochladen", "run"), ("In die Playlist", "todo")]
     assert layer._rows[(id(a), a.rel)][2][1][1].text() == "Hochladen · 40 %"
@@ -195,6 +196,11 @@ def test_names_that_went_up_readable_get_no_tick(tmp_path):
     a.video = "abcDEF12345"
     assert up.steps(a) == [("send", "done")]
     b = _job("Clips/b.mp4", copy="0011223344556677.mp4")
+    assert up.steps(b) == [("send", "todo")]                  # a copy of the last start: nobody knows yet whether it is there
+    h = _job("Clips/h.mp4", hide=True, copy="8899aabbccddeeff.mp4", copy_cover="boxes")
+    assert up.steps(h) == [("names", "todo"), ("send", "todo")]
+    up._checked |= {("0011223344556677.mp4",), ("8899aabbccddeeff.mp4",)}
+    assert up.steps(h) == [("names", "done"), ("send", "todo")]
     assert up.steps(b) == [("sound", "done"), ("send", "todo")]
     b = ytupload.Job.from_dict({"rel": "Clips/b.mp4", "hide": True, "copy": "../x", "copy_cover": "boxes"})        # a damaged file
     up._has, up._playlist_step, up._tell = (lambda _j: True), (lambda *_a: None), (lambda *_a: None)

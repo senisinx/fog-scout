@@ -1638,14 +1638,17 @@ class MainWindow(QMainWindow):
         if dlg is not None:
             dlg.page.show_states(states)
 
-    def choose_file(self, mode, title, initial, pattern="JSON (*.json)"):
-        """Asks for a file or a folder (qt_common.ask_file); the result goes out as post("file", path or None)."""
+    def choose_file(self, mode, title, initial, pattern="JSON (*.json)", about=None):
+        """Asks for a file or a folder (qt_common.ask_file); the result goes out as post("file", (about, path or None)). While one is
+        open, another click (a double one) opens no second."""
         import re
 
         from . import qt_common                       # 1.57.174: of the kind asked for – a ZIP came out as ".json.zip"
+        if qt_common.asking(getattr(self, "_file_dialog", None)):
+            return
         ext = re.search(r"\*\.(\w+)", pattern)
         self._file_dialog = qt_common.ask_file(
-            self, mode, title, initial, "" if mode == "dir" else f"{pattern};;* (*.*)", lambda path: self._post("file", path),
+            self, mode, title, initial, "" if mode == "dir" else f"{pattern};;* (*.*)", lambda path: self._post("file", (about, path)),
             suffix=(ext.group(1) if ext else "json") if mode == "save" else "")
 
     def show_question(self, q, activate: bool = True):

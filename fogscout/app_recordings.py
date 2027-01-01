@@ -2080,12 +2080,17 @@ class RecordingsTab:
         return [c for c in obsrec.load_clips(cdir, strict=True) if os.path.normcase(c.file) == name]
 
     def _names_moved(self, path) -> bool:
-        """FSC-0131: ``path`` is a clip in which names may lie where no upload hides them (recindex.names_moved)."""
+        """FSC-0131: ``path`` is a clip in which names may lie where no upload hides them (recindex.names_moved), or 2.0: a video that is
+        none of our recordings – it may have been cut before."""
         try:
             mine = RecordingsTab._clips_at(self.recorder, path)
+            if mine is None:
+                folder, at = self.recorder.folder(), os.path.normcase(os.path.abspath(path))
+                return not any(os.path.normcase(os.path.abspath(p)) == at for r in self._rec_index(folder)[0]
+                               for p in (recroots.path_of(r, folder), recroots.path_of(r, folder, r.pre) if r.pre else None) if p)
         except (OSError, ValueError):
             return True
-        return mine is not None and (not mine or any(map(obsrec.names_moved, mine)))
+        return not mine or any(map(obsrec.names_moved, mine))
 
     def _names_hid(self, path) -> bool:
         """``path`` is an export that hid every place of a name itself (recindex.names_hid). In doubt not."""

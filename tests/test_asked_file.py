@@ -392,6 +392,25 @@ def test_what_is_left_of_a_round_goes_with_the_next_try(running, open_files, mon
     assert [d["files"] for w, d in page.said if w == "deleted"] == [["a.mkv", before.name] if free else [before.name]]
 
 
+@pytest.mark.parametrize("kind", ["round"])
+@pytest.mark.parametrize("there", [True, False], ids=["another one", "a new one"])
+def test_another_file_that_got_such_a_name_meanwhile_stays(running, open_files, there):
+    """The video went with the first try; what is left is asked for by its name only then – and by which file it was."""
+    page, before, held = running, running.folder / "a (Vorlauf).mkv", running.folder / "a.inputs.json"
+    if there:
+        before.write_bytes(b"before")
+    held.write_bytes(b"{}")
+    obsrec.save_index(str(page.folder), [obsrec.Recording(t=0.0, file="a.mkv", pre=before.name, inputs=held.name),
+                                         obsrec.Recording(t=1.0, file="b.mkv")])
+    open_files.held |= {before.name, held.name} if there else {held.name}
+    page.yes()
+    _until(lambda: page.left() == ["b"] and len(open_files.tries) >= 3)
+    before.write_bytes(b"something else of the user")
+    open_files.held.clear()
+    _until(page.warned if there else lambda: page.listed() == ["b"])
+    assert before.read_bytes() == b"something else of the user" and held.exists() is there
+
+
 @KINDS
 def test_a_file_that_may_not_be_deleted_is_not_tried_again(page, monkeypatch):
     tried = []

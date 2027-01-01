@@ -541,9 +541,8 @@ class QtShell:
 
     def _qt_file(self, mode, title, initial, callback, pattern="JSON (*.json)"):
         """Ask for a file (not modal: qt_common.ask_file); ``callback(path)`` runs once one is chosen."""
-        self._qt_file_cb = callback
         if self.qt is not None:
-            self.qt.choose_file(mode, title, initial, pattern)
+            self.qt.choose_file(mode, title, initial, pattern, callback)
 
     def _qt_answer(self, ok: bool, seen=None):
         """``seen`` = what stood in the message window when it was clicked (see _qt_post)."""
@@ -636,9 +635,9 @@ class QtShell:
         elif action == "mguide":                     # FSC-0095: a click in the guide for the match data
             self._match_guide_act(*arg)
         elif action == "file":
-            cb, self._qt_file_cb = getattr(self, "_qt_file_cb", None), None
-            if cb is not None and arg:
-                cb(arg)
+            cb, path = arg                           # 2.0: each window answers the one who asked – a second one took the first's place
+            if cb is not None and path:
+                cb(path)
         elif action == "page":
             tab = getattr(self, f"tab_{arg}", None)
             self._qt_overview = arg == "overview"

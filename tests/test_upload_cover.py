@@ -980,14 +980,16 @@ def test_the_index_says_which_clips_were_cut(tmp_path):
     assert {c.file: c.moved for c in obsrec.load_clips(cdir)} == {f: m for f, (_k, m) in kinds.items()}
     with open(os.path.join(cdir, obsrec.CLIPS_INDEX), encoding="utf-8") as fh:
         assert ["moved" in line for line in fh] == [False, False, True, True]
-    app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path)))
+    rounds = [obsrec.Recording(t=1.0, file="zoom.mkv", pre="zoom (Vorlauf).mkv"), obsrec.Recording(t=2.0, file="Farming/b.mkv")]
+    app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path)), _rec_index=lambda _folder: (rounds, {}))
 
     def moved(*path):
         return RecordingsTab._names_moved(app, os.path.join(*path))
     assert [moved(cdir, f) for f in kinds] == [False, True, False, True] and moved(cdir, "not listed.mp4")
-    assert not moved(str(tmp_path), "zoom.mkv") and not moved(str(tmp_path), "elsewhere", "zoom.mp4")
+    assert not any(moved(str(tmp_path), *f) for f in (("zoom.mkv",), ("zoom (Vorlauf).mkv",), ("Farming", "b.mkv")))
+    assert moved(str(tmp_path), "elsewhere", "zoom.mp4") and moved(str(tmp_path), "friend.mp4")       # imported: it may have been cut
     app.recorder.folder = lambda: None
-    assert not moved(cdir, "zoom.mp4")
+    assert moved(cdir, "zoom.mp4")
 
 
 def test_the_index_says_which_clips_hid_their_names_themselves(tmp_path):

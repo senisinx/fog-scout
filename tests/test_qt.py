@@ -773,7 +773,31 @@ def test_file_choice_is_not_modal(qapp, keep):
     dlg = win._file_dialog
     assert not dlg.isModal() or dlg.windowModality() != 2               # never application-modal
     dlg.reject()
-    assert posted.get_nowait() == ("file", None)
+    assert posted.get_nowait() == ("file", (None, None))
+
+
+def test_each_file_window_answers_the_one_who_asked(qapp, keep, tmp_path):
+    """2.0: two clicks before the window was there opened two; the first answer, a no too, took the place of the other's."""
+    from fogscout import qt_common, qt_window
+    from fogscout.app_qt import QtShell
+    posted, got = queue.Queue(), []
+    win = keep(qt_window.MainWindow(lambda a, arg=None: posted.put((a, arg))))
+    app = SimpleNamespace(qt=win)
+    QtShell._qt_file(app, "dir", "Clips", str(tmp_path), lambda p: got.append(("clips", p)))
+    first = win._file_dialog
+    QtShell._qt_file(app, "dir", "Farming", str(tmp_path), lambda p: got.append(("farming", p)))
+    assert win._file_dialog is first and sum(d is first for d in qt_common._files_open) == len(qt_common._files_open) == 1
+    first.filesSelected.emit([str(tmp_path)])
+    first.reject()
+    QtShell._qt_file(app, "dir", "Farming", str(tmp_path), lambda p: got.append(("farming", p)))
+    assert win._file_dialog is not first
+    win._file_dialog.filesSelected.emit([str(tmp_path)])
+    win._file_dialog.reject()
+    while not posted.empty():
+        action, arg = posted.get_nowait()
+        assert action == "file"
+        arg[0](arg[1])
+    assert got == [("clips", str(tmp_path)), ("farming", str(tmp_path))]
 
 
 @pytest.mark.parametrize("win, own, admin, native", [(True, False, False, True), (True, True, False, False), (True, False, True, False),
@@ -819,8 +843,16 @@ def test_a_file_window_answers_once_and_none_stays_behind(qapp, keep, tmp_path, 
         dlg.reject()
         assert picked == [want] and os.getcwd() == str(tmp_path)
         picked.clear()
-    dlg = qt_common.ask_file(parent, "save", "x", "a.zip", "ZIP (*.zip)", picked.append, suffix="zip")
-    assert dlg.defaultSuffix() == "zip" and os.path.normcase(dlg.directory().absolutePath()) != os.path.normcase(os.getcwd())
+    places = {"docs": str(tmp_path / "docs"), "home": str(tmp_path / "in")}
+    monkeypatch.setattr(qt_common, "QStandardPaths", SimpleNamespace(DocumentsLocation="docs", HomeLocation="home", writableLocation=places.get))
+    for there in ("home", "docs"):                                # without documents: the user's folder, never the program's
+        picked.clear()
+        dlg = qt_common.ask_file(parent, "save", "x", "a.zip", "ZIP (*.zip)", picked.append, suffix="zip")
+        assert dlg.defaultSuffix() == "zip" and os.path.samefile(dlg.directory().absolutePath(), places[there])
+        if there == "home":
+            dlg.reject()
+            (tmp_path / "docs").mkdir()
+    picked.clear()
     qt_common.close_files()                                       # the program ends
     assert picked == [None] and qt_common._files_open == []
     dlg = qt_common.ask_file(parent, "open", "x", "", "* (*.*)", picked.append)

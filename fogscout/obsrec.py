@@ -1522,6 +1522,14 @@ SHARING_VIOLATION = 32                         # Windows: another handle has the
 DELETE_WAIT_S, DELETE_FOR_S = 0.2, 5.0          # what the user deletes and is still open: tried again every …, for so long (_open_yet)
 
 
+def _identity(path) -> str:
+    """fsops.identity of the file, "" = there is none or it cannot be looked at."""
+    try:
+        return fsops.identity(os.stat(path)) if path else ""
+    except OSError:
+        return ""
+
+
 def _why_not(e: OSError) -> str:
     """For the user: why a file was not deleted."""
     return _("die Datei ist noch in einem Programm geöffnet") if getattr(e, "winerror", None) == SHARING_VIOLATION else type(e).__name__
@@ -1634,7 +1642,7 @@ class Recorder(threading.Thread):
         self._went = set()           # FSC-0087: (place, index name, t) of the entries whose video was deleted (_not_again)
         self.start_obs = self._start_obs_process       # tests replace it
         self._open_lock, self._obs_opened = threading.Lock(), None     # FSC-0100: when OBS was started from here, and with DBD? (open_obs)
-        self.obs = ObsSource(lambda: self._client(), self._must_end)
+        self.obs = ObsSource(lambda: self._client(), self._waited_enough)
         self._source = self.obs      # FSC-0099: who records
         self._next_source = None     # … and who does from the next recording on (use): the one on air keeps its own
         self._fresh = False          # … the source came while DBD runs and was not set up yet: what is wrong with it is said once
@@ -2377,8 +2385,8 @@ class Recorder(threading.Thread):
             elif cmd == "clip_delete":
                 self._delete_clip(*arg)
             elif cmd == "delete_again":
-                what, arg, until, gone = arg
-                (self._delete_one if what == "delete" else self._delete_clip)(*arg, again=(until, gone))
+                what, arg, *again = arg
+                (self._delete_one if what == "delete" else self._delete_clip)(*arg, again=again)
             elif cmd == "unindexed":
                 self._find_unindexed()
             elif cmd == "adopt":
@@ -2781,15 +2789,16 @@ class Recorder(threading.Thread):
         with self._use_lock:
             self._going = None
 
-    def _open_yet(self, e, what, arg, again, gone=()) -> bool:
+    def _open_yet(self, e, what, arg, again, gone=(), which=None) -> bool:
         """Test round 2.0: a file the user deletes is open. What the page's player read of it ends a moment after the player, so it is
         tried again for DELETE_FOR_S, every check anew – from the run loop: this thread waits for no file, a round or F8 comes first.
-        False: it is not that, its time is up or the program ends. ``again`` = (until when, its files that are gone), None = the first try."""
+        False: it is not that, its time is up or the program ends. ``again`` = (until when, its files that are gone, ``which``), None = the
+        first try; ``which``: {name: identity} of its files then – another one that got such a name since stays."""
         now = time.monotonic()
         until = again[0] if again else now + DELETE_FOR_S
         if getattr(e, "winerror", None) != SHARING_VIOLATION or self._leaving.is_set() or now >= until:
             return False
-        self._still_open.append((now + DELETE_WAIT_S, (what, arg, until, tuple(gone))))
+        self._still_open.append((now + DELETE_WAIT_S, (what, arg, until, tuple(gone), which)))
         return True
 
     def _delete_one(self, t, file="", meant=None, place="", copied=False, again=None):
@@ -2811,18 +2820,19 @@ class Recorder(threading.Thread):
         if hit is None or not self._by_hand(folder, at, hit, N_("Aufnahme nicht gelöscht ({error}): {file}")):
             return
         gone, shared = list(again[1]) if again else [], shared_files(folder, recs, [hit])
+        which = again[2] if again else {n: _identity(rel_path(folder, n)) for n, own in own_files(hit) if own}
         try:
             for n, own in own_files(hit):
-                p = rel_path(folder, n) if own and n not in gone else None          # only inside the folder, only our kinds of files
+                p = rel_path(folder, n) if own and n not in gone and (not again or which.get(n)) else None      # only inside the folder, only our kinds of files
                 if p and os.path.normcase(os.path.abspath(p)) not in shared:                # 1.57.174: another entry has it too
                     try:
                         self._still_there(folder, at)
-                        fsops.delete_inside(folder, p, of.get(n))         # 1.33.5 (S2): and no link out of it
+                        fsops.delete_inside(folder, p, of.get(n) or (which[n] if again else ""))      # 1.33.5 (S2): and no link out of it
                         gone.append(n)
                     except FileNotFoundError:
                         pass
                     except OSError as e:
-                        if not self._open_yet(e, "delete", (t, file, meant, place, copied), again, gone):
+                        if not self._open_yet(e, "delete", (t, file, meant, place, copied), again, gone, which):
                             self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=_why_not(e), file=n))
                         return
         finally:
@@ -6033,6 +6043,12 @@ class Recorder(threading.Thread):
     def _must_end(self) -> bool:
         """1.62.9: the program was quit, and an instant clip under way has had its last moment."""
         return self._leaving.is_set() and time.monotonic() > self._left_at + CLIP_QUIT_S
+
+    def _waited_enough(self, seconds: float) -> bool:
+        """A clip still waits for OBS after ``seconds`` (save_buffer): the program is quit, or a recording is to begin or to end – that
+        waits for this thread, so no longer than a round waits for the seconds before it."""
+        return self._must_end() or seconds >= REPLAY_START and any(
+            cmd in ("start", "early", "stop", "rec_start", "rec_stop") for cmd, _arg in list(self.cmds.queue))
 
     @classmethod
     def _cut_clip(cls, ffmpeg, clips, name, args, run, wait_on=None) -> tuple[str | None, float]:

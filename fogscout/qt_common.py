@@ -39,9 +39,10 @@ def ask_file(parent, mode: str, title: str, start: str, filters: str, done, suff
     not at all when the window it belongs to goes.
     Only ever ``open()``: Windows' window then has a thread of its own, the program's loop goes on – ``exec()`` and
     Qt's getOpenFileName would stop the overlay and the detection."""
-    docs = QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
     if not os.path.isabs(start or ""):                # else it begins in the program's own folder
-        start = os.path.join(docs, start) if docs and start else docs or start
+        home = next((p for p in map(QStandardPaths.writableLocation, (QStandardPaths.DocumentsLocation, QStandardPaths.HomeLocation))
+                     if p and os.path.isdir(p)), "")
+        start = os.path.join(home, start or "")
     dlg = QFileDialog(parent, title, start, filters)
     dlg.setOption(QFileDialog.DontUseNativeDialog, not windows_files())
     dlg.setAcceptMode(QFileDialog.AcceptSave if mode == "save" else QFileDialog.AcceptOpen)
@@ -75,6 +76,11 @@ def ask_file(parent, mode: str, title: str, start: str, filters: str, done, suff
     _files_open.append(dlg)
     dlg.open()
     return dlg
+
+
+def asking(dlg) -> bool:
+    """Is this file window still open?"""
+    return dlg is not None and any(d is dlg for d in _files_open)
 
 
 def close_files():
