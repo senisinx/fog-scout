@@ -1969,7 +1969,7 @@ class RecordingsTab:
     def _export_away(self, what, text):
         """An editor that is closed has something to say of its export (ClipBase.on_away)."""
         if not self._quitting:
-            self._note({"goes on": _("Export läuft weiter"), "saved": _("Clip gespeichert ✓"), "failed": _("Kein Clip")}[what], text)
+            self._note({"goes on": _("Export läuft weiter"), "saved": _("Clip gespeichert"), "failed": _("Kein Clip")}[what], text)
 
     def _who_played(self, r, rnd) -> tuple:
         """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a

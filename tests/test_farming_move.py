@@ -12,7 +12,7 @@ import pytest
 from fogscout import farmmove, filekey, fsops, obsrec, recindex, recroots
 from fogscout.recindex import load_index, save_index
 import test_farming_folder
-from test_farming_folder import GB, T, _awake, _file, _recorder, _work
+from test_farming_folder import GB, T, _awake, _file, _recorder, _spot, _work
 
 sticks = test_farming_folder.sticks
 
@@ -886,6 +886,22 @@ def test_a_file_too_big_for_the_drive_stays_and_that_is_said(sticks, monkeypatch
     _go(r)
     assert _files(sticks["E"]) == [] and len(_files(sticks["D"])) == 4
     assert [d["text"] for k, d in r.said if k == "warn"] == [farmmove.BIG.format(file="a.mkv")]
+
+
+def test_what_failed_with_one_folder_says_nothing_about_the_next(sticks, monkeypatch):
+    monkeypatch.setattr(fsops, "biggest_file", lambda folder: 5000 if folder == sticks["E"] else 0)
+    _round(sticks["D"])
+    r = _start(sticks)
+    _go(r)
+    r.moves._tries, r.moves._said = farmmove.TRIES, r.moves._said | {farmmove.FAILED}
+    _go(r)
+    assert _files(sticks["F"]) == [] and len(_files(sticks["D"])) == 4
+    r.cfg = dataclasses.replace(r.cfg, farming=_spot("F"), former=(_spot("E"),))         # the user chooses another one
+    r._others_t = None
+    r._look_others()
+    _go(r)
+    assert _files(sticks["D"]) == _files(sticks["E"]) == [] and len(_files(sticks["F"])) == 4
+    assert r.moves._tries == 0 and farmmove.FAILED not in r.moves._said
 
 
 def test_what_a_drive_can_take_is_asked(tmp_path):

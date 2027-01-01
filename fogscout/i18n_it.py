@@ -4012,8 +4012,8 @@ T = {
         'Salvataggio clip …',
     'Die letzten {n} s aus dem Puffer von OBS':
         'Gli ultimi {n} s dal buffer di OBS',
-    'Clip gespeichert ✓':
-        'Clip salvata ✓',
+    'Clip gespeichert':
+        'Clip salvata',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} s · nella scheda Registrazioni → Clip',
     'Kein Clip':
@@ -6622,6 +6622,8 @@ T = {
         "Miglior serie con un killer",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "Ultima partita ({map}) contata come sconfitta.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "Annotato per l'ultima partita ({map}). Però i round di farming e le partite personalizzate non contano in nessuna serie.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "Ultima partita ({map}) contata come vittoria.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":

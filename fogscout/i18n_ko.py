@@ -4012,8 +4012,8 @@ T = {
         '클립 저장 중 …',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS 버퍼의 마지막 {n}초',
-    'Clip gespeichert ✓':
-        '클립 저장됨 ✓',
+    'Clip gespeichert':
+        '클립 저장됨',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n}초 · 녹화 → 클립 탭에 있음',
     'Kein Clip':
@@ -6622,6 +6622,8 @@ T = {
         "한 킬러 최고 연승",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "지난 판({map})을 패배로 기록했습니다.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "지난 판({map})에 기록했습니다. 단, 파밍 라운드와 사용자 지정 게임은 연승에 포함되지 않습니다.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "지난 판({map})을 승리로 기록했습니다.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":

@@ -4012,8 +4012,8 @@ T = {
         'クリップを保存中…',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS のバッファの直近 {n} 秒',
-    'Clip gespeichert ✓':
-        'クリップを保存しました ✓',
+    'Clip gespeichert':
+        'クリップを保存しました',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} 秒 · 「録画」→「クリップ」タブ',
     'Kein Clip':
@@ -6622,6 +6622,8 @@ T = {
         "1 キラーでの最高連勝",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "前の試合（{map}）を負けとして記録しました。",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "前の試合（{map}）に記録しました。ただし、ファーミングラウンドとカスタムマッチは連勝に数えません。",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "前の試合（{map}）を勝ちとして記録しました。",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":

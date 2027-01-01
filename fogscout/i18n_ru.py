@@ -4012,8 +4012,8 @@ T = {
         'Сохранение клипа…',
     'Die letzten {n} s aus dem Puffer von OBS':
         'Последние {n} с из буфера OBS',
-    'Clip gespeichert ✓':
-        'Клип сохранён ✓',
+    'Clip gespeichert':
+        'Клип сохранён',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} с · на вкладке «Записи → Клипы»',
     'Kein Clip':
@@ -6622,6 +6622,8 @@ T = {
         "Лучшая серия одним убийцей",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "Последний раунд ({map}) засчитан как поражение.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "Записано для последнего раунда ({map}). Но фарм-раунды и свои игры не входят ни в одну серию.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "Последний раунд ({map}) засчитан как победа.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":

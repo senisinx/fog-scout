@@ -273,6 +273,7 @@ class Moves:
         self._due, self._later = 0.0, {}
         self._tries, self._errors, self._said = 0, collections.Counter(), set()
         self._ready, self._sure, self._compared, self._to = None, {}, {}, ""
+        self._home = None             # where they went when _next looked last
         self._read = {}               # key in _sure -> {name of a copy: the file that was read back (fsops.identity)}
 
     def poke(self, key=None):
@@ -325,6 +326,11 @@ class Moves:
     def _next(self, now):
         """(key, places that have to be awake), None = none now."""
         r, best, soon = self.rec, None, float("inf")
+        if self.home != self._home:                               # another one: what failed with the one before says nothing about it
+            self._home, self._tries = self.home, 0
+            self._errors.clear()
+            self._later.clear()
+            self._said -= {BIG, FAILED, FULL}
         there = {one.root.place: one for one in r.others.seen()}
         for key, m, x, rows in self.scan():
             place = key[0]

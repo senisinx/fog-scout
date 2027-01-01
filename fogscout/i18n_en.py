@@ -2919,7 +2919,7 @@ EN = {
     'mit kurzer Meldung': 'with a short notification',
     'Clip wird gespeichert …': 'Saving clip …',
     'Die letzten {n} s aus dem Puffer von OBS': "The last {n} s from OBS's buffer",
-    'Clip gespeichert ✓': 'Clip saved ✓',
+    'Clip gespeichert': 'Clip saved',
     '{n} s · im Tab Aufnahmen → Clips': '{n} s · in the tab Recordings → Clips',
     'Kein Clip': 'No clip',
     'Zeigt beim Sofort-Clip (F8) unten rechts ein kleines Hinweisfenster – „Clip wird gespeichert …“ und danach „Clip gespeichert“ bzw. warum nicht. Auch im Spiel, ohne Ton; nimmt nie den Fokus.':
@@ -5067,6 +5067,8 @@ EN = {
         "Best streak with one killer",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "Last round ({map}) counted as a loss.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "Noted for the last round ({map}). Farming rounds and custom games count in no streak, though.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "Last round ({map}) counted as a win.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":

@@ -2223,7 +2223,7 @@ class SettingsTab:
                           "System")
                 self._rec_dirty = True
                 quiet = d.get("quiet") is True
-                self._clip_toast(_("Clip gespeichert ✓"), " ".join(filter(None, (_(CLIP_QUIET_OWN if d.get("own") else CLIP_QUIET), kept))) if quiet
+                self._clip_toast(_("Clip gespeichert"), " ".join(filter(None, (_(CLIP_QUIET_OWN if d.get("own") else CLIP_QUIET), kept))) if quiet
                                  else _("{n} s · im Tab Aufnahmen → Clips", n=d.get("seconds", 0)), *([8] if quiet else []))
                 self._rec_card_clip_saved(d.get("file", ""))                                    # 1.15
                 if quiet and self._yt_takes_clips():           # FSC-0076: what it plays is not what was wanted

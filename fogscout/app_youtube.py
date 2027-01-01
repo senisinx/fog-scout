@@ -632,9 +632,10 @@ class YouTubeUpload:
         status = status[len(many):] if status.startswith(many) else re.sub(r"^YouTube\s*[:：]\s*", "", status)
         pause, game = self._yt_pause_wanted(), getattr(self, "game", None) is not None
         for job, state, why in jobs:
-            kept = state in ("", "later", "busy") and (pause or game and job.hide and not job.edited)          # DBD is what it waits for, or would
-            said = said or state in ("busy", "later")         # the row says it itself
             pct = self._yt_sent_pct if state == "busy" else None
+            # DBD is what it waits for, or would; what is on its way waits for the round alone, its names are hidden already
+            kept = state in ("", "later", "busy") and (pause or pct is None and game and job.hide and not job.edited)
+            said = said or state in ("busy", "later")         # the row says it itself
             if job.now and kept and state == "":
                 state = "next"
             words = {"up": _("ist auf YouTube, die Playlist fehlt noch"), "busy": status, "held": _("wartet auf deine Antwort"),

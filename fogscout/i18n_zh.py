@@ -4012,8 +4012,8 @@ T = {
         '正在保存片段…',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS 缓存中的最后 {n} 秒',
-    'Clip gespeichert ✓':
-        '片段已保存 ✓',
+    'Clip gespeichert':
+        '片段已保存',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} 秒 · 位于“录像 → 片段”选项卡',
     'Kein Clip':
@@ -6622,6 +6622,8 @@ T = {
         "单个杀手最佳连胜",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "上一局（{map}）记为失败。",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "已记录到上一局（{map}）。但刷分对局和自定义对局不计入任何连胜。",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "上一局（{map}）记为胜利。",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":

@@ -159,6 +159,21 @@ def test_one_can_go_up_during_a_round_and_wait_again(win, qapp, tmp_path):
     assert ytupload.Job.from_dict({"rel": "Clips/a.mp4", "now": True}).now is False           # the next start waits again
 
 
+def test_a_video_on_its_way_is_not_asked_to_go_up(win, qapp, tmp_path):
+    a = _job("Clips/a.mp4", hide=True)
+    app = Page(win, tmp_path, a)
+    app.game, app.youtube._busy, app._yt_sent_pct = object(), a, None
+    assert [r.now for r in app._yt_list().rows] == ["now"]         # its names are being hidden: that waits for DBD
+    app._yt_sent_pct = 40
+    assert [r.now for r in app._yt_list().rows] == [""]            # it goes up as it is
+    a.now = True
+    assert [r.now for r in app._yt_list().rows] == [""]
+    app.round = True                                               # … but not beside a round
+    assert [r.now for r in app._yt_list().rows] == ["wait"]
+    a.now = False
+    assert [r.now for r in app._yt_list().rows] == ["now"]
+
+
 def test_each_row_has_the_picture_of_its_video(win, qapp, tmp_path):
     """The user: „lieber das cover bild vom video nehmen statt dem standard“. Beside a round no picture is made, one that is made
     already is shown all the same, and not only once the one before it could be made."""
