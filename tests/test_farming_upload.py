@@ -279,3 +279,54 @@ def test_the_newer_of_two_links_stays(sticks, two):
     app.pump()
     app.pump()
     assert _yt(sticks, "E") == "new"
+
+
+# ------------------------------------------------------------------ the window of what waits
+def test_the_window_of_what_waits_knows_each_folder(sticks, two, monkeypatch):
+    """Two uploads of one name: each picture from its own folder, and the one that is meant is taken out. No drive is asked."""
+    d, app = two()
+    _queue(app, E)
+    _queue(app)
+    app._yt_list_show = lambda: None
+    asked, stat = [], os.stat
+    with monkeypatch.context() as m:
+        m.setattr(filekey, "place_at", lambda path: asked.append(path) or "")
+        m.setattr(os, "stat", lambda p, *a, **k: (asked.append(p) if str(p).startswith(sticks["E"]) else None, stat(p, *a, **k))[1])
+        there, here = app._yt_list().rows
+    assert asked == []
+    assert (there.path, here.path) == (os.path.join(sticks["E"], NAME), os.path.join(sticks["D"], NAME)) and there.out
+    app._yt_list_do("out", there.key)
+    assert [j.folder for j in d.up.jobs] == ["d|rec"] and app._yt_queued == {NAME}
+
+
+def test_one_that_goes_up_at_once_is_not_stopped_by_a_round(sticks, two):
+    d, app = two()
+    _queue(app, E)
+    [job] = d.up.jobs
+    while not d.up.cmds.empty():
+        d.up._command(*d.up.cmds.get())
+    d.up._busy, job.now = job, True
+    more = tuple((b.folder, b.place) for b in d.up._more)
+    d.up.set_state(True, d.up.sources, d.up.folder, d.up.place, more)
+    assert more and not d.up._must_stop()
+    d.up.set_state(True, d.up.sources, d.up.folder, d.up.place, ())                             # that folder is another one now
+    assert d.up._must_stop()
+
+
+def test_beside_a_round_no_picture_wakes_another_drive(sticks, two, tmp_path, monkeypatch):
+    """The window was open already when the round began, and both pictures are still to come."""
+    from types import SimpleNamespace
+    from fogscout import qt_library
+    _d, app = two()
+    asked, here, there = [], os.path.join(sticks["D"], NAME), os.path.join(sticks["E"], NAME)
+    monkeypatch.setattr(qt_library, "_cache_key", lambda p: asked.append(p) or (p, 1, 1))
+    loader = qt_library.ThumbLoader(str(tmp_path / "cache"), None, busy=lambda: True, elsewhere=app._yt_elsewhere)
+    loader._todo = [(there, 1.0), (here, 1.0)]
+    os.makedirs(tmp_path / "cache")
+    open(loader._file((here, 1, 1)), "wb").close()
+    assert loader._next() == (here, 1.0) and asked == [here] and loader._todo == [(there, 1.0)]
+    made = []
+    monkeypatch.setattr(qt_library, "ThumbLoader", lambda *_a, **k: made.append(k))
+    app.data_dir, app.qt = str(tmp_path), SimpleNamespace(devicePixelRatioF=lambda: 1.0, open_uploads=lambda *_a: None)
+    app._yt_list_open()
+    assert made[0]["elsewhere"](there) and not made[0]["elsewhere"](here)

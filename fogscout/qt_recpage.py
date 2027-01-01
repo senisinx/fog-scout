@@ -10,6 +10,7 @@ from . import qt_theme, roundreport
 from .editorparts import ShortLine
 from .i18n import _
 from .qt_common import _label, be_bare, guard_wheel, on_zoom, set_glyph
+from .qt_layouts import forget_items
 from .textnorm import fmt_duration
 
 GAP = 10                     # px between the tiles and the player
@@ -288,6 +289,7 @@ class PlayerSplit(QWidget):
             elif isinstance(lay, QBoxLayout) and lay.direction() == QBoxLayout.TopToBottom and lay.indexOf(w) >= 0:
                 below = [lay.itemAt(i) for i in range(lay.indexOf(w) + 1, lay.count())]
                 px += w.y() + lay.contentsMargins().bottom() + sum(it.geometry().height() + lay.spacing() for it in below if not it.isEmpty())
+                forget_items(lay)
             else:
                 px += max(0, p.height() - w.height())
             w = p
@@ -764,13 +766,13 @@ class PlayerLook(QObject):
         box = self._box if self._box and self.part_wanted else (0, 0, 1, 1)
         return w * box[2] / max(1.0, h * box[3])
 
-    def _parts(self):
-        """The rows of the player that are there, without the picture, „Teilen“ and what stands below."""
+    def _parts(self) -> list:
+        """How high the rows of the player are that are there, without the picture, „Teilen“ and what stands below."""
         away = (self.win.preview, self.win.media, self.win.strip, self.known)
-        for i in range(self.lay.count()):
-            it = self.lay.itemAt(i)
-            if it.widget() is None or not (it.widget() in away or it.widget().isHidden()):
-                yield it
+        items = [self.lay.itemAt(i) for i in range(self.lay.count())]
+        high = [it.sizeHint().height() for it in items if it.widget() is None or not (it.widget() in away or it.widget().isHidden())]
+        forget_items(self.lay)
+        return high
 
     def chrome(self) -> int:
         """px of height around the picture. The frame of 2 px inside it (PreviewView.frame_rect) counts here."""
@@ -778,8 +780,7 @@ class PlayerLook(QObject):
             side.setMinimumWidth(need)
         for b in (*self._signs, *self.acts):     # the style of a bare sign says less than the sign needs; and in a small window
             b.setMinimumWidth(b.sizeHint().width())      # the longest of the three words takes room from the other two
-        parts = list(self._parts())
-        return self.TOP + self.BOTTOM + sum(it.sizeHint().height() + self.SPACE for it in parts) + 4
+        return self.TOP + self.BOTTOM + sum(high + self.SPACE for high in self._parts()) + 4
 
     def sides(self) -> int:
         return 2 * self.SIDE + 4

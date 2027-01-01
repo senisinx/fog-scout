@@ -42,7 +42,8 @@ def _get(qapp, editor, held, button, said):
 
 def _rows(editor):
     QApplication.processEvents()                                     # a layout shows its new buttons with the next events
-    return [w for w in (editor.cl_hl_rows.itemAt(i).widget() for i in range(editor.cl_hl_rows.count())) if w.isVisible()]
+    from test_layout_items import widgets_of
+    return [w for w in widgets_of(editor.cl_hl_rows) if w.isVisible()]
 
 
 def _shorter(editor):

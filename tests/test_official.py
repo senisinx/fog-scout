@@ -132,6 +132,21 @@ def test_classify_other_names():
     assert o.classify("") is None and o.classify("Killer") is None and o.classify("VE_Unknown") is None
 
 
+def test_only_a_status_nobody_knows_is_to_be_reported(monkeypatch):
+    """Test round, 31.12.2026: „Unbekannter Status „–“ … Bitte melden“ for old matches the page names no result of."""
+    from fogscout.app_stats import StatsTab
+    monkeypatch.setattr(o, "take_downloads", lambda *_a: SimpleNamespace(files=1, undeleted=[], script=4, matches=3, new=0, gaps=[],
+                                                                         fresh=[], foreign=[]))
+    monkeypatch.setattr(o, "load", lambda _path: [])
+    monkeypatch.setattr(o, "unknown_statuses", lambda _ms: {"–": 91, "VE_Mystery": 2})
+    said, book = [], SimpleNamespace(select=lambda: "")
+    app = SimpleNamespace(_official_folder=lambda: "", _official_path=lambda: "", settings={"official_hint": False}, _off_told=set(), nb=book,
+                          tab_stats="s", tab_settings="t", _log=lambda text, _tag: said.append(text), _official_toast=lambda _text: None,
+                          _fresh_text=lambda _fresh: "", _prestige_ups=lambda _fresh: [])
+    StatsTab._official_take(app)
+    assert sum("Mystery" in text for text in said) == 1 and not any("–“" in text for text in said)
+
+
 def test_kills_and_escapes():
     ms, _s = o.parse(export(entry(T0, statuses=("Sacrificed", "Killed", "Escaped", "Disconnected")),
                             entry(T0 + 1, statuses=("Sacrificed", "VE_SurrenderLoss", "VE_SurrenderLoss", "Dead")),

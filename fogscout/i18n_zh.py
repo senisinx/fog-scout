@@ -9054,6 +9054,52 @@ T = {
         "{n} 个视频等待中",
     "1 Video wartet":
         "1 个视频等待中",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "将视频移出队列，文件会保留。",
+    "YouTube-Einstellungen":
+        "YouTube 设置",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "已在 YouTube 上，尚未加入播放列表",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "等待重新选择其录像文件夹",
+    "wartet":
+        "等待中",
+    "Namen werden verdeckt":
+        "名称将被遮住",
+    "Kein Video wartet":
+        "没有等待中的视频",
+    "Jetzt hochladen":
+        "立即上传",
+    "kommt gleich dran":
+        "即将开始",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "只立即上传这个视频，在大厅和对局中也会上传。这可能会提高延迟，并占用少量性能。",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "暂停此上传，直到大厅和对局结束。",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "对局进行时，Fog Scout 只上传你自己启动的视频。",
+    "Rechner zurückgesetzt":
+        "计算器已重置",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "所有配装已清空，假设已恢复为初始值。",
+    "{name} kopieren":
+        "复制：{name}",
+    "{name} einfügen":
+        "粘贴：{name}",
+    "{name} eingefügt.":
+        "已粘贴：{name}。",
+    "Einfügen":
+        "粘贴",
+    "Ganzen Build kopieren":
+        "复制整套配装",
+    "Build von Survivor {n}":
+        "逃生者 {n} 的配装",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "复制整套配装。单个技能：右键或 Ctrl+C，用 Ctrl+V 粘贴。",
+    "Reihenfolge – das Stärkste zählt ganz:": "顺序 – 最强的全额计入：",
+    "allein": "单独",
+    "Repariert allein": "单独修理",
+    "Allein an einem eigenen Generator: {names}.": "单独修理另一台发电机：{names}。",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "刷分录像驱动器未连接。",

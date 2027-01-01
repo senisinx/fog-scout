@@ -8,6 +8,7 @@ import test_editor_functions
 import test_kept_boxes
 from test_editor import FF, _pump, _window
 from test_editor_claude import KEY, FakeOpener
+from test_layout_items import widgets_of
 
 from fogscout import askai, i18n
 from fogscout.editorcolumn import BUTTONS, EMPTY, MORE, PAGE_OF, SECTIONS, TITLES
@@ -256,7 +257,7 @@ def test_a_finding_opens_censoring_and_the_way_back_to_the_others(win, monkeypat
         assert win.page == "censor" and win.mode == "censor" and win.text_take_btn.isVisibleTo(win)
         assert win.back_btn.isVisibleTo(win) and win.back_btn.text() == "Zurück zu KI und Vorlagen"
         win.back_btn.click()
-        assert win.page == "ai" and win.cl_hl_rows.itemAt(0).widget().isVisibleTo(win) and win.mode == "select"
+        assert win.page == "ai" and widgets_of(win.cl_hl_rows)[0].isVisibleTo(win) and win.mode == "select"
     _open(win, "censor")
     assert not win.back_btn.isVisibleTo(win)
 

@@ -139,6 +139,25 @@ def shares(data: g.Data, area: str, team, killer: g.Killer, scen: g.Scenario) ->
     return {n: v for n, v in best.items() if v[0] < 1.0}
 
 
+def share_in(data: g.Data, area: str, team, killer: g.Killer, scen: g.Scenario, who: int, name: str) -> tuple:
+    """(what of ``name`` counts in the build of ``who``, the order it stands in there: ((source, what of it counts), …), the largest
+    first – a teammate's perk for the whole team is in it). What does nothing to its own build is looked for in the others'."""
+    lines = [(i, g.repair_parts(data, team, i, killer, scen)) for i in range(len(team))] if area == g.REPAIR else \
+        [(ln.subject, ln.parts) for ln in g.area_lines(data, area, team, killer, scen)]
+    found = [(i == who, p, parts) for i, parts in lines for p in parts if p.source == name]
+    if any(own for own, _p, _parts in found):
+        found = [x for x in found if x[0]]
+    best = None
+    for _own, p, parts in found:
+        if p.exempt or p.cap is not None:
+            return 1.0, ()
+        weight = 0.0 if p.beaten else p.weight
+        if best is None or weight > best[0]:
+            row = [x for x in parts if (x.value > 0) == (p.value > 0) and not x.exempt and x.cap is None and not x.beaten]
+            best = (weight, tuple((x.source, x.weight) for x in sorted(row, key=lambda x: -x.weight)))
+    return best or (1.0, ())
+
+
 # ------------------------------------------------------------------ proposals
 def _better(data: g.Data, area: str, metric: str, who: int, old, new) -> float:
     """How much the change helps the side of ``who``: positive = it does."""

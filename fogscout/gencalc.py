@@ -11,6 +11,7 @@ Rules used (all from the wiki, retrieved 2026-11-15):
 - 90 Charges, 1 Charge/s per Survivor; every further Survivor on the same Generator costs each of them 15 % (co-op
   penalty: 2 → 85 % each, 3 → 70 %, 4 → 55 %).
 - positive speed modifiers add up, negative ones multiply (1 + Σ bonus) · Π(1 − malus).
+- who is marked ``solo`` repairs at a Generator of their own; the others stay together (``parties``).
 - diminishing returns (since patch 9.6.0): of several modifiers of one sign, the largest counts fully, the 2nd half,
   the 3rd a quarter, the 4th an eighth, every further 5 %. The wiki exempts only add-ons; the toolbox is counted
   (assumption, can be switched off together with the rule: ``Scenario.diminishing``).
@@ -90,6 +91,7 @@ class Survivor:
     addons: tuple = ()                # names from Data.item_addons (only those of the item in hand count)
     item: str = ""                    # another item in hand (flashlight, key, map, fog vial): no speed of its own
     stacks: float | None = None       # share of this Survivor's Tokens that count (None: Scenario.stacks)
+    solo: bool = False                # repairs alone at another Generator: no co-op penalty, nothing of what the others give there
 
 
 @dataclass
@@ -571,49 +573,56 @@ def _start_wait(data: Data, killer: Killer, number: int, now: float) -> float:
                 number >= data.mech["generators"] - e["start_generators"] and e["seconds"] > now), default=0.0)
 
 
+def parties(team) -> list:
+    """The indexes of those who repair together: everyone not marked ``solo``, and each of the others alone."""
+    together = [i for i, s in enumerate(team) if not s.solo]
+    return ([together] if together else []) + [[i] for i, s in enumerate(team) if s.solo]
+
+
+def one_time(data: Data, team, killer: Killer | None = None, scen: Scenario | None = None) -> float | None:
+    """Seconds of one Generator for those who repair together – where everyone is alone, for the quickest of them."""
+    team = [s for s in team if isinstance(s, Survivor)][:MAX_SURVIVORS]
+    groups = parties(team)
+    if groups and team[groups[0][0]].solo:
+        times = [one_generator(data, [team[i]], killer, scen, everyone=team).seconds for (i,) in groups]
+        return min((t for t in times if t is not None), default=None)
+    return one_generator(data, [team[i] for i in groups[0]] if groups else [], killer, scen, everyone=team).seconds
+
+
 def five_together(data: Data, team, killer: Killer | None = None, scen: Scenario | None = None,
                   gens: int = 5) -> float | None:
-    """Seconds until ``gens`` Generators are done when the whole team repairs one after the other (Friendly
-    Competition carries over from one Generator to the next)."""
-    killer, scen = killer or Killer(), scen or Scenario()
-    total, buff, used = 0.0, 0.0, {}
+    """Seconds until ``gens`` Generators are done when the team repairs together, one after the other – and who is marked
+    ``solo`` alone, at another one."""
     team = [s for s in team if isinstance(s, Survivor)][:MAX_SURVIVORS]
-    tool = [tool_charges(data, s) for s in team]      # 1.57.174: used up once – every Generator began with a full one
-    fc = next((e for s in team for e in _known(data, s.perks, data.survivor) if e["kind"] == "team_timed"), None)
-    for g in range(gens):
-        wait = _start_wait(data, killer, g, total)
-        total += wait
-        r = one_generator(data, team, _next_generator(data, killer, used, g == 0), scen, first=(g == 0),
-                          buff_s=max(0.0, buff - wait), tool=tool)
-        if r.seconds is None:
-            return None
-        total += r.seconds + (scen.walk if g < gens - 1 else 0.0)
-        buff = max(0.0, (fc["seconds"] if fc and len(team) >= 2 else 0.0) - scen.walk)
-    return round(total, 1)
+    return _five(data, team, parties(team), killer, scen, gens) if team else None
 
 
 def five_split(data: Data, team, killer: Killer | None = None, scen: Scenario | None = None,
                gens: int = 5) -> float | None:
-    """Seconds until ``gens`` Generators are done when every Survivor repairs alone and takes the next free
-    Generator when done (list scheduling; the one-time reductions go to each Survivor's first Generator)."""
+    """Seconds until ``gens`` Generators are done when every Survivor repairs alone."""
+    return _five(data, team, [[i] for i in range(len(team))], killer, scen, gens) if team else None
+
+
+def _five(data: Data, team, groups, killer, scen, gens: int) -> float | None:
+    """Every group takes the next free Generator when it is done (list scheduling). The one-time reductions go to its first
+    one, a toolbox is used up once (1.57.174: every Generator began with a full one), Friendly Competition carries over from
+    one Generator of a group to its next."""
     killer, scen, used = killer or Killer(), scen or Scenario(), {}
-    if not team:
-        return None
-    free = [0.0] * len(team)
-    firsts = [True] * len(team)
-    tools = [[tool_charges(data, s)] for s in team]
+    free, buffs, firsts = [0.0] * len(groups), [0.0] * len(groups), [True] * len(groups)
+    tools = [[tool_charges(data, team[i]) for i in g] for g in groups]
+    carry_s = [max((e["seconds"] for i in g for e in _known(data, team[i].perks, data.survivor) if e["kind"] == "team_timed"), default=0.0)
+               if len(g) >= 2 else 0.0 for g in groups]
     finish = 0.0
-    for g in range(gens):
-        i = min(range(len(team)), key=lambda j: free[j])
-        free[i] += _start_wait(data, killer, g, free[i])
-        r = one_generator(data, [team[i]], _next_generator(data, killer, used, firsts[i]), scen, first=firsts[i],
-                          tool=tools[i], everyone=team)
+    for number_ in range(gens):
+        k = min(range(len(groups)), key=lambda j: free[j])
+        wait = _start_wait(data, killer, number_, free[k])
+        r = one_generator(data, [team[i] for i in groups[k]], _next_generator(data, killer, used, firsts[k]), scen, first=firsts[k],
+                          buff_s=max(0.0, buffs[k] - wait), tool=tools[k], everyone=team)
         if r.seconds is None:
             return None
-        firsts[i] = False
-        free[i] += r.seconds
-        finish = max(finish, free[i])
-        free[i] += scen.walk
+        firsts[k], buffs[k] = False, max(0.0, carry_s[k] - scen.walk)
+        finish = max(finish, free[k] + wait + r.seconds)
+        free[k] += wait + r.seconds + scen.walk
     return round(finish, 1)
 
 
@@ -930,10 +939,11 @@ def area_lines(data: Data, area_id: str, team, killer: Killer | None = None, sce
 
 
 def repair_parts(data: Data, team, index: int, killer: Killer | None = None, scen: Scenario | None = None) -> list:
-    """The repair-speed modifiers of Survivor ``index`` while ``team`` repairs together, as Parts (toolbox on,
-    no timed bonus) – the same numbers ``speed`` multiplies."""
+    """The repair-speed modifiers of Survivor ``index`` while those who repair together do (``parties``), as Parts (toolbox
+    on, no timed bonus) – the same numbers ``speed`` multiplies."""
     killer, scen = killer or Killer(), scen or Scenario()
-    pos = [Part(n, v) for n, v in bonus_parts(data, team[index], team)]
+    here = next(g for g in parties(team) if index in g)
+    pos = [Part(n, v) for n, v in bonus_parts(data, team[index], [team[i] for i in here])]
     neg = [Part(n, -v, side="K") for n, v in slowdown_parts(data, killer)]
     for group in (pos, neg):
         for p, w in zip(group, weights([p.value for p in group], scen.diminishing)):
@@ -981,14 +991,14 @@ def suggest(data: Data, area_id: str, team, killer: Killer | None = None, scen: 
     killer_area = data.areas[area_id]["side"] == "K"
     free, seen = [], set()
     for i, s in enumerate(team):                          # equal builds: the perk is tried on the first only
-        build = (tuple(s.perks), s.toolbox, s.part, s.medkit, tuple(s.addons), s.item, s.stacks)
+        build = (tuple(s.perks), s.toolbox, s.part, s.medkit, tuple(s.addons), s.item, s.stacks, s.solo)
         if len(s.perks) < slots and build not in seen:
             seen.add(build)
             free.append(i)
     kill_free = len(killer.perks) < slots
 
     if area_id == REPAIR:
-        base = one_generator(data, team, killer, scen).seconds
+        base = one_time(data, team, killer, scen)
         if base is None:
             return out
         best = {}
@@ -997,7 +1007,7 @@ def suggest(data: Data, area_id: str, team, killer: Killer | None = None, scen: 
             for i in free:
                 if any(data.survivor.get(p, {}).get("group", p) == group for p in team[i].perks):
                     continue
-                t = one_generator(data, _with_perk(team, i, name), killer, scen).seconds
+                t = one_time(data, _with_perk(team, i, name), killer, scen)
                 if t is not None and t < base - 0.05 and (name not in best or t < best[name].after):
                     best[name] = Tip(name, "S", i, (base - t) / base, "", base, t, i)
         out["S"] = sorted(best.values(), key=lambda x: -x.gain)[:top]
@@ -1007,7 +1017,7 @@ def suggest(data: Data, area_id: str, team, killer: Killer | None = None, scen: 
                 if name in killer.perks:
                     continue
                 more = replace(killer, perks=tuple(killer.perks) + (name,))
-                t = one_generator(data, team, more, scen).seconds
+                t = one_time(data, team, more, scen)
                 if t is None or t <= base + 0.05:
                     continue
                 # ranked by what it costs on all five: a block that is there once, at the start, is not worth its
@@ -1119,7 +1129,7 @@ def _numbers(data: Data, area_id: str, metric: str, team, killer: Killer | None,
     """{(subject, row): value} of the area now – for Generators the one number of ``metric``; a row without a base value
     has its speed factor."""
     if area_id == REPAIR:
-        fn = {"split": five_split, "one": lambda *a: one_generator(*a).seconds}.get(metric, five_together)
+        fn = {"split": five_split, "one": one_time}.get(metric, five_together)
         return {(0, REPAIR): fn(data, team, killer, scen)}
     return {(ln.subject, ln.row): ln.mult if ln.base is None else ln.result
             for ln in area_lines(data, area_id, team, killer, scen)}

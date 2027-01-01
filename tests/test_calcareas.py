@@ -632,7 +632,7 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
         assert app.calc_area_var.get() == "Heilen und Erholen" and app.calc_n_var.get() == "1"
-        assert cards(app) == [0, g.KILLER]
+        assert cards(app) == [g.KILLER, 0]
         values = offered(app, 0, "perk", 0)
         state = {t[0]: t[3] for t in app._calc_view()["shelf"]["tiles"]}
         # FSC-0115: every perk of the side is there; what does nothing here says so (before: it was left out)
@@ -640,7 +640,7 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
         var2 = app.calc_surv[0][0][1]
         assert var2.get() == "Prove Thyself" and "Prove Thyself" in offered(app, 0, "perk", 1)   # chosen before: stays
         assert "Prove Thyself" not in values                                      # in this build already
-        places = {(k, i): name for k, i, name, _path, _what in app._calc_view()["builds"]["cards"][0]["places"]}
+        places = {(k, i): name for k, i, name, _path, _what in app._calc_view()["builds"]["cards"][1]["places"]}
         assert places[("perk", 0)] == "Botany Knowledge" and places[("perk", 2)] == ""
         offered(app, g.KILLER, "perk", 0)
         state = {t[0]: t[3] for t in app._calc_view()["shelf"]["tiles"]}
@@ -690,7 +690,7 @@ def test_the_page_shows_one_area_and_only_the_builds_of_the_team(app_root):
         # a second Survivor: the second build appears and counts (Leader helps the first)
         app.calc_n_var.set("2")
         app._calc_changed()
-        assert cards(app) == [0, 1, g.KILLER]
+        assert cards(app) == [g.KILLER, 0, 1]
         assert t.item("0:heal_other", "text") == "Survivor 1 · Andere heilen" and "1:heal_other" in t.get_children()
         assert t.item("1:heal_other", "values")[3] == "–"                         # Build A had one Survivor
         app._calc_drop()
@@ -1032,8 +1032,8 @@ def test_the_build_cards_an_example_the_same_for_all_and_a_proposal_put_in(app_r
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
         view = lambda: app._calc_view()["result"]
-        assert [c["title"] for c in app._calc_view()["builds"]["cards"]] == [f"Survivor {i}" for i in range(1, 5)] + ["Killer"]
-        assert [p[4] for p in app._calc_view()["builds"]["cards"][0]["places"]] == [
+        assert [c["title"] for c in app._calc_view()["builds"]["cards"]] == ["Killer"] + [f"Survivor {i}" for i in range(1, 5)]
+        assert [p[4] for p in app._calc_view()["builds"]["cards"][1]["places"]] == [
             "Perk 1", "Perk 2", "Perk 3", "Perk 4", "Item", "Add-on 1", "Add-on 2"]
         titles = ["ohne Killer", "der Killer kostet", "ein Generator, alle", "fünf, jeder allein"]
         assert [f[0] for f in view()["figures"]] == titles and app.calc_metric_var.get() == "Fünf Generatoren, alle zusammen"
@@ -1044,7 +1044,7 @@ def test_the_build_cards_an_example_the_same_for_all_and_a_proposal_put_in(app_r
         assert app.calc_kill[0][0].get() == "Corrupt Intervention"
         assert view()["figures"][2][1] != before                           # the Killer's perk costs time
         assert [f[0] for f in view()["figures"]] == titles and view()["figures"][1][1].startswith("+")
-        assert app._calc_view()["builds"]["cards"][0]["right"].endswith(" c/s")          # the Survivor's speed
+        assert app._calc_view()["builds"]["cards"][1]["right"].endswith(" c/s")          # the Survivor's speed
         # "Für alle übernehmen": the build of Survivor 1 for the team
         assert app.calc_surv[1][0][0].get() == app_calc.NONE
         app._calc_same_for_all()

@@ -9057,6 +9057,52 @@ T = {
         "{n} 本が待機中",
     "1 Video wartet":
         "1 本が待機中",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "動画を待機列から外します。ファイルは残ります。",
+    "YouTube-Einstellungen":
+        "YouTube の設定",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "YouTube にアップロード済み、再生リストへの追加待ち",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "録画フォルダーが再び選ばれるまで待機",
+    "wartet":
+        "待機中",
+    "Namen werden verdeckt":
+        "名前は隠されます",
+    "Kein Video wartet":
+        "待機中の動画はありません",
+    "Jetzt hochladen":
+        "今すぐアップロード",
+    "kommt gleich dran":
+        "まもなく開始",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "この動画だけをすぐにアップロードします。ロビーやラウンド中でも行います。Ping が上がり、性能が少し下がることがあります。",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "ロビーとラウンドが終わるまで、このアップロードを止めます。",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "ラウンド中は、自分で開始したものだけをアップロードします。",
+    "Rechner zurückgesetzt":
+        "計算機をリセットしました",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "すべてのビルドは空になり、前提は初期値に戻りました。",
+    "{name} kopieren":
+        "{name} をコピー",
+    "{name} einfügen":
+        "{name} を貼り付け",
+    "{name} eingefügt.":
+        "{name} を貼り付けました。",
+    "Einfügen":
+        "貼り付け",
+    "Ganzen Build kopieren":
+        "ビルド全体をコピー",
+    "Build von Survivor {n}":
+        "サバイバー{n}のビルド",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "ビルド全体をコピーします。パーク単体は右クリックか Ctrl+C、貼り付けは Ctrl+V。",
+    "Reihenfolge – das Stärkste zählt ganz:": "順番 – 最も強いものが全部有効:",
+    "allein": "単独",
+    "Repariert allein": "単独で修理",
+    "Allein an einem eigenen Generator: {names}.": "別の発電機を単独で修理: {names}。",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "ファーミング用ドライブが接続されていません。",

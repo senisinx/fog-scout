@@ -415,6 +415,7 @@ class Job:
     folder: str = ""                 # FSC-0087: the recordings folder ``rel`` is in (filekey.place_of); "" = not known: an older version's
     known = True                     # FSC-0073 (no field, never stored): queued in this session, from the index; else _proof
     proved = True                    # FSC-0126 (as ``known``): so was ``edited``; else _proof_edited
+    now = False                      # (no field, never stored) „Jetzt hochladen“: neither a lobby, a round nor DBD holds it up
 
     @classmethod
     def from_dict(cls, d) -> "Job | None":
@@ -996,6 +997,12 @@ class Uploader(threading.Thread):
         with self._lock:
             return self._take([j for j in self.jobs if j.rel in rels and only(j)])
 
+    def hurry(self, job: Job, on: bool):
+        """„Jetzt hochladen“ (the user: "auch hochladen kann wenn man in einer dbd runde bzw im spiel ist"): ``job`` alone goes up at
+        once, whatever DBD does; ``on`` False: it waits with the others again. Counts until it is up or the program ends."""
+        job.now = on
+        self.cmds.put(("hurry", job))
+
     def _take(self, gone: list) -> bool:
         with self._lock:
             if not gone:
@@ -1008,6 +1015,20 @@ class Uploader(threading.Thread):
     def _beside(self, folder: str):
         """FSC-0132: the other folder that ``folder`` (Job.folder) names; None = the normal one, or none of them."""
         return next((b for b in self._more if folder in b.names), None) if folder and folder not in self._names else None
+
+    def beside(self) -> tuple:
+        """FSC-0132: the paths of the other folders, for the window: none of their drives is asked."""
+        return tuple(b.folder for b in self._more if b.folder)
+
+    def beside_place(self, folder: str) -> str:
+        """The place of the other folder that ``folder`` (Job.folder) names, "" = the normal one, or none of them."""
+        b = self._beside(folder)
+        return b.place if b is not None else ""
+
+    def known_folder(self, job: Job) -> str:
+        """``_home`` as it is known, without asking a drive."""
+        b = self._beside(job.folder)
+        return self.folder if b is None else b.folder
 
     def _home(self, job: Job) -> str:
         """The folder ``job`` lies in, "" = not there – or another drive has its letter by now."""
@@ -1108,6 +1129,16 @@ class Uploader(threading.Thread):
         """The queue as the "queue" event tells it."""
         with self._lock:
             return [asdict(j) for j in self.jobs]
+
+    def waiting(self) -> list:
+        """[(Job, state, why)] for the window that shows the queue, asked without the lock. ``state``: "up" (only its playlist is to
+        come), "busy", "held" (for the user's yes), "away" (its folder is another one), "later" (tried again, ``why``) or ""."""
+        now, busy, out = time.time(), self._busy, []
+        for j in list(self.jobs):
+            until, why = self._waits.get(self._id(j), (0.0, ""))[:2]
+            state = "up" if j.video else "busy" if j is busy else "held" if j.held else "away" if self._away(j) else "later" if until > now else ""
+            out.append((j, state, why if state == "later" else ""))
+        return out
 
     def links(self, ids=None) -> list:
         """FSC-0073: the "done" events of links the index does not have yet, as far as it is known where they belong: with ``place``
@@ -1400,6 +1431,10 @@ class Uploader(threading.Thread):
             self._drop_tokens(tell=True)
             self.state = "login_needed"
             self._say(_("YouTube: nicht verbunden – „Mit YouTube verbinden“ klicken."), True)
+        elif cmd == "hurry":                             # its own wait (for DBD, for room) is over: tried at once
+            if arg.now:
+                self._waits.pop(self._id(arg), None)
+                self._retry_at = 0.0
         elif cmd == "remove":                            # taken out already (remove): what belonged to them goes
             for job in arg:
                 self._drop_copy(job)
@@ -1768,14 +1803,17 @@ class Uploader(threading.Thread):
             self.state = "linked"
             self._say(self._linked_status(), True)
             return
-        if self.paused or self.hold_back():
+        held_back = self.paused or self.hold_back()
+        if held_back and not any(j.now for j in jobs):
             self._say(_("YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind", n=len(jobs)), True)
             return
         if now < self._retry_at:
             return
         # FSC-0021 (user): one that waits – for room, its drive, its file – does not hold up the others
         asked = [j for j in jobs if not j.held]
-        ready = [j for j in asked if self._waits.get(self._id(j), (0.0,))[0] <= now]
+        if held_back:
+            asked = [j for j in asked if j.now]
+        ready = sorted((j for j in asked if self._waits.get(self._id(j), (0.0,))[0] <= now), key=lambda j: not j.now)
         if not ready:
             _until, why, ok = self._waits[self._id(asked[0])][:3] if asked else (0.0, _("wartet auf deine Antwort"), True)
             self._say(_("YouTube: {n} in der Warteschlange – {why}", n=len(jobs), why=why), ok)
@@ -2028,7 +2066,7 @@ class Uploader(threading.Thread):
                 raise OtherFile("changed while it was sent")
             return contextlib.nullcontext(fh)
         deadline = time.perf_counter() + TICK_BUDGET_S       # perf_counter: time.time()/monotonic() step 15 ms on Windows (3.12)
-        while not self.paused and self.cmds.empty() and not self.hold_back():
+        while self.cmds.empty() and (job.now or not self.paused and not self.hold_back()):
             if not self._fits(job):
                 raise Interrupted()
             start = self._sent[self._id(job)]
@@ -2083,10 +2121,13 @@ class Uploader(threading.Thread):
     # ---- the copy with one audio track (FSC-0021)
     def _must_stop(self) -> bool:
         """A command waits that can change what is sent, or whether; a round has begun; the program ends."""
-        if self._leaving or self.hold_back():
+        now = self._busy is not None and self._busy.now
+        if self._leaving or not now and self.hold_back():
             return True
-        with self.cmds.mutex:
-            return any(cmd not in ("add", "playlists") for cmd, _arg in self.cmds.queue)
+        same = (self.sources, self.folder, self.place, tuple((b.folder, b.place) for b in self._more))
+        with self.cmds.mutex:                             # (that a round begins or ends is nothing to one that goes up at once)
+            return any(cmd not in ("add", "playlists") and not (now and (cmd == "pause" or cmd == "state" and arg[1:] == same))
+                       for cmd, arg in self.cmds.queue)
 
     def _cache_ok(self) -> bool:
         """The folder for copies is the program's own: no link, and neither in a recordings folder nor around one –
@@ -2236,7 +2277,7 @@ class Uploader(threading.Thread):
             except (OSError, YouTubeError):               # gone, another file, not a video: made again
                 pass
             self._drop_copy(job)
-        if want is not None and self.game_open():         # before ffmpeg is started for it at all
+        if want is not None and self.game_open() and not job.now:         # before ffmpeg is started for it at all
             raise YouTubeError(_("wartet, bis DBD geschlossen ist (Namen verdecken)"), "game")
         seconds, only, sound, tracks = looked or original()
         if sound is None and only and want is None:       # a session open for it sends this very file: it goes on
@@ -2256,7 +2297,7 @@ class Uploader(threading.Thread):
                   _("YouTube: bereitet den Upload vor (Namen verdecken)"), True)
 
         def stop():
-            return self._must_stop() or want is not None and (self.game_open() or not still())
+            return self._must_stop() or want is not None and (self.game_open() and not job.now or not still())
 
         def still() -> bool:                              # what is being made is what is wanted
             try:

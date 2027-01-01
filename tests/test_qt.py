@@ -3865,16 +3865,15 @@ def test_an_upload_that_waits_has_a_row_of_its_own(qapp, keep):
     assert overview.upload_row(app)[1] == "1 Video wartet"
     app._yt_sent_pct = 40
     assert overview.upload_row(app)[1:3] == ("lädt hoch, 40 %", "ok")
-    posted, asked = [], []
+    posted = []
     win = keep(qt_window.MainWindow(lambda a, arg=None: posted.append((a, arg))))
     win.resize(1280, 800)
     win.show()
     win.show_status_rows(overview.status_rows(app, 0.0, True))
     row = win.nav_foot.rows[2]
     assert row[0].isVisible() and row[3].text() == "lädt hoch, 40 %" and "wartet, solange DBD läuft" in row[0].toolTip()
-    win.reveal = lambda page, key: asked.append((page, key))
-    win._foot_row_clicked("youtube")
-    assert asked == [("settings", "st.more.yt_status")]
+    win._foot_row_clicked("youtube")                                     # what waits, not the connections (test_uploads_window)
+    assert posted[-1] == ("uploads", None)
     app._yt_up = {"a.mkv", "b.mkv"}
     win.show_status_rows(overview.status_rows(app, 0.0, True))
     assert row[0].isHidden()

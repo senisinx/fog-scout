@@ -9057,6 +9057,52 @@ T = {
         "동영상 {n}개 대기 중",
     "1 Video wartet":
         "동영상 1개 대기 중",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "영상을 대기열에서 뺍니다. 파일은 그대로 남습니다.",
+    "YouTube-Einstellungen":
+        "YouTube 설정",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "YouTube에 올라감, 재생목록 추가 대기 중",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "해당 녹화 폴더가 다시 선택될 때까지 대기",
+    "wartet":
+        "대기 중",
+    "Namen werden verdeckt":
+        "이름이 가려집니다",
+    "Kein Video wartet":
+        "대기 중인 영상 없음",
+    "Jetzt hochladen":
+        "지금 업로드",
+    "kommt gleich dran":
+        "곧 시작",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "이 영상만 바로 업로드합니다. 로비와 라운드 중에도 진행합니다. 핑이 올라가고 성능이 조금 떨어질 수 있습니다.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "로비와 라운드가 끝날 때까지 이 업로드를 멈춥니다.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "라운드 중에는 직접 시작한 것만 업로드합니다.",
+    "Rechner zurückgesetzt":
+        "계산기를 초기화했습니다",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "모든 빌드가 비워졌고 가정은 초기값으로 돌아갔습니다.",
+    "{name} kopieren":
+        "{name} 복사",
+    "{name} einfügen":
+        "{name} 붙여넣기",
+    "{name} eingefügt.":
+        "{name}: 붙여넣었습니다.",
+    "Einfügen":
+        "붙여넣기",
+    "Ganzen Build kopieren":
+        "빌드 전체 복사",
+    "Build von Survivor {n}":
+        "생존자 {n}의 빌드",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "빌드 전체를 복사합니다. 퍽 하나는 우클릭 또는 Ctrl+C, 붙여넣기는 Ctrl+V.",
+    "Reihenfolge – das Stärkste zählt ganz:": "순서 – 가장 강한 것이 전부 적용됨:",
+    "allein": "혼자",
+    "Repariert allein": "혼자 수리",
+    "Allein an einem eigenen Generator: {names}.": "다른 발전기를 혼자 수리: {names}.",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "파밍 녹화 드라이브가 연결되지 않았습니다.",

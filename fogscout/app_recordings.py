@@ -1368,9 +1368,9 @@ class RecordingsTab:
         """Quit: the tiles' picture loaders stop – what they still owed is dropped (no ffmpeg after the end)."""
         for g in self.__dict__.get("_tile_galleries", ()):
             g.stop()
-        warm = self.__dict__.get("_tile_warmer")
-        if warm is not None:
-            warm.stop()
+        for loader in (self.__dict__.get("_tile_warmer"), self.__dict__.get("_yt_pictures")):
+            if loader is not None:
+                loader.stop()
 
     def _tiles_prewarm(self):
         """1.57.100 (user: "Clips-Vorschaubilder im Hintergrund bereits laden"): the pictures of the newest

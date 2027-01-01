@@ -46,7 +46,7 @@ class ThumbLoader:
     thread gives (path, PIL image or None, seconds) – ``seconds`` probed for items that did not know their length."""
 
     def __init__(self, cache_dir: str | None, ffmpeg: str | None, ratio: float = 1.0, size=None, warm=False,
-                 busy=None):
+                 busy=None, elsewhere=None):
         """``size``: (width, height) in logical px the pictures are made for – the library's rows by default; the
         tiles of the recordings page ask for their own (1.57.97: they showed these 144 × 80 px pictures stretched
         to 390 px – blurred)."""
@@ -57,9 +57,11 @@ class ThumbLoader:
         # 1.57.100 (user: "Clips-Vorschaubilder im Hintergrund bereits laden"): ``warm`` = only fill the cache –
         # a picture already there is not read, nothing is handed out; ``busy()`` true = wait (a round runs)
         self._warm, self._busy = bool(warm), busy
+        self._elsewhere = elsewhere       # FSC-0132: ``elsewhere(path)``: on a drive that is not woken for a picture beside a round
         self._done: queue.Queue = queue.Queue()
         self._lock = threading.Condition()
         self._todo = []
+        self._looked = False              # beside a round: none of what is asked for is made already
         self._thread = None
         self._stop = False
         self._pruned = False              # 1.16.1: old cache files go once per session (thumbs.prune)
@@ -67,6 +69,7 @@ class ThumbLoader:
     def request(self, items):
         with self._lock:
             self._todo = [(it.path, it.seconds) for it in items]
+            self._looked = False
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, daemon=True, name="clip-library")
                 self._thread.start()
@@ -89,12 +92,31 @@ class ThumbLoader:
 
     def _next(self):
         with self._lock:
-            while not self._todo and not self._stop:
-                if not self._lock.wait(20):
-                    return None
-            if self._stop or not self._todo:
-                return None
-            return self._todo.pop(0)
+            while not self._stop:
+                if not self._todo:
+                    if not self._lock.wait(20):
+                        return None
+                    continue
+                if not self._held():
+                    return self._todo.pop(0)
+                # beside a running round only what is made already is shown. The others stay on the list, so that a later request
+                # does not wait behind one of them; the disk is asked once for each request
+                at = None if self._looked else next((i for i, (p, _s) in enumerate(self._todo) if self._made(p)), None)
+                if at is not None:
+                    return self._todo.pop(at)
+                self._looked = True
+                self._lock.wait(BUSY_WAIT_S)
+            return None
+
+    def _held(self) -> bool:
+        return self._busy is not None and not self._warm and bool(self._busy())
+
+    def _made(self, path: str) -> bool:
+        """Asked beside a round only."""
+        if self._elsewhere is not None and self._elsewhere(path):
+            return False
+        target = self._file(_cache_key(path))
+        return bool(target) and os.path.isfile(target)
 
     def _file(self, key) -> str | None:
         if not self.cache_dir:
@@ -136,7 +158,8 @@ class ThumbLoader:
                         return
                 continue
             path, seconds = job
-            while self._busy is not None and not self._stop and self._busy():
+            made = self._held() and self._made(path)
+            while self._busy is not None and not made and not self._stop and self._busy():
                 time.sleep(BUSY_WAIT_S)                    # never ffmpeg beside a running round
             if self._stop:                                 # 1.57.84: stopped meanwhile – no ffmpeg for this one
                 with self._lock:
