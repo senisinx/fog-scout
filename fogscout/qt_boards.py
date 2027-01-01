@@ -1411,7 +1411,10 @@ class BuildsView(QWidget):
 
     def keys(self, what: str, at=None):
         """Ctrl+C and Ctrl+V anywhere on the page (the user: „warum kann man nicht mit normalen ctrl c ctrl v arbeiten?“): for what
-        is under the mouse – a place, or a thing on the shelf –, else for what has the keyboard, else for the place picked."""
+        is under the mouse – a place, or a thing on the shelf –, else for what has the keyboard, else for the place picked.
+        Not under the introduction or a guide: nobody sees there what it changes."""
+        if getattr(self.window(), "_covered", bool)():
+            return
         at = at or QCursor.pos()
         places = [b for w in self.cards for b in (*w.places, w.killer) if b.isVisible()]
         shelf = next(iter(self.window().findChildren(ShelfView)), None)

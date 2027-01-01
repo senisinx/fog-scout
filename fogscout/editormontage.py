@@ -238,10 +238,8 @@ class MontageMixin:
             return
         todo = []
         for path, marks in files:
-            if not path or not os.path.isfile(path):
-                self.status.setText(_("Keine Videodatei: {file}", file=os.path.basename(path or "")))
-                continue
-            todo.append((path, list(marks or ())))
+            if path:                                        # is it there? asked in the thread: its drive may sleep
+                todo.append((path, list(marks or ())))
         if not todo:
             return
         if len(set(self.sources) | {p for p, _m in todo}) > project.MAX_SOURCES:

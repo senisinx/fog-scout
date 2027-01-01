@@ -1172,3 +1172,34 @@ def test_an_error_with_a_file_is_told_by_its_kind(sticks, caplog):
     said = [d["text"] for k, d in r.said if k == "status"]
     assert said == ["Fehler: PermissionError"] and "PermissionError 13" in caplog.text
     assert not any(w in caplog.text + said[0] for w in (sticks["E"], "e.mkv", "verweigert"))
+
+
+def test_the_window_never_waits_for_a_sleeping_drive_to_copy_or_to_add_to_a_montage(monkeypatch):
+    """Both asked the disk in the window's thread: with the farming drive asleep the window stood still until it had spun up."""
+    import threading
+    from types import MethodType, SimpleNamespace as N
+    from fogscout import app_recordings, editormontage, recroots
+    far, asked, copied, later = "Q:/farming/x.mp4", [], [], []
+    for name in ("exists", "isfile", "isdir"):
+        real = getattr(os.path, name)
+        monkeypatch.setattr(os.path, name, lambda p, real=real: (asked.append(threading.current_thread()) or True) if p == far else real(p))
+    r = N(file="x.mp4", t=1.0, root=recroots.Root("Q:/farming", "V|farming", recroots.FARMING))
+    app = N(_log=lambda *_a: None, root=N(clipboard_files=copied.extend), _rec_selected=lambda: r, _rec_path=lambda _r: far,
+            recorder=N(ask_there=lambda _place, _ask, then: later.append(then)))
+    for name in ("_rec_asleep", "_copy_file", "_rec_copy"):
+        setattr(app, name, MethodType(getattr(app_recordings.RecordingsTab, name), app))
+    app._rec_copy()
+    assert (asked, copied, len(later)) == ([], [], 1)
+    later[0](None)                                                       # it is awake
+    assert copied == [far]
+
+    asked.clear()
+    told = []
+    win = N(_wanted_done=lambda _p: None, _pstate="bound", info=N(ok=True), status=N(setText=lambda _t: None), sources=[], wanted=[],
+            ffmpeg=None, bridge=N(montage=N(emit=lambda *a: told.append(a))), path="a.mp4", _items=[{"size": 1}])
+    monkeypatch.setattr(editormontage.clipedit, "probe", lambda p, _f: os.path.isfile(p) and N(ok=False))
+    monkeypatch.setattr(editormontage, "_identity", lambda *_a: {})
+    editormontage.MontageMixin._montage_add_many(win, [(far, [])])
+    for th in [t for t in threading.enumerate() if t.name == "montage-add"]:
+        th.join(20)
+    assert told and asked and threading.main_thread() not in asked and win.wanted == [far]

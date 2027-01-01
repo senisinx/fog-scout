@@ -1415,6 +1415,7 @@ class Config:
     own_mic: bool = False
     own_mic_id: str = ""             # which microphone (ownproc.microphones), "" = Windows' default
     own_told: bool = False           # … it was switched on once: there may be parts of its recordings (Recorder._finish_left)
+    own_was: tuple = ()              # … in these recording folders of before, too (recroots.Spot)
 
     @property
     def wants_buffer(self) -> bool:
@@ -1645,6 +1646,7 @@ class Recorder(threading.Thread):
         self._sound_due = False      # OBS takes over: its sound is not set up yet (_sound_first)
         self._left_t = 0.0           # … last look for them (_finish_left)
         self._left_alone = set()     # … those of which nothing can be made
+        self._left_before = None     # … those in the folders of before (ownrec.Before)
 
     @property
     def recording(self) -> bool:
@@ -4191,16 +4193,20 @@ class Recorder(threading.Thread):
     def _finish_left(self):
         """FSC-0099: Fog Scout or its recording ended while one was made: what there is of it becomes a file and an entry, whoever records
         now. Never beside a game or a recording – it reads and writes gigabytes –, and broken off when one begins."""
-        if not (self._own_used or self.cfg.own_told) or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
+        if not (self._own_used or self.cfg.own_told or self.cfg.own_was) or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
             return
         self._left_t = time.time()
-        folder = self.folder()
-        if folder is None:
-            return
         from . import ownrec                            # here only: it needs this module
 
         def wanted():
             return self._leaving.is_set() or any(cmd in ("start", "early", "rec_start") or cmd == "game" and arg for cmd, arg in list(self.cmds.queue))
+        if self.cfg.own_was:
+            self._left_before = self._left_before or ownrec.Before()
+            self._left_before.step(self.cfg.own_was, lambda s: find_folder(s.volume, s.rel, s.folder),
+                                   lambda: wanted() or self.active is not None or self._trial is not None or bool(self._game))
+        folder = self.folder()
+        if folder is None or self._left_before is not None and self._left_before.works_in(place_of(self.cfg.volume, self.cfg.rel, self.cfg.folder)):
+            return
         for base in ownrec.left(folder):
             if wanted():
                 self._left_t = 0.0
