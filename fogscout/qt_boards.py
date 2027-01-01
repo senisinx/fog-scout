@@ -2115,6 +2115,7 @@ class Desk(QWidget):
         super().__init__()
         self.cards, self._area, self._busy = cards, None, False
         self._folds, self._opened = folds, None              # the cards that open on a click; the one to scroll to
+        self._wide = 0                                       # the width they were placed for
         for w in cards.values():
             w.setParent(self)
             w.installEventFilter(self)
@@ -2150,16 +2151,30 @@ class Desk(QWidget):
         if card is None or card.isHidden() or self._area is None:
             return
         self.arrange()
-        body, bar, w = self._area.widget(), self._area.verticalScrollBar(), self
-        while w is not body:                                 # the page as high as it is now with the card: at once
-            w = w.parentWidget()
-            if w.layout() is not None:
-                w.layout().activate()
-        QApplication.sendEvent(self._area, QEvent(QEvent.LayoutRequest))
+        body, bar = self._area.widget(), self._page_now()
         top, high = card.mapTo(body, QPoint(0, 0)).y() - GAP, card.height() + 2 * GAP
         view = self._area.viewport().height()
         if top + high > bar.value() + view or top < bar.value():
             bar.setValue(min(top, top + high - view) if high <= view else top)
+
+    def _page_now(self):
+        """The page as high as it is now with its cards, at once: its scroll bar."""
+        body, w = self._area.widget(), self
+        while w is not body:
+            w = w.parentWidget()
+            if w.layout() is not None:
+                w.layout().activate()
+        QApplication.sendEvent(self._area, QEvent(QEvent.LayoutRequest))
+        return self._area.verticalScrollBar()
+
+    def _held(self):
+        """(what has the keys in one of the cards and is in view, how far down it is): it stays there when a card above it gets
+        higher or lower – the choice "Survivor im Team" moved away under the mouse by as many builds as came or went."""
+        w = self.window().focusWidget()
+        if w is None or self._area is None or self.width() != self._wide or not self.isAncestorOf(w) \
+                or w.visibleRegion().isEmpty():
+            return None
+        return w, w.mapTo(self, QPoint(0, 0)).y()
 
     def _screen(self) -> int:
         """From the top of the cards to the lower end of the window, with the page not scrolled."""
@@ -2187,11 +2202,15 @@ class Desk(QWidget):
         width = self.width()
         if width <= 0 or self._busy:
             return
-        self._busy = True
+        held, self._busy = self._held(), True
         try:
             self._arrange(width)
         finally:
-            self._busy = False
+            self._busy, self._wide = False, width
+        moved = held[0].mapTo(self, QPoint(0, 0)).y() - held[1] if held is not None and not held[0].isHidden() else 0
+        if moved:
+            at = self._area.verticalScrollBar().value() + moved
+            self._page_now().setValue(at)
 
     def _arrange(self, width: int):
         top, columns, below = self.plan(width)
