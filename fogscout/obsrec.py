@@ -3267,7 +3267,7 @@ class Recorder(threading.Thread):
         """FSC-0081: to OBS it is as at the end of DBD. ``dbd``: it runs on – then the next _game_changed is no new start of it.
         But a buffer of ours that ran and was only ended by this may be started once more; one that did not start never is."""
         kept = self._rested or {}
-        ran = self._buffer_ours and not self._buffer_check and not by_itself(self)      # OBS said so after our start
+        ran = self._buffer_ours and not by_itself(self) and (not self._buffer_check or self._buffer_runs())
         if self._game:
             kept = {name: getattr(self, name) for name in self.ONCE}
             kept.update(_obs_tried=self._obs_tried if by_itself(self) else self._buffer_tried, _hinted=set(self._hinted))
@@ -3278,6 +3278,19 @@ class Recorder(threading.Thread):
                     kept["_obs_tried"] = False
         finally:
             self._rested = kept if dbd else None
+
+    def _buffer_runs(self) -> bool:
+        """OBS says that the buffer runs. Test round 2.0: "Minimal" a few seconds after its start, before the look that would have
+        seen it (_recheck) – it counted as one that did not start, and F8 was gone until the next DBD start."""
+        try:
+            c = self._source.open()
+            try:
+                return self._source.buffer(c) is True
+            finally:
+                c.close()
+        except ObsError as e:
+            log.info("OBS: Wiederholungspuffer nicht geprüft (%s)", e)
+            return False
 
     def _game_changed(self, on: bool):
         self._game = on
