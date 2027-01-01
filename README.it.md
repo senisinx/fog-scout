@@ -51,7 +51,7 @@ Tutte le hotkey si vedono e si cambiano in Impostazioni → Hotkey.
 
 - Windows 10 o 11 (64 bit); Dead by Daylight da Steam, Epic Games o Microsoft Store.
 - Modalità di visualizzazione «Schermo intero in finestra» (consigliata) o «Finestra».
-- Un'immagine di gioco di almeno 1920×1080; nelle finestre più piccole l'overlay è nascosto per impostazione predefinita. Sugli schermi ultrawide la mappa va nella banda nera accanto al gioco.
+- Qualsiasi dimensione dello schermo, meglio da 1920×1080; in una finestra piccola su uno schermo più grande l'overlay è nascosto per impostazione predefinita. Sugli schermi ultrawide la mappa va nella banda nera accanto al gioco.
 
 ## Domande frequenti
 

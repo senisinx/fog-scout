@@ -49,7 +49,7 @@ All hotkeys can be seen and changed under Settings → Hotkeys.
 
 - Windows 10 or 11 (64-bit); Dead by Daylight from Steam, Epic Games or the Microsoft Store.
 - Display mode "Windowed Fullscreen" (recommended) or "Windowed".
-- A game picture of 1920×1080 or larger; in smaller windows the overlay is hidden by default. On ultrawide screens the map goes into the black bar beside the game.
+- Any screen size, best from 1920×1080; in a small window on a larger screen the overlay is hidden by default. On ultrawide screens the map goes into the black bar beside the game.
 
 ## Questions
 

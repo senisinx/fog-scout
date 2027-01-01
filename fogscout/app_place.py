@@ -40,6 +40,13 @@ def small_window(w, h) -> bool:
     return min(h, w * 9 / 16) < SMALL_PICTURE or narrower_than_16_9(w, h)
 
 
+def fills_monitor(g) -> bool:
+    """DBD covers its monitor (without the taskbar) from edge to edge: on a small screen, such as a laptop's 1366×768,
+    that is as big as it gets – no small window beside other things (2.0: such a screen never showed the map)."""
+    frame = g.outer or g.window or g.client
+    return bool(frame and g.monitor and frame[2] >= g.monitor[2] and frame[3] >= g.monitor[3])
+
+
 class OverlayPlacement:
     """Where the map (and what hangs on it) goes on screen, every tick (App._tick_overlay → _place_overlay)."""
 
@@ -54,7 +61,7 @@ class OverlayPlacement:
         es zählen und aufnehmen"): the box is on and the DBD window is small (small_window)."""
         g = self.game
         small = bool(self.settings.get("overlay_small_off", True) and g is not None and not g.minimized
-                     and g.client and small_window(g.width, g.height))
+                     and g.client and small_window(g.width, g.height) and not fills_monitor(g))
         if small != getattr(self, "_small_told", False):
             self._small_told = small
             self._log(_("Kleines DBD-Fenster ({w}×{h}) – Overlay ausgeblendet, Runden werden weiter gezählt und "
@@ -522,8 +529,8 @@ class OverlayPlacement:
         flags = (min(g.height, g.width * 9 / 16) < SMALL_PICTURE, narrower_than_16_9(g.width, g.height))
         told = getattr(self, "_window_told", (False, False))
         if flags[0] and not told[0]:
-            self._log(_("DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem "
-                        "Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.",
+            self._log(_("DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer "
+                        "gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.",
                         w=g.width, h=g.height), "Erkennung")
         if flags[1] and not told[1]:
             self._log(_("DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und "

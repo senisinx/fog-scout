@@ -103,6 +103,11 @@ def roman(n: int) -> str:
     return _ROMAN.get(int(n), str(n))
 
 
+def roman_sign(n: int) -> str:
+    """The layout number as the one sign (Ⅱ) the models of the other scripts mostly read it as – "" beyond V."""
+    return chr(0x2160 + n - 1) if 1 <= n <= 5 else ""
+
+
 # Leading articles that the game might or might not render in front of a name.
 _ARTICLES = {
     "en": ("The ",),

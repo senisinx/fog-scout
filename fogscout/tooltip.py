@@ -280,7 +280,7 @@ TIPS = {
     "In kleinen DBD-Fenstern ausblenden":
         "Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm "
         "im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird "
-        "das Fenster wieder gross, erscheint das Overlay von selbst.",
+        "das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.",
     "Weich ein- und ausblenden":
         "Karte, Systemwerte und „Heute“ blenden in einer Drittelsekunde ein und aus, statt hart zu erscheinen. "
         "Die Musik hat ihr eigenes Häkchen.",

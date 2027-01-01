@@ -627,8 +627,8 @@ T = {
         'In attesa di Windows (diritti di amministratore) …',
     'Aus':
         'Disattivato',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
-        'DBD gira a {w}×{h}, meno di 1920×1080: il rilevamento è meno affidabile (soprattutto il pulsante della lobby e il nome del Killer). Ingrandisci la finestra o usa «Schermo intero in finestra».',
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.':
+        'DBD gira a {w}×{h}, meno di 1920×1080: il pulsante della lobby e il nome del Killer vengono letti con meno sicurezza, la mappa quasi come sempre. Se possibile, ingrandisci la finestra.',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'La finestra di DBD è più stretta di 16:9 ({w}×{h}): questa forma non è testata, il rilevamento di mappa e fine round potrebbe sbagliare. Più sicuro: 16:9 o più largo.',
     'hosts-Datei nicht lesbar: {error}':
@@ -7525,8 +7525,8 @@ T = {
         "L'inizio di un round entra nella registrazione anche se questa parte solo al banner della mappa. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve.",
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         "Con ogni registrazione: i tasti premuti durante il round finiscono in un piccolo file accanto alla registrazione – l'editor di clip li mostra come traccia e può imprimere la scheda nel video. Il file viene spostato ed eliminato con la registrazione.",
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        "Se DBD gira in una finestra piccola (immagine più piccola di 1920×1080 o più stretta di 16:9), il programma non mostra nulla nel gioco – come l'interruttore generale. Rilevamento mappa, statistiche e registrazioni continuano. Quando la finestra torna grande, l'overlay ritorna da solo.",
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.':
+        "Se DBD gira in una finestra piccola (immagine più piccola di 1920×1080 o più stretta di 16:9), il programma non mostra nulla nel gioco – come l'interruttore generale. Rilevamento mappa, statistiche e registrazioni continuano. Quando la finestra torna grande, l'overlay ritorna da solo. Se DBD riempie tutto lo schermo, resta visibile.",
     'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
         "Cartella in cui finiscono i round – ad es. sull'unità esterna. Viene memorizzata l'unità, non la sua lettera: se l'unità ne riceve un'altra, il programma trova comunque la cartella.",
     'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':

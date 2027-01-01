@@ -627,8 +627,8 @@ T = {
         'Windows（管理者権限）を待機中…',
     'Aus':
         'オフ',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
-        'DBD は {w}×{h} で動作しており、1920×1080 より小さいため、検出の信頼性が下がります（特にロビーボタンとキラー名）。ウィンドウを大きくするか、「ウィンドウフルスクリーン」を使用してください。',
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.':
+        'DBD は {w}×{h} で動作しており、1920×1080 より小さいため、ロビーボタンとキラー名の読み取りの信頼性が下がります。マップへの影響はほとんどありません。できればウィンドウを大きくしてください。',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD のウィンドウが 16:9 より狭くなっています（{w}×{h}）：この形状はテストされておらず、マップとラウンド終了の検出がずれる可能性があります。最も確実なのは 16:9 以上の横長です。',
     'hosts-Datei nicht lesbar: {error}':
@@ -7522,8 +7522,8 @@ T = {
         '録画がマップのバナーで始まる場合でも、ラウンドの冒頭が録画に入ります。そのため DBD の実行中は Fog Scout が録画フォルダーに書き込み続け、不要な分は自動で削除します。',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         '録画時：ラウンド中に押していたキーを録画の隣の小さなファイルに保存します – クリップエディターはそれをトラックとして表示し、カードを動画に焼き込めます。ファイルは録画とともに移動・削除されます。',
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        'DBD が小さなウィンドウで実行されている場合（画面が 1920×1080 未満または 16:9 より狭い）、プログラムはゲーム内に何も表示しません – マスタースイッチと同様です。マップ検出、統計、録画は継続します。ウィンドウが再び大きくなると、オーバーレイは自動で戻ります。',
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.':
+        'DBD が小さなウィンドウで実行されている場合（画面が 1920×1080 未満または 16:9 より狭い）、プログラムはゲーム内に何も表示しません – マスタースイッチと同様です。マップ検出、統計、録画は継続します。ウィンドウが再び大きくなると、オーバーレイは自動で戻ります。DBD が画面全体に表示されている場合は、オーバーレイはそのまま表示されます。',
     'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
         'ラウンドを保存するフォルダー – 例：外付けドライブ上。記憶するのはドライブ自体で、ドライブ文字ではありません：ドライブ文字が変わっても、プログラムはフォルダーを見つけます。',
     'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':

@@ -19,7 +19,7 @@ from . import i18n
 from .i18n import _
 from .mapimage import USER_DIR
 from .textnorm import (MAIN, alphabet_for, fold, fold_any, model_of, model_of_text, name_chars, name_forms,
-                       roman)
+                       roman, roman_sign)
 
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")
 # 1.50 (user: "alles in der entsprechenden Sprache", map names stayed English): map and realm names are *shown* in
@@ -144,6 +144,15 @@ class Hypothesis:
     model: str = MAIN      # 1.49: the recognition model that reads this language (ocr.MODEL_FILES)
 
 
+SHARED = {"es-MX": "es"}           # maps.json lists a Mexican name only where it differs from the Spanish one
+
+
+def _with_shared(names: dict) -> dict:
+    """``names`` with the Spanish name for Mexican Spanish where it has none of its own (2.0: with Mexican Spanish
+    alone ticked, 32 of the 46 maps had no name to compare the banner with)."""
+    return {**{code: names[base] for code, base in SHARED.items() if base in names}, **names}
+
+
 MAX_ALIAS, MAX_ALIASES = 60, 30      # characters of an own banner text, texts per map
 
 
@@ -195,8 +204,8 @@ class Catalog:
                 variants[int(k)] = v
             realm = m.get("realm", "")
             entry = MapEntry(
-                id=m["id"], realm=realm, names=dict(m.get("names", {})), variants=variants,
-                realm_names=dict(self.realms.get(realm, {"en": realm})),
+                id=m["id"], realm=realm, names=_with_shared(m.get("names", {})), variants=variants,
+                realm_names=_with_shared(self.realms.get(realm, {"en": realm})),
                 aliases=list(m.get("aliases", [])), planned=planned,
             )
             self.maps[entry.id] = entry
@@ -285,6 +294,8 @@ class Catalog:
                             k = fold_any(t)
                             if k:
                                 hyps.append(Hypothesis(m.id, v, lang, k, realm_keys, model))
+                        if multi and model != MAIN and roman_sign(v) and fold_any(form):
+                            hyps.append(Hypothesis(m.id, v, lang, fold_any(form) + roman_sign(v), realm_keys, model))
             for alias in m.aliases:
                 # CR-006: an alias in another script is read by that script's model, with its languages' realms
                 k = fold_any(alias)
