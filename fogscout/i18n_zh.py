@@ -6221,21 +6221,21 @@ T = {
         '加载画面结束一分钟后仍没有地图横幅时，Fog Scout 每局提醒一次如何用“扫描屏幕”补救——带提示音和通知，即使 DBD 在前台；自定义对局中从不提醒。',
     # 1.57: the other survivors' loadouts
     'Als Survivor zeigt Dead by Daylight im Pausenmenü (Esc), was die anderen Survivor mitnehmen. Fog Scout liest das nur aus dem Bild, solange das Menü offen ist (ein paar Blicke je Runde), und zeigt die Perks danach als Raute neben jedem Mitspieler – Item und Add-ons auf Wunsch daneben. Als Killer zeigt das Menü nur die Opfergaben der Survivor – die stehen dann neben ihnen. Nichts wird gespeichert oder gesendet; Spielernamen liest es nur, um gleich aussehende Survivor auseinanderzuhalten, und nur im Arbeitsspeicher. Einmal kurz Esc drücken reicht.':
-        '作为幸存者时，Dead by Daylight 的暂停菜单（Esc）会显示其他幸存者携带的配置。Fog Scout 只在菜单打开时从画面读取（每局看几眼），之后在每位队友旁以菱形显示技能——可选在旁边显示道具和配件。作为杀手时菜单只显示幸存者的祭品——随后显示在他们旁边。不保存、不发送任何东西；只为区分外观相同的幸存者才读取玩家名字，且只在内存中。按一次 Esc 即可。',
+        '作为幸存者时，Dead by Daylight 的暂停菜单（Esc）会显示其他幸存者携带的配装。Fog Scout 只在菜单打开时从画面读取（每局看几眼），之后在每位队友旁以菱形显示技能——可选在旁边显示道具和配件。作为杀手时菜单只显示幸存者的祭品——随后显示在他们旁边。不保存、不发送任何东西；只为区分外观相同的幸存者才读取玩家名字，且只在内存中。按一次 Esc 即可。',
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
-        '比赛中按一次 Esc——Fog Scout 从菜单画面读取其他幸存者的配置（作为杀手时读取他们的祭品），之后显示在他们旁边。不保存也不发送任何内容。',
+        '比赛中按一次 Esc——Fog Scout 从菜单画面读取其他幸存者的配装（作为杀手时读取他们的祭品），之后显示在他们旁边。不保存也不发送任何内容。',
     'Opfergabe neben den Perks':
         '在技能旁显示祭品',
     'Item und Add-ons neben den Perks':
         '在技能旁显示道具和配件',
     'LOADOUTS':
-        '配置',
+        '配装',
     'Loadouts':
-        '配置',
+        '配装',
     'Loadouts der Mitspieler':
-        '队友配置',
+        '队友配装',
     'Loadouts der Mitspieler aus dem Menü gelesen ({n} Perks).':
-        '已从菜单读取队友配置（{n} 个技能）。',
+        '已从菜单读取队友配装（{n} 个技能）。',
     'Opfergaben der Survivor aus dem Menü gelesen ({n}).':
         '已从菜单读取幸存者祭品（{n} 个）。',
     'Neben der Survivor-Liste':
@@ -7993,7 +7993,7 @@ T = {
     "Meine Builds":
         "我的配装",
     "Letztes Loadout übernehmen":
-        "使用上次配置",
+        "使用上次配装",
     "So kommt die Zeit zustande":
         "时间的构成",
     "So kommt das Tempo zustande":
