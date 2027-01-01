@@ -647,7 +647,7 @@ def test_a_stored_link_that_names_a_path_is_bound_to_the_drive_with_its_file(sma
     app.pump()
     assert _yt_in(a) == "" and app._yt_linking(REL) and len(_links(d)) == 1
     app.choose(_cfg(True, a, "V"))
-    assert _kept(d.store)["links"][0]["folder"].endswith("|dbd" if os.name == "nt" else "|DBD")
+    assert _kept(d.store)["links"][0]["folder"].endswith("|dbd")
     app.pump()
     assert _yt_in(a + " off") == "vid" and _yt_in(a) == "" and _links(d) == []
 
