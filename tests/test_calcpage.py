@@ -289,7 +289,7 @@ def test_who_repairs_alone_is_out_of_the_others_prove_thyself(tmp_path, show):
     desk = Desk(tmp_path, {"area": "repair", "n": 4, "survivors": team})
     page = show(desk)
     card = page.view("builds").cards[2]
-    assert desk._calc_view()["builds"]["cards"][2]["marks"][("perk", 0)][1] == "½" and card.solo is False
+    assert desk._calc_view()["builds"]["cards"][2]["marks"][("perk", 0)][1] == "½" and card.share["groups"] == [[0, 1, 2, 3]]
     before = desk._calc_view()["result"]["big"]
     line = next(a for a in card.menu(None).actions() if a.text() == "Repariert allein")
     assert line.isCheckable() and not line.isChecked()
@@ -297,21 +297,70 @@ def test_who_repairs_alone_is_out_of_the_others_prove_thyself(tmp_path, show):
     page.refresh()
     view = desk._calc_view()
     alone = gencalc.one_generator(desk._calc_data(), [gencalc.Survivor(("Resilience", "Déjà Vu"))], None, gencalc.Scenario(great=0.5)).rates[0]
-    assert card.solo and card.title == "Survivor 2 · allein" and card.right == f"{alone:.2f} c/s"
+    assert card.share["groups"] == [[0, 2, 3], [1]] and card.share["at"] == 1 and card.title == "Survivor 2 · allein" and card.right == f"{alone:.2f} c/s"
     marks = [c["marks"] for c in view["builds"]["cards"]]
     assert ("perk", 0) not in marks[2] and marks[2][("perk", 1)][1] == "½" and ("perk", 0) not in marks[1]
-    assert view["result"]["big"] != before and "Allein an einem eigenen Generator: Survivor 2." in view["says"]["text"]
-    assert desk.settings.get("calc")["solo"] == [False, True, False, False]
+    assert view["result"]["big"] != before and "An getrennten Generatoren: A = S1 + S3 + S4 · B = S2." in view["says"]["text"].replace("\u00a0", " ")
+    assert desk.settings.get("calc")["gens"] == [0, 1, 0, 0]
     again = Desk(tmp_path, desk.settings.get("calc"))                                   # kept for the next start
     assert again._calc_view()["result"]["big"] == view["result"]["big"]
     desk._calc_clear()
-    assert desk.settings.get("calc")["solo"] == [False] * 4
+    assert desk.settings.get("calc")["gens"] == [0] * 4
     desk._calc_advice_act(("undo",))
     assert desk._calc_view()["result"]["big"] == view["result"]["big"]
     desk.calc_n_var.set("1")
     desk._calc_changed()
     page.refresh()
-    assert page.view("builds").cards[1].solo is None                                    # nobody else there: nothing to ask
+    one = page.view("builds").cards[1]
+    assert one.share is None and one.gen.isHidden()                                     # nobody else there: nothing to ask
+
+
+def test_pairs_and_groups_are_made_with_a_click(tmp_path, show):
+    """The user: „paare angeben wer zusammen arbeitet … Das muss schlau umgesetzt werden damit man auch 3er gruppen etc machen kann“."""
+    team = [[["Prove Thyself"], "", [], 100], [["Resilience"], "", [], 100], [["Prove Thyself"], "", [], 100], [[], "", [], 100]]
+    desk = Desk(tmp_path, {"area": "repair", "n": 4, "survivors": team})
+    page = show(desk)
+    cards = page.view("builds").cards[1:]
+
+    def choose(i, text):
+        menu = cards[i].menu(None)
+        action = next(a for a in menu.actions() if a.text() == text)
+        action.trigger()
+        page.refresh()
+        return [int(v.get()) for v in desk.calc_gens]
+
+    def ticked(i):
+        return [a.text() for a in cards[i].menu(None).actions() if a.isChecked()]
+    assert ticked(0) == ["Repariert mit Survivor 2, Survivor 3, Survivor 4", "Alle zusammen"]
+    together = desk._calc_view()["result"]["big"]
+    assert choose(0, "Team aufteilen: 2 + 2") == [0, 0, 1, 1]
+    assert ticked(3) == ["Repariert mit Survivor 3", "Team aufteilen: 2 + 2"]
+    view = desk._calc_view()
+    assert view["result"]["big"] != together and "A = S1 + S2 · B = S3 + S4" in view["says"]["text"].replace("\u00a0", " ")
+    assert desk.calc_metric_var.get() == "Fünf Generatoren, wie aufgeteilt"
+    assert desk.calc_tree.item("all")["text"] == "Fünf Generatoren, wie aufgeteilt" and desk.calc_tree.item("all", "values")[1] == view["result"]["big"]
+    assert "ein Generator, zu 2." in [f[0] for f in view["result"]["figures"]]
+    order = view["builds"]["tips"][(1, "perk", 0)]
+    assert "Prove Thyself (Survivor 1)" in order                                        # from the one beside it, never from Survivor 3
+    assert choose(1, "Repariert mit Survivor 3, Survivor 4") == [0, 1, 1, 1]            # one against three
+    assert "Prove Thyself (Survivor 3)" in desk._calc_view()["builds"]["tips"][(1, "perk", 0)]
+    assert choose(2, "Repariert mit Survivor 1") == [0, 1, 0, 1]                        # the other pairs
+    assert choose(3, "Jeder allein") == [0, 1, 2, 3] and ticked(3) == ["Repariert allein", "Jeder allein"]
+    assert desk.calc_metric_var.get() == "Fünf Generatoren, wie aufgeteilt" and cards[3].title == "Survivor 4 · allein"
+    assert choose(0, "Alle zusammen") == [0, 0, 0, 0] and desk._calc_view()["result"]["big"] == together
+    chip = cards[2].gen
+    assert chip.accessibleName().startswith("Survivor 3: Generator A.") and not chip.isHidden() and "Klick" in chip.toolTip()
+    desk._calc_place_act(("split", 0, "", (3, 2)))                                      # no such team
+    desk._calc_place_act(("gen", 0, "", 7))
+    assert [v.get() for v in desk.calc_gens] == ["0"] * 4
+    desk._calc_area_pick("heal")
+    page.refresh()
+    assert cards[2].gen.isHidden() and cards[2].share is None                           # it is about Generators
+
+
+@pytest.mark.parametrize("gens", [None, "x", [True, 9, -1, "2"], [0], {}])
+def test_a_state_that_makes_no_sense_means_all_together(gens):
+    assert CalcTab._calc_gens_of({"gens": gens}) == [0, 0, 0, 0]
 
 
 def test_the_large_number_is_what_was_chosen_and_stays_so(tmp_path):

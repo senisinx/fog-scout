@@ -1167,6 +1167,55 @@ class CardSign(SignButton):
     minimumSizeHint = sizeHint
 
 
+class GenChip(QAbstractButton):
+    """At which Generator a Survivor is, a letter in the colour of its group; a click: who repairs together."""
+
+    COLOURS = ("info", "warn", "ok", "err")
+
+    def __init__(self, card):
+        super().__init__(card)
+        self.card, self.share = card, None
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.TabFocus)
+        self.setAttribute(Qt.WA_Hover)
+        self.clicked.connect(self._open)
+
+    def show_share(self, share, whose: str):
+        self.setVisible(share is not None)
+        if share is None or share == self.share and self.accessibleName():
+            self.share = share
+            return
+        self.share = share
+        others = [_("Survivor {n}", n=i + 1) for i in share["groups"][share["at"]] if i != self.card.who]
+        says = _("Repariert mit {names}", names=", ".join(others)) if others else _("Repariert allein")
+        self.setAccessibleName(f"{whose}: " + _("Generator {letter}", letter="ABCD"[share["at"]]) + f". {says}")
+        self.setToolTip(says + ".\n" + _("Klick: wer mit wem repariert."))
+        self.update()
+
+    def _open(self):
+        menu = Menu(self)
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+        self.card.share_menu(menu)
+        menu.popup(self.mapToGlobal(QPoint(0, self.height() + px(2))))
+
+    def sizeHint(self):                          # noqa: N802
+        return QSize(px(20), px(20))
+
+    minimumSizeHint = sizeHint
+
+    def paintEvent(self, _e):                    # noqa: N802
+        c, p = _c(), QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        split, hot = len(self.share["groups"]) > 1, self.underMouse() or self.hasFocus()
+        ink = c[self.COLOURS[self.share["at"]]] if split else c["dim"]
+        p.setPen(QPen(QColor(c["accent"] if hot else ink), 1.4 if hot else 1))
+        p.setBrush(QColor(qt_theme.blend(ink, c["field"], 0.24)) if split else Qt.NoBrush)
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), px(5), px(5))
+        p.setFont(_font(self, qt_theme.TYPE["label"], True))
+        p.setPen(QColor(ink))
+        p.drawText(self.rect(), Qt.AlignCenter, "ABCD"[self.share["at"]])
+
+
 class BuildCard(QWidget):
     """One build: whose it is, its speed, its four perks in a row, below them the item and its add-ons."""
 
@@ -1175,9 +1224,10 @@ class BuildCard(QWidget):
     def __init__(self, view):
         super().__init__(view)
         self.view, self.who, self.right, self.title, self.picked = view, 0, "", "", False
-        self.short, self.solo = "", None                     # its name where there is no room, whether it repairs alone (None: not asked)
+        self.short, self.share = "", None                    # its name where there is no room, who repairs together (None: not asked)
         self.killer = WhoButton(self)
         self.places = [Place(self) for _i in range(7)]
+        self.gen = GenChip(self)
         self.copy, self.paste, self._clip = CardSign(), CardSign(), ""
         for b, sign, what in ((self.copy, "copy", "copyall"), (self.paste, "paste", "pasteall")):
             b.setParent(self)
@@ -1202,12 +1252,9 @@ class BuildCard(QWidget):
     def menu(self, place) -> Menu | None:
         """The right button on ``place`` (None = beside them): what can be done with what is in it, with what was copied and with
         the build."""
-        def add(text, what, on=True, tick=None):
+        def add(text, what, on=True):
             a = menu.addAction(text.replace("&", "&&"))
             a.setEnabled(on)
-            if tick is not None:
-                a.setCheckable(True)
-                a.setChecked(tick)
             a.triggered.connect(lambda _c=False: self.tell(what, place or self.places[0]))
         menu = Menu(self)
         menu.setAttribute(Qt.WA_DeleteOnClose)
@@ -1218,14 +1265,33 @@ class BuildCard(QWidget):
                 add(_("Ganzen Build kopieren"), "copyall")
             pastes = place.pastes if place is not None else not self.paste.isHidden()
             add(_("{name} einfügen", name=self._clip) if self._clip else _("Einfügen"), "paste" if place is not None else "pasteall", pastes)
-            if self.solo is not None:
+            if self.share is not None:
                 menu.addSeparator()
-                add(_("Repariert allein"), "solo", tick=self.solo)
+                self.share_menu(menu)
         if place is not None and place.name:
             if menu.actions():
                 menu.addSeparator()
             add(_("Herausnehmen"), "clear")
         return menu if menu.actions() else None
+
+    def share_menu(self, menu):
+        """With whom this one repairs – every group there is, or alone –, then the whole team at once."""
+        def add(text, on, what, to):
+            a = menu.addAction(text)
+            a.setCheckable(True)
+            a.setChecked(on)
+            a.triggered.connect(lambda _c=False: self.view.post((what, self.who, "", to)))
+        at, groups = self.share["at"], self.share["groups"]
+        for k, group in enumerate(groups):
+            others = [_("Survivor {n}", n=i + 1) for i in group if i != self.who]
+            if others:
+                add(_("Repariert mit {names}", names=", ".join(others)), k == at, "gen", k)
+        add(_("Repariert allein"), groups[at] == [self.who], "gen", None)
+        menu.addSeparator()
+        now = tuple(sorted(map(len, groups), reverse=True))
+        for split in self.share["splits"]:
+            add(_("Alle zusammen") if len(split) == 1 else _("Jeder allein") if max(split) == 1 else
+                _("Team aufteilen: {how}", how=" + ".join(map(str, split))), split == now, "split", split)
 
     def sizeHint(self):                          # noqa: N802
         return QSize(px(200), px(self.HIGH))
@@ -1239,7 +1305,8 @@ class BuildCard(QWidget):
         self.picked = picked[0] == self.who
         if (card["title"], card["right"]) != (self.title, self.right):
             self.title, self.right = card["title"], card["right"]
-        self.short, self.solo = card["short"], card["solo"]
+        self.short, self.share = card["short"], card["share"]
+        self.gen.show_share(self.share, self.title)
         things = card["places"]
         if self.killer_card:
             name = next(t for t in things if t[0] == "item")
@@ -1271,6 +1338,7 @@ class BuildCard(QWidget):
 
     def _place(self):
         w = self.width()
+        self.gen.setGeometry(px(9), px(9), px(20), px(20))
         self.killer.setGeometry(px(10), px(7), w - px(20) - (px(74) if self.right else 0), px(24))
         gap = px(8) if w >= px(200) else px(4)
         side = min(px(56), (w - px(16) - 3 * gap) // 4)
@@ -1310,6 +1378,8 @@ class BuildCard(QWidget):
         if not self.killer_card:
             p.setFont(_font(self, qt_theme.TYPE["title"], True))
             p.setPen(QColor(c["head"]))
+            if self.share is not None:
+                head.setLeft(head.left() + px(25))
             room = head.width() - (px(74) if self.right else 0)
             p.drawText(head, Qt.AlignLeft | Qt.AlignVCenter, self.heading(p.fontMetrics(), int(room)))
 

@@ -406,11 +406,26 @@ def test_hyperfocus_also_raises_the_trigger_odds_per_token():
 
 
 def test_who_repairs_alone_has_no_penalty_and_nothing_from_the_others():
-    team = [S(("Prove Thyself",)), S(("Resilience",), solo=True), S(())]
+    team = [S(("Prove Thyself",)), S(("Resilience",), gen=1), S(())]
     assert g.parties(team) == [[0, 2], [1]] and g.parties([S(()), S(())]) == [[0, 1]]
     assert [p.source for p in g.repair_parts(D, team, 1)] == ["Resilience"]
     assert [round(p.value, 2) for p in g.repair_parts(D, team, 0)] == [0.1]              # two are there, not three
     assert g.one_time(D, team, K(), Sc(kicks=0)) == g.one_generator(D, [team[0], team[2]], K(), Sc(kicks=0)).seconds
-    everyone = [S(("Resilience",), solo=True), S((), solo=True)]
+    everyone = [S(("Resilience",)), S((), gen=1)]
     assert g.five_together(D, everyone, K(), Sc()) == g.five_split(D, everyone, K(), Sc())
     assert g.one_time(D, everyone, K(), Sc(kicks=0)) == g.one_generator(D, everyone[:1], K(), Sc(kicks=0)).seconds
+
+
+def test_a_team_shares_out_in_pairs_or_threes():
+    """The user: „paare angeben wer zusammen arbeitet statt nur works alone … damit man auch 3er gruppen etc machen kann“."""
+    assert g.splits(4) == [(4,), (3, 1), (2, 2), (2, 1, 1), (1, 1, 1, 1)] and g.splits(2) == [(2,), (1, 1)] and g.splits(1) == [(1,)]
+    assert g.numbered([3, 0, 3, 1]) == [0, 1, 0, 2]
+    calm = Sc(kicks=0)
+    team = [S(("Prove Thyself",)), S(("Resilience",), gen=1), S((), gen=1), S(())]
+    assert g.parties(team) == [[0, 3], [1, 2]]
+    pairs = [g.one_generator(D, [team[0], team[3]], K(), calm).seconds, g.one_generator(D, team[1:3], K(), calm).seconds]
+    assert g.one_time(D, team, K(), calm) == min(pairs)                                  # of two as large the quicker one
+    first, second = sorted(pairs)
+    done = [first, second, 2 * first, 2 * second, 3 * first]                             # each pair takes the next one when it is done
+    assert g.five_together(D, team, K(), calm) == pytest.approx(max(done), abs=0.3)
+    assert [p.source for p in g.repair_parts(D, team, 2)] == [] and [p.source for p in g.repair_parts(D, team, 3)] == ["Prove Thyself"]
