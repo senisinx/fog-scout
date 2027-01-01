@@ -771,13 +771,13 @@ def _listed(cdir: str) -> set:
     return {os.path.normcase(c.file) for c in load_clips(cdir, strict=True)}
 
 
-def settle_parts(folder: str, now: float | None = None) -> list[str]:
+def settle_parts(folder: str, now: float | None = None, of: str | None = None) -> list[str]:
     """1.12 review: a clip the editor was writing when the program ended (quit, update restart, crash) – ffmpeg may
     finish it on its own, but the rename after it never comes, so "<clip>.mp4.tmp" stayed unlisted for good. A ".tmp"
     in Clips/ with one of the program's clip names (adopt_clip), untouched for PART_STALE_S and not written by a save
     of this process: whole → it gets its name and the clips list takes it; cut short → it goes. Someone else's file,
     or one whole() cannot judge, stays. An instant clip that never got out of the folder it was cut in (_settle_cuts)
-    follows the same way. Returns the names given."""
+    follows the same way. ``of`` (FSC-0133): the folder with the recordings, where that is another one. Returns the names given."""
     now = time.time() if now is None else now
     cdir = clips_dir(folder)
     try:
@@ -793,7 +793,7 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
                 continue
         except OSError:
             continue
-        recs = load_index(folder) if recs is None else recs
+        recs = load_index(of or folder) if recs is None else recs
         if adopt_clip(final, recs) is None:
             continue                                         # not a name of ours: someone else's file
         done = whole(p)

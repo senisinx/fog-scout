@@ -28,9 +28,9 @@ def sound_sources(settings) -> tuple:
 
 
 def _beside(app) -> tuple:
-    """FSC-0132: (folder, place) of the other folders with recordings, as they were seen last."""
+    """FSC-0132: (folder, place) of the other folders with recordings or clips, as they were seen last."""
     others = getattr(app.recorder, "others", None)
-    return tuple((one.root.folder or "", one.root.place) for one in others.seen()) if others is not None else ()
+    return tuple((one.root.folder or "", one.root.place) for one in others.every()) if others is not None else ()
 
 
 class YouTubeUpload:
@@ -695,7 +695,10 @@ class YouTubeUpload:
             return
         # 1.57.174: an editor opened before the folder changed – a video of the same name in the new one went up
         # FSC-0087: nor one of a folder that only may be the one of now; its path is asked for right after another was chosen
-        if key is None:
+        at = key.place if key is not None and self.recorder.for_clips(key.place) else ""        # FSC-0133
+        if at:
+            meant = True
+        elif key is None:
             meant = not os.path.isabs(name) or self._in_clips(name)
         elif not (meant := self.youtube.here(key.place, self.recorder.place)):
             meant = filekey.may_be(key.place, self.recorder.place) and os.path.isabs(name) and self._in_clips(name) and \
@@ -704,7 +707,7 @@ class YouTubeUpload:
         if not meant:
             return
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds,
-                         source=source, mix=mix, key=key or filekey.FileKey("", "", filekey.NOT_SEEN), edited=edited)
+                         source=source, mix=mix, key=key or filekey.FileKey("", "", filekey.NOT_SEEN), edited=edited, at=at)
 
     def _in_clips(self, path: str) -> bool:
         """``path`` lies in the Clips folder of the recordings folder of now."""

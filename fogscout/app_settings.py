@@ -1430,6 +1430,8 @@ class SettingsTab:
                              scene_match=" ".join(self.rec_scene_match_var.get().split())[:100],
                              merge=bool(self.rec_merge_var.get()), farming_sub=bool(self.rec_farming_var.get()),
                              farming=recroots.farming(self.settings), former=recroots.former(self.settings),         # FSC-0132
+                             clips=recroots.farming(self.settings, recroots.CLIP_KEYS),                              # FSC-0133
+                             clips_former=recroots.former(self.settings, recroots.CLIP_KEYS),
                              early=bool(self.rec_early_var.get()), instant=bool(self.rec_instant_var.get()),
                              clip_s=next((s for s, lbl in self._rec_clips if lbl == self.rec_clip_var.get()),
                                          obsrec.DEFAULT_CLIP_S),
@@ -2189,8 +2191,10 @@ class SettingsTab:
         elif kind == "asked":                   # FSC-0132: Recorder.ask_there
             d["then"]()
         elif kind == "others":                  # FSC-0132: the other folders were looked at
-            if d.get("empty"):                  # one of before without a recording: its drive need not be woken any more
-                self.settings.set(recroots.WAS, recroots.without(self.settings, d["empty"])[recroots.WAS])
+            if d.get("empty") or d.get("bare"):  # one of before without a recording, or a clip: its drive need not be woken any more
+                for places, keys in ((d.get("empty"), recroots.FARMS), (d.get("bare"), recroots.CLIP_KEYS)):
+                    for k, v in recroots.without(self.settings, places, keys).items() if places else ():
+                        self.settings.set(k, v)
                 self._save_soon()
                 self.recorder.configure(self._rec_cfg())
             self._rec_dirty = True
