@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes
 import logging
+import time
 
 from . import __version__, hotkeys, i18n, obsrec, tour, whatsnew
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
@@ -16,6 +17,7 @@ from .i18n import _
 
 log = logging.getLogger("fogscout")
 SPI_GETCLIENTAREAANIMATION = 0x1042
+NEWS_SEEN_S = 3.0              # "Was ist neu" was in front for so long: seen, also when a page the program opens closes it
 
 
 def windows_animates() -> bool:
@@ -243,6 +245,7 @@ class TourMixin:
             self._save_soon()
 
     _news_came = False                       # it opened by itself, not from "Hilfe"
+    _news_looked = _news_at = 0.0            # how long it was in front then (s), up to when that is counted
 
     def _news_open(self, came: bool = False):
         lang = i18n.current()
@@ -250,7 +253,7 @@ class TourMixin:
         if r is not None:
             self.qt.tour.end(stay=True)
             self.qt.chapter_card.close_card()
-            self._news_came = came
+            self._news_came, self._news_looked, self._news_at = came, 0.0, time.monotonic()
             self.qt.news.open(r, lambda: whatsnew.earlier(self.root_dir, lang, r.version))
 
     def _news_tick(self):
@@ -258,10 +261,21 @@ class TourMixin:
         again after the game when it was not answered – asked for under "Hilfe" it stays."""
         q = self.qt
         if q.news.release is not None:
+            now = time.monotonic()
+            if q.isActiveWindow():
+                self._news_looked += min(now - self._news_at, 1.0)
+            self._news_at = now
             if self._news_came and self._playing():
                 q.news.close_news()
         elif self._news_due and q.isVisible() and not q.isMinimized() and self._chapter_free() and not self._playing(now=True):
             self._news_open(came=True)
+
+    def _news_aside(self):
+        """The program itself opens another page. Nobody had looked at it yet: it comes again at the next start – in this one it
+        would lie over what was opened."""
+        if self.qt.news.release is not None and self._news_came and self._news_looked < NEWS_SEEN_S:
+            self._news_due = False                            # (``seen_version`` stays)
+            self.qt.news.close_news(stay=True)
 
     def _news_go(self, place: str):
         """It was closed; ``place``: by the button of a tile (whatsnew.PLACES), "" = by the others."""
