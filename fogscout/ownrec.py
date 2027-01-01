@@ -815,6 +815,8 @@ def finish_left(base: str, stop=None) -> tuple | None:
             told: list = []
             rec["end"] = os.path.getmtime(picture)
             whole = join(base, pictures, stop=stop, told=told)
+            if not whole:
+                raise Refused("join")               # the picture was there a moment ago: its drive did not answer, nothing is thrown away
             rec["tracks"] = Named(told)
         elif sum(map(os.path.getsize, there)) > LITTLE:
             raise Refused("join")                   # there is sound of it, so there was a picture: nothing is thrown away
@@ -866,11 +868,18 @@ class Before:
         self._alone: set = set()                    # of these no recording can be made
         self._made: list = []                       # (spot, folder, base, what is known of it, its file) without an entry yet
         self._thread: threading.Thread | None = None
+        self._at = ""                               # the place it is working in
+
+    def works_in(self, place: str) -> bool:
+        """That folder was chosen again meanwhile: two would put the same parts together."""
+        return bool(place) and place == self._at and self._thread is not None and self._thread.is_alive()
 
     def step(self, spots: tuple, find, busy):
         """From the recorder's thread, the only one that writes an index. ``find(spot)``: its folder or None; ``busy()``: a round or a
         recording – nothing is looked for then, and what has begun breaks off."""
-        for one in [] if busy() else list(self._made):
+        for one in list(self._made):
+            if busy():
+                break
             spot, folder, *made = one
             try:
                 if _awake(spot) and (not spot.volume or filekey.place_at(folder) == spot.place):
@@ -887,6 +896,7 @@ class Before:
 
     def _look(self, spots: list, find, busy):
         for spot in spots:
+            self._at = spot.place
             try:
                 folder = find(spot) if _awake(spot) else None
                 if folder and self._finish(spot, folder, busy):

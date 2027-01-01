@@ -4193,7 +4193,7 @@ class Recorder(threading.Thread):
     def _finish_left(self):
         """FSC-0099: Fog Scout or its recording ended while one was made: what there is of it becomes a file and an entry, whoever records
         now. Never beside a game or a recording – it reads and writes gigabytes –, and broken off when one begins."""
-        if not (self._own_used or self.cfg.own_told) or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
+        if not (self._own_used or self.cfg.own_told or self.cfg.own_was) or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
             return
         self._left_t = time.time()
         from . import ownrec                            # here only: it needs this module
@@ -4203,9 +4203,9 @@ class Recorder(threading.Thread):
         if self.cfg.own_was:
             self._left_before = self._left_before or ownrec.Before()
             self._left_before.step(self.cfg.own_was, lambda s: find_folder(s.volume, s.rel, s.folder),
-                                   lambda: wanted() or self.active is not None or bool(self._game))
+                                   lambda: wanted() or self.active is not None or self._trial is not None or bool(self._game))
         folder = self.folder()
-        if folder is None:
+        if folder is None or self._left_before is not None and self._left_before.works_in(place_of(self.cfg.volume, self.cfg.rel, self.cfg.folder)):
             return
         for base in ownrec.left(folder):
             if wanted():

@@ -116,6 +116,54 @@ def test_an_entry_there_waits_for_its_index_and_comes_once(own, spun, monkeypatc
     assert len(n.index()) == 1 and n.parts() == []
 
 
+@real
+def test_the_folder_chosen_again_meanwhile_is_left_to_the_one_who_works_there(own, spun, monkeypatch):
+    """Both put the same parts together: the round was there twice."""
+    import threading
+    n, new = _left(own)
+    there, go, joined, join = threading.Event(), threading.Event(), [], ownrec.join
+
+    def slowly(*a, **k):
+        joined.append(1)
+        there.set()
+        assert go.wait(test_own_source.LONG)
+        return join(*a, **k)
+    monkeypatch.setattr(ownrec, "join", slowly)
+    n.look()
+    assert there.wait(test_own_source.LONG)
+    cfg = n.recorder.cfg
+    spot = recroots.spot(str(own.folder))
+    n.recorder.cfg = obsrec.replace(cfg, volume=spot.volume, rel=spot.rel, folder=spot.folder, own_was=(recroots.spot(str(new)),))
+    n.look()
+    assert joined == [1]
+    go.set()
+    n.recorder._left_before._thread.join(test_own_source.LONG)
+    _look(n, 2)
+    assert joined == [1] and len(n.index()) == 1 and n.parts() == [] and len(n.files(".mkv")) == 1
+
+
+@real
+def test_after_a_reset_what_was_left_is_still_found(own, spun):
+    """"Alle Einstellungen zurücksetzen" switches the own recording off again."""
+    n, _new = _left(own)
+    n.recorder.cfg, n.recorder._own_used = obsrec.replace(n.recorder.cfg, own_told=False), False
+    _look(n, 2)
+    assert len(n.index()) == 1 and n.parts() == []
+
+
+@real
+def test_parts_whose_picture_cannot_be_read_for_a_moment_stay(own, monkeypatch):
+    t = own()
+    t.after("start", dict(ROUND, t=time.time()))
+    t.lasts(0.5)
+    t.let_go()
+    with monkeypatch.context() as m:
+        m.setattr(ownrec, "join", lambda *_a, **_k: "")                              # its drive was away when it was asked again
+        n = again(own, t)
+    assert n.index() == [] and len(n.parts()) == 4
+    assert len(again(own, n).index()) == 1
+
+
 def test_windows_is_asked_about_the_drive(tmp_path):
     assert ownrec._awake(recroots.spot(str(tmp_path)))
     if os.name == "nt":

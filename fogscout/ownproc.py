@@ -841,10 +841,13 @@ class Track(threading.Thread):
 
     def wanted(self):
         """What to listen to now; None: nothing (Discord is not open, or twice, or the track was switched off)."""
-        if self.track in self._clock.muted:
+        muted, chosen = self.track in self._clock.muted, self.track == "mic" and self._clock.microphone()
+        if muted or chosen:                                            # what was Windows' default before is not opened for it later
+            self._default, self._looked = "", float("-inf")
+        if muted:
             return None
         if self.track == "mic":
-            return MIC, self._clock.microphone() or self._windows_default()
+            return MIC, chosen or self._windows_default()
         if self.track == "discord":
             return (ONLY_PROCESS, self._clock.discord) if self._clock.discord else None
         if self._clock.two_discords:
