@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 from .textnorm import MAIN, name_chars
-from .ocr import LexiconScorer, Recognizer, best_path_logp, runtime
+from .ocr import LexiconScorer, Recognizer, best_path_logp, giving_back, runtime
 
 
 class TextDetector:
@@ -25,6 +25,7 @@ class TextDetector:
         so.log_severity_level = 3
         so.add_session_config_entry("session.intra_op.allow_spinning", "0")   # 1.8.38: no busy wait after a run
         self.session = ort.InferenceSession(model_path, so, providers=["CPUExecutionProvider"])
+        self._giving_back = giving_back()         # FSC-0139: a scan is rare, and its picture is a large one
         self.input_name = self.session.get_inputs()[0].name
         self.max_side = max_side
 
@@ -36,7 +37,7 @@ class TextDetector:
         rw = max(32, int(round(w * ratio / 32) * 32))
         img = cv2.resize(bgr, (rw, rh)).astype(np.float32)
         img = (img / 255.0 - 0.5) / 0.5
-        pred = self.session.run(None, {self.input_name: img.transpose(2, 0, 1)[None]})[0][0, 0]
+        pred = self.session.run(None, {self.input_name: img.transpose(2, 0, 1)[None]}, self._giving_back)[0][0, 0]
         mask = cv2.dilate((pred > 0.3).astype(np.uint8), np.ones((2, 2), np.uint8))
         contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
         sx, sy = w / rw, h / rh
