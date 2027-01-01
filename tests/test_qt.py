@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fogscout import history, official, overview, qt_theme, theme
+from fogscout import history, i18n, official, overview, qt_theme, theme
 from fogscout.roundtimer import RoundTimer
 
 
@@ -4732,6 +4732,18 @@ def test_the_setup_assistant_put_aside_can_be_continued(qapp, keep):
     assert win.setup_btn.isHidden()
     win.show_setup(True)                                       # "Einrichtung starten" again: from the first step
     assert win.setup.steps.currentIndex() == 0
+
+
+@pytest.mark.parametrize("code", i18n.CODES)
+def test_the_setup_says_that_the_overview_switches_the_scope_too(code):
+    """FSC-0138: it named only the row of the settings; the same switch stands on top of the overview."""
+    from fogscout import qt_pages
+    said = [item[1] for item in dict(qt_pages.SETUP)["Umfang"] if item[0] == "note"]
+    i18n.set_language(code)
+    try:
+        assert len(said) == 1 and i18n._("Übersicht").lower() in i18n._(said[0]).lower() and i18n._("Umfang") in i18n._(said[0])
+    finally:
+        i18n.set_language("de")
 
 
 def test_the_setup_assistant_lists_its_steps_and_ticks_the_seen_ones(qapp, keep):

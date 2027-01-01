@@ -9365,6 +9365,8 @@ T = {
         "Nascosti: statistiche, registrazioni, calcolatore, 1v1, timer e le altre parti dell'overlay. Server resta solo se hai scelto delle regioni. I tuoi dati restano.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Si cambia in Impostazioni → Generale → Set di funzioni.",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "Puoi cambiare in qualsiasi momento: in alto nella Panoramica o in Impostazioni → Generale → Set di funzioni.",
     "„{page}“ gibt es nur bei „Alles“.":
         "«{page}» c'è solo con «Tutto».",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

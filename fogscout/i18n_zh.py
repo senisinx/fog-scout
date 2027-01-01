@@ -9319,6 +9319,8 @@ T = {
         "已隐藏：统计、录像、计算器、1v1、计时器以及悬浮窗的其他部分。只有选择了区域时才保留“服务器”。你的数据会保留。",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "可在“设置 → 常规 → 功能范围”中切换。",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "随时可以切换：在“概览”页面顶部，或在“设置 → 常规 → 功能范围”中。",
     "„{page}“ gibt es nur bei „Alles“.":
         "“{page}”仅在“全部”中提供。",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

@@ -7801,6 +7801,8 @@ EN = {
         "Hidden: statistics, recordings, calculator, 1v1, timers and the other parts of the overlay. Server stays only if you have chosen regions. Your data stay.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Change it under Settings → General → Feature set.",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "You can switch at any time: at the top of the overview or under Settings → General → Feature set.",
     "„{page}“ gibt es nur bei „Alles“.":
         "\"{page}\" is only there with \"Everything\".",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

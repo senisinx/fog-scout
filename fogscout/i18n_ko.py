@@ -9322,6 +9322,8 @@ T = {
         "숨김: 통계, 녹화, 계산기, 1v1, 타이머, 오버레이의 나머지 부분. ‘서버’는 지역을 선택한 경우에만 남습니다. 데이터는 그대로 남습니다.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "‘설정 → 일반 → 기능 범위’에서 바꿀 수 있습니다.",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "언제든지 바꿀 수 있습니다. ‘개요’ 페이지 위쪽이나 ‘설정 → 일반 → 기능 범위’에서 바꾸면 됩니다.",
     "„{page}“ gibt es nur bei „Alles“.":
         "‘{page}’은(는) ‘전체’에서만 사용할 수 있습니다.",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

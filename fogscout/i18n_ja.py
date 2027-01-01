@@ -9322,6 +9322,8 @@ T = {
         "非表示：統計、録画、計算機、1v1、タイマー、オーバーレイのその他の部分。「サーバー」は地域を選んでいる場合だけ残ります。データは残ります。",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "「設定 → 一般 → 機能の範囲」で切り替えられます。",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "いつでも切り替えられます。「概要」ページの上部、または「設定 → 一般 → 機能の範囲」で行います。",
     "„{page}“ gibt es nur bei „Alles“.":
         "「{page}」は「すべて」でのみ使えます。",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":

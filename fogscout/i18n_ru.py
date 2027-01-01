@@ -9357,6 +9357,8 @@ T = {
         "Скрыты: статистика, записи, калькулятор, 1v1, таймеры и остальные части оверлея. «Сервер» остаётся, только если вы выбрали регионы. Ваши данные сохраняются.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Переключить: Настройки → Общие → Набор функций.",
+    "Umschalten geht jederzeit: oben auf der Übersicht oder unter Einstellungen → Allgemein → Umfang.":
+        "Переключить можно в любой момент: вверху страницы «Обзор» или в разделе Настройки → Общие → Набор функций.",
     "„{page}“ gibt es nur bei „Alles“.":
         "«{page}» есть только в режиме «Всё».",
     "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
