@@ -8,7 +8,8 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QAbstractScrollArea  # noqa: E402
 
 import test_calcpage  # noqa: E402
-from test_calcpage import GAPS, Desk  # noqa: E402
+from fogscout import qt_boards  # noqa: E402
+from test_calcpage import GAPS, NONE, TEAM, Desk  # noqa: E402
 
 show = test_calcpage.show                        # the page with its controls (a fixture)
 
@@ -117,3 +118,47 @@ def test_a_choice_of_the_assumptions_never_narrows_itself(tmp_path, show):
     finally:
         row.close()
         row.deleteLater()
+
+
+def test_ctrl_c_and_ctrl_v_are_for_what_is_under_the_mouse(tmp_path, show):
+    """The user: „warum kann man nicht mit normalen ctrl c ctrl v arbeiten?“, „und auch das ich von unten der perk liste kopieren kann“."""
+    from PySide6.QtCore import QPoint
+    desk = Desk(tmp_path, TEAM)
+    page = show(desk)
+    builds, shelf = page.view("builds"), page.view("shelf")
+    nowhere = QPoint(-5000, -5000)
+
+    def middle(w):
+        return w.mapToGlobal(w.rect().center())
+
+    def perks(i):
+        return [v.get() for v in desk.calc_surv[i][0]]
+    one, three = builds.cards[1], builds.cards[3]
+    QTest.mouseClick(three.places[0], Qt.LeftButton)                                    # the keyboard is there, the mouse is not
+    first = perks(0)[0]
+    builds.keys("copy", middle(one.places[0]))
+    assert desk._calc_clip == ("perk", "S", first) and perks(2)[2] == NONE
+    builds.keys("paste", middle(three.places[2]))
+    assert perks(2)[2] == first
+    at = next(i for i, r in enumerate(shelf.list.model().rows) if not isinstance(r, qt_boards.Heading) and r[0] not in perks(2))
+    index = shelf.list.model().index(at, 0)
+    name = index.data(Qt.UserRole)[0]
+    shelf.search.setFocus()
+    builds.keys("copy", shelf.list.viewport().mapToGlobal(shelf.list.visualRect(index).center()))
+    assert desk._calc_clip == ("perk", "S", name) and not shelf.search.hasFocus()
+    builds.keys("paste", middle(three.places[1]))
+    assert perks(2)[1] == name
+    desk._calc_place_act(("place", 2, "perk", 3))                                       # the mouse is over nothing: the place picked
+    page.refresh()
+    one.setFocus()
+    desk._calc_clip = ("perk", "S", "Kindred")
+    builds.keys("paste", nowhere)
+    assert perks(2)[3] == "Kindred"
+    desk._calc_clip = None                                                              # … and the keys themselves
+    page.window().activateWindow()
+    page.settle()
+    builds.cards[3].places[3].setFocus()
+    QTest.keyClick(page.window().windowHandle(), Qt.Key_C, Qt.ControlModifier)
+    assert desk._calc_clip is not None
+    texts = [a.text() for a in shelf.menu(shelf.list.model().index(at, 0)).actions()]
+    assert texts[0] == "Einsetzen" and texts[1].endswith(" kopieren")

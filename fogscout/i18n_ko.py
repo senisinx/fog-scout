@@ -9069,6 +9069,7 @@ T = {
         "대기 중",
     "Namen werden verdeckt":
         "이름이 가려집니다",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "클립과 라운드는 YouTube에 올라갈 때까지 여기에 표시됩니다.",
     "Kein Video wartet":
         "대기 중인 영상 없음",
     "Jetzt hochladen":
@@ -9099,6 +9100,20 @@ T = {
         "생존자 {n}의 빌드",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "빌드 전체를 복사합니다. 퍽 하나는 우클릭 또는 Ctrl+C, 붙여넣기는 Ctrl+V.",
+    "{name} kopiert.": "{name}: 복사했습니다.",
+    "Fünf Generatoren, wie aufgeteilt": "발전기 5대, 나눈 대로",
+    "fünf, wie aufgeteilt": "5대, 나눈 대로",
+    "Ein Generator, allein": "발전기 1대, 혼자",
+    "ein Generator, allein": "발전기 1대, 혼자",
+    "ein Generator, zu {n}.": "발전기 1대, {n}명",
+    "An getrennten Generatoren: {groups}.": "서로 다른 발전기: {groups}.",
+    "Repariert mit {names}": "{names}와(과) 함께 수리",
+    "Generator {letter}": "발전기 {letter}",
+    "Klick: wer mit wem repariert.": "클릭: 누가 누구와 수리하는지.",
+    "Team aufteilen: {how}": "팀 나누기: {how}",
+    "Alle zusammen": "모두 함께",
+    "Jeder allein": "각자 혼자",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "{name}이(가) 없으면 {other}이(가) 더 많이 적용됩니다: {b} % → {a} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "순서 – 가장 강한 것이 전부 적용됨:",
     "allein": "혼자",
     "Repariert allein": "혼자 수리",

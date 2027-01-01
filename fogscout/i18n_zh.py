@@ -9066,6 +9066,7 @@ T = {
         "等待中",
     "Namen werden verdeckt":
         "名称将被遮住",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "你的片段和对局会显示在这里，直到上传到 YouTube。",
     "Kein Video wartet":
         "没有等待中的视频",
     "Jetzt hochladen":
@@ -9096,6 +9097,20 @@ T = {
         "逃生者 {n} 的配装",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "复制整套配装。单个技能：右键或 Ctrl+C，用 Ctrl+V 粘贴。",
+    "{name} kopiert.": "已复制：{name}。",
+    "Fünf Generatoren, wie aufgeteilt": "五台发电机，按分组",
+    "fünf, wie aufgeteilt": "五台，按分组",
+    "Ein Generator, allein": "一台发电机，单独",
+    "ein Generator, allein": "一台发电机，单独",
+    "ein Generator, zu {n}.": "一台发电机，{n} 人",
+    "An getrennten Generatoren: {groups}.": "分别在不同的发电机：{groups}。",
+    "Repariert mit {names}": "与{names}一起修理",
+    "Generator {letter}": "发电机 {letter}",
+    "Klick: wer mit wem repariert.": "点击：选择谁和谁一起修理。",
+    "Team aufteilen: {how}": "分组：{how}",
+    "Alle zusammen": "所有人一起",
+    "Jeder allein": "各自单独",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "没有 {name} 时，{other} 的计入比例更高：{a} %，而不是 {b} %。",
     "Reihenfolge – das Stärkste zählt ganz:": "顺序 – 最强的全额计入：",
     "allein": "单独",
     "Repariert allein": "单独修理",

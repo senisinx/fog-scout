@@ -9069,6 +9069,7 @@ T = {
         "待機中",
     "Namen werden verdeckt":
         "名前は隠されます",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "クリップとラウンドは、YouTube にアップロードされるまでここに表示されます。",
     "Kein Video wartet":
         "待機中の動画はありません",
     "Jetzt hochladen":
@@ -9099,6 +9100,20 @@ T = {
         "サバイバー{n}のビルド",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "ビルド全体をコピーします。パーク単体は右クリックか Ctrl+C、貼り付けは Ctrl+V。",
+    "{name} kopiert.": "{name} をコピーしました。",
+    "Fünf Generatoren, wie aufgeteilt": "発電機5台、分担どおり",
+    "fünf, wie aufgeteilt": "5台、分担どおり",
+    "Ein Generator, allein": "発電機1台、単独",
+    "ein Generator, allein": "発電機1台、単独",
+    "ein Generator, zu {n}.": "発電機1台、{n}人",
+    "An getrennten Generatoren: {groups}.": "別々の発電機：{groups}。",
+    "Repariert mit {names}": "{names} と一緒に修理",
+    "Generator {letter}": "発電機 {letter}",
+    "Klick: wer mit wem repariert.": "クリック：誰と誰が一緒に修理するか。",
+    "Team aufteilen: {how}": "チームを分ける：{how}",
+    "Alle zusammen": "全員で一緒に",
+    "Jeder allein": "それぞれ単独",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "{name} がないと {other} の比重が上がります：{b} % → {a} %。",
     "Reihenfolge – das Stärkste zählt ganz:": "順番 – 最も強いものが全部有効:",
     "allein": "単独",
     "Repariert allein": "単独で修理",
