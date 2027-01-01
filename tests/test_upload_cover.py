@@ -967,6 +967,29 @@ def test_the_index_says_which_clips_were_cut(tmp_path):
     assert not moved(cdir, "zoom.mp4")
 
 
+def test_the_index_says_which_clips_hid_their_names_themselves(tmp_path):
+    """Only the very file that was exported so; every entry of its name has to say it."""
+    from types import SimpleNamespace
+    from fogscout.app_recordings import RecordingsTab
+    cdir = obsrec.clips_dir(str(tmp_path))
+    os.makedirs(cdir)
+    clips = {"short.mp4": dict(hid=True, edited=True, edited_size=5), "other.mp4": dict(hid=True, edited=True, edited_size=6),
+             "before.mp4": dict(edited=True, edited_size=5), "twice.mp4": dict(hid=True, edited=True, edited_size=5)}
+    rows = [obsrec.Clip(file=f, t=float(k), moved=False, **v) for k, (f, v) in enumerate(clips.items())]
+    obsrec.save_clips(cdir, [*rows, obsrec.Clip(file="twice.mp4", t=9.0)])
+    for f in clips:
+        with open(os.path.join(cdir, f), "wb") as fh:
+            fh.write(b"12345")
+    app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path)))
+
+    def hid(*path):
+        return RecordingsTab._names_hid(app, os.path.join(*path))
+    assert [hid(cdir, f) for f in clips] == [True, False, False, False] and not hid(cdir, "gone.mp4") and not hid(str(tmp_path), "short.mp4")
+    with open(os.path.join(cdir, obsrec.CLIPS_INDEX), "w", encoding="utf-8") as fh:
+        fh.write("{broken")
+    assert not hid(cdir, "short.mp4")
+
+
 @pytest.mark.parametrize("lang", ["de", "en", "it", "ru", "zh", "ja", "ko"])
 def test_the_question_in_every_language(tmp_path, lang):
     src = tmp_path / "x.mkv"

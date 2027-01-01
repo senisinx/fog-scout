@@ -9066,6 +9066,8 @@ T = {
         "等待中",
     "Namen werden verdeckt":
         "名称将被遮住",
+    "Export läuft weiter": "导出仍在继续",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "关闭窗口后片段仍会完成：{files}",
     "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "你的片段和对局会显示在这里，直到上传到 YouTube。",
     "Kein Video wartet":
         "没有等待中的视频",

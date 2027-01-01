@@ -9104,6 +9104,8 @@ T = {
         "ожидает",
     "Namen werden verdeckt":
         "имена будут скрыты",
+    "Export läuft weiter": "Экспорт продолжается",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "Клип будет готов и без этого окна: {files}",
     "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Здесь видны ваши клипы и раунды, пока они не загружены на YouTube.",
     "Kein Video wartet":
         "Нет ожидающих видео",

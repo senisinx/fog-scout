@@ -9069,6 +9069,8 @@ T = {
         "待機中",
     "Namen werden verdeckt":
         "名前は隠されます",
+    "Export läuft weiter": "書き出しは続いています",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "ウィンドウを閉じてもクリップは完成します: {files}",
     "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "クリップとラウンドは、YouTube にアップロードされるまでここに表示されます。",
     "Kein Video wartet":
         "待機中の動画はありません",

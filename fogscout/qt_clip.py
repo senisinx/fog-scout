@@ -1913,6 +1913,9 @@ class ClipBase(QWidget):
         self.saved_open = {}              # FSC-0131: … whether names may be readable in it where no upload would hide them
         self.saved_moved = {}             # … out path -> Clip.moved
         self.moved_now = None             # … (path) → names lie elsewhere in this clip already (Clip.moved)
+        self.saved_hid = {}               # … out path -> Clip.hid
+        self.hid_now = None               # … (path) → this clip hid every place of a name itself (Clip.hid)
+        self.on_away = None               # ("goes on" | "saved" | "failed", text) → what is said of an export once this window is closed
         self._places = {}                 # … recording -> the places of names on its picture (_name_places)
         self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
@@ -2647,7 +2650,15 @@ class ClipBase(QWidget):
 
     def _names_free(self) -> bool:
         """No box lies on the survivor list: what is called "hide names" would leave them readable."""
-        return clipedit.names_share(self.preview.boxes, self.info.width, self.info.height) < NAMES_TOUCHED
+        return not self._hid_already() and clipedit.names_share(self.preview.boxes, self.info.width, self.info.height) < NAMES_TOUCHED
+
+    def _hid(self, path) -> bool:
+        return self.hid_now is not None and self.hid_now(path)
+
+    def _hid_already(self) -> bool:
+        """All this is made of are exports that hid every place of a name themselves: nothing is left to hide."""
+        paths = set(map(self._src_path, self.edit_plan().parts))
+        return bool(paths) and all(map(self._hid, paths))
 
     def _names_moved(self, edit, mode) -> bool:
         """FSC-0131: the names lie elsewhere in this export than in the recording. With hidden names it hides every place of a name
@@ -2739,7 +2750,7 @@ class ClipBase(QWidget):
     def _unhidden(self, again, made_of, *what) -> bool:
         """FSC-0080: names are to be hidden and there is no box: nothing is written, the user is asked. ``again`` does what was
         to be done, after their yes to what is not hidden (_asks_about)."""
-        if self._censor_on and not self.preview.boxes:
+        if self._censor_on and not self.preview.boxes and not self._hid_already():
             self._asks_about(made_of, *what)
             self._ask_hiding(again)
             return True
@@ -3717,13 +3728,14 @@ class ClipBase(QWidget):
         # brings its own). Else nothing was hidden: the upload does it
         hide = bool(self._censor_on or self.mix_now and self.mix_now("clip_censor_on"))
         made_of = list(dict.fromkeys(map(self._src_path, edit.parts)))
-        before = self.moved_now is not None and any(map(self.moved_now, made_of))      # a clip that was cut already: nobody knows where
-        moved = before or self._names_moved(edit, mode)
-        read = made_of if hide and moved and not before and self._censor_on else []
+        bare = [p for p in made_of if not self._hid(p)]            # the others hid their names already, the places would lie anywhere
+        before = self.moved_now is not None and any(map(self.moved_now, bare))      # a clip that was cut already: nobody knows where
+        moved = bool(bare) and (before or self._names_moved(edit, mode))
+        read = bare if hide and moved and not before and self._censor_on else []
         if read:                                                  # with no box of the user's too
             censor = {**censor, "censor_style": self._censor_style}
         self.saved_open[out], self.saved_moved[out] = hide and moved, moved            # … until its thread has the places
-        self.saved_edited[out] = not hide
+        self.saved_edited[out], self.saved_hid[out] = not hide or not bare, not bare
         masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}
         if masks:                                                 # FSC-0076: which tracks the recordings have
             censor = {**censor, "masks": masks}
@@ -3770,7 +3782,7 @@ class ClipBase(QWidget):
                     if read and (found := self._name_places(read, job)) is not None:
                         more["places"] = found
                         self.saved_open[out], self.saved_edited[out], self.saved_moved[out] = False, True, False
-                        job.hid = True
+                        self.saved_hid[out] = job.hid = True
                     if job.stopped:
                         ok, why = False, ""
                     else:                                 # the search takes a moment: asked once more
@@ -3927,6 +3939,9 @@ class ClipBase(QWidget):
             else:
                 self._save_failed = _("Clip nicht gespeichert: {why}", why=home_masked(why) or "ffmpeg")
                 self.status.setText(self._save_failed)
+        if self._closed and not (job is not None and job.stopped) and not out.lower().endswith(".png"):
+            self._away("saved" if ok else "failed", os.path.basename(out) if ok else
+                       _("Clip nicht gespeichert: {why}", why=home_masked(why) or "ffmpeg"))
         if ok:
             self.log(_("Clip gespeichert: {file}", file=out), "System")
             if self.on_saved:
@@ -3973,7 +3988,16 @@ class ClipBase(QWidget):
             self.bridge.clear(keep=_Bridge.AFTER_CLOSE)
         self.bridge.drain()
 
+    def _away(self, what, text):
+        if self.on_away is not None:
+            self.on_away(what, text)
+
     def closeEvent(self, e):
+        if not self._closed:                        # test round 1.65: closed during an export, nothing said that it goes on
+            names = [os.path.basename(j.out) for j in _SAVES if j.win is self and not j.stopped and not j.out.lower().endswith(".png")]
+            if names:
+                more = " " + _("… und {n} weitere", n=len(names) - 3) if len(names) > 3 else ""
+                self._away("goes on", _("Der Clip wird auch ohne das Fenster fertig: {files}", files=", ".join(names[:3]) + more))
         self._closed = True
         self._cancel.set()
         self.bridge.clear(keep=_Bridge.AFTER_CLOSE)

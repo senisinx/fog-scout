@@ -898,6 +898,70 @@ def test_a_clip_that_was_cut_already_does_not_go_up_by_itself(editor, qapp, tmp_
         assert again.saved_moved[out] and again.saved_open[out] and again.saved_edited[out] is False and asked
 
 
+def _dark(path, at):
+    """Is the picture of ``path`` black at ``at`` (fractions)?"""
+    info = clipedit.probe(path, FF)
+    img = clipedit.frame_at(path, 1.0, info.height, info, FF).convert("RGB")
+    return max(img.getpixel((int(at[0] * img.width), int(at[1] * img.height)))) < 24
+
+
+@pytest.mark.parametrize("known", [True, False])
+@pytest.mark.parametrize("on", [True, False])
+def test_a_short_made_of_a_short_gets_no_second_boxes(editor, qapp, tmp_path, known, on):
+    """Test round 1.65: "zensur box der namen ist hier riesig" – the places of a game picture over the whole height of the short."""
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    _look(qapp, win, [Part(0, 4)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    first = _written(qapp, win, "shorts")
+    below, names = (0.17, 0.69), [None] * 4                       # under the game picture, where the list would lie were it all of it
+    assert win.saved_hid == {first: True} and _green(first) == names and not _dark(first, below)
+    again = editor(first)
+    again.moved_now, again.hid_now = lambda p: False, (lambda p: p == first) if known else None
+    _look(qapp, again, [Part(0, 3)], 1.0)
+    again.preview.set_boxes([] if known else [ELSEWHERE])
+    again._censor_on = on
+    out = _written(qapp, again, "shorts")                         # with no box and nobody asked
+    assert _green(out) == names and _dark(out, below) is (on and not known)
+    if known:
+        assert (again.saved_hid, again.saved_edited, again.saved_open, again.saved_moved) == \
+            ({out: True}, {out: True}, {out: False}, {out: False}) and not again._names_free()
+
+
+def test_beside_a_recording_the_hidden_clip_is_left_alone(editor, qapp, tmp_path, monkeypatch):
+    win = editor(_with_names(str(tmp_path / "n.mkv")))
+    asked = []
+    monkeypatch.setattr(win, "_src_path", lambda part=None: win.path if part is None or part.start < 2 else "done.mp4")
+    monkeypatch.setattr(win, "_name_places", lambda paths, job: asked.append(list(paths)))
+    win.hid_now = lambda p: p == "done.mp4"
+    monkeypatch.setattr(win, "_save_check", lambda: lambda: True)
+    monkeypatch.setattr(clipedit, "export", lambda *a, **k: (False, "not written here"))
+    _look(qapp, win, [Part(0, 2, zoom=FIXED), Part(2, 4)], 1.0)
+    win.preview.set_boxes([ELSEWHERE])
+    assert not win._hid_already()
+    win.save(purpose="youtube")
+    assert _pump(qapp, lambda: asked and not any(j.win is win for j in qt_clip._SAVES), 60)
+    assert asked == [[win.path]] and set(win.saved_hid.values()) == {False}
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_an_editor_closed_during_its_export_says_what_becomes_of_it(qapp, reg, tmp_path, monkeypatch, ok):
+    """Test round 1.65: "macht es Sinn da eine meldung aufzupoppen? die aufnahme wird trotzdem erstellt auch wenn man es schliesst"."""
+    win = _wishes(test_montage._window(qapp, _video(str(tmp_path / "a.mkv")), tmp_path, reg))      # closed here, and then it is gone
+    go, told = threading.Event(), []
+    monkeypatch.setattr(clipedit, "export", lambda *a, **k: (go.wait(30) and ok, "" if ok else "full"))
+    win.on_away = lambda what, text: told.append((what, text))
+    _look(qapp, win, [Part(0, 2)], 1.0)
+    win._censor_on = False
+    win.save(purpose="youtube")
+    name = os.path.basename(next(j.out for j in qt_clip._SAVES if j.win is win))
+    assert not told
+    win.close()
+    assert win._closed and [w for w, _t in told] == ["goes on"] and name in told[0][1]
+    go.set()
+    assert _pump(qapp, lambda: len(told) > 1, 30)
+    assert told[1] == (("saved", name) if ok else ("failed", i18n._("Clip nicht gespeichert: {why}", why="full"))) and len(told) == 2
+
+
 def test_a_recording_replaced_during_the_search_is_not_exported(editor, qapp, tmp_path, monkeypatch):
     win = editor(_with_names(str(tmp_path / "n.mkv")))
     _look(qapp, win, [Part(0, 4, zoom=FIXED)], 1.0)

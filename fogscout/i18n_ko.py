@@ -9069,6 +9069,8 @@ T = {
         "대기 중",
     "Namen werden verdeckt":
         "이름이 가려집니다",
+    "Export läuft weiter": "내보내기가 계속됩니다",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "창을 닫아도 클립은 완성됩니다: {files}",
     "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "클립과 라운드는 YouTube에 올라갈 때까지 여기에 표시됩니다.",
     "Kein Video wartet":
         "대기 중인 영상 없음",

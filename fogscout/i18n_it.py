@@ -9112,6 +9112,8 @@ T = {
         "in attesa",
     "Namen werden verdeckt":
         "i nomi verranno nascosti",
+    "Export läuft weiter": "L'esportazione continua",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "La clip viene completata anche senza la finestra: {files}",
     "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Qui trovi le tue clip e partite finché non sono su YouTube.",
     "Kein Video wartet":
         "Nessun video in attesa",
