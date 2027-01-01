@@ -10,6 +10,7 @@ import re
 import struct
 import subprocess
 import sys
+import threading
 import time
 import types
 
@@ -364,7 +365,7 @@ def test_seconds_whose_sound_could_not_be_mixed_are_not_joined_to_a_round_with_a
     t = own(pre=True)
     t.after("game", True)
     t.kept(1.0)
-    joined, fails = ownrec._joined, [1]
+    joined, fails = ownrec._joined, [1] * len(ownrec.MIXERS)
     monkeypatch.setattr(ownrec, "_joined", lambda ff, inputs, names, mixed, *a: not (mixed and fails and fails.pop()) and joined(
         ff, inputs, names, mixed, *a))
     t.after("start", dict(ROUND, t=time.time()))
@@ -752,6 +753,38 @@ def test_the_quit_in_a_round_leaves_its_parts_and_the_next_start_makes_the_recor
     assert (r.label, r.killer, r.role, round(r.t), len(r.marks)) == ("Coal Tower", "Nurse", "killer", round(began), 1)
     assert n.files() == [r.file] and r.extra["own"] == ["mix", "pc", "mic"] and r.pre_s > 0.4 and plays(os.path.join(n.folder, r.file))
     assert began < r.end < time.time() and n.recorder.active is None
+
+
+@real
+def test_the_quit_while_a_round_is_made_one_file_leaves_no_ffmpeg_and_its_parts(own, monkeypatch):
+    """FSC-0138: Fog Scout was gone after some seconds, ffmpeg went on alone for the rest of it."""
+    t, begun, run, popen = own(), threading.Event(), obsrec._run, subprocess.Popen
+    monkeypatch.setattr(obsrec, "QUIT_STOP_S", 1.0)
+    t.after("game", True)
+    t.after("start", dict(ROUND, t=time.time() - 5))
+    t.lasts(1.0)
+    t.after("mark")
+    made = []
+
+    def slow(args, *a, **k):
+        begun.set()
+        return run([args[0], "-readrate", "0.02", *args[1:]] if "matroska" in args else args, *a, **k)
+    monkeypatch.setattr(obsrec, "_run", slow)
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: made.append(popen(*a, **k)) or made[-1])
+    quits = threading.Thread(target=lambda: begun.wait(60) and t.recorder.quit())
+    quits.start()
+    t.after("stop", {})
+    took = time.monotonic() - t.recorder._left_at
+    quits.join()
+    assert 0.9 < took < 1.0 + obsrec.CLIP_QUIT_S and made and all(p.poll() is not None for p in made)
+    assert t.recorder.active is None and t.index() == [] and t.files(".mkv") == [] and t.told("warn") == []
+    assert [f.split(".")[-2] for f in t.parts()] == ["mic", "note", "pc", "picture"] and not [f for f in t.files() if f.endswith(".tmp")]
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    monkeypatch.setattr(obsrec, "_run", run)
+    t.recorder.cmds.get_nowait()
+    n = again(own, t)
+    [r] = n.index()
+    assert r.label == "Coal Tower" and len(r.marks) == 1 and r.extra["own"] == ["mix", "pc", "mic"] and plays(os.path.join(n.folder, r.file))
 
 
 @real
