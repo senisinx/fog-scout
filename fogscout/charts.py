@@ -19,7 +19,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .i18n import N_, _
+from .i18n import N_, _, decimal
 from .overlay_render import draw_text, fit_text, text_length
 
 # id, title in the card (upper case like the system values), name in the settings
@@ -160,7 +160,7 @@ def kills_chart(kills) -> Chart:
     if not ks:
         return Chart("kills", "bars", lo=0, hi=4, ticks=(0, 2, 4))
     avg = sum(ks) / len(ks)
-    return Chart("kills", "bars", ks[-12:], 0, 4, (0, 2, 4), value=_("Ø {n}", n=f"{avg:.1f}".replace(".", ",")))
+    return Chart("kills", "bars", ks[-12:], 0, 4, (0, 2, 4), value=_("Ø {n}", n=decimal(f"{avg:.1f}")))
 
 
 def outcome(role: str, kills=None, escaped=None) -> str:
@@ -387,7 +387,8 @@ def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
             return bottom - (min(max(v, c.lo), c.hi) - c.lo) / span * (bottom - y0 - 2) - 1
         for t in c.ticks:
             d.line((left, yv(t), x1, yv(t)), fill=p.grid, width=1)
-            draw_text(d, (left - 3, yv(t)), _tick(t), font, p.dim, anchor="rm")
+            # the topmost figure stays below its line: it stuck to the title above
+            draw_text(d, (left - 3, max(yv(t), y0 + font.size * 0.5)), _tick(t), font, p.dim, anchor="rm")
         if not c.data:
             return
         n = len(c.data)

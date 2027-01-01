@@ -67,6 +67,35 @@ def test_the_series_say_what_the_round_and_the_day_hold():
     assert charts.time_chart(134, 612).value == "2:14" and charts.time_chart(134, 612).data == (134, 612)
 
 
+def test_the_figures_beside_a_plot_stay_out_of_the_title_above(monkeypatch):
+    """The topmost one stuck to "KILLS TODAY": it was centred on the first line, which is right under the title."""
+    texts, draw_text = [], charts.draw_text
+    monkeypatch.setattr(charts, "draw_text", lambda d, xy, text, font, *a, **k: (
+        texts.append((text, d.textbbox(xy, text, font, anchor=k.get("anchor")))), draw_text(d, xy, text, font, *a, **k)))
+    for width in (200, 460, 900):
+        texts.clear()
+        cs = [charts.sample(k) for k in ("kills", "wait", "fps")]
+        charts.draw(cs, width)
+        titles = [b for t, b in texts if t in {c.title for c in cs} | {c.value for c in cs}]
+        ticks = [(t, b) for t, b in texts if t in {charts._tick(v) for c in cs for v in c.ticks}]
+        assert len(titles) == 6 and len(ticks) == sum(len(c.ticks) for c in cs)
+        for t, b in ticks:
+            over = [o[3] for o in titles if b[0] < o[2] and o[0] < b[2] and o[1] < b[1]]
+            assert not over or b[1] - max(over) >= width * 0.015, (width, t)
+
+
+def test_a_figure_has_the_decimal_sign_of_the_language():
+    from fogscout import i18n, sysview
+    before = i18n.current()
+    try:
+        for code, sign in (("de", ","), ("it", ","), ("ru", ","), ("en", "."), ("zh", "."), ("ja", "."), ("ko", ".")):
+            i18n.set_language(code)
+            assert f"2{sign}5" in charts.kills_chart([2, 3]).value, code
+            assert sysview._num(7.14, " GB", 1) == f"7{sign}1 GB", code
+    finally:
+        i18n.set_language(before)
+
+
 def test_the_system_history_keeps_ten_minutes_of_new_readings():
     h = charts.SystemHistory(keep_s=60)
     snap = SimpleNamespace(t=100.0, fps=140.0, gpu_temp=60.0, cpu_load=None)
