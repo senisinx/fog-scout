@@ -29,6 +29,7 @@ log = logging.getLogger(__name__)
 BLOCK = 4 << 20                       # read, written, and looked whether to stop
 SYNC_EVERY = 64 << 20                 # so much at most waits in Windows' memory: a stop is not held up by a slow drive, nor the game
 PART_RE = re.compile(r"\..+\.(\d+)\.[0-9a-f]{8}" + re.escape(fsops.TMP_SUFFIX))
+SECTOR = 4096                         # … or a part of that, on every drive
 FILE_FLAG_NO_BUFFERING, FILE_FLAG_SEQUENTIAL_SCAN = 0x20000000, 0x08000000
 THREAD_MODE_BACKGROUND_BEGIN = 0x10000
 RETRY_S = 60.0                        # what cannot be done now (in use, locked, an error) is tried again after this long
@@ -182,6 +183,8 @@ def _from_disk(path: str):
                                 return
                             done += n.value
                             yield buf[:n.value]
+                            if n.value % SECTOR:                  # the end: FAT refuses to read on from within a sector
+                                return
                         err = ctypes.get_last_error()
                     finally:
                         del at
@@ -379,6 +382,7 @@ class Moves:
             job = self._job(key)
             if job is None or parts and job.to != self._to:           # (another folder was chosen meanwhile)
                 self._drop(parts)
+                self._compared.pop(key, None)                         # its drive went: what was found there says nothing any more
                 self._wait(key)
             elif parts is not None:
                 self._name(job, parts)
@@ -604,6 +608,8 @@ class Moves:
                 ident = fsops.identity(os.stat(path or ""))
                 out[new] = ident if same(path, size, sha, stop) else ""
             except FileNotFoundError:
+                if not os.path.isdir(dst):                          # the drive went, not the copy
+                    raise
                 out[new] = None
         return out
 

@@ -216,3 +216,38 @@ def test_the_thread_waits_behind_the_other_programs():
     said = []
     Mover(lambda _key, result: said.append(result)).start("a", again)
     assert _wait(lambda: said) and said[0] == (0, 400)                                   # ERROR_THREAD_MODE_ALREADY_BACKGROUND
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' way of reading")
+@pytest.mark.parametrize("size", [1, 4096, 5000, 8192, 8193, 20480])
+def test_a_drive_that_refuses_to_read_on_from_within_a_sector_is_read_in_full(tmp_path, monkeypatch, size):
+    """As FAT may: error 87 where NTFS tells the end of the file."""
+    import ctypes
+    path, data, real, at = tmp_path / "a", bytes(range(256)) * 80 + b"x", ctypes.WinDLL, [0]
+    path.write_bytes(data[:size])
+
+    class Kernel:
+        def __init__(self, *a, **k):
+            self._k = real(*a, **k)
+            self.ReadFile = self._read
+            self.CreateFileW, self.CloseHandle = self._k.CreateFileW, self._k.CloseHandle
+
+        class _Read:
+            def __init__(self, k):
+                self._k = k
+
+            def __call__(self, h, buf, most, n, _o):
+                if at[0] % 512:
+                    ctypes.set_last_error(87)
+                    return 0
+                self._k.ReadFile.argtypes = self.argtypes
+                ok = self._k.ReadFile(h, buf, most, n, None)
+                at[0] += n._obj.value
+                return ok
+
+        @property
+        def _read(self):
+            return self._Read(self._k)
+    monkeypatch.setattr(farmmove, "BLOCK", 8192)
+    monkeypatch.setattr(ctypes, "WinDLL", Kernel)
+    assert b"".join(farmmove._from_disk(str(path))) == data[:size] and at[0] == size

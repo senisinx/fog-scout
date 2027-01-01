@@ -12,7 +12,7 @@ import pytest
 from fogscout import farmmove, filekey, fsops, obsrec, recindex, recroots
 from fogscout.recindex import load_index, save_index
 import test_farming_folder
-from test_farming_folder import GB, T, _file, _recorder, _work
+from test_farming_folder import GB, T, _awake, _file, _recorder, _work
 
 sticks = test_farming_folder.sticks
 
@@ -194,6 +194,80 @@ def test_after_a_restart_the_copy_is_read_again_before_the_original_goes(sticks,
     assert _files(sticks["D"]) == []
     got = {k: open(os.path.join(sticks["E"], getattr(x, k)), "rb").read() for k in NAMES}
     assert got == {k: FULL[n] for k, n in NAMES.items()} and len(_listed(r)) == 1
+
+
+@pytest.mark.parametrize("back", ["later", "at once"])
+def test_a_drive_that_goes_while_the_copy_is_read_again_says_nothing_of_it(sticks, monkeypatch, back):
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"])
+    _go(_start(sticks))
+    there = {n: os.stat(os.path.join(sticks["E"], n)).st_mtime_ns for n in NAMES.values()}
+    r, real, folder, away = _start(sticks), farmmove.same, sticks["E"], sticks["E"] + "-away"
+
+    def same(path, *rest):
+        os.rename(folder, away)
+        sticks["E"] = None
+        try:
+            return real(path, *rest)
+        finally:
+            if back == "at once":
+                monkeypatch.setattr(farmmove, "same", real)
+    monkeypatch.setattr(farmmove, "same", same)
+    copied = []
+    monkeypatch.setattr(farmmove, "copy", lambda *_a: copied.append(1) or [])
+    done = r.moves.done
+
+    def came_back(key, result):
+        if back == "at once":
+            os.rename(away, folder)
+            sticks["E"] = folder
+        done(key, result)
+    monkeypatch.setattr(r.moves, "done", came_back)
+    r.moves.step()
+    _work(r)
+    monkeypatch.setattr(farmmove, "same", real)
+    monkeypatch.setattr(r.moves, "done", done)
+    if back == "later":
+        os.rename(away, folder)
+        sticks["E"] = folder
+    _awake(r)
+    r.moves._later.clear()
+    r.moves.poke()
+    r.moves.step()
+    _work(r)
+    assert not copied and len(load_index(folder)) == 1 and len(_listed(r)) == 1
+    monkeypatch.setattr(farmmove, "SETTLE_S", 0.0)
+    _go(r)
+    assert not copied and _files(sticks["D"]) == [] and load_index(sticks["D"]) == []
+    assert there == {n: os.stat(os.path.join(folder, n)).st_mtime_ns for n in NAMES.values()}
+
+
+def test_a_copy_that_was_away_since_it_was_read_is_read_once_more(sticks, monkeypatch):
+    """Somebody changed it at another PC, and its size is the same."""
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"])
+    _go(_start(sticks))
+    monkeypatch.setattr(farmmove, "SETTLE_S", 0.0)
+    r, folder = _start(sticks), sticks["E"]
+    done = r.moves.done
+
+    def went(key, result):
+        assert all(result.values())
+        sticks["E"] = None
+        done(key, result)
+    monkeypatch.setattr(r.moves, "done", went)
+    r.moves.step()
+    _work(r)
+    monkeypatch.setattr(r.moves, "done", done)
+    with open(os.path.join(folder, "a.mkv"), "r+b") as fh:
+        fh.write(b"x")
+    sticks["E"] = folder
+    _awake(r)
+    _go(r)
+    assert _files(sticks["D"]) == [] and len(_listed(r)) == 1
+    [x] = load_index(folder)
+    with open(os.path.join(folder, x.file), "rb") as fh:
+        assert fh.read() == FULL["a.mkv"]
 
 
 def test_a_name_that_is_taken_is_left_alone(sticks):
