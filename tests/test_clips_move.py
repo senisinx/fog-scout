@@ -169,26 +169,39 @@ def test_a_round_that_begins_stops_the_copy(sticks, monkeypatch):
     monkeypatch.setattr(clipmove, "copy", begins)
     _go(r)
     assert runs == [1] and _lie(sticks) == {"D": [NAME], "F": []} and r.clip_moves._tries == 0
+    assert not any(map(farmmove.PART_RE.fullmatch, os.listdir(clips_dir(sticks["F"]))))              # stopped on its way, not when it was through
     runs.append(1)
     _go(r)
     _arrived(sticks)
 
 
 @pytest.mark.parametrize("why", ["queued", "open", "link"])
-def test_what_is_in_use_waits(sticks, why):
-    r = _start(sticks)
+def test_what_is_in_use_waits(sticks, monkeypatch, why):
+    r, copy, runs = _start(sticks), clipmove.copy, []
+    monkeypatch.setattr(clipmove, "copy", lambda *a: [runs.append(1), copy(*a)][1])
     _made(r, sticks)
     path = os.path.join(clips_dir(sticks["D"]), NAME)
     r.protect({("d|rec", f"Clips/{NAME}")} if why == "queued" else {path} if why == "open" else ())
     r.link_due = lambda rel, place: why == "link" and (rel, place) == (f"Clips/{NAME}", "d|rec")
     _go(r)
-    assert _lie(sticks) == {"D": [NAME], "F": []}
+    assert _lie(sticks) == {"D": [NAME], "F": []} and not runs
     r._set_link("clip", f"Clips/{NAME}", "video")
     r.protect(())
     r.link_due = lambda *_a: False
     r.clip_moves._later.clear()
     _go(r)
     assert _arrived(sticks).yt == "video"
+
+
+def test_opened_just_before_the_copy_begins_it_is_left_alone(sticks, monkeypatch):
+    r = _start(sticks)
+    _made(r, sticks)
+    monkeypatch.setattr(clipmove, "copy", lambda *_a: pytest.fail("copied"))
+    r.clip_moves.poke()
+    r.clip_moves.step()
+    r.protect({os.path.join(clips_dir(sticks["D"]), NAME)})
+    _work(r)
+    assert _lie(sticks) == {"D": [NAME], "F": []} and r.clip_moves._tries == 0
 
 
 def test_opened_while_it_was_copied_it_stays(sticks, monkeypatch):
@@ -210,11 +223,14 @@ def test_opened_while_both_are_there_the_original_waits(sticks, monkeypatch):
     r.protect({os.path.join(clips_dir(sticks["D"]), NAME)})
     r.clip_moves._later.clear()
     _go(r)
-    assert _lie(sticks) == {"D": [NAME], "F": [NAME]}
+    assert _lie(sticks) == {"D": [NAME], "F": [NAME]} and [c.yt for c in _entries(sticks, "F")] == [""]
+    cs = _entries(sticks, "D")                                                           # it went up from here meanwhile
+    cs[0].yt = "video"
+    save_clips(clips_dir(sticks["D"]), cs)
     r.protect(())
     r.clip_moves._later.clear()
     _go(r)
-    _arrived(sticks)
+    assert _arrived(sticks).yt == "video"
 
 
 # ------------------------------------------------------------------ what can go wrong
@@ -305,6 +321,7 @@ def test_another_choice_meanwhile_finishes_the_one_under_way(sticks, monkeypatch
     r = _start(sticks, "E", "F")
     _go(r)
     _arrived(sticks)
+    assert not os.path.isdir(clips_dir(sticks["E"]))
 
 
 def test_the_folder_a_clip_is_on_its_way_to_is_not_let_go(sticks):

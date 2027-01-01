@@ -300,6 +300,12 @@ def test_what_hid_its_names_itself_is_known_of_a_clip_there(clips, sticks):
     clips.recorder.others.look()
     at = {v: os.path.join(clips_dir(sticks[v]), "x.mp4") for v in "DF"}
     assert [clips._names_hid(at[v]) for v in "DF"] == [False, True]
+    big = os.path.join(clips_dir(sticks["F"]), "Coal Tower.mp4")                         # a name with capitals, as most are
+    os.rename(at["F"], big)
+    save_clips(clips_dir(sticks["F"]), [recroots.replace(c, file="Coal Tower.mp4")])
+    clips.recorder.others.look()
+    assert clips._names_hid(big) is True
+    at["F"] = big
     sticks["F"] = None
     os.rename(at["F"], at["F"] + "x")
     assert clips._names_hid(at["F"]) is False
