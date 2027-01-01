@@ -161,9 +161,9 @@ TIPS = {
         "Eine eigene Karte, solange eine Map im Match zu sehen ist: wie viele Runden du heute gespielt hast, wie "
         "lange, Ø Kills bzw. Entkommen laut Stats-Seite und die Uhrzeit. Position darunter, Grösse über den "
         "Grössenregler („Heute“ wählen).",
-    "Serie der laufenden Sitzung (4K / Entkommen)":
-        "Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der "
-        "laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.",
+    "Serie der laufenden Sitzung (ab 3K / Entkommen)":
+        "Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der "
+        "laufenden Sitzung – Farming zählt nicht.",
     "Dunkle Fläche hinter „Heute“":
         "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter „Heute“.",
     "Eingaben mit der Aufnahme speichern (für den Clip-Editor)":

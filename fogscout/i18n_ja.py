@@ -6130,8 +6130,8 @@ T = {
         'タイマーの下に、右上のスコアイベントから集計したこの試合のカテゴリ別ポイントを表示します（BRU/DEV/HUN/SAC または OBJ/SUR/ALT/BOL、千単位。MAX = カテゴリ上限）。',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         'このマップで前回（日付、結果）',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        '現在のセッションの連続記録（4K / 脱出）',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        '現在のセッションの連続記録（3K 以上 / 脱出）',
     'Zuletzt hier: {date} · {result}':
         '前回ここで：{date} · {result}',
     'Zuletzt hier: {date}':
@@ -6144,8 +6144,8 @@ T = {
         'システム値のこの行のオン/オフ：1 秒あたりのフレーム数。HWiNFO が測定している場合のみ（HWiNFO の共有メモリから読み取り、ゲームからは読み取りません）。既定はオフ。',
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         '戦績の下に、このマップを前回プレイした日を表示します。そのラウンドが統計ページのデータと結び付いていれば結果（キル数または脱出）も、なければ日付のみ。',
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        '「今日」に「連続」の行：現在のセッションで連続した 4K（キラー）または脱出（サバイバー）の回数。統計ページに基づき、ファーミングは数えません。',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        '「今日」に「連続」の行：現在のセッションで連続した勝利（キラー、3 キル以上）または脱出（サバイバー）の回数。ファーミングは数えません。',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         'GitHub の制限に達しました – {time} 以降に再試行してください',

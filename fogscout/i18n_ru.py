@@ -6130,8 +6130,8 @@ T = {
         'Показывает под таймером очки этого раунда по категориям, подсчитанные по событиям счёта справа вверху (BRU/DEV/HUN/SAC или OBJ/SUR/ALT/BOL, в тысячах; MAX = категория заполнена).',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         'Последний раз на этой карте (дата, результат)',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        'Серия текущей сессии (4K / побег)',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        'Серия текущей сессии (от 3K / побег)',
     'Zuletzt hier: {date} · {result}':
         'Последний раз здесь: {date} · {result}',
     'Zuletzt hier: {date}':
@@ -6144,8 +6144,8 @@ T = {
         'Строка в системных значениях вкл/выкл: кадры в секунду, только если их измеряет HWiNFO (читается из общей памяти HWiNFO, никогда из игры). По умолчанию выключено.',
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         'Показывает под итогом, когда вы в последний раз играли на этой карте – с результатом, если раунд связан с данными страницы статистики (убийства или побег), иначе только дату.',
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        'Строка «Серия» в «Сегодня»: сколько 4K (убийца) или побегов (выживший) подряд в текущей сессии – по данным страницы статистики; фарм не считается.',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        'Строка «Серия» в «Сегодня»: сколько побед (убийца, от 3 убийств) или побегов (выживший) подряд в текущей сессии; фарм не считается.',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         'Лимит GitHub исчерпан – повторите после {time}',

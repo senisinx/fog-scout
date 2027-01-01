@@ -378,7 +378,7 @@ class OverlayTab:
                                                       variable=self.today_backdrop_var,
                                                       command=self._look_flags_changed)).pack(anchor="w", pady=(2, 0))
         self.today_streak_var = ui.BooleanVar(value=o.get("today_streak", False))
-        self._reg("ov.today_streak", ui.Checkbutton(tf, text=_("Serie der laufenden Sitzung (4K / Entkommen)"),
+        self._reg("ov.today_streak", ui.Checkbutton(tf, text=_("Serie der laufenden Sitzung (ab 3K / Entkommen)"),
                                                     variable=self.today_streak_var,
                                                     command=self._look_flags_changed)).pack(anchor="w", pady=(2, 0))
         mf = self._reg("ov.music_f", ui.LabelFrame(f, text=_("Musik"), padding=8))

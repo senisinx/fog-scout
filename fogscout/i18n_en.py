@@ -4568,8 +4568,8 @@ EN = {
         'Shows the points of this round per category below the timer, counted from the score events top right (BRU/DEV/HUN/SAC or OBJ/SUR/ALT/BOL, in thousands; MAX = category full).',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         'Last time on this map (date, result)',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        'Streak of the current session (4K / escaped)',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        'Streak of the current session (3K+ / escaped)',
     'Zuletzt hier: {date} · {result}':
         'Last here: {date} · {result}',
     'Zuletzt hier: {date}':
@@ -4582,8 +4582,8 @@ EN = {
         "Row in the system values on/off: frames per second, only when HWiNFO measures them (read from HWiNFO's shared memory, never from the game). Off by default.",
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         'Shows below the record when you last played this map – with the result if the round is linked to data from the stats page (kills or escaped), otherwise only the date.',
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        'A row “Streak” in “Today”: how many 4Ks (killer) or escapes (survivor) in a row in the current session – from the stats page; farming does not count.',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        'A row “Streak” in “Today”: how many wins (killer, from 3 kills) or escapes (survivor) in a row in the current session; farming does not count.',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         'GitHub limit reached – try again from {time}',

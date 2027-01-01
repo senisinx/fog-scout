@@ -102,7 +102,7 @@ DEFAULTS = {
         "today_xy": [1.0, 0.0],         #   bottom_left / custom (centre of the card as a share of the window)
         "today_scale": 1.0,             # size of "today" (slider 60–200 %)
         "today_backdrop": False,        # dark area behind "today"
-        "today_streak": False,          # row "Serie" in "today": 4Ks / escapes in a row of the running session
+        "today_streak": False,          # row "Serie" in "today": wins (3K+) / escapes in a row of the running session
         "show_inputs": False,           # 1.39: the input card "Eingaben" (keys / mouse / gamepad held right now)
         "inputs_layout": "auto",        #   auto (device used last) / keyboard / gamepad
         "inputs_pos": "bottom_right",   #   bottom_left / bottom_right (in the black bar) / custom
