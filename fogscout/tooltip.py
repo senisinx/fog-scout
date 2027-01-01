@@ -306,7 +306,7 @@ TIPS = {
     "Albumcover zeigen":
         "Das Bild zum Lied links neben Titel und Interpret – Windows liefert es mit; es bleibt nur im Speicher.",
     "OLED-Schwarz":
-        "Hintergründe in echtem Schwarz statt Dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder "
+        "Hintergründe fast schwarz statt dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder "
         "Akzentfarbe. Im hellen Modus ohne Wirkung.",
     "Anordnung zurücksetzen": "Stellt die Kästen auf allen Seiten, die Reiter-Reihen (Statistik, Overlay) und die "
                               "Navigation links wieder in die ursprüngliche Reihenfolge.",

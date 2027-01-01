@@ -825,7 +825,7 @@ def test_whose_file_window_opens(qapp, keep, monkeypatch, win, own, admin, nativ
 
 
 @pytest.mark.parametrize("theme_name", list(qt_theme.THEMES))
-def test_the_writing_on_true_black_is_softer_and_still_clear(theme_name):
+def test_the_writing_on_oled_black_is_softer_and_still_clear(theme_name):
     """Test round 2.0: no stronger contrast than in the dark design, and the quieter lines stay quieter."""
     try:
         qt_theme.set_theme(theme_name)
@@ -836,6 +836,38 @@ def test_the_writing_on_true_black_is_softer_and_still_clear(theme_name):
         qt_theme.set_theme("gold")
     on = lambda c, k: qt_theme.contrast(c[k], c["bg"])                              # noqa: E731
     assert 9 < on(oled, "fg") <= on(dark, "fg") and on(oled, "fg") > on(oled, "dim") + 2 and on(oled, "head") > on(oled, "fg")
+
+
+@pytest.mark.parametrize("own", ("",) + qt_theme.SWATCHES + ("#ffffff", "#000000", "#ffff00", "#000080"))
+def test_oled_black_is_almost_black_and_every_word_on_it_can_be_read(own):
+    """FSC-0138: the user chose "Sehr dunkles Grau statt Schwarz" – every surface is darker than in the dark design, none is black
+    (a pixel that is off), and what is written there keeps its contrast with every theme and own colour."""
+    try:
+        for name in ("custom",) if own else qt_theme.THEMES:
+            qt_theme.set_theme(name, False, own or None)
+            dark = qt_theme.colours(True)
+            qt_theme.set_theme(name, True, own or None)
+            c = qt_theme.colours(True)
+            for k in ("bg", "panel", "field", "card", "nav", "nav_sel", "bar", "btn", "btn_hover", "hover"):
+                red, green, blue = (int(c[k][i:i + 2], 16) for i in (1, 3, 5))
+                assert min(red, green, blue) >= 12 and (name == "table" or qt_theme.contrast(c[k], "#000000") < qt_theme.contrast(dark[k], "#000000")), (name, k)
+            for ink in ("fg", "head", "dim", "accent", *qt_theme.STATE_KINDS, "danger"):
+                for bg in ("bg", "panel", "field", "card", "nav"):
+                    assert qt_theme.contrast(c[ink], c[bg]) >= qt_theme.MIN_CONTRAST, (name, ink, bg)
+            for bg in ("btn", "btn_hover", "sel_bg"):
+                assert min(qt_theme.contrast(c[k], c[bg]) for k in ("fg", "dim", "danger")) >= qt_theme.MIN_CONTRAST, (name, bg)
+    finally:
+        qt_theme.set_theme("gold")
+
+
+def test_nothing_calls_oled_black_true_black():
+    """… and the small picture to choose it by shows its own colours."""
+    from fogscout import i18n, qt_rows, settingspec, tooltip
+    assert qt_rows.LOOKS[2][:2] == (qt_theme.OLED["bg"], qt_theme.OLED["card"])
+    [row] = [i[2] for i in settingspec.GENERAL[0][4] if i[0] == "item" and "OLED" in i[2]]
+    for lang, almost in (("de", "fast schwarz"), ("en", "almost black"), ("it", "quasi ner"), ("ru", "почти чёрн"), ("zh", "近黑色"), ("ja", "ほぼ黒"), ("ko", "거의 검은색")):
+        for text in (row, tooltip.TIPS["OLED-Schwarz"]):
+            assert almost in (i18n.table(lang)[text] if lang != "de" else text), (lang, text)
 
 
 def test_a_file_window_answers_once_and_none_stays_behind(qapp, keep, tmp_path, monkeypatch):
@@ -1188,7 +1220,7 @@ def test_the_look_kartentisch_and_cards_without_an_outline():
         assert qt_theme.contrast(dark["fg"], dark["card"]) >= 7 and qt_theme.contrast(light["fg"], light["card"]) >= 7
         qt_theme.set_theme("table", oled=True)
         oled = qt_theme.colours(True)
-        assert oled["bg"] == "#000000" and oled["card"] == qt_theme.OLED["card"] and oled["accent"] == "#d99a3c"
+        assert oled["bg"] == qt_theme.OLED["bg"] and oled["card"] == qt_theme.OLED["card"] and oled["accent"] == "#d99a3c"
 
         def edge(css):
             return re.search(r'QFrame\[class="card"\] \{ background: [^;]+; border: 1px solid ([^;]+);', css).group(1)
@@ -1946,7 +1978,7 @@ def test_colour_themes_stay_readable(key):
     qt_theme.set_theme("nope")
     assert qt_theme.colours(True)["accent"] == theme.DARK["accent"]
     qt_theme.set_theme("blue", oled=True)
-    assert qt_theme.colours(True)["bg"] == "#000000" and qt_theme.colours(False)["bg"] != "#000000"
+    assert qt_theme.colours(True)["bg"] == qt_theme.OLED["bg"] != qt_theme.colours(False)["bg"]
     qt_theme.set_theme("gold")
 
 

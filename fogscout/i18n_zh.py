@@ -2720,9 +2720,9 @@ T = {
     'BP/H ':
         '血点/时 ',
     'OLED-Schwarz':
-        'OLED 纯黑',
-    'Hintergründe in echtem Schwarz statt Dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
-        '背景使用纯黑而非深灰，适合 OLED 屏幕，且与所有强调色搭配。浅色模式下无效。',
+        'OLED 黑',
+    'Hintergründe fast schwarz statt dunkelgrau – passt zu OLED-Bildschirmen und geht mit jeder Akzentfarbe. Im hellen Modus ohne Wirkung.':
+        '背景使用近黑色而非深灰，适合 OLED 屏幕，且与所有强调色搭配。浅色模式下无效。',
     'Eigene Farbe':
         '自定义颜色',
     'Eigene Farbe …':
@@ -8177,7 +8177,7 @@ T = {
     "Ganze Platte": "整个磁盘",
     "Sprache / Language": "语言 / Language",
     "Für Fog Scout. Die Sprache im Spiel steht unter Erkennung.": "用于 Fog Scout。游戏语言在“识别”中设置。",
-    "Hell, dunkel oder ganz schwarz für OLED-Bildschirme.": "浅色、深色，或适合 OLED 屏幕的纯黑。",
+    "Hell, dunkel oder fast schwarz für OLED-Bildschirme.": "浅色、深色，或适合 OLED 屏幕的近黑色。",
     "Für Schalter, Knöpfe und Markierungen.": "用于开关、按钮和高亮。",
     "Dunkelgrüne Flächen, helle Schrift wie Papier, Bernstein als Farbe.": "深绿色背景，纸张般的浅色文字，琥珀色点缀。",
     "Für alle Seiten von Fog Scout, nicht für das Overlay im Spiel.": "用于 Fog Scout 的所有页面，不影响游戏中的叠加层。",

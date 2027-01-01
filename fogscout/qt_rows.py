@@ -281,7 +281,7 @@ class Segment(QWidget):
 
 # window, side, faint words, words – what the small pictures show (each look as it is, whatever the page looks like now)
 LOOKS = (("#f3f3f4", "#ffffff", "#c6c8cc", "#8b8f98"), ("#1e1f22", "#2b2d31", "#4c4f57", "#9ba1a9"),
-         ("#000000", "#0f0f11", "#2d2f34", "#8b8f98"))
+         (qt_theme.OLED["bg"], qt_theme.OLED["card"], "#3a3d43", "#8b8f98"))
 
 
 class _Look(QAbstractButton):
