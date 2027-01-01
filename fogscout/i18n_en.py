@@ -7795,8 +7795,12 @@ EN = {
         "Minimal",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "\"Minimal\" shows only the map, its name and the round time in the game, and loadouts if you like. Rounds are still counted, and match data you have set up are still read in. Fog Scout does not read points and result from the picture then.",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "Hidden: statistics, recordings, calculator, 1v1, timers, server and the other parts of the overlay. Your data stay.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "the file is still open in a program",
+    "verdeckt nichts":
+        "hides nothing",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "Hidden: statistics, recordings, calculator, 1v1, timers and the other parts of the overlay. Server stays only if you have chosen regions. Your data stay.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Change it under Settings → General → Feature set.",
     "„{page}“ gibt es nur bei „Alles“.":

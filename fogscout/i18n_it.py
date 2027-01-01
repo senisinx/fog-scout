@@ -9359,8 +9359,12 @@ T = {
         "Minimale",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "«Minimale» mostra nel gioco solo la mappa, il suo nome e la durata del round e, se vuoi, anche i loadout. I round vengono ancora contati e i dati partita configurati ancora letti. Punti e risultato non vengono letti dall'immagine.",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "Nascosti: statistiche, registrazioni, calcolatore, 1v1, timer, server e le altre parti dell'overlay. I tuoi dati restano.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "il file è ancora aperto in un programma",
+    "verdeckt nichts":
+        "non nasconde nulla",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "Nascosti: statistiche, registrazioni, calcolatore, 1v1, timer e le altre parti dell'overlay. Server resta solo se hai scelto delle regioni. I tuoi dati restano.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "Si cambia in Impostazioni → Generale → Set di funzioni.",
     "„{page}“ gibt es nur bei „Alles“.":

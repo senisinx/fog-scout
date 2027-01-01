@@ -465,6 +465,11 @@ def _search(app, query):
     return palette.rank(query, [e.prepare() for e in app.qt._palette_entries], app.settings.get("palette_recent") or [])
 
 
+def _set_by_user(app) -> str:
+    """The settings but for the window's place, which the window saves by itself a moment after it was shown."""
+    return json.dumps({k: v for k, v in app.settings.data.items() if k != "qt_geometry"}, sort_keys=True, default=str)
+
+
 def test_the_search_finds_what_is_there_and_says_where_the_rest_went(app_root, monkeypatch):
     app = test_scope._app(app_root, monkeypatch, test_scope._usual(scope="minimal"))
     q = app.qt
@@ -488,13 +493,13 @@ def test_the_search_finds_what_is_there_and_says_where_the_rest_went(app_root, m
         _turn(app)
         assert q.current_key() == "settings" and _seen(app, "mp.loadouts")
         assert not {e.kind for e in _search(app, "")} & {"only", "round"} and not asked       # no round is looked up for it
-        before = json.dumps(app.settings.data, sort_keys=True, default=str)
+        before = _set_by_user(app)
         q.show_page("overview")
         shown = []
         monkeypatch.setattr(q, "reveal", lambda page, key: shown.append((page, key)))
         app._palette_event("palette_pick", ("o:Statistik", False))
         assert shown == [("settings", "st.scope")] and q.current_key() == "settings"
-        assert json.dumps(app.settings.data, sort_keys=True, default=str) == before and app._minimal()
+        assert _set_by_user(app) == before and app._minimal()
         assert app.set_scope("all") == app.DONE
         hits = _search(app, "Statistik")
         assert ("page", "Statistik") in {(e.kind, e.title) for e in hits} and "only" not in {e.kind for e in q._palette_entries} and asked

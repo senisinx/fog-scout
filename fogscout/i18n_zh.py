@@ -9313,8 +9313,12 @@ T = {
         "精简",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "“精简”在游戏中只显示地图、地图名称和对局时间，也可以选择显示配装。对局仍会计数，已设置的比赛数据仍会读取。此时不会从画面读取分数和结果。",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "已隐藏：统计、录像、计算器、1v1、计时器、服务器以及悬浮窗的其他部分。你的数据会保留。",
+    "die Datei ist noch in einem Programm geöffnet":
+        "文件仍被某个程序打开",
+    "verdeckt nichts":
+        "没有遮住任何内容",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "已隐藏：统计、录像、计算器、1v1、计时器以及悬浮窗的其他部分。只有选择了区域时才保留“服务器”。你的数据会保留。",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "可在“设置 → 常规 → 功能范围”中切换。",
     "„{page}“ gibt es nur bei „Alles“.":

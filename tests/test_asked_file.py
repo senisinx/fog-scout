@@ -22,6 +22,9 @@ class Page:
     _delete_words = staticmethod(RecordingsTab._delete_words)
     both = False
 
+    def _rec_preview_stop(self):
+        self.said.append(("stopped", {}))
+
     def __init__(self, tmp_path, kind):
         self.kind, self.said, self.folder = kind, [], tmp_path / "rec"
         self.recorder = r = obsrec.Recorder(lambda event, **d: self.said.append((event, d)))
@@ -219,3 +222,36 @@ def test_the_buttons_and_the_menu_ask_anew(tmp_path):
     RecordingsTab._clip_delete(app)
     RecordingsTab._rec_delete(app)
     assert asked == []
+
+
+@pytest.mark.parametrize("held, tries", [(3, 4), (99, obsrec.DELETE_TRIES)], ids=["for a moment", "for good"])
+def test_a_file_that_is_open_is_tried_again_for_a_while(monkeypatch, held, tries):
+    """Test round 2.0: what the page's player still reads of it ends a moment later; the user is told what it is, not "PermissionError"."""
+    asked, error = [], PermissionError(13, "open")
+    error.winerror = obsrec.SHARING_VIOLATION
+
+    def delete(*a):
+        asked.append(a)
+        if len(asked) <= held:
+            raise error
+    monkeypatch.setattr(obsrec.fsops, "delete_inside", delete)
+    monkeypatch.setattr(obsrec, "DELETE_WAIT_S", 0)
+    if held < obsrec.DELETE_TRIES:
+        obsrec._delete_asked("folder", "file", "ident")
+    else:
+        with pytest.raises(PermissionError):
+            obsrec._delete_asked("folder", "file", "ident")
+        assert obsrec._why_not(error) == "die Datei ist noch in einem Programm geöffnet"
+    assert asked == [("folder", "file", "ident")] * tries
+
+
+def test_a_file_that_may_not_be_deleted_is_not_tried_again(monkeypatch):
+    asked = []
+
+    def delete(*a):
+        asked.append(a)
+        raise PermissionError(13, "read only")
+    monkeypatch.setattr(obsrec.fsops, "delete_inside", delete)
+    with pytest.raises(PermissionError) as e:
+        obsrec._delete_asked("folder", "file")
+    assert len(asked) == 1 and obsrec._why_not(e.value) == "PermissionError"

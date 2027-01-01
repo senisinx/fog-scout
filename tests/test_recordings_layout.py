@@ -1007,3 +1007,23 @@ def test_the_line_on_top_and_the_folder_belong_to_the_open_tab(opened, monkeypat
         assert "7 Aufnahmen" in app.rec_top_var.get() and app.rec_folder_btn._dbdms_tip().endswith(folder)
     app.rec_folder_btn.invoke()
     assert did == [obsrec.clips_dir(folder), folder]
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("kind", ["clip", "round"])
+def test_what_plays_here_can_be_deleted(opened, monkeypatch, kind):
+    """Test round 2.0: a click on a tile plays it, and while it played Windows refused to delete it – the program held it open."""
+    app = opened()
+    path = _clips(app)[1] if kind == "clip" else app._rec_tiles[2][0]
+    win = _pick_clip(app, path) if kind == "clip" else _pick(app, 2)
+    if not win.playing:
+        win.toggle_play()
+    assert app.pump(lambda: win.playing and getattr(win.player, "_proc", None) is not None, 20)
+    monkeypatch.setattr(app, "_ask", lambda *a, **k: True)
+    said, r = [], app.recorder
+    monkeypatch.setattr(r, "_warn", lambda text, *a, **k: said.append(text))
+    (app._clip_delete if kind == "clip" else app._rec_delete)()
+    assert not win.playing
+    while not r.cmds.empty():
+        r._command(*r.cmds.get())
+    assert said == [] and not os.path.exists(path)

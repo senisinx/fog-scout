@@ -1515,6 +1515,28 @@ def check_file(path: str) -> str | None:
 ObsSource.rec = sys.modules[__name__]
 
 
+SHARING_VIOLATION = 32                         # Windows: another handle has the file open
+DELETE_TRIES, DELETE_WAIT_S = 11, 0.2
+
+
+def _delete_asked(folder: str, path: str, ident=None):
+    """fsops.delete_inside for what the user deletes by hand. The page's player lets go of its file, but what it still reads of it
+    (the strip, the key pictures) ends a moment later: a file that is open is tried again for two seconds."""
+    for left in range(DELETE_TRIES - 1, -1, -1):
+        try:
+            fsops.delete_inside(folder, path, ident)
+            return
+        except PermissionError as e:
+            if not left or getattr(e, "winerror", None) != SHARING_VIOLATION:
+                raise
+        time.sleep(DELETE_WAIT_S)
+
+
+def _why_not(e: OSError) -> str:
+    """For the user: why a file was not deleted."""
+    return _("die Datei ist noch in einem Programm geöffnet") if getattr(e, "winerror", None) == SHARING_VIOLATION else type(e).__name__
+
+
 class Recorder(threading.Thread):
     """Talks to OBS off the UI thread. ``post(kind, **data)`` reports back: status (text, ok), started, saved,
     deleted, error."""
@@ -2783,12 +2805,12 @@ class Recorder(threading.Thread):
                 if p and os.path.normcase(os.path.abspath(p)) not in shared:                # 1.57.174: another entry has it too
                     try:
                         self._still_there(folder, at)
-                        fsops.delete_inside(folder, p, of.get(n))         # 1.33.5 (S2): and no link out of it
+                        _delete_asked(folder, p, of.get(n))               # 1.33.5 (S2): and no link out of it
                         gone.append(n)
                     except FileNotFoundError:
                         pass
                     except OSError as e:
-                        self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=n))
+                        self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=_why_not(e), file=n))
                         return
         finally:
             self._by_hand_done()
@@ -2885,11 +2907,11 @@ class Recorder(threading.Thread):
         try:
             self._still_there(folder, at)
             of = self.clip_moves.original(place, name)           # first: without it the clip would come back
-            fsops.delete_inside(folder, os.path.join(cdir, name), ident)     # 1.33.5 (S2): Clips/ no link either
+            _delete_asked(folder, os.path.join(cdir, name), ident)           # 1.33.5 (S2): Clips/ no link either
         except FileNotFoundError:
             pass
         except OSError as e:
-            self._warn(_("Clip nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=name))
+            self._warn(_("Clip nicht gelöscht ({error}): {file}", error=_why_not(e), file=name))
             return
         finally:
             self._by_hand_done()

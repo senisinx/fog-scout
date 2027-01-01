@@ -9316,8 +9316,12 @@ T = {
         "ミニマル",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "「ミニマル」では、ゲーム内にマップ、マップ名、ラウンド時間だけを表示します。ロードアウトも追加できます。ラウンドは引き続き数えられ、設定済みのマッチデータも引き続き読み込まれます。ポイントと結果は画面から読み取りません。",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "非表示：統計、録画、計算機、1v1、タイマー、サーバー、オーバーレイのその他の部分。データは残ります。",
+    "die Datei ist noch in einem Programm geöffnet":
+        "ファイルがまだプログラムで開かれています",
+    "verdeckt nichts":
+        "何も隠していません",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "非表示：統計、録画、計算機、1v1、タイマー、オーバーレイのその他の部分。「サーバー」は地域を選んでいる場合だけ残ります。データは残ります。",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "「設定 → 一般 → 機能の範囲」で切り替えられます。",
     "„{page}“ gibt es nur bei „Alles“.":

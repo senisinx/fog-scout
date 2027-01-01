@@ -74,8 +74,9 @@ GENERAL = (
        _i(N_("Umfang"), N_("„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden "
                            "weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout "
                            "dabei nicht aus dem Bild."), ("combo", "st.scope", "seg"), label="st.scope.label",
-          live=("st.scope_note",), below=N_("Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen "
-                                            "Teile des Overlays. Deine Daten bleiben.")),
+          live=("st.scope_note",), below=N_("Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile "
+                                            "des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. "
+                                            "Deine Daten bleiben.")),
        _i(N_("Sprache / Language"), N_("Für Fog Scout. Die Sprache im Spiel steht unter Erkennung."), ("combo", "st.lang"),
           label="st.lang.label", more=("st.lang_note",)),
        _i(N_("Darstellung"), N_("Hell, dunkel oder ganz schwarz für OLED-Bildschirme."), ("combo", "st.dark", "looks"),

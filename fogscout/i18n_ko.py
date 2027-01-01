@@ -9316,8 +9316,12 @@ T = {
         "최소",
     "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
         "‘최소’는 게임에서 맵, 맵 이름, 라운드 시간만 표시하며, 원하면 로드아웃도 표시합니다. 라운드는 계속 집계되고, 설정해 둔 매치 데이터도 계속 읽어옵니다. 점수와 결과는 화면에서 읽지 않습니다.",
-    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
-        "숨김: 통계, 녹화, 계산기, 1v1, 타이머, 서버, 오버레이의 나머지 부분. 데이터는 그대로 남습니다.",
+    "die Datei ist noch in einem Programm geöffnet":
+        "파일이 아직 프로그램에서 열려 있음",
+    "verdeckt nichts":
+        "아무것도 가리지 않음",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer und die übrigen Teile des Overlays. Server bleibt nur, wenn du Regionen gewählt hast. Deine Daten bleiben.":
+        "숨김: 통계, 녹화, 계산기, 1v1, 타이머, 오버레이의 나머지 부분. ‘서버’는 지역을 선택한 경우에만 남습니다. 데이터는 그대로 남습니다.",
     "Umstellen unter Einstellungen → Allgemein → Umfang.":
         "‘설정 → 일반 → 기능 범위’에서 바꿀 수 있습니다.",
     "„{page}“ gibt es nur bei „Alles“.":

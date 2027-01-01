@@ -324,6 +324,15 @@ def test_the_label_grows_with_the_text_size(opened, monkeypatch):
 
 
 @needs_ffmpeg
+def test_the_label_says_when_the_box_hides_nothing(opened):
+    """Test round 2.0 ("muss ich die entfernen davor?"): with the censoring off a remembered box is only kept."""
+    win = opened([A])
+    for on, text in ((True, "vom letzten Mal"), (False, "verdeckt nichts"), (True, "vom letzten Mal")):
+        win._censor_toggled(on)
+        assert win.preview._tag_text() == text and len(win.preview._tags()) == 1
+
+
+@needs_ffmpeg
 def test_redo_takes_the_step_that_was_undone(opened, settings):
     """The same box taken away twice: here only, then for good."""
     win = opened([A])

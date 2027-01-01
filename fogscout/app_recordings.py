@@ -1934,6 +1934,7 @@ class RecordingsTab:
                          ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # FSC-0073: what is in use now, not at the last tick
+        self._rec_preview_stop()                         # test round 2.0: what plays here held its own file open
         self.recorder.delete_clip(c.file, meant, **recroots.which(c))
 
     def _delete_many(self, tab: str, rows):
@@ -1968,6 +1969,7 @@ class RecordingsTab:
                          "\n".join(names), lambda: self._delete_asked(tab, asked), ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # (as in _clip_delete)
+        self._rec_preview_stop()
         for x, meant in asked:
             if tab == "clip":
                 self.recorder.delete_clip(x.file, meant, **recroots.which(x))
@@ -2496,6 +2498,7 @@ class RecordingsTab:
                          ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # (as in _clip_delete)
+        self._rec_preview_stop()
         self.recorder.delete(r.t, r.file, meant, **recroots.which(r))
 
     def _rec_clip(self, at=None, seen=None, r=None, awake=False):
