@@ -58,14 +58,16 @@ SKINS = {"Murderous Grizzly": "The Oni", "The Minotaur": "The Oni", "Ferryman of
 # 1.50 (user: "mach die Killernamen auch"): the killers' names in the languages of the user interface, as the
 # game writes them – from DBD's own Steam achievements "Adept <killer>" in each Steam language (title, checked
 # against the description; where they differ, the description's form, Russian titles in another case put back
-# into the nominative). Not there: The Shape, The Demogorgon, The Cenobite (no such achievement) – they stay
-# English. Short form without the article, like killer_label. 1.57.102: The Judgment (translated by now) and The
+# into the nominative). Not there: The Shape, The Demogorgon, The Cenobite (no such achievement): from lists
+# the user put together (01.01.2027: Fandom in each language, The Shape in Japanese from deadbydaylight.com/ja, The
+# Demogorgon as they wrote it down); what these do not have stays English. Short form without the article, like killer_label. 1.57.102: The Judgment (translated by now) and The
 # Terrifier from "Adept Judgment"/"Adept Terrifier" (Steam, 28.11.2026).
 KILLER_NAMES = {
     'The Trapper': {"de": "Fallensteller", "it": "Cacciatore", "ru": "Охотник", "zh": "设陷者", "ja": "トラッパー", "ko": "트래퍼"},
     'The Wraith': {"de": "Geist", "it": "Spettro", "ru": "Призрак", "zh": "幽灵", "ja": "レイス", "ko": "레이스"},
     'The Hillbilly': {"de": "Hinterwäldler", "it": "Mandriano", "ru": "Деревенщина", "zh": "农场主", "ja": "ヒルビリー", "ko": "힐빌리"},
     'The Nurse': {"de": "Krankenschwester", "it": "Infermiera", "ru": "Медсестра", "zh": "护士", "ja": "ナース", "ko": "너스"},
+    'The Shape': {"de": "Wandler", "it": "Ombra", "ru": "Тень", "zh": "迈克尔·迈尔斯", "ja": "シェイプ"},
     'The Hag': {"de": "Hexe", "it": "Strega", "ru": "Ведьма", "zh": "妖巫", "ja": "ハグ", "ko": "해그"},
     'The Doctor': {"de": "Doktor", "it": "Dottore", "ru": "Доктор", "zh": "医生", "ja": "ドクター", "ko": "닥터"},
     'The Huntress': {"de": "Jägerin", "it": "Cacciatrice", "ru": "Охотница", "zh": "女猎手", "ja": "ハントレス", "ko": "헌트리스"},
@@ -84,6 +86,8 @@ KILLER_NAMES = {
     'The Twins': {"de": "Zwillinge", "it": "Gemelli", "ru": "Близнецы", "zh": "连体婴", "ja": "ツインズ", "ko": "쌍둥이"},
     'The Trickster': {"de": "Trickster", "it": "Ingannatore", "ru": "Трюкач", "zh": "骗术师", "ja": "トリックスター", "ko": "트릭스터"},
     'The Nemesis': {"de": "Nemesis", "it": "Nemesis", "ru": "Немезис", "zh": "Nemesis", "ja": "ネメシス", "ko": "네메시스"},
+    'The Demogorgon': {"de": "Demogorgon", "ru": "Демогоргон", "zh": "魔王", "ja": "デモゴルゴン"},
+    'The Cenobite': {"de": "Zenobit", "it": "Cenobita", "ru": "Сенобит", "zh": "地狱修士"},
     'The Artist': {"de": "Künstlerin", "it": "Artista", "ru": "Художница", "zh": "艺术家", "ja": "アーティスト", "ko": "아티스트"},
     'The Onryō': {"de": "Onryō", "it": "Onryō", "ru": "Онрё", "zh": "贞子", "ja": "怨霊", "ko": "원령"},
     'The Dredge': {"de": "Dredsche", "it": "Draga", "ru": "Грязь", "zh": "影魔", "ja": "ドレッジ", "ko": "드레지"},
