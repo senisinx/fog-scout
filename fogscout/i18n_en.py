@@ -7543,4 +7543,50 @@ EN = {
         "{n} videos waiting",
     "1 Video wartet":
         "1 video waiting",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "Takes the video out of the queue. The file stays.",
+    "YouTube-Einstellungen":
+        "YouTube settings",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "is on YouTube, the playlist is still to come",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "waits until its recordings folder is chosen again",
+    "wartet":
+        "waiting",
+    "Namen werden verdeckt":
+        "names will be hidden",
+    "Kein Video wartet":
+        "No video waiting",
+    "Jetzt hochladen":
+        "Upload now",
+    "kommt gleich dran":
+        "up next",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "Uploads only this video at once, also in the lobby and during a round. That can raise your ping and cost some performance.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "Holds this upload until lobby and round are over.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "During a round Fog Scout uploads only what you start yourself.",
+    "Rechner zurückgesetzt":
+        "Calculator reset",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "All builds are empty, the assumptions are back to their start values.",
+    "{name} kopieren":
+        "Copy {name}",
+    "{name} einfügen":
+        "Paste {name}",
+    "{name} eingefügt.":
+        "{name} pasted.",
+    "Einfügen":
+        "Paste",
+    "Ganzen Build kopieren":
+        "Copy the whole build",
+    "Build von Survivor {n}":
+        "build of Survivor {n}",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "Copies the whole build. Single perks: right-click or Ctrl+C, paste with Ctrl+V.",
+    "Reihenfolge – das Stärkste zählt ganz:": "Order – the strongest counts in full:",
+    "allein": "alone",
+    "Repariert allein": "Repairs alone",
+    "Allein an einem eigenen Generator: {names}.": "Alone at a generator of their own: {names}.",
 }

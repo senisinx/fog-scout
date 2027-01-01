@@ -9100,4 +9100,50 @@ T = {
         "{n} video in attesa",
     "1 Video wartet":
         "1 video in attesa",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "Toglie il video dalla coda. Il file resta.",
+    "YouTube-Einstellungen":
+        "Impostazioni di YouTube",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "è su YouTube, manca ancora la playlist",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "in attesa che la sua cartella delle registrazioni venga scelta di nuovo",
+    "wartet":
+        "in attesa",
+    "Namen werden verdeckt":
+        "i nomi verranno nascosti",
+    "Kein Video wartet":
+        "Nessun video in attesa",
+    "Jetzt hochladen":
+        "Carica ora",
+    "kommt gleich dran":
+        "tra un attimo",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "Carica subito solo questo video, anche nella lobby e durante una partita. Può aumentare il ping e costare un po' di prestazioni.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "Sospende questo caricamento finché lobby e partita non sono finite.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "Durante una partita Fog Scout carica solo ciò che avvii tu.",
+    "Rechner zurückgesetzt":
+        "Calcolatore reimpostato",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "Tutte le build sono vuote, le ipotesi sono tornate ai valori iniziali.",
+    "{name} kopieren":
+        "Copia {name}",
+    "{name} einfügen":
+        "Incolla {name}",
+    "{name} eingefügt.":
+        "{name}: incollato.",
+    "Einfügen":
+        "Incolla",
+    "Ganzen Build kopieren":
+        "Copia l'intera build",
+    "Build von Survivor {n}":
+        "build del Sopravvissuto {n}",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "Copia l'intera build. Singoli perk: clic destro o Ctrl+C, incolla con Ctrl+V.",
+    "Reihenfolge – das Stärkste zählt ganz:": "Ordine – il più forte conta per intero:",
+    "allein": "da solo",
+    "Repariert allein": "Ripara da solo",
+    "Allein an einem eigenen Generator: {names}.": "Da soli a un altro generatore: {names}.",
 }

@@ -172,6 +172,8 @@ def test_the_room_under_the_player_is_used_and_the_picture_keeps_its_size(shown)
     known = win.look.known
     assert part.beside() and known.isVisible() and _spare(part, win) == 0
     pic = win.preview.height()
+    from test_layout_items import _listed
+    assert not [x for x in _listed() if x.widget() is not None and win.isAncestorOf(x.widget())]       # (the rare crash, qt_layouts.forget_items)
     assert [known.events.item(i).text() for i in range(4)][0].startswith("00:12") and known.events.count() == 4
     part.resize(1440, part.height() - known.height())         # just not enough any more: the video goes first
     part.settle()

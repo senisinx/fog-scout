@@ -950,6 +950,7 @@ class MainWindow(QMainWindow):
         from .qt_news import NewsLayer
         self.news = NewsLayer(self, central, post)        # FSC-0122: "Was ist neu"
         self.match_guide = None                           # FSC-0124: qt_matchguide.MatchGuideLayer while it is open
+        self.uploads = None                               # qt_uploads.UploadsLayer while it is open
         self._palette_entries, self._palette_recent, self._palette_claude = [], [], False
         self.resize(1100, 760)
         self._min_size()
@@ -1183,11 +1184,13 @@ class MainWindow(QMainWindow):
             self.go(step)
 
     def _covered(self) -> bool:
-        return self.tour.running() or self.news.release is not None or self.match_guide is not None
+        return self.tour.running() or self.news.release is not None or bool(self._guide_layer())
 
     def leave_layers(self, guide: bool = True):
-        """Another page, the search or the setup is opened: "Was ist neu" and the match data's guide give way."""
+        """Another page, the search or the setup is opened: "Was ist neu", the uploads and the match data's guide give way."""
         self.news.leave()
+        if self.uploads is not None:
+            self.uploads.leave()
         if guide and self.match_guide is not None:
             self.match_guide.leave()
 
@@ -1195,12 +1198,22 @@ class MainWindow(QMainWindow):
         """FSC-0124: the guide of the match data over the page on display; the layer, to be filled and then opened."""
         from .qt_matchguide import MatchGuideLayer
         self.tour.end(stay=True)
-        self.news.leave()
+        self.leave_layers(guide=False)
         self.chapter_card.close_card()
         self.close_match_guide()
         self.match_guide = MatchGuideLayer(self, self.centralWidget(), post)
         self.match_guide.setStyleSheet(self._qss)
         return self.match_guide
+
+    def open_uploads(self, uploads, pictures=None):
+        """What waits for YouTube, over the page on display. ``pictures``: the loader of the videos' pictures."""
+        from .qt_uploads import UploadsLayer
+        self.tour.end(stay=True)
+        self.leave_layers()
+        self.chapter_card.close_card()
+        self.uploads = UploadsLayer(self, self.centralWidget(), self._post)
+        self.uploads.setStyleSheet(self._qss)
+        self.uploads.open(uploads, pictures)
 
     def close_match_guide(self):
         layer, self.match_guide = self.match_guide, None
@@ -1255,8 +1268,8 @@ class MainWindow(QMainWindow):
         records by itself), the server page."""
         if key == "rec":
             self._post("rec_setup_obs")
-        elif key == "youtube":                    # its state in words, and what can be done about it
-            self.reveal("settings", "st.more.yt_status")
+        elif key == "youtube":                    # what waits, and why (app_youtube)
+            self._post("uploads", None)
         else:
             self.show_page("server")
 
@@ -1743,7 +1756,7 @@ class MainWindow(QMainWindow):
             pass
 
     def _guide_layer(self) -> tuple:
-        return () if self.match_guide is None else (self.match_guide,)
+        return tuple(w for w in (self.match_guide, self.uploads) if w is not None)
 
     def _style_lazily(self, qss: str):
         """1.3.4: the style sheet per part, not on the window – Qt repolishes every widget of a window whose sheet

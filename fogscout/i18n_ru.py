@@ -9092,4 +9092,50 @@ T = {
         "Видео в очереди: {n}",
     "1 Video wartet":
         "1 видео в очереди",
+    "Nimmt das Video aus der Warteschlange. Die Datei bleibt.":
+        "Убирает видео из очереди. Файл остаётся.",
+    "YouTube-Einstellungen":
+        "Настройки YouTube",
+    "ist auf YouTube, die Playlist fehlt noch":
+        "уже на YouTube, осталось добавить в плейлист",
+    "wartet, bis sein Aufnahmeordner wieder gewählt ist":
+        "ждёт, пока снова не будет выбрана его папка записей",
+    "wartet":
+        "ожидает",
+    "Namen werden verdeckt":
+        "имена будут скрыты",
+    "Kein Video wartet":
+        "Нет ожидающих видео",
+    "Jetzt hochladen":
+        "Загрузить сейчас",
+    "kommt gleich dran":
+        "сейчас начнётся",
+    "Lädt nur dieses Video sofort hoch, auch in der Lobby und während einer Runde. Das kann deinen Ping erhöhen und etwas Leistung kosten.":
+        "Загружает сразу только это видео, даже в лобби и во время раунда. Это может повысить пинг и немного снизить производительность.",
+    "Hält diesen Upload an, bis Lobby und Runde vorbei sind.":
+        "Приостанавливает эту загрузку, пока не закончатся лобби и раунд.",
+    "Während einer Runde lädt Fog Scout nur hoch, was du selbst startest.":
+        "Во время раунда Fog Scout загружает только то, что вы запустите сами.",
+    "Rechner zurückgesetzt":
+        "Калькулятор сброшен",
+    "Alle Builds sind leer, die Annahmen stehen auf den Startwerten.":
+        "Все билды пусты, допущения вернулись к исходным значениям.",
+    "{name} kopieren":
+        "Копировать: {name}",
+    "{name} einfügen":
+        "Вставить: {name}",
+    "{name} eingefügt.":
+        "Вставлено: {name}.",
+    "Einfügen":
+        "Вставить",
+    "Ganzen Build kopieren":
+        "Копировать весь билд",
+    "Build von Survivor {n}":
+        "билд Выжившего {n}",
+    "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
+        "Копирует весь билд. Отдельные навыки: правый щелчок или Ctrl+C, вставка: Ctrl+V.",
+    "Reihenfolge – das Stärkste zählt ganz:": "Порядок – сильнейшее считается полностью:",
+    "allein": "в одиночку",
+    "Repariert allein": "Чинит в одиночку",
+    "Allein an einem eigenen Generator: {names}.": "В одиночку у своего генератора: {names}.",
 }

@@ -3768,7 +3768,7 @@ class StatsTab:
                             name=os.path.basename(path)), "System")
         if res.files:
             for key in official.unknown_statuses(official.load(self._official_path())):
-                if key not in told:
+                if key != "–" and key not in told:             # "–": the page names no result, as in _official_check_render
                     told.add(key)
                     self._log(_("Unbekannter Status auf der Stats-Seite: „{status}“ – zählt nicht für Kills/Escapes. "
                                 "Bitte melden.", status=key), "System")

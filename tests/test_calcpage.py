@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from fogscout import i18n, official, perkinfo, qt_theme, tooltip
+from fogscout import gencalc, i18n, official, perkinfo, qt_theme, tooltip
 from fogscout import uimodel as ui
 from fogscout.gencalc import KILLER
 
@@ -173,8 +173,9 @@ def test_a_click_fills_the_place_and_an_item_or_all_builds(tmp_path):
     desk = Desk(tmp_path, TEAM)
     desk._calc_place_act(("place", 3, "perk", 1))
     desk._calc_shelf_act(("put", "Déjà Vu"))
-    assert desk.calc_surv[3][0][1].get() == "Déjà Vu" and desk.saved and desk._calc_place == (3, "perk", 1)
+    assert desk.calc_surv[3][0][1].get() == "Déjà Vu" and desk.saved and desk._calc_place == (3, "perk", 2)       # (0 was free: the next first)
     assert desk.settings.get("calc")["survivors"][3][0] == ["Déjà Vu"]
+    desk._calc_place_act(("place", 3, "perk", 1))
     desk._calc_shelf_act(("put", "Prove Thyself"))                                      # another one in the same place
     assert desk.calc_surv[3][0][1].get() == "Prove Thyself"
     desk._calc_shelf_act(("put", "No Such Perk"))                                       # nothing the shelf offers
@@ -191,6 +192,126 @@ def test_a_click_fills_the_place_and_an_item_or_all_builds(tmp_path):
     assert desk.calc_killer_var.get() == "The Trapper"
     desk._calc_put((KILLER, "perk", 1), "Thanatophobia")
     assert desk.calc_kill[1][1].get() == "2"                                            # its usual count
+
+
+def test_what_is_put_in_next_goes_into_the_next_free_place(tmp_path, show):
+    """The user: „wenn ich im calculator zb ein Feld setze soll es direkt auf das nächste springen. Aktuell bleibt es noch auf
+    demselben und man überschreibt es beim auswählen der PErks“."""
+    desk = Desk(tmp_path, {"area": "repair", "n": 4, "survivors": [[["Resilience"], "", [], 100], *[[[], "", [], 100]] * 3]})
+    page = show(desk)
+    shelf = page.view("shelf")
+    desk._calc_place_act(("place", 0, "perk", 2))
+    for name, then in (("Déjà Vu", ("perk", 3)), ("Prove Thyself", ("perk", 1)), ("Leader", ("item", 0))):
+        shelf.search.setText(name)
+        assert shelf.shown()[0] == name
+        _key(shelf.search, Qt.Key_Return)
+        page.refresh()
+        assert desk._calc_place == (0, *then) and shelf.search.text() == "" and len(shelf.shown()) > 5, name
+    assert [v.get() for v in desk.calc_surv[0][0]] == ["Resilience", "Leader", "Déjà Vu", "Prove Thyself"]
+    tool = next(n for n in shelf.shown() if gencalc.item_kind(desk._calc_data(), n) == "toolbox")
+    for then in (("addon", 0), ("addon", 1), ("addon", 1)):                             # the build is full: it stays
+        desk._calc_shelf_act(("pick", tool))
+        desk._calc_put_shown()
+        assert desk._calc_place == (0, *then)
+        page.refresh()
+        tool = shelf.shown()[0]
+    desk._calc_place_act(("clear", 0, "perk", 1))                                       # emptied: that one is picked
+    assert desk._calc_place == (0, "perk", 1)
+    desk._calc_shelf_act(("pick", "Kindred"))
+    desk._calc_put_all()
+    assert desk._calc_place == (0, "perk", 1) and desk.calc_surv[3][0][0].get() == "Kindred"
+    desk._calc_place_act(("place", KILLER, "perk", 3))
+    desk._calc_shelf_act(("put", "Thanatophobia"))
+    assert desk._calc_place == (KILLER, "perk", 0)
+
+
+def test_pointing_at_a_perk_shows_the_order_in_which_the_build_counts(tmp_path):
+    """The user: „warum wird hier bei resilience 1/4 angezeigt und bei deja vu 1/8?“ – a teammate's Prove Thyself was before them;
+    „evtl wenn man drüber hoverd zeigt es die reihenfolge an“."""
+    desk = Desk(tmp_path)
+    tool = next(n for n in gencalc.item_names(desk._calc_data()) if gencalc.item_kind(desk._calc_data(), n) == "toolbox")
+    team = [[["Prove Thyself", "Resilience"], tool, [], 100], [["Resilience", "Déjà Vu"], tool, [], 100],
+            [["Resilience"], "", [], 100], [["Kindred"], "", [], 100]]
+    builds = Desk(tmp_path, {"area": "repair", "n": 4, "survivors": team})._calc_view()["builds"]
+    marks, tips = [c["marks"] for c in builds["cards"][1:]], builds["tips"]             # (card 0: the Killer)
+    assert [marks[i][("perk", k)][1] for i, k in ((0, 1), (1, 0), (1, 1), (2, 0))] == ["¼", "¼", "⅛", "½"]      # each its own build
+
+    def order(*place):
+        return tips[place].split("Reihenfolge – das Stärkste zählt ganz:\n")[1:]
+    assert order(1, "perk", 0) == [f"1. {tool}: 100 %\n2. Prove Thyself (Survivor 1): 50 %\n3. Resilience: 25 % ◂\n4. Déjà Vu: 12.5 %"]
+    assert order(0, "perk", 0) == [f"1. {tool}: 100 %\n2. Prove Thyself: 50 % ◂\n3. Resilience: 25 %"]
+    assert order(1, "item", 0)[0].startswith(f"1. {tool}: 100 % ◂") and order(3, "perk", 0) == []                # nothing to repairing
+
+
+def test_a_perk_and_a_whole_build_are_copied_and_pasted(tmp_path, show):
+    """The user: „eine copy paste funktion für die Builds damit man bei mehreren Survivor die das gleiche zb spielen nicht einzel machen
+    muss oder ich zb ein Perk copy machen kann und in die jeweiligen felder pasten kann“."""
+    desk = Desk(tmp_path, TEAM)
+    page = show(desk)
+    _killer, one, two, three, _four = page.view("builds").cards
+
+    def perks(i):
+        return [v.get() for v in desk.calc_surv[i][0]]
+    before = [desk._calc_build_values(i) for i in range(4)]
+    assert one.paste.isHidden() and not one.copy.isHidden()                             # nothing copied yet
+    first = perks(0)[0]
+    QTest.mouseClick(one.places[0], Qt.LeftButton)
+    QTest.keyClick(one.places[0], Qt.Key_C, Qt.ControlModifier)
+    page.refresh()
+    free = perks(2).index(NONE)
+    QTest.keyClick(three.places[3], Qt.Key_V, Qt.ControlModifier)
+    assert perks(2)[3] == first and desk._calc_place == (2, "perk", 3)
+    page.refresh()
+    QTest.keyClick(three.places[free], Qt.Key_V, Qt.ControlModifier)                              # a build has a perk once
+    assert perks(2).count(first) == 1 and three.paste.isHidden()
+    menu = [a.text() for a in three.menu(three.places[3]).actions() if a.text()]
+    assert menu[0] == f"{first} kopieren" and "Ganzen Build kopieren" in menu and menu[-1] == "Herausnehmen"
+    desk._calc_place_act(("clear", 2, "perk", 3))
+    page.refresh()
+    QTest.mouseClick(one.copy, Qt.LeftButton)
+    page.refresh()
+    assert one.paste.isHidden() and not two.paste.isHidden() and "Survivor 1" in two.paste.text()
+    QTest.mouseClick(two.paste, Qt.LeftButton)
+    page.refresh()
+    assert desk._calc_build_values(1) == before[0] and desk._calc_build_values(2) == before[2] and two.paste.isHidden()
+    desk._calc_advice_act(("undo",))
+    assert [desk._calc_build_values(i) for i in range(4)] == before
+    desk._calc_place_act(("paste", KILLER, "perk", 0))                                  # nothing of a Survivor goes to the Killer
+    desk._calc_place_act(("copy", KILLER, "perk", 0))
+    kill = [v.get() for v in desk._calc_places(KILLER)[0]]
+    desk._calc_place_act(("paste", 0, "perk", 3))
+    assert [desk._calc_build_values(i) for i in range(4)] == before and kill == [v.get() for v in desk._calc_places(KILLER)[0]]
+
+
+def test_who_repairs_alone_is_out_of_the_others_prove_thyself(tmp_path, show):
+    """The user: „evtl per rechtsklick makieren das man den gen solo macht damit man vom prove nicht heruntergezogen wird“."""
+    team = [[["Prove Thyself"], "", [], 100], [["Resilience", "Déjà Vu"], "", [], 100], [[], "", [], 100], [[], "", [], 100]]
+    desk = Desk(tmp_path, {"area": "repair", "n": 4, "survivors": team})
+    page = show(desk)
+    card = page.view("builds").cards[2]
+    assert desk._calc_view()["builds"]["cards"][2]["marks"][("perk", 0)][1] == "½" and card.solo is False
+    before = desk._calc_view()["result"]["big"]
+    line = next(a for a in card.menu(None).actions() if a.text() == "Repariert allein")
+    assert line.isCheckable() and not line.isChecked()
+    line.trigger()
+    page.refresh()
+    view = desk._calc_view()
+    alone = gencalc.one_generator(desk._calc_data(), [gencalc.Survivor(("Resilience", "Déjà Vu"))], None, gencalc.Scenario(great=0.5)).rates[0]
+    assert card.solo and card.title == "Survivor 2 · allein" and card.right == f"{alone:.2f} c/s"
+    marks = [c["marks"] for c in view["builds"]["cards"]]
+    assert ("perk", 0) not in marks[2] and marks[2][("perk", 1)][1] == "½" and ("perk", 0) not in marks[1]
+    assert view["result"]["big"] != before and "Allein an einem eigenen Generator: Survivor 2." in view["says"]["text"]
+    assert desk.settings.get("calc")["solo"] == [False, True, False, False]
+    again = Desk(tmp_path, desk.settings.get("calc"))                                   # kept for the next start
+    assert again._calc_view()["result"]["big"] == view["result"]["big"]
+    desk._calc_clear()
+    assert desk.settings.get("calc")["solo"] == [False] * 4
+    desk._calc_advice_act(("undo",))
+    assert desk._calc_view()["result"]["big"] == view["result"]["big"]
+    desk.calc_n_var.set("1")
+    desk._calc_changed()
+    page.refresh()
+    assert page.view("builds").cards[1].solo is None                                    # nobody else there: nothing to ask
 
 
 def test_the_large_number_is_what_was_chosen_and_stays_so(tmp_path):
@@ -304,7 +425,7 @@ def test_the_search_finds_both_names_and_enter_puts_the_first_in(tmp_path, show)
 def test_a_place_is_picked_with_the_mouse_and_the_keyboard_and_emptied(tmp_path, show):
     desk = Desk(tmp_path, TEAM)
     page = show(desk)
-    cards = page.view("builds").cards
+    killer, *cards = page.view("builds").cards
     place = cards[1].places[1]
     assert "leer" in place.accessibleName() and "Built to Last" in cards[1].places[0].accessibleName()
     QTest.mouseClick(place, Qt.LeftButton)
@@ -313,12 +434,13 @@ def test_a_place_is_picked_with_the_mouse_and_the_keyboard_and_emptied(tmp_path,
     assert desk._calc_place == (1, "perk", 0)
     _key(cards[1].places[0], Qt.Key_Delete)
     assert desk.calc_surv[1][0][0].get() == NONE and not cards[1].places[0].name
-    QTest.mouseClick(cards[4].killer, Qt.LeftButton)
+    QTest.mouseClick(killer.killer, Qt.LeftButton)
     assert desk._calc_place == (KILLER, "item", 0) and "The Trapper" in page.view("shelf").shown()
     lst = page.view("shelf").list
     lst.setCurrentIndex(lst.model().index(3, 0))
+    wanted = page.view("shelf").shown()[3]
     _key(lst, Qt.Key_Return)
-    assert desk.calc_killer_var.get() == page.view("shelf").shown()[3]
+    assert desk.calc_killer_var.get() == wanted
 
 
 def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
@@ -337,7 +459,8 @@ def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
 
     def detail():
         return desk._calc_view()["detail"]
-    shelf, cards = page.view("shelf"), page.view("builds").cards
+    shelf, (killer, *cards) = page.view("shelf"), page.view("builds").cards
+    cards.append(killer)
     for i in (0, 1):
         text = said(shelf.list.viewport(), shelf.list.visualRect(shelf.list.model().index(i, 0)).center())
         name = shelf.shown()[i]
@@ -353,10 +476,10 @@ def test_pointing_at_a_thing_says_what_it_is_and_does(tmp_path, show):
         QTest.mouseClick(w, Qt.LeftButton)
         d, flat = detail(), text.replace("\n", " ")
         assert d["name"] == w.name and text.startswith(w.name) and d["does"] in flat, text
-        assert "„Fünf Generatoren, alle zusammen“" in flat and w.accessibleDescription() in flat, text
+        assert "„Fünf Generatoren, alle zusammen“" in flat and w.accessibleDescription().removeprefix(w.mark[2]).strip() in flat, text
         if kind != "item":                                                              # (the shelf has it without its add-ons)
             assert "".join(d["says"]) in flat, text
-    assert "Grundgeschwindigkeit" in said(cards[4].killer) and said(cards[3].places[0]) == "Perk 1"
+    assert "Grundgeschwindigkeit" in said(killer.killer) and said(cards[3].places[0]) == "Perk 1"
     QTest.mouseClick(cards[0].places[4], Qt.LeftButton)                                  # items on the shelf
     text = said(shelf.list.viewport(), shelf.list.visualRect(shelf.list.model().index(0, 0)).center())
     assert text.startswith(shelf.shown()[0]) and len(text.split("\n")) >= 2
@@ -424,7 +547,7 @@ def test_a_builds_name_is_never_cut_to_the_same_word_and_the_killers_are_not_sor
     i18n.set_language("ru")
     desk = Desk(tmp_path, TEAM)
     page = show(desk, 1.5, 1423)
-    builds = page.view("builds").cards
+    builds = page.view("builds").cards[1:]
     fm = builds[0].fontMetrics()
     full = [c.heading(fm, 1000) for c in builds[:4]]
     assert len(set(full)) == 4 and [c.heading(fm, fm.horizontalAdvance(full[0]) - 1) for c in builds[:4]] == ["S1", "S2", "S3", "S4"]
@@ -588,6 +711,29 @@ def test_a_proposal_goes_in_with_a_click_and_out_again_with_another(tmp_path, ki
     assert desk._calc_snapshot() == before
 
 
+def test_the_reset_beside_the_title_can_be_taken_back(tmp_path):
+    """The user: „beim calculator noch einen reset button einbauen“ – it was at the page's lower end; now one click away, it must
+    not cost four builds."""
+    desk = Desk(tmp_path, GAPS)
+    desk._calc_keep()
+    desk.calc_opts["kicks"][0].set("0")
+    desk.calc_n_var.set("3")
+    desk._calc_changed()
+    before = desk.settings.get("calc")
+    assert before["compare"]
+    desk._calc_clear()
+    now = desk.settings.get("calc")
+    assert now["killer"] == [] and not any(s[0] for s in now["survivors"]) and now["kicks"] == 1 and now["n"] == 4 and now["compare"] is None
+    assert desk.advised()[0]["title"] == "Rechner zurückgesetzt"
+    desk._calc_advice_act(("undo",))
+    assert desk.settings.get("calc") == before and "undo" not in kinds(desk.advised())
+    desk._calc_clear()
+    desk._calc_advice_act(("undo",))
+    desk._calc_reset()
+    desk._calc_clear()                                        # nothing there to take back
+    assert "undo" not in kinds(desk.advised())
+
+
 def test_undo_is_gone_once_something_else_was_chosen(tmp_path):
     desk = Desk(tmp_path, GAPS)
     desk.advised()
@@ -674,7 +820,7 @@ def test_the_sentence_and_the_marks_say_what_the_number_does(tmp_path):
     view = desk._calc_view()
     text = view["says"]["text"]
     assert text.startswith("Prove Thyself spart am meisten: ") and "das meiste durch den Kick" in text and text.endswith("Survivorn: 10.")
-    assert view["builds"]["cards"][0]["marks"] == {("perk", 1): ("part", "½", "zählt hier nur zu 50 %"),
+    assert view["builds"]["cards"][1]["marks"] == {("perk", 1): ("part", "½", "zählt hier nur zu 50 %"),
                                                    ("perk", 2): ("off", "", "wirkt hier nicht")}
     shares = [r[6] for r in view["gains"]["rows"]]
     assert shares[0] == 1.0 and shares == sorted(shares, reverse=True) and view["gains"]["rows"][-1][4] == "wirkt hier nicht"
@@ -850,7 +996,7 @@ def test_no_number_stands_twice_on_the_page(tmp_path):
         assert len(view["figures"]["figures"]) <= view["figures"]["most"] == 4, area
         assert set(f[0] for f in view["figures"]["figures"]) <= set(view["figures"]["names"]), area
         if desk._calc_data().areas[area]["side"] == "S":
-            assert all(c["right"] for c in view["builds"]["cards"][:4]), area
+            assert all(c["right"] for c in view["builds"]["cards"][1:]), area
 
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])

@@ -23,5 +23,6 @@ tests/test_round_info.py
 tests/test_tour.py
 tests/test_uimodel.py
 tests/test_update_offer.py
+tests/test_uploads_window.py
 tests/test_window_history.py
 tests/test_windows.py

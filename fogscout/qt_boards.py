@@ -9,7 +9,7 @@ import weakref
 
 import shiboken6
 from PySide6.QtCore import QAbstractListModel, QEvent, QModelIndex, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import (QColor, QFont, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QTextCharFormat,
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QTextCharFormat,
                            QTextLayout)
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
                                QPushButton, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QToolTip, QVBoxLayout, QWidget)
@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication,
 from . import qt_icons, qt_theme
 from .editorparts import ShortLine
 from .i18n import _
-from .qt_common import _label, _set, guard_wheel, on_zoom, pixmap_from_pil, plain_tip, steady_scroll
+from .qt_common import Menu, _label, _set, guard_wheel, on_zoom, pixmap_from_pil, plain_tip, set_glyph, steady_scroll
 from .qt_layouts import FlowRow, TileGrid, WrapCheck, forget_items
 from .qt_views import ElideLabel, HotkeyButton
 from .textnorm import fold_any
@@ -1047,15 +1047,16 @@ def _track(c) -> str:
 
 
 class Place(QAbstractButton):
-    """A place of a build. A click picks it for the shelf; Del or the right button empties it."""
+    """A place of a build. A click picks it for the shelf, Del empties it, Ctrl+C and Ctrl+V copy what is in it and put in what
+    was copied; the right button lists all of that."""
 
     def __init__(self, card):
         super().__init__(card)
         self.card = card
         self.kind, self.slot, self.name, self.path, self.what, self.red, self.picked = "perk", 0, "", None, "", False, False
-        self.tip = ""
+        self.tip, self.pastes, self._by_key = "", False, False
         self.setCursor(Qt.PointingHandCursor)
-        self.setFocusPolicy(Qt.TabFocus)
+        self.setFocusPolicy(Qt.StrongFocus)                  # (clicked: the keys are for this one)
         self.setAttribute(Qt.WA_Hover)
         self.clicked.connect(lambda _c=False: self.card.tell("place", self))
 
@@ -1096,11 +1097,23 @@ class Place(QAbstractButton):
         if e.key() in (Qt.Key_Return, Qt.Key_Enter):
             self.click()
             return
+        if e.matches(QKeySequence.Copy) or e.matches(QKeySequence.Paste):
+            self.card.tell("copy" if e.matches(QKeySequence.Copy) else "paste", self)
+            return
         super().keyPressEvent(e)
 
-    def contextMenuEvent(self, _e):              # noqa: N802
-        if self.name:
-            self.card.tell("clear", self)
+    def focusInEvent(self, e):                   # noqa: N802
+        self._by_key = e.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason)
+        super().focusInEvent(e)
+
+    def _hot(self) -> bool:
+        """Under the mouse, or reached by the keyboard: one that was clicked is marked as picked, and only as long as it is."""
+        return self.underMouse() or self.hasFocus() and self._by_key
+
+    def contextMenuEvent(self, e):               # noqa: N802
+        menu = self.card.menu(self)
+        if menu is not None:
+            menu.popup(e.globalPos())
 
     def sizeHint(self):                          # noqa: N802
         return QSize(px(34), px(34))
@@ -1110,7 +1123,7 @@ class Place(QAbstractButton):
     def paintEvent(self, _e):                    # noqa: N802
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        hot, (state, badge) = self.underMouse() or self.hasFocus(), self.mark[:2]
+        hot, (state, badge) = self._hot(), self.mark[:2]
         p.setOpacity(FADED if state == "off" and not hot else 1.0)
         _paint_thing(p, QRectF(self.rect()), self, self.kind, self.path, self.red, self.name, self.picked, hot)
         if badge:
@@ -1131,7 +1144,7 @@ class WhoButton(Place):
     def paintEvent(self, _e):                    # noqa: N802
         c, p = _c(), QPainter(self)
         p.setFont(_font(self, qt_theme.TYPE["title"], True))
-        hot = self.picked or self.underMouse() or self.hasFocus()
+        hot = self.picked or self._hot()
         side = px(12)
         fm = p.fontMetrics()
         text = fm.elidedText(self.name or self.what, Qt.ElideRight, self.width() - side - px(8))
@@ -1139,6 +1152,15 @@ class WhoButton(Place):
         p.drawText(self.rect(), Qt.AlignLeft | Qt.AlignVCenter, text)
         p.drawPixmap(fm.horizontalAdvance(text) + px(6), (self.height() - side) // 2,
                      qt_icons.pixmap("chevron_down", c["accent"] if hot else c["dim"], side, self.devicePixelRatioF() or 1.0))
+
+
+class CardSign(SignButton):
+    """Copy / paste in the corner of a build: small, there is little room beside the item of a narrow one."""
+
+    def sizeHint(self):                          # noqa: N802
+        return QSize(px(18), px(18))
+
+    minimumSizeHint = sizeHint
 
 
 class BuildCard(QWidget):
@@ -1149,14 +1171,55 @@ class BuildCard(QWidget):
     def __init__(self, view):
         super().__init__(view)
         self.view, self.who, self.right, self.title, self.picked = view, 0, "", "", False
+        self.short, self.solo = "", None                     # its name where there is no room, whether it repairs alone (None: not asked)
         self.killer = WhoButton(self)
         self.places = [Place(self) for _i in range(7)]
+        self.copy, self.paste, self._clip = CardSign(), CardSign(), ""
+        for b, sign, what in ((self.copy, "copy", "copyall"), (self.paste, "paste", "pasteall")):
+            b.setParent(self)
+            b.setObjectName("setsign")
+            b.setFlat(True)
+            set_glyph(b, sign, tone="dim" if sign == "copy" else "accent")
+            b.clicked.connect(lambda _c=False, what=what: self.tell(what, self.places[0]))
         policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setSizePolicy(policy)
         on_zoom(self, lambda _z: (self.updateGeometry(), self._place()))
 
     def tell(self, what, place):
         self.view.post((what, self.who, place.kind, place.slot))
+
+    def contextMenuEvent(self, e):               # noqa: N802 – beside the places: what holds for the whole build
+        menu = self.menu(None)
+        if menu is not None:
+            menu.popup(e.globalPos())
+
+    def menu(self, place) -> Menu | None:
+        """The right button on ``place`` (None = beside them): what can be done with what is in it, with what was copied and with
+        the build."""
+        def add(text, what, on=True, tick=None):
+            a = menu.addAction(text.replace("&", "&&"))
+            a.setEnabled(on)
+            if tick is not None:
+                a.setCheckable(True)
+                a.setChecked(tick)
+            a.triggered.connect(lambda _c=False: self.tell(what, place or self.places[0]))
+        menu = Menu(self)
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+        if not self.killer_card:
+            if place is not None and place.name:
+                add(_("{name} kopieren", name=place.name), "copy")
+            if not self.copy.isHidden():
+                add(_("Ganzen Build kopieren"), "copyall")
+            pastes = place.pastes if place is not None else not self.paste.isHidden()
+            add(_("{name} einfügen", name=self._clip) if self._clip else _("Einfügen"), "paste" if place is not None else "pasteall", pastes)
+            if self.solo is not None:
+                menu.addSeparator()
+                add(_("Repariert allein"), "solo", tick=self.solo)
+        if place is not None and place.name:
+            if menu.actions():
+                menu.addSeparator()
+            add(_("Herausnehmen"), "clear")
+        return menu if menu.actions() else None
 
     def sizeHint(self):                          # noqa: N802
         return QSize(px(200), px(self.HIGH))
@@ -1170,6 +1233,7 @@ class BuildCard(QWidget):
         self.picked = picked[0] == self.who
         if (card["title"], card["right"]) != (self.title, self.right):
             self.title, self.right = card["title"], card["right"]
+        self.short, self.solo = card["short"], card["solo"]
         things = card["places"]
         if self.killer_card:
             name = next(t for t in things if t[0] == "item")
@@ -1180,12 +1244,20 @@ class BuildCard(QWidget):
             w.show_place(*t, self.killer_card, picked == (self.who, t[0], t[1]), self.title, tips.get((self.who, t[0], t[1]), ""))
         for i, w in enumerate(self.places):
             w.setVisible(i < len(things))
+            w.pastes = i < len(things) and (w.kind, w.slot) in card["pastes"]
+        self._clip = card["clip"]
+        self.copy.setVisible(card["copy"])
+        self.paste.setVisible(card["paste"])
+        if card["copy"]:
+            self.copy.setText(_("Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V."))
+        if card["paste"]:
+            self.paste.setText(_("{name} einfügen", name=self._clip))
         self._place()
         self.update()
 
     def heading(self, fm, room: int) -> str:
         """The build's name – where it does not fit "S2": cut off, all four would read the same."""
-        return self.title if fm.horizontalAdvance(self.title) <= room else f"S{self.who + 1}"
+        return self.title if fm.horizontalAdvance(self.title) <= room else self.short
 
     def resizeEvent(self, e):                    # noqa: N802
         super().resizeEvent(e)
@@ -1205,10 +1277,16 @@ class BuildCard(QWidget):
         for b, s in zip(rest, sides):
             b.setGeometry(x, px(102) + (px(42) - s) // 2, s, s)
             x += s + px(7)
+        free = (w - px(124)) // 2                             # beside the item and its add-ons
+        side = min(px(26), max(px(18), free - px(2)))
+        edge = max(1, min(px(8), free - side))
+        for b, x in ((self.paste, edge), (self.copy, w - edge - side)):
+            b.setGeometry(x, px(self.HIGH) - max(px(5), edge) - side, side, side)
 
     def mousePressEvent(self, e):                # noqa: N802 – beside the places: the first free one of this build
         if e.button() == Qt.LeftButton:
             free = next((b for b in self.places if b.kind == "perk" and not b.name), self.places[0])
+            free.setFocus(Qt.MouseFocusReason)
             self.tell("place", free)
 
     def paintEvent(self, _e):                    # noqa: N802
@@ -1473,7 +1551,9 @@ class ShelfView(QFrame):
     def least(self, width: int) -> int:
         """How high the card must be there: whatever stands above the tiles in this width, and room for some of them."""
         lay = self.layout()
-        return max(px(SHELF_LEAST), lay.totalHeightForWidth(width) - lay.itemAt(lay.count() - 1).minimumSize().height() + px(TILES_LEAST))
+        tiles = lay.itemAt(lay.count() - 1).minimumSize().height()
+        forget_items(lay)
+        return max(px(SHELF_LEAST), lay.totalHeightForWidth(width) - tiles + px(TILES_LEAST))
 
     def _twice(self, i):
         """A double click puts it in where the system opens things with a single one (``activated`` says it otherwise)."""
@@ -1518,6 +1598,8 @@ class ShelfView(QFrame):
                 b.setChecked(name == data["tab"])
         if self.only.isChecked() != data["only"]:
             self.only.setChecked(data["only"])
+        if old is not None and old["puts"] != data["puts"]:                       # put in: what was looked for is found
+            self.search.clear()
         self._fill(top=old is None or old["title"] != data["title"])
 
     def _fill(self, top=False):
