@@ -32,7 +32,7 @@ class Place:
 
     @property
     def item(self):
-        return next(i for i in self.obs.scenes["Szene"] if i["sourceName"] == obsrec.video_source(self.r._capture())[0])
+        return next(i for i in self.obs.scenes["Szene"] if i["sourceName"] == obsrec.WINDOW_SOURCE)
 
     def bounds(self):
         tf = self.item["transform"]
@@ -171,14 +171,6 @@ def test_without_a_picture_of_the_window_nothing_is_said(obs, place):
     p.item["transform"] = fitted(QHD, (440, 0))
     p.again()
     assert p.bounds() == ((0, 0), WIDE)
-
-
-def test_the_game_capture_is_fitted_again_too(obs, place):
-    p = place(capture="game")
-    p.canvas(WIDE)
-    p.item["transform"] = fitted(QHD, (440, 0))
-    p.later()
-    assert p.item["sourceName"] == obsrec.GAME_SOURCE and p.bounds() == ((0, 0), WIDE)
 
 
 def test_the_overlay_follows_the_picture(obs, place, tmp_path):

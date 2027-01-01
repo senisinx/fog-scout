@@ -3072,22 +3072,18 @@ def test_a_round_without_hwinfo_is_said_once_per_dbd_start(app_root):
         app.quit()
 
 
-def test_the_game_capture_box_reaches_the_setting_and_the_recorder(app_root):
-    """1.11.7: "Dafür die OBS-Spielaufnahme verwenden" → setting rec_capture "game" → Config.capture; off again
-    → "window". The setting comes back after a restart."""
+def test_a_game_capture_chosen_before_is_forgotten(app_root):
+    """1.65: "rec_capture": "game" of an older file counts no more – the window capture is taken, and the next save has it no longer."""
     import json
     from fogscout.app import App
-    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "rec_capture": "game"}),
+    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "rec_window": True, "rec_capture": "game"}),
                                             encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
-        assert app.rec_game_var.get() and app._rec_cfg().capture == "game"
-        app.rec_game_var.set(False)
+        assert app._rec_cfg().window and app.settings.get("rec_capture", None) is None and "st.more.rec_game" not in app._qt_reg
         app._rec_setting()
-        assert app.settings.get("rec_capture") == "window" and app._rec_cfg().capture == "window"
-        app.rec_game_var.set(True)
-        app._rec_setting()
-        assert app.settings.get("rec_capture") == "game"
+        app.settings.save()
+        assert "rec_capture" not in json.loads((app_root / "settings.json").read_text(encoding="utf-8"))
     finally:
         app.quit()
 

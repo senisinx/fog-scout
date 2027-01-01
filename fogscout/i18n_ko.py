@@ -3099,10 +3099,6 @@ T = {
         'DBD와 함께 리플레이 버퍼 시작/중지',
     'Nur das DBD-Fenster aufnehmen':
         'DBD 창만 녹화',
-    'Dafür die OBS-Spielaufnahme verwenden':
-        '이를 위해 OBS 게임 캡처 사용',
-    'Statt der Fensteraufnahme legt das Programm in OBS eine Spielaufnahme „Fog Scout – DBD-Spiel“ an und blendet die Fensteraufnahme aus. Die Spielaufnahme braucht etwas weniger Leistung; OBS hängt sich dafür mit seinem Anti-Cheat-kompatiblen Hook ins Spiel – das macht OBS, nicht dieses Programm. Ihr eigener Ton bleibt aus, der Spielton kommt weiter über die Tonquelle „Fog Scout – DBD“. Nur zusammen mit „Nur das DBD-Fenster aufnehmen“.':
-        '창 캡처 대신 프로그램이 OBS에 게임 캡처 ‘Fog Scout – DBD-Spiel’을 만들고 창 캡처를 숨깁니다. 게임 캡처는 성능을 조금 덜 씁니다. 이를 위해 OBS가 안티 치트 호환 후킹으로 게임에 연결합니다 – 이 프로그램이 아니라 OBS가 하는 일입니다. 게임 캡처 자체 소리는 꺼져 있고, 게임 소리는 계속 오디오 소스 ‘Fog Scout – DBD’로 들어옵니다. ‘DBD 창만 녹화’와 함께일 때만.',
     'Bildquelle {name} über {over} gelegt':
         '이미지 소스 {name}을(를) {over} 위에 배치함',
     'Bildquelle angelegt: {name} (Szene „{scene}“)':
@@ -3119,8 +3115,8 @@ T = {
         'OBS에서 DBD 창이 설정되지 않았습니다: {error}',
     'OBS konnte den Wiederholungspuffer nicht starten (OBS meldet einen Fehler der Ausgabe, meist des Kodierers – Details im OBS-Log). Das Programm versucht es erst beim nächsten DBD-Start wieder; bis dahin keine Sofort-Clips (F8) und kein Vorlauf.':
         'OBS가 리플레이 버퍼를 시작하지 못했습니다(OBS가 출력 오류를 보고함, 대부분 인코더 – 자세한 내용은 OBS 로그). 프로그램은 다음 DBD 시작 때만 다시 시도합니다. 그때까지 즉석 클립(F8)과 사전 녹화가 없습니다.',
-    'Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf; die Spielaufnahme gibt es als Häkchen darunter. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.':
-        '프로그램이 OBS에 창 캡처 ‘Fog Scout – DBD-Fenster’를 만들고(송출 중인 장면 맨 위, 캔버스에 맞춤) Steam, Epic 또는 Store로 전환합니다. 그러면 게임만 녹화됩니다 – Discord, 알림, 이 프로그램의 오버레이 없이. 여기서 OBS는 Windows를 통해 캡처합니다. 게임 캡처는 아래 상자입니다. 끄기: 소스는 숨겨질 뿐이며 사용자의 디스플레이 캡처는 그대로 둡니다.',
+    "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.":
+        "프로그램이 OBS에 창 캡처 ‘Fog Scout – DBD-Fenster’를 만들고(송출 중인 장면 맨 위, 캔버스에 맞춤) Steam, Epic 또는 Store로 전환합니다. 그러면 게임만 녹화됩니다 – Discord, 알림, 이 프로그램의 오버레이 없이. 여기서 OBS는 Windows를 통해 캡처합니다. 끄기: 소스는 숨겨질 뿐이며 사용자의 디스플레이 캡처는 그대로 둡니다.",
     'Das Programm startet den Wiederholungspuffer in OBS, sobald DBD läuft, und stoppt ihn, wenn DBD zu ist – so kostet er ausserhalb des Spiels nichts und du musst nicht daran denken.':
         'DBD가 실행되면 바로 OBS 리플레이 버퍼를 시작하고 DBD를 닫으면 중지합니다 – 게임 밖에서는 자원을 쓰지 않고 신경 쓸 필요도 없습니다.',
     'Nachlauf nach dem Rundenende':
@@ -6277,8 +6273,8 @@ T = {
         '오버레이에서 정보를 숨깁니다.',
     'Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
         '지금은 다시 시작할 수 없습니다: 라운드 진행 중이거나 OBS가 녹화 중이거나 클립을 저장하는 중입니다. 나중에 다시 시도하세요.',
-    'Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die Spielaufnahme statt der Fensteraufnahme wählen.':
-        '녹화가 검은 화면입니다 – 오버레이만 있고 게임 화면이 없습니다({n}번째 연속 라운드): {file}. OBS가 DBD를 더 이상 보여 주지 않습니다: DBD나 OBS를 다시 시작하거나, 설정 → 녹화에서 창 캡처 대신 게임 캡처를 선택하세요.',
+    "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen.":
+        "녹화가 검은 화면입니다 – 오버레이만 있고 게임 화면이 없습니다({n}번째 연속 라운드): {file}. OBS가 DBD를 더 이상 보여 주지 않습니다: DBD나 OBS를 다시 시작하고, DBD의 그래픽 설정에서 ‘창 모드 전체 화면’을 선택하세요.",
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten.':
         '녹화에 정지된 화면만 있습니다({n}번째 연속 라운드): {file}. OBS가 실행 중인 게임을 녹화하지 않습니다 – 멈춘 창이거나 다른 창(예: 런처)입니다: DBD나 OBS를 다시 시작하세요.',
     'Alle Einstellungen auf die Auslieferung zurücksetzen? Runden, Match-Daten, eigene Bilder und Notizen bleiben; die bisherigen Einstellungen werden vorher unter backup gesichert (ohne Zugangsdaten). Das Programm startet danach neu.':
@@ -8312,9 +8308,6 @@ T = {
     "Meldungen": "알림",
     "Mit der Runde zu einer Datei verbinden": "라운드와 한 파일로 합치기",
     "Sonst liegt der Anfang als eigene Datei daneben.": "그렇지 않으면 앞부분이 별도 파일로 옆에 놓입니다.",
-    "Spielaufnahme von OBS verwenden": "OBS의 게임 캡처 사용",
-    "Braucht etwas weniger Leistung. OBS hängt sich dafür ins Spiel, nicht Fog Scout.":
-        "성능을 조금 덜 씁니다. 게임에 연결되는 것은 Fog Scout가 아니라 OBS입니다.",
     "Im Video zeigen": "영상에 표시",
     "Aufnehmen": "녹음",
     "Jede Quelle auf eigener Tonspur": "소스마다 별도 트랙",

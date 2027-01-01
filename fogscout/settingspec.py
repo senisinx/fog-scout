@@ -182,10 +182,7 @@ REC = (
                  ("check", "st.more.rec_merge")),))),
     _g("st.rec.picture", N_("Bild und Ton"), N_("Was im Video zu sehen und zu hören ist."),
        _i(N_("Nur das DBD-Fenster"), N_("Ohne Discord, Benachrichtigungen und andere Fenster."), ("check", "st.more.rec_window"),
-          only=OBS, sub=(
-              _i(N_("Spielaufnahme von OBS verwenden"),
-                 N_("Braucht etwas weniger Leistung. OBS hängt sich dafür ins Spiel, nicht Fog Scout."),
-                 ("check", "st.more.rec_game")),)),
+          only=OBS),
        _i(N_("Overlay ins Video"), N_("Wähle, was davon im Video zu sehen ist."), ("check", "st.more.rec_overlay"), only=OBS, words=True,
           sub=(_part(N_("Im Video zeigen"), ("chips", tuple((f"st.more.rec_ov_{k}", None) for k in (
               "map", "text", "hud", "today", "music", "loadouts", "charts", "timers", "duel"))), key="st.more.rec_ov_hint"),)),

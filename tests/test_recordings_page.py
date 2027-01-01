@@ -1195,14 +1195,14 @@ def test_an_option_that_needs_the_one_above_is_greyed_out_while_that_is_off(app_
     try:
         app.rec_window_var.set(False)
         app.rec_instant_var.set(False)
-        app.rec_game_var.set(True)
+        app.rec_overlay_var.set(True)
         app._rec_setting()
-        assert str(reg["st.more.rec_game"].cget("state")) == "disabled" and app.rec_game_var.get()
+        assert str(reg["st.more.rec_overlay"].cget("state")) == "disabled" and app.rec_overlay_var.get()
         assert str(reg["st.more.rec_clip"].cget("state")) == "disabled"
         app.rec_window_var.set(True)
         app.rec_instant_var.set(True)
         app._rec_setting()
-        assert str(reg["st.more.rec_game"].cget("state")) == "normal"
+        assert str(reg["st.more.rec_overlay"].cget("state")) == "normal"
         assert str(reg["st.more.rec_clip"].cget("state")) == "readonly"
     finally:
         app.quit()
