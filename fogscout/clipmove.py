@@ -95,6 +95,7 @@ class ClipMoves(farmmove.Moves):
     def _names(self, job, names) -> dict:
         cdir, (stem, ext), n = clips_dir(job.dst), os.path.splitext(job.hit.file), 2
         listed, new = {os.path.normcase(c.file) for c in load_clips(cdir, strict=True)}, job.hit.file
+        listed |= {os.path.normcase(os.path.basename(p)) for p in self.rec.saving()}      # an export that waits has its name already
         while os.path.normcase(new) in listed or any(os.path.lexists(os.path.join(cdir, new + end)) for end in ("", PART_EXT)):
             new, n = f"{stem} ({n}){ext}", n + 1
         return {name: f"{CLIPS_DIR}/{new}" for name in names}
@@ -151,8 +152,9 @@ class ClipMoves(farmmove.Moves):
     def deleted(self, place, name):
         """The user deleted the copy: the clip is meant, so its original goes too."""
         key = self.held.pop((place, f"{CLIPS_DIR}/{name}"), None)
-        if key is not None:
-            self.rec.cmds.put(("clip_delete", (os.path.basename(key[2]), None)))
+        job = self._job(key) if key is not None else None
+        if job is not None and job.move is not None and job.move.files:         # the one the copy was made of, no other of that name
+            self.rec.cmds.put(("clip_delete", (os.path.basename(key[2]), None, "", job.move.files[0][4])))
 
 
 def _as_round(c) -> Recording:

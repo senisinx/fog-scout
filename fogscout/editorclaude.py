@@ -954,7 +954,9 @@ class ClaudeMixin:
                     fsops.write_new(out, buf.getvalue())     # CR-017: whole or not at all, never over a file
                     save.done()
                     ok = True
-            except Exception:                    # OSError, PIL: a result in any case
+            except OSError as e:                 # its text names the file: not for the log
+                log.error("Vorschaubild speichern: %s %s", type(e).__name__, e.errno)
+            except Exception:                    # PIL: a result in any case
                 log.exception("Vorschaubild speichern")
             b.still.emit(ok, out)
         save.thread = threading.Thread(target=work, name="clip-thumb", daemon=True)

@@ -1579,6 +1579,7 @@ class Recorder(threading.Thread):
         # FSC-0132: the other folders with recordings. ``in_round`` (the App): a round runs, recorded or not – their drive is left alone
         self.others = recroots.Others(self._spots, self._find_spot, self.folder, lambda: self.cmds.put(("others", None)), self._clip_spots)
         self.in_round = lambda: False
+        self.saving = tuple              # FSC-0133 (the App): the files the editors are writing, or will
         self.link_due = lambda _rel, _place: False             # … (the App): a video of this file is up and its entry does not say so yet
         self.moves, self.clip_moves = farmmove.Moves(self), clipmove.ClipMoves(self)
         self._others_t, self._others_drives = None, 0          # … last look for them, and the drives there were
@@ -2366,7 +2367,8 @@ class Recorder(threading.Thread):
                 bare = [x.root.place for x in self.others.clips() if x.root.clips == recroots.FORMER and x.bare]
                 if bare:                           # (not one a clip is on its way to)
                     self.clip_moves.scan()
-                    bare = [p for p in bare if all(p != to for to, _name in self.clip_moves.held)]
+                    to = {to for to, _name in self.clip_moves.held} | {x[2][0] for x in self._late if x[2]}
+                    bare = [] if self.saving() else [p for p in bare if p not in to]        # (nor one an export or an entry waits for)
                 self._post("others", empty=self._empty_former(), **({"bare": bare} if bare else {}))
             elif cmd == "clean_others":
                 self._clean_others()
@@ -2815,7 +2817,7 @@ class Recorder(threading.Thread):
         try:
             known = load_clips(cdir, strict=True)
         except OSError as e:                                # locked: the clip is there, its entry follows
-            log.info("Clip-Index gesperrt, wird nachgetragen: %s", e)
+            log.info("Clip-Index gesperrt, wird nachgetragen: %s %s", type(e).__name__, e.errno)
             later()
             return
         clips = [c for c in known if c.file != name]
@@ -2839,7 +2841,7 @@ class Recorder(threading.Thread):
         try:
             save_clips(cdir, clips)
         except OSError as e:
-            log.info("Clip-Index nicht geschrieben, wird nachgetragen: %s", e)
+            log.info("Clip-Index nicht geschrieben, wird nachgetragen: %s %s", type(e).__name__, e.errno)
             later()
             return
         if fields.get("move"):
@@ -2847,7 +2849,8 @@ class Recorder(threading.Thread):
         self._post("changed", what="clip", file=name)
         self._seen_anew(place)
 
-    def _delete_clip(self, name, meant=None, place=""):
+    def _delete_clip(self, name, meant=None, place="", ident=None):
+        """``ident``: only that file (fsops.identity), the original of a copy that was deleted."""
         folder = self.folder_of(place, fresh=True)
         if folder is None:
             self._away(place)
@@ -2865,7 +2868,7 @@ class Recorder(threading.Thread):
             return
         try:
             self._still_there(folder, at)
-            fsops.delete_inside(folder, os.path.join(cdir, name))        # 1.33.5 (S2): Clips/ no link either
+            fsops.delete_inside(folder, os.path.join(cdir, name), ident)     # 1.33.5 (S2): Clips/ no link either
         except FileNotFoundError:
             pass
         except OSError as e:
@@ -3111,7 +3114,7 @@ class Recorder(threading.Thread):
 
     def _settle_there(self):
         """FSC-0133: … in the other folders for clips, right after their drives were asked."""
-        for one in self.others.clips() if self._at_rest else ():
+        for one in self.others.fresh() if self._at_rest else ():          # the others may sleep
             self._settle_in(one.root.folder)
 
     def _settle_in(self, folder):

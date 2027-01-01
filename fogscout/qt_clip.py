@@ -10,6 +10,7 @@ plain QWidget the App puts beside the tables (app_recordings._rec_preview_build)
 from __future__ import annotations
 
 import contextlib
+import errno
 import logging
 import math
 import os
@@ -180,6 +181,7 @@ class _SaveJob:
         self.stopped = False
         self.timeout = SAVE_TIMEOUT_S                     # 1.50.6: longer for a long result (clipedit.export_timeout)
         self._at = ""                                     # FSC-0087: clip_place(out) right before it is written
+        self._meant = filekey.clip_place(out) if os.path.isabs(out) else ""      # FSC-0133: … and when it was asked for
         self.hid = False                                  # FSC-0131: it hides every place of a name itself (_name_places)
         self.copies = False                               # FSC-0080: its file goes onto the clipboard once it is there
         self.seconds, self.on_progress = 0.0, None        # … (percent) of a result this long, called from a thread
@@ -191,6 +193,8 @@ class _SaveJob:
     def begins(self):
         """FSC-0087: the file is written now (its thread says so, and ``done`` when it has its name)."""
         self._at = filekey.clip_place(self.out)
+        if self._meant and self._at != self._meant:      # another drive has that letter by now
+            raise OSError(errno.ENODEV, _("Clip-Laufwerk nicht angeschlossen."))
 
     def done(self):
         self.win.saved_key[self.out] = filekey.of_clip(self.out, self._at)
@@ -3797,6 +3801,9 @@ class ClipBase(QWidget):
                             why = REPLACED
                     if ok:
                         job.done()
+            except OSError as e:                          # its text names the file: not for the log
+                log.error("Clip speichern: %s %s", type(e).__name__, e.errno)
+                ok, why = False, e.strerror or type(e).__name__
             except Exception as e:                        # a result in any case: the save must not hang on
                 log.exception("Clip speichern")
                 ok, why = False, f"{type(e).__name__}: {e}"
@@ -3909,7 +3916,9 @@ class ClipBase(QWidget):
                     fsops.write_atomic_stream(out, lambda fh: img.save(fh, "PNG"))
                     job.done()
                     ok = True
-            except Exception:                             # OSError, PIL: a result in any case
+            except OSError as e:
+                log.error("Standbild speichern: %s %s", type(e).__name__, e.errno)
+            except Exception:                             # PIL: a result in any case
                 log.exception("Standbild speichern")
             b.still.emit(ok, out)
         job.thread = threading.Thread(target=work, name="clip-still", daemon=True)
@@ -3964,6 +3973,7 @@ class ClipBase(QWidget):
             why = _("beim Beenden abgebrochen")
         elif why == REPLACED:                       # asked for anew by the user only: the timeline may be another one by now
             why = _("eine Aufnahme wurde inzwischen ersetzt")
+        why = (why or "").replace(os.path.join(os.path.dirname(out), ""), "")       # FSC-0133: the folder is not for the log
         where = ""
         if ok:
             self._last_out, where = out, ClipBase._where(self, out)

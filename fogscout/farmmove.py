@@ -60,6 +60,14 @@ class Part:
     size: int
     sha256: str
     ident: str                        # which file that was (fsops.identity)
+    there: str                        # … and which one was read back
+
+
+def _which(path: str) -> str:
+    try:
+        return fsops.identity(os.stat(path))
+    except OSError:
+        return ""
 
 
 def copy(folder: str, names, target: str, stop) -> list:
@@ -106,7 +114,7 @@ def _copy(folder, name, target, stop) -> Part:
         os.utime(part, ns=(before.st_atime_ns, before.st_mtime_ns))       # the start of a round without an entry is told by it
         if not same(part, size, sha.hexdigest(), stop):
             raise Damaged(5, "the copy is not the same")
-        return Part(part, name, size, sha.hexdigest(), fsops.identity(before))
+        return Part(part, name, size, sha.hexdigest(), fsops.identity(before), fsops.identity(os.stat(part)))
     except BaseException:
         drop(target, part)
         raise
@@ -595,7 +603,7 @@ class Moves:
     def _name(self, job, parts):
         def now(p):
             return fsops.identity(os.stat(fsops.rel_path(job.src, p.name)))
-        if job.move.files or self._blocked(job.src, job.at, job.recs, job.hit) or any(now(p) != p.ident for p in parts):
+        if job.move.files or self._blocked(job.src, job.at, job.recs, job.hit) or any(now(p) != p.ident or _which(p.path) != p.there for p in parts):
             self._drop(parts)                                       # copied anew when it is free
             self._wait(job.key)
             return

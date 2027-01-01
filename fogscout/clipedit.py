@@ -915,7 +915,7 @@ def _publish(tmp: str, out: str) -> tuple[bool, str]:
         except OSError as e:
             if attempt == PUBLISH_TRIES - 1:
                 _remove(tmp)
-                return False, str(e)
+                return False, e.strerror or type(e).__name__
             time.sleep(0.2 * (attempt + 1))
     return True, ""
 

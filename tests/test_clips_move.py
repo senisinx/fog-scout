@@ -290,6 +290,15 @@ def test_a_name_that_is_taken_there_gets_a_number(sticks, what):
             assert fh.read() == b"other"
 
 
+def test_a_name_an_export_waits_with_is_taken(sticks):
+    """It has its name from the start and its file later: the clip that came meanwhile would be written over."""
+    r = _start(sticks)
+    r.saving = lambda: [os.path.join(clips_dir(sticks["F"]), NAME)]
+    _made(r, sticks)
+    _go(r)
+    assert _lie(sticks) == {"D": [], "F": [NAME.replace(".mp4", " (2).mp4")]}
+
+
 @pytest.mark.parametrize("original", ["there", "another"])
 def test_a_copy_that_was_changed_meanwhile_costs_no_original(sticks, monkeypatch, original):
     """Of the same size, by somebody else: it is read once more before anything goes."""
@@ -370,6 +379,42 @@ def test_deleted_while_both_are_there_both_go(sticks, monkeypatch):
     r.delete_clip(NAME, None, F)
     _work(r)
     assert _lie(sticks) == {"D": [], "F": []} and _entries(sticks, "D") == _entries(sticks, "F") == []
+
+
+def test_deleting_the_copy_leaves_another_file_of_that_name_alone(sticks, monkeypatch):
+    r = _start(sticks)
+    _made(r, sticks)
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _go(r)
+    path = os.path.join(clips_dir(sticks["D"]), NAME)
+    os.remove(path)
+    with open(path, "wb") as fh:
+        fh.write(b"another one")
+    r.delete_clip(NAME, None, F)
+    _work(r)
+    assert _lie(sticks) == {"D": [NAME], "F": []}
+    with open(path, "rb") as fh:
+        assert fh.read() == b"another one"
+
+
+def test_a_copy_that_was_changed_before_it_got_its_name_is_made_anew(sticks, monkeypatch):
+    """It was read back in full, and then somebody was at it while it waited for its name."""
+    r, real, hurt = _start(sticks), clipmove.copy, []
+
+    def copy(*args):
+        parts = real(*args)
+        if not hurt:
+            hurt.append(1)
+            with open(parts[0].path, "r+b") as fh:
+                fh.truncate(3)
+        return parts
+    monkeypatch.setattr(clipmove, "copy", copy)
+    _made(r, sticks)
+    _go(r, 1)
+    assert hurt and _lie(sticks) == {"D": [NAME], "F": []}
+    r.clip_moves._later.clear()
+    _go(r)
+    _arrived(sticks)
 
 
 @pytest.mark.parametrize("move", [[], "x", {"to": 3}, {"to": "f|rec", "files": [["Clips/other.mp4", "Clips/b.mp4", 1, "", ""]]}, {"to": "f|rec", "files": "x"}])

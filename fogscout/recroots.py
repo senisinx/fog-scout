@@ -315,6 +315,7 @@ class Others:
     def __init__(self, spots, find, main, told, clips=tuple):
         self._spots, self._find, self._main, self._told, self._clips = spots, find, main, told, clips
         self._seen, self._jobs, self._now, self._thread = {}, collections.deque(), None, None
+        self._fresh = set()               # the places whose drive has just answered (``fresh``)
         self._lock = threading.Lock()
 
     def _all(self) -> list:
@@ -333,6 +334,11 @@ class Others:
     def every(self) -> list:
         """… and for all of them."""
         return self.seen() + [one for one in self._known() if not one.root.role]
+
+    def fresh(self) -> list:
+        """… with clips whose drive has answered since this was asked last: it is awake."""
+        places, self._fresh = self._fresh, set()
+        return [one for one in self.clips() if one.root.place in places]
 
     def _known(self) -> list:
         out, folders = [], {os.path.normcase(self._main() or "")}
@@ -397,6 +403,7 @@ class Others:
             one = self._ask(spot, role, main, old, clips)
             new = new or old is None or one != old
             self._seen = {**self._seen, spot.place: one}
+            self._fresh = self._fresh | {spot.place} if one.root.folder else self._fresh
         if new:
             self._told()
 
@@ -410,8 +417,8 @@ class Others:
             c.root = root
         if for_clips and not clips:
             try:
-                load_clips(clips_dir(folder), strict=True)
-                bare = not any(n.endswith(PART_EXT) for n in os.listdir(clips_dir(folder)))      # (one may be written just now)
+                bare = not any(os.path.isfile(os.path.join(clips_dir(folder), c.file)) for c in load_clips(clips_dir(folder), strict=True)) and \
+                    not any(n.endswith(PART_EXT) for n in os.listdir(clips_dir(folder)))         # (one may be written just now)
             except OSError as e:
                 bare = isinstance(e, FileNotFoundError) and os.path.isdir(folder)
         if not role:

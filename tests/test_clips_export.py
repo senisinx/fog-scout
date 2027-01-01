@@ -110,6 +110,31 @@ def test_closed_during_the_export_it_is_still_said_where_it_lies(qapp, win, monk
     assert told[-1] == ("saved", AWAY.format(os.path.basename(win.saved[0])))
 
 
+@pytest.mark.parametrize("what", MADE)
+def test_another_drive_under_that_letter_gets_nothing(qapp, win, monkeypatch, what):
+    """It waited for its turn meanwhile."""
+    places = iter(["f|rec"] + ["g|rec"] * 9)
+    monkeypatch.setattr(qt_clip.filekey, "clip_place", lambda _path: next(places))
+    MADE[what](win)
+    win.answer(win.there)
+    assert _pump(qapp, lambda: not qt_clip._SAVES)
+    assert not win.saved and os.listdir(win.there) == []
+
+
+@pytest.mark.parametrize("error", ["told", "raised"])
+def test_what_went_wrong_is_logged_without_the_folder(qapp, win, monkeypatch, caplog, error):
+    def export(_path, _edit, out, *_a, **_kw):
+        if error == "raised":
+            raise PermissionError(13, "Permission denied", out)
+        return False, f"{out}.tmp: Permission denied"
+    monkeypatch.setattr(clipedit, "export", export)
+    win.save()
+    win.answer(win.there)
+    assert _pump(qapp, lambda: any("nicht gespeichert" in text for text, _kind in win.logs))
+    said = caplog.text + " ".join(text for text, _kind in win.logs)
+    assert "Permission denied" in said and win.there not in said and repr(win.there)[1:-1] not in said
+
+
 def test_two_of_one_name_lie_side_by_side(qapp, win):
     for n in (1, 2):
         win.save()

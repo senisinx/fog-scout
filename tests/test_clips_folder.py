@@ -181,6 +181,40 @@ def test_a_former_folder_is_let_go_when_it_is_empty_for_certain(sticks, monkeypa
     assert [d.get("bare") for k, d in r.said if k == "others"][-1] == ([F] if bare else None)
 
 
+@pytest.mark.parametrize("what", ["locked for a moment", "an export waits", "its entry waits"])
+def test_a_former_folder_with_a_clip_to_come_is_not_let_go(sticks, monkeypatch, what):
+    r = test_farming_folder._recorder(sticks, clips_former=(_spot("F"),))
+    cdir = clips_dir(sticks["F"])
+    os.makedirs(cdir)
+    if what == "locked for a moment":
+        _clip(sticks["F"], "x.mp4")
+        monkeypatch.setattr(recroots, "list_clips", lambda *_a: [])              # could not be read then, and can be now
+    elif what == "an export waits":
+        r.saving = lambda: [os.path.join(cdir, "x.mp4")]
+    else:
+        r._late = [(0.0, lambda: None, (F, "Clips/x.mp4"))]
+        monkeypatch.setattr(r, "_late_steps", lambda *_a, **_k: None)
+    r.others.look()
+    r._command("others", None)
+    assert [d.get("bare") for k, d in r.said if k == "others"] == [None]
+
+
+def test_only_a_drive_that_has_just_answered_is_asked_for_clips_left_over(sticks, monkeypatch):
+    """The recorder's thread would wait for another one that sleeps, and a recording with it."""
+    r = test_farming_folder._recorder(sticks, clips=_spot("F"), clips_former=(_spot("E"),))
+    r.others.look()
+    del r.others.seen                                     # (_awake: asks all of them each time)
+    looked = []
+    monkeypatch.setattr(r, "_settle_in", looked.append)
+    r._command("others", None)
+    assert sorted(looked) == [sticks["E"], sticks["F"]]
+    looked.clear()
+    r.others._look([F])
+    r._command("others", None)
+    r._command("others", None)
+    assert looked == [sticks["F"]]
+
+
 # ------------------------------------------------------------------ the commands
 @pytest.mark.parametrize("place, mine, other", [("", "D", "F"), (F, "F", "D")])
 def test_play_copy_and_show_mean_the_clip_that_is_marked(clips, sticks, place, mine, other):
