@@ -9152,7 +9152,6 @@ T = {
     "Reihenfolge – das Stärkste zählt ganz:": "Порядок – сильнейшее считается полностью:",
     "allein": "в одиночку",
     "Repariert allein": "Чинит в одиночку",
-    "Allein an einem eigenen Generator: {names}.": "В одиночку у своего генератора: {names}.",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "Диск для фарм-записей не подключён.",

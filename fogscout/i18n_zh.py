@@ -9114,7 +9114,6 @@ T = {
     "Reihenfolge – das Stärkste zählt ganz:": "顺序 – 最强的全额计入：",
     "allein": "单独",
     "Repariert allein": "单独修理",
-    "Allein an einem eigenen Generator: {names}.": "单独修理另一台发电机：{names}。",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "刷分录像驱动器未连接。",

@@ -9160,7 +9160,6 @@ T = {
     "Reihenfolge – das Stärkste zählt ganz:": "Ordine – il più forte conta per intero:",
     "allein": "da solo",
     "Repariert allein": "Ripara da solo",
-    "Allein an einem eigenen Generator: {names}.": "Da soli a un altro generatore: {names}.",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "Unità per il farming non collegata.",

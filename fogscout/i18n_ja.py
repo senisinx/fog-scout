@@ -9117,7 +9117,6 @@ T = {
     "Reihenfolge – das Stärkste zählt ganz:": "順番 – 最も強いものが全部有効:",
     "allein": "単独",
     "Repariert allein": "単独で修理",
-    "Allein an einem eigenen Generator: {names}.": "別の発電機を単独で修理: {names}。",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "ファーミング用ドライブが接続されていません。",

@@ -7603,7 +7603,6 @@ EN = {
     "Reihenfolge – das Stärkste zählt ganz:": "Order – the strongest counts in full:",
     "allein": "alone",
     "Repariert allein": "Repairs alone",
-    "Allein an einem eigenen Generator: {names}.": "Alone at a generator of their own: {names}.",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "Farming drive not connected.",
