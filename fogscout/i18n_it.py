@@ -8932,10 +8932,113 @@ T = {
         "Conserva ciò che conta per te",
     "Wird der Platz knapp, löscht Fog Scout alte Runden. Mit dem Stern im Player („Behalten“) bleibt eine Runde trotzdem da. Wie viel Platz es sein darf, stellst du unter Einstellungen → Aufnahmen ein.":
         "Quando lo spazio scarseggia, Fog Scout elimina i round vecchi. Con la stella nel lettore («Conserva») un round resta comunque. Quanto spazio usare, lo imposti in Impostazioni → Registrazioni.",
-    "Overlay, Maps, Statistik und Aufnahmen stellen sich beim ersten Öffnen kurz vor.":
-        "Overlay, Mappe, Statistiche e Registrazioni si presentano in breve alla prima apertura.",
-    "Overlay, Maps, Statistik und Aufnahmen haben dort eine eigene kurze Einführung.":
-        "Overlay, Mappe, Statistiche e Registrazioni hanno lì una breve introduzione ciascuna.",
+    # FSC-0135: an introduction for every page
+    "Welche Map läuft gerade?":
+        "Quale mappa è in corso?",
+    "Das steht immer ganz oben. Hat die Erkennung einmal nicht geklappt, hilft „Scannen“. Mit „Map wählen …“ nimmst du sie selbst.":
+        "È sempre in cima. Se il riconoscimento non è riuscito, aiuta «Scansiona». Con «Scegli mappa …» la scegli tu.",
+    "Ist alles bereit?":
+        "È tutto pronto?",
+    "Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst.":
+        "Riconoscimento, registrazione, PC e server sono qui insieme. Se qualcosa non va, lo vedi prima qui.",
+    "Schnell ein und aus":
+        "Accendi e spegni in fretta",
+    "Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen.":
+        "Qui attivi e disattivi le cose più importanti, senza cercarle nelle impostazioni.",
+    "Dein Tag auf einen Blick":
+        "La tua giornata in breve",
+    "Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs.":
+        "Qui Fog Scout conta le tue partite di oggi. Sotto trovi le ultime partite e i valori del tuo PC.",
+    "Wer hält länger durch?":
+        "Chi resiste di più?",
+    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
+        "«Avvia chase» fa partire il cronometro. Dopo l’atterramento premi «Cambia lato», poi tocca all’altro lato. La chase più lunga prende il punto.",
+    "Im Spiel mit Tasten":
+        "Con i tasti, nel gioco",
+    "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
+        "Fai clic sul piccolo campo nel pulsante e premi il tuo tasto. Così usi il cronometro senza lasciare DBD.",
+    "Die Tafel im Spiel":
+        "Il tabellone nel gioco",
+    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "L’interruttore «Nel gioco» in cima lo mostra. Posizione, dimensione e opacità le scegli qui.",
+    "Vier Timer, deine Wahl":
+        "Quattro timer a tua scelta",
+    "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
+        "Fai clic su un nome e scegli che cosa conta: la protezione dopo lo sgancio, un perk o un tempo tuo.",
+    "Ein Tastendruck genügt":
+        "Basta premere un tasto",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
+        "Fai clic sul piccolo campo a destra e premi il tuo tasto. Nel gioco fa partire il timer.",
+    "Manches geht von selbst":
+        "Qualcosa va da sé",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
+        "Se vuoi, il timer parte appena qualcuno viene sganciato. Da killer vedi anche le fasi di gancio.",
+    "Die Timer im Spiel":
+        "I timer nel gioco",
+    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "L’interruttore «Nel gioco» in cima li mostra. Posizione, aspetto e dimensione li scegli qui.",
+    "Stell ein Team zusammen":
+        "Componi una squadra",
+    "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
+        "Fai clic su un posto e scegli un perk qui sotto, un doppio clic lo inserisce. Con il tasto destro lo copi o lo togli.",
+    "Wer repariert mit wem?":
+        "Chi ripara con chi?",
+    "Ein Klick auf den Buchstaben neben „Survivor“ teilt das Team auf. Gleicher Buchstabe heisst gleicher Generator.":
+        "Un clic sulla lettera accanto a «Sopravvissuto» divide la squadra. Stessa lettera vuol dire stesso generatore.",
+    "Die Perks sind danach sortiert, wie viel sie an deinem Ergebnis ändern. Darüber wählst du, worum es geht, zum Beispiel Heilen.":
+        "I perk sono ordinati in base a quanto cambiano il risultato. Sopra scegli di che cosa si tratta, per esempio le cure.",
+    "Das Ergebnis":
+        "Il risultato",
+    "Die grosse Zahl rechnet bei jeder Änderung mit. „Vergleich merken“ hält den Stand fest, und du siehst den Unterschied.":
+        "Il numero grande segue ogni modifica. «Tieni per il confronto» fissa lo stato attuale, e vedi la differenza.",
+    "Gute Builds behalten":
+        "Conserva le build riuscite",
+    "„Build speichern“ hebt alles auf, „Meine Builds“ holt es zurück.":
+        "«Salva build» mette tutto da parte, «Le mie build» lo riporta.",
+    "Wo soll DBD suchen?":
+        "Dove deve cercare DBD?",
+    "Auf jeder Kachel steht dein Ping. Klick die Regionen an, in denen du spielen willst. Je weniger es sind, desto länger kann die Suche dauern.":
+        "Su ogni riquadro c’è il tuo ping. Fai clic sulle regioni in cui vuoi giocare. Meno sono, più può durare la ricerca.",
+    "Erst anwenden, dann gilt es":
+        "Vale solo dopo averla applicata",
+    "Windows fragt dabei nach deiner Zustimmung. Starte DBD danach neu, damit es die Auswahl übernimmt.":
+        "Windows ti chiede il consenso. Poi riavvia DBD perché usi la selezione.",
+    "Alles wieder wie vorher":
+        "Tutto come prima",
+    "„Alles freigeben“ nimmt die Auswahl zurück. Dann sucht DBD wieder in allen Regionen.":
+        "«Consenti tutte» annulla la selezione. Poi DBD cerca di nuovo in tutte le regioni.",
+    "Nach Themen geordnet":
+        "Ordinate per argomento",
+    "Wähl hier einen Bereich. Ist genug Platz, steht gleich daneben, was eingestellt ist.":
+        "Scegli qui una sezione. Se c’è abbastanza spazio, accanto vedi subito che cosa è impostato.",
+    "Ein Wort genügt":
+        "Basta una parola",
+    "Tipp ein, was du suchst, und nur die passenden Zeilen bleiben stehen. Der Knopf daneben zeigt, was du geändert hast.":
+        "Scrivi che cosa cerchi e restano solo le righe giuste. Il pulsante accanto mostra che cosa hai modificato.",
+    "Was hast du geändert?":
+        "Che cosa hai modificato?",
+    "Dieser Knopf zeigt nur die Zeilen, die du anders eingestellt hast als beim ersten Start.":
+        "Questo pulsante mostra solo le righe che hai impostato diversamente dal primo avvio.",
+    "Damit nichts verloren geht":
+        "Perché nulla vada perso",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
+        "«Salva …» mette partite, dati partita, impostazioni e mappe tue in un solo file. Così porti tutto su un nuovo PC.",
+    "Was Fog Scout gemacht hat":
+        "Che cosa ha fatto Fog Scout",
+    "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":
+        "Ogni riconoscimento e ogni messaggio sono qui con la loro ora, i più recenti in basso.",
+    "Nur das, was du suchst":
+        "Solo quello che cerchi",
+    "Die Knöpfe zeigen nur eine Art von Zeilen, zum Beispiel Fehler. Daneben kannst du nach einem Wort suchen.":
+        "I pulsanti mostrano un solo tipo di righe, per esempio gli errori. Accanto puoi cercare una parola.",
+    "Etwas klappt nicht?":
+        "Qualcosa non va?",
+    "„Diagnose kopieren“ sammelt, was bei der Fehlersuche hilft. Füg es in deine Nachricht ein, den Weg zu uns findest du unter „Hilfe“ → „Kontakt“.":
+        "«Copia diagnostica» raccoglie ciò che aiuta a trovare l’errore. Incollala nel tuo messaggio, ci trovi in «Aiuto» → «Contatti».",
+    "Die anderen Seiten stellen sich kurz vor, wenn du sie das erste Mal öffnest, eine je Start.":
+        "Le altre pagine si presentano in breve alla prima apertura, una per avvio.",
+    "Jede Seite hat dort auch eine eigene kurze Einführung.":
+        "Ogni pagina ha lì anche una breve introduzione tutta sua.",
     "Verbinden": "Connetti",
     "Was ist neu": "Novità",
     "Die Neuerungen dieser Version und der früheren.":

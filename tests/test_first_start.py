@@ -585,8 +585,8 @@ def test_a_page_opened_for_the_first_time_asks_once_per_start(app_root):
     app = _start(app_root, **KNOWS)
     q = app.qt
     try:
-        assert q.chapter_card.chapter is None               # the overview has none
-        q.show_page("settings")
+        assert q.chapter_card.chapter is None               # the overview does not ask, nor does the log
+        q.show_page("log")
         _turn(app)
         assert q.chapter_card.chapter is None
         assert _open(app, "maps") == "maps" and q.chapter_card.isVisible() and not q.tour.running()
@@ -640,7 +640,7 @@ def test_show_starts_the_chapter_and_it_can_be_repeated(app_root):
             assert q.tour.running() and q.tour.walk.chapter is c
             q.tour.end()
         _turn(app)
-        assert sorted(app.settings.get("tour_seen")) == ["maps", "overlay", "recordings", "stats"] and app.settings.get("tour_state") == "done"
+        assert sorted(app.settings.get("tour_seen")) == sorted(c.id for c in tour.CHAPTERS if c.page) and app.settings.get("tour_state") == "done"
         q.show_setup(True)
         app._qt_event("help", "tour.maps")                  # over the setup: that is put aside
         assert q.tour.running() and q.current_key() == "maps"
@@ -671,7 +671,7 @@ def test_a_new_user_is_asked_also_after_the_first_rounds(app_root):
         _turn(app)
         app.qt.tour.end()
         _turn(app)
-        assert app.settings.get("tour_new") is True and "beim ersten Öffnen" in app._tour_facts()["pages"]
+        assert app.settings.get("tour_new") is True and "das erste Mal" in app._tour_facts()["pages"]
     finally:
         app.quit()
     (app_root / "rounds.jsonl").write_text(json.dumps(ROUND) + "\n", encoding="utf-8")
@@ -787,12 +787,17 @@ def test_the_chapters_point_at_the_real_pages(app_root, rounds, zoom):
     app._qt_event = lambda a, arg=None: (pages.append(arg) if a == "page" else None, event(a, arg))[1]
     want = {"overlay": ["ov.preview", "place", "own", "bar"], "maps": ["find", "tile", "styles"],
             "stats": ["stats_dash", "stats_bar", "stats_records_btn", "help"] if rounds else ["stats_empty", "stats_empty", "help"],
-            "recordings": ["rec_setup_btn"] * 4}
+            "recordings": ["rec_setup_btn"] * 4, "overview": ["map", "ops", "switches", "today"], "duel": ["duel_board", "duel_keys", "duel_place"],
+            "timers": ["timers_card", "timers_keys", "timers_auto", "timers_place"],
+            "calc": ["calc_builds", "calc_builds", "calc_shelf", "calc_answer", "calc_head"],
+            "server": ["srv_cards", "srv_apply_btn", "srv_release_btn"], "log": ["log_text", "log_top", "log_diagnose_btn"]}
     try:
         for size in ((1708, 1389), (round(560 * zoom), round(480 * zoom))):
             q.resize(*size)
             _turn(app)
-            kept = {k: v for k, v in app.settings.data.items() if k not in ("qt_geometry", "tour_seen")}
+            own = ("qt_geometry", "tour_seen", "srv_ping_seen")               # the last: what the page "server" measured
+            kept = {k: v for k, v in app.settings.data.items() if k not in own}
+            want["settings"] = ["areas", "find" if size[0] == 1708 else "changed", "st.more.archive"]       # no room for the field
             for c in (c for c in tour.CHAPTERS if c.page):
                 assert app._tour_start(c.id)
                 got = []
@@ -805,8 +810,8 @@ def test_the_chapters_point_at_the_real_pages(app_root, rounds, zoom):
                     q.tour.go(1)
                 assert got == want[c.id], size
             _turn(app)
-            assert {k: v for k, v in app.settings.data.items() if k not in ("qt_geometry", "tour_seen")} == kept
-        assert "server" not in pages
+            assert {k: v for k, v in app.settings.data.items() if k not in own} == kept
+        assert pages.count("server") == 2                   # it pings: opened by its own chapter alone, once in each size
     finally:
         app.quit()
 

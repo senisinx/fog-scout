@@ -569,7 +569,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
     # -------------------------------------------------------------- tab: log
     def _tab_log(self):
         outer, f = self._fixed_tab()
-        top = ui.Frame(f)
+        self.log_top = top = ui.Frame(f)
         top.pack(fill="x", pady=(0, 6))
         # 1.57.104 (user picked draft "Log A"): the categories as chips with their number of lines, "Alle" and
         # "Nur Fehler" one click each, "Diagnose kopieren" up here (was at the foot)
@@ -586,7 +586,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self.log_chips[c] = b
         self.log_only_err = ui.Button(top, text=_("Nur Fehler"), command=self._log_only_errors)
         self.log_only_err.pack(side="left", padx=(12, 0))
-        ui.Button(top, text=_("Diagnose kopieren"), command=self.show_diagnose).pack(side="right")
+        self.log_diagnose_btn = ui.Button(top, text=_("Diagnose kopieren"), command=self.show_diagnose)
+        self.log_diagnose_btn.pack(side="right")
         self.log_search_var = ui.StringVar(value="")       # 1.2.19: a text filter over the lines
         self._log_search_last = ""
         search = ui.Entry(top, textvariable=self.log_search_var, width=22)

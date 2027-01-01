@@ -66,7 +66,8 @@ def test_the_introduction_is_the_welcome_seven_stations_and_the_end():
             steps.append(w.step)
         assert steps == [(i, 7) for i in range(7)] + [None] and w.station.id == "intro.end"
         assert all(s.picture for s in w.stations if s.counted)
-    assert not any(s.page == "server" or ("nav", "server") in s.targets for c in tour.CHAPTERS for s in c.stations)     # it pings
+    pings = {c.id for c in tour.CHAPTERS for s in c.stations if s.page == "server" or ("nav", "server") in s.targets}
+    assert pings == {"server"}                               # opening that page pings: only who asks for its chapter goes there
 
 
 def test_a_station_that_is_not_shown_now_is_passed_over():
@@ -99,17 +100,20 @@ def test_the_stations_name_the_key_that_is_set_and_how_it_records():
     # the end says what will happen: who has rounds, or wants no question, finds the chapters under "Hilfe"
     new, asks_no, plays = Fake(), Fake(tour_ask=False), Fake()
     plays.rounds, plays.matches = [1], [2]
-    assert "beim ersten Öffnen" in new._tour_facts()["pages"] and not new._tour_facts()["rounds"] and not new._tour_facts()["matches"]
-    assert "beim ersten" not in asks_no._tour_facts()["pages"] and "beim ersten" not in plays._tour_facts()["pages"]
+    assert "das erste Mal" in new._tour_facts()["pages"] and not new._tour_facts()["rounds"] and not new._tour_facts()["matches"]
+    assert "das erste Mal" not in asks_no._tour_facts()["pages"] and "das erste Mal" not in plays._tour_facts()["pages"]
     assert plays._tour_facts()["rounds"] and plays._tour_facts()["matches"]
 
 
 def test_the_chapters_of_the_pages_are_short():
-    """Three to five stations in whatever state the data are, each with a picture of its own, all on the chapter's page."""
+    """Three to five stations in whatever state the data are, each with a picture of its own, all on the chapter's page; every
+    page of the window has one, in the order of the navigation."""
+    qt_window = pytest.importorskip("fogscout.qt_window", exc_type=ImportError)
     pages = {c.id: c for c in tour.CHAPTERS if c.id != tour.INTRO}
-    assert list(pages) == ["overlay", "maps", "stats", "recordings"] and all(c.page == c.id for c in pages.values()) and INTRO.page == ""
+    assert list(pages) == [key for key, *_rest in qt_window.PAGES] and [c.id for c in pages.values() if not c.asks] == ["overview", "log"]
+    assert all(c.page == c.id for c in pages.values()) and INTRO.page == ""
     for c in pages.values():
-        for facts in ({}, {"rounds": "1"}, {"rounds": "1", "matches": "1"}, {"matches": "1"}):
+        for facts in ({}, {"roomy": "1"}, {"rounds": "1"}, {"rounds": "1", "matches": "1"}, {"matches": "1"}):
             way = tour.Walk(c, fact=lambda n, facts=facts: facts.get(n, "")).stations
             assert (2 if facts == {"matches": "1"} else 3) <= len(way) <= 5, (c.id, facts)
             assert len({s.picture for s in way}) == len(way) and all(s.picture and s.counted for s in way), c.id
@@ -170,6 +174,8 @@ def test_a_chapter_is_offered_once_and_never_beside_the_game():
     assert ask() is maps and ask(tour_state="skipped") is maps
     assert ask("stats") is None and ask(busy=True) is None and ask(asked=True) is None
     assert ask(tour_ask=False) is None and ask(tour_seen=["maps"]) is None
+    quiet = tour.Chapter("maps", "Maps", TRIAL.stations[:1], page="maps", asks=False)
+    assert tour.offer("maps", s, False, False, (quiet,)) is None                       # only "Hilfe" and the search start it
     assert ask(tour_state="new") is None and ask(tour_state="running") is None and ask(tour_state="offer") is None
 
 
@@ -300,6 +306,16 @@ def _recordings():
                                                       {"kind": "box", "key": "clips", "children": [label("c")]}]}]}
 
 
+PARTS_OF = {"duel": ("board", "keys", "place"), "timers": ("card", "keys", "auto", "place"), "calc": ("builds", "shelf", "answer", "head"),
+            "server": ("cards", "apply_btn", "release_btn"), "log": ("text", "top", "diagnose_btn")}        # what their chapters point at
+
+
+def _simple(page):
+    """A page with a line for each thing its chapter points at."""
+    return {"kind": "box", "key": page, "children": [{"kind": "button" if name.endswith("_btn") else "label", "key": f"{page}_{name}", "text": name}
+                                                     for name in PARTS_OF[page]]}
+
+
 def _node():
     """The statistics as the model describes them: a notebook, the tiles on its second page."""
     label = lambda k: {"kind": "label", "key": k}                                          # noqa: E731
@@ -321,14 +337,15 @@ def win(qapp, monkeypatch):
     monkeypatch.setattr(qt_theme, "_oled", False)
     palette = qapp.palette()
     posted = []
-    w = qt_window.MainWindow(lambda a, arg=None: posted.append((a, arg)), layouts={"stats": _node(), "recordings": _recordings()})
+    w = qt_window.MainWindow(lambda a, arg=None: posted.append((a, arg)), layouts=dict({p: _simple(p) for p in PARTS_OF}, stats=_node(), recordings=_recordings()))
     w.setAttribute(Qt.WA_DontShowOnScreen)
     w.posted, w.seen = posted, types.SimpleNamespace(active=True, minimised=False, exposed=True, motion=False)
     w.tour._window_now = lambda: (w.seen.active, w.seen.minimised, w.seen.exposed)
     w.tour.motion = lambda: w.seen.motion                    # still, unless a test is about the movement
     w.tour.model_key = {"stats_dash": "dash", "stats_empty": "empty", "stats_bar": "bar", "stats_records_btn": "records", "rec_card": "card", "rec_setup_btn": "setup",
-                        "rec_rounds_tab": "rounds", "rec_clips_tab": "clips", "rec_top_label": "top", "rec_tiles_host": "tiles", "rec_empty_label": "none"}.get
-    w.facts = {"key": "F8", "recording": "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann."}
+                        "rec_rounds_tab": "rounds", "rec_clips_tab": "clips", "rec_top_label": "top", "rec_tiles_host": "tiles", "rec_empty_label": "none",
+                        **{f"{'srv' if p == 'server' else p}_{name}": f"{p}_{name}" for p, names in PARTS_OF.items() for name in names}}.get
+    w.facts = {"roomy": "1", "key": "F8", "recording": "Deine Runden nimmt OBS auf, Fog Scout sagt ihm wann."}
     w.tour.fact = lambda name: w.facts.get(name, "")
     w.tour.keys = {"mark": ("F8",), "search": ("Strg", "F")}.get
     w.apply_theme(True, 1.0)
@@ -347,7 +364,11 @@ def win(qapp, monkeypatch):
 def _state(w, dash=True, recording="on"):
     """What the App pushes: the elements of the overlay, words in the labels of the statistics, what the recordings show:
     "on" (as tiles), "list", "filtered" (no tile is left), "off" with recordings of before, "first" (on, none yet), "none"."""
+    import time
+    from fogscout import overview
     from fogscout.qt_gallery import ShotGallery
+    from test_qt import fake_app
+    w.overview.update_page(overview.overview_model(fake_app(), time.time(), is_win=True), None, lambda _k, _label: "")
     controls = w._form("recordings").controls
     there, on = recording in ("on", "list", "filtered", "off"), recording in ("on", "list", "filtered", "first")
     for key, shown in (("card", on), ("setup", recording == "none"), ("none", recording == "first"), ("recnb", there),
@@ -1051,7 +1072,7 @@ def test_the_question_stands_in_the_corner_and_takes_nothing(win, qapp):
             if w < 560 * zoom or h < 480 * zoom:
                 continue
             win.resize(w, h)
-            for page in ("overlay", "maps", "stats", "recordings"):
+            for page in (c.page for c in tour.CHAPTERS if c.page and c.asks):
                 win.show_page(page)
                 _settle(qapp)
                 assert card.isHidden()                                    # the page before ended it
@@ -1137,7 +1158,7 @@ def test_the_question_goes_with_its_page_and_follows_the_window(win, qapp):
 
 # ------------------------------------------------------------------ named parts, buttons
 def test_the_named_parts_exist(win):
-    for page in (win.overview, win.maps, win._form("overlay").editor):
+    for page in (win.overview, win.maps, win._form("overlay").editor, win._form("settings").areas):
         assert {name: page.part(name) is not None for name in page.PARTS} == dict.fromkeys(page.PARTS, True)
         assert page.part("gone") is None
 

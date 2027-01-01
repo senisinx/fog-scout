@@ -87,7 +87,7 @@ KILLER_NAMES = {
     'The Trickster': {"de": "Trickster", "it": "Ingannatore", "ru": "Трюкач", "zh": "骗术师", "ja": "トリックスター", "ko": "트릭스터"},
     'The Nemesis': {"de": "Nemesis", "it": "Nemesis", "ru": "Немезис", "zh": "Nemesis", "ja": "ネメシス", "ko": "네메시스"},
     'The Demogorgon': {"de": "Demogorgon", "ru": "Демогоргон", "zh": "魔王", "ja": "デモゴルゴン"},
-    'The Cenobite': {"de": "Zenobit", "it": "Cenobita", "ru": "Сенобит", "zh": "地狱修士"},
+    'The Cenobite': {"de": "Zenobit", "it": "Cenobita", "ru": "Сенобит", "zh": "地狱修士", "ja": "セノバイト"},
     'The Artist': {"de": "Künstlerin", "it": "Artista", "ru": "Художница", "zh": "艺术家", "ja": "アーティスト", "ko": "아티스트"},
     'The Onryō': {"de": "Onryō", "it": "Onryō", "ru": "Онрё", "zh": "贞子", "ja": "怨霊", "ko": "원령"},
     'The Dredge': {"de": "Dredsche", "it": "Draga", "ru": "Грязь", "zh": "影魔", "ja": "ドレッジ", "ko": "드레지"},

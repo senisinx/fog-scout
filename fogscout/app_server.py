@@ -29,6 +29,7 @@ class ServerTab:
         measure_btn = ui.Button(row, text=_("Ping messen"), command=self.srv_measure)
         measure_btn.pack(side="right")
         self.srv_btns = [measure_btn, apply_btn, release_btn]
+        self.srv_apply_btn, self.srv_release_btn = apply_btn, release_btn
         self.srv_status = ui.StringVar(value="")
         self.srv_status_label = ui.level(ui.Label(f, textvariable=self.srv_status, wraplength=430))   # 1.24.3
         self.srv_status_label.pack(anchor="w", pady=(2, 0))

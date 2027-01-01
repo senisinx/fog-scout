@@ -325,6 +325,10 @@ def _title(w, name):
 
 class SettingsPage(QWidget):
     """See the module's text. ``form``: the FormPage it belongs to (controls, _post, tab order)."""
+    PARTS = {"areas": "list", "find": "find", "changed": "changed_btn"}                 # what the introduction points at (tour)
+
+    def part(self, name: str):
+        return getattr(self, self.PARTS.get(name, ""), None)
 
     def __init__(self, form, spec, page_key):
         super().__init__()
