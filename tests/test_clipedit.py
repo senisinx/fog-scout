@@ -632,6 +632,69 @@ def test_a_source_obs_did_not_have_says_so_instead_of_silent(four_track, tmp_pat
         app.processEvents()
 
 
+@pytest.mark.parametrize("begins", ["before", "meanwhile"])
+def test_no_whole_recording_is_read_while_a_round_runs_and_it_is_read_after_it(four_track, tmp_path, monkeypatch, begins):
+    """FSC-0138: the player read the key pictures and the levels of a recording just opened on into the round that began. Both wait,
+    or break off, and are there once the round is over; only what was read whole is kept."""
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from fogscout import qt_clip
+    from fogscout.qt_app import application
+    app, cache = application(), str(tmp_path / "cache" / "analysis")
+    runs, pictures, levels, began = [begins == "before"], [], [], threading.Event()
+    read, run = clipedit._key_run, clipedit._run_cancellable
+
+    def pics(*a, **k):
+        pictures.append("began")
+        for item in read(*a, **k):
+            end = time.monotonic() + BRAKE_S
+            while begins == "meanwhile" and len(pictures) == 1 and not levels and time.monotonic() < end:      # both are reading …
+                time.sleep(0.02)
+            if begins == "meanwhile" and len(pictures) == 1:            # … after the first picture a round begins
+                runs[0] = True
+                began.set()
+            pictures.append("picture")
+            yield item
+
+    def sound(cmd, *a, **k):
+        if threading.current_thread().name == "clip-levels":
+            levels.append(a[1])
+            if begins == "meanwhile" and len(levels) == 1:              # it reads as the round begins
+                assert began.wait(BRAKE_S)
+                return None if a[1].is_set() else run(cmd, *a, **k)     # as _run_cancellable, in a file this short too
+        return run(cmd, *a, **k)
+    monkeypatch.setattr(clipedit, "_key_run", pics)
+    monkeypatch.setattr(clipedit, "_run_cancellable", sound)
+    real, ready, waits, over = qt_clip.ClipBase._strip_wait, threading.Event(), set(), qt_clip.ClipBase._round_over
+
+    def waiting(self):
+        name = threading.current_thread().name
+        if runs[0]:
+            waits.add(name)
+        try:
+            return over(self)
+        finally:
+            waits.discard(name)
+    monkeypatch.setattr(qt_clip.ClipBase, "_round_over", waiting)
+    monkeypatch.setattr(qt_clip.ClipBase, "_strip_wait", lambda self: (ready.wait(20), real(self)))
+    win = qt_clip.ClipWindow(four_track, [], str(tmp_path / "Clips"), sound=False, player_only=True, analysis_dir=cache)
+    win.round_now = lambda: runs[0]                     # as the App says it, once the window is made
+    ready.set()
+    try:
+        win.show()
+        _until(app, lambda: win._strip_over.is_set())
+        assert _until(app, lambda: waits == {"clip-keys", "clip-levels"})
+        assert (pictures == [] and levels == []) is (begins == "before")
+        assert clipedit.keys_cached(cache, four_track) is None and not win._own_quiet[0]
+        begun = pictures.count("began")
+        runs[0] = False
+        _until(app, lambda: clipedit.keys_cached(cache, four_track) is not None and win._own_quiet[0])
+        assert pictures.count("began") == begun + 1 and len(levels) == (1 if begins == "before" else 2)
+        assert win._key_times == clipedit.keys_cached(cache, four_track)[0]                 # each picture once
+    finally:
+        win.close()
+        app.processEvents()
+
+
 def test_threads_never_touch_qt_and_a_closed_editor_ignores_them(clip, four_track, tmp_path):
     """1.8.66 (user: "das Programm crasht ab und zu, wenn ich Videos öffne"): the worker threads emitted Qt signals
     of a QObject; a window closed while a thread still sent a frame, the strip or the levels gave "Signal source has

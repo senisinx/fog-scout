@@ -783,7 +783,8 @@ def test_key_pictures_with_a_stretch_that_broke_off_are_shown_but_not_kept(clip,
 
     def opened():
         win = types.SimpleNamespace(_closed=False, info=info, ffmpeg=FF, path=clip, _analysis_dir=cache,
-                                    _key_lock=threading.Lock(), _key_times=[], _key_pics=[], _strip_wait=lambda: None)
+                                    _key_lock=threading.Lock(), _key_times=[], _key_pics=[], _strip_wait=lambda: None,
+                                    _round_over=lambda: True, _round_runs=lambda: False)
         ClipBase._key_loop(win)
         return len(win._key_times)
     real = clipedit._key_run
