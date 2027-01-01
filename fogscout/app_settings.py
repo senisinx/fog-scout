@@ -4,12 +4,13 @@ Mixin of App (app.py) – the methods use App's attributes; split out of app.py 
 from __future__ import annotations
 
 import contextlib
+import copy
 import logging
 import os
 import sys
 import threading
 import time
-from . import __version__, backups, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, recroots, regions, settingstate, spotify, status, tooltip, ytupload
+from . import __version__, backups, fsops, i18n, matchguide, obsoverlay, obsown, obsrec, obssetup, obstrial, overview, qt_theme, recroots, regions, scope, settingstate, spotify, status, tooltip, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window, foreground_root, is_game_window
 from . import autostart, launch
@@ -886,7 +887,7 @@ class SettingsTab:
                           pattern="ZIP (*.zip)")
             return
         path = fsops.with_ext(path, ".zip")
-        data = dict(self.settings.data)
+        data = copy.deepcopy(scope.full(self.settings.data))    # as it is now: written by another thread
 
         def run():
             from . import backups
@@ -1081,6 +1082,10 @@ class SettingsTab:
         "imported" and came back with the old settings."""
         if self.settings.save():
             self.settings.frozen = True
+            if scope.wanted(self.settings.data) == scope.MINIMAL:       # FSC-0081: should the restart not come
+                scope.minimise(self.settings.data)          # … what runs follows with the next tick (_scope_tick)
+            if getattr(self, "youtube", None) is not None:
+                self.youtube.latch()         # names may be hidden from now on
             from . import askai
             askai.block()                    # FSC-0022 (F05): from here to the restart nothing is sent
             if hasattr(self, "_ai_replaced"):
@@ -1628,7 +1633,7 @@ class SettingsTab:
         (recorder/Spotify/YouTube configured, the overlay re-placed) is the one the user knows. Nothing happens when the setting already has that value."""
         on = bool(on)
         sw = next((s for s in self._overview_switches() if s.key == key), None)
-        if sw is None or sw.on == on or not sw.enabled:
+        if sw is None or sw.on == on or not sw.enabled or key != "detect" and self._minimal():        # FSC-0081
             return
         if key == "detect":
             self.auto_var.set(on)
@@ -2338,6 +2343,8 @@ class SettingsTab:
             self.recorder.record_stop()
             self._clip_toast(_("Aufnahme wird beendet …"), _("Die Datei erscheint im Tab Aufnahmen"), 4)
             return
+        if self._minimal():                     # it starts none
+            return
         if not (self.settings.get("rec_folder") or self.settings.get("rec_on")):
             self._log(_("Kein Aufnahmeordner gewählt – Einstellungen → Aufnahmen."), "Fehler")
             self._clip_toast(_("Keine Aufnahme"), _("Kein Aufnahmeordner gewählt – Einstellungen → Aufnahmen."), 5)
@@ -2364,6 +2371,8 @@ class SettingsTab:
     def mark_clip(self):
         """1.4.2: hotkey (F8) – note this moment in the running OBS recording; the clip editor jumps to it.
         1.6: and (setting rec_instant) save the last seconds of OBS's replay buffer as a clip right away."""
+        if self._minimal():
+            return
         instant = bool(self.settings.get("rec_on") and self.settings.get("rec_instant", True))
         if self.recorder.recording:
             self.recorder.mark()

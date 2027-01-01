@@ -11,7 +11,7 @@ import re
 import time
 from types import SimpleNamespace
 
-from . import encoders, filekey, fsops, launch, obsrec, spotify, uploadcover, ytupload
+from . import encoders, filekey, fsops, launch, obsrec, scope, spotify, uploadcover, ytupload
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
 from .config import DEFAULTS
@@ -49,7 +49,14 @@ class YouTubeUpload:
         self._youtube_setting(save=False)    # reads the queue, before the thread looks for work
         if not self.settings.get("youtube_client_id"):
             self.youtube.hold()              # started over or not readable: the choice of the sound was another one
-        self.youtube.start()
+        self._youtube_start()                # … youtube.start()
+
+    def _youtube_start(self):
+        """FSC-0081: with "Minimal" the thread rests, or is not there yet – the queue stays as it is."""
+        self._yt_sent, rest = None, not scope.has(self.settings, "youtube")
+        self.youtube.rest(rest)
+        if not rest and self.youtube.ident is None:
+            self.youtube.start()
 
     # ---------------------------------------------------------- settings card (Einstellungen → Verbindungen)
     def _youtube_card(self, more):

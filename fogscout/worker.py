@@ -15,8 +15,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from . import (__version__, bloodpoints, corpus, fsops, gamelang, hookstate, loadouts, resultword, scorecount, scoreevents,
-               scoreicons)
+from . import (__version__, bloodpoints, corpus, fsops, gamelang, hookstate, loadouts, resultword, scope, scorecount,
+               scoreevents, scoreicons)
 from .capture import (IS_WIN, ImageSource, ScreenGrabber, cursor_state, find_game_window, foreground_root,
                       overlaps, windows_above)
 from .i18n import _
@@ -872,7 +872,7 @@ class DetectionWorker(threading.Thread):
                                         self._globe_saved = tick    # 1.5.4 (user: farming not recognised): keep the
                                         self._save_globe(globe, view.button)   # unreadable crop for a look
                                 # 1.13: the bloodpoint counter top right – before and after a round (cap reached?)
-                                if self._bp_due(tick):
+                                if not scope.minimal(self.settings) and self._bp_due(tick):
                                     self._bp_look(grab, fw, fh, tick, origin, from_screen, out_of_match)
                             fit = "–" if view.fit is None else f"{view.fit:.1f}"
                             cross = {True: " · Crossplay aus", False: " · Crossplay an"}.get(view.crossplay_off, "")
@@ -1114,7 +1114,7 @@ class DetectionWorker(threading.Thread):
                                     rx, ry, rw, rh = result_box(fw, fh)
                                     crop = look[ry:ry + rh, rx:rx + rw]
                                     role = lobby_reader.result_role(crop)
-                                    if role is None:     # 1.11.8: look again in a moment (1.11.1: kept then)
+                                    if role is None and not scope.minimal(self.settings):     # 1.11.8: look again in a moment (1.11.1: kept then)
                                         role_retry = {"gen": tracker.generation, "t": tracker.end_t,
                                                       # 1.46.4: a copy – the view kept the whole frame
                                                       # (~15 MB) alive until the last retry
