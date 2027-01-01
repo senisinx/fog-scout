@@ -759,3 +759,10 @@ def test_the_yes_to_a_missing_source_does_not_say_it_is_nowhere(qapp, app, tmp_p
     assert _pump(qapp, lambda: app.saved)
     out = os.path.join(app.folder, app.saved[-1]["key"].rel)
     assert _heard(out, TONES["discord"]) > -40
+
+
+@pytest.mark.parametrize("mask", [0, 1, 0b11])
+def test_a_file_with_two_tracks_is_asked_without_a_mix(mask):
+    """FSC-0139: a player without volumes of its own (mix None) raised here for a recording with two audio tracks."""
+    assert obsrec.audio_graph(2, None, mask=mask) == ("", "0:a?")            # the first track: everything
+    assert obsrec.mixed_in(2, None, mask) == ["mic", "other"]
