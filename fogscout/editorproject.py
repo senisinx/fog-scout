@@ -1051,6 +1051,7 @@ class ProjectMixin:
         """Strg+S: the state now (Autosave off: this is the only way into the project file)."""
         if not self.info.ok or self._pstate != "bound":
             return
+        self._notice_done = None                         # asked for by hand: the bar with „Als neues Projekt speichern“ comes again
         self._manual_seq = self._submit(view_event=True, force=True, to_project=True)
         if self._manual_seq:
             self.status.setText(_("Projekt wird gespeichert …"))
@@ -1145,7 +1146,7 @@ class ProjectMixin:
 
     def _notice_from_slot(self, slot):
         """What became of the project file, in the bar. A question about an export (QUESTIONS) or about closing stays there until it
-        is answered: this waits behind it (_asked_over) and is said then. „Nichts tun“ counts until the slot is in another state."""
+        is answered: this waits behind it (_asked_over) and is said then. „Nichts tun“ counts until the slot is in another state or Strg+S is pressed."""
         asked = self.notice.key in (*QUESTIONS, "close")
         if self._notice_done != (slot, slot.status):
             self._notice_done = None
