@@ -165,3 +165,29 @@ def test_the_row_is_whole_at_every_width(qapp, keep, zoom, language):
     finally:
         i18n.set_language(spoken)
         qt_theme.set_dark(*old)
+
+
+# ------------------------------------------------------------------ the recording folder of before: parts of an own recording may be left there
+def _was(app):
+    return [os.path.normcase(row[2]) for row in app.settings.get("rec_own_was")]
+
+
+def test_the_recording_folder_of_before_is_remembered_only_for_an_own_recording(asked):
+    asked.settings.set("rec_own_told", False)
+    asked._rec_folder_chosen(asked.at("Farm"))
+    assert _was(asked) == [] and _told(asked).own_was == ()
+    asked.settings.set("rec_own_told", True)
+    asked._rec_folder_chosen(asked.at("Farm2"))
+    farm = recroots.spot(asked.at("Farm"))
+    assert _was(asked) == [os.path.normcase(farm.folder)] and [s.place for s in _told(asked).own_was] == [farm.place]
+    asked._rec_folder_chosen(asked.at("Farm"))                                    # back again: it is the one of now
+    assert _was(asked) == [os.path.normcase(asked.at("Farm2"))]
+
+
+def test_of_many_recording_folders_the_last_ones_are_remembered(asked):
+    asked.settings.set("rec_own_told", True)
+    names = [f"Rec{i}" for i in range(asked.REC_WAS_KEPT + 3)]
+    for name in names:
+        os.makedirs(asked.at(name))
+        asked._rec_folder_chosen(asked.at(name))
+    assert _was(asked) == [os.path.normcase(asked.at(n)) for n in names[-2:-2 - asked.REC_WAS_KEPT:-1]]
