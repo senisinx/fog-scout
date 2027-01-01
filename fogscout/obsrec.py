@@ -2149,6 +2149,8 @@ class Recorder(threading.Thread):
     def quit(self):
         self._left_at = time.monotonic()
         self._leaving.set()
+        if end_by := getattr(self._source, "end_by", None):
+            end_by(self._left_at + QUIT_STOP_S)
         self.cmds.put(("quit", None))
         if self.is_alive():
             threading.Thread(target=self._stop_beside, name="obs-stop", daemon=True).start()
