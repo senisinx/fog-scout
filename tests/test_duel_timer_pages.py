@@ -203,6 +203,22 @@ def test_the_timers_page_does_with_the_mouse_what_the_hotkeys_do(qapp, show, clo
         assert desk.settings["overlay"][name] is not was, key
 
 
+def test_a_button_that_would_do_nothing_cannot_be_pressed(qapp, show):
+    """With "In game" off, or no timer chosen in a row, they looked ready and a click did nothing."""
+    desk = Desk(timer_slots=["bt", "ds", "otr", ""])
+    desk._tick_overlay()
+    buttons = [*desk.duel_btns, *desk.timer_start_btns, desk.timers_clear_btn]
+    off = lambda: [b.cget("state") == "disabled" for b in buttons]  # noqa: E731
+    assert off() == [not s for s in (1, 1, 1, *timers.slots(desk.settings["overlay"]), 1)] and off()[6]
+    for var, changed in ((desk.duel_on_var, desk._duel_on_changed), (desk.timers_on_var, desk._timers_on_changed)):
+        var.set(False)
+        changed()
+    assert all(off())
+    desk.duel_on_var.set(True)
+    desk._duel_on_changed()
+    assert not any(off()[:3]) and all(off()[3:])
+
+
 def test_the_own_timers_name_and_seconds_stand_in_its_rows_only_while_a_slot_counts_it(qapp, show):
     desk = Desk(timer_slots=["bt", "own", "ds", "own"], timer_own_name="GEN", timer_own_s=75)
     page = show(desk, "timers")

@@ -61,6 +61,12 @@ def _text(w, text: str) -> None:
         w.configure(text=text)
 
 
+def _works(button, on: bool) -> None:
+    """A button that would do nothing says so (set only when it changed)."""
+    if (button.cget("state") != "disabled") is not on:
+        button.configure(state="normal" if on else "disabled")
+
+
 def card_size(rows, width: int) -> tuple:
     """(w, h) of the card – one fixed row height per row, never from the values (it never breathes)."""
     w = max(80, int(width))
@@ -401,6 +407,7 @@ class TimersCard:
             self._timer_board.clear()
         self._save_soon()
         self._tick_overlay(reschedule=False)
+        self._timers_page_tick()
 
     def _timers_spot_changed(self) -> None:
         self._layout_mark()
@@ -705,6 +712,8 @@ class TimersCard:
             _text(clock, timers.chase_clock(mine) if mine is not None else "–:––.–")
             ui.level(clock, tone)
         _text(self.duel_btns[0], _("Chase stoppen") if running else _("Chase starten"))
+        for b in self.duel_btns:
+            _works(b, on)
         self.duel_rounds.data = {"rows": list(c.rounds), "names": duel.names(self.settings["overlay"])}
         note = self._page_note("" if on else _("Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein."),
                                _("Die längere Chase bekommt den Punkt."))
@@ -731,7 +740,7 @@ class TimersCard:
         self.timer_own_s_var = ui.StringVar(value=str(timers.own_seconds(o)))
         for var in (self.timer_own_name_var, self.timer_own_s_var):
             var.trace_add("write", lambda *a: self._timers_own_changed())
-        self.timer_slot_vars, self.timer_live, self.timer_icons, self.timer_own_rows = [], [], [], []
+        self.timer_slot_vars, self.timer_live, self.timer_icons, self.timer_own_rows, self.timer_start_btns = [], [], [], [], []
         for i, sid in enumerate(timers.slots(o)):
             row = ui.board(ui.Frame(card), "row", least=64, tall=300)
             row.pack(fill="x")
@@ -764,8 +773,10 @@ class TimersCard:
             live = ui.look(ui.Label(right, text=""), "figure", "00:00")
             live.pack(side="left")
             self.timer_live.append(live)
-            ui.look(ui.glyph(ui.Button(right, text=_(starts[f"timer_{i + 1}"]), command=lambda n=i: self.timer_start(n)), "play"),
-                    "sign").pack(side="left")
+            b = ui.look(ui.glyph(ui.Button(right, text=_(starts[f"timer_{i + 1}"]), command=lambda n=i: self.timer_start(n)), "play"),
+                        "sign")
+            b.pack(side="left")
+            self.timer_start_btns.append(b)
             self._page_chip(right, f"timer_{i + 1}")
             ui.fill(row, lambda n=i: self._timer_share(n))
         foot = ui.board(ui.Frame(card), "row")
@@ -774,7 +785,7 @@ class TimersCard:
         ui.Label(foot, textvariable=self.timers_state_var, style="Dim.TLabel").pack(side="left")
         both = ui.board(ui.Frame(foot), "part")
         both.pack(side="right")
-        b = ui.look(ui.Button(both, text=_("Alle zurücksetzen"), command=self.timer_clear), "quiet")
+        b = self.timers_clear_btn = ui.look(ui.Button(both, text=_("Alle zurücksetzen"), command=self.timer_clear), "quiet")
         b._dbdms_tip = lambda: tooltip.tip_for_label(_(dict(HOTKEY_LABELS)["timer_clear"]))
         b.pack(side="left")
         self._page_chip(both, "timer_clear")
@@ -823,7 +834,9 @@ class TimersCard:
         if not hasattr(self, "timers_state_var"):
             return
         now = time.time()
+        _works(self.timers_clear_btn, self._timers_on())
         for i, sid in enumerate(timers.slots(self.settings["overlay"])):
+            _works(self.timer_start_btns[i], self._timers_on() and bool(sid))
             left = self._timer_board.left(i, now) if sid else None
             total = self._timer_total(i)
             _text(self.timer_live[i], "–" if total is None else timers.clock(total if left is None else left))

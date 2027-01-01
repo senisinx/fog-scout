@@ -18,6 +18,9 @@ class Page:
     qt = None
     _ask, _qt_put_question, _qt_answer = QtShell._ask, QtShell._qt_put_question, QtShell._qt_answer
     _clip_delete, _rec_delete, _clip_rel = RecordingsTab._clip_delete, RecordingsTab._rec_delete, staticmethod(RecordingsTab._clip_rel)
+    _delete_many, _delete_asked = RecordingsTab._delete_many, RecordingsTab._delete_asked
+    _delete_words = staticmethod(RecordingsTab._delete_words)
+    both = False
 
     def __init__(self, tmp_path, kind):
         self.kind, self.said, self.folder = kind, [], tmp_path / "rec"
@@ -45,6 +48,12 @@ class Page:
 
     def _rec_selected(self):
         return self.marked and obsrec.Recording(t=float("ab".index(self.marked)), file=f"{self.marked}.mkv")
+
+    def _clips_selected(self):
+        return [obsrec.Clip(file=f"{n}.mp4", t=1.0, kind="clip") for n in ("ab" if self.both else self.marked or "")]
+
+    def _recs_selected(self):
+        return [obsrec.Recording(t=float("ab".index(n)), file=f"{n}.mkv") for n in ("ab" if self.both else self.marked or "")]
 
     def _rec_protect(self):
         pass
@@ -78,6 +87,35 @@ def test_the_file_of_the_question_is_deleted_whatever_is_marked_by_then(page):
     page.answer()
     assert page.left() == ["b"] and not page.refused()
     assert [d["what"] for w, d in page.said if w == "changed"] == ["delete" if page.kind == "round" else "clip_delete"]
+
+
+@KINDS
+def test_all_that_are_marked_go_with_one_yes(page):
+    """Only the first went, and the question named only that one."""
+    page.both = True
+    page.click()
+    assert all(page.path(n).name in page._qt_question[1] for n in "ab") and page.left() == ["a", "b"]
+    page.both = False                                       # (whatever is marked by then)
+    page.answer()
+    assert page.left() == [] and not page.refused()
+
+
+@KINDS
+def test_a_no_to_several_deletes_nothing(page):
+    page.both = True
+    page.click()
+    page.answer(False)
+    assert page.left() == ["a", "b"] and page.recorder.cmds.empty()
+
+
+@KINDS
+def test_of_several_one_that_was_replaced_since_stays(page):
+    page.both = True
+    page.click()
+    page.path("a").unlink()
+    page.path("a").write_bytes(b"another one")
+    page.answer()
+    assert page.left() == ["a"] and len(page.refused()) == 1
 
 
 @KINDS
@@ -177,7 +215,7 @@ def test_an_entry_whose_file_is_missing_already_can_still_be_removed(page):
 def test_the_buttons_and_the_menu_ask_anew(tmp_path):
     """They hand nothing over: what is marked counts."""
     asked = []
-    app = types.SimpleNamespace(_clip_selected=lambda: None, _rec_selected=lambda: None, _ask=lambda *a, **k: asked.append(a))
+    app = types.SimpleNamespace(_clip_selected=lambda: None, _rec_selected=lambda: None, _clips_selected=list, _recs_selected=list, _ask=lambda *a, **k: asked.append(a))
     RecordingsTab._clip_delete(app)
     RecordingsTab._rec_delete(app)
     assert asked == []

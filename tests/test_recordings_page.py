@@ -1034,7 +1034,7 @@ def test_marked_rounds_open_as_one_montage_listed_in_the_library(app_root, tmp_p
         assert len(rows) == 2
         app.rec_table.selection_set(rows)
         items = app._rec_menu_items()
-        assert [i[0] for i in items if i] == ["montage"]
+        assert [i[0] for i in items if i] == ["montage", "delete"]
         app._rec_menu_act("montage")
         win = app._clip_windows[-1]
         end = time.time() + 60

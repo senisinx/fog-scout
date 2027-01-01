@@ -388,7 +388,7 @@ def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
         for t in c.ticks:
             d.line((left, yv(t), x1, yv(t)), fill=p.grid, width=1)
             # the topmost figure stays below its line: it stuck to the title above
-            draw_text(d, (left - 3, max(yv(t), y0 + font.size * 0.5)), _tick(t), font, p.dim, anchor="rm")
+            draw_text(d, (left - 3, max(yv(t), y0 + font.size * 0.5)), clock(t) if c.id == "wait" else _tick(t), font, p.dim, anchor="rm")
         if not c.data:
             return
         n = len(c.data)

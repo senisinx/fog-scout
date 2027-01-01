@@ -487,6 +487,20 @@ def _bytes(sticks, volume, name=recindex.INDEX):
         return fh.read()
 
 
+def test_several_marked_in_two_folders_go_with_one_yes(page, sticks):
+    """Each from its own folder, after the other drive was asked too."""
+    asks = []
+    page._ask = lambda _title, text, *_a, **_k: asks.append(text) or True
+    page.recorder.protect(())
+    page._rec_render()
+    page.rec_table.selection_set([i for i, r in page._rec_rows.items() if r.t == T])
+    page._rec_delete()
+    _work(page.recorder)
+    assert len(asks) == 1 and asks[0].count("a.mkv") == 2
+    assert not any(r.t == T for v in "DE" for r in _index(sticks[v]).values())
+    assert not any(os.path.exists(os.path.join(sticks[v], "a.mkv")) for v in "DE")
+
+
 @pytest.mark.parametrize("place, mine, other", [("", "D", "E"), ("e|rec", "E", "D")])
 def test_keep_delete_and_farming_mean_the_row_that_is_marked(page, sticks, place, mine, other):
     """Two rounds with one name and one start, each in its own folder."""
