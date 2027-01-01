@@ -551,6 +551,36 @@ def test_go_to_the_round_needs_the_recording_still_in_the_index(monkeypatch):
     assert calls == [("Zur Runde springen", "Die Aufnahme dieser Runde gibt es nicht mehr.")]
 
 
+def test_go_to_the_round_opens_every_filter_that_hides_it():
+    """One filter at a time hides the clip's round: the jump opens it and marks the round, and says nothing of a recording that is
+    gone. Without the whole app (runs on Windows too)."""
+    from types import SimpleNamespace as N
+    from fogscout.app_recordings import RecordingsTab
+
+    class Var:
+        def __init__(self, value):
+            self.value = value
+
+        def get(self):
+            return self.value
+
+        def set(self, value):
+            self.value = value
+    kinds = {"period": "periods", "map": "maps", "role": "roles", "killer": "killers", "only": "onlys"}
+    for hides in kinds:
+        said, marked = [], []
+        fake = N(_clip_selected=lambda: N(source=100.0), _clip_has_round=lambda c: True, _farming_set=lambda on: None,
+                 _rec_render=lambda: None, _rec_buttons=lambda: None, rec_rounds_tab="rounds", rec_nb=N(select=lambda tab: None),
+                 _log=lambda *a: said.append(a), _inform=lambda *a: said.append(a))
+        for one, all_of in kinds.items():
+            setattr(fake, f"rec_{one}_var", Var("other" if one == hides else "all"))
+            setattr(fake, f"_rec_{all_of}", [(None, "all"), ("x", "other")])
+        fake.rec_table = N(exists=lambda iid: all(getattr(fake, f"rec_{one}_var").get() == "all" for one in kinds),
+                           selection_set=marked.append, see=lambda iid: None)
+        RecordingsTab._clip_round_show(fake)
+        assert marked == ["100.0"] and not said, hides
+
+
 def test_go_to_the_round_is_off_for_a_deleted_recording_and_keeps_the_filters(app_root, tmp_path, monkeypatch):
     """1.57.136: on the page – a clip of a round that is still recorded jumps to it; one whose recording is gone has
     the button and the menu entry off, and a click leaves every filter as it was."""

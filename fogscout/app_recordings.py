@@ -1884,7 +1884,8 @@ class RecordingsTab:
         iid = repr(c.source)
         if not self.rec_table.exists(iid):
             for var, opts in ((self.rec_period_var, self._rec_periods), (self.rec_map_var, self._rec_maps),
-                              (self.rec_role_var, self._rec_roles), (self.rec_only_var, self._rec_onlys)):
+                              (self.rec_role_var, self._rec_roles), (self.rec_killer_var, self._rec_killers),
+                              (self.rec_only_var, self._rec_onlys)):
                 var.set(opts[0][1])
             self._farming_set(False)                                  # 1.11.5: "Farming ausblenden" off too
             self._rec_render()
