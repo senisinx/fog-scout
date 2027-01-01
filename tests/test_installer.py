@@ -475,6 +475,7 @@ def test_the_setup_shows_the_terms_in_the_chosen_language():
         text = raw[3:].decode("utf-8").replace("\r\n", "\n")      # a Windows checkout has CRLF line ends
         assert text.startswith("Fog Scout – ") and "Copyright (c) 2026 senisinx." in text.splitlines()[1], code
         assert re.findall(r"^(\d)\. ", text, re.M) == list("123456"), code
+        assert all(name in text.split("\n2. ")[0] for name in ("YouTube", "Twitch")), code       # 2.0: what may be shown to others
         for name in ("GitHub", "Behaviour Interactive", "Dead by Daylight", "Easy Anti-Cheat", "THIRD_PARTY.md"):
             assert name in " ".join(text.split()), (code, name)          # de/en wrap their lines
         if code == "en":
