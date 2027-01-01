@@ -7749,4 +7749,7 @@ EN = {
         "Not among the normal rounds.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "Farming rounds go into the subfolder “Farming” of the recording folder again. What lies in their own folder stays there and in the list.",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "Done. OBS records, but nothing of the game was heard in the test recording. Maybe DBD was silent just then, for example in the background. If the sound is missing in your recordings too, check it under “Connections → OBS”.",
 }

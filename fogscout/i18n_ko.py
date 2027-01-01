@@ -9263,4 +9263,7 @@ T = {
         "일반 라운드와 섞이지 않습니다.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "파밍 라운드는 다시 녹화 폴더의 하위 폴더 ‘Farming’에 들어갑니다. 전용 폴더에 있는 것은 그대로 남고 목록에도 계속 보입니다.",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "완료. OBS가 녹화하지만 테스트 녹화에서 게임 소리가 들리지 않습니다. DBD가 백그라운드에 있는 등 잠시 소리가 없었을 수 있습니다. 녹화에도 소리가 없으면 연결 → OBS에서 확인하세요.",
 }

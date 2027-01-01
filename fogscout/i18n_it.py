@@ -9306,4 +9306,7 @@ T = {
         "Non tra i round normali.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "I round di farming vanno di nuovo nella sottocartella «Farming» della cartella registrazioni. Quelli nella cartella propria restano lì e nell'elenco.",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "Fatto. OBS registra, ma nella registrazione di prova non si è sentito nulla del gioco. Forse DBD era muto in quel momento, per esempio in secondo piano. Se l'audio manca anche nelle tue registrazioni, controllalo in «Connessioni → OBS».",
 }

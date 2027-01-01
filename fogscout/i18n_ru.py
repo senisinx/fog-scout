@@ -9298,4 +9298,7 @@ T = {
         "Не среди обычных раундов.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "Фарм-раунды снова попадают в подпапку «Farming» папки записей. То, что лежит в отдельной папке, остаётся там и в списке.",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "Готово. OBS записывает, но звука игры в пробной записи не слышно. Возможно, DBD в этот момент молчал, например в фоне. Если звука нет и в ваших записях, проверьте его в «Подключения → OBS».",
 }

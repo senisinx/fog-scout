@@ -9263,4 +9263,7 @@ T = {
         "通常のラウンドとは分けて保存します。",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "ファーミングラウンドは再び録画フォルダーのサブフォルダー「Farming」に入ります。専用フォルダーにあるものはそのまま残り、一覧にも表示されます。",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "完了。OBS は録画できますが、テスト録画にゲームの音が入っていません。DBD がバックグラウンドなどで、ちょうど無音だったのかもしれません。録画にも音がない場合は、「接続」→「OBS」で確認してください。",
 }

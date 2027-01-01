@@ -37,17 +37,20 @@ BEGINS_S = 15.0                     # OBS took the start and records nothing: so
 OFTEN_S, SELDOM_S = 600.0, 60.0     # an OBS that does not answer any more is asked often for so long, then every so many seconds
 DELETE_TRIES, DELETE_WAIT_S = 6, 0.25           # a virus scanner looks at a new file first
 LOOKS_AT = (0.3, 0.5, 0.7)
+LISTEN_S = 5.0                      # … and so long its sound may take: the hint is not worth waiting for
 
 # how it ended, or stands
 (RUNS, CHECKS, DONE, LATER, ROUND, TAKEN, OURS, RECORDS, STREAMS, BUFFER, OTHER, NO_FOLDER, READ_ONLY, FULL, AWAY, PASSWORD, PORT, PROFILE,
- SOUND, START, LOST, STOLEN, EMPTY, BLACK, TRACKS, ELSEWHERE, NO_FFMPEG, CUT, FAILED, FIRST, WAIT, VOICES) = (
+ SOUND, START, LOST, STOLEN, EMPTY, BLACK, TRACKS, ELSEWHERE, NO_FFMPEG, CUT, FAILED, FIRST, WAIT, VOICES, QUIET) = (
     "runs", "checks", "done", "later", "round", "taken", "ours", "records", "streams", "buffer", "other", "no folder", "read only", "full",
     "away", "password", "port", "profile", "sound", "start", "lost", "stolen", "empty", "black", "tracks", "elsewhere", "no ffmpeg", "cut",
-    "failed", "first", "wait", "voices")
+    "failed", "first", "wait", "voices", "quiet")
 TEXTS = {
     RUNS: N_("Die Probeaufnahme läuft …"),
     CHECKS: N_("Fog Scout prüft die Probe …"),
     DONE: N_("Fertig. OBS nimmt auf, Bild und Tonspuren sind da."),
+    QUIET: N_("Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im "
+              "Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“."),
     LATER: N_("Fertig. OBS nimmt auf. Bild und Spielton werden beim nächsten Start von DBD geprüft."),
     ROUND: N_("Während einer Runde gibt es keine Probeaufnahme."),
     TAKEN: N_("Aus der Probe ist eine richtige Aufnahme geworden, sie läuft weiter."),
@@ -82,7 +85,7 @@ TEXTS = {
 }
 NEVER = N_("Mit eigenem Profil sind sie nie dabei.")
 LEFT = N_("Die Probedatei bleibt liegen: {file}")
-GOOD = frozenset({DONE, LATER})
+GOOD = frozenset({DONE, LATER, QUIET})       # (QUIET is a hint: the game may just have been silent)
 UNDER_WAY = frozenset({RUNS, CHECKS})
 
 
@@ -198,7 +201,26 @@ class Trial:
         got, want = obsrec.audio_tracks(self.path, ffmpeg), max(1, self.want)
         if got < want:
             return TRACKS, {"got": got, "want": want}
-        return DONE if self.picture else LATER, {}
+        if not self.picture:
+            return LATER, {}
+        return QUIET if self.quiet(ffmpeg, got) else DONE, {}
+
+    def quiet(self, ffmpeg: str, n_tracks: int) -> bool:
+        """Nothing of the game is to be heard in the file: on its own track where that is known, else on any of the ``n_tracks``. Only
+        what was measured counts – whatever goes wrong here says nothing."""
+        from . import obsrec
+        from .clipedit import LEVEL_RE, SILENT_DB
+        own = self.tracks & 0b10 and self.tracks.bit_count() == n_tracks           # track 2 of OBS is the game's (obsrec.SOURCE_TRACKS)
+        ask = [self.tracks & 1] if own else range(n_tracks)
+        graph = ";".join(f"[0:a:{i}]volumedetect@t{i}" for i in ask)
+        try:
+            _rc, said = obsrec._run([ffmpeg, "-hide_banner", "-nostats", *obsrec.media_input(self.path), "-vn", "-filter_complex", graph,
+                                     "-f", "null", "-"], timeout=LISTEN_S)
+            levels = {int(i): float(db) for i, db in LEVEL_RE.findall(said)}
+        except Exception as e:                          # the kind only
+            log.info("OBS: Ton der Probe nicht gemessen (%s)", type(e).__name__)
+            return False
+        return len(levels) == len(ask) and max(levels.values()) < SILENT_DB
 
     def remove(self) -> bool:
         """The file goes, when it is certain that it is the trial's own. True: there is none any more."""

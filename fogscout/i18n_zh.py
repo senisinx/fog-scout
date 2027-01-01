@@ -9260,4 +9260,7 @@ T = {
         "不与普通对局混在一起。",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "刷分对局重新存入录像文件夹的子文件夹“Farming”。单独文件夹里的录像留在原处，也仍在列表中。",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "完成。OBS 可以录制，但测试录制中听不到游戏声音。可能 DBD 当时正好没有声音，例如在后台运行。如果你的录像里也没有声音，请在“连接 → OBS”中检查。",
 }

@@ -15,7 +15,7 @@ from test_obs_own_profile import CAMERA, HOME, OURS, loud_in_ours, recorder, sto
 
 from fogscout import fsops, obsown, obsrec, obssource, obstrial, recindex
 from fogscout.obstrial import (AWAY, BLACK, BUFFER, CHECKS, CUT, DONE, ELSEWHERE, EMPTY, FULL, LATER, LOST, NO_FFMPEG, NO_FOLDER, OTHER, OURS as
-                               OUR_OWN, PASSWORD, PORT, PROFILE, READ_ONLY, RECORDS, ROUND, RUNS, SOUND, START, STOLEN, STREAMS, TAKEN,
+                               OUR_OWN, PASSWORD, PORT, PROFILE, QUIET, READ_ONLY, RECORDS, ROUND, RUNS, SOUND, START, STOLEN, STREAMS, TAKEN,
                                TRACKS, VOICES)
 
 fresh, make_obs, near, quick, shared = (getattr(test_obs_own_profile, name) for name in ("fresh", "make_obs", "near", "quick", "shared"))
@@ -296,6 +296,109 @@ def test_a_start_obs_refuses_and_one_that_ends_by_itself(obs, tmp_path):
     obs.recording = None                                    # the encoder gave up
     over(r)
     assert told(r) == [RUNS, START]
+
+
+# ------------------------------------------------------------------ nothing of the game is to be heard
+SILENT, FAINT, LOUD = "anullsrc=r=48000:cl=stereo", "sine=r=48000,volume=-30dB", "sine=r=48000"
+
+
+@pytest.fixture
+def sounds(tmp_path, monkeypatch):
+    """(the sound of each track, what OBS's tracks are, DBD runs) → what the trial says of such a file."""
+    monkeypatch.undo()
+    exe = obsrec.ffmpeg_exe()
+    if exe is None:
+        pytest.skip("no ffmpeg here")
+
+    def judged(*tracks, mask=0, game=True):
+        t = obstrial.Trial(str(tmp_path), len(tracks), game, mask)
+        t.path = str(tmp_path / f"{len(list(tmp_path.iterdir()))}.mkv")
+        ins = [a for s in ("testsrc=size=320x240:rate=10", *tracks) for a in ("-f", "lavfi", "-i", s)]
+        subprocess.run([exe, "-v", "error", *ins, *[a for i in range(len(tracks) + 1) for a in ("-map", str(i))], "-t", "1", "-threads", "1",
+                        t.path], check=True, stdin=subprocess.DEVNULL)
+        return t.judge()
+    return judged
+
+
+@pytest.mark.parametrize("sound, word", [(SILENT, QUIET), (FAINT, DONE), (LOUD, DONE)])
+def test_a_trial_without_any_sound_says_so_and_a_faint_one_counts(sounds, sound, word):
+    assert sounds(sound) == (word, {})
+
+
+def test_only_the_track_of_the_game_counts_where_it_is_known(sounds):
+    others = (LOUD, SILENT, LOUD, LOUD, SILENT)                       # everything, the game, Discord, the microphone, the rest
+    assert sounds(*others, mask=0b11111) == (QUIET, {})
+    assert sounds(SILENT, LOUD, SILENT, mask=0b111) == (DONE, {})
+    assert sounds(SILENT, LOUD, mask=0b110) == (QUIET, {})            # OBS writes no first track: the game's comes first
+    assert sounds(*others) == (DONE, {})                              # not known which it is: something is heard
+    assert sounds(LOUD, SILENT, mask=0b11111) == (DONE, {})           # … nor when the file has other tracks than OBS said
+    assert sounds(SILENT, SILENT) == (QUIET, {})
+    assert sounds(LOUD, SILENT, mask=0b101) == (DONE, {})             # the game has no track of its own
+
+
+def heard(monkeypatch, answer):
+    """ffmpeg's answer to the question for the sound; the questions it was asked."""
+    asked = []
+
+    def run(args, timeout=None, **_k):
+        asked.append((args, timeout))
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    monkeypatch.setattr(obsrec, "_run", run)
+    return asked
+
+
+def levels(*db) -> tuple:
+    return 0, b"".join(b"[volumedetect@t%d @ 00] max_volume: %s dB\n" % (i, v.encode()) for i, v in enumerate(db))
+
+
+def test_without_the_game_nobody_listens(obs, tmp_path, monkeypatch):
+    asked_ = heard(monkeypatch, levels("-91.0"))
+    r = rec(obs, tmp_path)
+    r._command("trial", None)
+    over(r)
+    assert told(r)[-1] == LATER and asked_ == []
+
+
+def test_a_silent_game_is_a_hint_and_the_trial_went_well(obs, tmp_path, monkeypatch):
+    asked_ = heard(monkeypatch, levels("-91.0"))
+    r = rec(obs, tmp_path)
+    r._game = r._ready = True
+    before = len(obs.requests)
+    r._command("trial", None)
+    over(r)
+    assert last(r) == {"what": QUIET} and QUIET in obstrial.GOOD and videos(tmp_path) == []
+    assert len(asked_) == 1 and asked_[0][1] == obstrial.LISTEN_S <= 5
+    quiet, again = [k for k, _d in obs.requests[before:]], len(obs.requests)
+    heard(monkeypatch, levels("-20.0"))
+    r._command("trial", None)
+    over(r)
+    assert last(r) == {"what": DONE} and [k for k, _d in obs.requests[again:]] == quiet      # OBS is asked nothing for it
+
+
+@pytest.mark.parametrize("answer", [(1, b"timed out"), (0, b""), levels("nonsense"), OSError("gone"), ValueError("?")])
+def test_what_cannot_be_measured_says_nothing(obs, tmp_path, monkeypatch, answer):
+    heard(monkeypatch, answer)
+    r = rec(obs, tmp_path)
+    r._game = r._ready = True
+    r._command("trial", None)
+    over(r)
+    assert last(r) == {"what": DONE} and videos(tmp_path) == []
+
+
+def test_the_hint_says_where_to_look_in_every_language():
+    from fogscout import i18n
+    words = {"de": "Verbindungen", "en": "Connections", "it": "Connessioni", "ru": "Подключения", "zh": "连接", "ja": "接続", "ko": "연결"}
+    assert set(words) == set(i18n.CODES)
+    before = i18n.current()
+    try:
+        for lang, word in words.items():
+            i18n.set_language(lang)
+            said = obstrial.text(QUIET)
+            assert "DBD" in said and word in said and "→" in said, lang
+    finally:
+        i18n.set_language(before)
 
 
 @pytest.mark.parametrize("change, word", [({"looks": b"", "length": None}, EMPTY), ({"tracks": 0}, TRACKS)])
