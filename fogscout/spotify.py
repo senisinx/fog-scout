@@ -485,7 +485,8 @@ class SpotifyLink(threading.Thread):
     ``upnext`` is replaced as a whole – safe to read from the UI thread. ``post(kind, data)``: "status" ->
     (text, ok) for the settings card, "token" -> the protected refresh token to save ("" = forget it)."""
 
-    def __init__(self, post, opener=None):
+    def __init__(self, post, opener=None, before=None):
+        """``before``: the link that ended (FSC-0081) – a pause Spotify asked it for counts on, for the same app."""
         super().__init__(name="spotify", daemon=True)
         self._post = post
         self._open = opener or launch.open_url
@@ -506,6 +507,11 @@ class SpotifyLink(threading.Thread):
         self._kicked = False
         self._song_kick = False           # 1.8.37: the kick came from a song change – read once more after REREAD_S
         self._refreshed_once = False
+        self._pause = before.pause() if before is not None else ("", 0.0, 0.0)
+
+    def pause(self) -> tuple:
+        """(app, when it may ask again, its last wait)"""
+        return (self.client_id, self._retry_at, self._rate_wait) if self.client_id else self._pause
 
     # ---- UI thread
     def configure(self, on: bool, client_id: str, stored_token=""):
@@ -554,6 +560,8 @@ class SpotifyLink(threading.Thread):
                     self._drop_tokens(tell=switched)
                 if cid != self.client_id:         # 1.57.174: only another app has another quota – every other change
                     self._retry_at = 0.0          # of the settings ended the pause Spotify had asked for
+                    if cid == self._pause[0]:
+                        self._retry_at, self._rate_wait = self._pause[1:]
                 self.on, self.client_id = on, cid
                 if not self._refresh and not switched:
                     self._refresh = unprotect(stored)

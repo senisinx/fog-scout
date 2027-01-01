@@ -4,6 +4,7 @@ Mixin of App (app.py) – the methods use App's attributes; split out of app.py 
 from __future__ import annotations
 
 import contextlib
+import copy
 import logging
 import os
 import sys
@@ -887,7 +888,7 @@ class SettingsTab:
                           pattern="ZIP (*.zip)")
             return
         path = fsops.with_ext(path, ".zip")
-        data = dict(self.settings.data)
+        data = copy.deepcopy(scope.full(self.settings.data))    # as it is now: written by another thread
 
         def run():
             from . import backups
@@ -1083,7 +1084,9 @@ class SettingsTab:
         if self.settings.save():
             self.settings.frozen = True
             if scope.wanted(self.settings.data) == scope.MINIMAL:       # FSC-0081: should the restart not come
-                scope.minimise(self.settings.data)
+                scope.minimise(self.settings.data)          # … what runs follows with the next tick (_scope_tick)
+            if getattr(self, "youtube", None) is not None:
+                self.youtube.latch()         # names may be hidden from now on
             from . import askai
             askai.block()                    # FSC-0022 (F05): from here to the restart nothing is sent
             if hasattr(self, "_ai_replaced"):
@@ -2347,11 +2350,11 @@ class SettingsTab:
 
     def record_toggle(self):
         """1.15: hotkey / card button – start an OBS recording by hand, or stop the one on air (a round's too)."""
-        if self._minimal():
-            return
         if self.recorder.recording:
             self.recorder.record_stop()
             self._clip_toast(_("Aufnahme wird beendet …"), _("Die Datei erscheint im Tab Aufnahmen"), 4)
+            return
+        if self._minimal():                     # it starts none
             return
         if not (self.settings.get("rec_folder") or self.settings.get("rec_on")):
             self._log(_("Kein Aufnahmeordner gewählt – Einstellungen → Aufnahmen."), "Fehler")

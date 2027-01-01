@@ -1531,6 +1531,8 @@ class Recorder(threading.Thread):
         self.status = ""
         self._pending = None         # (meta, deadline): the end came, the tail is still being recorded (1.4.1)
         self._game = None            # last known: DBD running? (set_game)
+        self._rested = None          # FSC-0081: DBD runs on while this rests: what was done once since its start (_rest)
+        self._asked = self._answered = 0     # recordings asked for by hand (record_start), and those the thread is done with
         self._buffer_ours = False    # we started OBS's replay buffer: we stop it with DBD
         self._buffer_over = False    # … OBS refused to, and is asked again (_end_buffer)
         self.space = Space()         # 1.4.2: the drive and the index, for the overview's tile
@@ -1646,6 +1648,11 @@ class Recorder(threading.Thread):
         for as long as it takes, and just then the user may want the other one. FSC-0100: a trial recording counts too."""
         a, t = self.active, self._trial
         return t is not None and not t.late or a is not None and self._pending is None and not a.get("gone")
+
+    @property
+    def starting(self) -> bool:
+        """A recording was asked for by hand, and whether it runs is not known yet."""
+        return self._asked != self._answered
 
     def active_round_named(self) -> bool:
         """1.15: the recording on air already carries a map (a round's recording, or a manual one a banner named)."""
@@ -1809,14 +1816,20 @@ class Recorder(threading.Thread):
         picked for it (Config.scenes; docs/regeln/obs.md)."""
         self.cmds.put(("scene", str(state)))
 
-    def set_game(self, on: bool):
-        """DBD running or not (1.4.1): starts/stops OBS's replay buffer, checks OBS and the drive once."""
-        if bool(on) != self._game:
+    def set_game(self, on: bool, rest: bool = False):
+        """DBD running or not (1.4.1): starts/stops OBS's replay buffer, checks OBS and the drive once. ``rest`` (FSC-0081,
+        "Minimal"): nothing of that, as if DBD were closed – what is done once per DBD start is not done again, though,
+        before DBD really was."""
+        if rest:
+            if self._game or bool(on) != (self._rested is not None):
+                self.cmds.put(("rest", bool(on)))
+        elif bool(on) != self._game or not on and self._rested is not None:
             self.cmds.put(("game", bool(on)))
 
     def record_start(self, **meta):
         """1.15: start a recording by hand (button/hotkey) – outside a round too; it runs until record_stop,
         DBD closes or MAX_MANUAL_S. ``meta`` as start_round (t, map_id, label, role, killer, farming, source)."""
+        self._asked += 1
         self.cmds.put(("rec_start", meta))
 
     def record_stop(self):
@@ -2198,7 +2211,11 @@ class Recorder(threading.Thread):
                 idle_due = time.monotonic() + self.IDLE_WAIT_S
                 self._idle_work()
                 continue
-            self._command(cmd, arg)
+            try:
+                self._command(cmd, arg)
+            finally:
+                if cmd == "rec_start":                  # it runs, or the user was told why not
+                    self._answered += 1
             if cmd == "quit":
                 return
             self._on_air()
@@ -2283,6 +2300,10 @@ class Recorder(threading.Thread):
             elif cmd == "game":
                 if arg != self._game:               # 1.12.3: the ticks of a busy thread queued it again and
                     self._game_changed(arg)         # again – each reset the once-per-DBD-start guards
+                elif not arg:
+                    self._rested = None
+            elif cmd == "rest":
+                self._rest(arg)
             elif cmd == "overlay":
                 self._overlay_moved(arg)
             elif cmd == "scene":
@@ -3218,8 +3239,23 @@ class Recorder(threading.Thread):
         elif self.active is not None:
             self._finish({})
 
+    ONCE = ("_obs_started", "_obs_late", "_obs_tell", "_own_stay")
+
+    def _rest(self, dbd: bool):
+        """FSC-0081: to OBS it is as at the end of DBD. ``dbd``: it runs on – then the next _game_changed is no new start of it."""
+        kept = self._rested or {}
+        if self._game:
+            kept = {name: getattr(self, name) for name in self.ONCE}
+            kept.update(_obs_tried=self._obs_tried if by_itself(self) else self._buffer_tried, _hinted=set(self._hinted))
+        try:
+            if self._game:
+                self._game_changed(False)
+        finally:
+            self._rested = kept if dbd else None
+
     def _game_changed(self, on: bool):
         self._game = on
+        kept, self._rested = self._rested, None
         self._ready = False
         self._overlay_item = self._overlay_placed = self._picture_scene = None
         self._buffer_tried = self._buffer_check = self._obs_tried = self._fresh = False
@@ -3227,6 +3263,10 @@ class Recorder(threading.Thread):
         self._own_stay, self._own_held, self._buffer_over = on and self.active is not None and not by_itself(self), 0, False
         self._no_window = 0.0
         self._hinted.clear()
+        if on and kept:                                 # it rested, and DBD is the one of before
+            for name, value in kept.items():
+                setattr(self, name, value)
+            self._buffer_tried, self._fresh = self._obs_tried and not by_itself(self), True
         if not on:
             try:
                 self._flush()                           # DBD closed: the round is over
@@ -3744,7 +3784,7 @@ class Recorder(threading.Thread):
         if self._trial.late:                            # it is asked by itself (_trial_due), with what it began with
             return False
         if (cmd in ("use", "audio", "own_want", "own_make", "own_back", "quality") or cmd == "game" and arg != self._game
-                or cmd == "config" and arg != (self._plain or self.cfg)):
+                or cmd == "rest" and self._game or cmd == "config" and arg != (self._plain or self.cfg)):
             self._trial_end(obstrial.CUT)
         return False
 

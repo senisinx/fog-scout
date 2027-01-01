@@ -7,6 +7,7 @@ import queue
 import random
 import re
 import sys
+import threading
 import time
 from types import SimpleNamespace
 
@@ -17,7 +18,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from fogscout import app_scope, backups, config, layoutmem, scope  # noqa: E402
 from fogscout.config import DEFAULTS, Settings  # noqa: E402
+import test_upload_queue  # noqa: E402
 
+fake, small = test_upload_queue.fake, test_upload_queue.small             # the fixtures
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -289,7 +292,7 @@ class Desk(app_scope.ScopeMixin):
 
     def __init__(self, tmp_path, **data):
         self.settings = settings_of(tmp_path, {**own_settings(13), **data})
-        self.recorder = SimpleNamespace(recording=False, held=False)
+        self.recorder = SimpleNamespace(recording=False, held=False, starting=False)
         self._hist, self.steps, self.told, self.logs = None, 0, [], []
         self.scope_changed = (self.told.append,)
         self._log = lambda text, *a: self.logs.append(text)
@@ -298,6 +301,9 @@ class Desk(app_scope.ScopeMixin):
         self.steps += 1
     _scope_boxes = _scope_lines = _scope_recorder = _scope_sources = _scope_windows = _scope_links = _step
     _hk_restart = _tick_overlay = _step
+
+    def _scope_game(self):
+        pass
 
     def stored(self):
         with open(self.settings.path, encoding="utf-8") as fh:
@@ -316,7 +322,10 @@ def test_a_change_waits_for_round_and_recording(tmp_path):
     d.recorder.recording, d.recorder.held = False, True           # a trial recording
     d._scope_tick()
     assert not d._minimal()
-    d.recorder.held = False
+    d.recorder.held, d.recorder.starting = False, True            # one that was asked for just now
+    d._scope_tick()
+    assert not d._minimal() and d.scope_waits() == ("recording",)
+    d.recorder.starting = False
     d._scope_tick()
     assert d._minimal() and d.steps == 8 and d.told == ["minimal"] and d.scope_waits() == ()
     d._scope_tick()
@@ -394,12 +403,19 @@ def test_no_quick_way_switches_something_on_in_minimal(tmp_path):
     app._overview_switches = lambda: [SimpleNamespace(key=k, on=False, enabled=True, label=k)
                                       for k in ("rec", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel", "spotify", "youtube")]
     app._el_shown = lambda _name: False
+    stops = []
+    app.recorder = SimpleNamespace(recording=False, record_stop=lambda: stops.append(1))
+    app._clip_toast = lambda *_a: None
     for sw in app._overview_switches():                           # (without the question each of them fails here)
         app.quick_switch(sw.key, True)
     for name in ("hud", "today", "music", "inputs", "loadouts", "charts", "timers", "duel"):
         app._el_show_switch(name, True)
     app.record_toggle()
     app.mark_clip()
+    assert stops == []
+    app.recorder.recording = True                                 # one that runs all the same can be ended
+    app.record_toggle()
+    assert stops == [1]
 
 
 def test_default_hotkeys_are_those_that_are_seen(tmp_path):
@@ -451,6 +467,343 @@ def test_the_uploader_rests(tmp_path, monkeypatch):
         up._busy = None
         up.quit()
         up.join(timeout=10)
+
+
+# ------------------------------------------------------------------ the settings are replaced, and no restart comes
+@pytest.mark.parametrize("was, now", [("all", "minimal"), ("minimal", "all"), ("minimal", "minimal"), ("all", "all")])
+def test_what_runs_follows_settings_that_were_replaced(tmp_path, monkeypatch, was, now):
+    from fogscout import askai
+    from fogscout.app_settings import SettingsTab
+    monkeypatch.setattr(askai, "block", lambda: None)
+    d = type("Both", (Desk, SettingsTab), {})(tmp_path, scope=was)
+    d._scope_tick()
+    assert d.steps == 0
+    old, d.settings.data = d.settings.data, {**own_settings(15), "scope": now}
+    assert d._settings_replaced(old, "") and d.settings.frozen
+    kept = (tmp_path / "settings.json").read_bytes()
+    d._hist = {"t": 1}
+    d._scope_tick()
+    assert d.steps == 0                                           # never in a round
+    d._hist = None
+    for _ in range(3):
+        d._scope_tick()
+    assert d.told == ([] if was == now else [now]) and d.steps == (0 if was == now else 8) and d._minimal() == (now == "minimal")
+    assert (tmp_path / "settings.json").read_bytes() == kept and json.loads(kept)["scope"] == now
+
+
+def test_a_backup_holds_the_settings_of_the_click(tmp_path, monkeypatch):
+    from fogscout import app_settings
+    later, given = [], []
+    monkeypatch.setattr(app_settings.threading, "Thread", lambda target, **_k: SimpleNamespace(start=lambda: later.append(target)))
+    monkeypatch.setattr(backups, "archive", lambda _dir, _path, data: given.append(copy.deepcopy(data)) or 1)
+    app = _part(tmp_path, app_settings.SettingsTab)
+    app.data_dir, app.events = str(tmp_path), queue.Queue()
+    app._log = lambda *_a: None
+    now = copy.deepcopy(scope.full(app.settings.data))
+    app._archive_all(str(tmp_path / "x.zip"))
+    scope.restore(app.settings.data)                              # the scope changes, and something in it, before the thread gets to it
+    app.settings["overlay"]["show_media"] = not now["overlay"]["show_media"]
+    app.settings["hotkeys"]["scan_now"] = "f20"
+    later[0]()
+    assert given == [now]
+
+
+# ------------------------------------------------------------------ names that are hidden in what waits
+def _waiting(tmp_path, **data):
+    from fogscout import ytupload
+    from fogscout.app_recordings import RecordingsTab
+    from fogscout.app_youtube import YouTubeUpload
+    app, said = _part(tmp_path, RecordingsTab, YouTubeUpload, **data), []
+    app.youtube = up = ytupload.Uploader(lambda *a: said.append(a), store=str(tmp_path / "q.json"))
+    up._jobs_loaded, up.choice = True, app._yt_hidden
+    up.jobs = [ytupload.Job("Clips/a.mp4", ident="a"), ytupload.Job("b.mkv", kind="round", ident="b")]
+    up.rest(True)
+    return app, up, said
+
+
+def test_the_switch_for_names_counts_at_once_for_what_waits(tmp_path, monkeypatch):
+    """Its window is open while the uploads rest; on and off again between two looks counts too."""
+    from fogscout import qt_clip
+
+    class Stop(Exception):
+        pass
+    got = {}
+
+    def window(*_a, **kw):
+        got.update(kw)
+        raise Stop
+    monkeypatch.setattr(qt_clip, "ClipWindow", window)
+    app, up, said = _waiting(tmp_path, clip_censor_on=False)
+    app.recorder, app.data_dir, app.qt = SimpleNamespace(folder=lambda: str(tmp_path)), str(tmp_path), None
+    app._rec_protect = lambda *_a: False
+    app._log = app._sound_known = lambda *_a: None
+    with pytest.raises(Stop):
+        app._clip_window(SimpleNamespace(marks=[], extra={}), str(tmp_path / "a.mkv"), compact=True)
+    got["on_setting"]("clip_sound", False)
+    assert not any(j.hide for j in up.jobs) and app.settings["clip_sound"] is False
+    got["on_setting"]("clip_censor_on", True)
+    assert all(j.hide for j in up.jobs)
+    got["on_setting"]("clip_censor_on", False)
+    assert [(j.hide, j.held) for j in up.jobs] == [(True, False), (True, True)] and ("held", None) in said
+    with open(tmp_path / "q.json", encoding="utf-8") as fh:
+        assert [j["hide"] for j in json.load(fh)["jobs"]] == [True, True]
+
+
+def test_names_that_were_hidden_until_now_stay_so(tmp_path):
+    app, up, _said = _waiting(tmp_path, clip_censor_on=True)
+    app._clip_setting("clip_censor_on", False)
+    assert all(j.hide for j in up.jobs)
+
+
+def test_an_import_that_hides_names_counts_for_what_waits(tmp_path, monkeypatch):
+    from fogscout import askai
+    from fogscout.app_settings import SettingsTab
+    monkeypatch.setattr(askai, "block", lambda: None)
+    app, up, _said = _waiting(tmp_path, clip_censor_on=False)
+    old, app.settings.data = app.settings.data, {**own_settings(16), "scope": "minimal", "clip_censor_on": True}
+    assert SettingsTab._settings_replaced(app, old, "") and all(j.hide for j in up.jobs)
+
+
+# ------------------------------------------------------------------ the uploads rest
+def _looks(up, seconds=0.6):
+    """How often the thread looks for a command in that time."""
+    n, get = [0], up.cmds.get
+
+    def counted(*a, **k):
+        n[0] += 1
+        return get(*a, **k)
+    up.cmds.get = counted
+    up.start()
+    time.sleep(seconds)
+    return n[0]
+
+
+def test_resting_uploads_wait_for_a_command(tmp_path):
+    from fogscout import ytupload
+    up = ytupload.Uploader(lambda *_a: None, store=str(tmp_path / "q.json"))
+    up._active = True                                             # it stopped between two parts of a video
+    up.rest(True)
+    try:
+        assert _looks(up) == 2                                    # the command itself, and the one it waits for
+    finally:
+        up.quit()
+        up.join(timeout=10)
+    assert not up.is_alive()
+
+
+def _resting_at(monkeypatch, up, name):
+    """ytupload.``name`` (a request) is the last one before the uploads rest."""
+    from fogscout import ytupload
+    real = getattr(ytupload, name)
+
+    def then(*a, **k):
+        out = real(*a, **k)
+        if name != "send_chunk" or out[0] == "done":
+            up.rest(True)
+        return out
+    monkeypatch.setattr(ytupload, name, then)
+    return lambda: monkeypatch.setattr(ytupload, name, real)
+
+
+@pytest.mark.parametrize("last", ["send_chunk", "start_upload", "refresh"])
+def test_a_video_goes_up_once_and_gets_its_playlist_later(small, tmp_path, monkeypatch, last):
+    from fogscout import ytupload
+    small.scope = ytupload.SCOPE_MANAGE
+    d = test_upload_queue.Desk(tmp_path, playlist=True)
+    assert d.up.add(d.job())
+    again = _resting_at(monkeypatch, d.up, last)
+    d.tick(4 if last == "send_chunk" else 1)
+    with open(d.store, encoding="utf-8") as fh:
+        kept = json.load(fh)
+    assert small.playlist_items == [] and len(d.up.jobs) == 1 and d.up._resting
+    assert kept["jobs"][0]["video"] == ("vids1" if last == "send_chunk" else "") and small.inserts == (0 if last == "refresh" else 1)
+    assert bool(d.told("done")) == (last == "send_chunk")
+    units = d.up.quota.used
+    again()
+    asked = len(small.grants), small.inserts, {k: bytes(s["data"]) for k, s in small.sessions.items()}
+    d.up.list_playlists()
+    d.up.login()
+    d.tick(3)                                                     # whatever comes: nothing goes out
+    assert asked == (len(small.grants), small.inserts, {k: bytes(s["data"]) for k, s in small.sessions.items()})
+    assert d.up._login is None and not d.told("playlists") and d.up.quota.used == units and small.playlist_items == []
+    d.up.rest(False)
+    d.run()
+    assert small.playlist_items == [("PL1", "vids1")] and small.inserts == 1 and not d.up.jobs
+    assert [p["ok"] for p in d.told("playlists")] == [True]       # the list that was asked for meanwhile
+
+
+def test_nothing_is_asked_of_an_earlier_upload_at_rest(small, tmp_path, monkeypatch):
+    """The session of an earlier start, the login's first answer, and a playlist that was counted already."""
+    from fogscout import ytupload
+    small.scope = ytupload.SCOPE_MANAGE
+    d = test_upload_queue.Desk(tmp_path, playlist=True)
+    d.up._resting = True
+    d.tick()                                                      # nothing waits: what the login allows is not asked either
+    assert small.grants == [] and d.up.state != "error"
+    d.up._resting = False
+    d.up._access()
+    job = d.job(size=600)
+    job.session, job.size = small.base + "/upload/youtube/v3/videos?upload_id=s9", 600
+    assert d.up.add(job)
+    monkeypatch.setattr(ytupload, "resume_point", lambda *_a: pytest.fail("asked"))
+    d.up._resting = True
+    d.tick()
+    assert d.up.jobs[0].session
+    d.up.jobs[0].video, d.up._resting = "v", False
+    count, before = d.up._count, d.up.quota.used
+    monkeypatch.setattr(d.up, "_count", lambda *a: (count(*a), d.up.rest(True)))
+    d.tick()
+    assert small.playlist_items == [] and d.up.jobs and d.up.quota.used == before
+
+
+# ------------------------------------------------------------------ the recorder rests
+def _drive(r):
+    while r.cmds.qsize():
+        r._command(*r.cmds.get())
+
+
+def test_once_per_dbd_start_stays_once(tmp_path, monkeypatch):
+    """OBS opens a window for every start of its buffer that fails, and OBS itself is started once (docs/regeln/obs.md)."""
+    from fogscout import obsrec
+    from test_obsrec import FakeObs, _drain, _recorder
+    obs = FakeObs(record_dir=str(tmp_path))
+    obs.start()
+    try:
+        obs.replay, obs.replay_fails = False, True
+        r, posted = _recorder(obs, str(tmp_path), pre=False, instant=True, buffer_auto=True, audio=False, obs_start=True)
+        monkeypatch.setattr(obsrec, "obs_exe", lambda: "obs64.exe")
+        monkeypatch.setattr(obsrec, "_top_windows", list)
+        started = []
+        r.start_obs = started.append
+
+        def asked():
+            return [k for k, _d in obs.requests].count("StartReplayBuffer")
+        port, r.cfg.port = r.cfg.port, 1
+        r.set_game(True)
+        _drive(r)
+        r.cfg.port, r._next_check = port, 0
+        r._recheck()
+        assert (len(started), asked()) == (1, 1)
+        for _ in range(3):
+            for on in (True, True):                               # every tick
+                r.set_game(on, rest=True)
+                _drive(r)
+            assert r._game is False and r.cmds.empty() and r.obs_ready is None
+            n = len(obs.requests)
+            r._next_check = 0
+            r._recheck()
+            assert len(obs.requests) == n                         # nothing is asked of OBS
+            r.set_game(True)
+            _drive(r)
+            assert r._game and r._ready and (len(started), asked()) == (1, 1)
+        r._hinted.add("x")
+        r.set_game(True, rest=True)
+        _drive(r)
+        r.cfg.port = 1                                            # OBS is closed meanwhile: not started a second time
+        r.set_game(True)
+        _drive(r)
+        assert len(started) == 1 and "x" in r._hinted
+        r.set_game(True, rest=True)
+        r.set_game(False, rest=True)
+        _drive(r)
+        r.set_game(False, rest=True)                              # DBD was really closed
+        _drive(r)
+        assert r._rested is None and r.cmds.empty()
+        r.set_game(True, rest=True)
+        _drive(r)
+        r.set_game(True)
+        _drive(r)
+        r.cfg.port, r._next_check = port, 0
+        r._recheck()
+        assert (len(started), asked()) == (2, 2) and "x" not in r._hinted
+        r.set_game(True, rest=True)
+        _drive(r)
+        r.set_game(False)                                         # "Alles" again, and DBD closed in the same tick
+        r.set_game(True)
+        _drive(r)
+        r._ready, r._next_check = False, 0
+        r._recheck()
+        assert asked() == 3
+        _drain(posted)
+    finally:
+        obs.stop()
+
+
+def test_the_resting_recorder_hears_of_dbd(tmp_path):
+    d, told = Desk(tmp_path), []
+    d.__class__ = type("Real", (Desk,), {"_scope_game": app_scope.ScopeMixin._scope_game})
+    d.recorder.set_game = lambda on, rest=False: told.append((on, rest))
+    d.simulate, d.game = False, object()
+    d._scope_tick()
+    assert told == []
+    assert d.set_scope("minimal") == d.DONE
+    d._scope_tick()
+    d.game = None
+    d._scope_tick()
+    assert told == [(True, True), (False, True)]
+
+
+@pytest.mark.parametrize("how", ["started", "refused", "raises"])
+def test_a_recording_that_was_asked_for_counts_until_it_is_known(tmp_path, monkeypatch, how):
+    from fogscout import obsrec
+    r, go, here = obsrec.Recorder(lambda *_a, **_k: None), threading.Event(), threading.Event()
+
+    def manual(_meta):
+        here.set()
+        go.wait(20)
+        if how == "raises":
+            raise KeyError("x")
+        r.active = {"t": 1.0, "label": "x"} if how == "started" else None
+    monkeypatch.setattr(r, "_manual_start", manual)
+    monkeypatch.setattr(r, "_idle_work", lambda: None)
+    monkeypatch.setattr(r, "_on_air", lambda: None)
+    monkeypatch.setattr(r, "_finish", lambda _meta: setattr(r, "active", None))
+    assert not r.starting
+    r.record_start(t=1.0)
+    assert r.starting and not r.recording
+    r.start()
+    try:
+        assert here.wait(20) and r.starting
+        go.set()
+        deadline = time.time() + 20
+        while r.starting and time.time() < deadline:
+            time.sleep(0.02)
+        assert not r.starting and r.recording == (how == "started")
+    finally:
+        go.set()
+        r.quit()
+        r.join(timeout=10)
+
+
+# ------------------------------------------------------------------ Spotify's pause
+@pytest.mark.parametrize("same", [True, False])
+def test_a_pause_spotify_asked_for_outlives_the_change(tmp_path, monkeypatch, same):
+    from fogscout import spotify
+    from fogscout.app_spotify import SpotifyUpNext
+    monkeypatch.setattr(spotify.SpotifyLink, "start", lambda self: None)
+    ids = ["0123456789abcdef0123456789abcdef", "f" * 32]
+    app = _part(tmp_path, SpotifyUpNext, scope="all", spotify_on=True)
+    app.events = queue.Queue()
+    app.sp_on_var, app.sp_id_var = SimpleNamespace(get=lambda: True), SimpleNamespace(get=lambda: ids[0])
+
+    def configured():
+        cmds = []
+        while not app.spotify.cmds.empty():
+            cmds.append(app.spotify.cmds.get())
+        for c in [*cmds, ("quit", None)]:
+            app.spotify.cmds.put(c)
+        app.spotify.run()
+    monkeypatch.setattr(spotify.SpotifyLink, "_tick", lambda self: None)
+    app._spotify_init()
+    configured()
+    until = time.time() + 900
+    app.spotify._retry_at, app.spotify._rate_wait = until, 60.0
+    app._spotify_init()                                           # twice: the one between never got to its settings
+    if not same:
+        ids.pop(0)
+    app._spotify_init()
+    configured()
+    assert (app.spotify._retry_at, app.spotify._rate_wait) == ((until, 60.0) if same else (0.0, 0.0))
 
 
 # ------------------------------------------------------------------ what the detection looks at
@@ -673,6 +1026,27 @@ def test_the_program_changes_there_and_back_without_a_restart(app_root, monkeypa
             assert {n: getattr(app, n).get() for n in app_scope.BOXES} == shown and app._rec_cfg().on
             assert app.settings.data == before
         assert app.hotkeys.bindings == bound and not [r for r in caplog.records if r.exc_info]
+    finally:
+        _close(app)
+
+
+def test_settings_that_were_replaced_change_what_runs(app_root, monkeypatch, caplog):
+    from fogscout import askai
+    monkeypatch.setattr(askai, "block", lambda: None)
+    data = _usual(rec_on=True, spotify_on=True, youtube_on=True, rec_source="obs")
+    app = _app(app_root, monkeypatch, data)
+    try:
+        for mode, runs in (("minimal", (set(), set())), ("all", (ALL_WINDOWS, {"sysmon", "media", "spotify", "youtube"}))):
+            app._scope_tick()
+            old, app.settings.data = app.settings.data, {**copy.deepcopy(scope.full(app.settings.data)), "scope": mode}
+            app.settings.frozen = False
+            assert app._settings_replaced(old, "")
+            kept = (app_root / "settings.json").read_bytes()
+            app._scope_tick()
+            assert _running(app)[0] == runs[0] and _settle(app, lambda: _running(app)[1] == runs[1]), _running(app)
+            assert app.rec_on_var.get() == app._rec_cfg().on == (mode == "all")
+            assert app.settings.frozen and (app_root / "settings.json").read_bytes() == kept
+        assert not [r for r in caplog.records if r.exc_info]
     finally:
         _close(app)
 
