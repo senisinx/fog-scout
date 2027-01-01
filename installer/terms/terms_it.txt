@@ -6,6 +6,10 @@ Copyright (c) 2026 senisinx. Tutti i diritti riservati.
    o in parte) non è consentito senza l'autorizzazione scritta dell'autore. Restano
    impregiudicati la visualizzazione e il fork su GitHub ai sensi dei Termini di servizio
    di GitHub.
+   Puoi pubblicare immagini, video e dirette in cui si vede Fog Scout o che hai
+   registrato o montato con esso, ad esempio su YouTube o Twitch, anche se ne ricavi un
+   guadagno. Restano impregiudicati i diritti di terzi, ad esempio sul gioco, sulla musica
+   o sulle immagini delle mappe.
 
 2. Non ufficiale. Fog Scout è uno strumento non ufficiale creato da un fan. Non è
    affiliato a Behaviour Interactive (Dead by Daylight), Epic Games (Easy Anti-Cheat) o
