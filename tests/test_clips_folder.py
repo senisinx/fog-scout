@@ -1,5 +1,6 @@
 """FSC-0133: clips go into a folder of their own, on another drive too. Those of before stay where they are, and every command means the clip
 that is marked, also with one of the same name in the other folder. Drives are made up (test_farming_folder.sticks), no window, no ffmpeg."""
+import json
 import os
 import time
 
@@ -11,7 +12,7 @@ from fogscout.recroots import CLIP_KEYS, CLIPS, FORMER, INSIDE, SUB, Spot
 import test_farming_folder
 from test_farming_folder import T, _Table, _file, _spot, _work
 
-sticks, page, asleep = test_farming_folder.sticks, test_farming_folder.page, test_farming_folder.asleep
+sticks, page, asleep, waits = test_farming_folder.sticks, test_farming_folder.page, test_farming_folder.asleep, test_farming_folder.waits
 F = "f|rec"
 
 
@@ -190,6 +191,7 @@ def test_play_copy_and_show_mean_the_clip_that_is_marked(clips, sticks, place, m
     clips.root.clipboard_files = done.extend
     clips._clip_play()
     clips._clip_copy()
+    _asked(clips)
     assert done == [os.path.join(clips_dir(sticks[mine]), "x.mp4")] * 2
 
 
@@ -215,6 +217,39 @@ def test_the_yes_counts_for_the_file_it_was_given_for(clips, sticks):
     clips.recorder.delete_clip("x.mp4", meant, F)
     _work(clips.recorder)
     assert os.path.exists(path) and "x.mp4" in _names(sticks["F"])
+
+
+@pytest.mark.parametrize("what", ["play", "copy", "edit", "montage", "montage file", "library"])
+def test_what_is_clicked_waits_for_the_drive_and_the_window_does_not(clips, sticks, waits, tmp_path, monkeypatch, what):
+    clips._clips_render()
+    clips.pick(F, "new.mp4")
+    path, did = os.path.join(clips_dir(sticks["F"]), "new.mp4"), []
+    clips._open = did.append
+    clips.root.clipboard_files = did.extend
+    clips._editor_for = clips._montage_window = clips._editor_show = lambda *_a: None
+    clips._clip_source = lambda _c: object()
+    clips._clip_window = lambda _r, p, **_k: did.append(p)
+    clips._clips_selected = lambda: [clips.clip("", "old.mp4"), clips.clip(F, "new.mp4")]
+    clips._montage_new = lambda files: did.extend(f[0] for f in files[1:])
+    file = tmp_path / "m.json"
+    file.write_text(json.dumps({"sources": [path], "source": {"kind": "montage"}}), encoding="utf-8")
+    item = next(i for i in clips._media_items() if i.path == path)
+    waits.other = sticks["F"]
+    {"play": clips._clip_play, "copy": clips._clip_copy, "edit": clips._clip_edit, "montage": clips._clips_montage,
+     "montage file": lambda: clips._montage_open(str(file)), "library": lambda: clips._editor_open(item)}[what]()
+    assert not did and not waits.asked and waits.jobs
+    clips.pick("", "old.mp4")                                                            # another row meanwhile
+    waits()
+    assert did == [path]
+
+
+def test_marking_a_clip_asks_no_other_drive(clips, sticks, waits):
+    clips._clips_render()
+    waits.other = sticks["F"]
+    assert clips._clip_editable(clips.clip(F, "new.mp4"), quiet=True) == os.path.join(clips_dir(sticks["F"]), "new.mp4")
+    assert not waits.asked and not waits.jobs
+    os.remove(os.path.join(clips_dir(sticks["D"]), "old.mp4"))
+    assert clips._clip_editable(clips.clip("", "old.mp4"), quiet=True) is None           # of the normal folder as ever
 
 
 def test_with_the_drive_away_a_command_says_so(clips, sticks):
@@ -244,7 +279,7 @@ def _unknown(clips, sticks, why):
     if why == "not looked":
         clips.recorder.others._seen = {}
         clips.recorder.others._do = lambda *_a: None
-        clips.settings.update({CLIP_KEYS[2]: sticks["F"]})
+        clips.recorder.cfg.clips = recroots.replace(_spot("F"), folder=sticks["F"])
     else:
         clips.recorder.others.look()
     return path
@@ -254,6 +289,25 @@ def _unknown(clips, sticks, why):
 def test_a_clip_nobody_knows_may_show_names(clips, sticks, why):
     assert clips._names_moved(_unknown(clips, sticks, why)) is True
     assert clips._names_moved(os.path.join(sticks["F"], "elsewhere", "x.mp4")) is False                   # an imported file, as ever
+
+
+def test_what_hid_its_names_itself_is_known_of_a_clip_there(clips, sticks):
+    for v, size in (("D", 1), ("F", None)):                                              # only the very file that was exported so
+        cs, path = load_clips(clips_dir(sticks[v])), os.path.join(clips_dir(sticks[v]), "x.mp4")
+        c = next(c for c in cs if c.file == "x.mp4")
+        c.hid, c.edited, c.edited_size = True, True, size or os.path.getsize(path)
+        save_clips(clips_dir(sticks[v]), cs)
+    clips.recorder.others.look()
+    at = {v: os.path.join(clips_dir(sticks[v]), "x.mp4") for v in "DF"}
+    assert [clips._names_hid(at[v]) for v in "DF"] == [False, True]
+    sticks["F"] = None
+    os.rename(at["F"], at["F"] + "x")
+    assert clips._names_hid(at["F"]) is False
+
+
+@pytest.mark.parametrize("why", ["no entry", "not looked"])
+def test_a_clip_nobody_knows_did_not_hide_its_names(clips, sticks, why):
+    assert clips._names_hid(_unknown(clips, sticks, why)) is False
 
 
 @pytest.mark.parametrize("why", ["no entry", "not looked"])

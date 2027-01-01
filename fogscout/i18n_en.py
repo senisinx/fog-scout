@@ -7555,6 +7555,9 @@ EN = {
         "waiting",
     "Namen werden verdeckt":
         "names will be hidden",
+    "Export läuft weiter": "Export still running",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "The clip will be finished without the window, too: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Your clips and rounds are listed here until they are on YouTube.",
     "Kein Video wartet":
         "No video waiting",
     "Jetzt hochladen":
@@ -7585,10 +7588,23 @@ EN = {
         "build of Survivor {n}",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Copies the whole build. Single perks: right-click or Ctrl+C, paste with Ctrl+V.",
+    "{name} kopiert.": "{name} copied.",
+    "Fünf Generatoren, wie aufgeteilt": "Five generators, as split up",
+    "fünf, wie aufgeteilt": "five, as split up",
+    "Ein Generator, allein": "One generator, alone",
+    "ein Generator, allein": "one generator, alone",
+    "ein Generator, zu {n}.": "one generator, {n} on it",
+    "An getrennten Generatoren: {groups}.": "At separate generators: {groups}.",
+    "Repariert mit {names}": "Repairs with {names}",
+    "Generator {letter}": "Generator {letter}",
+    "Klick: wer mit wem repariert.": "Click: who repairs with whom.",
+    "Team aufteilen: {how}": "Split the team: {how}",
+    "Alle zusammen": "Everyone together",
+    "Jeder allein": "Each alone",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Without {name}, {other} counts for more: {a} % instead of {b} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "Order – the strongest counts in full:",
     "allein": "alone",
     "Repariert allein": "Repairs alone",
-    "Allein an einem eigenen Generator: {names}.": "Alone at a generator of their own: {names}.",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "Farming drive not connected.",

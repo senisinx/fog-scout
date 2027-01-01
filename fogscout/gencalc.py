@@ -11,7 +11,7 @@ Rules used (all from the wiki, retrieved 2026-11-15):
 - 90 Charges, 1 Charge/s per Survivor; every further Survivor on the same Generator costs each of them 15 % (co-op
   penalty: 2 → 85 % each, 3 → 70 %, 4 → 55 %).
 - positive speed modifiers add up, negative ones multiply (1 + Σ bonus) · Π(1 − malus).
-- who is marked ``solo`` repairs at a Generator of their own; the others stay together (``parties``).
+- who has the same number ``gen`` repairs together, each group at a Generator of its own (``parties``).
 - diminishing returns (since patch 9.6.0): of several modifiers of one sign, the largest counts fully, the 2nd half,
   the 3rd a quarter, the 4th an eighth, every further 5 %. The wiki exempts only add-ons; the toolbox is counted
   (assumption, can be switched off together with the rule: ``Scenario.diminishing``).
@@ -91,7 +91,7 @@ class Survivor:
     addons: tuple = ()                # names from Data.item_addons (only those of the item in hand count)
     item: str = ""                    # another item in hand (flashlight, key, map, fog vial): no speed of its own
     stacks: float | None = None       # share of this Survivor's Tokens that count (None: Scenario.stacks)
-    solo: bool = False                # repairs alone at another Generator: no co-op penalty, nothing of what the others give there
+    gen: int = 0                      # which Generator: those of one number are there together, nobody else gives or takes there
 
 
 @dataclass
@@ -574,25 +574,40 @@ def _start_wait(data: Data, killer: Killer, number: int, now: float) -> float:
 
 
 def parties(team) -> list:
-    """The indexes of those who repair together: everyone not marked ``solo``, and each of the others alone."""
-    together = [i for i, s in enumerate(team) if not s.solo]
-    return ([together] if together else []) + [[i] for i, s in enumerate(team) if s.solo]
+    """The indexes of those who repair together (``Survivor.gen``), the largest group first."""
+    groups = {}
+    for i, s in enumerate(team):
+        groups.setdefault(s.gen, []).append(i)
+    return sorted(groups.values(), key=lambda g: (-len(g), g[0]))
+
+
+def splits(n: int) -> list:
+    """Every way ``n`` Survivors can share out, from all together to each alone: (4,), (3, 1), (2, 2), (2, 1, 1), (1, 1, 1, 1)."""
+    def rest(left, most):
+        if not left:
+            return [()]
+        return [(k, *r) for k in range(min(left, most), 0, -1) for r in rest(left - k, k)]
+    return rest(n, n)
+
+
+def numbered(gens) -> list:
+    """The same groups, their Generators numbered in the order of the Survivors: [3, 0, 3] → [0, 1, 0]."""
+    seen = {}
+    return [seen.setdefault(g, len(seen)) for g in gens]
 
 
 def one_time(data: Data, team, killer: Killer | None = None, scen: Scenario | None = None) -> float | None:
-    """Seconds of one Generator for those who repair together – where everyone is alone, for the quickest of them."""
+    """Seconds of one Generator for the largest group that repairs together, of several as large the quickest."""
     team = [s for s in team if isinstance(s, Survivor)][:MAX_SURVIVORS]
     groups = parties(team)
-    if groups and team[groups[0][0]].solo:
-        times = [one_generator(data, [team[i]], killer, scen, everyone=team).seconds for (i,) in groups]
-        return min((t for t in times if t is not None), default=None)
-    return one_generator(data, [team[i] for i in groups[0]] if groups else [], killer, scen, everyone=team).seconds
+    times = [one_generator(data, [team[i] for i in g], killer, scen, everyone=team).seconds for g in groups if len(g) == len(groups[0])]
+    return min((t for t in times if t is not None), default=None)
 
 
 def five_together(data: Data, team, killer: Killer | None = None, scen: Scenario | None = None,
                   gens: int = 5) -> float | None:
-    """Seconds until ``gens`` Generators are done when the team repairs together, one after the other – and who is marked
-    ``solo`` alone, at another one."""
+    """Seconds until ``gens`` Generators are done when the team repairs together, one after the other – or in
+    groups (``parties``), each at one of its own."""
     team = [s for s in team if isinstance(s, Survivor)][:MAX_SURVIVORS]
     return _five(data, team, parties(team), killer, scen, gens) if team else None
 
@@ -991,7 +1006,7 @@ def suggest(data: Data, area_id: str, team, killer: Killer | None = None, scen: 
     killer_area = data.areas[area_id]["side"] == "K"
     free, seen = [], set()
     for i, s in enumerate(team):                          # equal builds: the perk is tried on the first only
-        build = (tuple(s.perks), s.toolbox, s.part, s.medkit, tuple(s.addons), s.item, s.stacks, s.solo)
+        build = (tuple(s.perks), s.toolbox, s.part, s.medkit, tuple(s.addons), s.item, s.stacks, s.gen)
         if len(s.perks) < slots and build not in seen:
             seen.add(build)
             free.append(i)

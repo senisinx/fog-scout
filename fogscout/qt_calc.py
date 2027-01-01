@@ -4,16 +4,17 @@ that changes with the numbers has a room of its own size, so nothing below it mo
 from __future__ import annotations
 
 import math
+import re
 import time
 
-from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QTextCharFormat, QTextLayout
-from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame, QLabel, QPushButton, QSizePolicy, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame, QLabel, QPushButton, QSizePolicy, QToolTip,
+                               QVBoxLayout, QWidget)
 
 from . import qt_pages, qt_theme
 from .i18n import _
-from .qt_boards import _c, _font, px
+from .qt_boards import PERK_BACK, _c, _font, _paint_thing, _track, px
 from .qt_common import _label, _set, on_zoom, plain_tip
 from .qt_layouts import _height, _Layout, _natural
 
@@ -69,6 +70,210 @@ def draw_words(p, font: QFont, at: QPointF, width: int, most: int, words: tuple,
     p.drawText(QRectF(at.x(), at.y() + y - fm.height(), width, fm.height()), Qt.AlignLeft | Qt.AlignVCenter,
                fm.elidedText(text[rest:], Qt.ElideRight, width))
     return False
+
+
+# ------------------------------------------------------------------ pointed at: the card of a thing
+NUMBERS = re.compile(r"[+−-]?\d+(?:[.,/]\d+)*(?:\s?(?:%|m/s|c/s|s|m)(?!\w))?")      # what stands out in what a perk does
+
+
+class TipCard(QWidget):
+    """What a perk, an item or an add-on is, does and brings, shown while the mouse rests on it (the user: „das context fenster
+    soll profesioneller aussehen. Evtl mehr Farben rein“): its picture in its colour, its numbers, what it changes in green or
+    red, and the order in which the build counts as bars. It never takes the focus or a click; the words themselves are the
+    tooltip and the description of the place (app_calc.Tip)."""
+
+    WIDE, PAD = 380, 14
+    _one = None
+
+    def __init__(self):
+        super().__init__(None, Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus |
+                         Qt.NoDropShadowWindowHint)
+        self.setObjectName("calctip")
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.card, self._owner, self._rect, self._watched = None, None, None, ()
+
+    @classmethod
+    def show_at(cls, at: QPoint, card: dict, owner: QWidget, rect: QRect | None = None):
+        """Beside the mouse at ``at`` for as long as it stays on ``owner`` (or on its part ``rect``)."""
+        from shiboken6 import isValid
+        if cls._one is None or not isValid(cls._one):
+            cls._one = cls()
+        cls._one._show(at, card, owner, rect)
+
+    @classmethod
+    def put_away(cls):
+        from shiboken6 import isValid
+        if cls._one is not None and isValid(cls._one):
+            cls._one._away()
+
+    def _show(self, at, card, owner, rect):
+        if self.isVisible() and owner is self._owner and card is self.card:
+            return
+        self._away()
+        QToolTip.hideText()
+        self.card, self._owner, self._rect = card, owner, rect
+        self.setFont(owner.font())
+        self._watched = (owner, owner.window()) if owner.window() is not owner else (owner,)
+        for w in self._watched:
+            w.installEventFilter(self)
+        size = QSize(px(self.WIDE), math.ceil(self._draw(None, _c())))
+        screen = (owner.screen() or QApplication.primaryScreen()).availableGeometry()
+        x, y = at.x() + 14, at.y() + 18
+        if y + size.height() > screen.bottom():              # no room below: above the mouse, else beside it
+            y = at.y() - 10 - size.height()
+            if y < screen.top() and x + size.width() > screen.right():
+                x = at.x() - 14 - size.width()
+        self.setGeometry(max(screen.left(), min(x, screen.right() - size.width())), max(screen.top(), y), size.width(), size.height())
+        self.show()
+        self.update()
+
+    def _away(self):
+        from shiboken6 import isValid
+        for w in self._watched:
+            if isValid(w):
+                w.removeEventFilter(self)
+        self._watched, self._owner, self.card = (), None, None
+        self.hide()
+
+    def eventFilter(self, obj, e):               # noqa: N802
+        kind = e.type()
+        if obj is self._owner:
+            if kind in (QEvent.Leave, QEvent.Hide, QEvent.MouseButtonPress, QEvent.Wheel, QEvent.KeyPress, QEvent.ContextMenu) or \
+                    kind == QEvent.MouseMove and self._rect is not None and not self._rect.contains(e.position().toPoint()):
+                self._away()
+        elif kind in (QEvent.WindowDeactivate, QEvent.Hide, QEvent.Close, QEvent.Move, QEvent.Resize):
+            self._away()
+        return False
+
+    def paintEvent(self, _e):                    # noqa: N802
+        if self.card is None:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        self._draw(p, _c())
+
+    def _words(self, p, font, x, y, width, text, ink, spots=()) -> float:
+        """``text`` in lines from ``y`` on, ``spots`` = (start, length, colour) in bold; what it is high."""
+        lay, at = QTextLayout(re.sub(r"(?<=\d) (?=%|s\b|m\b|m/s)|(?<=<) ", "\u00a0", text), font), 0.0       # "12.5 %" stays together
+        forms = []
+        for start, length, colour in spots:
+            spot, form = QTextLayout.FormatRange(), QTextCharFormat()
+            form.setForeground(QColor(colour))
+            form.setFontWeight(QFont.DemiBold)
+            spot.start, spot.length, spot.format = start, length, form
+            forms.append(spot)
+        lay.setFormats(forms)
+        lay.beginLayout()
+        while (line := lay.createLine()).isValid():
+            line.setLineWidth(width)
+            line.setPosition(QPointF(0, at))
+            at += line.height() + px(1)
+        lay.endLayout()
+        if p is not None:
+            p.setPen(QColor(ink))
+            lay.draw(p, QPointF(x, y))
+        return at
+
+    def _draw(self, p, c) -> float:
+        """The card from top to bottom, without ``p`` only measured; its height."""
+        card, pad, wide = self.card, px(self.PAD), px(self.WIDE)
+        room, body, small = wide - 2 * pad, _font(self, qt_theme.TYPE["body"]), _font(self, qt_theme.TYPE["small"])
+        back, edge = PERK_BACK[card["red"]] if card["kind"] == "perk" or card["red"] else ("#3d3521", "#7d6a2c")
+        picture = card["path"] is not None or card["kind"] != "item" or not card["red"]
+        side = px(46) if picture else 0
+        x, text = pad + (side + px(12) if side else 0), wide - 2 * pad - (side + px(12) if side else 0)
+        bold = _font(self, qt_theme.TYPE["big"], True)
+        under = " · ".join(t for t in (card["local"], card["what"]) if t)
+        named = self._words(None, bold, 0, 0, text, card["name"], c["head"])
+        high = named + self._words(None, small, 0, 0, text, under, c["dim"])
+        head = max(side, high) + 2 * px(11)
+        if p is not None:
+            frame = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(c["panel"]))
+            p.drawRoundedRect(frame, px(8), px(8))
+            p.save()
+            p.setClipRect(QRectF(0, 0, wide, head))          # the head in the colour of the thing, as its picture
+            p.setBrush(QColor(qt_theme.blend(back, c["panel"], 0.42)))
+            p.drawRoundedRect(QRectF(0.5, 0.5, self.width() - 1, head + px(20)), px(8), px(8))
+            p.restore()
+            p.fillRect(QRectF(1, head - 1, self.width() - 2, 1), QColor(edge))
+            p.setPen(QPen(QColor(edge), 1))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(frame, px(8), px(8))
+            if side:
+                _paint_thing(p, QRectF(pad, (head - side) / 2, side, side), self, card["kind"], card["path"], card["red"], card["name"])
+            top = (head - high) / 2
+            self._words(p, bold, x, top, text, card["name"], c["head"])
+            self._words(p, small, x, top + named, text, under, c["dim"])
+        y = head + px(11)
+        if card["does"]:
+            spots = [(m.start(), m.end() - m.start(), c["head"]) for m in NUMBERS.finditer(card["does"])]
+            y += self._words(p, body, pad, y, room, card["does"], c["fg"], spots) + px(10)
+        if says := "".join(card["says"]):                    # what it brings here, in a box of the colour of the result
+            ink = c[card["level"]] if card["level"] else c["dim"]
+            spots = [(len(card["says"][0]), len(card["says"][1]), ink if card["level"] else c["head"])] if card["says"][1] else []
+            inner = room - px(12) - px(10)
+            box = self._words(None, body, 0, 0, inner, says, c["fg"], spots)
+            if card["note"]:
+                box += px(3) + self._words(None, small, 0, 0, inner, card["note"], c["dim"])
+            if p is not None:
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(qt_theme.blend(ink, c["panel"], 0.13)))
+                p.drawRoundedRect(QRectF(pad, y, room, box + px(14)), px(5), px(5))
+                p.setBrush(QColor(ink))
+                p.drawRoundedRect(QRectF(pad, y, px(3), box + px(14)), px(1), px(1))
+                done = self._words(p, body, pad + px(12), y + px(7), inner, says, c["fg"] if card["level"] else c["dim"], spots)
+                if card["note"]:
+                    self._words(p, small, pad + px(12), y + px(7) + done + px(3), inner, card["note"], c["dim"])
+            y += box + px(14) + px(11)
+        if card["order"]:
+            y += self._words(p, small, pad, y, room, card["title"], c["dim"]) + px(4)
+            for n, row in enumerate(card["order"], 1):
+                if p is not None:
+                    self._row(p, c, QRectF(pad, y, room, px(28)), n, row)
+                y += px(30)
+            y += px(6)
+        return y + px(2)
+
+    def _row(self, p, c, r: QRectF, n: int, row: dict):
+        """One line of the order: its rank, its picture, its name, how much of it counts as a bar and in per cent."""
+        ink = c["ok"] if row["share"] >= 0.99 else qt_theme.blend(c["ok"], c["warn"], 0.45) if row["share"] >= 0.5 else \
+            c["warn"] if row["share"] >= 0.25 else c["err"]
+        body, small = _font(self, qt_theme.TYPE["body"], row["this"]), _font(self, qt_theme.TYPE["small"])
+        if row["this"]:                                      # the one pointed at
+            p.setPen(QPen(QColor(qt_theme.blend(c["accent"], c["panel"], 0.55)), 1))
+            p.setBrush(QColor(qt_theme.blend(c["accent"], c["panel"], 0.14)))
+            p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), px(5), px(5))
+        p.setFont(small)
+        p.setPen(QColor(c["dim"]))
+        p.drawText(QRectF(r.x() + px(6), r.y(), px(14), r.height()), Qt.AlignLeft | Qt.AlignVCenter, str(n))
+        side = px(22)
+        _paint_thing(p, QRectF(r.x() + px(22), r.center().y() - side / 2, side, side), self, row["kind"], row["path"], row["red"], row["name"])
+        number, bar = px(48), px(64)
+        p.setFont(_font(self, qt_theme.TYPE["body"], True))
+        p.setPen(QColor(ink))
+        p.drawText(QRectF(r.right() - number - px(8), r.y(), number, r.height()), Qt.AlignRight | Qt.AlignVCenter, f"{row['share'] * 100:g} %")
+        groove = QRectF(r.right() - number - px(14) - bar, r.center().y() - px(3), bar, px(6))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(_track(c)))
+        p.drawRoundedRect(groove, px(3), px(3))
+        p.setBrush(QColor(ink))
+        p.drawRoundedRect(QRectF(groove.x(), groove.y(), max(px(6), groove.width() * row["share"]), groove.height()), px(3), px(3))
+        x = r.x() + px(52)
+        room, fm = groove.x() - px(8) - x, QFontMetrics(body)
+        whose = QFontMetrics(small).horizontalAdvance(row["whose"]) + px(6) if row["whose"] else 0
+        name = fm.elidedText(row["name"], Qt.ElideRight, int(max(px(60), room - whose)))
+        p.setFont(body)
+        p.setPen(QColor(c["head"] if row["this"] else c["fg"]))
+        p.drawText(QRectF(x, r.y(), room, r.height()), Qt.AlignLeft | Qt.AlignVCenter, name)
+        at = fm.horizontalAdvance(name) + px(6)
+        if whose and room - at > px(16):
+            p.setFont(small)
+            p.setPen(QColor(c["dim"]))
+            p.drawText(QRectF(x + at, r.y(), room - at, r.height()), Qt.AlignLeft | Qt.AlignVCenter,
+                       QFontMetrics(small).elidedText(row["whose"], Qt.ElideRight, int(room - at)))
 
 
 # ------------------------------------------------------------------ the result

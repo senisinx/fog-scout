@@ -540,6 +540,7 @@ class Clip:
     edited: bool = False         # FSC-0126: exported in an editor: its picture is as the user wanted it (ytupload.Job.edited) …
     edited_size: int = 0         # … the file of this many bytes was: another one that lies there by now is not (as_wanted)
     moved: bool | None = None    # FSC-0131: names may be readable in it where no upload hides them: cut or zoomed. None = not known
+    hid: bool | None = None      # … that export hid every place of a name itself: what is made of it needs no place hidden again
     move: dict | None = None     # FSC-0133: made by F8, on its way into the folder for clips (clipmove, recroots.clip_move)
     within: list | None = None   # … made in the editor: the sources of such recordings that are in its sound (obsrec.own_within)
 
@@ -547,6 +548,12 @@ class Clip:
 def as_wanted(c, size: int) -> bool:
     """FSC-0126: the file of ``size`` bytes at the place of clip ``c`` is what the user exported in an editor."""
     return c.edited is True and size > 0 and c.edited_size == size
+
+
+def names_hid(c, size: int) -> bool:
+    """The file of ``size`` bytes at the place of clip ``c`` is an export that hid every place of a name itself. Its picture is no game
+    picture any more: the places of one lie elsewhere in it (test round 1.65: a short made of a short got them over its whole height)."""
+    return c.hid is True and as_wanted(c, size)
 
 
 def names_moved(c) -> bool:
@@ -589,7 +596,7 @@ def save_clips(cdir: str, clips: list[Clip]):
         d = asdict(c)
         d.pop("adopted", None)
         d.pop("unread", None)
-        for key in ("own", "within", "moved", "move"):
+        for key in ("own", "within", "moved", "hid", "move"):
             if d[key] is None:
                 del d[key]
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")

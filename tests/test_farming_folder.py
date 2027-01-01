@@ -1072,7 +1072,7 @@ def waits(page, sticks, monkeypatch):
     page.recorder.others.seen = recroots.Others.seen.__get__(page.recorder.others)
 
     def exists(path):
-        if not waits.awake and str(path).startswith(other):
+        if not waits.awake and str(path).startswith(waits.other):
             asked.append(path)
         return real(path)
     monkeypatch.setattr(app_recordings.os.path, "exists", exists)
@@ -1084,7 +1084,7 @@ def waits(page, sticks, monkeypatch):
             places, then = jobs.pop(0)
             page.recorder.others._look(places)
             then()
-    waits.awake, waits.asked, waits.jobs = False, asked, jobs
+    waits.awake, waits.asked, waits.jobs, waits.other = False, asked, jobs, other
     return waits
 
 

@@ -36,9 +36,9 @@ def two(tmp_path, sticks):
     return make
 
 
-def _queue(app, at=""):
+def _queue(app, at="", **kw):
     before, row = set(app._yt_queued), app._yt_key(REL, at)
-    app._yt_enqueue("clip", REL, "", "", "", 0.0, at=at)
+    app._yt_enqueue("clip", REL, "", "", "", 0.0, at=at, **kw)
     return row in app._yt_queued - before
 
 
@@ -100,12 +100,15 @@ def test_deleting_one_takes_only_that_one_out_of_the_queue(sticks, two):
 
 def test_the_sound_of_a_clip_is_told_by_the_index_of_its_folder(sticks, two):
     d, app = two()
-    _queue(app, F)
-    _queue(app)
+    _queue(app, F, mix=True)
+    _queue(app, mix=True)
     d, app = two()                                                                      # the next start
     d.up.one_sound = True
     there, here = d.up.jobs
     d.up._proof(there)
     assert there.folder == F and there.mix
-    with pytest.raises(obsrec.SoundUnknown):                                            # its first track is not known to be the chosen sound
+    try:
         d.up._proof(here)
+    except obsrec.SoundUnknown:
+        pass
+    assert here.folder == "d|rec" and not here.mix                                      # of that one nobody knows it

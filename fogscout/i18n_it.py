@@ -9112,6 +9112,9 @@ T = {
         "in attesa",
     "Namen werden verdeckt":
         "i nomi verranno nascosti",
+    "Export läuft weiter": "L'esportazione continua",
+    "Der Clip wird auch ohne das Fenster fertig: {files}": "La clip viene completata anche senza la finestra: {files}",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Qui trovi le tue clip e partite finché non sono su YouTube.",
     "Kein Video wartet":
         "Nessun video in attesa",
     "Jetzt hochladen":
@@ -9142,10 +9145,23 @@ T = {
         "build del Sopravvissuto {n}",
     "Kopiert den ganzen Build. Einzelne Perks: Rechtsklick oder Strg+C, einfügen mit Strg+V.":
         "Copia l'intera build. Singoli perk: clic destro o Ctrl+C, incolla con Ctrl+V.",
+    "{name} kopiert.": "{name}: copiato.",
+    "Fünf Generatoren, wie aufgeteilt": "Cinque generatori, come divisi",
+    "fünf, wie aufgeteilt": "cinque, come divisi",
+    "Ein Generator, allein": "Un generatore, da soli",
+    "ein Generator, allein": "un generatore, da soli",
+    "ein Generator, zu {n}.": "un generatore, in {n}",
+    "An getrennten Generatoren: {groups}.": "A generatori separati: {groups}.",
+    "Repariert mit {names}": "Ripara con {names}",
+    "Generator {letter}": "Generatore {letter}",
+    "Klick: wer mit wem repariert.": "Clic: chi ripara con chi.",
+    "Team aufteilen: {how}": "Dividi la squadra: {how}",
+    "Alle zusammen": "Tutti insieme",
+    "Jeder allein": "Ognuno da solo",
+    "Ohne {name} zählt {other} mehr: {a} % statt {b} %.": "Senza {name}, {other} conta di più: {a} % invece di {b} %.",
     "Reihenfolge – das Stärkste zählt ganz:": "Ordine – il più forte conta per intero:",
     "allein": "da solo",
     "Repariert allein": "Ripara da solo",
-    "Allein an einem eigenen Generator: {names}.": "Da soli a un altro generatore: {names}.",
     # FSC-0132: a folder of their own for farming rounds
     "Farming-Laufwerk nicht angeschlossen.":
         "Unità per il farming non collegata.",

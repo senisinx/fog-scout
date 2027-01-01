@@ -1107,14 +1107,15 @@ class RecordingsTab:
                 out[-1].root = c.root
         return out
 
-    def _clips_known(self, path):
-        """What the index says of ``path``, a file in the Clips/ of one of them, as it was seen last: [] = nothing, also while nobody looked
+    @staticmethod
+    def _clips_known(recorder, path):
+        """What the index says of ``path``, a file in the Clips/ of another folder, as it was seen last: [] = nothing, also while nobody looked
         there yet. None: it lies elsewhere. Asks no drive."""
         def here(folder):
             return bool(folder) and os.path.normcase(os.path.abspath(os.path.dirname(path))) == os.path.normcase(os.path.abspath(obsrec.clips_dir(folder)))
-        hits = [one for one in self._clip_others() if here(one.root.folder)]
-        if not hits and not any(here(s.folder) for s in (recroots.farming(self.settings, recroots.CLIP_KEYS),
-                                                         *recroots.former(self.settings, recroots.CLIP_KEYS))):
+        others = getattr(recorder, "others", None)
+        hits = [one for one in others.clips() if here(one.root.folder)] if others is not None else []
+        if not hits and (others is None or not any(here(s.folder) for s, _role in recorder._clip_spots())):
             return None
         name = os.path.normcase(os.path.basename(path))
         return [c for one in hits for c in one.clips if os.path.normcase(c.file) == name and not (c.adopted or c.unread)]
@@ -1945,7 +1946,7 @@ class RecordingsTab:
         def same(file):
             return file is not None and os.path.normcase(os.path.abspath(file)) == os.path.normcase(os.path.abspath(path))
         cdir = obsrec.clips_dir(folder) if folder else None
-        there = self._clips_known(path)                             # FSC-0133
+        there = self._clips_known(self.recorder, path)              # FSC-0133
         clips = there if there is not None else [c for c in obsrec.load_clips(cdir) if c.file and same(obsrec.rel_path(cdir, c.file))] if cdir else []
         if clips:
             masks = [obsrec.clip_mask(c) for c in clips]
@@ -1986,7 +1987,8 @@ class RecordingsTab:
         self.recorder.add_clip(key=win.saved_key[out], kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
-                               shared=shared, edited=edited, edited_size=of, moved=moved, within=list(getattr(win, "saved_within", {}).get(out) or ()) or None)
+                               shared=shared, edited=edited, edited_size=of, moved=moved,
+                               hid=True if edited and getattr(win, "saved_hid", {}).get(out) is True else None, within=list(getattr(win, "saved_within", {}).get(out) or ()) or None)
         if not still and not shared and getattr(win, "saved_open", {}).get(out):      # FSC-0131: names lie where no upload hides them
             if self._yt_takes_clips():
                 self._note(_("YouTube"), _("Nicht hochgeladen: In {file} können Namen lesbar sein. Prüfe den Clip "
@@ -1995,22 +1997,41 @@ class RecordingsTab:
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
                                source=r.t, mix=mix, key=win.saved_key[out], edited=edited)
 
-    def _names_moved(self, path) -> bool:
-        """FSC-0131: ``path`` is a clip in which names may lie where no upload hides them (recindex.names_moved)."""
-        there = self._clips_known(path)                             # FSC-0133
+    @staticmethod
+    def _clips_at(recorder, path) -> list | None:
+        """The entries of the clips index for ``path``, None = it lies elsewhere. OSError, ValueError: not to be read. Of another folder
+        with clips (FSC-0133) what was seen last, [] also while nobody looked there."""
+        there = RecordingsTab._clips_known(recorder, path)
         if there is not None:
-            return not there or any(map(obsrec.names_moved, there))
-        folder = self.recorder.folder()
+            return there
+        folder = recorder.folder()
         cdir = obsrec.clips_dir(folder) if folder else ""
         if not cdir or os.path.normcase(os.path.abspath(os.path.dirname(path))) != os.path.normcase(os.path.abspath(cdir)):
-            return False
+            return None
+        name = os.path.normcase(os.path.basename(path))
+        return [c for c in obsrec.load_clips(cdir, strict=True) if os.path.normcase(c.file) == name]
+
+    def _names_moved(self, path) -> bool:
+        """FSC-0131: ``path`` is a clip in which names may lie where no upload hides them (recindex.names_moved)."""
         try:
-            clips = obsrec.load_clips(cdir, strict=True)
+            mine = RecordingsTab._clips_at(self.recorder, path)
         except (OSError, ValueError):
             return True
-        name = os.path.normcase(os.path.basename(path))
-        mine = [c for c in clips if os.path.normcase(c.file) == name]
-        return not mine or any(map(obsrec.names_moved, mine))
+        return mine is not None and (not mine or any(map(obsrec.names_moved, mine)))
+
+    def _names_hid(self, path) -> bool:
+        """``path`` is an export that hid every place of a name itself (recindex.names_hid). In doubt not."""
+        try:
+            mine = RecordingsTab._clips_at(self.recorder, path)
+            size = os.path.getsize(path) if mine else 0
+        except (OSError, ValueError):
+            return False
+        return bool(mine) and all(obsrec.names_hid(c, size) for c in mine)
+
+    def _export_away(self, what, text):
+        """An editor that is closed has something to say of its export (ClipBase.on_away)."""
+        if not self._quitting:
+            self._note({"goes on": _("Export läuft weiter"), "saved": _("Clip gespeichert ✓"), "failed": _("Kein Clip")}[what], text)
 
     def _who_played(self, r, rnd) -> tuple:
         """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a
@@ -2855,6 +2876,8 @@ class RecordingsTab:
         from .clipedit import ANALYSIS_DIR, CLIPS_DIR
         kept, on = self._boxes_kept(), bool(self.settings.get("clip_censor_on", False))   # 1.7.2
         hide = {"censor_boxes": kept, "censor_on": on, "censor_style": str(self.settings.get("clip_censor_style", "pixel"))}
+        if kept and all(map(self._names_hid, files)):            # the remembered boxes are for the picture of a game
+            hide.update(censor_boxes=[], kept_known=kept)
         seen = extra.pop("seen", None)                          # FSC-0080: the compact editor it goes on from
         if seen is not None:
             hide = seen.hand_over(kept, on)
@@ -2890,7 +2913,8 @@ class RecordingsTab:
         win.mix_now = self.settings.get
         win.round_now = lambda: bool(self._hist)
         win.uploads_now = lambda: self._yt_takes_clips()
-        win.moved_now = self._names_moved
+        win.moved_now, win.hid_now = self._names_moved, self._names_hid
+        win.on_away = self._export_away
         win.out_now = lambda then: bool(recroots.farming(self.settings, recroots.CLIP_KEYS).place) and self.recorder.clip_folder(then)     # FSC-0133
         if obsrec.by_itself(self.recorder) and hasattr(win, "library"):         # FSC-0099
             win.library.empty.setText(_("Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere "

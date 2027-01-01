@@ -7,7 +7,7 @@ import types
 
 import pytest
 
-from fogscout import clipedit
+from fogscout import clipedit, qt_clip
 from fogscout.app_recordings import RecordingsTab
 from fogscout.recindex import Recording
 import test_clip_window
@@ -84,6 +84,8 @@ def test_what_is_there_when_the_drive_answers_is_written(qapp, win, monkeypatch)
 
 
 def test_a_window_closed_meanwhile_writes_nothing_and_it_is_said(qapp, win, tmp_path):
+    told = []
+    win.on_away = lambda what, text: told.append((what, text))
     win.save()
     win._closing_asked = True
     win.close()
@@ -92,6 +94,20 @@ def test_a_window_closed_meanwhile_writes_nothing_and_it_is_said(qapp, win, tmp_
     _pump(qapp, lambda: False, 0.2)
     assert not win.saved and not os.path.exists(win.there) and not os.path.exists(tmp_path / "Clips")
     assert [kind for text, kind in win.logs if text.startswith("Clip nicht gespeichert")] == ["Fehler"]
+    assert [what for what, _text in told] == ["failed"]
+
+
+def test_closed_during_the_export_it_is_still_said_where_it_lies(qapp, win, monkeypatch):
+    told, goes, export = [], threading.Event(), clipedit.export
+    win.on_away = lambda what, text: told.append((what, text))
+    monkeypatch.setattr(clipedit, "export", lambda *a, **kw: goes.wait(20) and export(*a, **kw))
+    win.save()
+    win.answer(None)
+    win._closing_asked = True
+    win.close()
+    goes.set()
+    assert _pump(qapp, lambda: win.saved)
+    assert told[-1] == ("saved", AWAY.format(os.path.basename(win.saved[0])))
 
 
 def test_two_of_one_name_lie_side_by_side(qapp, win):
@@ -112,7 +128,7 @@ def test_projects_stay_beside_the_recordings(qapp, win, tmp_path):
 
 def test_the_folder_that_is_opened_is_the_one_for_clips(win, monkeypatch, tmp_path):
     opened = []
-    win._open_dir = opened.append
+    monkeypatch.setattr(qt_clip.ClipBase, "_open_dir", lambda _win, folder: opened.append(folder))
     for answer in (win.there, None):
         win._open_clips()
         win.answer(answer)

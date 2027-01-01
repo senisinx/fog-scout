@@ -648,7 +648,9 @@ class YouTubeUpload:
                                        (fsops.rel_path(folder, job.rel) or "") if folder and state != "away" else ""))
         n = sum(r.out for r in rows)
         head = _("{n} Videos warten", n=n) if n > 1 else _("1 Video wartet") if n else _("Kein Video wartet")
-        return qt_uploads.Uploads(head, status[:1].upper() + status[1:] if n and not said else "", tuple(rows))
+        note = status[:1].upper() + status[1:] if n and not said else "" if rows else \
+            _("Hier stehen deine Clips und Runden, bis sie auf YouTube sind.")
+        return qt_uploads.Uploads(head, note, tuple(rows))
 
     def _yt_elsewhere(self, path: str) -> bool:
         """FSC-0132: ``path`` is in another folder than the normal one: its drive may sleep."""
@@ -695,7 +697,7 @@ class YouTubeUpload:
             return
         # 1.57.174: an editor opened before the folder changed – a video of the same name in the new one went up
         # FSC-0087: nor one of a folder that only may be the one of now; its path is asked for right after another was chosen
-        at = key.place if key is not None and self.recorder.for_clips(key.place) else ""        # FSC-0133
+        at = key.place if key is not None and key.place and self.recorder.for_clips(key.place) else ""        # FSC-0133
         if at:
             meant = True
         elif key is None:
