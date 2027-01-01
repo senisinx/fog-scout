@@ -615,6 +615,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._qt_maps_rev = getattr(self, "_qt_maps_rev", 0) + 1
         self._fill_list()
         if self.qt is not None:
+            self._news_aside()
             self.qt.show_page("maps", search=text)
 
     # ============================================================ actions

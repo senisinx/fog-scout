@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import types
 
 import pytest
 
@@ -292,6 +293,69 @@ def test_it_waits_for_the_game_and_for_what_is_open(app_root, monkeypatch):
         assert news.release is not None                       # asked for beside the game: it stays
     finally:
         app.quit()
+
+
+@pytest.mark.parametrize("front, seen", ((False, False), (True, True)))
+def test_a_scan_that_opens_the_maps_page_is_no_answer(app_root, monkeypatch, front, seen):
+    """Only the realm was read from the screen: the program opens the list of its maps. Who had the window in front knows it."""
+    from fogscout import app_tour
+    app = _start(app_root, "1.0")
+    news, clock = app.qt.news, [1000.0]
+    try:
+        monkeypatch.setattr(app_tour, "time", types.SimpleNamespace(monotonic=lambda: clock[0]))
+        monkeypatch.setattr(app.qt, "isActiveWindow", lambda: front)
+        for _i in range(8):
+            _tick(app)
+            clock[0] += 0.5
+        assert news.release is not None
+        app._search_maps("Coldwind")
+        for _i in range(3):
+            _tick(app)
+            assert news.release is None and app.qt.current_key() == "maps"            # nothing lies over the list
+        assert app.settings["seen_version"] == (__version__ if seen else "1.0")
+        app._news_check()                                     # the next start
+        _tick(app)
+        assert (news.release is None) == seen
+    finally:
+        app.quit()
+
+
+class _Window:
+    """What the App needs of its window for "Was ist neu"."""
+    def __init__(self):
+        self.front, self.shut = False, []
+        self.news = types.SimpleNamespace(release="1.65", close_news=self._close, leave=lambda: self.shut.append("leave"))
+        self.isActiveWindow = lambda: self.front
+
+    def _close(self, stay=False):
+        self.news.release = None
+        self.shut.append(stay)
+
+
+def _told(monkeypatch, steps, came=True):
+    """After ``steps`` of (seconds, in front) the program opens a page: (was it put aside, does it still come in this start)."""
+    from fogscout import app_tour
+    clock = [50.0]
+    monkeypatch.setattr(app_tour, "time", types.SimpleNamespace(monotonic=lambda: clock[0]))
+    app = app_tour.TourMixin.__new__(type("A", (app_tour.TourMixin,), {"_playing": lambda self, now=False: False}))
+    app.qt, app._news_due, app._news_came, app._news_looked, app._news_at = _Window(), True, came, 0.0, clock[0]
+    for seconds, front in steps:
+        clock[0] += seconds
+        app.qt.front = front
+        app._news_tick()
+    app._news_aside()
+    return app.qt.shut == [True], app._news_due
+
+
+def test_what_counts_as_seen(monkeypatch):
+    quarter = lambda n, front: [(0.25, front)] * n            # noqa: E731
+    assert _told(monkeypatch, []) == (True, False)
+    assert _told(monkeypatch, quarter(40, False)) == (True, False)                     # it lay behind another program
+    assert _told(monkeypatch, quarter(8, True)) == (True, False)
+    assert _told(monkeypatch, quarter(20, True)) == (False, True)                      # show_page closes it: an answer
+    assert _told(monkeypatch, quarter(7, True) + quarter(40, False) + quarter(7, True)) == (False, True)      # twice a look
+    assert _told(monkeypatch, [(600.0, True)]) == (True, False)                        # the program stood still meanwhile
+    assert _told(monkeypatch, [], came=False) == (False, True)                         # asked for under "Hilfe"
 
 
 def test_every_place_opens_something(app_root, monkeypatch):
