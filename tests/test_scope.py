@@ -729,6 +729,51 @@ def test_once_per_dbd_start_stays_once(tmp_path, monkeypatch):
         obs.stop()
 
 
+@pytest.mark.parametrize("fails_later", [False, True])
+def test_a_buffer_that_ran_starts_again_after_minimal(tmp_path, fails_later):
+    """Only Fog Scout ended it, so OBS has shown no error: F8 and the lead-in are there again. A start that fails is the last."""
+    from test_obsrec import FakeObs, _drain, _recorder
+    obs = FakeObs(record_dir=str(tmp_path))
+    obs.start()
+    try:
+        obs.replay = False
+        r, posted = _recorder(obs, str(tmp_path), pre=False, instant=True, buffer_auto=True, audio=False)
+
+        def asked(what="StartReplayBuffer"):
+            return [k for k, _d in obs.requests].count(what)
+
+        def look():
+            r._next_check = 0
+            r._recheck()
+
+        def there_and_back():
+            r.set_game(True, rest=True)
+            _drive(r)
+            r.set_game(True)
+            _drive(r)
+            look()
+        r.set_game(True)
+        _drive(r)
+        look()
+        assert obs.replay and asked() == 1 and not r._buffer_check
+        there_and_back()
+        assert obs.replay and (asked(), asked("StopReplayBuffer")) == (2, 1)
+        obs.replay_fails = fails_later
+        there_and_back()
+        assert asked() == 3 and obs.replay is not fails_later
+        there_and_back()
+        there_and_back()
+        assert asked() == (3 if fails_later else 5)
+        if not fails_later:                                       # ended in OBS by hand, or never seen to run: as before
+            obs.replay, n = False, asked()
+            look()
+            there_and_back()
+            assert asked() == n
+        _drain(posted)
+    finally:
+        obs.stop()
+
+
 def test_the_resting_recorder_hears_of_dbd(tmp_path):
     d, told = Desk(tmp_path), []
     d.__class__ = type("Real", (Desk,), {"_scope_game": app_scope.ScopeMixin._scope_game})
