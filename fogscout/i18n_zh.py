@@ -627,8 +627,8 @@ T = {
         '正在等待 Windows（管理员权限）…',
     'Aus':
         '关',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
-        'DBD 以 {w}×{h} 运行，小于 1920×1080：识别不太可靠（尤其是大厅按钮和杀手名称）。请把窗口调大或使用“窗口化全屏”。',
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.':
+        'DBD 以 {w}×{h} 运行，小于 1920×1080：大厅按钮和杀手名称的识别不太可靠，地图几乎不受影响。如有可能，请把窗口调大。',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD 窗口比 16:9 更窄（{w}×{h}）：此形状未经测试，地图和对局结束识别可能出错。最稳妥：16:9 或更宽。',
     'hosts-Datei nicht lesbar: {error}':
@@ -6130,8 +6130,8 @@ T = {
         '在计时器下方显示本局各类别的分数，由右上角的得分事件统计（BRU/DEV/HUN/SAC 或 OBJ/SUR/ALT/BOL，单位为千；MAX = 类别已满）。',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         '上次在此地图（日期、结果）',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        '当前游戏时段的连胜（4K / 逃脱）',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        '当前游戏时段的连胜（3 杀起 / 逃脱）',
     'Zuletzt hier: {date} · {result}':
         '上次在此：{date} · {result}',
     'Zuletzt hier: {date}':
@@ -6144,8 +6144,8 @@ T = {
         '在系统数值中显示/隐藏此行：每秒帧数，仅当 HWiNFO 测量时（从 HWiNFO 的共享内存读取，绝不读取游戏）。默认关闭。',
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         '在战绩下方显示你上次在此地图游玩的时间——若该局已关联统计页面的数据，则附带结果（击杀数或逃脱），否则只显示日期。',
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        '在“今天”中添加一行“连胜”：当前游戏时段中连续的 4K（杀手）或逃脱（幸存者）次数——依据统计页面；刷分不计入。',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        '在“今天”中添加一行“连胜”：当前游戏时段中连续获胜（杀手，3 杀起）或逃脱（幸存者）的次数；刷分不计入。',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         '已达到 GitHub 请求上限 – 请于 {time} 后重试',
@@ -7522,8 +7522,8 @@ T = {
         '即使录制在地图横幅出现时才开始，对局的开头也会被录入。为此，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，并自行删除不需要的部分。',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         '每次录像时：对局中按住的按键会保存到录像旁边的一个小文件中，片段编辑器会将其显示为一条轨道，并可将卡片烧录到视频中。该文件会随录像一起移动和删除。',
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        '如果 DBD 在小窗口中运行（画面小于 1920×1080 或比 16:9 更窄），程序不在游戏中显示任何内容，与总开关效果相同。地图识别、统计和录像继续进行。窗口再次变大时，悬浮窗会自动恢复。',
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.':
+        '如果 DBD 在小窗口中运行（画面小于 1920×1080 或比 16:9 更窄），程序不在游戏中显示任何内容，与总开关效果相同。地图识别、统计和录像继续进行。窗口再次变大时，悬浮窗会自动恢复。如果 DBD 占满整个屏幕，悬浮窗会保留。',
     'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
         '存放对局录像的文件夹，例如在外部驱动器上。记住的是驱动器而不是其盘符：如果驱动器换了盘符，程序仍能找到该文件夹。',
     'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':

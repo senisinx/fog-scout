@@ -627,8 +627,8 @@ T = {
         'Windows（管理者権限）を待機中…',
     'Aus':
         'オフ',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
-        'DBD は {w}×{h} で動作しており、1920×1080 より小さいため、検出の信頼性が下がります（特にロビーボタンとキラー名）。ウィンドウを大きくするか、「ウィンドウフルスクリーン」を使用してください。',
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.':
+        'DBD は {w}×{h} で動作しており、1920×1080 より小さいため、ロビーボタンとキラー名の読み取りの信頼性が下がります。マップへの影響はほとんどありません。できればウィンドウを大きくしてください。',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD のウィンドウが 16:9 より狭くなっています（{w}×{h}）：この形状はテストされておらず、マップとラウンド終了の検出がずれる可能性があります。最も確実なのは 16:9 以上の横長です。',
     'hosts-Datei nicht lesbar: {error}':
@@ -6130,8 +6130,8 @@ T = {
         'タイマーの下に、右上のスコアイベントから集計したこの試合のカテゴリ別ポイントを表示します（BRU/DEV/HUN/SAC または OBJ/SUR/ALT/BOL、千単位。MAX = カテゴリ上限）。',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         'このマップで前回（日付、結果）',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        '現在のセッションの連続記録（4K / 脱出）',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        '現在のセッションの連続記録（3K 以上 / 脱出）',
     'Zuletzt hier: {date} · {result}':
         '前回ここで：{date} · {result}',
     'Zuletzt hier: {date}':
@@ -6144,8 +6144,8 @@ T = {
         'システム値のこの行のオン/オフ：1 秒あたりのフレーム数。HWiNFO が測定している場合のみ（HWiNFO の共有メモリから読み取り、ゲームからは読み取りません）。既定はオフ。',
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         '戦績の下に、このマップを前回プレイした日を表示します。そのラウンドが統計ページのデータと結び付いていれば結果（キル数または脱出）も、なければ日付のみ。',
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        '「今日」に「連続」の行：現在のセッションで連続した 4K（キラー）または脱出（サバイバー）の回数。統計ページに基づき、ファーミングは数えません。',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        '「今日」に「連続」の行：現在のセッションで連続した勝利（キラー、3 キル以上）または脱出（サバイバー）の回数。ファーミングは数えません。',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         'GitHub の制限に達しました – {time} 以降に再試行してください',
@@ -7522,8 +7522,8 @@ T = {
         '録画がマップのバナーで始まる場合でも、ラウンドの冒頭が録画に入ります。そのため DBD の実行中は Fog Scout が録画フォルダーに書き込み続け、不要な分は自動で削除します。',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         '録画時：ラウンド中に押していたキーを録画の隣の小さなファイルに保存します – クリップエディターはそれをトラックとして表示し、カードを動画に焼き込めます。ファイルは録画とともに移動・削除されます。',
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        'DBD が小さなウィンドウで実行されている場合（画面が 1920×1080 未満または 16:9 より狭い）、プログラムはゲーム内に何も表示しません – マスタースイッチと同様です。マップ検出、統計、録画は継続します。ウィンドウが再び大きくなると、オーバーレイは自動で戻ります。',
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.':
+        'DBD が小さなウィンドウで実行されている場合（画面が 1920×1080 未満または 16:9 より狭い）、プログラムはゲーム内に何も表示しません – マスタースイッチと同様です。マップ検出、統計、録画は継続します。ウィンドウが再び大きくなると、オーバーレイは自動で戻ります。DBD が画面全体に表示されている場合は、オーバーレイはそのまま表示されます。',
     'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
         'ラウンドを保存するフォルダー – 例：外付けドライブ上。記憶するのはドライブ自体で、ドライブ文字ではありません：ドライブ文字が変わっても、プログラムはフォルダーを見つけます。',
     'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':

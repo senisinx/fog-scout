@@ -627,8 +627,8 @@ T = {
         'Ожидание Windows (права администратора)…',
     'Aus':
         'Выкл.',
-    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster grösser ziehen oder „Fenster-Vollbild“ nutzen.':
-        'DBD работает в {w}×{h}, меньше 1920×1080: распознавание менее надёжно (прежде всего кнопка лобби и имя убийцы). Увеличьте окно или используйте «Оконный полноэкранный».',
+    'DBD läuft mit {w}×{h}, kleiner als 1920×1080: Lobby-Knopf und Killername werden unsicherer gelesen, die Map kaum. Wenn möglich das Fenster grösser ziehen.':
+        'DBD работает в {w}×{h}, меньше 1920×1080: кнопка лобби и имя убийцы читаются менее надёжно, карта — почти как обычно. Если можно, увеличьте окно.',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'Окно DBD уже, чем 16:9 ({w}×{h}): такая форма не проверялась, распознавание карты и конца раунда может ошибаться. Надёжнее всего: 16:9 или шире.',
     'hosts-Datei nicht lesbar: {error}':
@@ -6130,8 +6130,8 @@ T = {
         'Показывает под таймером очки этого раунда по категориям, подсчитанные по событиям счёта справа вверху (BRU/DEV/HUN/SAC или OBJ/SUR/ALT/BOL, в тысячах; MAX = категория заполнена).',
     'Zuletzt auf dieser Map (Datum, Ergebnis)':
         'Последний раз на этой карте (дата, результат)',
-    'Serie der laufenden Sitzung (4K / Entkommen)':
-        'Серия текущей сессии (4K / побег)',
+    'Serie der laufenden Sitzung (ab 3K / Entkommen)':
+        'Серия текущей сессии (от 3K / побег)',
     'Zuletzt hier: {date} · {result}':
         'Последний раз здесь: {date} · {result}',
     'Zuletzt hier: {date}':
@@ -6144,8 +6144,8 @@ T = {
         'Строка в системных значениях вкл/выкл: кадры в секунду, только если их измеряет HWiNFO (читается из общей памяти HWiNFO, никогда из игры). По умолчанию выключено.',
     'Zeigt unter der Bilanz, wann du zuletzt auf dieser Map warst – mit dem Ergebnis, wenn die Runde mit Daten der Stats-Seite verknüpft ist (Kills bzw. entkommen), sonst nur das Datum.':
         'Показывает под итогом, когда вы в последний раз играли на этой карте – с результатом, если раунд связан с данными страницы статистики (убийства или побег), иначе только дату.',
-    'Eine Zeile „Serie“ in „Heute“: wie viele 4K (Killer) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – laut Stats-Seite, Farming zählt nicht.':
-        'Строка «Серия» в «Сегодня»: сколько 4K (убийца) или побегов (выживший) подряд в текущей сессии – по данным страницы статистики; фарм не считается.',
+    'Eine Zeile „Serie“ in „Heute“: wie viele Siege (Killer, ab 3 Kills) bzw. Escapes (Survivor) in Folge in der laufenden Sitzung – Farming zählt nicht.':
+        'Строка «Серия» в «Сегодня»: сколько побед (убийца, от 3 убийств) или побегов (выживший) подряд в текущей сессии; фарм не считается.',
     # Aufnahmen nachtragen, Marken-Clips, Platz-Prognose, GitHub-Limit
     'GitHub-Limit erreicht – erneut ab {time}':
         'Лимит GitHub исчерпан – повторите после {time}',
@@ -7524,8 +7524,8 @@ T = {
         'Начало раунда попадает в запись, даже если она начинается только при баннере карты. Для этого Fog Scout постоянно пишет в папку записей, пока запущен DBD, и сам удаляет ненужное.',
     'Mit jeder Aufnahme: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme verschoben und gelöscht.':
         'С каждой записью: зажатые во время раунда клавиши попадают в маленький файл рядом с записью — редактор клипов показывает их как дорожку и может впечатать карточку в видео. Файл перемещается и удаляется вместе с записью.',
-    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.':
-        'Если DBD работает в маленьком окне (картинка меньше 1920×1080 или уже, чем 16:9), программа ничего не показывает в игре — как главный переключатель. Распознавание карты, статистика и записи продолжаются. Когда окно снова большое, оверлей возвращается сам.',
+    'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst. Füllt DBD den ganzen Bildschirm, bleibt es da.':
+        'Если DBD работает в маленьком окне (картинка меньше 1920×1080 или уже, чем 16:9), программа ничего не показывает в игре — как главный переключатель. Распознавание карты, статистика и записи продолжаются. Когда окно снова большое, оверлей возвращается сам. Если DBD занимает весь экран, оверлей остаётся.',
     'Ordner, in den die Runden kommen – z. B. auf der externen Platte. Gemerkt wird das Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das Programm den Ordner trotzdem.':
         'Папка, куда сохраняются раунды — например, на внешнем диске. Запоминается диск, а не его буква: если у диска сменится буква, программа всё равно найдёт папку.',
     'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet die Aufnahme schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
