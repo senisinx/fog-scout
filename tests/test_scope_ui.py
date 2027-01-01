@@ -362,6 +362,12 @@ def test_the_picture_of_the_map_is_made_larger_where_it_is_shown_larger(app_root
         app.quit()
 
 
+def test_the_way_back_stands_first_in_its_area():
+    """Found without scrolling, with either scope."""
+    first = next(item for area, item in settingspec.rows(settingspec.SPEC) if area == "st.tab.general")
+    assert settingspec.row_id(first) == "st.scope" and not {"st.scope"} & (settingspec.gone(True) | settingspec.gone(False))
+
+
 # ------------------------------------------------------------------ pictures of the page
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
 def test_the_large_picture_fits_at_every_size_of_the_window(win, qapp, zoom):

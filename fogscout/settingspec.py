@@ -71,6 +71,11 @@ def _hotkeys(i):
 
 GENERAL = (
     _g("st.look", N_("Aussehen"), N_("So sieht Fog Scout aus."),
+       _i(N_("Umfang"), N_("„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden "
+                           "weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout "
+                           "dabei nicht aus dem Bild."), ("combo", "st.scope", "seg"), label="st.scope.label",
+          live=("st.scope_note",), below=N_("Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen "
+                                            "Teile des Overlays. Deine Daten bleiben.")),
        _i(N_("Sprache / Language"), N_("Für Fog Scout. Die Sprache im Spiel steht unter Erkennung."), ("combo", "st.lang"),
           label="st.lang.label", more=("st.lang_note",)),
        _i(N_("Darstellung"), N_("Hell, dunkel oder ganz schwarz für OLED-Bildschirme."), ("combo", "st.dark", "looks"),
@@ -83,12 +88,7 @@ GENERAL = (
        _i(N_("Bewegung im Fenster"), N_("Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still."),
           ("combo", "st.motion", "seg"), label="st.motion.label"),
        _i(N_("Anordnung"), N_("Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge."),
-          ("button", "st.card_reset", N_("Zurücksetzen")), tips=("st.card_hint",)),
-       _i(N_("Umfang"), N_("„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden "
-                           "weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout "
-                           "dabei nicht aus dem Bild."), ("combo", "st.scope", "seg"), label="st.scope.label",
-          live=("st.scope_note",), below=N_("Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen "
-                                            "Teile des Overlays. Deine Daten bleiben."))),
+          ("button", "st.card_reset", N_("Zurücksetzen")), tips=("st.card_hint",))),
     _g("st.start", N_("Programmstart"), N_("Was beim Anmelden und Minimieren geschieht."),
        _i(N_("Mit Windows starten"), N_("Startet nach der Anmeldung und wartet unten rechts bei der Uhr."),
           ("check", "st.autostart"), more=("st.autostart_info",)),
