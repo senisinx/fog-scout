@@ -332,7 +332,8 @@ def test_the_program_starts_shows_every_page_and_quits(app_root):
             assert order[0] == "st.tab.about"                  # the last area first
             app._card_order_reset()                            # "Anordnung zurücksetzen"
             tabs = app.qt.forms["settings"].areas.tabs
-            assert app.settings["tab_order"] == {} and tabs.tabText(0) == "Allgemein" and tabs.tabText(7) == "Über"
+            there = [tabs.tabText(i) for i in range(tabs.count()) if tabs.isTabVisible(i)]
+            assert app.settings["tab_order"] == {} and there[0] == "Allgemein" and there[7:] == ["Über"]
             for key in list(app.qt.dialogs):
                 app._qt_post("dlg_close", key)
             assert app.settings["overlay"]["show_caption"] is False
@@ -1586,7 +1587,7 @@ def test_the_statistics_tabs_are_short_and_the_last_rounds_come_second(app_root)
         app._stats_render_tab()
         assert len(app.stats_last.get_children()) == 1
         tabs = [c[1] for k, c in app.qt.forms["settings"].controls.items() if c[0] == "tab"]   # 1.8.90
-        assert tabs and tabs[0].count() == 8 and not hasattr(app, "more_btn")   # 1.57.85: + "Über"
+        assert tabs and sum(map(tabs[0].isTabVisible, range(tabs[0].count()))) == 8 and not hasattr(app, "more_btn")   # 1.57.85: + "Über"
     finally:
         app.quit()
 

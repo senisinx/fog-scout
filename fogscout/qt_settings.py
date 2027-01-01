@@ -144,7 +144,7 @@ class AreaBody(QWidget):
     def __init__(self, area):
         super().__init__()
         self.setObjectName("page")
-        self.area = area
+        self.area, self.gone = area, False
         self.head = Head()
         self.groups = []
         self._col = column(self, self.head)
@@ -299,6 +299,7 @@ class SettingRow(Row):
         self.rid, self.kids, self.parts = rid, [], []
         self.only = None                       # (frame key) the recording source it is for
         self.only_ok = self.model_ok = self.match = True
+        self.gone = False                      # the scope in effect has no such row (SettingsPage.set_gone)
         self.deep = False                      # a search found it only by what its fold holds
         self.mains = []                        # its own controls: without any of them on show it is not there either
         self.tips = {}                         # hint key -> its text (the row's tooltip)
@@ -316,7 +317,7 @@ class SettingRow(Row):
         return " ".join(words)
 
     def there(self) -> bool:
-        return self.only_ok and self.model_ok
+        return self.only_ok and self.model_ok and not self.gone
 
 
 def _title(w, name):
@@ -363,7 +364,8 @@ class SettingsPage(QWidget):
             self.controls[frame] = ("tab", self.tabs, body)
             bodies[frame] = body
         self.bodies = bodies
-        form._movable(spec[1][0][0], self.tabs, bodies, page_key)      # id = the first tab's frame key, as before
+        form._front = (settingspec.MAP_TAB,)           # an order saved before there was this area: it comes first
+        form._movable(settingspec.FIRST_TAB, self.tabs, bodies, page_key)            # the id the saved orders have
         self.scroll.setWidget(self.stage)
 
         self.side = QFrame(self)
@@ -405,6 +407,41 @@ class SettingsPage(QWidget):
         self.tabs.currentChanged.connect(lambda _i: self._opened())
         self.list.itemClicked.connect(lambda _it: self._leave_filter())
         on_zoom(self, lambda _z: self.arrange())
+        self.set_gone(settingspec.gone(False), first=True)
+
+    # ---------------------------------------------------------------- "Minimal / Alles" (FSC-0081)
+    def set_gone(self, rows, first=False):
+        """``rows``: the ids the scope in effect does not have; an area without any other is not in the list. ``first``: open
+        the first area (the page is new)."""
+        for rid, row in self.rows.items():
+            row.gone = rid in rows
+        for frame, body in self.bodies.items():
+            body.gone = all(r.gone for r in body.rows())
+            self._show_tab(frame, {})
+        if first:
+            self.tabs.setCurrentIndex(next((i for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)), 0))
+        self._refresh()
+        self.arrange()
+
+    def _show_tab(self, frame, st):
+        kind, w, body = self.controls[frame]
+        show_control(kind, w, body, {**st, "visible": st.get("visible", True) and not body.gone})
+
+    def leads_to(self, key) -> bool:
+        """Is what belongs to ``key`` on this page with the scope in effect?"""
+        _kind, w, extra = self.controls.get(key, ("", None, None))
+        return self.has(extra if _kind == "tab" else w)
+
+    def has(self, w) -> bool:
+        while w is not None and w is not self:
+            if isinstance(w, SettingRow):
+                return not w.gone
+            if isinstance(w, Group):
+                return any(not r.gone for r in w.all_rows())
+            if isinstance(w, AreaBody):
+                return not w.gone
+            w = w.parentWidget()
+        return True
 
     # ---------------------------------------------------------------- building
     def _reg(self, key, kind, w, extra=None, show=None):
@@ -463,6 +500,8 @@ class SettingsPage(QWidget):
             w = row.add_line(_label("", "setnote", wrap=True))
             w.hide()
             self._reg(key, "hint", w, None, lambda st, w=w, row=row, note=bool(note): self._live(row, w, st, note))
+        if o.get("below"):
+            row.add_line(_label(_(o["below"]), "setnote", wrap=True))
         for key in o.get("more", ()):
             w = row.add_line(_label("", "setnote", wrap=True))
             w.hide()
@@ -610,7 +649,7 @@ class SettingsPage(QWidget):
         shown = _(short) if short else text
         w._dbdms_alias = text
         w._dbdms_title = f"{name}: {shown}" if several and name else name or shown
-        show_control("button", w, None, {**st, "text": shown})
+        show_control("button", w, None, {**{k: v for k, v in st.items() if k != "pressed"}, "text": shown})      # its words say it
         if w.accessibleName() != text:
             w.setAccessibleName(text)
         if st.get("danger") and w.property("class") != "quiet":
@@ -719,7 +758,7 @@ class SettingsPage(QWidget):
                 show(st)
         for key, (kind, w, extra) in self.controls.items():
             if kind == "tab" and key in states:
-                show_control(kind, w, extra, states[key])
+                self._show_tab(key, states[key])
         self._refresh()
 
     def show_facts(self, facts):
@@ -787,6 +826,15 @@ class SettingsPage(QWidget):
             return all(word in text for word in self._query)
         row.deep = not has(row.hay(below=False)) and has(row.hay())       # found by what its fold holds: opened
         return row.deep or has(row.hay())
+
+    def _only_words(self) -> str:
+        """FSC-0081: what was typed is a row the scope does not have."""
+        if not self._query or self._only_changed:
+            return ""
+        for title, below in settingspec.gone_names(frozenset(rid for rid, row in self.rows.items() if row.gone)):
+            if any(all(w in _(name).casefold().replace("ß", "ss") for w in self._query) for name in (title, *below)):
+                return _("„{page}“ gibt es nur bei „Alles“.", page=_(title)) + " " + _("Umstellen unter Einstellungen → Allgemein → Umfang.")
+        return ""
 
     def _refresh(self):
         """Which rows, folds, groups and areas are there now."""
@@ -878,7 +926,7 @@ class SettingsPage(QWidget):
                 self.empty.setVisible(none)
                 self.tabs.setVisible(not none)
             if none:
-                _set(self.empty, _("Nichts gefunden."))
+                _set(self.empty, self._only_words() or _("Nichts gefunden."))
                 self.empty.setContentsMargins(px(EDGE), px(24), px(EDGE), 0)
                 self._heads()
                 return

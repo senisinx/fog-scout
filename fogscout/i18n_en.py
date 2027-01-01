@@ -7780,4 +7780,47 @@ EN = {
     'Clips löschen ({n})': 'Delete clips ({n})',
     'Diese {n} Dateien von der Platte löschen?': 'Delete these {n} files from the drive?',
     'Löscht alles Markierte von der Platte – nach Rückfrage.': 'Deletes everything marked from the drive – after asking.',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "Feature set",
+    "Minimal":
+        "Minimal",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "\"Minimal\" shows only the map, its name and the round time in the game, and loadouts if you like. Rounds are still counted, and match data you have set up are still read in. Fog Scout does not read points and result from the picture then.",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
+        "Hidden: statistics, recordings, calculator, 1v1, timers, server and the other parts of the overlay. Your data stay.",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "Change it under Settings → General → Feature set.",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "\"{page}\" is only there with \"Everything\".",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "Changes as soon as the round and the recording are over.",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "The feature set could not be changed. Everything stays as it was.",
+    "Karte zeigen":
+        "Show the map",
+    "Rundenzeit zeigen":
+        "Show the round time",
+    "Status und aktuelle Map auf einen Blick":
+        "Status and current map at a glance",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}, size {size}%, opacity {opacity}%",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "Your note on this map – saved while you type. Empty = no note.",
+    "Gilt für alle Maps.":
+        "Applies to all maps.",
+    "Nur bei „Alles“":
+        "Only with \"Everything\"",
+    "Wie viel soll Fog Scout zeigen?":
+        "How much should Fog Scout show?",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "Only the map, its name and the round time. You can add loadouts.",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "Also statistics, recordings, calculator, timers, 1v1, server and more in the game.",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "Without a choice it stays at \"Everything\".",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout can start with Windows and wait quietly in the notification area (next to the clock) until DBD runs.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the manual there. {pages}",
 }

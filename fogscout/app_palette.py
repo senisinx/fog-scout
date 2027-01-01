@@ -11,8 +11,9 @@ from __future__ import annotations
 import threading
 import time
 
-from . import askai, i18n, launch, overview, palette, spotify, statsclaude, tour
+from . import askai, i18n, launch, overview, palette, scope, settingspec, spotify, statsclaude, tour
 from . import uimodel as ui
+from .appconst import SELECTABLE
 from .i18n import N_, _
 
 ROUNDS_KEPT = 50          # the last rounds offered
@@ -67,6 +68,28 @@ def claude_catalogue(entries) -> tuple[list, dict]:
 
 
 class PaletteMixin:
+    # ---------------------------------------------------------- "Minimal / Alles" (FSC-0081)
+    def _palette_there(self, action, arg=None) -> bool:
+        """Does the scope in effect have what an entry does or leads to?"""
+        page = {"page": arg, "round": "stats"}.get(action) or action.startswith("tour.") and action[5:]
+        return self.qt.page_there(page) if page else not self._minimal() or action not in scope.HIDDEN_COMMANDS
+
+    def _palette_only(self) -> list:
+        """What only "Alles" has, by its name – found where nothing else fits (palette.rank). It leads to the row "Umfang" and
+        never changes the scope itself."""
+        if not self._minimal():
+            return []
+        from .qt_common import PAGE_SUBTITLES
+        from .qt_window import PAGES
+        words = {label: [PAGE_SUBTITLES.get(key, "")] for key, label in PAGES if not self.qt.page_there(key)}
+        words.setdefault("Overlay", []).extend(name for key, name in SELECTABLE if key not in ("map", "text", "loadouts"))
+        words.update({N_("Aufnahme starten"): [], N_("Clip speichern"): []})
+        for title, below in settingspec.gone_names(settingspec.gone(True, self._region_set())):
+            words.setdefault(title, []).extend(below)
+        return [palette.Entry("only", "o:" + title, _(title), _("Umstellen unter Einstellungen → Allgemein → Umfang."), action="scope",
+                              words=" ".join([i18n.other(_(title))] + [w for b in below if b for w in (_(b), i18n.other(_(b)))]))
+                for title, below in words.items()]
+
     # ---------------------------------------------------------- entries
     def _palette_actions(self) -> list:
         acts = overview.actions(self)
@@ -90,14 +113,15 @@ class PaletteMixin:
         out += [(key, title) for key, title, step in (("back", _("Zurück"), -1), ("forward", _("Vorwärts"), 1))
                 if self.qt.can_go(step)]               # FSC-0012: between the pages, only where there is a way
         return [palette.Entry("action", "a:" + key, title, action=key, static=i18n.is_program_text(title))
-                for key, title in out]
+                for key, title in out if self._palette_there(key)]
 
     def _palette_pages(self) -> list:
-        from .qt_common import PAGE_SUBTITLES
+        from .qt_common import OVERVIEW_MINIMAL, PAGE_SUBTITLES
         from .qt_window import PAGES
-        return [palette.Entry("page", "p:" + key, _(label), _(PAGE_SUBTITLES.get(key, "")), action="page", arg=key,
+        subs = {**PAGE_SUBTITLES, **({"overview": OVERVIEW_MINIMAL} if self._minimal() else {})}
+        return [palette.Entry("page", "p:" + key, _(label), _(subs.get(key, "")), action="page", arg=key,
                               words=i18n.other(_(label)), static=True)
-                for key, label in PAGES]
+                for key, label in PAGES if self.qt.page_there(key)]
 
     def _palette_settings(self) -> list:
         return self.qt.setting_entries()
@@ -116,6 +140,8 @@ class PaletteMixin:
         return out
 
     def _palette_rounds(self) -> list:
+        if not self._palette_there("round"):           # a hit leads to the statistics
+            return []
         try:
             rows = overview.last_rounds(self, ROUNDS_KEPT)
         except Exception:
@@ -131,7 +157,7 @@ class PaletteMixin:
     def _palette_build(self) -> list:
         entries = []
         for part in (self._palette_actions, self._palette_pages, self._palette_settings, self._palette_maps,
-                     self._palette_rounds):
+                     self._palette_rounds, self._palette_only):
             try:
                 entries += part()
             except Exception:
@@ -195,8 +221,9 @@ class PaletteMixin:
             e = getattr(self, "_palette_by_id", {}).get(entry_id)
             if e is None:
                 return
-            self.settings.set("palette_recent", palette.remember(self.settings.get("palette_recent") or [], e.id))
-            self._save_soon()
+            if e.kind != "only":
+                self.settings.set("palette_recent", palette.remember(self.settings.get("palette_recent") or [], e.id))
+                self._save_soon()
             self.qt.palette_entries(self.qt._palette_entries, recent=self.settings.get("palette_recent"))
             self._palette_run(e, bool(alt), *permit)
         else:
@@ -206,7 +233,9 @@ class PaletteMixin:
 
     def _palette_run(self, e, alt: bool, permit=None):
         q = self.qt
-        if e.action == "found":
+        if e.action == "scope" or not self._palette_there(e.action, e.arg):      # … or the scope changed since the list was made
+            self._reveal_rec("st.scope")
+        elif e.action == "found":
             q.go_to_found(e.arg)
         elif e.action == "page":
             q.show_page(e.arg)

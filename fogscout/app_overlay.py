@@ -15,12 +15,9 @@ from .appconst import (INPUT_LAYOUTS, INPUT_SPOTS, LOADOUT_LOOKS, LOADOUT_SPOTS,
 from .appconst import MAP_SCREENS
 from .appconst import (BAR_ALIGNS, HUD_ROW_LABELS, HUD_SIDES, MAP_SCALE, MEDIA_SPOTS, MEDIA_STYLES,
                           OPACITY_KEYS, PRESET_LABELS, SELECTABLE, TODAY_SPOTS)
+from .appconst import ANCHORS, anchor_label
 from .appconst import INFO_SPOTS   # noqa: F401 – 1.38.36: shared choices live in appconst
 from .sysinfo import HUD_ROWS_OFF
-
-ANCHORS = [("auto", N_("automatisch")), ("top-left", N_("oben links")), ("top-right", N_("oben rechts")),
-           ("bottom-left", N_("unten links")), ("bottom-right", N_("unten rechts")), ("custom", N_("eigene Position"))]
-
 
 # 1.8.24 (user: "zwischen runden und eckigen Bildern"): the shape of the music card's cover
 COVER_SHAPES = [("style", N_("Wie der Stil")), ("round", N_("Rund")), ("square", N_("Eckig"))]
@@ -29,10 +26,6 @@ MAP_STYLES = [("classic", N_("Original")), ("hens", N_("Dunkel (Hens)")),     # 
               ("dark", N_("Dunkel")),                                           # 1.66, mapstyle.py
               ("grey", N_("Grau")), ("grey_edge", N_("Grau mit Rand")),         # 1.8.16: with a floor
               ("lilac", N_("Lila dunkel")), ("lilac_glass", N_("Lila transparent"))]
-
-
-def anchor_label(key: str) -> str:
-    return _(dict(ANCHORS).get(key, "automatisch"))
 
 
 class OverlayTab:

@@ -164,7 +164,7 @@ def test_its_own_search_shows_the_rows_that_fit_and_what_leads_elsewhere_ends_it
     areas.find.setText("gibt es nicht")
     assert seen() == set()
     areas.reach(page.controls["st.tray"][1])                    # the window's search leads there
-    areas.tabs.setCurrentIndex(0)
+    areas.tabs.setCurrentWidget(areas.bodies["st.tab.general"])
     qapp.processEvents()
     assert areas.find.text() == "" and seen() == all_there and not areas.rows["st.more.rec_audio"].opened
     areas.show_facts(_facts(changed=[settingstate.Change("st.tray", "st.tab.general", "x", "Aus", "Ein", (("act", ("st.tray", False)),))]))

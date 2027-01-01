@@ -318,7 +318,7 @@ class Watch:
         self._grow(votes)
         board = votes.board()
         for i, (p, row) in enumerate(zip(votes._people, board.rows)):
-            r["people"][i].update(own=bool(row.own), face=p["face"] is not None, line=bool(p.get("line")),
+            r["people"][i].update(own=bool(row.own), face=p["face"] is not None, line=bool(votes._line(p)),
                                   perks=sum(1 for name in row.perks if name))
         faces = [p["face"] for p in votes._people]
         r["alike"] = [[i + 1, j + 1] for i in range(len(faces)) for j in range(i + 1, len(faces))
@@ -469,7 +469,7 @@ class Watch:
         if frame is None or rec is None:
             return None
         h, w = frame.shape[:2]
-        line = votes._people[i].get("line") or ""
+        line = votes._line(votes._people[i])
         part = loadouts.name_box(frame, loadouts.hud_name_box(at, w, h))
         try:
             read = rec.text(rec.probs(part)) if part is not None else ""
@@ -479,7 +479,7 @@ class Watch:
             return {"read": False, "line": bool(line)}
         grid = loadouts.list_grid(w, h, votes.size)
         others = [j + 1 for j, q in enumerate(votes._people)
-                  if j != i and q.get("line") and name_fits(read, q["line"], grid)]
+                  if j != i and name_fits(read, votes._line(q), grid)]
         return {"read": True, "line": bool(line), "fits": name_fits(read, line, grid), "others": others}
 
     def flush(self) -> None:

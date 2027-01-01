@@ -51,6 +51,7 @@ from .app_loadouts import SAMPLE as LOADOUT_SAMPLE, LoadoutsCard, placed as load
 from .app_charts import ChartsCard, picture as charts_picture, samples as charts_samples
 from .app_timers import TimersCard, picture as timers_picture
 from .app_calc import CalcTab
+from .app_minimal import MinimalMixin
 from .app_scope import ScopeMixin
 from .app_tour import TourMixin
 from .pictures import open_picture
@@ -99,7 +100,7 @@ log = logging.getLogger("fogscout")
 
 
 class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUpNext, YouTubeUpload, LobbyInfo,
-          Hotkeys, SettingsTab, PaletteMixin, CalcTab, TourMixin, ScopeMixin,
+          Hotkeys, SettingsTab, PaletteMixin, CalcTab, TourMixin, ScopeMixin, MinimalMixin,
           SysInfo, InputsCard, LoadoutsCard, ChartsCard, TimersCard, OverlayPlacement, LayoutMemory, OverlayTab, QtShell):
     def __init__(self, root_dir: str, simulate: str | None = None, start_in_tray: bool = False, progress=None,
                  data_dir: str | None = None, start_clock=None):
@@ -284,7 +285,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._progress(0.72, _("Öffne Fenster …"))
         # notification area icon; "minimise" hides the window there
         from .tray import Tray
-        self.tray = Tray(self._tray_post)
+        self.tray = Tray(self._tray_post, self._minimal())
         if IS_WIN and self.settings.get("tray", True):
             self._tray_start()
         self._start_step("Infobereich")
@@ -705,7 +706,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._thumb_rev = getattr(self, "_thumb_rev", 0) + 1
 
     def _overview_thumb(self):
-        """The current map's picture for the overview page (≤ 480 px), made once per map."""
+        """The current map's picture for the overview page, made once per map."""
         full = getattr(self, "_thumb_full", None)
         if getattr(self, "_thumb_src", None) is None and full is not None:
             ahead = getattr(self, "_thumb_ahead", None)       # 1.57.34: made by the worker with the picture
@@ -715,10 +716,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                 self._thumb_src = self._thumb_of(full)
         return getattr(self, "_thumb_src", None)
 
-    @staticmethod
-    def _thumb_of(full):
+    def _thumb_of(self, full):
+        side = 960 if self._minimal() else 480         # FSC-0081: larger there
         src = full.copy()
-        src.thumbnail((480, 480))
+        src.thumbnail((side, side))
         return src
 
     @staticmethod
@@ -944,8 +945,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                 self.show_map(first[0], first[1], "manual", _("Testanzeige"))
                 self._test_map = True            # loaded only for the test: hidden again when it ends
         self._force_until = time.time() + 10
-        self._log(_("Test: Overlay 10 s lang an seiner normalen Position, mit Systemwerten, „Heute“ und Musik "
-                    "(Beispielwerte, wenn nichts anliegt) – nochmal drücken beendet den Test."), "Overlay")
+        if not self._minimal():                  # the words name what "Minimal" has not
+            self._log(_("Test: Overlay 10 s lang an seiner normalen Position, mit Systemwerten, „Heute“ und Musik "
+                        "(Beispielwerte, wenn nichts anliegt) – nochmal drücken beendet den Test."), "Overlay")
         self.test_btn.configure(text=_("Test beenden"))
         self._tick_overlay(reschedule=False)
 
@@ -978,7 +980,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._unload_test_map()              # still the test map (no map chosen meanwhile): away again
         self.edit_btn.configure(text=_("Fertig") if on else _("Anordnen"))
         self.overlay.set_locked(on and "map" in self._locked_names())       # 1.46: a locked map stays put
-        if on:                     # 1.64.1: also without a map – the preview (tab Overlay) shows everything
+        if on and not self._minimal():     # 1.64.1: also without a map – the preview (tab Overlay) shows everything
             self._log(_("Alle Elemente mit der Maus ziehen (im Spiel oder in der Vorschau): Karte, Infos, "
                         "Systemwerte, Heute, Eingaben, Musik. Rechtsklick auf ein Element = Menü "
                         "(Ausblenden, Position zurücksetzen, Sperren), Strg+Mausrad = Grösse. Danach „Fertig“ oder Hotkey."), "Overlay")

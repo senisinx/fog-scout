@@ -120,7 +120,7 @@ def test_the_row_is_whole_at_every_width(qapp, keep, zoom, language):
         page.areas.show_states({"st.more.rec_clips_back": {"text": i18n._("Zurück zum Aufnahmeordner"), "enabled": True},
                                 "st.more.rec_clips_pick": {"text": i18n._("Ordner für Clips wählen …"), "enabled": True},
                                 "st.more.rec_clips_folder": {"text": qt_common.soft_wrap("E:\\Aufnahmen\\" + "SehrLangerOrdnername" * 4 + "\\Clips")}})
-        page.areas.tabs.setCurrentIndex(3)                                        # "Aufnahmen"
+        page.areas.tabs.setCurrentWidget(page.areas.bodies["st.tab.rec"])
         for width in (560, 900, 1280, 1366, 1708, 1920, 3440):
             page.resize(round(width * (zoom if width < 700 else 1)), 900)
             for _i in range(3):

@@ -71,13 +71,14 @@ def test_the_introduction_is_the_welcome_seven_stations_and_the_end():
 
 
 def test_a_station_that_is_not_shown_now_is_passed_over():
-    none, some = (lambda _n: ""), (lambda _n: "F8")
+    none, some = (lambda _n: ""), (lambda n: "F8" if n == "key" else "")
     assert tour.Walk(INTRO, "intro.mark", some).station.id == "intro.mark" and tour.Walk(INTRO, "intro.mark", some).index == 4
     assert tour.Walk(INTRO, "intro.mark", none).station.id == "intro.mark_no_key"          # the key was taken away meanwhile
     assert tour.Walk(INTRO, "intro.mark_no_key", some).station.id == "intro.share"
     assert tour.Walk(INTRO, "gone.with.another.version", none).index == 0
     assert tour.holds("", none) and tour.holds("!key", none) and tour.holds("key", some)
     assert not tour.holds("key", none) and not tour.holds("!key", some)
+    assert tour.holds("!minimal key", some) and not tour.holds("!minimal key", none) and not tour.holds("minimal key", some)
 
 
 def test_the_stations_name_the_key_that_is_set_and_how_it_records():
@@ -1165,7 +1166,8 @@ def test_the_named_parts_exist(win):
 
 def test_every_kind_of_target_is_found(win, qapp):
     """Also those no station uses yet: around the navigation, a card and a row of the settings behind another area."""
-    st = [k for k, c in win._form("settings").controls.items() if c[0] == "check"]
+    form = win._form("settings")
+    st = [k for k, c in form.controls.items() if c[0] == "check" and form.areas.leads_to(k)]
     spots = [("nav", "search", ""), ("nav", "status", ""), ("nav", "log", ""), ("nav", "settings", ""), ("part", "map", "overview"),
              ("part", "tiles", "maps"), ("part", "search", "maps"), ("tab", "rec_clips_tab", "recordings"), ("key", st[0], "settings"), ("key", st[-1], "settings")]
     ch = tour.Chapter("all", "x", tuple(tour.Station(f"all.{i}", "x", "y " * 30, p, ((k, n),)) for i, (k, n, p) in enumerate(spots)))

@@ -4,7 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
-- **Recording without OBS and an easier start 2.0** – Fog Scout records your rounds itself if you like. Setup, settings, recordings and the calculator are rearranged, and a short introduction shows you what matters.
+- **Recording without OBS and an easier start 2.0** – Fog Scout records your rounds itself if you like. “Minimal” shows only the map, its name and the round time. Setup, settings, recordings and the calculator are rearranged, and a short introduction shows you what matters.
 - **Clearer notes and navigation 1.64.16** – The notes of Fog Scout show with a sign and a colour what they are about. “Server” has its own row on the left, the pages stand in groups, and the update window shows how far it is.
 - **Connect OBS step by step 1.64.15** – A window leads you through setting up OBS and makes a short test recording at the end. Fog Scout opens OBS itself.
 - **Small corrections on several pages 1.64.14** – 1v1 and Timer use a wide screen better. In the clip editor, larger text no longer pushes the buttons aside.
