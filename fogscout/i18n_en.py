@@ -7749,4 +7749,39 @@ EN = {
         "Not among the normal rounds.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "Farming rounds go into the subfolder “Farming” of the recording folder again. What lies in their own folder stays there and in the list.",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "Clip drive not connected.",
+    "Warte auf das Clip-Laufwerk …":
+        "Waiting for the clip drive …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "The clip drive is not connected. {file} is now in the normal recording folder under “Clips”.",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "The clip drive is not connected. They are now in the normal recording folder under “Clips”.",
+    "das Fenster wurde vorher geschlossen":
+        "the window was closed before",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "Clip drive not connected – until it is back, instant clips stay in the normal recording folder and are moved later.",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "{file} could not be moved into the folder for clips and stays in the normal recording folder.",
+    "Ordner für Clips":
+        "Folder for clips",
+    "Im Aufnahmeordner unter „Clips“.":
+        "In the recording folder under “Clips”.",
+    "Ordner für Clips wählen …":
+        "Choose folder for clips …",
+    "Zurück zum Aufnahmeordner":
+        "Back to the recording folder",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "New clips, montages and still pictures go into this folder, into its subfolder “Clips”, on another drive too. Instant clips (F8) follow after the round. Clips from before stay where they are and in the list. If the drive is missing, new clips go into the recording folder.",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "Clips go into the subfolder “Clips” of the recording folder again. What lies in their own folder stays there and in the list.",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "That overlaps with the folder for clips: its videos would be listed twice or wrongly. Choose another folder.",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "The folder overlaps with the recording folder or the folder for farming rounds. Choose another folder.",
+    "Ordner für Clips gewählt.":
+        "Folder for clips chosen.",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "Clips go into the recording folder again.",
 }

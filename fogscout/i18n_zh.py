@@ -9260,4 +9260,39 @@ T = {
         "不与普通对局混在一起。",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "刷分对局重新存入录像文件夹的子文件夹“Farming”。单独文件夹里的录像留在原处，也仍在列表中。",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "片段驱动器未连接。",
+    "Warte auf das Clip-Laufwerk …":
+        "正在等待片段驱动器 …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "片段驱动器未连接。{file} 现在位于普通录像文件夹的“Clips”中。",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "片段驱动器未连接。它们现在位于普通录像文件夹的“Clips”中。",
+    "das Fenster wurde vorher geschlossen":
+        "窗口已提前关闭",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "片段驱动器未连接。即时片段会先留在普通录像文件夹，之后再移动。",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "无法将 {file} 移到片段文件夹，它会留在普通录像文件夹。",
+    "Ordner für Clips":
+        "片段文件夹",
+    "Im Aufnahmeordner unter „Clips“.":
+        "在录像文件夹的“Clips”中。",
+    "Ordner für Clips wählen …":
+        "选择片段文件夹 …",
+    "Zurück zum Aufnahmeordner":
+        "恢复为录像文件夹",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "新的片段、拼接和静态图片会存到这个文件夹的子文件夹“Clips”中，也可以在另一个硬盘上。即时片段（F8）在对局结束后移过去。以前的片段留在原处，也仍在列表中。如果驱动器不在，新片段会存到录像文件夹。",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "片段重新存入录像文件夹的子文件夹“Clips”。单独文件夹里的片段留在原处，也仍在列表中。",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "这与片段文件夹重叠：其中的视频会重复或错误地列出。请选择其他文件夹。",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "该文件夹与录像文件夹或刷分对局文件夹重叠。请选择其他文件夹。",
+    "Ordner für Clips gewählt.":
+        "已选择片段文件夹。",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "片段重新存入录像文件夹。",
 }

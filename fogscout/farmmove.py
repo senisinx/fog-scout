@@ -60,6 +60,14 @@ class Part:
     size: int
     sha256: str
     ident: str                        # which file that was (fsops.identity)
+    there: str                        # … and which one was read back
+
+
+def _which(path: str) -> str:
+    try:
+        return fsops.identity(os.stat(path))
+    except OSError:
+        return ""
 
 
 def copy(folder: str, names, target: str, stop) -> list:
@@ -106,7 +114,7 @@ def _copy(folder, name, target, stop) -> Part:
         os.utime(part, ns=(before.st_atime_ns, before.st_mtime_ns))       # the start of a round without an entry is told by it
         if not same(part, size, sha.hexdigest(), stop):
             raise Damaged(5, "the copy is not the same")
-        return Part(part, name, size, sha.hexdigest(), fsops.identity(before))
+        return Part(part, name, size, sha.hexdigest(), fsops.identity(before), fsops.identity(os.stat(part)))
     except BaseException:
         drop(target, part)
         raise
@@ -131,8 +139,8 @@ def drop(folder: str, part: str):
         pass
 
 
-def sweep(folder: str) -> int:
-    """Part files nobody works on any more, only of our own pattern: what this start of the program could not take away, and those of
+def sweep(folder: str, ours=True) -> int:
+    """Part files nobody works on any more, only of our own pattern: what this start of the program could not take away (``ours``), and those of
     another one once nothing was written to them for STALE_TMP_S. Not while a copy runs. How many went."""
     gone = 0
     try:
@@ -142,7 +150,7 @@ def sweep(folder: str) -> int:
     for name in names:
         m, path = PART_RE.fullmatch(name), os.path.join(folder, name)
         try:
-            if m and (int(m[1]) == os.getpid() or time.time() - _written(path) > fsops.STALE_TMP_S):
+            if m and (ours and int(m[1]) == os.getpid() or time.time() - _written(path) > fsops.STALE_TMP_S):
                 fsops.delete_inside(folder, path)
                 gone += 1
         except OSError:
@@ -265,10 +273,12 @@ class _Job:
 
 class Moves:
     """``rec``: the recorder. ``step`` with every idle step, ``run`` once the drives are awake, ``done`` when the thread is. A key is
-    (place, start, index name) of the entry where the round lies now."""
+    (place, start, index name) of the entry where the round lies now. clipmove.ClipMoves does the same for clips."""
+    word = "move"                     # its command; with a "d" the one of its thread
+    AWAY, FAILED = AWAY, FAILED
 
     def __init__(self, rec):
-        self.rec, self.mover = rec, Mover(lambda key, result: rec.cmds.put(("moved", (key, result))))
+        self.rec, self.mover = rec, Mover(lambda key, result: rec.cmds.put((self.word + "d", (key, result))))
         self.held = {}                # (place, name) of a copy whose original is there still -> the original's key; no cleaning up
         self._due, self._later = 0.0, {}
         self._tries, self._errors, self._said = 0, collections.Counter(), set()
@@ -323,6 +333,9 @@ class Moves:
         self.held = {(m.to, m.files[0][1]): key for key, m, _x, _rows in found if m.files}
         return found
 
+    def _seen(self):
+        return self.rec.others.seen()
+
     def _next(self, now):
         """(key, places that have to be awake), None = none now."""
         r, best, soon = self.rec, None, float("inf")
@@ -330,17 +343,17 @@ class Moves:
             self._home, self._tries = self.home, 0
             self._errors.clear()
             self._later.clear()
-            self._said -= {BIG, FAILED, FULL}
-        there = {one.root.place: one for one in r.others.seen()}
+            self._said -= {BIG, self.FAILED, FULL}
+        there = {one.root.place: one for one in self._seen()}
         for key, m, x, rows in self.scan():
             place = key[0]
             to = m.to or (self.home if place == r.place else r.place)
             one, folder = there.get(to), r.folder_of(place)
             if to != r.place and one is not None:
                 if one.root.folder:
-                    self._said.discard(AWAY)
+                    self._said.discard(self.AWAY)
                 elif one.looked and not m.files:
-                    self._tell(AWAY)
+                    self._tell(self.AWAY)
             if not folder or not (r.folder() if to == r.place else one is not None and one.root.folder) or (place, x.file) in self.held:
                 continue
             if not m.files and self._tries >= TRIES:
@@ -378,7 +391,7 @@ class Moves:
             log.info("Farming-Runden später verschieben: %s", type(e).__name__)
             return
         if job:
-            self.rec._go("move", job[0], job[1])
+            self.rec._go(self.word, job[0], job[1])
 
     # ---------------------------------------------------------- the drives are awake
     def run(self, key):
@@ -499,7 +512,7 @@ class Moves:
         self._tries += 1
         self._errors[key] += 1
         if self._tries >= TRIES:
-            self._tell(FAILED, file=os.path.basename(key[2]))
+            self._tell(self.FAILED, file=os.path.basename(key[2]))
 
     # ---------------------------------------------------------- names and entries
     def _names(self, job, names) -> dict:
@@ -594,6 +607,10 @@ class Moves:
             self._drop(parts)                                       # copied anew when it is free
             self._wait(job.key)
             return
+        if any(_which(p.path) != p.there for p in parts):           # somebody was at it – or this drive tells it otherwise each time
+            self._drop(parts)
+            self._failed(job.key)                                   # … so not for ever
+            return
         names = self._names(job, [p.name for p in parts])
         self._note(job, [(p.name, names[p.name], p.size, p.sha256, p.ident) for p in parts])
         placed, lie = [], {}
@@ -654,15 +671,14 @@ class Moves:
         if self._blocked(job.src, job.at, job.recs, job.hit):
             self._wait(key)
             return
-        ours = {n for n, own in own_files(job.hit) if own}
+        it = self._claimed(job)
+        ours = {n for n, own in own_files(it) if own}
         rows = [(fsops.rel_path(job.src, f[0]), f[4]) for f in files if f[0] in ours]
         if any(p is None or os.path.lexists(p) and fsops.identity(os.stat(p)) != ident for p, ident in rows):
-            del job.hit.extra["move"]                               # another file by now: both stay
-            r._still_there(job.src, job.at)
-            save_index(job.src, job.recs)
+            self._stay(job)                                         # another file by now: both stay
             self._told(job)
             return
-        if not r._claim(job.src, r._inside(job.src, job.at), job.hit, _used_now(job.src, r._used(job.src, at=job.at))):
+        if not r._claim(job.src, r._inside(job.src, job.at), it, _used_now(job.src, r._used(job.src, at=job.at))):
             self._wait(key)
             return
         try:
@@ -676,6 +692,21 @@ class Moves:
         finally:
             r._by_hand_done()
         self._leave(job)
+
+    def _claimed(self, job):
+        return job.hit
+
+    def _stay(self, job):
+        del job.hit.extra["move"]
+        self.rec._still_there(job.src, job.at)
+        save_index(job.src, job.recs)
+
+    def _unenter(self, job):
+        recs = load_index(job.dst, strict=True)
+        left = [x for x in recs if (x.file, x.t) != (job.move.files[0][1], job.hit.t)]
+        if len(left) < len(recs):
+            self.rec._still_there(job.dst, job.dst_at)
+            save_index(job.dst, left)
 
     def _anew(self, job, found):
         """The copy is not what it should be. As long as the original is there, it is made once more, and what was good of it goes."""
@@ -693,12 +724,7 @@ class Moves:
         for f in files:
             if found[f[1]] and here(f):
                 fsops.delete_inside(job.dst, fsops.rel_path(job.dst, f[1]), found[f[1]])
-        recs = load_index(job.dst, strict=True)
-        left = [x for x in recs if (x.file, x.t) != (files[0][1], job.hit.t)]
-        if len(left) < len(recs):
-            r = self.rec
-            r._still_there(job.dst, job.dst_at)
-            save_index(job.dst, left)
+        self._unenter(job)
         self._forget(job)
         self._told(job)
         if "" in found.values():

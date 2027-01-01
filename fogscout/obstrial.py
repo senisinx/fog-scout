@@ -39,10 +39,10 @@ DELETE_TRIES, DELETE_WAIT_S = 6, 0.25           # a virus scanner looks at a new
 LOOKS_AT = (0.3, 0.5, 0.7)
 
 # how it ended, or stands
-(RUNS, CHECKS, DONE, LATER, ROUND, TAKEN, OURS, RECORDS, STREAMS, BUFFER, OTHER, NO_FOLDER, READ_ONLY, FULL, AWAY, PASSWORD, PORT, PROFILE,
+(RUNS, CHECKS, DONE, LATER, ROUND, TAKEN, OURS, RECORDS, STREAMS, BUFFER, OTHER, NO_FOLDER, READ_ONLY, FULL, AWAY, REFUSED, PORT, PROFILE,
  SOUND, START, LOST, STOLEN, EMPTY, BLACK, TRACKS, ELSEWHERE, NO_FFMPEG, CUT, FAILED, FIRST, WAIT, VOICES) = (
     "runs", "checks", "done", "later", "round", "taken", "ours", "records", "streams", "buffer", "other", "no folder", "read only", "full",
-    "away", "password", "port", "profile", "sound", "start", "lost", "stolen", "empty", "black", "tracks", "elsewhere", "no ffmpeg", "cut",
+    "away", "refused", "port", "profile", "sound", "start", "lost", "stolen", "empty", "black", "tracks", "elsewhere", "no ffmpeg", "cut",
     "failed", "first", "wait", "voices")
 TEXTS = {
     RUNS: N_("Die Probeaufnahme läuft …"),
@@ -61,7 +61,7 @@ TEXTS = {
     READ_ONLY: N_("In den Aufnahmeordner lässt sich nichts schreiben. Wähle einen anderen Ordner."),
     FULL: N_("Das Aufnahme-Laufwerk ist fast voll. Schaffe Platz oder wähle einen anderen Ordner."),
     AWAY: N_("OBS ist nicht erreichbar. Öffne OBS und klicke noch einmal."),
-    PASSWORD: N_("Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein."),
+    REFUSED: N_("Das Passwort passt nicht zu OBS. Klicke auf „OBS einrichten“ oder trage es von Hand ein."),
     PORT: N_("Auf diesem Port antwortet nicht OBS. Klicke auf „OBS einrichten“ oder trage den Port von Hand ein."),
     SOUND: N_("Der Ton liess sich in OBS nicht einstellen. Darum hat Fog Scout nichts aufgenommen."),
     START: N_("OBS startet die Aufnahme nicht, meistens wegen des Encoders. Wähle in OBS unter „Einstellungen → Ausgabe“ einen anderen."),
@@ -102,7 +102,7 @@ def why(e: ObsError) -> str:
     said = str(e)
     if said in (_("OBS verlangt ein Passwort (OBS: Werkzeuge → WebSocket-Servereinstellungen)"),
                 _("OBS hat die Anmeldung abgelehnt – Passwort falsch?")):
-        return PASSWORD
+        return REFUSED
     return PORT if said in (_("Kein obs-websocket auf diesem Port"), _("Keine Antwort von obs-websocket"), _("Falsche WebSocket-Antwort"),
                             _("Unerwartete Begrüssung von OBS")) else AWAY
 

@@ -9263,4 +9263,39 @@ T = {
         "通常のラウンドとは分けて保存します。",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "ファーミングラウンドは再び録画フォルダーのサブフォルダー「Farming」に入ります。専用フォルダーにあるものはそのまま残り、一覧にも表示されます。",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "クリップ用ドライブが接続されていません。",
+    "Warte auf das Clip-Laufwerk …":
+        "クリップ用ドライブを待っています …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "クリップ用ドライブが接続されていません。{file} は通常の録画フォルダーの「Clips」にあります。",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "クリップ用ドライブが接続されていません。通常の録画フォルダーの「Clips」にあります。",
+    "das Fenster wurde vorher geschlossen":
+        "その前にウィンドウが閉じられました",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "クリップ用ドライブが接続されていません。インスタントクリップは通常の録画フォルダーに残り、後で移動されます。",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "{file} をクリップ用フォルダーに移動できず、通常の録画フォルダーに残ります。",
+    "Ordner für Clips":
+        "クリップ用フォルダー",
+    "Im Aufnahmeordner unter „Clips“.":
+        "録画フォルダーの「Clips」に入れます。",
+    "Ordner für Clips wählen …":
+        "クリップ用フォルダーを選択 …",
+    "Zurück zum Aufnahmeordner":
+        "録画フォルダーに戻す",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "新しいクリップ、モンタージュ、静止画はこのフォルダーのサブフォルダー「Clips」に保存されます。別のドライブでもかまいません。インスタントクリップ（F8）はラウンド後に移動します。以前のクリップは元の場所とリストに残ります。ドライブがないときは、新しいクリップは録画フォルダーに入ります。",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "クリップは再び録画フォルダーのサブフォルダー「Clips」に入ります。専用フォルダーにあるものはそこに残り、リストにも残ります。",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "クリップ用フォルダーと重なるため、その動画が二重に、または誤って一覧に出てしまいます。別のフォルダーを選んでください。",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "録画フォルダーまたはファーミングラウンド用フォルダーと重なっています。別のフォルダーを選んでください。",
+    "Ordner für Clips gewählt.":
+        "クリップ用フォルダーを選択しました。",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "クリップは再び録画フォルダーに入ります。",
 }

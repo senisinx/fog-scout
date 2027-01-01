@@ -6,6 +6,7 @@ deleted only when they are named in it.
 Mixin of App (app.py) – uses App's attributes; never imports app.py."""
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import os
@@ -1091,6 +1092,34 @@ class RecordingsTab:
             return self.recorder.others.seen()
         return []
 
+    def _clip_others(self) -> list:
+        """FSC-0133: … the folders with clips."""
+        if recroots.farming(self.settings, recroots.CLIP_KEYS).place or self.settings.get(recroots.CLIP_KEYS[3]):
+            return self.recorder.others.clips()
+        return []
+
+    def _clips_there(self) -> list:
+        """What is listed of their clips. Copies: what the page finds out about one is no news from its drive."""
+        out = []
+        for one in self._clip_others():
+            for c in one.clips:
+                out.append(dataclasses.replace(c))
+                out[-1].root = c.root
+        return out
+
+    @staticmethod
+    def _clips_known(recorder, path):
+        """What the index says of ``path``, a file in the Clips/ of another folder, as it was seen last: [] = nothing, also while nobody looked
+        there yet. None: it lies elsewhere. Asks no drive."""
+        def here(folder):
+            return bool(folder) and os.path.normcase(os.path.abspath(os.path.dirname(path))) == os.path.normcase(os.path.abspath(obsrec.clips_dir(folder)))
+        others = getattr(recorder, "others", None)
+        hits = [one for one in others.clips() if here(one.root.folder)] if others is not None else []
+        if not hits and (others is None or not any(here(s.folder) for s, _role in recorder._clip_spots())):
+            return None
+        name = os.path.normcase(os.path.basename(path))
+        return [c for one in hits for c in one.clips if os.path.normcase(c.file) == name and not (c.adopted or c.unread)]
+
     def _recording_for(self, t: float):
         """1.17.1: the path of the recording of the round that started at ``t`` – the index entry with the same start
         time (as the recordings page pairs them) whose file is there; None without one. The index is read again only
@@ -1254,6 +1283,9 @@ class RecordingsTab:
                 else None
             recs = self._rec_index(folder)[0]
         clips = obsrec.list_clips(obsrec.clips_dir(folder), recs) if folder else []
+        there = self._clips_there()                                # FSC-0133
+        if there:
+            clips = sorted(recroots.all_clips(clips, there), key=lambda c: c.t, reverse=True)
         self._clip_count = len(clips)
         j = self._joined()
         by_t = {r.t: r for r in j.rounds}
@@ -1291,20 +1323,22 @@ class RecordingsTab:
         shown = obsrec.sort_items(shown, self._sort_key(self.clip_sort_var),
                                   name=lambda c: map_shown(c.label) if c.label and c.label not in ("Clip", _("Clip")) else "",
                                   length=lambda c: c.seconds or 0.0)
-        if not folder:
+        if not folder and not clips:
             self.clip_summary_var.set(_("Kein Aufnahmeordner – die Clips liegen in seinem Ordner „Clips“."))
         elif not clips:
             self.clip_summary_var.set(_("Noch keine Clips – „Clip bearbeiten …“ bei einer Runde oder F8 im Spiel."))
         else:
             self.clip_summary_var.set(" · ".join([_("{n} von {total} Clips", n=len(shown), total=len(clips)),
                                                   fmt_bytes(sum(c.size for c in shown))]))
+        if any(x.looked and x.root.clips == recroots.CLIPS and not x.root.folder for x in self._clip_others()):
+            self.clip_summary_var.set(self.clip_summary_var.get() + " · " + _("Clip-Laufwerk nicht angeschlossen."))
         t = self.clip_table
         t._dbdms_empty = _("Kein Clip passt zu den Filtern oben.") if clips and not shown else ""   # 1.24.3
         keep = t.selection()
         t.delete(*t.get_children())
         self._clip_rows = {}
         for c in shown:
-            self._clip_rows[c.file] = c
+            self._clip_rows[self._clip_key(c)] = c
             if c.role == "killer" and c.killer:
                 who = killer_label(c.killer)
             else:
@@ -1312,20 +1346,20 @@ class RecordingsTab:
             if c.farming:
                 who += " · " + _("Farming")
             label = map_shown(c.label) if c.label and c.label not in ("Clip", _("Clip")) else "–"    # an old clip without map
-            t.insert("", "end", iid=c.file, values=(
+            t.insert("", "end", iid=self._clip_key(c), values=(
                 time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)), label, who,
                 _(CLIP_KIND_NAMES.get(c.kind, "Clip")) + (" · " + _("geteilt") if c.shared else ""), fmt_duration(c.seconds) if c.seconds else "–",
-                fmt_bytes(c.size), self._rec_status(False, 0, self._yt_mark(self._clip_rel(c), c.yt)), c.file))
+                fmt_bytes(c.size), self._rec_status(False, 0, self._yt_mark(self._clip_rel(c), c.yt, recroots.place_of(c))), c.file))
         keep = [i for i in keep if t.exists(i)]                 # 1.57.90: every marked row, not only the first
         if keep:
             t.selection_set(keep)
-        base = obsrec.clips_dir(folder) if folder else None        # once – _clip_path asks the recorder per clip
-        self._clip_files = {os.path.join(base, c.file): c.file for c in shown} if base else {}
-        self._clip_tiles = [(os.path.join(base, c.file) if base else None, map_shown(c.label) if c.label and c.label not in ("Clip", _("Clip"))
+        paths = {id(c): self._clip_path(c, folder) for c in shown}  # the folder once – _clip_path asks the recorder per clip
+        self._clip_files = {paths[id(c)]: self._clip_key(c) for c in shown if paths[id(c)]}
+        self._clip_tiles = [(paths[id(c)], map_shown(c.label) if c.label and c.label not in ("Clip", _("Clip"))
                              else _(CLIP_KIND_NAMES.get(c.kind, "Clip")),
                              " · ".join(x for x in (time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)),
                                                     fmt_duration(c.seconds) if c.seconds else "") if x),
-                             _(CLIP_KIND_NAMES.get(c.kind, "Clip")), self._tile_note(self._clip_rel(c), c.shared)) for c in shown]
+                             _(CLIP_KIND_NAMES.get(c.kind, "Clip")), self._tile_note(self._clip_rel(c), c.shared, recroots.place_of(c))) for c in shown]
         self._clip_tiles_sync()
         self._clip_buttons()
 
@@ -1557,15 +1591,24 @@ class RecordingsTab:
         sel = self.clip_table.selection()
         return self._clip_rows.get(sel[0]) if sel else None
 
-    def _clip_path(self, c):
-        folder = self.recorder.folder()
-        return os.path.join(obsrec.clips_dir(folder), c.file) if folder and c is not None else None
+    @staticmethod
+    def _clip_key(c) -> str:
+        """Its row: the name, and in another folder that as well (FSC-0133) – as no file can be called."""
+        place = recroots.place_of(c)
+        return f"{c.file}|{place}" if place else c.file
+
+    def _clip_path(self, c, folder=None):
+        """``folder``: the normal one, if it was asked for already."""
+        if c is None:
+            return None
+        folder = c.root.folder if recroots.place_of(c) else folder or self.recorder.folder()
+        return os.path.join(obsrec.clips_dir(folder), c.file) if folder else None
 
     def _clip_source(self, c):
         """clip_round() of clip ``c``; None (logged) when the recordings' drive went away meanwhile (1.57.111: that
         was a TypeError, and the index was parsed again for every preview)."""
         folder = self.recorder.folder()
-        if folder is None:
+        if folder is None and not recroots.place_of(c):
             self._log(_("Aufnahme-Laufwerk nicht angeschlossen."), "Fehler")
             return None
         return clip_round(c, self._rec_index(folder)[0])
@@ -1597,18 +1640,18 @@ class RecordingsTab:
         self._clip_preview_follow(one if tiles else c)
         self._sel_row("clip", c is not None, n, tiles)
         for w in self._previews() if one is not None and tiles else ():
-            if getattr(w, "clip_file", None) == c.file:
+            if getattr(w, "clip_file", None) == self._clip_key(c):
                 w.set_facts(self._clip_facts(c))
 
     def _clip_facts(self, c) -> dict:
         """What the player says about its clip and can do with it: like _rec_facts, without „Behalten“."""
-        who = self.clip_table.item(c.file, "values")[2] if self.clip_table.exists(c.file) else ""
+        who = self.clip_table.item(self._clip_key(c), "values")[2] if self.clip_table.exists(self._clip_key(c)) else ""
         named = bool(c.label) and c.label not in ("Clip", _("Clip"))
         kind = _(CLIP_KIND_NAMES.get(c.kind, "Clip"))
         bits = (time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)), who, kind if named else "", _("geteilt") if c.shared else "")
         can = self._clip_uploadable(c)
         return {"title": map_shown(c.label) if named else kind, "sub": " · ".join(b for b in bits if b and b != "–"),
-                "keep": None, "can_youtube": can, "youtube_why": "" if can else self._yt_why(self._clip_rel(c), c.yt),
+                "keep": None, "can_youtube": can, "youtube_why": "" if can else self._yt_why(self._clip_rel(c), c.yt, recroots.place_of(c)),
                 "part": bool(self.settings.get("player_part", True)), "volume": int(self.settings.get("player_volume", 100)),
                 "on_menu": lambda: self._context_menu(self._clip_menu_items(), None, self._clip_menu_act), "on_youtube": self._clip_youtube,
                 "info": self._round_info(c, c.source)}
@@ -1628,7 +1671,8 @@ class RecordingsTab:
     def _clip_uploadable(self, c, again=False) -> bool:
         """``again`` (FSC-0057): one more upload of a clip that has a video, instead of a first one."""
         return c.kind != "still" and not c.unread and self._yt_video(c.file) and self._yt_ready() and bool(c.yt) is again and \
-            self._clip_rel(c) not in self._yt_queued and not self._yt_linking(self._clip_rel(c))
+            self._yt_key(self._clip_rel(c), recroots.place_of(c)) not in self._yt_queued and \
+            not self._yt_linking(self._clip_rel(c), recroots.place_of(c))
 
     def _clip_menu_items(self):
         if self._clip_selected() is None:
@@ -1640,7 +1684,8 @@ class RecordingsTab:
                  ("explorer", _("Im Explorer zeigen"), True), ("copy", _("Datei kopieren (zum Einfügen)"), True),
                  ("round", _("Zur Runde springen"), self._clip_has_round(c)), None]
         if c.kind != "still":
-            items += self._yt_menu(self._clip_rel(c), c.yt, self._clip_uploadable(c), self._clip_uploadable(c, again=True))
+            items += self._yt_menu(self._clip_rel(c), c.yt, self._clip_uploadable(c), self._clip_uploadable(c, again=True),
+                                   recroots.place_of(c))
         return items + [("delete", _("Clip löschen"), True)]
 
     def _clip_menu_act(self, ident):
@@ -1649,7 +1694,7 @@ class RecordingsTab:
                "montage": self._clips_montage,
                "copy": self._clip_copy, "round": self._clip_round_show, "delete": self._clip_delete,
                "youtube": self._clip_youtube, "yt_again": self._clip_youtube_again,
-               "yt_cancel": lambda: self._yt_dequeue(self._clip_rel(c)) if c is not None else None,
+               "yt_cancel": lambda: self._yt_dequeue(self._clip_rel(c), recroots.place_of(c)) if c is not None else None,
                "yt_link": lambda: self._yt_copy_link(c.yt) if c is not None and c.yt else None,
                "yt_open": lambda: self._yt_open_link(c.yt) if c is not None and c.yt else None}.get(ident)
         if act is not None:
@@ -1671,17 +1716,19 @@ class RecordingsTab:
         if ident:
             self._clip_enqueue(c, ident)
         else:
-            self._yt_ask_again(self._clip_rel(c), lambda ident: self._clip_youtube_again(c, ident))
+            self._yt_ask_again(self._clip_rel(c), lambda ident: self._clip_youtube_again(c, ident), at=recroots.place_of(c))
 
     def _clip_enqueue(self, c, ident=""):
         self._yt_asked = self._yt_asked | {self._clip_rel(c)}
         self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source,
-                         mix=c.mix, ident=ident, edited=c.edited_size if c.edited is True else 0)
+                         mix=c.mix, ident=ident, edited=c.edited_size if c.edited is True else 0, at=recroots.place_of(c))
         self._clip_buttons()
 
-    def _clip_play(self):
-        path = self._clip_path(self._clip_selected())
-        if path is None:
+    def _clip_play(self, c=None):
+        """``c``: that one, its drive is awake."""
+        awake, c = c is not None, c or self._clip_selected()
+        path = self._clip_path(c)
+        if path is None or not awake and self._rec_asleep(c, lambda: self._clip_play(c)):
             return
         if not os.path.exists(path):
             self._log(_("Clip fehlt: {file}", file=os.path.basename(path)), "Fehler")
@@ -1691,18 +1738,20 @@ class RecordingsTab:
             return
         self._open(path)
 
-    def _clip_edit(self, at=None, seen=None, c=None):
+    def _clip_edit(self, at=None, seen=None, c=None, awake=False):
         """1.8.60 (user: "Clip soll auch bearbeitbar sein"): a clip – editor clip or F8 instant clip – opens in the
         same editor as a recording. What it saves is a new clip of the round the clip came from; the clip itself
         stays as it is. ``at`` (1.11.4) = (start, end, position) taken over from the compact preview, FSC-0080:
-        that preview is ``seen`` and shows clip ``c`` – another one may be marked by now."""
+        that preview is ``seen`` and shows clip ``c`` – another one may be marked by now. ``awake``: its drive is."""
         c = c or self._clip_selected()
+        if not awake and recroots.place_of(c) and self._rec_asleep(c, lambda: self._clip_edit(at, seen, c, True)):
+            return
         if c is not None and c.kind == "still":                 # 1.12: a still opens in the picture editor
             path = self._clip_path(c)
             if path and os.path.exists(path):
                 self._shot_edit(path)
             return
-        path = self._clip_editable(c)
+        path = self._clip_editable(c) if not awake or seen is None or not seen._closed else None    # else another one is marked by now
         if path is None:
             return
         win = self._editor_for(path)
@@ -1719,11 +1768,11 @@ class RecordingsTab:
 
     def _clip_editable(self, c, quiet=False):
         """1.11.4: the path of clip ``c`` if the editor can open it (a video that is there, ffmpeg installed), else
-        None (logged unless ``quiet``) – like _rec_editable for a recording."""
+        None (logged unless ``quiet``: it was only marked, no other drive is asked) – like _rec_editable for a recording."""
         path = self._clip_path(c) if c is not None else None
         if path is None or c.kind == "still":
             return None
-        if not os.path.exists(path):
+        if not (quiet and recroots.place_of(c) or os.path.exists(path)):
             if not quiet:
                 self._log(_("Clip fehlt: {file}", file=c.file), "Fehler")
             return None
@@ -1744,7 +1793,7 @@ class RecordingsTab:
         host = self.qt.host(str(model))
         if host is None:
             return
-        key = c.file if c is not None else None
+        key = self._clip_key(c) if c is not None else None
         if key == self._clip_preview_key and (key is None or host.content is not None):
             return
         self._clip_preview_key = key
@@ -1762,7 +1811,7 @@ class RecordingsTab:
 
     def _clip_preview_build(self, host, c, path, info=None, seq=None):
         self._clip_preview_job = None
-        if self._clip_preview_key != c.file:
+        if self._clip_preview_key != self._clip_key(c):
             return
         if info is None:
             self._probe_then("clip", path, lambda i, n: self._clip_preview_build(host, c, path, i, n))
@@ -1785,7 +1834,7 @@ class RecordingsTab:
             return
         if self.qt.host(str(model)) is not host:               # the view changed while the file was read
             return
-        win.clip_file = c.file
+        win.clip_file = self._clip_key(c)
         self._preview_put(host, win)
         model.pack(**how)
 
@@ -1811,9 +1860,10 @@ class RecordingsTab:
         self.root.clipboard_files([path])
         self._log(_("{file} kopiert – mit Strg+V z. B. in Discord einfügen.", file=os.path.basename(path)), "System")
 
-    def _clip_copy(self):
-        c = self._clip_selected()
-        if c is not None:
+    def _clip_copy(self, c=None):
+        """``c``: that one, its drive is awake."""
+        awake, c = c is not None, c or self._clip_selected()
+        if c is not None and (awake or not self._rec_asleep(c, lambda: self._clip_copy(c))):
             self._copy_file(self._clip_path(c), c.file)
 
     def _clip_round_show(self):
@@ -1858,15 +1908,22 @@ class RecordingsTab:
             c = self._clip_selected()
             if c is None:
                 return
+            place = recroots.place_of(c)
+            if place:                                    # FSC-0133: its drive may sleep
+                self.recorder.ask_there(place, lambda: self.recorder.meant(self._clip_rel(c), place), lambda now: self._clip_delete((c, now)))
+                return
             asked = c, self.recorder.meant(self._clip_rel(c))
         c, meant = asked
         if not self._ask(_("Clip löschen"), _("{file} von der Platte löschen?", file=c.file), lambda: self._clip_delete(asked),
                          ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # FSC-0073: what is in use now, not at the last tick
-        self.recorder.delete_clip(c.file, meant)
+        self.recorder.delete_clip(c.file, meant, **recroots.which(c))
 
     def _clip_open_folder(self):
+        # FSC-0133: the one for new clips, once its drive is awake
+        if self.recorder.clip_folder(lambda cdir: self._open(cdir) if cdir else self._log(_("Clip-Laufwerk nicht angeschlossen."), "Fehler")):
+            return
         folder = self.recorder.folder()
         if not folder:
             self._log(_("Aufnahme-Laufwerk nicht angeschlossen."), "Fehler")
@@ -1889,13 +1946,14 @@ class RecordingsTab:
         def same(file):
             return file is not None and os.path.normcase(os.path.abspath(file)) == os.path.normcase(os.path.abspath(path))
         cdir = obsrec.clips_dir(folder) if folder else None
-        clips = [c for c in obsrec.load_clips(cdir) if c.file and same(obsrec.rel_path(cdir, c.file))] if cdir else []
+        there = self._clips_known(self.recorder, path)              # FSC-0133
+        clips = there if there is not None else [c for c in obsrec.load_clips(cdir) if c.file and same(obsrec.rel_path(cdir, c.file))] if cdir else []
         if clips:
             masks = [obsrec.clip_mask(c) for c in clips]
             within = {s for c in clips for s in obsrec.clip_within(c)}
             return ("clip", all(c.mix is True for c in clips), masks[0] if len(masks) == 1 else self._own_any(masks) or 0,
                     *([tuple(within)] if within else []))
-        rounds = [obsrec.round_tracks(r.extra) for r in self._rec_index(folder)[0] if same(recroots.path_of(r, folder))]
+        rounds = [] if there is not None else [obsrec.round_tracks(r.extra) for r in self._rec_index(folder)[0] if same(recroots.path_of(r, folder))]
         tracks = rounds[0] if len(rounds) == 1 else self._own_any(rounds)
         if isinstance(tracks, obsrec.Named):
             return "round", tracks
@@ -1941,7 +1999,11 @@ class RecordingsTab:
 
     @staticmethod
     def _clips_at(recorder, path) -> list | None:
-        """The entries of the clips index for ``path``, None = it lies elsewhere. OSError, ValueError: not to be read."""
+        """The entries of the clips index for ``path``, None = it lies elsewhere. OSError, ValueError: not to be read. Of another folder
+        with clips (FSC-0133) what was seen last, [] also while nobody looked there."""
+        there = RecordingsTab._clips_known(recorder, path)
+        if there is not None:
+            return there
         folder = recorder.folder()
         cdir = obsrec.clips_dir(folder) if folder else ""
         if not cdir or os.path.normcase(os.path.abspath(os.path.dirname(path))) != os.path.normcase(os.path.abspath(cdir)):
@@ -2022,15 +2084,22 @@ class RecordingsTab:
             new()
 
     def _clips_montage(self):
-        recs = self._rec_index(self.recorder.folder())[0]
-        files = []
-        for c in sorted(self._clips_selected(), key=lambda x: x.t):
-            if c.kind == "still":
-                continue
-            path = self._clip_editable(c)
-            if path is not None:
-                files.append((path, [], clip_round(c, recs)))
-        self._montage_new(files)
+        recs, clips = self._rec_index(self.recorder.folder())[0], sorted(self._clips_selected(), key=lambda x: x.t)
+
+        def new():
+            files = []
+            for c in clips:
+                if c.kind == "still":
+                    continue
+                path = self._clip_editable(c)
+                if path is not None:
+                    files.append((path, [], clip_round(c, recs)))
+            self._montage_new(files)
+        places = {recroots.place_of(c) for c in clips} - {""}
+        if places:                                            # FSC-0133: once their drives are awake
+            self.recorder.wake_there(places, new)
+        else:
+            new()
 
     def _montage_new(self, files):
         if len(files) < 2:
@@ -2053,7 +2122,9 @@ class RecordingsTab:
 
     def _rec_folder_tip(self) -> str:
         clips = self._on_clips()
-        told = self._rec_folder_told and (obsrec.clips_dir(self._rec_folder_told) if clips else self._rec_folder_told)
+        folder = next((x.root.folder for x in self._clip_others() if x.root.clips == recroots.CLIPS), None) if clips else None    # FSC-0133
+        folder = folder or self._rec_folder_told
+        told = folder and (obsrec.clips_dir(folder) if clips else folder)
         return "\n".join(x for x in (_("Clips-Ordner öffnen") if clips else _("Aufnahmeordner öffnen"), told) if x)
 
     def _tab_open_folder(self):
@@ -2458,18 +2529,22 @@ class RecordingsTab:
         def progress(done, total):
             self.events.put(("call", self._rec_marks_progress, (done, total)))
 
-        def run():
+        def run(out=None, away=False):
             keys = {}
             try:
                 info = clipedit.probe(path)
                 spans = clipedit.mark_spans(r.marks, clip_s, info.duration if info.ok else 0.0)
-                res = clipedit.cut_marks(path, spans, cdir, cancel=cancel, progress=progress,
+                res = clipedit.cut_marks(path, spans, out or cdir, cancel=cancel, progress=progress,
                                          taken=running_saves, keys=keys)
             except Exception as e:                    # an answer, never a dead thread with the job still "running"
                 log.exception("Marken-Clips")
                 res = e
-            self.events.put(("call", self._rec_marks_done, (r, res, cancel.is_set(), keys)))
-        threading.Thread(target=run, daemon=True, name="mark-clips").start()
+            self.events.put(("call", self._rec_marks_done, (r, res, cancel.is_set(), keys, *([away] if away else []))))
+
+        def begin(*there):
+            threading.Thread(target=run, args=there, daemon=True, name="mark-clips").start()
+        if not self.recorder.clip_folder(lambda out: begin(out, not out)):                 # FSC-0133
+            begin()
 
     def _rec_marks_progress(self, done, total):
         if getattr(self, "_mark_job", None) is not None:
@@ -2481,7 +2556,7 @@ class RecordingsTab:
             job.set()
             self.rec_job_var.set(_("Marken-Clips werden abgebrochen …"))
 
-    def _rec_marks_done(self, r, res, cancelled, keys):
+    def _rec_marks_done(self, r, res, cancelled, keys, away=False):
         self._mark_job = None
         self.rec_marks_btn.configure(state="normal")
         if self.rec_job_cancel_btn.winfo_manager():
@@ -2503,6 +2578,8 @@ class RecordingsTab:
                  made=len(made), there=sum(1 for x in res if x[3] == "there"), failed=len(failed))
         if cancelled:
             text += " " + _("Abgebrochen.")
+        if away and made:
+            text += " " + _("Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.")
         self.rec_job_var.set(text)
         self._log(text, "Fehler" if failed else "System")
         self._rec_dirty = True
@@ -2675,15 +2752,14 @@ class RecordingsTab:
             name = (map_shown(r.label) or os.path.splitext(r.file)[0]) + (f" · {who}" if who and who != "–" else "")
             out.append(MediaItem(path, name, "round", r.t, seconds, r.size, list(r.marks or ()),
                                  (r.extra or {}).get("sources"), r.label, *self._who_played(r, rnd), r.t))
-        if not folder:
-            return out
-        cdir = obsrec.clips_dir(folder)
-        for c in obsrec.list_clips(cdir, recs):
-            if c.kind == "still" or os.path.splitext(c.file)[1].lower() == ".gif":
+        for c in recroots.all_clips(obsrec.list_clips(obsrec.clips_dir(folder), recs) if folder else [], self._clips_there()):
+            path = self._clip_path(c, folder)
+            if not path or c.kind == "still" or os.path.splitext(c.file)[1].lower() == ".gif":
                 continue
-            out.append(MediaItem(os.path.join(cdir, c.file), os.path.splitext(c.file)[0], "clip", c.t, c.seconds,
+            out.append(MediaItem(path, os.path.splitext(c.file)[0], "clip", c.t, c.seconds,
                                  c.size, [], None, c.label, *self._who_played(c, by_t.get(c.source)), c.source))
-        out += montage_items(os.path.join(cdir, project.MONTAGE_DIR))       # 1.22
+        if folder:
+            out += montage_items(os.path.join(obsrec.clips_dir(folder), project.MONTAGE_DIR))       # 1.22
         return out
 
     def _editor_open(self, item, replacing=None, awake=False):
@@ -2691,18 +2767,18 @@ class RecordingsTab:
         imported file in an editor – in place of ``replacing`` when given. ``awake``: its drive is."""
         folder = self.recorder.folder()
         recs = self._rec_index(folder)[0]
-        r = None
+        r = c = None
         if item.kind == "round":                                 # FSC-0132: with one start in two folders the one of this file
             r = max((x for x in recs if x.t == item.round_t), key=lambda x: recroots.path_of(x, folder) == item.path, default=None)
-        elif item.kind == "clip" and folder:                     # CR-012: no recordings folder (OBS off): no lookup
-            c = next((x for x in obsrec.list_clips(obsrec.clips_dir(folder), recs) if
-                      os.path.normcase(os.path.join(obsrec.clips_dir(folder), x.file)) == os.path.normcase(item.path)), None)
+        elif item.kind == "clip":                                # CR-012: no recordings folder (OBS off): no lookup
+            c = next((x for x in (obsrec.list_clips(obsrec.clips_dir(folder), recs) if folder else []) + self._clips_there() if
+                      os.path.normcase(self._clip_path(x, folder) or "") == os.path.normcase(item.path)), None)
             r = clip_round(c, recs) if c is not None else None
         if item.kind == "montage":                                 # 1.22: a montage project
             self._montage_open(item.path, replacing)
             return
-        if not awake and item.kind == "round" and recroots.place_of(r) \
-                and self._rec_asleep(r, lambda: self._editor_open(item, self._still_new(replacing), True)):
+        one = c if item.kind == "clip" else r
+        if not awake and recroots.place_of(one) and self._rec_asleep(one, lambda: self._editor_open(item, self._still_new(replacing), True)):
             return
         if r is None:                                              # an imported file: no round behind it
             r = SimpleNamespace(t=0.0, marks=list(item.marks or ()), extra={}, map_id="", label=item.name, role="",
@@ -2739,14 +2815,14 @@ class RecordingsTab:
         except (OSError, ValueError):
             srcs = []
         moved, names = {}, {os.path.basename(p) for p in srcs}
-        places = set() if awake else {recroots.place_of(r) for r in self._rec_index(self.recorder.folder())[0]
+        places = set() if awake else {recroots.place_of(r) for r in self._rec_index(self.recorder.folder())[0] + self._clips_there()
                                       if recroots.place_of(r) and os.path.basename(r.file) in names}
         if places:                                               # FSC-0132: one may be there, once its drive is awake
             self.recorder.wake_there(places, lambda: self._montage_open(project_file, self._still_new(replacing), True))
             return
         if any(not os.path.exists(p) for p in srcs):             # FSC-0132
             folder = self.recorder.folder()
-            moved = recroots.moved(srcs, data.get("source"), self._rec_index(folder)[0], folder)
+            moved = recroots.moved(srcs, data.get("source"), self._rec_index(folder)[0], folder, [self._clip_path(c, folder) for c in self._clips_there()])
             srcs = [moved.get(p, p) for p in srcs]
         if not srcs or not os.path.exists(srcs[0]) or obsrec.ffmpeg_exe() is None:
             self._log(_("Montage nicht zu öffnen – ihre erste Aufnahme fehlt: {file}",
@@ -2839,6 +2915,7 @@ class RecordingsTab:
         win.uploads_now = lambda: self._yt_takes_clips()
         win.moved_now, win.hid_now = self._names_moved, self._names_hid
         win.on_away = self._export_away
+        win.out_now = lambda then: bool(recroots.farming(self.settings, recroots.CLIP_KEYS).place) and self.recorder.clip_folder(then)     # FSC-0133
         if obsrec.by_itself(self.recorder) and hasattr(win, "library"):         # FSC-0099
             win.library.empty.setText(_("Keine Aufnahmen – Runden und Clips erscheinen hier, „Importieren“ holt eine andere "
                                         "Videodatei."))
@@ -2950,7 +3027,8 @@ class RecordingsTab:
             rel, video_id = str(d.get("file", "")), str(d.get("id", ""))
             # FSC-0071: first the entries on display – until they are read again they offered a first upload, unasked
             for x in ([] if not (d.get("here", True) or d.get("place")) else
-                      [c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
+                      [c for c in self._clip_rows.values() if self._clip_rel(c) == rel and recroots.place_of(c) == d.get("place", "")]
+                      if d.get("item") == "clip"
                       else [r for r in self._rec_rows.values() if r.file == rel and recroots.place_of(r) == d.get("place", "")]):
                 x.yt = video_id
             self.youtube.link_kept(rel, video_id)

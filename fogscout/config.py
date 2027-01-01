@@ -291,6 +291,10 @@ DEFAULTS = {
     "rec_farming_rel": "",
     "rec_farming_folder": "",
     "rec_farming_was": [],              # … and those chosen before (recroots.former): their recordings stay in the list
+    "rec_clips_volume": "",             # FSC-0133: clips into this folder, in the same way
+    "rec_clips_rel": "",
+    "rec_clips_folder": "",
+    "rec_clips_was": [],
     "rec_early": True,                  # 1.6: start at the end of the loading screen (spawn), the banner names it
     "rec_instant": True,                # 1.6: F8 also saves the last seconds of the replay buffer as a clip
     "rec_clip_s": 30,
@@ -511,6 +515,7 @@ OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_
 LOCAL_KEYS = ("rounds_deleted", "rec_own_mic_id", "rec_own_mic_name", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
               "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "rec_farming_volume", "rec_farming_rel", "rec_farming_folder", "rec_farming_was",
+              "rec_clips_volume", "rec_clips_rel", "rec_clips_folder", "rec_clips_was",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",

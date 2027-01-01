@@ -541,6 +541,7 @@ class Clip:
     edited_size: int = 0         # … the file of this many bytes was: another one that lies there by now is not (as_wanted)
     moved: bool | None = None    # FSC-0131: names may be readable in it where no upload hides them: cut or zoomed. None = not known
     hid: bool | None = None      # … that export hid every place of a name itself: what is made of it needs no place hidden again
+    move: dict | None = None     # FSC-0133: made by F8, on its way into the folder for clips (clipmove, recroots.clip_move)
     within: list | None = None   # … made in the editor: the sources of such recordings that are in its sound (obsrec.own_within)
 
 
@@ -595,7 +596,7 @@ def save_clips(cdir: str, clips: list[Clip]):
         d = asdict(c)
         d.pop("adopted", None)
         d.pop("unread", None)
-        for key in ("own", "within", "moved", "hid"):
+        for key in ("own", "within", "moved", "hid", "move"):
             if d[key] is None:
                 del d[key]
         lines.append(json.dumps(d, ensure_ascii=False) + "\n")
@@ -778,13 +779,13 @@ def _listed(cdir: str) -> set:
     return {os.path.normcase(c.file) for c in load_clips(cdir, strict=True)}
 
 
-def settle_parts(folder: str, now: float | None = None) -> list[str]:
+def settle_parts(folder: str, now: float | None = None, of: str | None = None) -> list[str]:
     """1.12 review: a clip the editor was writing when the program ended (quit, update restart, crash) – ffmpeg may
     finish it on its own, but the rename after it never comes, so "<clip>.mp4.tmp" stayed unlisted for good. A ".tmp"
     in Clips/ with one of the program's clip names (adopt_clip), untouched for PART_STALE_S and not written by a save
     of this process: whole → it gets its name and the clips list takes it; cut short → it goes. Someone else's file,
     or one whole() cannot judge, stays. An instant clip that never got out of the folder it was cut in (_settle_cuts)
-    follows the same way. Returns the names given."""
+    follows the same way. ``of`` (FSC-0133): the folder with the recordings, where that is another one. Returns the names given."""
     now = time.time() if now is None else now
     cdir = clips_dir(folder)
     try:
@@ -800,7 +801,7 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
                 continue
         except OSError:
             continue
-        recs = load_index(folder) if recs is None else recs
+        recs = load_index(of or folder) if recs is None else recs
         if adopt_clip(final, recs) is None:
             continue                                         # not a name of ours: someone else's file
         done = whole(p)

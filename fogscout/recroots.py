@@ -3,6 +3,8 @@ Runden"): which folders hold recordings. The normal one, the one chosen for farm
 an index of its own with the names in there, so no folder's cleaning up can name a file of another one, and with its drive away
 nobody can write it. No Qt; writes nothing, says only what the settings become.
 
+FSC-0133: in the same way clips may go into another folder (``Root.clips``); one may be both.
+
 ``Spot``: a folder as the settings keep it (volume, path on it, last path). ``Root``: where it is now. A ``Recording`` of another
 folder than the normal one knows it as ``root`` – no field, it never gets into an index."""
 from __future__ import annotations
@@ -17,14 +19,16 @@ from typing import NamedTuple
 
 from . import filehash, filekey
 from .fsops import local_media_path, rel_path
-from .recindex import FARMING_SUB, INDEX, Space, load_index, space
+from .recindex import CLIPS_DIR, FARMING_SUB, INDEX, PART_EXT, Space, clips_dir, list_clips, load_clips, load_index, space
 
 log = logging.getLogger(__name__)
 
-NORMAL, FARMING, FORMER = "normal", "farming", "former"
-VOLUME, REL, FOLDER, WAS = "rec_farming_volume", "rec_farming_rel", "rec_farming_folder", "rec_farming_was"
+NORMAL, FARMING, FORMER, CLIPS = "normal", "farming", "former", "clips"
+VOLUME, REL, FOLDER, WAS = FARMS = "rec_farming_volume", "rec_farming_rel", "rec_farming_folder", "rec_farming_was"
+CLIP_KEYS = "rec_clips_volume", "rec_clips_rel", "rec_clips_folder", "rec_clips_was"      # FSC-0133
 SUB, INSIDE, AROUND = "sub", "inside", "around"        # verdict
 HANGS_S = 20.0               # a drive that did not answer for so long counts as away (Others.give_up)
+AWAKE_S = 30.0                        # … a drive that answered is not asleep again so soon
 
 
 @dataclass(frozen=True)
@@ -43,12 +47,19 @@ class Spot:
 class Root:
     folder: str | None           # None = its drive is away
     place: str
-    role: str = NORMAL
+    role: str = NORMAL           # "" = it holds no recordings
+    clips: str = ""              # FSC-0133: CLIPS: new clips go into its Clips/, FORMER: they did
 
 
 def spot(path: str) -> Spot:
     """The folder ``path``, which is there now."""
     return Spot(*filekey.volume_of(path), os.path.abspath(path))
+
+
+def clip_spot(path: str) -> Spot:
+    """FSC-0133: … for clips: they lie in its Clips/, and a folder of that name is that one already."""
+    path = os.path.abspath(path)
+    return spot(os.path.dirname(path) if os.path.basename(path).lower() == CLIPS_DIR.lower() else path)
 
 
 # ------------------------------------------------------------------ the settings
@@ -60,15 +71,15 @@ def normal(values) -> Spot:
     return Spot(*(_text(values.get(k)) for k in ("rec_volume", "rec_rel", "rec_folder")))
 
 
-def farming(values) -> Spot:
-    """The folder chosen for farming rounds; without a ``place`` they go into the subfolder, as ever."""
-    return Spot(*(_text(values.get(k)) for k in (VOLUME, REL, FOLDER)))
+def farming(values, keys=FARMS) -> Spot:
+    """The folder chosen for farming rounds (CLIP_KEYS: for clips); without a ``place`` they go into the subfolder, as ever."""
+    return Spot(*(_text(values.get(k)) for k in keys[:3]))
 
 
-def former(values) -> tuple:
+def former(values, keys=FARMS) -> tuple:
     """Those chosen for them before, each once, without the two of now: their recordings stay in the list."""
-    out, seen = [], {"", normal(values).place, farming(values).place}
-    for row in values.get(WAS) if isinstance(values.get(WAS), (list, tuple)) else ():
+    out, seen = [], {"", normal(values).place, farming(values, keys).place}
+    for row in values.get(keys[3]) if isinstance(values.get(keys[3]), (list, tuple)) else ():
         if isinstance(row, (list, tuple)) and len(row) == 3 and all(isinstance(v, str) for v in row):
             one = Spot(*map(_text, row))
             if one.place not in seen:
@@ -77,17 +88,17 @@ def former(values) -> tuple:
     return tuple(out)
 
 
-def chosen(values, new: Spot | None) -> dict:
+def chosen(values, new: Spot | None, keys=FARMS) -> dict:
     """The settings with ``new`` as the folder for farming rounds, None = the subfolder again. The one it was is kept among the
     former ones."""
-    old, new = farming(values), new or Spot()
-    was = [s for s in (old, *former(values)) if s.place and s.place != new.place]
-    return {VOLUME: new.volume, REL: new.rel, FOLDER: new.folder, WAS: [[s.volume, s.rel, s.folder] for s in was]}
+    old, new = farming(values, keys), new or Spot()
+    was = [s for s in (old, *former(values, keys)) if s.place and s.place != new.place]
+    return dict(zip(keys, (new.volume, new.rel, new.folder, [[s.volume, s.rel, s.folder] for s in was])))
 
 
-def without(values, places) -> dict:
+def without(values, places, keys=FARMS) -> dict:
     """The settings without the former folders at ``places``."""
-    return {WAS: [[s.volume, s.rel, s.folder] for s in former(values) if s.place not in places]}
+    return {keys[3]: [[s.volume, s.rel, s.folder] for s in former(values, keys) if s.place not in places]}
 
 
 # ------------------------------------------------------------------ which folders go together
@@ -131,6 +142,17 @@ def main_verdict(new: Spot, farm: Spot) -> str:
     return AROUND if _below(new, farm) is not None else ""
 
 
+def clip_verdict(clips: Spot, main: Spot, farm: Spot) -> str:
+    """FSC-0133: may ``clips`` (clip_spot) be the folder for clips beside the two others? "" = yes. SUB: it is the normal one, so no
+    folder of its own. INSIDE: elsewhere in that one, or one of the two lies in its Clips/, where videos would be listed as clips."""
+    if not clips.place:
+        return ""
+    way = _below(clips, main)
+    if way is not None:
+        return INSIDE if way else SUB
+    return INSIDE if any((_below(s, clips) or ("",))[0] == os.path.normcase(CLIPS_DIR) for s in (main, farm) if s.place) else ""
+
+
 def one_drive(a: str, b: str) -> bool:
     """Do the folders ``a`` and ``b`` share their free space? False when nobody can say: each then keeps its own."""
     try:
@@ -171,12 +193,20 @@ class Move(NamedTuple):
 
 def move_of(r) -> Move | None:
     """None = it stays where it is. The index can be written by the user: what makes no sense counts as waiting."""
-    m = (r.extra or {}).get("move")
+    return _move((r.extra or {}).get("move"), r.file)
+
+
+def clip_move(c) -> Move | None:
+    """FSC-0133: … of a clip."""
+    return _move(c.move, f"{CLIPS_DIR}/{c.file}")
+
+
+def _move(m, file) -> Move | None:
     if not isinstance(m, dict):
         return None
     to, rows, was = _text(m.get("to")), m.get("files"), m.get("was")
     if not to or not isinstance(rows, list) or not rows or not all(
-            isinstance(f, list) and [type(v) for v in f] == [str, str, int, str, str] and f[0] and f[1] for f in rows) or rows[0][0] != r.file:
+            isinstance(f, list) and [type(v) for v in f] == [str, str, int, str, str] and f[0] and f[1] for f in rows) or rows[0][0] != file:
         return Move()
     return Move(to, tuple(map(tuple, rows)), was if isinstance(was, dict) else {}, m.get("renamed") is True)
 
@@ -194,6 +224,12 @@ def _once(recs) -> list:
             there = getattr(copy, "there", True) if place_of(copy) else not (m.renamed and getattr(r, "there", True))
             gone.add(id(r if there else copy))
     return [r for r in recs if id(r) not in gone]
+
+
+def all_clips(mine, there) -> list:
+    """FSC-0133: the clips of the normal folder and those of the others, each once: of one whose copy is made the copy, as long as it is there."""
+    known = {(place_of(c), c.file) for c in there}              # (right after it was made it has no entry yet)
+    return [c for c in mine if not ((m := clip_move(c)) and m.files and (m.to, os.path.basename(m.files[0][1])) in known)] + there
 
 
 def merged(lists) -> list:
@@ -237,8 +273,8 @@ def not_others(found, root: Root, all_of_them) -> list:
     return [f for f in found if (p := full(root.folder, f[0])) not in names and not p.startswith(tuple(below))]
 
 
-def moved(srcs, source, recs, folder: str | None) -> dict:
-    """{path: where that video is now} of those of a montage's recordings ``srcs`` that are gone from their path: one of ``recs`` with
+def moved(srcs, source, recs, folder: str | None, clips=()) -> dict:
+    """{path: where that video is now} of those of a montage's recordings ``srcs`` that are gone from their path: one of ``recs`` (or of ``clips``, paths) with
     the same file name and with the size and the quick fingerprint the montage noted (``source``, project.py). Another file of that
     name is not taken; nor is one the montage could not name either (local_media_path)."""
     from .project import MEDIA_EXTS
@@ -247,7 +283,7 @@ def moved(srcs, source, recs, folder: str | None) -> dict:
     for src, item in zip(srcs, items if isinstance(items, list) else ()):
         if not isinstance(item, dict) or os.path.exists(src):
             continue
-        for path in {p for r in recs if base(r.file) == base(src) for p in [path_of(r, folder)] if p}:
+        for path in {p for p in [path_of(r, folder) for r in recs if base(r.file) == base(src)] + [c for c in clips if base(c) == base(src)] if p}:
             try:
                 if local_media_path(path, MEDIA_EXTS) and os.path.getsize(path) == item.get("size") and filehash.qfp(path) == item.get("qfp"):
                     out[src] = path
@@ -267,25 +303,51 @@ class Seen:
     shared: bool = False                  # its drive is the one of the normal folder
     looked: bool = False                  # False: nobody asked yet
     empty: bool = False                   # it was read, and there is nothing in its index
+    clips: list = field(default_factory=list)       # FSC-0133: what list_clips says of it, each with its ``root``: to be copied, not changed
+    bare: bool = False                    # … there is none, and that is certain
 
 
 class Others:
     """What is known of the folders beside the normal one. Their drive may sleep, then it takes seconds to answer: only the thread in here
     asks it. The window and the recorder take what was seen last, and what they want done there waits until the drive is awake (``wake``).
-    ``spots()``: ((Spot, role), …) of now; ``find(spot)``: its folder or None; ``main()``: the normal folder; ``told()``: something is new."""
+    ``spots()``: ((Spot, role), …) of now; ``find(spot)``: its folder or None; ``main()``: the normal folder; ``told()``: something is new;
+    ``clips()``: as ``spots`` with Root.clips."""
 
-    def __init__(self, spots, find, main, told):
-        self._spots, self._find, self._main, self._told = spots, find, main, told
+    def __init__(self, spots, find, main, told, clips=tuple):
+        self._spots, self._find, self._main, self._told, self._clips = spots, find, main, told, clips
         self._seen, self._jobs, self._now, self._thread = {}, collections.deque(), None, None
+        self._fresh = {}                  # {place: when its drive answered} (``fresh``)
         self._lock = threading.Lock()
 
+    def _all(self) -> list:
+        """[(Spot, role, Root.clips)], each place once."""
+        clips = {spot.place: (spot, role) for spot, role in self._clips()}
+        return [(spot, role, clips.pop(spot.place, ("", ""))[1]) for spot, role in self._spots()] + [(spot, "", role) for spot, role in clips.values()]
+
     def seen(self) -> list:
-        """A ``Seen`` for each of them, each folder once."""
+        """A ``Seen`` for each of them that holds recordings, each folder once."""
+        return [one for one in self._known() if one.root.role]
+
+    def clips(self) -> list:
+        """… that holds clips, the one for new ones first."""
+        return sorted((one for one in self.every() if one.root.clips), key=lambda one: one.root.clips != CLIPS)
+
+    def every(self) -> list:
+        """… and for all of them."""
+        return self.seen() + [one for one in self._known() if not one.root.role]
+
+    def fresh(self) -> list:
+        """… with clips whose drive answered a moment ago: it is awake. Each once."""
+        with self._lock:
+            when, self._fresh = self._fresh, {}
+        return [one for one in self.clips() if time.monotonic() - when.get(one.root.place, float("-inf")) < AWAKE_S]
+
+    def _known(self) -> list:
         out, folders = [], {os.path.normcase(self._main() or "")}
-        for spot, role in self._spots():
-            one = self._seen.get(spot.place) or Seen(Root(None, spot.place, role))
-            if one.root.role != role:
-                one = replace(one, root=replace(one.root, role=role))
+        for spot, role, clips in self._all():
+            one = self._seen.get(spot.place) or Seen(Root(None, spot.place, role, clips))
+            if (one.root.role, one.root.clips) != (role, clips):
+                one = replace(one, root=replace(one.root, role=role, clips=clips))
             if one.root.folder is None or os.path.normcase(one.root.folder) not in folders:
                 folders.add(os.path.normcase(one.root.folder or ""))
                 out.append(one)
@@ -336,21 +398,35 @@ class Others:
 
     def _look(self, places):
         new, main = False, self._main()
-        for spot, role in self._spots():
+        for spot, role, clips in self._all():
             if places is not None and spot.place not in places:
                 continue
             old = self._seen.get(spot.place)
-            one = self._ask(spot, role, main, old)
+            one = self._ask(spot, role, main, old, clips)
             new = new or old is None or one != old
             self._seen = {**self._seen, spot.place: one}
+            if one.root.folder:
+                with self._lock:
+                    self._fresh[spot.place] = time.monotonic()
         if new:
             self._told()
 
-    def _ask(self, spot, role, main, old) -> Seen:
+    def _ask(self, spot, role, main, old, for_clips="") -> Seen:
         folder = self._find(spot)
-        root = Root(folder, spot.place, role)
+        root = Root(folder, spot.place, role, for_clips)
         if folder is None:
             return Seen(root, looked=True)
+        clips, bare = list_clips(clips_dir(folder), load_index(main) if main else []) if for_clips else [], False
+        for c in clips:
+            c.root = root
+        if for_clips and not clips:
+            try:
+                bare = not any(os.path.isfile(os.path.join(clips_dir(folder), c.file)) for c in load_clips(clips_dir(folder), strict=True)) and \
+                    not any(n.endswith(PART_EXT) for n in os.listdir(clips_dir(folder)))         # (one may be written just now)
+            except OSError as e:
+                bare = isinstance(e, FileNotFoundError) and os.path.isdir(folder)
+        if not role:
+            return Seen(root, looked=True, clips=clips, bare=bare)
         try:
             st = os.stat(os.path.join(folder, INDEX))
             stamp = root, st.st_mtime_ns, st.st_size
@@ -370,7 +446,7 @@ class Others:
             recs = list(recs)                                # another list: who keeps something for the old one sees it
             for r, now in zip(recs, there):
                 r.there = now
-        return Seen(root, recs, stamp, replace(space(folder, recs), t=0.0), bool(main) and one_drive(main, folder), True, empty)
+        return Seen(root, recs, stamp, replace(space(folder, recs), t=0.0), bool(main) and one_drive(main, folder), True, empty, clips, bare)
 
     def give_up(self):
         """A drive that hangs: its folder counts as away, and who waits for it is told so. The thread may come back later."""
@@ -379,8 +455,8 @@ class Others:
                 return
             jobs, self._now, self._thread = [self._now[1], *self._jobs], None, None
             self._jobs.clear()
-            places = {p for one, _then in jobs for p in one or ()} or {s.place for s, _role in self._spots()}
-            self._seen = {**self._seen, **{s.place: Seen(Root(None, s.place, role), looked=True) for s, role in self._spots() if s.place in places}}
+            places = {p for one, _then in jobs for p in one or ()} or {s.place for s, *_roles in self._all()}
+            self._seen = {**self._seen, **{s.place: Seen(Root(None, s.place, *roles), looked=True) for s, *roles in self._all() if s.place in places}}
         log.info("Ein weiterer Aufnahme-Ordner antwortet nicht")
         self._told()
         for _places, then in jobs:

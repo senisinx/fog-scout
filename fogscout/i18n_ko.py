@@ -9263,4 +9263,39 @@ T = {
         "일반 라운드와 섞이지 않습니다.",
     "Farming-Runden kommen wieder in den Unterordner „Farming“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
         "파밍 라운드는 다시 녹화 폴더의 하위 폴더 ‘Farming’에 들어갑니다. 전용 폴더에 있는 것은 그대로 남고 목록에도 계속 보입니다.",
+    # FSC-0133: a folder of their own for clips
+    "Clip-Laufwerk nicht angeschlossen.":
+        "클립 드라이브가 연결되지 않았습니다.",
+    "Warte auf das Clip-Laufwerk …":
+        "클립 드라이브를 기다리는 중 …",
+    "Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "클립 드라이브가 연결되지 않았습니다. {file}은(는) 이제 일반 녹화 폴더의 ‘Clips’에 있습니다.",
+    "Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.":
+        "클립 드라이브가 연결되지 않았습니다. 이제 일반 녹화 폴더의 ‘Clips’에 있습니다.",
+    "das Fenster wurde vorher geschlossen":
+        "그 전에 창이 닫혔습니다",
+    "Clip-Laufwerk nicht angeschlossen – Sofort-Clips bleiben so lange im normalen Aufnahmeordner und werden später verschoben.":
+        "클립 드라이브가 연결되지 않았습니다. 그동안 즉석 클립은 일반 녹화 폴더에 남고 나중에 옮겨집니다.",
+    "{file} liess sich nicht in den Ordner für Clips verschieben und bleibt im normalen Aufnahmeordner.":
+        "{file}을(를) 클립 폴더로 옮길 수 없어 일반 녹화 폴더에 남습니다.",
+    "Ordner für Clips":
+        "클립 폴더",
+    "Im Aufnahmeordner unter „Clips“.":
+        "녹화 폴더의 ‘Clips’에 둡니다.",
+    "Ordner für Clips wählen …":
+        "클립 폴더 선택 …",
+    "Zurück zum Aufnahmeordner":
+        "녹화 폴더로 되돌리기",
+    "Neue Clips, Montagen und Standbilder kommen in diesen Ordner, in den Unterordner „Clips“, auch auf einer anderen Festplatte. Sofort-Clips (F8) folgen nach der Runde. Clips von vorher bleiben, wo sie sind, und in der Liste. Fehlt das Laufwerk, kommen neue Clips in den Aufnahmeordner.":
+        "새 클립, 몽타주, 정지 이미지는 이 폴더의 하위 폴더 ‘Clips’에 저장되며 다른 드라이브도 됩니다. 즉석 클립(F8)은 라운드가 끝난 뒤 옮겨집니다. 이전 클립은 그대로 남고 목록에도 계속 보입니다. 드라이브가 없으면 새 클립은 녹화 폴더에 저장됩니다.",
+    "Clips kommen wieder in den Unterordner „Clips“ des Aufnahmeordners. Was im eigenen Ordner liegt, bleibt dort und in der Liste.":
+        "클립은 다시 녹화 폴더의 하위 폴더 ‘Clips’에 들어갑니다. 전용 폴더에 있는 것은 그대로 남고 목록에도 계속 보입니다.",
+    "Das überschneidet sich mit dem Ordner für Clips: Seine Videos würden doppelt oder falsch gelistet. Wähle einen anderen Ordner.":
+        "클립 폴더와 겹칩니다. 그 안의 영상이 두 번 또는 잘못 표시될 수 있습니다. 다른 폴더를 선택하세요.",
+    "Der Ordner überschneidet sich mit dem Aufnahmeordner oder dem Ordner für Farming-Runden. Wähle einen anderen Ordner.":
+        "녹화 폴더 또는 파밍 라운드 폴더와 겹칩니다. 다른 폴더를 선택하세요.",
+    "Ordner für Clips gewählt.":
+        "클립 폴더를 선택했습니다.",
+    "Clips kommen wieder in den Aufnahmeordner.":
+        "클립은 다시 녹화 폴더에 저장됩니다.",
 }
