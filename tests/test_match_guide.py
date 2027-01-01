@@ -250,8 +250,8 @@ class _Board:
 def qapp(monkeypatch):
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     monkeypatch.setenv("QT_QPA_PLATFORM", os.environ.get("QT_QPA_PLATFORM", "offscreen"))
-    from PySide6.QtWidgets import QApplication
-    return QApplication.instance() or QApplication([])
+    from fogscout import qt_app
+    return qt_app.application()                   # with the program's font: what runs later in this process measures with it
 
 
 @pytest.fixture
