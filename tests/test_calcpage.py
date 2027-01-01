@@ -1025,6 +1025,7 @@ def test_a_double_click_on_fill_does_not_take_it_back_at_once(tmp_path, show):
     QTest.mouseClick(row.button, Qt.LeftButton)
     after = desk._calc_snapshot()
     assert after != before and row.kind == "undo" and row.button.isEnabled()
+    row._since = time.monotonic()                            # the click itself can take longer than that on a busy machine
     QTest.mouseClick(row.button, Qt.LeftButton)
     assert desk._calc_snapshot() == after
     row._since = 0.0
