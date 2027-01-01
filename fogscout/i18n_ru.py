@@ -9333,4 +9333,7 @@ T = {
         "Папка для клипов выбрана.",
     "Clips kommen wieder in den Aufnahmeordner.":
         "Клипы снова попадают в папку записей.",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "видео неполное: оно заканчивается раньше, чем указано в файле",
 }

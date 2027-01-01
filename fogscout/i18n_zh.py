@@ -9295,4 +9295,7 @@ T = {
         "已选择片段文件夹。",
     "Clips kommen wieder in den Aufnahmeordner.":
         "片段重新存入录像文件夹。",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "视频不完整，比文件标明的时长更早结束",
 }

@@ -9341,4 +9341,7 @@ T = {
         "Cartella per le clip scelta.",
     "Clips kommen wieder in den Aufnahmeordner.":
         "Le clip vanno di nuovo nella cartella registrazioni.",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "il video è incompleto, finisce prima di quanto indicato nel file",
 }

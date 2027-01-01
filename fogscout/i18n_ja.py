@@ -9298,4 +9298,7 @@ T = {
         "クリップ用フォルダーを選択しました。",
     "Clips kommen wieder in den Aufnahmeordner.":
         "クリップは再び録画フォルダーに入ります。",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "動画が不完全です。ファイルに記録された長さより早く終わっています",
 }

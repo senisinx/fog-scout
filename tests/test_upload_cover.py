@@ -530,6 +530,23 @@ def test_after_a_restart_the_covered_copy_goes_on(fake, tmp_path, bright, monkey
     assert s.told("done") and fake.inserts == 1 and _covered(_sent(fake, tmp_path), _all_boxes((640, 360)))
 
 
+@needs_ffmpeg
+@pytest.mark.parametrize("choice", [ON, {}], ids=["covered", "as it is"])
+def test_a_video_that_was_cut_off_is_told_as_that(fake, tmp_path, choice):
+    whole = _make(tmp_path / "whole.mkv", (320, 180), seconds=8, tracks=2)
+    data, part = open(whole, "rb").read(), str(tmp_path / "part.mkv")
+    with open(part, "wb") as fh:
+        fh.write(data[:len(data) * 2 // 3])
+    assert yt.sound_tracks(part)[:2] == yt.sound_tracks(whole)[:2]            # its head still promises all of it
+    s = _up(tmp_path, part, choice)
+    _index(s)
+    s.add(kind="clip")
+    s.tick(until=lambda: "–" in str(s.told("status")[-1:]))                     # the first attempt says why
+    said = str(s.told("status")[-1])
+    assert "das Video ist unvollständig" in said and "Tonspur" not in said, said
+    assert not fake.sessions and not s.told("done") and s.copies() == [] and open(s.path, "rb").read() == data[:len(data) * 2 // 3]
+
+
 # ------------------------------------------------------------------ whatever goes wrong (list 4)
 def _broken(monkeypatch, s, how):
     real = yt._ffmpeg

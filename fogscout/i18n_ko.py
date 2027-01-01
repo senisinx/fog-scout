@@ -9298,4 +9298,7 @@ T = {
         "클립 폴더를 선택했습니다.",
     "Clips kommen wieder in den Aufnahmeordner.":
         "클립은 다시 녹화 폴더에 저장됩니다.",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "영상이 불완전합니다. 파일에 적힌 길이보다 일찍 끝납니다",
 }

@@ -7784,4 +7784,7 @@ EN = {
         "Folder for clips chosen.",
     "Clips kommen wieder in den Aufnahmeordner.":
         "Clips go into the recording folder again.",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "the video is incomplete, it ends earlier than the file says",
 }
