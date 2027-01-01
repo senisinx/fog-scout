@@ -687,6 +687,11 @@ class PictureOverlay:
         """Floors shown one below the other (Midwich: 2), else 1 – the app makes the overlay that much taller."""
         return self._view_frames()[1] if self._frames and self.show_map and not self._waiting else 1
 
+    def floor_picture(self):
+        """(picture, floors in it) of a map with floors as it is on display: all of them or the one chosen."""
+        frames, stacked = self._view_frames()
+        return frames[0][0], stacked
+
     def map_size(self):
         """Size of the map picture as loaded (w, h) – to fit it without rendering it first."""
         return self._view_frames()[0][0][0].size if self._frames and self.show_map and not self._waiting else (0, 0)

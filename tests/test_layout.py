@@ -147,3 +147,14 @@ def test_every_map_fits_the_same_square_where_no_bar_holds_it():
     assert plain[2] > 800                                      # before: 2.2 times the height wide
     bar = L.preview_rect(3440, 1440, "auto", 0, 0, 0.35, 0.012, True, 2.2, same=True)
     assert bar == L.preview_rect(3440, 1440, "auto", 0, 0, 0.35, 0.012, True, 2.2)      # in a bar: the bar decides
+
+
+def test_the_preview_gives_each_floor_the_size_of_one_map():
+    """2.0.1: two floors one below the other are twice as tall, at most 90 % of the screen; a bar still sets the width."""
+    one = L.preview_rect(1920, 1080, "top-left", 0, 0, 0.3, 0.012, True, 1.0)
+    two = L.preview_rect(1920, 1080, "top-left", 0, 0, 0.3, 0.012, True, 0.5, stacked=2)
+    assert abs(two[2] - one[2]) <= 1 and abs(two[4] - 2 * one[4]) <= 1
+    assert L.preview_rect(1920, 1080, "top-left", 0, 0, 0.8, 0.012, True, 0.5, stacked=2)[4] <= 0.9 * 1080
+    assert L.preview_rect(3440, 1440, "auto", 0, 0, 0.36, 0.012, True, 0.5, stacked=2)[2] <= 440 - 2 * 17
+    # "every map the same size": a wide map is held to the square of one map, not of both floors
+    assert L.preview_rect(1920, 1080, "top-left", 0, 0, 0.3, 0.012, True, 1.1, same=True, stacked=2)[2] <= 0.3 * 1080 + 1
