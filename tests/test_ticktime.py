@@ -217,7 +217,7 @@ def test_a_slow_method_of_the_tick_is_named_once(monkeypatch):
         clock[0] += ms / 1000
     s = SimpleNamespace(TICK_STEPS=(("a", ("_one", "_two")), ("b", ("_one", "_one")), ("c", ("_two",))),
                         _one=lambda: spend(20), _two=lambda: spend(50),
-                        root=SimpleNamespace(note=lambda what, ms: notes.append((what, round(ms)))))
+                        root=SimpleNamespace(note=lambda what, ms: notes.append((what, round(ms)))), settings={})
     app_mod.App._tick_overlay(s, reschedule=False)
     assert notes == [("Takt: a (_two)", 50), ("Takt: b", 40), ("Takt: c", 50)]     # two short ones: their sum
 

@@ -669,7 +669,7 @@ def test_what_waits_under_settings_that_are_gone_waits_for_the_answer(small, tmp
     d2.tick(3)
     assert small.inserts == 0 and d2.up.held() == [REL] and _kept(d.store)["jobs"][0]["held"] is True
     src = inspect.getsource(YouTubeUpload._youtube_init)
-    assert src.index("_youtube_setting(") < src.index("youtube_client_id") < src.index("youtube.hold()") < src.index("youtube.start()")
+    assert src.index("_youtube_setting(") < src.index("youtube_client_id") < src.index("youtube.hold()") < src.index("_youtube_start()")
 
 
 # ------------------------------------------------------------------ the file is broken or locked

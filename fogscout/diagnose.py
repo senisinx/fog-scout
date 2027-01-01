@@ -9,7 +9,7 @@ import sys
 import time
 from functools import lru_cache
 
-from . import __version__
+from . import __version__, scope
 
 # 1.38.16 (user's diagnosis: start step "Log 0,48 s" on Windows): __main__ imports CRASH_FILE/keep_crash from here
 # before the splash shows – capture (cv2 + numpy) is imported only where the diagnosis text is made
@@ -382,6 +382,7 @@ def collect(app) -> str:
     lines.append(f"Status: map={app.current} quelle={app.source} sichtbar_gewünscht={app.user_visible} "
                  f"nach_match_aus={app.hidden_after_match} edit={ov.editing} zustand={getattr(app, '_vis_state', None)} "
                  f"letzte_position={getattr(app, '_last_place', None)}")
+    lines.append(f"Umfang: {app.settings.get('scope')}, in Kraft={scope.minimal(app.settings)}")       # FSC-0081
     lines.append(f"Einstellungen overlay: {app.settings['overlay']}")
     lines.append(f"Einstellungen Erkennung: auto={app.settings.get('auto_detect')} "
                  f"nach_runde_aus={app.settings.get('hide_after_match')} menü_pause={app.settings.get('pause_in_menus')} "

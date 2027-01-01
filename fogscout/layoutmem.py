@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import copy
 
+from . import scope
+
 # what a layout is: place and size of the map, the system values / "today" and the music card
 OVERLAY_KEYS = ("anchor", "pos_x", "pos_y", "height", "map_heights", "same_size", "text_scale", "hud_scale", "media_scale",
                 "media_pos", "media_xy", "today_pos", "today_xy", "today_scale", "stack_gap", "bar_align",
@@ -87,6 +89,7 @@ def snapshot(data: dict) -> dict:
     """The layout part of the settings (a copy)."""
     o = data.get("overlay", {})
     snap = {"overlay": {k: copy.deepcopy(o[k]) for k in OVERLAY_KEYS if k in o}}
+    data = scope.full(data)                     # FSC-0081: the layout of "Alles", "Minimal" only keeps the system values off
     snap.update({k: copy.deepcopy(data[k]) for k in TOP_KEYS if k in data})
     return snap
 
@@ -102,7 +105,7 @@ def apply(data: dict, snap: dict) -> None:
             data.setdefault("overlay", {})[k] = copy.deepcopy(v)
     for k in TOP_KEYS:
         if k in snap:
-            data[k] = copy.deepcopy(snap[k])
+            scope.put(data, k, copy.deepcopy(snap[k]))
 
 
 def matches(data: dict, snap) -> bool:

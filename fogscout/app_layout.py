@@ -399,7 +399,7 @@ class LayoutMemory:
     def _el_show_switch(self, name, on):
         """The switch in the editor's list: the element on / off (1.57.49: the only one – the tabs hold its settings;
         the system values keep their side, "Infos" hide every line at once)."""
-        if on == self._el_shown(name):
+        if on == self._el_shown(name) or name not in ("map", "text") and self._minimal():
             return
         if name == "text":
             o = self.settings["overlay"]

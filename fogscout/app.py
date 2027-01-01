@@ -10,7 +10,7 @@ import threading
 import time
 import traceback
 
-from . import corpus, fsops, i18n, inputs, launch, layout, mapimage, mapnotes, mapstyle, obsrec, regions, restart, tooltip
+from . import corpus, fsops, i18n, inputs, launch, layout, mapimage, mapnotes, mapstyle, obsrec, regions, restart, scope, tooltip
 from . import duel, scoreview, sysview, timers
 from .skin import accent_rgba
 from . import uimodel as ui
@@ -51,6 +51,7 @@ from .app_loadouts import SAMPLE as LOADOUT_SAMPLE, LoadoutsCard, placed as load
 from .app_charts import ChartsCard, picture as charts_picture, samples as charts_samples
 from .app_timers import TimersCard, picture as timers_picture
 from .app_calc import CalcTab
+from .app_scope import ScopeMixin
 from .app_tour import TourMixin
 from .pictures import open_picture
 
@@ -98,7 +99,7 @@ log = logging.getLogger("fogscout")
 
 
 class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUpNext, YouTubeUpload, LobbyInfo,
-          Hotkeys, SettingsTab, PaletteMixin, CalcTab, TourMixin,
+          Hotkeys, SettingsTab, PaletteMixin, CalcTab, TourMixin, ScopeMixin,
           SysInfo, InputsCard, LoadoutsCard, ChartsCard, TimersCard, OverlayPlacement, LayoutMemory, OverlayTab, QtShell):
     def __init__(self, root_dir: str, simulate: str | None = None, start_in_tray: bool = False, progress=None,
                  data_dir: str | None = None, start_clock=None):
@@ -124,7 +125,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             askai.service(name).told = name == askai.DEFAULT_SERVICE or self.settings.get(name + "_told") is True
         self._ai_names()
         self._secrets_plain = self._secrets_upgrade()     # 1.28: "plain:" → encrypted, before anything reads them
-        self._joined_preload()           # 1.16.2: the statistics files are parsed while the window is built
+        if not self._minimal():
+            self._joined_preload()       # 1.16.2: the statistics files are parsed while the window is built
         self._matches_since_decide()
         self._start_step("Einstellungen (App)")
         self._progress(0.3, _("Lade Maps …"))
@@ -273,7 +275,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._crash_check()                     # 1.36: the last run crashed – ask once to copy the diagnosis
         self.root.after(self.CRASH_ASK_DELAY_MS, self._voices_check)   # 1.57.216: records voices already – told once
         self._backup_start()                    # 1.8.80: daily copy of rounds.jsonl/official.jsonl → backup/
-        self._score_icons_load()                # 1.57.67: the game's category icons seen so far (cache/score_icons)
+        if not self._minimal():
+            self._score_icons_load()            # 1.57.67: the game's category icons seen so far (cache/score_icons)
         if not IS_WIN and not simulate:
             self._log(_("Kein Windows: Fenstersuche, Hotkeys und Click-Through sind nur unter Windows aktiv."), "System")
 
@@ -1338,6 +1341,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._event(ev)
 
     def _hotkey(self, name):
+        if not scope.visible(self.settings, (name,), scope.HIDDEN_HOTKEYS):        # pressed just before "Minimal" gave the key back
+            return
         {"toggle_overlay": self.toggle_overlay, "next_variant": self.next_variant, "scan_now": self.scan_now,
          "next_map": lambda: self.step_map(1), "prev_map": lambda: self.step_map(-1),
          "bigger": lambda: self._resize(0.03), "smaller": lambda: self._resize(-0.03),
@@ -1564,7 +1569,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         return (0, 0) + self.root.screen_size()
 
     # the tick's steps: (name for errors and the lag list, methods) – each in its own try
-    TICK_STEPS = (("overlay", ("_tick_unsure", "_tick_timer", "_stage_sync", "_place_overlay", "_stage_feed")),
+    TICK_STEPS = (("Umfang", ("_scope_tick",)),                    # FSC-0081: first – the others see what is switched off
+                  ("overlay", ("_tick_unsure", "_tick_timer", "_stage_sync", "_place_overlay", "_stage_feed")),
                   ("layout", ("_layout_size_tick",)),
                   ("offizielle Daten", ("_official_tick", "_joined_ahead_tick")),
                   ("show", ("_show_tick",)),
@@ -1575,10 +1581,13 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
     def _tick_overlay(self, reschedule=True):
         # 1.8.67 (user: "Statistik dauert ewig zum Laden"; the diagnosis only said "App._tick_overlay 6005 ms"): each
         # step that holds the window up gets its own line in the lag list ("Takt: Qt", "Takt: offizielle Daten" …)
+        idle = scope.IDLE_STEPS if scope.minimal(self.settings) else ()
         for key, names in self.TICK_STEPS:
             t0, slow = time.perf_counter(), False
             try:
                 for name in names:
+                    if name in idle:
+                        continue
                     t1 = time.perf_counter()
                     try:
                         getattr(self, name)()

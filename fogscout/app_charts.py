@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import time
 
-from . import charts, history, layout
+from . import charts, history, layout, scope
 from .appconst import CHART_SPOTS
 from .capture import IS_WIN
 from .i18n import _
@@ -55,6 +55,10 @@ class ChartsCard:
         self._charts_sys = charts.SystemHistory()
         self._charts_cache = None            # (join, key, charts): the charts built from the history (once a minute)
         self._charts_box = None
+        if scope.has(self.settings, "charts"):
+            self._charts_window()
+
+    def _charts_window(self):
         if IS_WIN:
             try:
                 from .overlay_win32 import HudWindow
