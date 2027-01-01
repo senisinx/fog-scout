@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGrid
                                QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolTip, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, encoders, filekey, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
-from .diagnose import home_masked
+from .diagnose import Told, home_masked
 from .editorparts import SourceBox
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, Menu, TitleRow, _label, copy_files, drop_sign, guard_wheel, steady_text
@@ -3889,8 +3889,8 @@ class ClipBase(QWidget):
         """FSC-0133: for the status, and logged: that ``out`` lies elsewhere than it was to. "" = it does not."""
         if out not in getattr(self, "_beside", ()):
             return ""
-        text = _("Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.",
-                 file=os.path.basename(out))
+        text = Told(_("Das Clip-Laufwerk ist nicht angeschlossen. {file} liegt jetzt im normalen Aufnahmeordner unter „Clips“.",
+                 file=os.path.basename(out)), os.path.basename(out))
         self.log(text, "Fehler")
         return " " + text
 
@@ -3968,7 +3968,7 @@ class ClipBase(QWidget):
             self.status.setText(_("Standbild gespeichert: {file}", file=os.path.basename(out)) + (where and "." + where) if ok
                                 else _("Standbild nicht gespeichert."))
         if ok:
-            self.log(_("Standbild gespeichert: {file}", file=ClipBase._out_told(self, out)), "System")
+            self.log(Told(_("Standbild gespeichert: {file}", file=ClipBase._out_told(self, out)), out, os.path.basename(out)), "System")
             if self.on_saved:                       # 1.8.13: stills are in the clips list too
                 self.on_saved(out)
 
@@ -4034,7 +4034,7 @@ class ClipBase(QWidget):
             self._away("saved" if ok else "failed", where.strip() or os.path.basename(out) if ok else
                        _("Clip nicht gespeichert: {why}", why=home_masked(why) or "ffmpeg"))
         if ok:
-            self.log(_("Clip gespeichert: {file}", file=ClipBase._out_told(self, out)), "System")
+            self.log(Told(_("Clip gespeichert: {file}", file=ClipBase._out_told(self, out)), out, os.path.basename(out)), "System")
             if self.on_saved:
                 self.on_saved(out)
         else:

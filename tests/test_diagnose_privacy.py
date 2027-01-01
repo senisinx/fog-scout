@@ -3,6 +3,7 @@ window title, the home folder (with the account name) as "~"."""
 import glob
 import json
 import os
+import pathlib
 import re
 import sys
 import types
@@ -615,6 +616,52 @@ def test_a_line_of_the_log_page_names_no_account(monkeypatch, tmp_path):
     App._log(app, "Aufnahme nicht gelesen: " + os.path.join(home, "Videos", "Runde.mkv"), "Fehler")
     [(_when, kind, text)] = app._log_entries
     assert kind == "Fehler" and text == f"Aufnahme nicht gelesen: ~{os.sep}Videos{os.sep}Runde.mkv" and app._log_alert
+
+
+@pytest.mark.parametrize("name", ["D:\\Aufnahmen\\Clips\\Anna und Bob.mp4", "Anna und Bob.mp4", "\\\\nas\\v\\Anna und Bob.mp4"])
+def test_the_log_file_has_no_names_of_files_the_window_shows(caplog, name):
+    """FSC-0138: who writes a player's name into a clip's name had it in the log file, and folders outside the home folder were there in
+    full."""
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from fogscout.app import App
+    from fogscout.diagnose import Told
+    app = types.SimpleNamespace(_log_entries=[], qt=None)
+    wrong = OSError(13, "Permission denied", name)
+    with caplog.at_level("INFO"):
+        App._log(app, Told(f"Clip gelöscht: {name}", name))
+        App._log(app, Told(f"Kann {name} nicht öffnen: {wrong}", name, wrong), "Fehler")
+        App._log(app, Told("„Anna“ gilt nicht mehr als Farming-Gegner.", "Anna"))
+    assert [t for _when, _kind, t in app._log_entries] == [f"Clip gelöscht: {name}", f"Kann {name} nicht öffnen: {wrong}",
+                                                           "„Anna“ gilt nicht mehr als Farming-Gegner."]
+    told = [r.getMessage() for r in caplog.records]
+    assert [t.split("] ", 1)[1] for t in told] == ["Clip gelöscht: ….mp4", "Kann ….mp4 nicht öffnen: [Errno 13] Permission denied: '….mp4'",
+                                                   "„…“ gilt nicht mehr als Farming-Gegner."]
+
+
+def test_what_the_recorder_says_of_a_file_brings_its_name_apart(tmp_path, monkeypatch):
+    from fogscout import obsrec
+    said = []
+    r = obsrec.Recorder(lambda kind, **d: said.append((kind, d)))
+    assert not r._still_meant("Clips/Anna.mp4", ("a", "b"))
+    assert [(kind, d["names"], "Anna.mp4" in d["text"]) for kind, d in said] == [("status", ("Anna.mp4",), True), ("warn", ("Anna.mp4",), True)]
+    said.clear()
+    r._say("bereit", True)
+    assert said == [("status", {"text": "bereit", "ok": True})]
+
+
+LOGGED = re.compile(r"\b(?:self\._log|self\.log|self\._warn|self\._say)\(\s*(_|words)\(")
+
+
+def test_every_line_with_a_file_says_so():
+    """… whoever writes a new one: with {file} or {path} in it, its names are told apart (diagnose.Told)."""
+    bare = []
+    for path in sorted((pathlib.Path(__file__).parent.parent / "fogscout").glob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        for m in LOGGED.finditer(text):
+            line = text[m.end():m.end() + 400].split(")")[0]
+            if re.search(r"\{(?:file|path)\}", line):
+                bare.append(f"{path.name}:{text.count(chr(10), 0, m.start()) + 1}")
+    assert [b for b in bare if not b.startswith("app.py:")] == [] and len(bare) == 2         # (the map pictures' own folder in the program's)
 
 
 # ---- FSC-0070: the home folder in what the windows say, and in lines and pieces taken from a longer text

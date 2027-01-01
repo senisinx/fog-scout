@@ -222,6 +222,25 @@ def _start(text: str, i: int, letter: str, win: bool) -> int | None:
     return i if _begins(text, i, win) else None
 
 
+class Told(str):
+    """FSC-0138: a line for the user that names a file, a folder or another player: the window shows it as it is, the log file leaves
+    the ``names`` out (unnamed). An error in them stands for the files it names."""
+    def __new__(cls, text, *names):
+        line = super().__new__(cls, text)
+        line.names = tuple(str(n) for x in names for n in ((x.filename, x.filename2) if isinstance(x, OSError) else (x,)) if n)
+        return line
+
+
+def unnamed(text, names=None) -> str:
+    """``text`` without its names (Told), what is left of a file's is its kind: "Clip gelöscht: ….mp4"."""
+    names = getattr(text, "names", ()) if names is None else names
+    ways = {way: os.path.splitext(n)[1] for n in names for way in (n, home_masked(n), repr(n)[1:-1], repr(home_masked(n))[1:-1])}
+    text = str(text)
+    for way in sorted(ways, key=len, reverse=True):
+        text = text.replace(way, "…" + (ways[way] if re.fullmatch(r"\.\w{1,5}", ways[way]) else ""))
+    return text
+
+
 def home_masked(text) -> str:
     """1.38.57 (security review): the home folder as "~" anywhere in a text (log lines, crash stacks) – not only
     at the start like home_short. Case-insensitive on Windows; only whole folder names. FSC-0049: in every

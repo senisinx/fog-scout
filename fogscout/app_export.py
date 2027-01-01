@@ -13,7 +13,7 @@ import time
 from . import history, roundexport, tooltip
 from . import uimodel as ui
 from .catalog import round_map as shown
-from .diagnose import home_masked
+from .diagnose import Told, home_masked
 from .i18n import _
 from .lobby import killer_label
 
@@ -253,8 +253,8 @@ class ExportDialog:
         try:
             n = roundexport.write(path, self.export_format_var.get(), self._export_head, self._export_table())
         except OSError as e:
-            self._log(_("Export fehlgeschlagen: {error}", error=e), "Fehler")
+            self._log(Told(_("Export fehlgeschlagen: {error}", error=e), e), "Fehler")
             self.export_msg_var.set(_("Export fehlgeschlagen: {error}", error=home_masked(e)))
             return
-        self._log(_("{n} Runden exportiert: {path}", n=n, path=path), "System")
+        self._log(Told(_("{n} Runden exportiert: {path}", n=n, path=path), path), "System")
         self.export_msg_var.set(_("{n} Runden exportiert: {path}", n=n, path=home_masked(path)))

@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit
 
 from . import annotate, askai, hudnames, imageclaude, imageedit, launch, qt_theme
 from .editcommands import plain
-from .diagnose import home_masked
+from .diagnose import Told, home_masked
 from .i18n import N_, _
 from .editorparts import ColourRow
 from .qt_clip import DRAW_TOOLS, SIZE_LABELS, PreviewView
@@ -979,13 +979,13 @@ class ImageWindow(QWidget):
         self.last_out = out
         self.show_btn.setEnabled(True)
         self.status.setText(_("Gespeichert: {file}", file=os.path.basename(out)))
-        self.log(_("Bild gespeichert: {file}", file=out), "System")
+        self.log(Told(_("Bild gespeichert: {file}", file=out), out), "System")
         if self.on_saved:
             self.on_saved(out)
 
     def _save_failed(self, e):
         self.status.setText(_("Bild nicht gespeichert: {error}", error=home_masked(e)))
-        self.log(_("Bild nicht gespeichert: {error}", error=e), "Fehler")
+        self.log(Told(_("Bild nicht gespeichert: {error}", error=e), e), "Fehler")
 
     def wait_saved(self, timeout: float = 30.0):
         """Tests: block until a running save is done and picked up."""

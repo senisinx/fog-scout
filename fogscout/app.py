@@ -17,7 +17,7 @@ from . import uimodel as ui
 from .capture import IS_WIN, find_game_window
 from .catalog import Catalog
 from .config import DEFAULTS as CONFIG_DEFAULTS, Settings
-from .diagnose import home_masked, last_line, tail
+from .diagnose import Told, home_masked, last_line, tail, unnamed
 from .toast import Toast
 from .bloodpoints import BloodpointWatch
 from .mainloop import SLOW_MS
@@ -643,7 +643,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                 # 1.57.70 (deep review STAB-03, reproduced): this returned – the round (and its recording) had been
                 # opened, but the end of the round was never armed (_watch) and the overlay stayed off. A broken
                 # picture now counts as no picture: info lines only, the round runs as for a map without one.
-                self._log(_("Bild konnte nicht geladen werden: {path} ({error})", path=path, error=e), "Fehler")
+                self._log(Told(_("Bild konnte nicht geladen werden: {path} ({error})", path=path, error=e), path, e), "Fehler")
                 path, frames = None, None
         was_on = self._map_on() and not self.round_over      # a map left from the last round: this one is new
         same_map = was_on and self.current is not None and self.current[0] == map_id
@@ -1213,7 +1213,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         try:
             frames = load_frames(path, rotation, self._map_title(m, self.current[1]))
         except Exception as e:
-            self._log(_("Bild konnte nicht geladen werden: {path} ({error})", path=path, error=e), "Fehler")
+            self._log(Told(_("Bild konnte nicht geladen werden: {path} ({error})", path=path, error=e), path, e), "Fehler")
             return
         self.overlay.set_map(path, m.shown_label(self.current[1]), rotation, realm=self._realm_name(m), frames=frames)
         self._apply_floor()
@@ -2175,10 +2175,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
 
     # ================================================================= log
     def _log(self, text, cat="System"):
-        text = home_masked(text)                  # FSC-0049: the log page shows what the log file gets (HomeFilter)
+        names, text = getattr(text, "names", ()), home_masked(text)      # FSC-0049: the log page shows what the log file gets (HomeFilter) …
         entry = (time.strftime("%H:%M:%S"), cat if cat in CATS else "System", text)
         self._log_entries.append(entry)
-        log.info(f"[{_(entry[1])}] {text}")
+        log.info(f"[{_(entry[1])}] {unnamed(text, names)}")       # … FSC-0138: and the names of files and players, which that does not
         q = getattr(self, "qt", None)
         if entry[1] == "Fehler" and (q is None or not q.isVisible() or q.current_key() != "log"):
             self._log_alert = True                # "Log ⚠" in the window until the log is opened
@@ -2266,9 +2266,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             if IS_WIN:
                 launch.open_path(path)                 # 1.33.3: Explorer / editor without the bundle
             else:
-                self._log(_("Öffnen nur unter Windows: {path}", path=path), "System")
+                self._log(Told(_("Öffnen nur unter Windows: {path}", path=path), path), "System")
         except OSError as e:
-            self._log(_("Kann {path} nicht öffnen: {error}", path=path, error=e), "Fehler")
+            self._log(Told(_("Kann {path} nicht öffnen: {error}", path=path, error=e), path, e), "Fehler")
 
     # ================================================================ quit
     def _tray_post(self, action):

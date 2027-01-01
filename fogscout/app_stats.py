@@ -17,7 +17,7 @@ from . import scoreview
 from . import uimodel as ui
 from .capture import find_game_window, foreground_root, is_game_window
 from .catalog import round_map as shown
-from .diagnose import last_line
+from .diagnose import Told, last_line
 from .i18n import N_, _
 from .lobby import KILLERS, killer_label, resolve_killer
 from .textnorm import fold, fold_any
@@ -2217,10 +2217,10 @@ class StatsTab:
             j = self._joined()                       # the setting is part of its key: joined anew
             n = sum(1 for r in j.rounds if id(r) in j.off and r.farming and not r.custom
                     and name in official.opponent_names(j.off[id(r)]))
-            self._log(_("„{name}“ gilt jetzt als Farming-Gegner – {n} Runden zählen als Farming (auch ältere; "
-                        "Aufnahmen bleiben, wo sie sind).", name=name, n=n), "System")
+            self._log(Told(_("„{name}“ gilt jetzt als Farming-Gegner – {n} Runden zählen als Farming (auch ältere; "
+                        "Aufnahmen bleiben, wo sie sind).", name=name, n=n), name), "System")
         else:
-            self._log(_("„{name}“ gilt nicht mehr als Farming-Gegner.", name=name), "System")
+            self._log(Told(_("„{name}“ gilt nicht mehr als Farming-Gegner.", name=name), name), "System")
         self._stats_render()
 
     def _farming_opponents_text(self) -> str:
@@ -2303,7 +2303,7 @@ class StatsTab:
             self._log(_("Zu dieser Runde gibt es keine Aufnahme."), "System")
             return
         if not path.lower().endswith(recindex.VIDEO_EXTS):
-            self._log(_("Keine Videodatei: {file}", file=os.path.basename(path)), "Fehler")
+            self._log(Told(_("Keine Videodatei: {file}", file=os.path.basename(path)), os.path.basename(path)), "Fehler")
             return
         self._open(path)
 

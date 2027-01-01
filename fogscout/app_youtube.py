@@ -15,6 +15,7 @@ from . import encoders, filekey, fsops, launch, obsrec, scope, spotify, uploadco
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
 from .config import DEFAULTS
+from .diagnose import Told
 from .i18n import _
 from .lobby import killer_label_en
 
@@ -286,7 +287,7 @@ class YouTubeUpload:
         self._youtube_setting()
         self.yt_status_var.set(_("YouTube: Client-ID und Client-Secret aus {file} übernommen – jetzt „Mit YouTube verbinden“ klicken.",
                                file=os.path.basename(path)))
-        self._log(_("YouTube: Client-Daten aus {file} übernommen.", file=os.path.basename(path)), "System")
+        self._log(Told(_("YouTube: Client-Daten aus {file} übernommen.", file=os.path.basename(path)), os.path.basename(path)), "System")
 
     def _youtube_tick(self):
         """Every tick: the thread learns whether uploads must pause and where the recordings are. 1.11.2: paused
@@ -384,17 +385,17 @@ class YouTubeUpload:
                 return
             # 1.38.57 (security review): no video link in the log (it is pasted into issues; an unlisted/private
             # video stays findable) – the link is in the index, reachable per right-click
-            self._log(_("YouTube: hochgeladen – {file}", file=os.path.basename(data.get("rel", ""))), "System")
+            self._log(Told(_("YouTube: hochgeladen – {file}", file=os.path.basename(data.get("rel", ""))), os.path.basename(data.get("rel", ""))), "System")
             if not (self.game is not None and not self.simulate and is_game_window(foreground_root())):
                 self._note(_("YouTube"), _("Hochgeladen: {file}", file=os.path.basename(data.get("rel", ""))))
         elif kind == "failed" and data.get("maybe"):          # FSC-0032 (user): only told, never sent again by itself
-            text = _("YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout "
-                     "das Video nicht noch einmal hoch.", file=os.path.basename(data.get("rel", "")))
+            text = Told(_("YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout "
+                     "das Video nicht noch einmal hoch.", file=os.path.basename(data.get("rel", ""))), os.path.basename(data.get("rel", "")))
             self._log(text, "Fehler")
             self._inform(_("YouTube"), text)
         elif kind == "failed":
-            text = _("YouTube: nicht hochgeladen – {file}: {why}", file=os.path.basename(data.get("rel", "")),
-                     why=data.get("why", ""))
+            text = Told(_("YouTube: nicht hochgeladen – {file}: {why}", file=os.path.basename(data.get("rel", "")),
+                     why=data.get("why", "")), os.path.basename(data.get("rel", "")))
             self._log(text, "Fehler")
             if data.get("kind") == "round" or data.get("rel") in getattr(self, "_yt_asked", ()):      # FSC-0021: asked for
                 self._inform(_("YouTube"), text)              # by right-click – answered in the window
@@ -412,11 +413,11 @@ class YouTubeUpload:
             file = os.path.basename(data.get("rel", ""))
             if data.get("ok"):
                 self._yt_no_list = {rel: why for rel, why in self._yt_no_list.items() if rel != data.get("rel")}
-                self._log(_("YouTube: {file} in die Playlist einsortiert", file=file), "System")     # FSC-0071: never its title
+                self._log(Told(_("YouTube: {file} in die Playlist einsortiert", file=file), file), "System")     # FSC-0071: never its title
             else:
                 self._yt_no_list = {**self._yt_no_list, str(data.get("rel", "")): str(data.get("why", ""))}
-                self._log(_("YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}", file=file,
-                            why=data.get("why", "")), "Fehler")
+                self._log(Told(_("YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}", file=file,
+                            why=data.get("why", "")), file), "Fehler")
 
     def _yt_mirror(self, rows):
         """The queue ``rows`` for the tables and menus: what is in it of the folder of now and those beside it, and what of that is
@@ -515,7 +516,7 @@ class YouTubeUpload:
         text = _("YouTube: nicht eingereiht – {file}: {why}", file=os.path.basename(rel), why=why)
         if more:
             text += " " + _("… und {n} weitere", n=more)
-        self._log(text, "Fehler")
+        self._log(Told(text, os.path.basename(rel)), "Fehler")
         if show:
             self._inform(_("YouTube"), text)
 
@@ -602,10 +603,10 @@ class YouTubeUpload:
         self._rec_protect()                                       # now with its folder
         self._yt_up = self._yt_up - {row}
         self._rec_dirty = True
-        self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
+        self._log(Told(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), os.path.basename(rel)), "System")
         if not stored:
-            self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.",
-                        file=os.path.basename(rel)), "Fehler")
+            self._log(Told(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.",
+                        file=os.path.basename(rel)), os.path.basename(rel)), "Fehler")
         return True
 
     def _yt_dequeue(self, rel: str, at: str = ""):
@@ -622,7 +623,7 @@ class YouTubeUpload:
             meant = same if len(same) == 1 else [j for j in same if yt.here(j.folder, self.recorder.place)]
             if len(meant) != 1:
                 text = _("YouTube: nicht herausgenommen – {file}: {why}", file=os.path.basename(rel), why=self._yt_unread())
-                self._log(text, "Fehler")
+                self._log(Told(text, os.path.basename(rel)), "Fehler")
                 self._inform(_("YouTube"), text)
                 return
         stored = yt.remove(name, only=lambda j: any(j is m for m in meant))
@@ -631,10 +632,10 @@ class YouTubeUpload:
 
     def _yt_taken(self, rel: str, stored: bool):
         self._rec_dirty = True
-        self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
+        self._log(Told(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), os.path.basename(rel)), "System")
         if not stored:
-            self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start "
-                        "wieder in der Warteschlange.", file=os.path.basename(rel)), "Fehler")
+            self._log(Told(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start "
+                        "wieder in der Warteschlange.", file=os.path.basename(rel)), os.path.basename(rel)), "Fehler")
 
     # ---- the window of what waits (qt_uploads)
     def _yt_steps(self, job, pct=None, up=False) -> tuple:

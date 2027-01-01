@@ -26,7 +26,7 @@ from . import editorparts, clipedit, filehash, keptboxes, project, projectsave, 
 from .qt_common import Menu
 from .editormontage import QUESTIONS
 from .projectsave import source_meta
-from .diagnose import home_masked
+from .diagnose import Told, home_masked
 from .i18n import _
 
 log = logging.getLogger("fogscout")
@@ -1065,7 +1065,7 @@ class ProjectMixin:
             return
         self._saved_now()
         self.status.setText(_("Projekt gespeichert: {file}", file=os.path.basename(slot.path)))
-        self.log(_("Projekt gespeichert: {file}", file=slot.path), "System")
+        self.log(Told(_("Projekt gespeichert: {file}", file=slot.path), slot.path), "System")
 
     def project_flush(self):
         """Quit/close: the state now, with the view."""

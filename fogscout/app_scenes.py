@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from . import history, recindex, scenes, uimodel as ui
 from .appconst import STATS_PERIODS
 from .catalog import shown as map_shown
+from .diagnose import Told
 from .i18n import N_, _
 from .roundreport import KIND_NAMES, LEAD_S
 from .textnorm import fmt_duration
@@ -205,4 +206,4 @@ class ScenesTab:
         if not self._show_round_recording_at(s.rec.t, at):
             self._rec_filters_reset("rec")
             if not self._show_round_recording_at(s.rec.t, at):
-                self._log(_("Aufnahme fehlt: {file}", file=s.rec.file), "Fehler")
+                self._log(Told(_("Aufnahme fehlt: {file}", file=s.rec.file), s.rec.file), "Fehler")
