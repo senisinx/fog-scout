@@ -3827,8 +3827,8 @@ class ClipBase(QWidget):
         return True
 
     def _out_told(self, out) -> str:
-        """What the log says of ``out``: the path, as ever; of another folder's only the name."""
-        return out if os.path.dirname(out) == self.clips_dir else os.path.basename(out)
+        """What the log says of ``out``: the path, as ever; with a folder of their own for clips only the name."""
+        return out if os.path.dirname(out) == self.clips_dir and out not in self._beside else os.path.basename(out)
 
     def _where(self, out) -> str:
         """FSC-0133: for the status, and logged: that ``out`` lies elsewhere than it was to. "" = it does not."""
