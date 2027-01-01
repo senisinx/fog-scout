@@ -15,7 +15,7 @@ from test_obs_own_profile import CAMERA, HOME, OURS, loud_in_ours, recorder, sto
 
 from fogscout import fsops, obsown, obsrec, obssource, obstrial, recindex
 from fogscout.obstrial import (AWAY, BLACK, BUFFER, CHECKS, CUT, DONE, ELSEWHERE, EMPTY, FULL, LATER, LOST, NO_FFMPEG, NO_FOLDER, OTHER, OURS as
-                               OUR_OWN, PASSWORD, PORT, PROFILE, READ_ONLY, RECORDS, ROUND, RUNS, SOUND, START, STOLEN, STREAMS, TAKEN,
+                               OUR_OWN, REFUSED, PORT, PROFILE, READ_ONLY, RECORDS, ROUND, RUNS, SOUND, START, STOLEN, STREAMS, TAKEN,
                                TRACKS, VOICES)
 
 fresh, make_obs, near, quick, shared = (getattr(test_obs_own_profile, name) for name in ("fresh", "make_obs", "near", "quick", "shared"))
@@ -240,8 +240,8 @@ def refuse(*_a, **_k):
 
 def test_no_connection_says_why(obs, tmp_path):
     r = rec(obs, tmp_path)
-    for text, word in ((obsrec._("OBS hat die Anmeldung abgelehnt – Passwort falsch?"), PASSWORD),
-                       (obsrec._("OBS verlangt ein Passwort (OBS: Werkzeuge → WebSocket-Servereinstellungen)"), PASSWORD),
+    for text, word in ((obsrec._("OBS hat die Anmeldung abgelehnt – Passwort falsch?"), REFUSED),
+                       (obsrec._("OBS verlangt ein Passwort (OBS: Werkzeuge → WebSocket-Servereinstellungen)"), REFUSED),
                        (obsrec._("Kein obs-websocket auf diesem Port"), PORT), ("ConnectionRefusedError", AWAY)):
         def nobody(text=text):
             raise obsrec.ObsError(text)
@@ -257,7 +257,7 @@ def test_the_words_of_a_refused_password_are_those_of_the_client(make_obs, tmp_p
     r._command("trial", None)
     r.cfg = obsrec.replace(r.cfg, password="another")
     r._command("trial", None)
-    assert told(r) == [PASSWORD, PASSWORD]
+    assert told(r) == [REFUSED, REFUSED]
 
 
 def test_without_its_sound_set_nothing_is_recorded(obs, tmp_path):
