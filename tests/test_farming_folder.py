@@ -248,7 +248,7 @@ def page(sticks, tmp_path, monkeypatch):
     app._log = lambda text, _kind="": app.said.append(text)
     app.hint = lambda: app.rec_hint_var.set.call_args[0][0]
     for name, value in (("_rec_filters", lambda: ("all", None, None, None)), ("_farming_hidden", lambda: False), ("_rec_role", lambda *_a: "–"),
-                        ("_sort_key", lambda _v: "old"), ("_clips_render", lambda *_a: None), ("_shots_render", lambda: None),
+                        ("_sort_key", lambda _v: "old"), ("_clips_render", lambda *_a: None), ("_shots_look", lambda **_k: None),
                         ("_rec_tiles_sync", lambda: None), ("_rec_buttons", lambda: None), ("_scenes_look", lambda: None),
                         ("_rec_empty_shown", lambda *_a: None), ("_yt_ready", lambda: True), ("_yt_linking", lambda _rel, _at="": False)):
         setattr(Page, name, staticmethod(value))

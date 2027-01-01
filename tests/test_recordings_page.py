@@ -386,6 +386,34 @@ def test_the_screenshot_folder_can_be_chosen_while_nothing_is_recorded(app_root,
         app.quit()
 
 
+def test_the_folder_of_the_pictures_is_read_with_its_tab_open_only(app_root, tmp_path, monkeypatch):
+    """FSC-0138: a folder of the user's own may be on a drive that sleeps; the window read it with every look at the page."""
+    from fogscout import obsrec, steamshots
+    from fogscout.app import App
+    _pictures(tmp_path / "mine")
+    _settings(app_root, shots_folder=str(tmp_path / "mine"), rec_on=True, rec_folder=str(tmp_path / "rec"))
+    (tmp_path / "rec").mkdir()
+    (tmp_path / "rec" / "a.mkv").write_bytes(b"x")
+    obsrec.save_index(str(tmp_path / "rec"), [obsrec.Recording(t=1000.0, file="a.mkv")])
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    read, real = [], steamshots.list_shots
+    monkeypatch.setattr(steamshots, "list_shots", lambda folders, *a, **k: (read.extend(folders), real(folders, *a, **k))[1])
+    try:
+        app._rec_render(force=True)
+        assert app.rec_nb.winfo_manager() and len(app._rec_rows) == 1 and read == []
+        app.rec_nb.select(app.rec_shots_tab)
+        assert str(tmp_path / "mine") in read and app._shot_count == 1 and app.shot_src_var.get() == "1 Bild · Eigener Ordner"
+        read.clear()
+        app._rec_render(force=True)                                    # open: as before
+        assert str(tmp_path / "mine") in read
+        app.rec_nb.select(app.rec_rounds_tab)
+        read.clear()
+        app._rec_render(force=True)
+        assert read == []
+    finally:
+        app.quit()
+
+
 def test_the_empty_page_keeps_its_order_when_recording_is_switched(app_root, tmp_path):
     """The screenshot line was packed before the tabs, which an empty page does not show: switching recording on or
     off put "Aufnahmen einrichten …" / the note below it in the page's order."""

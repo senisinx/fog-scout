@@ -628,6 +628,12 @@ class RecordingsTab:
         shots.sort(key=lambda s: s.t, reverse=True)
         return shots[:steamshots.LIST_LIMIT]
 
+    def _shots_look(self, needed=False):
+        """FSC-0138: the pictures' folders are read only with their tab open – one the user chose may be on a drive that sleeps, and the
+        window waited for it with every look at the page. ``needed``: without a recording they say whether the page is empty."""
+        if needed or self.rec_nb.select() == str(self.rec_shots_tab):
+            self._shots_render()
+
     def _shots_render(self):
         own = str(self.settings.get("shots_folder") or "")
         steam = steamshots.steam_path()
@@ -1248,7 +1254,7 @@ class RecordingsTab:
         part("Kacheln")
         self._clips_render(folder, recs)
         part("Clips")
-        self._shots_render()                                    # 1.12
+        self._shots_look(needed=not recs and not getattr(self, "_clip_count", 0))      # 1.12
         part("Screenshots")
         self._scenes_look()                                     # 1.57.177: only with its tab open
         part("Szenen")

@@ -74,7 +74,7 @@ class ScenesTab:
                                       "nicht. Gezählt werden alle Survivor zusammen. Aufnahmen vor Version 1.57.135 "
                                       "haben keine Ereignisse. Die Suche erstellt keine Clips."),
                            style="Dim.TLabel", wraplength=560)).pack(anchor="w", pady=(6, 0))
-        self.rec_nb.bind("<<NotebookTabChanged>>", lambda e: (self._rec_top_line(), self._scenes_look()))
+        self.rec_nb.bind("<<NotebookTabChanged>>", lambda e: (self._rec_top_line(), self._scenes_look(), self._shots_look()))
 
     def _scene_combo(self, parent, var, values, name, width, first=False):
         cb = ui.Combobox(parent, textvariable=var, values=[lbl for _k, lbl in values], state="readonly", width=width)
