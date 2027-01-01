@@ -766,4 +766,4 @@ class Moves:
         key = self.held.pop((place or self.rec.place, name), None)
         if key is not None:
             where = "" if key[0] == self.rec.place else key[0]
-            self.rec._go("delete", (key[1], key[2], None, where), [where])
+            self.rec._go("delete", (key[1], key[2], None, where, True), [where])

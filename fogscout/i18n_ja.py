@@ -9298,4 +9298,10 @@ T = {
         "クリップ用フォルダーを選択しました。",
     "Clips kommen wieder in den Aufnahmeordner.":
         "クリップは再び録画フォルダーに入ります。",
+    # a video cut off on its way is named as what it is
+    "das Video ist unvollständig, es endet früher, als die Datei angibt":
+        "動画が不完全です。ファイルに記録された長さより早く終わっています",
+    # FSC-0100: a trial recording in which nothing of the game was heard
+    "Fertig. OBS nimmt auf, aber vom Spiel war in der Probe nichts zu hören. Vielleicht war DBD gerade still, zum Beispiel im Hintergrund. Fehlt der Ton auch in deinen Aufnahmen, prüfe ihn unter „Verbindungen → OBS“.":
+        "完了。OBS は録画できますが、テスト録画にゲームの音が入っていません。DBD がバックグラウンドなどで、ちょうど無音だったのかもしれません。録画にも音がない場合は、「接続」→「OBS」で確認してください。",
 }
