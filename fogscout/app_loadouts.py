@@ -230,8 +230,9 @@ class LoadoutsCard:
         board = self._loadout_board
         # 1.57.40 (user: "wieso verschwindet die perk ansicht immer wenn ich ins menü gehe? Die soll drin bleiben"):
         # the pause menu no longer hides them (1.57.2 did: DBD hides its HUD there) – neither DBD's menu read by
-        # the worker nor the map's menu pause; everything else that hides the map still hides them (1.57.23)
-        menu_only = getattr(self, "_map_by_menu", False)
+        # the worker nor the map's menu pause; everything else that hides the map still hides them (1.57.23); 2.0: so does
+        # the scene after a round, which is no menu (DetectionWorker._note_menu_text)
+        menu_only = getattr(self, "_map_by_menu", False) and not self.worker.no_menu_text
         if (board is None or self.hidden_after_match
                 or not self.overlay.has_map() or not self.user_visible
                 or (getattr(self, "_map_reason", None) and not menu_only)):     # hidden with the map (DBD not in

@@ -279,6 +279,7 @@ class DetectionWorker(threading.Thread):
     timers_rect = None               # 1.57.116: the countdowns on screen (the same)
     duel_rect = None                 # 1.57.125: the 1v1 scoreboard on screen (the same)
     menu_open = False                # 1.57.2 (the same)
+    no_menu_text = False             # 2.0 (the same)
     fade_rects = ()                  # 1.55.6: windows still fading out (their *_rect is cleared already)
     grab_rects = ()                  # our windows' rectangles when the last screen picture was taken (_own_rects)
     recent_rects = None              # {rect: when last seen} – our windows of the last RECENT_OWN_S (_recent_boxes)
@@ -322,6 +323,7 @@ class DetectionWorker(threading.Thread):
         self.loadout_menu_tally = {}     # 1.57.16: the outcomes of this round's menu looks ("kein Raster": 8)
         self.loadout_state = "–"         # 1.57.11: … and why looks happen (diagnosis)
         self.menu_open = False           # 1.57.2: the pointer is visible over DBD in a round (a menu is open)
+        self.no_menu_text = False        # 2.0: DBD fills the bars, but no word bottom right – not its pause menu (_note_menu_text)
         self.prefetch = None             # 1.57.20: set by the App – decodes a found map's picture in this thread
         self.guide_rects = ()            # … and of the centre guide lines while moving (1.64.5)
         self.toast_rect = None           # … and of the notification window (1.8.13: F8 clip, lobby found)
@@ -965,7 +967,7 @@ class DetectionWorker(threading.Thread):
                 # its points open until the next map; the setting only decides whether the map goes (App)
                 watching = self.map_on_screen and gen is not None and tracker.active and not tracker.ended
                 if not watching:
-                    self.menu_open = False
+                    self.menu_open = self.no_menu_text = False
                 tracker.use_end, tracker.use_cursor = use_end, use_menu
                 if tracker.ended and self.map_kept and use_menu and gen is not None:    # only the pause in menus
                     game, foreground, pointer = self._pointer_over(window, source)
@@ -1006,6 +1008,7 @@ class DetectionWorker(threading.Thread):
                                         obs = out_of_match.observe(look, ignore)
                                         self._result_word_look(look, obs, from_screen(), origin, tick, tracker.armed)
                                     self._full_width_seen(bool(obs and obs.full_width), tick)     # 1.57.61
+                                    self._note_menu_text(obs)
                                 self._note_vbars(look, fw, fh)
                         except Exception:
                             self._report("Rundenende-Prüfung", traceback.format_exc())
@@ -1422,6 +1425,12 @@ class DetectionWorker(threading.Thread):
                 if x1 > x0 and y1 > y0:
                     out.append((x0, y0, x1, y1))
         return out
+
+    def _note_menu_text(self, obs):
+        """Test round 2.0 ("karte verschwand ja loadout erst 3 sek später"): the loadouts stay in DBD's pause menu (1.57.40), and
+        the way from the round to the results looked like one. The pause menu always has a word bottom right (QUIT, whatever the
+        language), that scene has none – in the user's logs 20 looks at the menu with it, two ends of a round without."""
+        self.no_menu_text = bool(obs is not None and obs.full_width and not obs.continue_text)
 
     def _full_width_seen(self, full: bool, tick):
         self.full_width = full

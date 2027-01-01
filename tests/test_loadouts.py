@@ -1471,6 +1471,17 @@ def test_a_controller_menu_without_a_pointer_is_read_by_its_quit(tmp_path, monke
         wk.join(timeout=10)
 
 
+@pytest.mark.parametrize("full, text, gone", [(True, "", True), (True, "QUIT", False), (True, "BEENDEN", False), (False, "", False)])
+def test_the_scene_after_a_round_is_not_the_pause_menu(full, text, gone):
+    """Test round 2.0: the map went at once, the loadouts stood for another 4.5 s until the results were there."""
+    from fogscout import detector, worker
+    wk = worker.DetectionWorker.__new__(worker.DetectionWorker)
+    wk._note_menu_text(detector.EndObservation(full_width=full, continue_text=text))
+    assert wk.no_menu_text is gone
+    wk._note_menu_text(None)                                  # covered or unreadable: nothing is hidden for it
+    assert not wk.no_menu_text
+
+
 def test_the_killers_row_is_left_out_even_with_an_offering(reader):
     """User (1.57.20, public match: The Pig had a hidden offering): the killer's row was read as a fifth survivor
     with only that offering and drawn over the own row. _strip averaged the pixels' hues – red lies at 0 and 179,
