@@ -134,6 +134,7 @@ def test_the_source_has_a_module_of_its_own_and_every_name_stays_where_it_was():
 # ---- nothing is recorded
 @pytest.mark.parametrize("can", ABLE)
 def test_with_nothing_on_air_it_changes_at_once_and_obs_is_asked_nothing_more(talk, monkeypatch, can):
+    monkeypatch.setattr(obsrec, "ANCHOR_AFTER_S", 1e9)           # else it asks when the file began as soon as a second is over
     t = talk(instant=True, pre=True, audio=True, window=True, overlay=True, overlay_file="x.png", scenes=True, scene_lobby="Lobby", scene_match="Szene",
              obs_start=True)
     t.after("game", True)
