@@ -2042,12 +2042,20 @@ class RecordingsTab:
     def _recs_montage(self):
         """1.22 (user: „Mehrere Aufnahmen“): the marked recordings as one new montage, oldest first – one clip
         around each F8 mark, a recording without marks whole."""
-        files = []
-        for r in sorted(self._recs_selected(), key=lambda x: x.t):
-            path = self._rec_editable(r)
-            if path is not None:
-                files.append((path, list(r.marks or ()), r))
-        self._montage_new(files)
+        recs = sorted(self._recs_selected(), key=lambda x: x.t)
+
+        def new():
+            files = []
+            for r in recs:
+                path = self._rec_editable(r)
+                if path is not None:
+                    files.append((path, list(r.marks or ()), r))
+            self._montage_new(files)
+        places = {recroots.place_of(r) for r in recs} - {""}
+        if places:                                            # FSC-0132: once their drives are awake
+            self.recorder.wake_there(places, new)
+        else:
+            new()
 
     def _clips_montage(self):
         recs = self._rec_index(self.recorder.folder())[0]
@@ -2321,10 +2329,18 @@ class RecordingsTab:
         return recroots.path_of(r, self.recorder.folder())
 
     # ============================================================ actions
-    def _rec_play(self):
-        r = self._rec_selected()
+    def _rec_asleep(self, r, again) -> bool:
+        """FSC-0132: True = ``r`` is in another folder: ``again()`` once its drive is awake. This thread never waits for that."""
+        place = recroots.place_of(r)
+        if place:
+            self.recorder.ask_there(place, lambda: None, lambda _none: again())
+        return bool(place)
+
+    def _rec_play(self, r=None):
+        """``r``: that one, its drive is awake."""
+        awake, r = r is not None, r or self._rec_selected()
         path = self._rec_path(r) if r is not None else None
-        if path is None:
+        if path is None or not awake and self._rec_asleep(r, lambda: self._rec_play(r)):
             return
         if not os.path.exists(path):
             self._log(_("Aufnahme fehlt: {file}", file=r.file), "Fehler")
@@ -2390,11 +2406,14 @@ class RecordingsTab:
         self._rec_protect()                              # (as in _clip_delete)
         self.recorder.delete(r.t, r.file, meant, **recroots.which(r))
 
-    def _rec_clip(self, at=None, seen=None, r=None):
+    def _rec_clip(self, at=None, seen=None, r=None, awake=False):
         """1.5.1: the clip editor for the marked recording (its own top-level window; several may be open).
-        ``at`` (1.8.8) = (start, end, position) taken over from the compact preview ``seen`` of recording ``r`` (_clip_edit)."""
+        ``at`` (1.8.8) = (start, end, position) taken over from the compact preview ``seen`` of recording ``r`` (_clip_edit).
+        ``awake``: its drive is."""
         r = r or self._rec_selected()
-        path = self._rec_editable(r)
+        if not awake and r is not None and self._rec_asleep(r, lambda: self._rec_clip(at, seen, r, True)):
+            return
+        path = self._rec_editable(r) if not awake or seen is None or not seen._closed else None      # else another one is marked by now
         if path is None:
             return
         win = self._editor_for(path) or self._clip_window(r, path, seen=seen)
@@ -2448,9 +2467,11 @@ class RecordingsTab:
         self.recorder.adopt([(f[0], f[3]) if len(f) > 3 else f[0] for f in files])        # FSC-0132: with its folder
 
     # ---- "Marken als einzelne Clips speichern": one copy-mode cut per F8 mark, in a thread
-    def _rec_marks_clips(self):
-        r = self._rec_selected()
-        if r is None or not r.marks or getattr(self, "_mark_job", None) is not None:
+    def _rec_marks_clips(self, r=None):
+        """``r``: that one, its drive is awake."""
+        awake, r = r is not None, r or self._rec_selected()
+        if r is None or not r.marks or getattr(self, "_mark_job", None) is not None \
+                or not awake and recroots.place_of(r) and self._rec_asleep(r, lambda: self._rec_marks_clips(r)):
             return
         path = self._rec_editable(r)
         folder = self.recorder.folder()
@@ -2708,9 +2729,9 @@ class RecordingsTab:
             out += montage_items(os.path.join(obsrec.clips_dir(folder), project.MONTAGE_DIR))       # 1.22
         return out
 
-    def _editor_open(self, item, replacing=None):
+    def _editor_open(self, item, replacing=None, awake=False):
         """1.16: a row of the editor's library (double click, drop on the timeline): that recording, clip or
-        imported file in an editor – in place of ``replacing`` when given."""
+        imported file in an editor – in place of ``replacing`` when given. ``awake``: its drive is."""
         folder = self.recorder.folder()
         recs = self._rec_index(folder)[0]
         r = None
@@ -2722,6 +2743,9 @@ class RecordingsTab:
             r = clip_round(c, recs) if c is not None else None
         if item.kind == "montage":                                 # 1.22: a montage project
             self._montage_open(item.path, replacing)
+            return
+        if not awake and item.kind == "round" and recroots.place_of(r) \
+                and self._rec_asleep(r, lambda: self._editor_open(item, self._still_new(replacing), True)):
             return
         if r is None:                                              # an imported file: no round behind it
             r = SimpleNamespace(t=0.0, marks=list(item.marks or ()), extra={}, map_id="", label=item.name, role="",
@@ -2739,7 +2763,12 @@ class RecordingsTab:
         if win is not None:
             self._editor_show(win, replacing)
 
-    def _montage_open(self, project_file, replacing=None):
+    @staticmethod
+    def _still_new(win):
+        """FSC-0132: ``win``, which another one was to replace, unless it was closed or worked in while a drive woke up."""
+        return win if win is not None and not win._closed and win.pristine() else None
+
+    def _montage_open(self, project_file, replacing=None, awake=False):
         found = self._montage_window(project_file)
         if found is not None:
             if replacing is not None and replacing is not found:
@@ -2752,7 +2781,12 @@ class RecordingsTab:
             srcs = project.montage_sources(data)
         except (OSError, ValueError):
             srcs = []
-        moved = {}
+        moved, names = {}, {os.path.basename(p) for p in srcs}
+        places = set() if awake else {recroots.place_of(r) for r in self._rec_index(self.recorder.folder())[0]
+                                      if recroots.place_of(r) and os.path.basename(r.file) in names}
+        if places:                                               # FSC-0132: one may be there, once its drive is awake
+            self.recorder.wake_there(places, lambda: self._montage_open(project_file, self._still_new(replacing), True))
+            return
         if any(not os.path.exists(p) for p in srcs):             # FSC-0132
             folder = self.recorder.folder()
             moved = recroots.moved(srcs, data.get("source"), self._rec_index(folder)[0], folder)
@@ -2768,11 +2802,12 @@ class RecordingsTab:
             self._editor_show(win, replacing)
 
     def _rec_editable(self, r, quiet=False):
-        """The path of recording ``r`` if a clip can be made of it, else None (logged unless ``quiet``)."""
+        """The path of recording ``r`` if a clip can be made of it, else None (logged unless ``quiet``: it was only marked, and FSC-0132
+        then no other drive is asked)."""
         path = self._rec_path(r) if r is not None else None
         if path is None:
             return None
-        if not os.path.exists(path):
+        if not (recroots.is_there(r, self.recorder.folder()) if quiet else os.path.exists(path)):
             if not quiet:
                 self._log(_("Aufnahme fehlt: {file}", file=r.file), "Fehler")
             return None

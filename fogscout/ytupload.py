@@ -1844,7 +1844,8 @@ class Uploader(threading.Thread):
         except Interrupted:
             self._active = True                           # the command that stopped it is waiting
         except fsops.NotInside:
-            self._give_up(job, _("die Datei liegt nicht im Aufnahmeordner"), final=True)
+            there = self._folder_answers(job)             # FSC-0132: not as long as its drive is away
+            self._give_up(job, _("die Datei liegt nicht im Aufnahmeordner") if there else _("Aufnahmeordner nicht da"), final=there)
         except OSError as e:                              # locked, the drive gone …: later again, not every tick
             self._failed(job, YouTubeError(e.__class__.__name__, "file"))
         finally:

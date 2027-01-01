@@ -582,6 +582,24 @@ def test_marked_the_other_way_while_both_are_there_it_goes_back(sticks, monkeypa
     assert not load_index(sticks["D"])[0].farming
 
 
+@pytest.mark.parametrize("name", ["a.mkv", "Farming/a.mkv"])
+def test_marked_as_farming_once_more_on_its_way_it_stays_where_it_is(sticks, monkeypatch, name):
+    """Several rounds marked at once: one of them is one already, and its copy lies there."""
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"], os.path.dirname(name))
+    r = _start(sticks)
+    _go(r)
+    here, copies, copy = _files(sticks["D"]), [], farmmove.copy
+    monkeypatch.setattr(farmmove, "copy", lambda *x: copies.append(1) or copy(*x))
+    r.set_farming(T, True)
+    _work(r)
+    assert _files(sticks["D"]) == here and len(_listed(r)) == 1
+    _later(r, monkeypatch)
+    _go(r)
+    _arrived(r, sticks["D"], sticks["E"])
+    assert not copies
+
+
 def test_the_copy_goes_back_only_when_its_original_is_gone(sticks, monkeypatch):
     monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
     _round(sticks["D"])

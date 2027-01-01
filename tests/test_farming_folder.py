@@ -238,6 +238,8 @@ def page(sticks, tmp_path, monkeypatch):
     app.settings.update({"rec_on": True, "rec_volume": "D", "rec_rel": "Rec", "rec_folder": sticks["D"],
                          **recroots.chosen({}, _spot("E"))})
     app.recorder = _recorder(sticks)
+    post = app.recorder._post
+    app.recorder._post = lambda kind, **d: d["then"]() if kind == "asked" else post(kind, **d)
     app.data_dir, app._clip_windows, app._yt_queued, app._yt_up, app._yt_coming = str(tmp_path / "data"), [], set(), set(), ()
     app._obs_state = None
     app._rec_maps = app._rec_killers = app._clip_killers = []
@@ -1057,3 +1059,116 @@ def test_the_bar_of_the_settings_counts_the_drive_of_the_recording_folder(page, 
     share, text = settingstate.facts(page, {}, "1", [], ("", ""), ("", ""), None, [])["disk"]
     assert share == pytest.approx(0.5 if shared else 0.2)
     assert text.startswith("50 GB belegt" if shared else "20 GB belegt") and ("Farming: 70 GB frei" in text) is not shared
+
+
+# ------------------------------------------------------------------ the window never asks a drive that may sleep
+@pytest.fixture
+def waits(page, sticks, monkeypatch):
+    """The drives of the other folders answer only when ``waits()`` is called; what the window asked of folder E before: ``waits.asked``."""
+    from fogscout import app_recordings
+    page._rec_render()
+    jobs, asked, real, other = [], [], os.path.exists, sticks["E"]
+    page.recorder.others._do = lambda places, then: jobs.append((places, then))
+    page.recorder.others.seen = recroots.Others.seen.__get__(page.recorder.others)
+
+    def exists(path):
+        if not waits.awake and str(path).startswith(other):
+            asked.append(path)
+        return real(path)
+    monkeypatch.setattr(app_recordings.os.path, "exists", exists)
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+
+    def waits():
+        waits.awake = True
+        while jobs:
+            places, then = jobs.pop(0)
+            page.recorder.others._look(places)
+            then()
+    waits.awake, waits.asked, waits.jobs = False, asked, jobs
+    return waits
+
+
+def test_marking_a_recording_asks_no_other_drive(page, sticks, waits):
+    r = page.row("e|rec", "e.mkv")
+    assert page._rec_editable(r, quiet=True) == os.path.join(sticks["E"], "e.mkv") and not waits.asked and not waits.jobs
+    r.there = False
+    assert page._rec_editable(r, quiet=True) is None
+    os.remove(os.path.join(sticks["D"], "a.mkv"))
+    assert page._rec_editable(page.row("", "a.mkv"), quiet=True) is None                 # of the normal folder as ever
+
+
+@pytest.mark.parametrize("what", ["play", "clip", "editor", "montage", "marks", "montage of them"])
+def test_what_is_clicked_waits_for_the_drive_and_the_window_does_not(page, sticks, waits, tmp_path, monkeypatch, what):
+    at, did = os.path.join(sticks["E"], "e.mkv"), []
+    r = page.row("e|rec", "e.mkv")
+    r.marks = [3.0]
+    page.mark("e|rec", "e.mkv")
+    page._open = did.append
+    page._montage_window = page._editor_for = page._editor_show = lambda *_a: None
+    page._clip_window = lambda _r, path, **_k: did.append(path)
+    page._recs_selected = lambda: [page.row("", "a.mkv"), r]
+    page._montage_new = lambda files: did.extend(f[0] for f in files[1:])
+    from fogscout import clipedit
+    monkeypatch.setattr(clipedit, "probe", lambda path: did.append(path) or _raise(OSError()))
+    monkeypatch.setattr(threading.Thread, "start", lambda self: self.run())
+    file = tmp_path / "m.json"
+    file.write_text(json.dumps(_montage_of([at])), encoding="utf-8")
+    item = next(i for i in page._media_items() if i.path == at)
+    waits.asked.clear()
+    {"play": page._rec_play, "clip": page._rec_clip, "editor": lambda: page._editor_open(item), "montage": lambda: page._montage_open(str(file)),
+     "marks": page._rec_marks_clips, "montage of them": page._recs_montage}[what]()
+    assert not did and not waits.asked and [p for p, _then in waits.jobs] and not page.said
+    page.mark("", "a.mkv")                                                               # another row meanwhile
+    waits()
+    assert did == [at]
+
+
+def test_with_the_drive_away_a_click_says_so_and_a_montage_of_others_opens(page, sticks, waits, tmp_path):
+    opened = []
+    page._open = opened.append
+    page._montage_window = page._editor_show = lambda *_a: None
+    page._clip_window = lambda _r, path, **_k: opened.append(path)
+    mine = os.path.join(sticks["D"], "a.mkv")                                            # there is one of that name on the other drive
+    file = tmp_path / "m.json"
+    file.write_text(json.dumps(_montage_of([mine])), encoding="utf-8")
+    page.mark("e|rec", "a.mkv")
+    sticks["E"] = None
+    page._rec_play()
+    page._montage_open(str(file))
+    waits()
+    assert opened == [mine] and [d["text"] for k, d in page.recorder.said if k == "warn"] == ["Farming-Laufwerk nicht angeschlossen."]
+
+
+@pytest.mark.parametrize("closed, pristine, goes", [(False, True, True), (False, False, False), (True, True, False)])
+def test_a_window_worked_in_while_the_drive_woke_up_is_not_replaced(page, sticks, waits, closed, pristine, goes):
+    from types import SimpleNamespace as N
+    old, shown = N(_closed=closed, pristine=lambda: pristine), []
+    page._editor_for = lambda *_a: None
+    page._clip_window = lambda *_a, **_k: "new"
+    page._editor_show = lambda win, replacing=None: shown.append((win, replacing))
+    page._editor_open(next(i for i in page._media_items() if i.name == "e"), old)
+    waits()
+    assert shown == [("new", old if goes else None)]
+
+
+def test_taking_videos_in_wakes_every_folder_that_is_read(sticks):
+    r, woken = _recorder(sticks, "E", "F"), []
+    wake = r.others.wake
+    r.others.wake = lambda places, then: woken.extend(places) or wake(places, then)
+    r.adopt(["new.mkv"])
+    assert woken == ["e|rec", "f|rec"]
+    while not r.cmds.empty():
+        r.cmds.get_nowait()
+    del woken[:]
+    r.adopt([("new.mkv", "f|rec"), "x.mkv"])
+    assert sorted(woken) == ["e|rec", "f|rec"] and (("new.mkv", "f|rec"), "x.mkv") in [r.cmds.get_nowait()[1] for _ in range(r.cmds.qsize())]
+
+
+def test_an_error_with_a_file_is_told_by_its_kind(sticks, caplog):
+    r = _recorder(sticks)
+    r._find_unindexed = lambda: _raise(PermissionError(13, "Zugriff verweigert", os.path.join(sticks["E"], "e.mkv")))
+    r.find_unindexed()
+    _work(r)
+    said = [d["text"] for k, d in r.said if k == "status"]
+    assert said == ["Fehler: PermissionError"] and "PermissionError 13" in caplog.text
+    assert not any(w in caplog.text + said[0] for w in (sticks["E"], "e.mkv", "verweigert"))

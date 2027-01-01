@@ -1935,8 +1935,10 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         if self.on_open is None:
             self.status.setText(_("Öffnen aus der Bibliothek ist hier nicht verfügbar."))
             return
-        pristine = self.history is None or not self.history.can_undo()
-        self.on_open(item, self if pristine else None)
+        self.on_open(item, self if self.pristine() else None)
+
+    def pristine(self) -> bool:
+        return self.history is None or not self.history.can_undo()
 
     def _dropped(self, path):
         """1.22: a recording dropped on V1 joins the timeline (the window becomes a montage); opening one is a

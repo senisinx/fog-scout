@@ -218,6 +218,26 @@ def test_an_upload_waits_for_its_drive_and_goes_up_as_soon_as_it_is_back(small, 
         assert _yt(sticks, "E") == "vids1"
 
 
+def test_an_upload_waits_when_its_drive_goes_just_before_it_is_opened(small, sticks, two):
+    d, app = two()
+    folder, find = sticks["E"], d.up._find
+    _queue(app, E)
+
+    def found(job):
+        path = find(job)
+        sticks["E"] = None
+        app.recorder.others.look()
+        app.tick()
+        return path
+    d.up._find = found
+    _run(d, app, 3)
+    assert small.inserts == 0 and [j.folder for j in d.up.jobs] == [E] and not d.told("failed") and "Aufnahmeordner nicht da" in d.up.status
+    d.up._find, sticks["E"] = find, folder
+    app.tick()
+    _run(d, app)
+    assert _yt(sticks, "E") == "vids1" and not d.up.jobs
+
+
 def test_a_video_whose_drive_went_keeps_its_link_until_it_is_back(small, sticks, two):
     d, app = two()
     folder = sticks["E"]
