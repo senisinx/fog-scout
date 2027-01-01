@@ -22,6 +22,7 @@ in a match once. ``Votes`` keeps one entry per portrait over the looks (a slot c
 it. The own row: the menu's gold highlight (``_gold``), else the top portrait of the HUD's list."""
 from __future__ import annotations
 
+import functools
 import json
 import os
 from dataclasses import dataclass, field
@@ -175,6 +176,30 @@ RARITY_COLOURS = (            # (hue from, hue to, saturation at least, value at
 RARITY_AT = ((-0.38, -0.38), (-0.38, 0.38), (0.38, 0.38), (0.0, 0.40), (-0.40, 0.0))   # corners (never the "+")
 
 
+class LateLine:
+    """A row's line of text that is read when somebody needs it. Reading one takes longer than everything else in a look at
+    the menu, and every look read all of them, while only the last look's are compared with the names in the HUD. Holds the
+    picture until then (memory only, as the names)."""
+
+    def __init__(self, cut, ocr):
+        self._cut, self._ocr, self._text = cut, ocr, ""
+
+    def read(self) -> str:
+        """The text, "" when nothing was read – the recogniser is asked once."""
+        cut, self._cut = self._cut, None
+        if cut is not None:
+            try:
+                self._text = self._ocr(cut) or ""
+            except Exception:
+                self._text = ""
+        return self._text
+
+
+def line_text(line) -> str:
+    """The text of a ``Row.line`` – read now if it was not yet."""
+    return line.read() if isinstance(line, LateLine) else line
+
+
 @dataclass(frozen=True)
 class Row:
     perks: tuple = (None, None, None, None)    # names (English, as on the wiki) or None
@@ -192,7 +217,7 @@ class Row:
     pics_n: int = 0                             # Votes: which look the pictures are from (a new one redraws)
     # 1.57.29 (user: "ja, setz das so um" – names only to tell alike portraits apart, only in memory): the menu
     # row's line of text (character, player name, ping) as read – only for rows whose portraits look alike
-    line: str = field(default="", compare=False, repr=False)
+    line: str | LateLine = field(default="", compare=False, repr=False)      # (``line_text``)
 
     @property
     def empty(self) -> bool:
@@ -397,15 +422,29 @@ def _glyph(bgr: np.ndarray, floor: float = GLYPH_LOW) -> np.ndarray:
     """The white drawing of a cut-out slot as GLYPH × GLYPH floats: high where all three colours are high (above
     ``floor``; ``SOFT_LOW`` keeps a boon's thin grey lines)."""
     import cv2
-    small = cv2.resize(bgr, (GLYPH, GLYPH), interpolation=cv2.INTER_AREA)
-    low = np.minimum(np.minimum(small[..., 0], small[..., 1]), small[..., 2]).astype(np.float32) / 255
-    return np.clip((low - floor) / 0.5, 0, 1)
+    return _white(cv2.resize(bgr, (GLYPH, GLYPH), interpolation=cv2.INTER_AREA), floor)
+
+
+@functools.lru_cache(maxsize=8)
+def _white_curve(floor: float) -> np.ndarray:
+    """What each darkest colour (0–255) counts in a drawing."""
+    curve = np.clip((np.arange(256, dtype=np.float32) / 255 - floor) / 0.5, 0, 1)
+    curve.setflags(write=False)                       # shared by every look
+    return curve
+
+
+def _white(small: np.ndarray, floor: float) -> np.ndarray:
+    """The white drawing of a picture already at its size (``_glyph``) – of many of them below each other as well."""
+    import cv2
+    b, g, r = cv2.split(small)[:3]
+    return cv2.LUT(cv2.min(cv2.min(b, g), r), _white_curve(floor))
 
 
 def _cuts(frame, cx: float, cy: float, side: float, reach: int = 1, places: list | None = None,
           step: float | None = None, sizes: bool = True, floor: float = GLYPH_LOW) -> np.ndarray:
     """The drawings of the square around (cx, cy) with a few shifts and sizes (the found place is ± a pixel or
     two off; ``reach`` 2 for a place from the coarse diamond search, ± side/10) – n × GLYPH²."""
+    import cv2
     h, w = frame.shape[:2]
     step = step or max(1.0, side / 20)
     shifts = [k * step for k in range(-reach, reach + 1)]
@@ -417,10 +456,12 @@ def _cuts(frame, cx: float, cy: float, side: float, reach: int = 1, places: list
                 x1, y1 = int(round(x0 + s)), int(round(y0 + s))
                 if x0 < 0 or y0 < 0 or x1 > w or y1 > h or x1 - x0 < 8:
                     continue
-                out.append(_glyph(frame[y0:y1, x0:x1], floor).ravel())
+                out.append(cv2.resize(frame[y0:y1, x0:x1], (GLYPH, GLYPH), interpolation=cv2.INTER_AREA))
                 if places is not None:
                     places.append((cx + dx, cy + dy))
-    return np.array(out, dtype=np.float32) if out else np.zeros((0, GLYPH * GLYPH), np.float32)
+    if not out:
+        return np.zeros((0, GLYPH * GLYPH), np.float32)
+    return _white(np.concatenate(out), floor).reshape(len(out), -1)      # all at once: ``_glyph`` of each took twice as long
 
 
 def _fine_cuts(templates, frame, cx: float, cy: float, side: float, floor: float = GLYPH_LOW) -> np.ndarray:
@@ -448,13 +489,26 @@ def _diamond_mask(s: int) -> np.ndarray:
     return t
 
 
+def _median(grey: np.ndarray) -> float:
+    """The median of the pixels above 0 (0.0: none) – counted, not sorted: every look of a round asks for it."""
+    import cv2
+    counts = cv2.calcHist([grey], [0], None, [256], [0, 256]).ravel().astype(np.int64)
+    counts[0] = 0
+    upto = np.cumsum(counts)
+    n = int(upto[-1])
+    if not n:
+        return 0.0
+    low, high = np.searchsorted(upto, ((n - 1) // 2 + 1, n // 2 + 1))
+    return (int(low) + int(high)) / 2
+
+
 def dim_gamma(frame) -> float:
     """1.63.13: the gamma that made the menu's backdrop as dark as it is in ``frame`` – 1.0 for a usual picture.
     Black pixels (bars, our own windows blacked out) don't count."""
     h = frame.shape[0]
-    v = frame[int(0.1 * h):int(0.75 * h):4, ::4, :3].max(axis=2)
-    v = v[v > 0]
-    mid = float(np.median(v)) if v.size else 0.0
+    import cv2
+    b, g, r = cv2.split(np.ascontiguousarray(frame[int(0.1 * h):int(0.75 * h):4, ::4, :3]))
+    mid = _median(cv2.max(cv2.max(b, g), r))
     if not 0 < mid < BACKDROP_DIM:
         return 1.0
     gamma = float(np.log(mid / 255) / np.log(BACKDROP / 255))
@@ -470,13 +524,14 @@ def _lift_dim(frame):
     return lifted(frame, 1 / gamma)
 
 
-def _diamonds(frame, sizes: int = 1, more: int = 0, only=None, black: tuple | None = None) -> list:
+def _diamonds(frame, sizes: int = 1, more: int = 0, only=None, black: tuple | None = None, seen: dict | None = None) -> list:
     """[(size, [(x, y), …], near), …] of the perk diamonds in the picture (full-size pixels) for the ``sizes`` diamond
     sizes that fit best (1.57.9: the fit is flat over a few sizes – a menu full of bright eyes fitted 26 best, 32 was
     right), best first, ``near`` = within SIZE_SPAN of the best; then up to ``more`` further sizes fitting at least
     MIN_FIT (``near`` False); [] when none fits. ``only`` (1.57.32): try just these sizes (at LOCATE_H). ``black``
     (1.59.1): diamonds filled black with a white drawing (``_black``) instead of bright ones, between these two
-    heights of the picture."""
+    heights of the picture. ``seen``: what was worked out per size for this very picture, kept for the next call (the
+    sizes near the known one are tried first, then all of them)."""
     import cv2
     h, w = frame.shape[:2]
     f = LOCATE_H / h
@@ -490,14 +545,20 @@ def _diamonds(frame, sizes: int = 1, more: int = 0, only=None, black: tuple | No
     for s in (SIZES if only is None else only):
         if s > min(fill.shape):
             break
-        t = _diamond_mask(s)
-        r = cv2.matchTemplate(fill, t, cv2.TM_CCORR) / float((t > 0).sum())
-        fits.append((float(r.max()), s, r))
+        fit = seen.get(s) if seen is not None else None
+        if fit is None:
+            t = _diamond_mask(s)
+            bright = float((t > 0).sum())
+            r = cv2.matchTemplate(fill, t, cv2.TM_CCORR)
+            fit = float(r.max() / bright), s, (r, bright)         # divided everywhere only where the peaks are asked for
+            if seen is not None:
+                seen[s] = fit
+        fits.append(fit)
     fits.sort(key=lambda x: -x[0])
     if not fits or fits[0][0] < MIN_FIT:
         return []
     out, taken = [], {True: 0, False: 0}
-    for fit, s, r in fits:
+    for fit, s, (r, bright) in fits:
         near = fit >= fits[0][0] - SIZE_SPAN
         if fit < MIN_FIT or (not near and taken[False] >= more):
             break
@@ -507,7 +568,7 @@ def _diamonds(frame, sizes: int = 1, more: int = 0, only=None, black: tuple | No
             continue                                  # a neighbour of a size taken already
         taken[near] += 1
         peaks = []
-        work = r.copy()
+        work = r / bright
         for _ in range(MAX_PEAKS):
             _, v, _, (px, py) = cv2.minMaxLoc(work)
             if v < PEAK_FIT:
@@ -824,6 +885,7 @@ class Reader:
 
     _avoid = ()                   # this look's boxes of our own windows (``read``)
     _bright = ()                  # the bright places this look's search found (``_read``)
+    _fits = _hits = None          # while one picture is searched (``_search``): the sizes tried, the places looked at
 
     def __init__(self, names: dict | None = None, folder: str = ICONS):
         names = names or _names()
@@ -911,6 +973,13 @@ class Reader:
         return board
 
     def _search(self, frame, text) -> Board | None:
+        self._fits, self._hits = {}, {}
+        try:
+            return self._look(frame, text)
+        finally:
+            self._fits = self._hits = None             # megabytes, and only right for this picture
+
+    def _look(self, frame, text) -> Board | None:
         board = self._again(frame, text)               # 1.57.33: the last grid, read directly
         if board is not None:
             return board
@@ -935,7 +1004,8 @@ class Reader:
 
     def _read(self, frame, text, only) -> Board | None:
         found = [(s_, p_, n_) for s_, p_, n_ in ((s_, [p for p in p_ if not _inside(*p, self._avoid)], n_)
-                                                 for s_, p_, n_ in _diamonds(frame, SIZE_TRIES, SIZE_MORE, only))
+                                                 for s_, p_, n_ in _diamonds(frame, SIZE_TRIES, SIZE_MORE, only,
+                                                                             seen=self._fits))
                  if p_]
         self._bright = [p for _s, p_, _n in found for p in p_]
         if not found:
@@ -945,7 +1015,12 @@ class Reader:
         for s_, p_, near in found:                        # 1.57.9: the size whose perks are found most often
             if not near and len(hits) >= ENOUGH_HITS:
                 break                                     # 1.57.15: further sizes only when the near ones found few
-            h_ = [h for h in self._perk_hits(frame, s_, p_) if not _inside(*h, self._avoid)]
+            key = (s_, tuple(p_))
+            h_ = self._hits.get(key) if self._hits is not None else None
+            if h_ is None:
+                h_ = [h for h in self._perk_hits(frame, s_, p_) if not _inside(*h, self._avoid)]
+                if self._hits is not None:
+                    self._hits[key] = h_
             if len(h_) > len(hits):
                 size, peaks, hits = s_, p_, h_
         if len(hits) < 2:                                 # 1.57.36: the killer's menu has one row of (killer) perks
@@ -1678,6 +1753,17 @@ class Votes:
         self._people.append({"face": face, "index": index, "counts": {}, "own": 0, "seen": 0, "hud": None})
         return len(self._people) - 1
 
+    @staticmethod
+    def _line(p: dict) -> str:
+        """The menu line of one of ``_people``: the newest look's that read anything."""
+        lines = p.pop("lines", [])
+        while lines:
+            text = line_text(lines.pop())
+            if text:
+                p["line"] = text
+                break
+        return p.get("line", "")
+
     def _which_twin(self, row, index: int, used):
         """1.57.211 (own recordings: the pointer on one Ace's portrait in the first look, DBD's obsession brackets that
         went from one Ada to the other – the finer comparison followed them, and each one's loadout was counted for
@@ -1694,11 +1780,12 @@ class Votes:
         group = near + [i for i in more if i in free]
         if len(group) < 2:
             return group[0] if group and more else None     # the others were counted in this look already
-        if len(fold_name(row.line)) >= TWIN_LINE:
-            lines = {i: self._people[i].get("line", "") for i in group}
+        line = line_text(row.line)
+        if len(fold_name(line)) >= TWIN_LINE:
+            lines = {i: self._line(self._people[i]) for i in group}
             if all(len(fold_name(t)) >= TWIN_LINE for t in lines.values()):
-                (cost, i), (second, _i) = sorted((name_cost(t, row.line), i) for i, t in lines.items())[:2]
-                if second - cost >= TWIN_LEAD and cost <= NAME_COST * len(fold_name(row.line)):
+                (cost, i), (second, _i) = sorted((name_cost(t, line), i) for i, t in lines.items())[:2]
+                if second - cost >= TWIN_LEAD and cost <= NAME_COST * len(fold_name(line)):
                     return i
         kit, fits = _slots(row), []
         for i in group:
@@ -1733,7 +1820,10 @@ class Votes:
             p["seen"] += 1
             p["own"] += 1 if row.own else 0
             if row.line:                          # 1.57.29: the menu line of an alike portrait (memory only)
-                p["line"] = row.line
+                if isinstance(row.line, LateLine):
+                    p.setdefault("lines", []).append(row.line)        # read by ``_line``
+                else:
+                    p["line"], p["lines"] = row.line, []
             read = sum(1 for n in _slots(row) if n is not None)
             if row.pics and read >= p.get("pics_read", -1):      # 1.57.25: the pictures of the clearest look
                 self._pics_n += 1
@@ -1783,20 +1873,20 @@ class Votes:
         name = fold_name(read.get(k) or "")
         if len(name) < 3 or abs(y - (gy + k * step)) >= 0.5 * step:
             return False
-        cost = {i: name_cost(read[k], p["line"]) for i, p in enumerate(self._people) if p.get("line")}
+        cost = {i: name_cost(read[k], self._line(p)) for i, p in enumerate(self._people) if self._line(p)}
         best = min(cost.values(), default=99)
         return best <= max(1, int(NAME_COST * len(name))) and cost.get(who, 99) - best >= NAME_AHEAD
 
     def _named_elsewhere(self, who: int, y: float) -> bool:
         """The name last read at another row of the list is clearly ``who``'s, that at the row at ``y`` is not: then
         the portrait there is somebody's who looks the same – the menu never showed them, so ``twins`` can't tell."""
-        line = self._people[who].get("line")
-        if self._names_at is None or not line:
+        line = self._line(self._people[who]) if self._names_at is not None else ""
+        if not line:
             return False
         gy, step, read = self._names_at
         here = round((y - gy) / step)
         cost = {k: name_cost(t, line) for k, t in read.items() if len(fold_name(t or "")) >= 3}
-        others = [p["line"] for i, p in enumerate(self._people) if i != who and p.get("line")]
+        others = [self._line(p) for i, p in enumerate(self._people) if i != who and self._line(p)]
         return any(k != here and c <= max(1, int(NAME_COST * len(fold_name(read[k])))) and cost.get(here, 99) - c >= NAME_AHEAD
                    and all(name_cost(read[k], o) - c >= NAME_AHEAD for o in others) for k, c in cost.items())
 
@@ -1911,7 +2001,7 @@ class Votes:
     def _named(self) -> list:
         """1.57.45: the unplaced survivors whose menu line was read – the twins (1.57.29) and, as the killer, every
         survivor (``Reader._lines(every=True)``: the HUD shows them hooked, dead or escaped most of the round)."""
-        return [i for i, p in enumerate(self._people) if p["hud"] is None and p.get("line")]
+        return [i for i, p in enumerate(self._people) if p["hud"] is None and self._line(p)]
 
     def place_by_names(self, read: dict, grid) -> bool:
         """1.57.29 (user: four Claudettes in one skin; "Weshalb sollte das mit dem Namen ein Problem sein?" – "ja"):
@@ -1929,7 +2019,7 @@ class Votes:
         rows = [k for k, t in read.items() if t]
         choice = {}
         if named and rows:
-            cost = {(i, k): name_cost(read[k], self._people[i]["line"]) for i in named for k in rows}
+            cost = {(i, k): name_cost(read[k], self._line(self._people[i])) for i in named for k in rows}
             limit = {k: max(1, int(NAME_COST * len(fold_name(read[k])))) for k in rows}
             others = {i: [j for j in named if j != i] for i in named}
             rel = {(i, k): cost[i, k] - min((cost[j, k] for j in others[i]), default=0) for i in named for k in rows}
