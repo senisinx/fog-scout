@@ -1785,7 +1785,7 @@ class Recorder(threading.Thread):
         """The user confirmed: these files (index names from ``unindexed``, or (name, place)) into the index as recordings without a
         map – never renamed, never deleted here. Index writes stay on this thread."""
         names = tuple(n if isinstance(n, str) else (str(n[0]), str(n[1])) for n in names or () if n)
-        self._go("adopt", names, [n[1] for n in names if not isinstance(n, str)])
+        self._go("adopt", names, [*(n[1] for n in names if not isinstance(n, str)), *(spot.place for spot, _role in self._spots())])
 
     def delete_clip(self, name: str, meant=None):
         """1.8.13: remove one clip – only a file of the clips index (or one the program made before it). ``meant`` as in delete."""
@@ -2000,6 +2000,10 @@ class Recorder(threading.Thread):
             else:
                 self._post("asked", then=functools.partial(then, ask()))
         self.others.wake([place], awake)
+
+    def wake_there(self, places, then):
+        """``then()`` on the window's thread once the drives of ``places`` are awake – or away: what is there goes on."""
+        self.others.wake(places, lambda: self._post("asked", then=then))
 
     @property
     def _at_rest(self) -> bool:
@@ -2320,6 +2324,9 @@ class Recorder(threading.Thread):
                 self._clean_others()
         except ObsError as e:
             self._say(cause_of(e), False, err=True)
+        except OSError as e:                       # its text names the file: only the kind
+            log.error("OBS-Aufnahme (%s): %s %s", cmd, type(e).__name__, e.errno)
+            self._say(_("Fehler: {error}", error=type(e).__name__), False, err=True)
         except Exception as e:                     # never let the thread die
             log.exception("OBS-Aufnahme")
             self._say(_("Fehler: {error}", error=e), False, err=True)
@@ -2519,7 +2526,8 @@ class Recorder(threading.Thread):
                 self._go("farming", (t, on, *where), [where[1]])
             return
         new, hit.farming, old = hit.farming is not on, on, hit.file
-        there = new and self.moves.mark(hit, place or self.place, on)      # FSC-0132: goes into another folder, here it stays as it lies
+        # FSC-0132: goes into another folder, or is on its way already: here it stays as it lies
+        there = self.moves.mark(hit, place or self.place, on) if new else recroots.move_of(hit) is not None
         # another entry (a kept one, a taken-in one) names the same video: moved, that one would have lost it
         both = shared_files(folder, recs, [hit]) & {os.path.normcase(os.path.abspath(p)) for p in
                                                     (rel_path(folder, n) for n in (hit.file, hit.pre) if n) if p}
