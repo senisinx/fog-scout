@@ -46,7 +46,7 @@ def test_every_page_tab_and_setup_step_gives_a_picture(app_root):
     for _key, title, _items in tabs:
         assert any(n.startswith("settings-" + tool._name(title)[:-4]) for n in names), (title, names)
     assert "log.png" in names and "overlay-Karte.png" in names
-    assert [n for n in names if n.startswith("setup-")] == [f"setup-{i}.png" for i in range(1, 6)]
+    assert [n for n in names if n.startswith("setup-")] == [f"setup-{i}.png" for i in range(1, 7)]
     assert all(not n.startswith(("overview", "stats", "maps")) for n in names)        # only the pages asked for
 
 

@@ -9365,4 +9365,18 @@ T = {
         "Ваша заметка к этой карте – сохраняется при вводе. Пусто = нет заметки.",
     "Gilt für alle Maps.":
         "Действует для всех карт.",
+    "Nur bei „Alles“":
+        "Только в режиме «Всё»",
+    "Wie viel soll Fog Scout zeigen?":
+        "Сколько должен показывать Fog Scout?",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "Только карта, её название и время раунда. Снаряжение можно включить дополнительно.",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "А также статистика, записи, калькулятор, таймеры, 1v1, сервер и больше в игре.",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "Без выбора остаётся «Всё».",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout может запускаться вместе с Windows и тихо ждать в области уведомлений (рядом с часами), пока не запустится DBD.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "Через «Справку» слева внизу это знакомство можно начать заново в любой момент. Там же есть руководство. {pages}",
 }

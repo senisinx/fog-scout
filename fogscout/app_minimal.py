@@ -31,8 +31,16 @@ class MinimalMixin:
         cb = self._reg("st.scope", ui.Combobox(r, textvariable=self.scope_var, state="readonly", values=[t for _k, t in self._scopes]))
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", lambda e: self._scope_picked())
+        self.scope_choice_var = ui.StringVar(value=self._scope_chosen())      # the same choice as two cards, in the setup
+        for b in (self._reg("st.scope_minimal", ui.Radiobutton(f, text=_("Minimal"), variable=self.scope_choice_var, value=scope.MINIMAL,
+                                                               command=lambda: self._scope_ask(scope.MINIMAL))),
+                  self._reg("st.scope_all", ui.Radiobutton(f, text=_("Alles"), variable=self.scope_choice_var, value=scope.ALL,
+                                                           command=lambda: self._scope_ask(scope.ALL)))):
+            b.pack(anchor="w")
         self.scope_note = ui.StringVar(value="")                 # it waits, or could not be saved
         self._reg("st.scope_note", ui.Label(f, textvariable=self.scope_note)).pack(anchor="w")
+        self.scope_open = ui.StringVar(value="")                 # … in the setup, before the first choice
+        self._reg("st.scope_open", ui.Label(f, textvariable=self.scope_open)).pack(anchor="w")
 
         self._reg("st.tab.map", ui.Frame(f)).pack()
         for box in (self._reg("st.map", ui.LabelFrame(f, text=_("Anzeige im Spiel"))),
@@ -57,7 +65,7 @@ class MinimalMixin:
         into effect may have moved them (asked while the settings are on display)."""
         st, o = self.settings, self.settings["overlay"]
         loadouts = bool(st.get("minimal_loadouts", False))
-        for var, now in ((self.scope_var, dict(self._scopes)[scope.wanted(st)]), (self.minimal_loadouts_var, loadouts),
+        for var, now in ((self.scope_choice_var, self._scope_chosen()), (self.scope_var, dict(self._scopes)[scope.wanted(st)]), (self.minimal_loadouts_var, loadouts),
                          (self.map_opacity_var, round(float(o["opacity"]) * 100)),
                          (self.minimal_loadouts_size, round(self._sel_range("loadouts")[2]))):
             if var.get() != now:
@@ -67,12 +75,22 @@ class MinimalMixin:
             self.scope_note.set(_("Wird umgestellt, sobald Runde und Aufnahme zu Ende sind."))
         elif self.scope_note.get() != _(FAILED):
             self.scope_note.set("")
+        self.scope_open.set("" if self._scope_chosen() else _("Ohne Auswahl bleibt es bei „Alles“."))
+        setup = self.qt.setup if self.qt is not None and self.qt.current_key() == "setup" else None
+        if setup is not None and setup.wants_map():
+            setup.show_map(self._preview_sample())               # (None until its thread has read it)
         for frame, on in zip(self._map_frames, (o.get("map_screen", "game") != "game", loadouts)):
             if bool(frame.winfo_manager()) != on:
                 frame.pack() if on else frame.pack_forget()
 
+    def _scope_chosen(self) -> str:
+        """The choice the setup shows: none before the first one ("" works as "Alles")."""
+        return scope.named(self.settings) or (scope.ALL if self.settings.get("welcome_seen") else "")
+
     def _scope_picked(self):
-        mode = dict((t, k) for k, t in self._scopes).get(self.scope_var.get(), scope.ALL)
+        self._scope_ask(dict((t, k) for k, t in self._scopes).get(self.scope_var.get(), scope.ALL))
+
+    def _scope_ask(self, mode: str):
         self.scope_note.set(_(FAILED) if self.set_scope(mode) == self.FAILED else "")
         self._minimal_follow()
 

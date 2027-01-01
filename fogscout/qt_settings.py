@@ -430,7 +430,9 @@ class SettingsPage(QWidget):
     def leads_to(self, key) -> bool:
         """Is what belongs to ``key`` on this page with the scope in effect?"""
         _kind, w, extra = self.controls.get(key, ("", None, None))
-        w = extra if _kind == "tab" else w
+        return self.has(extra if _kind == "tab" else w)
+
+    def has(self, w) -> bool:
         while w is not None and w is not self:
             if isinstance(w, SettingRow):
                 return not w.gone
@@ -825,6 +827,15 @@ class SettingsPage(QWidget):
         row.deep = not has(row.hay(below=False)) and has(row.hay())       # found by what its fold holds: opened
         return row.deep or has(row.hay())
 
+    def _only_words(self) -> str:
+        """FSC-0081: what was typed is a row the scope does not have."""
+        if not self._query or self._only_changed:
+            return ""
+        for title, below in settingspec.gone_names(frozenset(rid for rid, row in self.rows.items() if row.gone)):
+            if any(all(w in _(name).casefold().replace("ß", "ss") for w in self._query) for name in (title, *below)):
+                return _("„{page}“ gibt es nur bei „Alles“.", page=_(title)) + " " + _("Umstellen unter Einstellungen → Allgemein → Umfang.")
+        return ""
+
     def _refresh(self):
         """Which rows, folds, groups and areas are there now."""
         on = self.filtering()
@@ -915,7 +926,7 @@ class SettingsPage(QWidget):
                 self.empty.setVisible(none)
                 self.tabs.setVisible(not none)
             if none:
-                _set(self.empty, _("Nichts gefunden."))
+                _set(self.empty, self._only_words() or _("Nichts gefunden."))
                 self.empty.setContentsMargins(px(EDGE), px(24), px(EDGE), 0)
                 self._heads()
                 return

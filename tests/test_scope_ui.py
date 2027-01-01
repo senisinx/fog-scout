@@ -368,6 +368,348 @@ def test_the_way_back_stands_first_in_its_area():
     assert settingspec.row_id(first) == "st.scope" and not {"st.scope"} & (settingspec.gone(True) | settingspec.gone(False))
 
 
+# ------------------------------------------------------------------ search, introduction, help, news, setup
+def _turn(app, n=6):
+    from PySide6.QtWidgets import QApplication
+    for _ in range(n):
+        app._poll()
+        QApplication.processEvents()
+        app._qt_refresh(force=True)
+        QApplication.processEvents()
+
+
+def _seen(app, key):
+    """The control of the settings comes on display (its area opens a moment later)."""
+    until = time.monotonic() + 5
+    w = app.qt.forms["settings"].controls[key][1]
+    while not w.isVisibleTo(app.qt) and time.monotonic() < until:
+        _turn(app, 1)
+        time.sleep(0.01)
+    return w.isVisibleTo(app.qt)
+
+
+def _search(app, query):
+    """What the search lists for ``query``."""
+    from fogscout import palette
+    app._qt_event("palette_open")
+    return palette.rank(query, [e.prepare() for e in app.qt._palette_entries], app.settings.get("palette_recent") or [])
+
+
+def test_the_search_finds_what_is_there_and_says_where_the_rest_went(app_root, monkeypatch):
+    app = test_scope._app(app_root, monkeypatch, test_scope._usual(scope="minimal"))
+    q = app.qt
+    asked = []
+    monkeypatch.setattr(overview, "last_rounds", lambda *a, **k: asked.append(a) or [])
+    try:
+        hits = _search(app, "Statistik")
+        assert [(e.kind, e.title) for e in hits] == [("only", "Statistik")] and "Umfang" in hits[0].sub
+        assert set(dict.keys(q.forms)) <= {"settings", "log"}                        # reading the pages built none of the hidden ones
+        for word, title in (("Spotify", "Verbindungen"), ("Aufnahme starten", "Aufnahme starten"), ("Systemwerte", "Overlay"),
+                            ("Lobby gefunden", "Lobby gefunden"), ("Rechner", "Rechner")):
+            hits = _search(app, word)
+            assert hits and {e.kind for e in hits} == {"only"} and hits[0].title == title and len(hits) <= 3, (word, hits)
+        for word in ("Deckkraft", "Hotkeys", "Midwich", "Schriftgrösse", "Maps", "Einstellungen"):
+            hits = _search(app, word)
+            assert hits and "only" not in {e.kind for e in hits}, word               # what is there goes first, alone
+        hits = _search(app, "Loadouts")
+        assert hits[0].kind == "setting" and "Loadouts der Mitspieler" in [e.title for e in hits] and "only" not in {e.kind for e in hits}
+        q.show_page("overview")
+        app._palette_event("palette_pick", (hits[0].id, False))
+        _turn(app)
+        assert q.current_key() == "settings" and _seen(app, "mp.loadouts")
+        assert not {e.kind for e in _search(app, "")} & {"only", "round"} and not asked       # no round is looked up for it
+        before = json.dumps(app.settings.data, sort_keys=True, default=str)
+        q.show_page("overview")
+        shown = []
+        monkeypatch.setattr(q, "reveal", lambda page, key: shown.append((page, key)))
+        app._palette_event("palette_pick", ("o:Statistik", False))
+        assert shown == [("settings", "st.scope")] and q.current_key() == "settings"
+        assert json.dumps(app.settings.data, sort_keys=True, default=str) == before and app._minimal()
+        assert app.set_scope("all") == app.DONE
+        hits = _search(app, "Statistik")
+        assert ("page", "Statistik") in {(e.kind, e.title) for e in hits} and "only" not in {e.kind for e in q._palette_entries} and asked
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+@pytest.mark.parametrize("language", ["de", "ru", "ja"])
+def test_both_lines_of_a_hit_and_the_keys_below_are_whole(win, qapp, zoom, language):
+    from PySide6.QtGui import QFontMetrics
+
+    from fogscout import i18n, qt_theme
+    from fogscout.palette import Entry
+    old, spoken = (qt_theme.current_dark(), qt_theme.current_zoom()), i18n.current()
+    i18n.set_language(language)
+    try:
+        win.apply_theme(True, zoom)
+        box = win.palette
+        win.resize(560, 480)
+        win.show()
+        box.open([Entry("only", "o:x", i18n._("Statistik"), i18n._("Umstellen unter Einstellungen → Allgemein → Umfang."), action="scope")],
+                 text=i18n._("Statistik"))
+        qapp.processEvents()
+        assert box.rows.count() == 2 and not box.rows.verticalScrollBar().isVisible()
+        high = QFontMetrics(box.rows.font()).height()
+        assert high >= 15 * zoom
+        assert box.rows.sizeHintForRow(1) - 8 >= 2 * high - 4, (box.rows.sizeHintForRow(1), high)
+        assert box.hint.height() >= box.hint.heightForWidth(box.hint.width())
+        box.open([Entry(kind, f"{kind}:{i}", "Map", "Map") for kind in ("page", "setting", "map") for i in range(4)], text="Map")
+        win.resize(560, 420)
+        qapp.processEvents()
+        assert box.rows.verticalScrollBar().isVisible() and not box.rows.horizontalScrollBar().isVisible()
+        assert box.rows.visualItemRect(box.rows.item(1)).width() == box.rows.viewport().width()
+        assert box.card.rect().contains(box.hint.geometry()) and box.rows.geometry().bottom() < box.hint.geometry().top()
+        box.close_palette()
+    finally:
+        i18n.set_language(spoken)
+        win.apply_theme(*old)
+
+
+def test_an_entry_picked_after_the_scope_changed_does_not_run(app_root, monkeypatch):
+    app = test_scope._app(app_root, monkeypatch, test_scope._usual(rec_folder="", tour_state="done"))
+    q = app.qt
+    try:
+        app._qt_event("palette_open")
+        found = next(e.id for e in q._palette_entries if e.kind == "setting" and e.title == "Lobby gefunden")
+        assert app.set_scope("minimal") == app.DONE
+        ran, shown = [], []
+        for name in ("record_toggle", "mark_clip", "_palette_ask_fixed", "_show_round", "_help_open"):
+            monkeypatch.setattr(app, name, lambda *a, name=name: ran.append(name))
+        monkeypatch.setattr(q, "reveal", lambda page, key: shown.append(key))
+        from fogscout import palette
+        late = [("action", "record", None), ("action", "clip", None), ("action", "claude_week", None), ("action", "tour.stats", None),
+                ("page", "page", "stats"), ("round", "round", 1.0), ("setting", "found", app._palette_by_id[found].arg)]
+        for kind, action, arg in late:
+            shown.clear()
+            app._palette_run(palette.Entry(kind, "x", "x", action=action, arg=arg), False)
+            assert shown == ["st.scope"] and not ran, action
+    finally:
+        app.quit()
+
+
+def test_the_field_of_the_settings_says_it_too(win, qapp):
+    page = win._form("settings").areas
+    _minimal(win)
+    win.show_page("settings")
+    page.find.setText("spotify")
+    qapp.processEvents()
+    assert "Verbindungen" in page.empty.text() and "„Alles“" in page.empty.text()
+    page.find.setText("qqqqq")
+    qapp.processEvents()
+    assert page.empty.text() == "Nichts gefunden."
+    _minimal(win, False)
+    page.find.setText("spotify")
+    qapp.processEvents()
+    assert page.empty.isHidden()
+
+
+@pytest.mark.parametrize("size", [(1708, 1389), (560, 480)])
+def test_the_introduction_shows_only_what_is_there(app_root, monkeypatch, size):
+    app = test_scope._app(app_root, monkeypatch, test_scope._usual(scope="minimal", tour_state="done", ui_motion="off"))
+    q = app.qt
+    try:
+        q.show()
+        q.resize(*size)
+        _turn(app)
+        from fogscout import tour
+        for chapter, want in (("intro", ["welcome", "overview", "maps", "search", "end_minimal"]), ("overview", ["map", "switches"]),
+                              ("maps", ["find", "style"])):
+            assert app._tour_start(chapter)
+            seen = []
+            while q.tour.running():
+                _turn(app)
+                station = q.tour.walk.station
+                seen.append(station.id.split(".")[1])
+                assert not station.page or q.page_there(station.page)
+                assert q.tour.place.hole is not None or not station.counted, station.id
+                if not q.tour.walk.go(0) and len(seen) >= q.tour.walk.total:
+                    q.tour.end()
+                    break
+                q.tour.go(1)
+            assert seen == want
+        assert "Match-Daten" not in tour.chapter("intro").stations[-1].text and "Handbuch" in tour.chapter("intro").stations[-1].text
+        app._help_open("tour.stats")
+        assert not q.tour.running()
+    finally:
+        app.quit()
+
+
+def test_help_offers_only_what_is_there(win, qapp):
+    from fogscout import tour
+    _minimal(win)
+    win._help_clicked()
+    rows = win._help.rows
+    assert "match" not in rows and {k for k in rows if k.startswith("tour.")} == {"tour.overview", "tour.maps", "tour.settings", "tour.log"}
+    assert rows["scope"].accessibleName() == "Umfang" and "Loadouts" in rows["scope"].accessibleDescription()
+    win._help.close()
+    _minimal(win, False)
+    win._help_clicked()
+    rows = win._help.rows
+    assert "match" in rows and "scope" not in rows and len([k for k in rows if k.startswith("tour.")]) == len([c for c in tour.CHAPTERS if c.page])
+    win._help.close()
+
+
+def test_the_line_of_the_help_leads_to_the_row(app_root, monkeypatch):
+    app = test_scope._app(app_root, monkeypatch, test_scope._usual(scope="minimal"))
+    try:
+        app.qt.show()
+        app._qt_event("help", "scope")
+        _turn(app)
+        assert app.qt.current_key() == "settings" and _seen(app, "st.scope")
+    finally:
+        app.quit()
+
+
+def test_the_news_keep_every_tile_and_the_buttons_of_what_is_there(win, qapp):
+    from PySide6.QtWidgets import QLabel, QPushButton
+    from fogscout import whatsnew
+    tiles = [whatsnew.Tile(place, f"Titel {place}", "Ein Satz.") for place in whatsnew.PLACES]
+    for minimal, region in ((True, False), (True, True), (False, False)):
+        _minimal(win, minimal, region)
+        there = []
+        for tile in tiles:
+            box = win.news._tile(tile, 1.0)
+            words = [w.text() for w in box.findChildren(QLabel)]
+            assert tile.title in words and tile.text in words
+            button = box.findChildren(QPushButton)
+            assert bool(button) is not ("Nur bei „Alles“" in words)
+            there += [tile.place] if button else []
+        assert there == (["maps", "server", "settings"] if region else ["maps", "settings"] if minimal else list(whatsnew.PLACES))
+
+
+def test_news_answered_after_the_change_lead_to_the_row(app_root, monkeypatch):
+    app = test_scope._app(app_root, monkeypatch, test_scope._usual(scope="minimal"))
+    shown = []
+    try:
+        for name in ("_match_guide_open", "_guide_open"):
+            monkeypatch.setattr(app, name, lambda *a: pytest.fail("opened"))
+        monkeypatch.setattr(app.qt, "reveal", lambda page, key: shown.append(key))
+        for place in ("match", "obs", "rec", "stats"):
+            app._news_go(place)
+        assert shown == ["st.scope"] * 4
+        app._news_go("maps")
+        assert app.qt.current_key() == "maps"
+        app._news_go("")
+        assert app.qt.current_key() == "maps"
+    finally:
+        app.quit()
+
+
+def test_the_setup_asks_and_shows_the_steps_of_the_answer(app_root, monkeypatch):
+    app = test_scope._app(app_root, monkeypatch, test_scope._usual(scope="", tour_state="done"))
+    q = app.qt
+    try:
+        app.settings.data["welcome_seen"] = False               # the first start (test_scope's program had its own)
+        app.scope_choice_var.set(app._scope_chosen())
+        q.show()
+        q.show_setup(True)
+        _turn(app)
+        s = q.setup
+        s.next.click()
+        _turn(app)
+        cards = [s.pages[1].controls[k][1] for k in ("st.scope_minimal", "st.scope_all")]
+        assert [c.text() for c in cards] == ["Minimal", "Alles"] and not any(c.isChecked() for c in cards)
+        assert s.where.text() == "Schritt 2 von 6" and s.rows[5].isVisibleTo(s)
+        unsaid = s.pages[1].controls["st.scope_open"][1]
+        assert "„Alles“" in unsaid.text() and unsaid.isVisibleTo(s)
+        until = time.monotonic() + 20
+        while s.wants_map() and time.monotonic() < until:       # a real map, read in a thread
+            _turn(app, 1)
+            time.sleep(0.02)
+        assert all(c.pic is not None and c.pic is app._preview_sample() for c in s.scenes) and [c.more for c in s.scenes] == [False, True]
+        cards[0].click()
+        _turn(app)
+        assert app._minimal() and [c.isChecked() for c in cards] == [True, False] and not unsaid.isVisibleTo(s)
+        assert s.where.text() == "Schritt 2 von 5" and s.bar.maximum() == 5 and s.seen_label.text() == "2 von 5 angesehen"
+        assert s.rows[5].isHidden() and all(w.isHidden() for w in s.optional) and s.rows[4].text() == "Programmstart"
+        cards[0].click()                                        # the chosen one again: nothing changes
+        _turn(app)
+        assert app._minimal() and cards[0].isChecked()
+        gone = [s.pages[2].controls[k][1] for k in ("ov.sysinfo", "ov.today", "ov.media")] + [
+            s.pages[4].controls[k][1] for k in ("st.lobby_notify", "st.notify_background_only")]
+        assert not any(w.isVisibleTo(s.pages[2]) or w.isVisibleTo(s.pages[4]) for w in gone)
+        for step in (3, 4, 5):
+            assert s.next.text() == "Weiter"
+            s.next.click()
+            _turn(app)
+            assert s.where.text() == f"Schritt {step} von 5"
+        assert s.next.text() == "Fertig" and s.pages[4].controls["st.autostart"][1].isVisibleTo(s)
+        s.back.click()
+        assert s.steps.currentIndex() == 3
+        s.rows[1].click()
+        cards[1].click()
+        _turn(app)
+        assert not app._minimal() and s.where.text() == "Schritt 2 von 6" and not s.rows[5].isHidden() and s.rows[4].text() == "Start und Meldungen"
+        assert gone[0].isVisibleTo(s.pages[2]) and gone[3].isVisibleTo(s.pages[4])
+        s.skip.click()
+        _turn(app)
+        assert app.settings.get("scope") == "all"
+    finally:
+        app.quit()
+
+
+def test_who_was_here_before_is_not_asked_and_finds_the_choice_marked(app_root, monkeypatch):
+    usual = {k: v for k, v in test_scope._usual().items() if k != "scope"}
+    app = test_scope._app(app_root, monkeypatch, usual)
+    q = app.qt
+    try:
+        assert q.current_key() != "setup" and not app._minimal() and scope.named(app.settings) == "all"
+        q.show()
+        q.show_setup(True)
+        q.setup.go(1)
+        _turn(app)
+        cards = [q.setup.pages[1].controls[k][1] for k in ("st.scope_minimal", "st.scope_all")]
+        assert [c.isChecked() for c in cards] == [False, True]
+        app.settings.data.update(scope="", welcome_seen=True)          # went on without a choice: "Alles" is what there is since
+        app._minimal_follow()
+        _turn(app)
+        assert [c.isChecked() for c in cards] == [False, True] and not app.scope_open.get()
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
+@pytest.mark.parametrize("language", ["de", "ru", "it"])
+def test_the_choice_of_the_setup_is_whole_at_every_size(win, qapp, zoom, language):
+    from PIL import Image
+    from fogscout import i18n, qt_pages, qt_theme
+    old, spoken = (qt_theme.current_dark(), qt_theme.current_zoom()), i18n.current()
+    try:
+        i18n.set_language(language)
+        win.apply_theme(True, zoom)
+        s = qt_pages.SetupPage(lambda *a: None)
+        s.setStyleSheet(win.styleSheet())
+        from fogscout.qt_common import rezoom
+        rezoom(s, zoom)
+        page = s.pages[1]
+        page.show_states({"st.scope_minimal": {"text": i18n._("Minimal"), "value": True}, "st.scope_all": {"text": i18n._("Alles"), "value": False}})
+        s.go(1)
+        s.show()
+        for w, h in ((560, 480), (900, 700), (1280, 720), (1920, 1080), (3440, 1440)):
+            s.resize(round(w * (zoom if w < 900 else 1)) - 60, h)
+            for _ in range(6):
+                qapp.processEvents()
+            for key in ("st.scope_minimal", "st.scope_all"):
+                card = page.controls[key][1]
+                for label in (card.name, card.what):
+                    assert label.height() >= label.heightForWidth(label.width()) and card.rect().contains(label.geometry()), (w, key)
+                assert card.width() >= 200
+                other = page.controls["st.scope_all"][1]
+                beside = other.geometry().top() == page.controls["st.scope_minimal"][1].geometry().top()
+                assert card.scene.isVisibleTo(s) is beside                       # below each other: words only, both seen at once
+                if beside:
+                    assert card.scene.geometry().bottom() < card.name.geometry().top() and card.scene.width() > 2 * card.scene.height() > 200
+                    card.scene.pic = Image.new("RGB", (300, 480))
+                    assert not card.grab().isNull()
+                else:
+                    assert other.mapTo(s, other.rect().bottomLeft()).y() < h or h < 481
+        s.close()
+    finally:
+        i18n.set_language(spoken)
+        qt_theme.set_dark(*old)
+
+
 # ------------------------------------------------------------------ pictures of the page
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
 def test_the_large_picture_fits_at_every_size_of_the_window(win, qapp, zoom):

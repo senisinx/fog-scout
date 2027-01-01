@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout,
                                QScrollArea, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
-from . import i18n, qt_icons, qt_theme, settingspec
+from . import i18n, qt_icons, qt_theme, scope, settingspec
 from .qt_settings import LIST_FROM
 from .status import DOT_STYLE
 from .i18n import N_, _
@@ -288,6 +288,10 @@ def _spec_keys(items):
                 yield from _spec_keys(rows)
         elif kind == "grid":
             yield from _spec_keys(it[2])
+        elif kind == "scope":                       # FSC-0081: there with one scope only
+            yield from _spec_keys(it[2])
+        elif kind == "choices":
+            yield from (key for key, _what in it[1])
         elif kind in ("group", "item", "part"):     # the settings' areas (settingspec)
             yield from settingspec.keys((it,))
         elif kind in ("check", "button", "combo", "slider", "label", "hint", "value", "plain", "hotkey", "preview", "entry",
@@ -1041,6 +1045,10 @@ class MainWindow(QMainWindow):
         """Does the scope in effect have the page ``key``? Every way to a page asks here (show_page)."""
         return key not in self.gone
 
+    def place_there(self, place) -> bool:
+        """… and what a tile of "Was ist neu" leads to (whatsnew.PLACES)?"""
+        return not self.minimal or place not in scope.HIDDEN_PLACES or place == scope.SERVER and self.page_there(place)
+
     def set_scope(self, minimal: bool, pages, rows):
         """What is to be seen now: ``pages`` and ``rows`` (settingspec.row_id) are not. A page on display that is gone gives
         way to the overview; pages already built stay as they are and are not filled any more."""
@@ -1054,6 +1062,7 @@ class MainWindow(QMainWindow):
         self._nav_texts()
         self.overview.set_minimal(minimal)
         self.maps.set_minimal(minimal)
+        self.setup.set_minimal(minimal)
         settings = dict.get(self.forms, "settings")
         if settings is not None:
             settings.areas.set_gone(rows)
@@ -1424,6 +1433,8 @@ class MainWindow(QMainWindow):
         found = []
         labels = dict(PAGES)
         for key, page in self.forms.items():
+            if not self.page_there(key):
+                continue
             for ckey, (kind, w, extra) in page.controls.items():
                 if kind not in SEARCH_KINDS:
                     continue
@@ -1523,6 +1534,10 @@ class MainWindow(QMainWindow):
         if hit is None:
             return
         key, w, folded = hit
+        areas = getattr(dict.get(self.forms, key), "areas", None)
+        if areas is not None and not areas.has(w):     # FSC-0081: the scope changed since
+            self.reveal(key, "st.scope")
+            return
         if not self.show_page(key):
             return
         self.search.clearFocus()

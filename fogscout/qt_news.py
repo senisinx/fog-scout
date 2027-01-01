@@ -186,6 +186,16 @@ class NewsLayer(QWidget):
         name.setObjectName("newsname")
         for w in (name, text):
             w.setContentsMargins(PAD, 0, 0, 0)
+        if not self._win.place_there(tile.place):                 # FSC-0081: "Minimal" has no such page
+            go = _label(_("Nur bei „Alles“"), "dim", wrap=True)
+            go.setObjectName("newsonly")
+            go.setContentsMargins(PAD, round(4 * z), 0, round(5 * z))
+            for w in (name, text, go):
+                words.addWidget(w)
+            words.insertStretch(2, 1)
+            lay.addWidget(spot, 0, Qt.AlignTop)
+            lay.addLayout(words, 1)
+            return box
         go.setObjectName("newsgo")
         go.setCursor(Qt.PointingHandCursor)
         go.setAccessibleName(f"{_(button)}: {tile.title}")

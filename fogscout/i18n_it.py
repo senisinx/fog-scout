@@ -9373,4 +9373,18 @@ T = {
         "La tua nota su questa mappa – salvata mentre scrivi. Vuoto = nessuna nota.",
     "Gilt für alle Maps.":
         "Vale per tutte le mappe.",
+    "Nur bei „Alles“":
+        "Solo con «Tutto»",
+    "Wie viel soll Fog Scout zeigen?":
+        "Quanto deve mostrare Fog Scout?",
+    "Nur Karte, Map-Name und Rundenzeit. Loadouts kannst du dazuschalten.":
+        "Solo la mappa, il suo nome e la durata del round. Puoi aggiungere i loadout.",
+    "Dazu Statistik, Aufnahmen, Rechner, Timer, 1v1, Server und mehr im Spiel.":
+        "In più statistiche, registrazioni, calcolatore, timer, 1v1, server e altro nel gioco.",
+    "Ohne Auswahl bleibt es bei „Alles“.":
+        "Senza una scelta resta «Tutto».",
+    "Fog Scout kann mit Windows starten und still im Infobereich (neben der Uhr) warten, bis DBD läuft.":
+        "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione.",
+    "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
+        "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche il manuale. {pages}",
 }

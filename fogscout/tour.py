@@ -32,7 +32,7 @@ class Station:
     targets: tuple = ()           # none: the card stands in the middle (welcome, the end)
     picture: str = ""             # qt_tour.SCENES
     facts: tuple = ()             # the fields of ``title`` and ``text``
-    when: str = ""                # a fact: only while it says something; "!fact": only while it does not
+    when: str = ""                # a fact: only while it says something; "!fact": only while it does not; several: all of them
     keys: str = ""                # the keys its picture shows (App._tour_keys)
     go_on: str = ""               # the words of the button instead of "Weiter"
     tab: str = ""                 # what it is about shows only with this tab open (as the kind "tab")
@@ -68,30 +68,34 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                "aus. Hier siehst du, was gerade läuft."), "overview", (("part", "map"),), "detect"),
     Station("intro.overlay", N_("Du bestimmst, was im Spiel erscheint"),
             N_("In dieser Reihe schaltest du die Elemente ein und aus. Mit „Anordnen“ schiebst du sie dorthin, wo du sie haben "
-               "willst."), "overlay", (("key", "ov.elements"),), "elements"),
+               "willst."), "overlay", (("key", "ov.elements"),), "elements", when="!minimal"),      # FSC-0081: what "Minimal" has
     Station("intro.maps", N_("Alle Karten zum Nachschauen"),
             N_("Ein Klick auf eine Map öffnet die grosse Ansicht. Du kannst Favoriten setzen, Notizen schreiben und eigene "
                "Kartenbilder hinzufügen."), "maps", (("part", "tile"), ("part", "tiles")), "maps"),
     # one of the two: with a key for the mark, without one
     Station("intro.mark", N_("Starke Szene? Drück {key}"),
             N_("{key} merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. "
-               "{recording}"), "recordings", _RECORDINGS, "mark", ("key", "recording"), when="key", keys="mark"),
+               "{recording}"), "recordings", _RECORDINGS, "mark", ("key", "recording"), when="!minimal key",
+            keys="mark"),
     Station("intro.mark_no_key", N_("Starke Szene? Merk sie dir"),
             N_("Eine Taste merkt sich die Stelle in der Aufnahme und speichert auf Wunsch gleich die letzten Sekunden als Clip. "
                "Gewählt ist noch keine, das geht unter Einstellungen → Hotkeys. {recording}"), "recordings", _RECORDINGS, "mark",
-            ("recording",), when="!key"),
+            ("recording",), when="!minimal !key"),
     Station("intro.share", N_("Clips schnell teilen"),
             N_("Mit „Schnell teilen“ kürzt du einen Clip, verdeckst die Namen und speicherst ihn. Den grossen Editor brauchst du "
-               "dafür nicht."), "recordings", (("tab", "rec_clips_tab"),) + _RECORDINGS, "share"),
+               "dafür nicht."), "recordings", (("tab", "rec_clips_tab"),) + _RECORDINGS, "share", when="!minimal"),
     Station("intro.stats", N_("Sieh, wie es läuft"),
             N_("Runden, Maps, Wartezeiten und Serien zählt Fog Scout selbst. Für genaue Kills und Escapes kannst du deine "
                "Match-Daten dazunehmen. Das richtest du später unter „Hilfe“ ein."), "stats",
-            (("model", "stats_dash"), ("model", "stats_empty")), "streak"),
+            (("model", "stats_dash"), ("model", "stats_empty")), "streak", when="!minimal"),
     Station("intro.search", N_("Nicht gefunden? Such danach"),
             N_("Strg+F findet jede Einstellung, jede Seite und jede Map."), "", (("nav", "search"),), "search", keys="search"),
     Station("intro.end", N_("Das war’s schon"),
             N_("Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch die Anleitung für die "
-               "Match-Daten und das Handbuch. {pages}"), facts=("pages",)),
+               "Match-Daten und das Handbuch. {pages}"), facts=("pages",), when="!minimal"),
+    Station("intro.end_minimal", N_("Das war’s schon"),
+            N_("Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}"),
+            facts=("pages",), when="minimal"),
 )),
     # The pages in the order of the navigation: asked about when one is opened for the first time (``offer``), else "Hilfe" and
     # the search start them. FSC-0135 (user: "Jede seite soll ein tutorial erhalten"): every page has one. The overview does not
@@ -102,13 +106,13 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                    "du sie selbst."), "overview", (("part", "map"),), "detect"),
         Station("overview.state", N_("Ist alles bereit?"),
                 N_("Erkennung, Aufnahme, PC und Server findest du hier zusammen. Klappt etwas nicht, siehst du es hier zuerst."),
-                "overview", (("part", "ops"),), "state"),
+                "overview", (("part", "ops"),), "state", when="!minimal"),
         Station("overview.switches", N_("Schnell ein und aus"),
                 N_("Hier schaltest du das Wichtigste direkt um, ohne in den Einstellungen zu suchen."), "overview",
                 (("part", "switches"),), "elements"),
         Station("overview.today", N_("Dein Tag auf einen Blick"),
                 N_("Hier zählt Fog Scout deine Runden von heute. Darunter stehen die letzten Runden und die Werte deines PCs."),
-                "overview", (("part", "today"),), "streak"),
+                "overview", (("part", "today"),), "streak", when="!minimal"),
     ), "overview", asks=False),
     Chapter("maps", N_("Maps"), (
         Station("maps.find", N_("Schnell zur richtigen Karte"),
@@ -116,7 +120,7 @@ CHAPTERS = (Chapter(INTRO, N_("Kurze Einführung"), (
                    "zuletzt gespielten Maps oder einen Realm."), "maps", (("part", "find"),), "find"),
         Station("maps.note", N_("Deine Notiz spielt mit"),
                 N_("Öffne eine Map und schreib auf, was du dir merken willst. In der nächsten Runde dort steht es im Spiel unter der "
-                   "Karte."), "maps", (("part", "note"), ("part", "tile"), ("part", "tiles")), "note"),
+                   "Karte."), "maps", (("part", "note"), ("part", "tile"), ("part", "tiles")), "note", when="!minimal"),
         Station("maps.style", N_("Karten nach deinem Geschmack"),
                 N_("Hier wählst du den Stil aller Karten. Mit „Kartenbild hinzufügen …“ unten auf der Seite nimmst du dein eigenes "
                    "Bild."), "maps", (("part", "styles"),), "style"),
@@ -285,7 +289,7 @@ def chapter(chapter_id: str, chapters=None) -> Chapter | None:
 # ------------------------------------------------------------------ the way through a chapter
 def holds(when: str, fact) -> bool:
     """Whether a station with this condition (Station.when) is shown; ``fact(name)`` = what the App says."""
-    return not when or bool(fact(when.lstrip("!"))) != when.startswith("!")
+    return all(bool(fact(w.lstrip("!"))) != w.startswith("!") for w in when.split())
 
 
 class Walk:

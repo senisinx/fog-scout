@@ -18,10 +18,10 @@ from .qt_common import PlainLabel, _label
 DIM = {True: 170, False: 110}          # alpha of the black over the window (dark, light)
 CARD_W = (420, 640)                    # the card's width: between these, 80 % of the window
 CARD_TOP = 0.14                        # the card's top as a share of the window's height
-ROW_H, HEAD_H = 44, 26
+ROW_H, HEAD_H = 44, 26                 # at 100 %
 FADE_MS = 120
 GROUP_TITLES = {"action": N_("Aktionen"), "page": N_("Seiten"), "setting": N_("Einstellungen"),
-                "map": N_("Maps"), "round": N_("Runden"), "claude": N_("Vorschlag von {ki}")}
+                "map": N_("Maps"), "round": N_("Runden"), "claude": N_("Vorschlag von {ki}"), "only": N_("Nur bei „Alles“")}
 ROLE = Qt.UserRole + 1                 # an item's ("head", title) / ("entry", Entry) / ("ask", question)
 
 
@@ -30,7 +30,7 @@ class _Rows(QStyledItemDelegate):
 
     def sizeHint(self, opt, index):
         kind = (index.data(ROLE) or ("entry",))[0]
-        return QSize(opt.rect.width(), HEAD_H if kind == "head" else ROW_H)
+        return QSize(0, round((HEAD_H if kind == "head" else ROW_H) * qt_theme.current_zoom()))      # as wide as the list
 
     def paint(self, p, opt, index):
         kind, value = index.data(ROLE) or ("entry", None)
@@ -125,7 +125,7 @@ class CommandPalette(QWidget):
         self.empty.hide()
         lay.addWidget(self.empty)
         self.hint = _label(_("Pfeiltasten wählen · Enter öffnen · Strg+Enter im Spiel bzw. die Aufnahme · Esc schliesst"),
-                           "dim")
+                           "dim", wrap=True)
         lay.addWidget(self.hint)
         self._fade = QGraphicsOpacityEffect(self)
         self.setGraphicsEffect(self._fade)
@@ -318,7 +318,8 @@ class CommandPalette(QWidget):
             self.show_waiting()
             self._post("palette_ask" if kind == "ask" else "palette_ask_stats", (value, self.permit))
             return
-        self._recent = palette.remember(self._recent, value.id)
+        if value.kind != "only":
+            self._recent = palette.remember(self._recent, value.id)
         self._return_to = self.permit = None          # a pick: the place it opens takes the focus
         self.hide()
         self._post("palette_pick", (value.id, bool(alt and value.alt)) + (
@@ -372,6 +373,8 @@ class CommandPalette(QWidget):
         rows_h = sum(self.rows.sizeHintForRow(i) for i in range(self.rows.count())) + 2 * self.rows.frameWidth() + 4
         self.rows.setFixedHeight(rows_h)
         self.card.setFixedWidth(w)
+        side = lay.contentsMargins()
+        self.hint.setFixedHeight(self.hint.heightForWidth(w - side.left() - side.right()))
         lay.invalidate()
         other = lay.sizeHint().height() - (rows_h if shown else 0)       # field, answer, hint and margins
         if shown:
