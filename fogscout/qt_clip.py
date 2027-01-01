@@ -309,7 +309,7 @@ _closed_pumping = False
 
 def running_saves() -> list:
     """The files the clip editors are still writing (the App holds back an update restart meanwhile)."""
-    return [job.out for job in _SAVES]
+    return [job.out for job in list(_SAVES)]         # (FSC-0133: asked by the recorder's thread, too)
 
 
 def saving_sources() -> set:

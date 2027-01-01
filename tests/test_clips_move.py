@@ -397,6 +397,40 @@ def test_deleting_the_copy_leaves_another_file_of_that_name_alone(sticks, monkey
         assert fh.read() == b"another one"
 
 
+def test_deleting_the_copy_of_an_original_whose_folder_is_gone(sticks, monkeypatch):
+    r = _start(sticks)
+    _made(r, sticks)
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _go(r)
+    shutil.rmtree(clips_dir(sticks["D"]))
+    r.delete_clip(NAME, None, F)
+    _work(r)
+    assert _lie(sticks) == {"D": [], "F": []} and _entries(sticks, "F") == []
+
+
+def test_deleting_waits_while_the_index_of_the_original_cannot_be_read(sticks, monkeypatch):
+    """Else the copy was gone, the original stayed, and the clip came back."""
+    r = _start(sticks)
+    _made(r, sticks)
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _go(r)
+    monkeypatch.setattr(r.clip_moves, "_job", lambda _key: test_farming_folder._raise(PermissionError(13, "x")))
+    r.delete_clip(NAME, None, F)
+    _work(r)
+    assert _lie(sticks) == {"D": [NAME], "F": [NAME]} and any("nicht gelöscht" in text for text in _said(r))
+
+
+def test_a_drive_that_tells_another_time_each_time_is_given_up(sticks, monkeypatch):
+    r, made, real = _start(sticks), [], clipmove.copy
+    monkeypatch.setattr(clipmove, "copy", lambda *args: made.append(1) or real(*args))
+    monkeypatch.setattr(farmmove, "_which", lambda _path: "1-2")
+    _made(r, sticks)
+    for _ in range(8):
+        r.clip_moves._later.clear()
+        _go(r)
+    assert len(made) == farmmove.TRIES and _said(r) == [STAYS] and _lie(sticks) == {"D": [NAME], "F": []}
+
+
 def test_a_copy_that_was_changed_before_it_got_its_name_is_made_anew(sticks, monkeypatch):
     """It was read back in full, and then somebody was at it while it waited for its name."""
     r, real, hurt = _start(sticks), clipmove.copy, []

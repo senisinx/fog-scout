@@ -149,12 +149,20 @@ class ClipMoves(farmmove.Moves):
     def _claimed(self, job):
         return _as_round(job.hit)
 
-    def deleted(self, place, name):
-        """The user deleted the copy: the clip is meant, so its original goes too."""
-        key = self.held.pop((place, f"{CLIPS_DIR}/{name}"), None)
-        job = self._job(key) if key is not None else None
-        if job is not None and job.move is not None and job.move.files:         # the one the copy was made of, no other of that name
-            self.rec.cmds.put(("clip_delete", (os.path.basename(key[2]), None, "", job.move.files[0][4])))
+    def original(self, place, name):
+        """(its name, which file it is) of what this copy was made of, None = it is no copy, or that is gone. OSError: not to be read now."""
+        key = self.held.get((place, f"{CLIPS_DIR}/{name}"))
+        try:
+            job = self._job(key) if key is not None else None
+        except FileNotFoundError:                                 # no index, no original
+            return None
+        return (os.path.basename(key[2]), job.move.files[0][4]) if job is not None and job.move is not None and job.move.files else None
+
+    def deleted(self, place, name, of):
+        """The user deleted the copy: the clip is meant, so its original (``original``, asked before) goes too – no other of that name."""
+        self.held.pop((place, f"{CLIPS_DIR}/{name}"), None)
+        if of is not None:
+            self.rec.cmds.put(("clip_delete", (of[0], None, "", of[1])))
 
 
 def _as_round(c) -> Recording:

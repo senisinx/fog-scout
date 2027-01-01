@@ -603,9 +603,13 @@ class Moves:
     def _name(self, job, parts):
         def now(p):
             return fsops.identity(os.stat(fsops.rel_path(job.src, p.name)))
-        if job.move.files or self._blocked(job.src, job.at, job.recs, job.hit) or any(now(p) != p.ident or _which(p.path) != p.there for p in parts):
+        if job.move.files or self._blocked(job.src, job.at, job.recs, job.hit) or any(now(p) != p.ident for p in parts):
             self._drop(parts)                                       # copied anew when it is free
             self._wait(job.key)
+            return
+        if any(_which(p.path) != p.there for p in parts):           # somebody was at it – or this drive tells it otherwise each time
+            self._drop(parts)
+            self._failed(job.key)                                   # … so not for ever
             return
         names = self._names(job, [p.name for p in parts])
         self._note(job, [(p.name, names[p.name], p.size, p.sha256, p.ident) for p in parts])

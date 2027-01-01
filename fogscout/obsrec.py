@@ -2868,6 +2868,7 @@ class Recorder(threading.Thread):
             return
         try:
             self._still_there(folder, at)
+            of = self.clip_moves.original(place, name)           # first: without it the clip would come back
             fsops.delete_inside(folder, os.path.join(cdir, name), ident)     # 1.33.5 (S2): Clips/ no link either
         except FileNotFoundError:
             pass
@@ -2879,7 +2880,7 @@ class Recorder(threading.Thread):
         clips = load_clips(cdir, strict=True)
         if any(c.file == name for c in clips) and filekey.place_at(folder) == at:
             save_clips(cdir, [c for c in clips if c.file != name])
-        self.clip_moves.deleted(place, name)
+        self.clip_moves.deleted(place, name, of)
         self._post("changed", what="clip_delete", file=name)
         self._look_at_space(force=True)
         self._seen_anew(place)
