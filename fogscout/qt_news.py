@@ -93,6 +93,7 @@ class NewsLayer(QWidget):
         self.head, self.scroll, self.foot = self._head(z), QScrollArea(), self._foot(z)
         self.scroll.setObjectName("tourscroll")
         self.scroll.setWidgetResizable(True)
+        self.scroll.setMinimumHeight(1)                       # with little in it: else Qt keeps some 75 px for it and squeezes the head
         self.scroll.setFrameShape(QFrame.NoFrame)
         self.scroll.setFocusPolicy(Qt.NoFocus)                # the keys come here anyway (keyPressEvent)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)

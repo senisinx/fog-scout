@@ -626,7 +626,9 @@ class YouTubeUpload:
                                        (fsops.rel_path(yt.folder, job.rel) or "") if yt.folder and state != "away" else ""))
         n = sum(r.out for r in rows)
         head = _("{n} Videos warten", n=n) if n > 1 else _("1 Video wartet") if n else _("Kein Video wartet")
-        return qt_uploads.Uploads(head, status[:1].upper() + status[1:] if n and not said else "", tuple(rows))
+        note = status[:1].upper() + status[1:] if n and not said else "" if rows else \
+            _("Hier stehen deine Clips und Runden, bis sie auf YouTube sind.")
+        return qt_uploads.Uploads(head, note, tuple(rows))
 
     def _yt_list_open(self):
         if getattr(self, "youtube", None) is None:

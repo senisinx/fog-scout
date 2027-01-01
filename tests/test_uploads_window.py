@@ -220,6 +220,27 @@ def test_how_it_goes(win, qapp, tmp_path, how):
 
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
+def test_nothing_is_squeezed_when_the_last_one_is_up(win, qapp, tmp_path, zoom):
+    """Test round 1.65: open while the last upload ended, the head was pressed together and its two lines lay on each other."""
+    from PySide6.QtWidgets import QLabel
+    app = Page(win, tmp_path, _job("Clips/a.mp4"))
+    win.apply_theme(True, zoom)
+    app._yt_list_open()
+    app.youtube.jobs = []
+    app._yt_list_show()
+    for size in SIZES:
+        win.resize(*size)
+        _settle(qapp)
+        layer = win.uploads
+        assert layer.title.text() == "Kein Video wartet" and "bis sie auf YouTube sind" in layer.note.text()
+        assert layer.kicker.geometry().bottom() < layer.title.geometry().top(), size
+        for w in layer.card.findChildren(QLabel):
+            if w.isVisible():
+                assert w.parentWidget().rect().contains(w.geometry()), (size, w.text())
+                assert w.height() >= (w.heightForWidth(w.width()) if w.wordWrap() else w.minimumSizeHint().height()), (size, w.text())
+
+
+@pytest.mark.parametrize("zoom", [1.0, 1.5])
 def test_it_fits_every_window(win, qapp, tmp_path, zoom):
     from PySide6.QtWidgets import QLabel, QPushButton
     app = Page(win, tmp_path, _job("Clips/a.mp4", hide=True), *(_job(f"Clips/2026-12-31 22-3{i} Raccoon City Police Station East Wing.mp4") for i in range(5)))

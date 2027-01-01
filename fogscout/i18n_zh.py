@@ -9066,6 +9066,7 @@ T = {
         "等待中",
     "Namen werden verdeckt":
         "名称将被遮住",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "你的片段和对局会显示在这里，直到上传到 YouTube。",
     "Kein Video wartet":
         "没有等待中的视频",
     "Jetzt hochladen":
