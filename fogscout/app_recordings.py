@@ -103,7 +103,7 @@ def rec_card_text(d: dict | None, extra_s: float = 0.0, clip_s: int = 0, now: fl
             cause = why.rsplit("(", 1)[-1].rstrip(")") if why.endswith(")") else ""   # keep only the cause
             why = _("Ursache: {cause}", cause=cause_words(cause)) if cause else ""
         return _("OBS nicht erreichbar"), (_("OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → "
-                                              "Verbindungen → OBS-Verbindung → Verbindung testen). {why}",
+                                              "Verbindungen → OBS → Verbindung testen). {why}",
                                               why=why).strip()), ""     # 1.38.10: was „Aufnahmen“ (moved in 1.28)
     rec, paused = bool(d.get("recording")), bool(d.get("paused"))
     secs = float(d.get("seconds") or 0.0) + (extra_s if rec and not paused else 0.0)

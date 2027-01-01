@@ -4530,8 +4530,8 @@ T = {
         'OBS 正在跳帧（{total} 帧中 {n} 帧，编码器过载），请在 OBS 中降低预设或分辨率。',
     'OBS nicht erreichbar':
         '无法连接 OBS',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        '请启动 OBS，启用其 WebSocket 服务器，检查端口/密码（设置 → 连接 → OBS 连接 → 测试连接）。{why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        '请启动 OBS，启用其 WebSocket 服务器，检查端口/密码（设置 → 连接 → OBS → 测试连接）。{why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS 渲染时丢帧（{total} 帧中 {n} 帧，显卡繁忙）。',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         '建议',
     'OBS-Verbindung':
         'OBS 连接',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS 端口和密码在“连接 → OBS 连接”中。',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS 端口和密码在“连接 → OBS”中。',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '画质：{word} – {size} 下 {mbps} Mbit/s',
     'Qualität: Einstellungen prüfen':

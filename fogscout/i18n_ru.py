@@ -4530,8 +4530,8 @@ T = {
         'OBS пропускает кадры ({n} из {total}, кодировщик перегружен) — понизьте предустановку или разрешение в OBS.',
     'OBS nicht erreichbar':
         'OBS недоступен',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'Запустите OBS, включите его сервер WebSocket, проверьте порт/пароль (Настройки → Подключения → Подключение к OBS → Проверить подключение). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'Запустите OBS, включите его сервер WebSocket, проверьте порт/пароль (Настройки → Подключения → OBS → Проверить подключение). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS теряет кадры при рендеринге ({n} из {total}, видеокарта занята).',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         'Предложения',
     'OBS-Verbindung':
         'Подключение к OBS',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'Порт и пароль OBS — в «Подключения → Подключение к OBS».',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'Порт и пароль OBS — в «Подключения → OBS».',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         'Качество: {word} — {mbps} Мбит/с при {size}',
     'Qualität: Einstellungen prüfen':

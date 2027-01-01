@@ -4530,8 +4530,8 @@ T = {
         'OBS salta fotogrammi ({n} di {total}, encoder sovraccarico) – abbassa il preset o la risoluzione in OBS.',
     'OBS nicht erreichbar':
         'OBS non raggiungibile',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'Avvia OBS, attiva il suo server WebSocket, controlla porta/password (Impostazioni → Connessioni → Connessione OBS → Prova connessione). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'Avvia OBS, attiva il suo server WebSocket, controlla porta/password (Impostazioni → Connessioni → OBS → Prova connessione). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS perde fotogrammi durante il rendering ({n} di {total}, scheda grafica occupata).',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         'Suggerimenti',
     'OBS-Verbindung':
         'Connessione OBS',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'Porta e password di OBS sono in Connessioni → Connessione OBS.',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'Porta e password di OBS sono in Connessioni → OBS.',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         'Qualità: {word} – {mbps} Mbit/s a {size}',
     'Qualität: Einstellungen prüfen':

@@ -3358,8 +3358,8 @@ EN = {
     'OBS lässt Bilder aus ({n} von {total}, Kodierer überlastet) – in OBS Voreinstellung oder Auflösung senken.':
         'OBS is skipping frames ({n} of {total}, encoder overloaded) – lower the preset or resolution in OBS.',
     'OBS nicht erreichbar': 'OBS not reachable',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'Start OBS, enable its WebSocket server, check port/password (Settings → Connections → OBS connection → Test connection). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'Start OBS, enable its WebSocket server, check port/password (Settings → Connections → OBS → Test connection). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS is missing frames while rendering ({n} of {total}, graphics card busy).',
     'Pause': 'Pause',
@@ -4078,8 +4078,8 @@ EN = {
     "Vorschläge": "Suggestions",
     # 1.28 (user): the connection to OBS on the tab "Verbindungen"
     "OBS-Verbindung": "OBS connection",
-    "Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.":
-        "OBS port and password are under Connections → OBS connection.",
+    "Port und Passwort von OBS stehen unter Verbindungen → OBS.":
+        "OBS port and password are under Connections → OBS.",
     # 1.29 (user: "OBS-Aufnahmen mit guter Qualität"): recquality, the recording card
     "Qualität: {word} – {mbps} Mbit/s bei {size}": "Quality: {word} – {mbps} Mbit/s at {size}",
     "Qualität: Einstellungen prüfen": "Quality: check the settings",

@@ -4530,8 +4530,8 @@ T = {
         'OBS가 프레임을 건너뛰고 있습니다({total}개 중 {n}개, 인코더 과부하) – OBS에서 프리셋이나 해상도를 낮추세요.',
     'OBS nicht erreichbar':
         'OBS에 연결할 수 없음',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'OBS를 시작하고 WebSocket 서버를 켜고 포트/비밀번호를 확인하세요(설정 → 연결 → OBS 연결 → 연결 테스트). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'OBS를 시작하고 WebSocket 서버를 켜고 포트/비밀번호를 확인하세요(설정 → 연결 → OBS → 연결 테스트). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS가 렌더링 중 프레임을 놓치고 있습니다({total}개 중 {n}개, 그래픽 카드 사용량 높음).',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         '제안',
     'OBS-Verbindung':
         'OBS 연결',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS 포트와 비밀번호는 연결 → OBS 연결에 있습니다.',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS 포트와 비밀번호는 연결 → OBS에 있습니다.',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '품질: {word} – {size}에서 {mbps}Mbit/s',
     'Qualität: Einstellungen prüfen':

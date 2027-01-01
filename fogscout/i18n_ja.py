@@ -4530,8 +4530,8 @@ T = {
         'OBS がフレームをスキップしています（{total} 中 {n}、エンコーダーの過負荷）– OBS でプリセットまたは解像度を下げてください。',
     'OBS nicht erreichbar':
         'OBS に接続できません',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'OBS を起動し、WebSocket サーバーを有効にして、ポート/パスワードを確認してください（「設定」→「接続」→「OBS 接続」→「接続をテスト」）。{why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'OBS を起動し、WebSocket サーバーを有効にして、ポート/パスワードを確認してください（「設定」→「接続」→「OBS」→「接続をテスト」）。{why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS がレンダリング中にフレームを落としています（{total} 中 {n}、グラフィックカードが高負荷）。',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         '候補',
     'OBS-Verbindung':
         'OBS 接続',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS のポートとパスワードは「接続」→「OBS 接続」にあります。',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS のポートとパスワードは「接続」→「OBS」にあります。',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '品質：{word} – {size} で {mbps} Mbit/s',
     'Qualität: Einstellungen prüfen':

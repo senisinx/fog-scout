@@ -475,7 +475,7 @@ class SettingsTab:
             _("Fog Scout startet die Aufnahme am Ladebildschirm oder beim Map-Banner und stoppt sie beim erkannten Rundenende. OBS braucht es "
               "dafür nicht.") if obsrec.own_wanted(self.settings) else tooltip.tip_for_label("Jede Runde aufnehmen"))
         self._reg("st.more.rec_link_hint", ui.Label(rc, text=_(
-            "Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung."),
+            "Port und Passwort von OBS stehen unter Verbindungen → OBS."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         # 1.28 (user: "warum ist OBS auf einer separaten Seite und nicht in Verbindungen"): the connection to OBS
         # (port, password, test) is a card of its own on the tab "Verbindungen"; recording stays on "Aufnahmen"
