@@ -48,6 +48,8 @@ CV_THREADS = 2                    # FSC-0091: OpenCV's own pool, one thread per 
 cv2.setNumThreads(CV_THREADS)     # for the whole process, before the first window capture (a pool started there crashed)
 END_CHECK_INTERVAL = 0.5          # seconds between two looks for result screen / lobby / loading screen …
 END_IDLE_INTERVAL = 1.0           # … and while nothing points to the end yet (whole-screen grab: ~14 MB each)
+CALM_INTERVAL = 1.9               # … with "Minimal", well into a round: every second tick (one a second). One picture of the
+#                                   whole screen is the dearest step left there (3440×1440: 38 ms, 17 of them CPU)
 LOADOUT_INTERVAL = 0.5           # 1.57: seconds between two looks at the pause menu's loadouts (while it is open);
                                   # 1.57.14: 0.9 before – the user opens it for a second or two
                                   # 1.57.4: every whole-screen look (1 s) – before 1.5 s, a menu open for 2 s gave one
@@ -160,6 +162,12 @@ def same_round_again(gen, previous, ended: bool, since_start: float) -> bool:
     as in the app, _hist_follow: before, points, hooks and loadouts began again at a layout corrected later)."""
     return (gen is not None and previous is not None and not ended
             and (since_start < LOADOUT_SAME_ROUND_S or gen[1] != "auto"))
+
+
+def is_calm(*, minimal: bool, live: bool, in_match: bool, session: bool, candidate, since_start: float) -> bool:
+    """Every second tick may go without a picture (pure, FSC-0081): "Minimal", well into the round, no banner in sight and
+    nothing that points to its end – from the first sign on the looks come as quickly as ever. The pointer is asked every tick."""
+    return minimal and live and in_match and not session and candidate is None and since_start >= MID_MATCH_AFTER
 
 
 def scan_rate(base: float, *, in_match: bool, session: bool, since_button: float, since_loading: float,
@@ -507,7 +515,7 @@ class DetectionWorker(threading.Thread):
         menu_misses = 0                   # 1.57.14: menu looks in a row without a board (another screen with a pointer)
         quit_t = -1e9                     # 1.57.21: when "QUIT" (the pause menu) was read last – a controller's menu
         round_since = 0.0                 # 1.57.14: … the round's first map (loadouts: shown again = same round)
-        last_end_check = 0.0
+        last_end_check = last_banner_look = 0.0
         looks = LookLog()                 # 1.57.111: which round-end looks are written down
         last_status = None
         black_since = None
@@ -520,7 +528,8 @@ class DetectionWorker(threading.Thread):
                 fails, failed = (fails if failed else 0), False   # a tick that ends in "continue" counts as fine
                 before, tick = tick, time.time()
                 if tick < before - 2:            # 1.57.174 (audit): the clock was set back – every "last look" lay in
-                    window_checked = last_end_check = last_lobby = last_start_look = last_loadout = 0.0    # the future,
+                    window_checked = last_end_check = last_banner_look = 0.0       # the future,
+                    last_lobby = last_start_look = last_loadout = 0.0
                     score_next = hook_next = 0.0                              # and nothing was looked at until then
                     session_t, named_t, last_seen = min(session_t, tick), min(named_t, tick), min(last_seen, tick)
                 self.times.end()                 # 1.38.22: the previous look's steps (sum, without the sleep)
@@ -703,11 +712,15 @@ class DetectionWorker(threading.Thread):
                 # of two). Due exactly as below (same tracker state; not on the tick the map changes); a banner
                 # seen leaves it unused, as the look below needs no banner.
                 end_tried = False
+                calm = is_calm(minimal=scope.minimal(self.settings), live=source is None, session=session,
+                               in_match=self.map_on_screen and tracker.in_trial, candidate=tracker.candidate,
+                               since_start=tick - trial_since)
+                end_idle = CALM_INTERVAL if calm else END_IDLE_INTERVAL
                 if (source is None and not shot and window is not None and self.map_on_screen
                         and self.watch_gen is not None and self.watch_gen == tracker_gen
                         and tracker.active and not tracker.ended
                         and not (session and tick - session_t < NO_BANNER_S)      # 1.57.174: a banner – no look then
-                        and tick - last_end_check >= (END_CHECK_INTERVAL if tracker.candidate else END_IDLE_INTERVAL)):
+                        and tick - last_end_check >= (END_CHECK_INTERVAL if tracker.candidate else end_idle)):
                     try:
                         whole = grab((0, 0, fw, fh))
                         end_tried = True
@@ -715,8 +728,11 @@ class DetectionWorker(threading.Thread):
                         whole = None
                     if whole is not None:
                         shot.append(whole)
-                if self.settings.get("auto_detect", True) and (source is not None or window is not None):
+                # the banner is cut from the picture taken for the round's end; without one it has its own pace
+                banner_due = not calm or end_tried or tick - last_banner_look >= CALM_INTERVAL
+                if self.settings.get("auto_detect", True) and (source is not None or window is not None) and banner_due:
                     # ------------------------------------------------ banner search
+                    last_banner_look = tick
                     box = (int(ROI[0] * fw), int(ROI[1] * fh), int((ROI[2] - ROI[0]) * fw), int((ROI[3] - ROI[1]) * fh))
                     try:
                         img = grab(box)
@@ -961,7 +977,7 @@ class DetectionWorker(threading.Thread):
                     game, foreground, pointer = self._pointer_over(window, source)
                     obs = full = look = None
                     paused = bool(pointer) or (foreground and tick - quit_t <= MENU_QUIT_HOLD_S)   # 1.57.21
-                    interval = END_CHECK_INTERVAL if tracker.candidate else END_IDLE_INTERVAL
+                    interval = END_CHECK_INTERVAL if tracker.candidate else end_idle
                     if (self.loadouts_wanted and loadout_votes.looks and not loadout_votes.placed
                             and not paused and source is None and hud_looks < LOADOUT_HUD_LOOKS):
                         interval = min(interval, LOADOUT_HUD_INTERVAL)      # 1.57.7: the HUD looks after the menu
