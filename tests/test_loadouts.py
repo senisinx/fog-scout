@@ -482,6 +482,7 @@ def test_below_each_name_the_perks_stand_in_one_row():
     assert abs(x - (0.177 * 3440 + face * layout.LOADOUT_NAME_X)) <= 1          # right of the status icon
     assert abs(y - (0.504 * 1440 + face * layout.LOADOUT_NAME_Y - size / 2)) <= 1   # beside the status icon
     assert pic.size == loadout_size(size, round((0.586 - 0.504) * 1440) + size, True, row=True)
+    assert abs(y + size / 2 - (0.504 * 1440 - 24)) <= 2               # test round 2.0: the middle of the icon's ring
     assert y + size <= 0.504 * 1440 + 0.11 * face                     # 1.57.17: above the name and the bar below it
     assert y >= 0.504 * 1440 - 1.07 * face                            # … below the row above
     assert x >= 0.177 * 3440 + 2.4 * face                             # … right of the status icon and its marks
