@@ -9069,6 +9069,7 @@ T = {
         "待機中",
     "Namen werden verdeckt":
         "名前は隠されます",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "クリップとラウンドは、YouTube にアップロードされるまでここに表示されます。",
     "Kein Video wartet":
         "待機中の動画はありません",
     "Jetzt hochladen":

@@ -9069,6 +9069,7 @@ T = {
         "대기 중",
     "Namen werden verdeckt":
         "이름이 가려집니다",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "클립과 라운드는 YouTube에 올라갈 때까지 여기에 표시됩니다.",
     "Kein Video wartet":
         "대기 중인 영상 없음",
     "Jetzt hochladen":

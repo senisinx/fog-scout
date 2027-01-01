@@ -9112,6 +9112,7 @@ T = {
         "in attesa",
     "Namen werden verdeckt":
         "i nomi verranno nascosti",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Qui trovi le tue clip e partite finché non sono su YouTube.",
     "Kein Video wartet":
         "Nessun video in attesa",
     "Jetzt hochladen":

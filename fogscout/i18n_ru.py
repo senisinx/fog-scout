@@ -9104,6 +9104,7 @@ T = {
         "ожидает",
     "Namen werden verdeckt":
         "имена будут скрыты",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Здесь видны ваши клипы и раунды, пока они не загружены на YouTube.",
     "Kein Video wartet":
         "Нет ожидающих видео",
     "Jetzt hochladen":

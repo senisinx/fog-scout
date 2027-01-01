@@ -7555,6 +7555,7 @@ EN = {
         "waiting",
     "Namen werden verdeckt":
         "names will be hidden",
+    "Hier stehen deine Clips und Runden, bis sie auf YouTube sind.": "Your clips and rounds are listed here until they are on YouTube.",
     "Kein Video wartet":
         "No video waiting",
     "Jetzt hochladen":
