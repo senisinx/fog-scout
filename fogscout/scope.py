@@ -123,7 +123,7 @@ FEATURES = (
 )
 OFF = {path: off for f in FEATURES if not f.minimal for path, off in f.off}
 CHOICES = tuple(f.choice for f in FEATURES if f.choice)
-# steps of App._tick_overlay with nothing to do while "Minimal" is in effect (App._scope_effects leaves each at rest)
+# steps of App._tick_overlay with nothing to do while "Minimal" is in effect (app_scope's steps leave each at rest)
 IDLE_STEPS = frozenset(("_joined_ahead_tick", "_rec_tick", "_scene_tick", "_youtube_tick"))
 
 
