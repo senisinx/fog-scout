@@ -608,7 +608,7 @@ def test_a_deleted_project_file_is_never_made_again(qapp, clip, tmp_path, reg):
         assert reg.wait_idle(30) and not os.path.exists(path)
         local = os.listdir(str(tmp_path / "local"))
         assert any(".fehlt." in n for n in local)
-        assert "fehlt" in win.save_status.text()
+        assert _pump(qapp, lambda: "fehlt" in win.save_status.text())    # the line may follow the bar by one look
         win.notice.choose("ignore")                                      # „Nicht wiederherstellen“: no project now
         assert win._slot is not None and win._slot.pid is None and not os.path.exists(path)
     finally:
