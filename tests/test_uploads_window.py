@@ -115,10 +115,10 @@ def test_it_follows_the_queue_and_takes_out_the_one_meant(win, qapp, tmp_path):
     assert layer._rows[(id(a), a.rel)][1] is None
     app.youtube._busy, app._yt_sent_pct, app.youtube.status = a, 7, "YouTube: lädt hoch (7 %)"
     app._yt_list_show()                                       # built anew: a bar comes
-    state, bar = layer._rows[(id(a), a.rel)]
+    state, bar, steps = layer._rows[(id(a), a.rel)]
     app._yt_sent_pct, app.youtube.status = 55, "YouTube: lädt hoch (55 %)"
     app._yt_list_show()
-    assert layer._rows[(id(a), a.rel)] == (state, bar) and bar.value() == 55 and state.text() == "lädt hoch (55 %)"
+    assert layer._rows[(id(a), a.rel)] == (state, bar, steps) and bar.value() == 55 and state.text() == "lädt hoch (55 %)"
     app._yt_list_do("out", (id(twin), twin.rel))
     assert app.youtube.jobs == [a, b] and app._yt_queued == {a.rel, b.rel}            # the same name in the folder of now still waits
     _button(layer, "Herausnehmen: Clip: b").click()
@@ -134,6 +134,105 @@ def test_it_follows_the_queue_and_takes_out_the_one_meant(win, qapp, tmp_path):
     app.youtube.jobs = [a]
     app._yt_list_do("out", (id(a), a.rel))                         # it is up: nothing to take back
     assert app.youtube.jobs == [a]
+
+
+def _steps(row):
+    return [(s.name, s.state) for s in row.steps]
+
+
+def test_each_step_has_its_circle_and_its_tick(win, qapp, tmp_path, monkeypatch):
+    """Test round 2.0, the user: „evtl progress machen das vor jedem schritt ein kreis ist der sich dreht und sobald fertig ist ein
+    hacken kommt und dann zum nächsten punkt springt“."""
+    a, b = _job("Clips/a.mp4", hide=True), _job("Clips/b.mp4")
+    app = Page(win, tmp_path, a, b)
+    up = app.youtube
+    up.manage, up.playlists = True, {"clip": "PL1"}
+    assert [r.steps for r in app._yt_list().rows] == [(), ()]                         # they only wait
+    app._yt_list_open()
+    layer = win.uploads
+    assert not layer._turning.isActive()
+    up._busy, up.status = a, "YouTube: bereitet den Upload vor (Namen verdecken)"
+
+    def shown():
+        app._yt_list_show()
+        _settle(qapp)
+        row = next(r for r in layer.release.rows if r.title == "Clip: a")
+        state, bar, steps = layer._rows[row.key]
+        assert [(w.text(), s.state) for s, w in steps] == [(s.name + (f" · {s.far}" if s.far else ""), s.state) for s in row.steps]
+        runs = any(s.state == "run" for s in row.steps)
+        assert layer._turning.isActive() == runs and state.isVisible() != runs       # the step that runs says it
+        return _steps(row)
+    assert shown() == [("Namen verdecken", "run"), ("Hochladen", "todo"), ("In die Playlist", "todo")]
+    a.copy = "0011223344556677.mp4"                           # one in which they can be read (the switch came later): no tick
+    assert shown() == [("Namen verdecken", "run"), ("Hochladen", "todo"), ("In die Playlist", "todo")]
+    a.copy_cover, app._yt_sent_pct, up.status = "boxes", 40, "YouTube: lädt hoch (40 %)"
+    assert shown() == [("Namen verdecken", "done"), ("Hochladen", "run"), ("In die Playlist", "todo")]
+    assert layer._rows[(id(a), a.rel)][2][1][1].text() == "Hochladen · 40 %"
+    up._busy, app._yt_sent_pct = None, None                                          # a round began: what is done stays done
+    assert shown() == [("Namen verdecken", "done"), ("Hochladen", "todo"), ("In die Playlist", "todo")]
+    up._busy = a
+    monkeypatch.setattr(up, "_playlist_step", lambda job, _access: None)
+    up._uploaded(a, "abcDEF12345", "")                        # the copy goes, what it was for is known
+    assert a.copy == ""
+    assert shown() == [("Namen verdecken", "done"), ("Hochladen", "done"), ("In die Playlist", "run")]
+    up._busy, up.jobs = None, [b]
+    assert shown() == [("Namen verdecken", "done"), ("Hochladen", "done"), ("In die Playlist", "done")]       # it stays in sight
+    row = layer.release.rows[0]
+    assert row.words == "ist auf YouTube" and not row.out and row.now == "" and layer.title.text() == "1 Video wartet"
+    layer.leave()
+    app._yt_seen = None                                       # (the next tick)
+    app._yt_list_open()
+    assert [r.title for r in win.uploads.release.rows] == ["Clip: b"]                  # opened again: only what waits
+
+
+def test_names_that_went_up_readable_get_no_tick(tmp_path):
+    """The switch came on while the last bytes went out, or the program was started again since: nothing is said of the names."""
+    up = ytupload.Uploader(lambda *_a: None, store=str(tmp_path / "queue.json"))
+    a = _job("Clips/a.mp4", hide=True)
+    assert up.steps(a) == [("names", "todo"), ("send", "todo")]
+    a.video = "abcDEF12345"
+    assert up.steps(a) == [("send", "done")]
+    b = _job("Clips/b.mp4", copy="0011223344556677.mp4")
+    assert up.steps(b) == [("sound", "done"), ("send", "todo")]
+    c = _job("Clips/c.mp4", hide=True, edited=True)           # hidden in the editor already
+    assert up.steps(c) == [("send", "todo")]
+
+
+def test_a_step_that_failed_has_no_tick_and_what_was_taken_out_is_gone(win, qapp, tmp_path):
+    a, b = _job("Clips/a.mp4"), _job("Clips/b.mp4")
+    app = Page(win, tmp_path, a, b)
+    up = app.youtube
+    up.manage, up.playlists = True, {"clip": "PL1"}
+    app._yt_list_open()
+    a.video, up.jobs = "abcDEF12345", []
+    app._youtube_event("playlist", {"rel": a.rel, "kind": "clip", "ok": False, "playlist": "PL1", "why": "gibt es nicht mehr"})
+    app._yt_list_show()
+    _settle(qapp)
+    assert [(r.title, _steps(r)) for r in win.uploads.release.rows] == [("Clip: a", [("Hochladen", "done"), ("In die Playlist", "miss")])]
+    sign, words = win.uploads._rows[(id(a), a.rel)][2][1]
+    assert sign.state == "miss" and sign.toolTip() == words.toolTip() == "gibt es nicht mehr" and not win.uploads._turning.isActive()
+
+
+def test_the_circle_turns_and_nothing_else_is_drawn(win, qapp, tmp_path, monkeypatch):
+    a = _job("Clips/a.mp4", hide=True)
+    app = Page(win, tmp_path, a)
+    app.youtube._busy = a
+    app._yt_list_open()
+    _settle(qapp)
+    layer, now = win.uploads, [100.0]
+    from fogscout import qt_uploads
+    monkeypatch.setattr(qt_uploads.time, "perf_counter", lambda: now[0])
+    sign = layer._rows[(id(a), a.rel)][2][0][0]
+    one = sign.grab().toImage()
+    now[0] += qt_uploads.TURN_S / 3
+    assert sign.grab().toImage() != one
+    drawn = []
+    monkeypatch.setattr(qt_uploads.StepSign, "update", lambda self, *_a: drawn.append(self))
+    layer._turn_on()
+    assert drawn == [sign]                                    # of two steps only the one that runs
+    monkeypatch.setattr(win, "isMinimized", lambda: True)
+    layer._turn_on()
+    assert drawn == [sign]
 
 
 def test_one_can_go_up_during_a_round_and_wait_again(win, qapp, tmp_path):
@@ -274,6 +373,6 @@ def test_it_fits_every_window(win, qapp, tmp_path, zoom):
                 assert w.width() >= w.minimumSizeHint().width() and w.height() >= (
                     w.heightForWidth(w.width()) if isinstance(w, QLabel) and w.wordWrap() else w.minimumSizeHint().height()), (size, w.text())
         assert layer.older.y() == layer.go.y(), size          # one line of buttons
-        for state, _bar in layer._rows.values():              # the words have the room there is, not a narrow column
+        for state, _bar, _signs in layer._rows.values():              # the words have the room there is, not a narrow column
             assert state.width() > 0.45 * state.parentWidget().width(), size
         assert layer.scroll.widget().width() <= layer.scroll.viewport().width(), size

@@ -298,6 +298,8 @@ class YouTubeUpload:
             return
         if getattr(getattr(self, "qt", None), "uploads", None) is not None:
             self._yt_list_show()                          # its window is open
+        elif self._yt_seen is not None:
+            self._yt_seen = None
         now, pause = time.time(), self._yt_pause_wanted()
         yt.latch()                                        # FSC-0126: the switch counts from here on for all that waits
         if pause and not (self._yt_sent and self._yt_sent[0]):
@@ -342,6 +344,8 @@ class YouTubeUpload:
                    for e in waiting)
 
     _yt_up = frozenset()                 # rels in the queue whose video is up: only the playlist is still to come
+    YT_UP_KEPT = 5                       # … at most so many that are up
+    _yt_seen, _yt_no_list = None, {}     # while the window is open: key -> (Job, Row) of what it showed; rel -> why it is in no playlist
     _yt_pct, _yt_sent_pct = 0, None      # how far the last upload came, … and while one runs (overview.upload_row)
     _yt_pictures = None                  # qt_library.ThumbLoader of the window of what waits
     _yt_asked = frozenset()              # clips put into the queue by hand (a new one goes by itself, quietly)
@@ -407,8 +411,10 @@ class YouTubeUpload:
         elif kind == "playlist":
             file = os.path.basename(data.get("rel", ""))
             if data.get("ok"):
+                self._yt_no_list = {rel: why for rel, why in self._yt_no_list.items() if rel != data.get("rel")}
                 self._log(_("YouTube: {file} in die Playlist einsortiert", file=file), "System")     # FSC-0071: never its title
             else:
+                self._yt_no_list = {**self._yt_no_list, str(data.get("rel", "")): str(data.get("why", ""))}
                 self._log(_("YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}", file=file,
                             why=data.get("why", "")), "Fehler")
 
@@ -631,6 +637,32 @@ class YouTubeUpload:
                         "wieder in der Warteschlange.", file=os.path.basename(rel)), "Fehler")
 
     # ---- the window of what waits (qt_uploads)
+    def _yt_steps(self, job, pct=None, up=False) -> tuple:
+        """The steps of one upload for its row, with what each is called; ``up``: nothing of it is left to do."""
+        from .qt_uploads import Step
+        names = {"names": _("Namen verdecken"), "sound": _("Nur eine Tonspur nehmen"), "send": _("Hochladen"), "list": _("In die Playlist")}
+        out, why = [], self._yt_no_list.get(job.rel, "")
+        for step, state in self.youtube.steps(job):
+            if up:
+                state = "miss" if step == "list" and why else "done"
+            out.append(Step(names[step], state, f"{pct} %" if step == "send" and state == "run" and pct is not None else "",
+                            why if state == "miss" else ""))
+        return tuple(out)
+
+    def _yt_follow(self, rows: list, jobs: list) -> list:
+        """While the window is open, what went up stays in it with all its signs: it would be gone with the last one."""
+        from . import qt_uploads
+        if self._yt_seen is None:
+            return rows
+        here, up = {r.key for r in rows}, []
+        for key, (job, row) in self._yt_seen.items():
+            if key not in here and job.video:
+                up.append((job, qt_uploads.Row(key, row.title, row.file, _("ist auf YouTube"), "ok", out=False, path=row.path,
+                                               steps=self._yt_steps(job, up=True))))
+        up = up[-self.YT_UP_KEPT:]
+        self._yt_seen = {**{r.key: (job, r) for job, r in up}, **{r.key: (job, r) for (job, _s, _w), r in zip(jobs, rows)}}
+        return [r for _job, r in up] + rows
+
     def _yt_list(self):
         from . import qt_uploads
         yt, rows, said = self.youtube, [], False
@@ -649,11 +681,15 @@ class YouTubeUpload:
                      "away": _("wartet, bis sein Aufnahmeordner wieder gewählt ist"), "later": why,
                      "next": _("kommt gleich dran")}.get(state) or _("wartet")
             file, folder = os.path.basename(job.rel), yt.known_folder(job)
+            steps = self._yt_steps(job, pct)
+            if state not in ("busy", "next") and all(s.state == "todo" for s in steps):
+                steps = ()                                        # it only waits: the line says why
             rows.append(qt_uploads.Row((id(job), job.rel), job.title or file,
                                        f"{file} · {_('Namen werden verdeckt')}" if job.hide and not job.edited else file, words,
                                        "ok" if state in ("busy", "up", "next") else "warn" if state in ("held", "later", "away") else "idle",
                                        pct, state != "up", "" if not kept else "wait" if job.now else "now",
-                                       (fsops.rel_path(folder, job.rel) or "") if folder and state != "away" else ""))
+                                       (fsops.rel_path(folder, job.rel) or "") if folder and state != "away" else "", steps))
+        rows = self._yt_follow(rows, jobs)
         n = sum(r.out for r in rows)
         head = _("{n} Videos warten", n=n) if n > 1 else _("1 Video wartet") if n else _("Kein Video wartet")
         note = status[:1].upper() + status[1:] if n and not said else "" if rows else \
@@ -672,6 +708,7 @@ class YouTubeUpload:
             from .qt_library import ThumbLoader
             self._yt_pictures = ThumbLoader(os.path.join(self.data_dir, "cache", "clips"), obsrec.ffmpeg_exe(), self.qt.devicePixelRatioF(),
                                             size=VIDEO_THUMB, busy=lambda: bool(self._hist), elsewhere=self._yt_elsewhere)
+        self._yt_seen = {}
         self.qt.open_uploads(self._yt_list(), self._yt_pictures)
 
     def _yt_list_show(self):

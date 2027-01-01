@@ -9356,4 +9356,14 @@ T = {
         "Fog Scout は Windows と同時に起動し、DBD が起動するまで通知領域（時計の横）で静かに待機できます。",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "左下の「ヘルプ」から、この紹介をいつでももう一度始められます。マニュアルもそこにあります。{pages}",
+    "Namen verdecken":
+        "名前を隠す",
+    "Nur eine Tonspur nehmen":
+        "音声トラックを1つにする",
+    "In die Playlist":
+        "再生リストに追加",
+    "ist auf YouTube":
+        "YouTube にアップロード済み",
+    "fertig":
+        "完了",
 }

@@ -415,6 +415,7 @@ class Job:
     folder: str = ""                 # FSC-0087: the recordings folder ``rel`` is in (filekey.place_of); "" = not known: an older version's
     known = True                     # FSC-0073 (no field, never stored): queued in this session, from the index; else _proof
     proved = True                    # FSC-0126 (as ``known``): so was ``edited``; else _proof_edited
+    made = ""                        # (no field, never stored) the copy made of it, or that went up: "names", "sound" (Uploader.steps)
     now = False                      # (no field, never stored) „Jetzt hochladen“: neither a lobby, a round nor DBD holds it up
 
     @classmethod
@@ -1141,6 +1142,22 @@ class Uploader(threading.Thread):
             until, why = self._waits.get(self._id(j), (0.0, ""))[:2]
             state = "up" if j.video else "busy" if j is busy else "held" if j.held else "away" if self._away(j) else "later" if until > now else ""
             out.append((j, state, why if state == "later" else ""))
+        return out
+
+    def steps(self, job: Job) -> list:
+        """[(step, state)] of one upload for that window, asked without the lock. Steps: "names" (they are hidden in a copy), "sound" (a
+        copy with one track), "send", "list" (into its playlist); states: "done", "run", "todo"."""
+        busy, copied = job is self._busy, job.copy not in ("", PLAIN)
+        if job.video:                                     # only what went up for certain: never a tick at names that are to be read
+            first = job.made
+        else:
+            first = "names" if job.hide and not (job.edited and job.proved) else "sound" if copied or job.made == "sound" else ""
+            copied = copied and (first != "names" or bool(job.copy_cover))
+        out = [(first, "done" if job.video or copied else "run" if busy else "todo")] if first else []
+        ready = not out or out[0][1] == "done"
+        out.append(("send", "done" if job.video else "run" if busy and ready else "todo"))
+        if self._playlist_for(job):
+            out.append(("list", "run" if busy and job.video else "todo"))
         return out
 
     def links(self, ids=None) -> list:
@@ -2328,6 +2345,7 @@ class Uploader(threading.Thread):
         if shutil.disk_usage(self.cache).free < size * (1 if want is None else COVER_TIMES) + COPY_RESERVE:
             raise YouTubeError(_("zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur", drive=drive) if want is None else
                                _("zu wenig Platz auf {drive} für die Kopie mit verdeckten Namen", drive=drive), "wait")
+        job.made = "sound" if want is None else "names"
         self._say(_("YouTube: bereitet den Upload vor (nur eine Tonspur)") if want is None else
                   _("YouTube: bereitet den Upload vor (Namen verdecken)"), True)
 
@@ -2412,6 +2430,7 @@ class Uploader(threading.Thread):
 
     def _uploaded(self, job: Job, video_id: str, access: str):
         """The video is up: the app learns the id at once; the playlist step follows (and finishes the job)."""
+        job.made = "names" if job.copy_cover else "sound" if job.copy not in ("", PLAIN) else ""
         job.video = video_id
         with self._lock:
             self._note(_done_event(job))                  # stored with it: the link outlives this start (FSC-0071)

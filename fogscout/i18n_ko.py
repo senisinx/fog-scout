@@ -9356,4 +9356,14 @@ T = {
         "Fog Scout는 Windows와 함께 시작해 DBD가 실행될 때까지 알림 영역(시계 옆)에서 조용히 기다릴 수 있습니다.",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "왼쪽 아래 ‘도움말’에서 이 소개를 언제든 다시 시작할 수 있습니다. 설명서도 그곳에 있습니다. {pages}",
+    "Namen verdecken":
+        "이름 가리기",
+    "Nur eine Tonspur nehmen":
+        "오디오 트랙 하나만 사용",
+    "In die Playlist":
+        "재생목록에 추가",
+    "ist auf YouTube":
+        "YouTube에 올라감",
+    "fertig":
+        "완료",
 }

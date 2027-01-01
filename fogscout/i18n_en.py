@@ -7835,4 +7835,14 @@ EN = {
         "Fog Scout can start with Windows and wait quietly in the notification area (next to the clock) until DBD runs.",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "Under \"Help\" at the bottom left you can start this introduction again at any time. You also find the manual there. {pages}",
+    "Namen verdecken":
+        "Hide the names",
+    "Nur eine Tonspur nehmen":
+        "Take only one sound track",
+    "In die Playlist":
+        "Add to the playlist",
+    "ist auf YouTube":
+        "is on YouTube",
+    "fertig":
+        "done",
 }

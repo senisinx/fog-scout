@@ -9399,4 +9399,14 @@ T = {
         "Fog Scout può avviarsi con Windows e aspettare in silenzio nell'area di notifica (accanto all'orologio) finché DBD non è in esecuzione.",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "In «Aiuto», in basso a sinistra, puoi riavviare questa introduzione quando vuoi. Lì trovi anche il manuale. {pages}",
+    "Namen verdecken":
+        "Nascondere i nomi",
+    "Nur eine Tonspur nehmen":
+        "Usare una sola traccia audio",
+    "In die Playlist":
+        "Aggiungere alla playlist",
+    "ist auf YouTube":
+        "è su YouTube",
+    "fertig":
+        "fatto",
 }

@@ -9353,4 +9353,14 @@ T = {
         "Fog Scout 可以随 Windows 启动，并在通知区域（时钟旁边）静静等待，直到 DBD 运行。",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "左下角的“帮助”可以随时重新开始这段介绍。那里还有手册。{pages}",
+    "Namen verdecken":
+        "遮住名称",
+    "Nur eine Tonspur nehmen":
+        "只保留一条音轨",
+    "In die Playlist":
+        "加入播放列表",
+    "ist auf YouTube":
+        "已在 YouTube 上",
+    "fertig":
+        "完成",
 }

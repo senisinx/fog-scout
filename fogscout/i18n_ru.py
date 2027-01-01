@@ -9391,4 +9391,14 @@ T = {
         "Fog Scout может запускаться вместе с Windows и тихо ждать в области уведомлений (рядом с часами), пока не запустится DBD.",
     "Unter „Hilfe“ unten links startest du diese Einführung jederzeit neu. Dort findest du auch das Handbuch. {pages}":
         "Через «Справку» слева внизу это знакомство можно начать заново в любой момент. Там же есть руководство. {pages}",
+    "Namen verdecken":
+        "Скрыть имена",
+    "Nur eine Tonspur nehmen":
+        "Оставить одну звуковую дорожку",
+    "In die Playlist":
+        "Добавить в плейлист",
+    "ist auf YouTube":
+        "уже на YouTube",
+    "fertig":
+        "готово",
 }
