@@ -199,6 +199,20 @@ def test_merge_replaces_and_finds_gaps(tmp_path):
     assert o.load(p) == [] and o.load_gaps(p) == []
 
 
+def test_names_that_stand_in_every_match_are_kept_once(tmp_path):
+    """FSC-0139: 3584 matches held 20 MB, half of it the same few hundred names again and again."""
+    path = tmp_path / o.FILE
+    line = dict(map="Mother's Dwelling", role="killer", character="The Nurse", perks=[["S01_Perk", "A Perk"]],
+                offering=["Favor_1", "An Offering"], score={"DBD_SlasherScoreCat_Hunter": 5},
+                opp=[{"role": "survivor", "character": "Meg Thomas", "status": "ESCAPED", "img": "VE_Escaped"}])
+    path.write_text("".join(json.dumps(dict(line, t=T0 + i * 900)) + "\n" for i in range(2)), encoding="utf-8")
+    a, b = o.load(str(path))
+    assert a.perks == [["S01_Perk", "A Perk"]] and a.opp[0].character == "Meg Thomas"
+    assert a.perks[0][0] is b.perks[0][0] and a.perks[0][1] is b.perks[0][1] and a.offering[1] is b.offering[1]
+    assert all(getattr(a.opp[0], k) is getattr(b.opp[0], k) for k in ("role", "character", "status", "img"))
+    assert next(iter(a.score)) is next(iter(b.score))
+
+
 def test_merge_keeps_the_newest(tmp_path, monkeypatch):
     monkeypatch.setattr(o, "KEEP", 3)
     p = str(tmp_path / o.FILE)
