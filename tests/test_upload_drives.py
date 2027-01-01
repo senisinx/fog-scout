@@ -773,12 +773,12 @@ def test_by_hand_only_files_of_the_programs_kinds_are_deleted(tmp_path):
 def test_the_recorder_knows_what_is_in_use_before_it_deletes(kind):
     order = []
     app = types.SimpleNamespace(_ask=lambda *a, **k: True, _rec_protect=lambda: order.append("in use"),
-                                _rec_preview_stop=lambda: order.append("stopped"), recorder=types.SimpleNamespace(
+                                _rec_let_go=lambda *_a: order.append("let go"), recorder=types.SimpleNamespace(
         meant=lambda _rel: None, delete=lambda *a: order.append("delete"), delete_clip=lambda *a: order.append("delete")),
         _clip_rel=RecordingsTab._clip_rel, _clip_selected=lambda: obsrec.Clip(file="a.mp4"), _rec_selected=lambda: obsrec.Recording(t=1.0, file="r.mkv"),
         _clip_delete=None, _rec_delete=None, _clips_selected=lambda: [1], _recs_selected=lambda: [1])
     (RecordingsTab._clip_delete if kind == "clip" else RecordingsTab._rec_delete)(app)
-    assert order == ["in use", "stopped", "delete"]
+    assert order == ["in use", "let go", "delete"]
 
 
 # ------------------------------------------------------------------ FSC-0087: what is decided at once, and what is asked first

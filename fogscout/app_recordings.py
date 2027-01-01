@@ -1486,6 +1486,18 @@ class RecordingsTab:
             (self._clip_tile_picked if tab == "clip" else self._rec_tile_picked)([paths[i]])
             (self._clip_tiles_sync if tab == "clip" else self._rec_tiles_sync)()
 
+    def _rec_let_go(self, tab: str, gone: list):
+        """Test round 2.0: what is to be deleted is marked no more, and its player goes as with its × – one that only stopped read on (the
+        strip, the key pictures of the whole file), and Windows deletes no file that is open. The player of another one stays; a click
+        opens one that was not deleted after all."""
+        clip = tab == "clip"
+        table, rows, key = (self.clip_table, self._clip_rows, self._clip_key) if clip else (self.rec_table, self._rec_rows, self._rec_key)
+        gone = {key(x) for x in gone}
+        table.selection_set([i for i in table.selection() if i in rows and key(rows[i]) not in gone])
+        (self._clip_buttons if clip else self._rec_buttons)()
+        (self._clip_tiles_sync if clip else self._rec_tiles_sync)()
+        self._qt_refresh()
+
     def _tile_close(self, tab: str):
         """The player's ×: no tile marked any more – the player goes."""
         (self._clip_tile_picked if tab == "clip" else self._rec_tile_picked)([])
@@ -1934,7 +1946,7 @@ class RecordingsTab:
                          ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # FSC-0073: what is in use now, not at the last tick
-        self._rec_preview_stop()                         # test round 2.0: what plays here held its own file open
+        self._rec_let_go("clip", [c])
         self.recorder.delete_clip(c.file, meant, **recroots.which(c))
 
     def _delete_many(self, tab: str, rows):
@@ -1969,7 +1981,7 @@ class RecordingsTab:
                          "\n".join(names), lambda: self._delete_asked(tab, asked), ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # (as in _clip_delete)
-        self._rec_preview_stop()
+        self._rec_let_go(tab, [x for x, _meant in asked])
         for x, meant in asked:
             if tab == "clip":
                 self.recorder.delete_clip(x.file, meant, **recroots.which(x))
@@ -2498,7 +2510,7 @@ class RecordingsTab:
                          ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # (as in _clip_delete)
-        self._rec_preview_stop()
+        self._rec_let_go("rec", [r])
         self.recorder.delete(r.t, r.file, meant, **recroots.which(r))
 
     def _rec_clip(self, at=None, seen=None, r=None, awake=False):
