@@ -813,8 +813,11 @@ def test_an_upload_of_an_earlier_start_waits_for_the_entry_of_its_file(small, tm
 
 def test_the_app_lets_the_uploader_ask_the_recorder(monkeypatch):
     class Up:
+        ident = None
+
         def __init__(self, *_a, **_k):
             self.start = lambda: None
+            self.rest = lambda _on: None
     monkeypatch.setattr(app_youtube.ytupload, "Uploader", Up)
     app = app_youtube.YouTubeUpload()
     app.events, app.data_dir, app.settings, app._youtube_setting = None, "", {"youtube_client_id": "x"}, lambda **_k: None

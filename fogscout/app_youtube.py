@@ -54,9 +54,8 @@ class YouTubeUpload:
     def _youtube_start(self):
         """FSC-0081: with "Minimal" the thread rests, or is not there yet – the queue stays as it is."""
         self._yt_sent, rest = None, not scope.has(self.settings, "youtube")
-        if rest or self.youtube.ident is not None:
-            self.youtube.rest(rest)
-        else:
+        self.youtube.rest(rest)
+        if not rest and self.youtube.ident is None:
             self.youtube.start()
 
     # ---------------------------------------------------------- settings card (Einstellungen → Verbindungen)

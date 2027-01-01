@@ -641,6 +641,8 @@ def test_the_program_starts_minimal_without_the_threads_and_windows_of_the_rest(
         assert app.loadouts_on_var.get() is True
         assert app.set_scope_extra("loadouts", False) == app.DONE
         assert _running(app) == (set(), set()) and not app.worker.loadouts_wanted
+        assert app.set_scope("all") == app.DONE                   # … and what was never there begins
+        assert _running(app) == (ALL_WINDOWS, {"sysmon", "media", "spotify", "youtube"})
         assert not [r for r in caplog.records if r.exc_info]
     finally:
         _close(app)
