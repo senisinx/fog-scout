@@ -2825,7 +2825,7 @@ def test_the_notification_window_tells_where_it_is_so_the_detection_skips_it(qap
     rects = []
     t = Toast(MainLoop(qapp))
     t.on_rect = rects.append
-    t.show("Clip gespeichert ✓", "30 s", 5)
+    t.show("Clip gespeichert", "30 s", 5)
     qapp.processEvents()
     x, y, w, h = rects[-1]
     assert w > 300 and h > 40
@@ -3529,6 +3529,22 @@ def test_a_disabled_primary_button_does_not_look_active_and_shows_the_focus(qapp
     for rule in ("QPushButton#primary:disabled", "QPushButton#primary:pressed", "QPushButton#rowplay:focus",
                  "QPushButton#navsearchbtn:focus"):
         assert rule in qss, rule
+
+
+def test_home_and_end_stay_on_the_rows_of_the_navigation_that_are_shown(qapp):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from fogscout import qt_window
+    win = qt_window.MainWindow(lambda *_a: None)
+    try:
+        win.nav_jump(1)
+        QTest.keyClick(win.nav, Qt.Key_End)
+        assert win.current_key() == win.nav_shown()[-1]
+        QTest.keyClick(win.nav, Qt.Key_Home)
+        assert win.current_key() == win.nav_shown()[0]
+    finally:
+        win.allow_close = True
+        win.close()
 
 
 def test_ctrl_and_a_number_opens_the_page_in_that_row_of_the_navigation(qapp):

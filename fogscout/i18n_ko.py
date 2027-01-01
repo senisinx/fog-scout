@@ -4012,8 +4012,8 @@ T = {
         '클립 저장 중 …',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS 버퍼의 마지막 {n}초',
-    'Clip gespeichert ✓':
-        '클립 저장됨 ✓',
+    'Clip gespeichert':
+        '클립 저장됨',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n}초 · 녹화 → 클립 탭에 있음',
     'Kein Clip':
@@ -4530,8 +4530,8 @@ T = {
         'OBS가 프레임을 건너뛰고 있습니다({total}개 중 {n}개, 인코더 과부하) – OBS에서 프리셋이나 해상도를 낮추세요.',
     'OBS nicht erreichbar':
         'OBS에 연결할 수 없음',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'OBS를 시작하고 WebSocket 서버를 켜고 포트/비밀번호를 확인하세요(설정 → 연결 → OBS 연결 → 연결 테스트). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'OBS를 시작하고 WebSocket 서버를 켜고 포트/비밀번호를 확인하세요(설정 → 연결 → OBS → 연결 테스트). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS가 렌더링 중 프레임을 놓치고 있습니다({total}개 중 {n}개, 그래픽 카드 사용량 높음).',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         '제안',
     'OBS-Verbindung':
         'OBS 연결',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS 포트와 비밀번호는 연결 → OBS 연결에 있습니다.',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS 포트와 비밀번호는 연결 → OBS에 있습니다.',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '품질: {word} – {size}에서 {mbps}Mbit/s',
     'Qualität: Einstellungen prüfen':
@@ -6622,6 +6622,8 @@ T = {
         "한 킬러 최고 연승",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "지난 판({map})을 패배로 기록했습니다.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "지난 판({map})에 기록했습니다. 단, 파밍 라운드와 사용자 지정 게임은 연승에 포함되지 않습니다.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "지난 판({map})을 승리로 기록했습니다.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -8912,32 +8914,34 @@ T = {
         "Fog Scout가 오늘의 라운드를 여기서 셉니다. 아래에는 최근 라운드와 PC 수치가 있습니다.",
     "Wer hält länger durch?":
         "누가 더 오래 버틸까요?",
-    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
-        "‘추격 시작’으로 시계가 시작됩니다. 쓰러지면 ‘쪽 바꾸기’를 누르세요. 이제 상대 차례입니다. 더 긴 추격이 점수를 얻습니다.",
+    "Erklärung":
+        "설명",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "먼저 맨 위의 ‘게임에서’를 켜세요. ‘추격 시작’으로 시계가 시작되고, 쓰러지면 ‘쪽 바꾸기’를 누릅니다. 더 긴 추격이 점수를 얻습니다.",
     "Im Spiel mit Tasten":
         "게임에서는 키로",
     "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
         "버튼 안의 작은 칸을 클릭하고 원하는 키를 누르세요. DBD를 벗어나지 않고 시계를 다룰 수 있습니다.",
     "Die Tafel im Spiel":
         "게임 속 점수판",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
-        "맨 위의 ‘게임에서’ 스위치로 표시합니다. 위치, 크기, 불투명도는 여기서 고릅니다.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "맨 위의 ‘게임에서’ 스위치로 켭니다. 위치, 크기, 불투명도는 여기서 고릅니다.",
     "Vier Timer, deine Wahl":
         "네 개의 타이머, 원하는 대로",
     "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
         "이름을 클릭하고 무엇을 잴지 고르세요. 언훅 보호, 퍽 또는 직접 정한 시간입니다.",
     "Ein Tastendruck genügt":
         "키 한 번이면 충분",
-    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
-        "오른쪽의 작은 칸을 클릭하고 원하는 키를 누르세요. 게임에서 그 키로 타이머가 시작됩니다.",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "오른쪽의 작은 칸을 클릭하고 원하는 키를 누르세요. 맨 위의 ‘게임에서’가 켜져 있으면 그 키로 타이머가 시작됩니다.",
     "Manches geht von selbst":
         "저절로 되는 것도 있습니다",
-    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
-        "원하면 누군가 갈고리에서 구출될 때 타이머가 저절로 시작됩니다. 살인마일 때는 갈고리 단계도 보입니다.",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "원하면 누군가 갈고리에서 구출될 때 타이머가 저절로 시작됩니다. 살인마일 때는 갈고리 단계도 표시할 수 있습니다.",
     "Die Timer im Spiel":
         "게임 속 타이머",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
-        "맨 위의 ‘게임에서’ 스위치로 표시합니다. 위치, 모양, 크기는 여기서 고릅니다.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "맨 위의 ‘게임에서’ 스위치로 켭니다. 위치, 모양, 크기는 여기서 고릅니다.",
     "Stell ein Team zusammen":
         "팀을 꾸려 보세요",
     "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
@@ -8982,8 +8986,8 @@ T = {
         "이 버튼은 처음 시작할 때와 다르게 설정한 줄만 보여 줍니다.",
     "Damit nichts verloren geht":
         "아무것도 잃지 않도록",
-    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
-        "‘백업 …’은 라운드, 매치 데이터, 설정, 직접 추가한 맵을 파일 하나에 담습니다. 새 PC로 전부 가져갈 수 있습니다.",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "‘백업 …’은 라운드, 매치 데이터, 설정, 직접 추가한 맵을 파일 하나에 담습니다. 새 PC로 옮길 때 쓸 수 있습니다. 녹화와 클립은 들어 있지 않습니다.",
     "Was Fog Scout gemacht hat":
         "Fog Scout가 한 일",
     "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":

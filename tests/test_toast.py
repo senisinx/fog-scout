@@ -147,7 +147,7 @@ def test_a_note_stands_above_the_button_of_the_lobby(note):
     for game in (None, SimpleNamespace(left=0, top=0, width=W, height=H, minimized=True),
                  SimpleNamespace(left=W, top=0, width=W, height=H, minimized=False)):       # closed, minimised, on the other screen
         app.game = game
-        note.show("Clip gespeichert ✓", "a")
+        note.show("Clip gespeichert", "a")
         assert note.win.geometry().bottom() == low
 
 

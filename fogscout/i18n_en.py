@@ -2919,7 +2919,7 @@ EN = {
     'mit kurzer Meldung': 'with a short notification',
     'Clip wird gespeichert …': 'Saving clip …',
     'Die letzten {n} s aus dem Puffer von OBS': "The last {n} s from OBS's buffer",
-    'Clip gespeichert ✓': 'Clip saved ✓',
+    'Clip gespeichert': 'Clip saved',
     '{n} s · im Tab Aufnahmen → Clips': '{n} s · in the tab Recordings → Clips',
     'Kein Clip': 'No clip',
     'Zeigt beim Sofort-Clip (F8) unten rechts ein kleines Hinweisfenster – „Clip wird gespeichert …“ und danach „Clip gespeichert“ bzw. warum nicht. Auch im Spiel, ohne Ton; nimmt nie den Fokus.':
@@ -3358,8 +3358,8 @@ EN = {
     'OBS lässt Bilder aus ({n} von {total}, Kodierer überlastet) – in OBS Voreinstellung oder Auflösung senken.':
         'OBS is skipping frames ({n} of {total}, encoder overloaded) – lower the preset or resolution in OBS.',
     'OBS nicht erreichbar': 'OBS not reachable',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'Start OBS, enable its WebSocket server, check port/password (Settings → Connections → OBS connection → Test connection). {why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'Start OBS, enable its WebSocket server, check port/password (Settings → Connections → OBS → Test connection). {why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS is missing frames while rendering ({n} of {total}, graphics card busy).',
     'Pause': 'Pause',
@@ -4078,8 +4078,8 @@ EN = {
     "Vorschläge": "Suggestions",
     # 1.28 (user): the connection to OBS on the tab "Verbindungen"
     "OBS-Verbindung": "OBS connection",
-    "Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.":
-        "OBS port and password are under Connections → OBS connection.",
+    "Port und Passwort von OBS stehen unter Verbindungen → OBS.":
+        "OBS port and password are under Connections → OBS.",
     # 1.29 (user: "OBS-Aufnahmen mit guter Qualität"): recquality, the recording card
     "Qualität: {word} – {mbps} Mbit/s bei {size}": "Quality: {word} – {mbps} Mbit/s at {size}",
     "Qualität: Einstellungen prüfen": "Quality: check the settings",
@@ -5067,6 +5067,8 @@ EN = {
         "Best streak with one killer",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "Last round ({map}) counted as a loss.",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "Noted for the last round ({map}). Farming rounds and custom games count in no streak, though.",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "Last round ({map}) counted as a win.",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -7393,32 +7395,34 @@ EN = {
         "Here Fog Scout counts your rounds of today. Below are the last rounds and the values of your PC.",
     "Wer hält länger durch?":
         "Who lasts longer?",
-    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
-        "\"Start chase\" starts the clock. After the down you press \"Change side\", then it is the other side's turn. The longer chase gets the point.",
+    "Erklärung":
+        "Explanation",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "First turn on \"In game\" at the very top. \"Start chase\" starts the clock, after the down you press \"Change side\". The longer chase gets the point.",
     "Im Spiel mit Tasten":
         "With keys in the game",
     "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
         "Click on the small field in the button and press your key. That way you run the clock without leaving DBD.",
     "Die Tafel im Spiel":
         "The board in the game",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
-        "The switch \"In game\" at the very top shows it. Place, size and opacity are chosen here.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "The switch \"In game\" at the very top turns it on. Place, size and opacity are chosen here.",
     "Vier Timer, deine Wahl":
         "Four timers, your choice",
     "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
         "Click on a name and choose what it counts: the unhook protection, a perk or a time of your own.",
     "Ein Tastendruck genügt":
         "One key press is enough",
-    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
-        "Click on the small field on the right and press your key. In the game it starts the timer.",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "Click on the small field on the right and press your key. With \"In game\" on at the very top, it starts the timer.",
     "Manches geht von selbst":
         "Some of it happens by itself",
-    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
-        "If you like, the unhook timer starts as soon as somebody comes off the hook. As the Killer you also see the hook stages.",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "If you like, the unhook timer starts as soon as somebody comes off the hook. As the Killer you can have the hook stages shown too.",
     "Die Timer im Spiel":
         "The timers in the game",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
-        "The switch \"In game\" at the very top shows them. Place, look and size are chosen here.",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "The switch \"In game\" at the very top turns them on. Place, look and size are chosen here.",
     "Stell ein Team zusammen":
         "Put a team together",
     "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
@@ -7463,8 +7467,8 @@ EN = {
         "This button shows only the lines you have set differently from the first start.",
     "Damit nichts verloren geht":
         "So that nothing gets lost",
-    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
-        "\"Back up …\" puts rounds, match data, settings and your own maps into one file. That way you take everything along to a new PC.",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "\"Back up …\" puts rounds, match data, settings and your own maps into one file, for a new PC for example. Recordings and clips are not in it.",
     "Was Fog Scout gemacht hat":
         "What Fog Scout has done",
     "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":

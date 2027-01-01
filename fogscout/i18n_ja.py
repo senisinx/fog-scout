@@ -4012,8 +4012,8 @@ T = {
         'クリップを保存中…',
     'Die letzten {n} s aus dem Puffer von OBS':
         'OBS のバッファの直近 {n} 秒',
-    'Clip gespeichert ✓':
-        'クリップを保存しました ✓',
+    'Clip gespeichert':
+        'クリップを保存しました',
     '{n} s · im Tab Aufnahmen → Clips':
         '{n} 秒 · 「録画」→「クリップ」タブ',
     'Kein Clip':
@@ -4530,8 +4530,8 @@ T = {
         'OBS がフレームをスキップしています（{total} 中 {n}、エンコーダーの過負荷）– OBS でプリセットまたは解像度を下げてください。',
     'OBS nicht erreichbar':
         'OBS に接続できません',
-    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS-Verbindung → Verbindung testen). {why}':
-        'OBS を起動し、WebSocket サーバーを有効にして、ポート/パスワードを確認してください（「設定」→「接続」→「OBS 接続」→「接続をテスト」）。{why}',
+    'OBS starten, WebSocket-Server einschalten, Port/Passwort prüfen (Einstellungen → Verbindungen → OBS → Verbindung testen). {why}':
+        'OBS を起動し、WebSocket サーバーを有効にして、ポート/パスワードを確認してください（「設定」→「接続」→「OBS」→「接続をテスト」）。{why}',
     'OBS verpasst Bilder beim Rendern ({n} von {total}, Grafikkarte ausgelastet).':
         'OBS がレンダリング中にフレームを落としています（{total} 中 {n}、グラフィックカードが高負荷）。',
     'Pause':
@@ -5467,8 +5467,8 @@ T = {
         '候補',
     'OBS-Verbindung':
         'OBS 接続',
-    'Port und Passwort von OBS stehen unter Verbindungen → OBS-Verbindung.':
-        'OBS のポートとパスワードは「接続」→「OBS 接続」にあります。',
+    'Port und Passwort von OBS stehen unter Verbindungen → OBS.':
+        'OBS のポートとパスワードは「接続」→「OBS」にあります。',
     'Qualität: {word} – {mbps} Mbit/s bei {size}':
         '品質：{word} – {size} で {mbps} Mbit/s',
     'Qualität: Einstellungen prüfen':
@@ -6622,6 +6622,8 @@ T = {
         "1 キラーでの最高連勝",
     "Letzte Runde ({map}) als Niederlage gezählt.":
         "前の試合（{map}）を負けとして記録しました。",
+    "Gemerkt für die letzte Runde ({map}). Farming-Runden und Custom Games zählen aber in keiner Serie.":
+        "前の試合（{map}）に記録しました。ただし、ファーミングラウンドとカスタムマッチは連勝に数えません。",
     "Letzte Runde ({map}) als Sieg gezählt.":
         "前の試合（{map}）を勝ちとして記録しました。",
     "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
@@ -8912,32 +8914,34 @@ T = {
         "今日のラウンドを Fog Scout がここで数えます。その下に最近のラウンドと PC の値があります。",
     "Wer hält länger durch?":
         "どちらが長く逃げ切る？",
-    "„Chase starten“ startet die Uhr. Nach dem Down drückst du „Seite wechseln“, dann ist die andere Seite dran. Die längere Chase bekommt den Punkt.":
-        "「チェイス開始」で計測が始まります。ダウンしたら「相手側へ」を押すと、次は相手の番です。長く続いたほうに点が入ります。",
+    "Erklärung":
+        "説明",
+    "Schalte zuerst ganz oben „Im Spiel“ ein. „Chase starten“ startet die Uhr, nach dem Down drückst du „Seite wechseln“. Die längere Chase bekommt den Punkt.":
+        "まず一番上の「ゲーム内」をオンにします。「チェイス開始」で計測が始まり、ダウンしたら「相手側へ」を押します。長く続いたほうに点が入ります。",
     "Im Spiel mit Tasten":
         "ゲーム中はキーで",
     "Klick auf das kleine Feld im Knopf und drück deine Taste. So bedienst du die Uhr, ohne DBD zu verlassen.":
         "ボタンの中の小さな枠をクリックして、使いたいキーを押します。DBD を離れずに計測を操作できます。",
     "Die Tafel im Spiel":
         "ゲーム内のボード",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
-        "一番上の「ゲーム内」スイッチで表示されます。位置、大きさ、不透明度はここで選びます。",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Grösse und Deckkraft wählst du hier.":
+        "一番上の「ゲーム内」スイッチでオンにします。位置、大きさ、不透明度はここで選びます。",
     "Vier Timer, deine Wahl":
         "4つのタイマーを自由に",
     "Klick auf einen Namen und wähl, was er zählt: den Unhook-Schutz, einen Perk oder deine eigene Zeit.":
         "名前をクリックして、何を計るか選びます。フック救助後の保護、パーク、または自分で決めた時間です。",
     "Ein Tastendruck genügt":
         "キーを押すだけ",
-    "Klick auf das kleine Feld rechts und drück deine Taste. Im Spiel startet sie den Timer.":
-        "右の小さな枠をクリックして、使いたいキーを押します。ゲーム中はそのキーでタイマーが始まります。",
+    "Klick auf das kleine Feld rechts und drück deine Taste. Ist ganz oben „Im Spiel“ an, startet sie den Timer.":
+        "右の小さな枠をクリックして、使いたいキーを押します。一番上の「ゲーム内」がオンなら、そのキーでタイマーが始まります。",
     "Manches geht von selbst":
         "自動でできること",
-    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer siehst du auch die Hook-Stufen.":
-        "希望すれば、誰かがフックから救助されるとタイマーが自動で始まります。キラーのときはフック段階も見られます。",
+    "Auf Wunsch startet der Unhook-Timer, sobald jemand vom Haken kommt. Als Killer kannst du auch die Hook-Stufen zeigen lassen.":
+        "希望すれば、誰かがフックから救助されるとタイマーが自動で始まります。キラーのときはフック段階も表示できます。",
     "Die Timer im Spiel":
         "ゲーム内のタイマー",
-    "Der Schalter „Im Spiel“ ganz oben blendet sie ein. Platz, Aussehen und Grösse wählst du hier.":
-        "一番上の「ゲーム内」スイッチで表示されます。位置、見た目、大きさはここで選びます。",
+    "Der Schalter „Im Spiel“ ganz oben schaltet sie ein. Platz, Aussehen und Grösse wählst du hier.":
+        "一番上の「ゲーム内」スイッチでオンにします。位置、見た目、大きさはここで選びます。",
     "Stell ein Team zusammen":
         "チームを組む",
     "Klick auf einen Platz und wähl darunter einen Perk, ein Doppelklick setzt ihn ein. Mit einem Rechtsklick kopierst du ihn oder nimmst ihn heraus.":
@@ -8982,8 +8986,8 @@ T = {
         "このボタンは、最初の起動時と設定が違う行だけを表示します。",
     "Damit nichts verloren geht":
         "何も失わないために",
-    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei. So nimmst du alles auf einen neuen PC mit.":
-        "「バックアップ…」は、ラウンド、マッチデータ、設定、自分のマップを1つのファイルにまとめます。新しい PC にも全部持っていけます。",
+    "„Sichern …“ legt Runden, Match-Daten, Einstellungen und eigene Karten in eine Datei, etwa für einen neuen PC. Aufnahmen und Clips sind nicht dabei.":
+        "「バックアップ…」は、ラウンド、マッチデータ、設定、自分のマップを1つのファイルにまとめます。新しい PC に移るときなどに使えます。録画とクリップは含まれません。",
     "Was Fog Scout gemacht hat":
         "Fog Scout がしたこと",
     "Jede Erkennung und jede Meldung steht hier mit ihrer Uhrzeit, das Neuste unten.":

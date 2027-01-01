@@ -727,6 +727,14 @@ class _NavList(QListWidget):
             return
         super().focusInEvent(e)
 
+    def keyPressEvent(self, e):
+        """Home and End: the first and the last row that is shown. Qt takes the last one there is, and opened the log."""
+        shown = [r for r in range(self.count()) if not self.isRowHidden(r)]
+        if e.key() in (Qt.Key_Home, Qt.Key_End) and not e.modifiers() & ~Qt.KeypadModifier and shown:
+            self.setCurrentRow(shown[0 if e.key() == Qt.Key_Home else -1])
+            return
+        super().keyPressEvent(e)
+
     groups = ()                       # page keys with a line above their row (MainWindow._nav_hide)
 
     _gap = NAV_GAP
