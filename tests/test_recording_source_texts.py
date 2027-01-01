@@ -101,15 +101,15 @@ def test_a_recording_that_stops_in_the_round(talk, kind):
 
 @pytest.mark.parametrize("picture", ["schwarz", "eingefroren", "beschädigt"])
 def test_a_bad_picture_never_leads_to_the_game_capture(talk, kind, monkeypatch, picture):
-    """The game capture hooks into the game: Fog Scout's own recording neither does that nor names it."""
+    """The game capture hooks into the game: Fog Scout neither does that nor names it, with OBS as little as by itself."""
     monkeypatch.setattr(obsrec, "picture_check", lambda path: picture)
     t = talk()
     t.after("start", ROUND)
     _write(t, picture != "beschädigt")
     t.after("stop", {})
     [said] = _texts(t, "warn")
-    assert _speaks_of_obs(said) is (kind == "obs") and ("Fenster-Vollbild" in said) is (kind == "own" and picture != "beschädigt")
-    assert ("Spielaufnahme" in said) is (kind == "obs" and picture == "schwarz")
+    assert _speaks_of_obs(said) is (kind == "obs") and "Spielaufnahme" not in said
+    assert ("Fenster-Vollbild" in said) is (picture == "schwarz" or (kind == "own" and picture == "eingefroren"))
 
 
 @pytest.mark.parametrize("state", ["off", "not switched on", "nothing saved"])

@@ -281,7 +281,6 @@ DEFAULTS = {
     "rec_scene_lobby": "",
     "rec_scene_match": "",
     "rec_window": False,                # 1.8.41: our window capture of DBD in OBS instead of the monitor
-    "rec_capture": "window",            # 1.11.7: … through OBS's window capture or its game capture ("game")
     "rec_overlay": False,               # 1.8.89: our overlay as an image source over that window capture
     "rec_overlay_off": ["loadouts"],    # 1.57.178: elements left out of that picture (SettingsTab.OVERLAY_FEED's names)
     "rec_merge": False,                 # 1.4.2: pre-roll + round → one file (1.5.5: off – played too fast at the user's PC)
@@ -755,6 +754,7 @@ def _load(raw, fixed: list | None = None) -> dict:
         (data.get("overlay") or {}).pop(key, None)
     for key in ("discord_on", "discord_client_id", "discord_killer", "discord_lobby"):   # 1.57.186: no Discord status
         data.pop(key, None)
+    data.pop("rec_capture", None)                   # 1.65: OBS's game capture cannot be chosen any more
     data.pop("show_connection", None)               # 1.57.196 (Saru: "Verbunden mit zeigt nur noch Global"): gone
     (data.get("overlay") or {}).pop("show_server", None)
     ov = data.get("overlay")

@@ -35,7 +35,7 @@ BEFORE = {
         clear_hist dir export farm_cross farm_opp farm_region farm_region.label farm_text farming import maps_dir obs obs_status off_check
         off_check.label off_notify off_open off_sum off_text official own rec rec_audio rec_audio_dbd rec_audio_desktop rec_audio_discord
         rec_audio_mic rec_autosave rec_buffer rec_clip rec_clip_dbd rec_clip_discord rec_clip_mic rec_clip_notify rec_clip_other rec_clip_src.label
-        rec_dir rec_early rec_farming rec_farming_days rec_farming_days.label rec_ffmpeg rec_folder rec_game rec_instant rec_limit rec_limit.label
+        rec_dir rec_early rec_farming rec_farming_days rec_farming_days.label rec_ffmpeg rec_folder rec_instant rec_limit rec_limit.label
         rec_link_hint rec_merge rec_obs_start rec_on rec_ov_charts rec_ov_duel rec_ov_hint rec_ov_hud rec_ov_loadouts rec_ov_map rec_ov_music
         rec_ov_text rec_ov_timers rec_ov_today rec_overlay rec_own_clip_pc rec_own_discord rec_own_hint rec_own_mic rec_own_pc rec_own_picture
         rec_port rec_port.label rec_pre rec_pw rec_pw.label rec_scene_lobby rec_scene_lobby.label rec_scene_match rec_scene_match.label rec_scenes
@@ -58,7 +58,7 @@ def _page(keep, posted=None):
 def test_every_setting_of_before_is_on_the_page():
     from fogscout import qt_window
     before = {p + k for p, keys in BEFORE.items() for k in keys.split()}
-    assert len(before) == 304
+    assert len(before) == 303
     assert before - qt_window.page_keys("settings") == set()
 
 
@@ -445,7 +445,7 @@ def test_what_hangs_on_a_switch_goes_back_with_it(program):
     """"Nur das DBD-Fenster" alone back to the start: "Overlay ins Video" stayed changed behind it, greyed out and out of reach."""
     app = program
     areas = app.qt._page("settings").areas
-    parent, kids = "st.more.rec_window", ("st.more.rec_overlay", "st.more.rec_game")
+    parent, kids = "st.more.rec_window", ("st.more.rec_overlay",)
     before = {k: _states(app)[k]["value"] for k in (parent, *kids)}
     _go(app, ("act", ("st.more.rec_on", True)))
     if app._qt_question is not None:

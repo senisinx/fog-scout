@@ -14,7 +14,8 @@ Fog Scout recognises the Dead by Daylight map when your match starts and shows t
 - **Overlay:** round timer, system values, today's rounds, music and more – each part can be switched off, moved and resized. CPU temperature, CPU power and FPS are only there when the optional program HWiNFO is running.
 - **Statistics:** your rounds by map, role and killer, stored on your PC.
 - **Calculator:** what perks, items and add-ons do to repair and healing times, with suggestions for free slots.
-- **Optional:** round recordings with OBS Studio or without it (new) and a clip editor, choosing the server region, connections to Spotify, YouTube and an AI service.
+- **Recording, now without OBS (new, optional):** Fog Scout records your rounds itself, you need no other program for it. It starts and stops with each round, puts the map into the file name and saves the last seconds as a clip with `F8`. Only the DBD window is in the picture; PC sound, Discord and microphone each get a track of their own. Cut, hide names and share right in the clip editor. Works in "Windowed Fullscreen". If you prefer OBS Studio, keep using it.
+- **Optional:** choosing the server region, connections to Spotify, YouTube and an AI service.
 
 The program speaks English, German, Italian, Russian, Chinese, Japanese and Korean.
 
