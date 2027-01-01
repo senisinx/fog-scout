@@ -1,0 +1,608 @@
+"""FSC-0081 (M1): "Minimal / Alles" – one list says what belongs to which (scope.py), the values of "Alles" are never lost,
+and with "Minimal" nothing of the rest runs."""
+import copy
+import json
+import os
+import queue
+import random
+import re
+import sys
+import threading
+import time
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from fogscout import app_scope, backups, config, layoutmem, scope  # noqa: E402
+from fogscout.config import DEFAULTS, Settings  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def names(kind):
+    return [n for f in scope.FEATURES for n in getattr(f, kind)]
+
+
+# ------------------------------------------------------------------ the list
+def bools():
+    return {k for k, v in DEFAULTS.items() if isinstance(v, bool)} | {
+        "overlay." + k for k, v in DEFAULTS["overlay"].items() if isinstance(v, bool)}
+
+
+def test_every_tick_box_and_every_element_belongs_to_a_scope_once():
+    """A new setting that is a tick box stands in scope.FEATURES: among the ``keys`` of what it belongs to, or as what
+    switches a function off."""
+    named = names("keys") + [p for f in scope.FEATURES for p, _off in f.off] + [f.choice for f in scope.FEATURES if f.choice]
+    assert sorted(named) == sorted(set(named)) and sorted(f.id for f in scope.FEATURES) == sorted({f.id for f in scope.FEATURES})
+    assert set(named) - {"sysinfo"} == bools()
+    from fogscout import app_sysinfo
+    shown = {"overlay.show_" + k for k in ("map", "info", "today", "media", "inputs", "loadouts", "charts", "timers", "duel")}
+    assert len(app_sysinfo.SysInfo.ELEMENT_WINDOWS) == len(shown) and shown <= set(named)        # (sysinfo is no tick box)
+    for f in scope.FEATURES:
+        assert not (f.minimal and (f.off or f.choice)), f.id
+        assert not f.choice or [off for _p, off in f.off] == [False] and DEFAULTS[f.choice] is False, f.id
+    for path, off in scope.OFF.items():
+        assert type(scope.now(DEFAULTS, path)) is type(off) and off in (False, "off"), path
+
+
+def test_every_page_hotkey_row_command_place_and_chapter_belongs_to_a_scope_once():
+    from fogscout import app_palette, settingspec, tour, whatsnew
+    from fogscout.appconst import HOTKEY_LABELS
+    from fogscout.qt_window import PAGES
+    import inspect
+    chapters = [c.id for c in tour.CHAPTERS + (tour.EDITOR,)]
+    source = inspect.getsource(app_palette.PaletteMixin._palette_actions)
+    commands = set(re.findall(r'\("(\w+)", (?:_\(|self\.)', source)) | set(re.findall(r'"(\w+)"', source.split("for key in (")[1].split(")")[0]))
+    assert {"scan", "test", "record", "update", "claude_week", "back"} <= commands
+    hotkeys = [k for k, _label in HOTKEY_LABELS]
+    rows = [settingspec.row_id(item) for _area, item in settingspec.rows(settingspec.SPEC)]
+    for kind, there in (("pages", [k for k, _l in PAGES]), ("hotkeys", hotkeys), ("places", whatsnew.PLACES),
+                        ("chapters", chapters), ("commands", commands), ("rows", {r for r in rows if not r.startswith("st.hk.")})):
+        assert sorted(names(kind)) == sorted(there), kind
+    assert scope.HIDDEN_SETTINGS <= set(rows) and scope.HIDDEN_PAGES <= {k for k, _l in PAGES}
+    assert scope.HIDDEN_HOTKEYS <= set(hotkeys) and scope.HIDDEN_PLACES <= set(whatsnew.PLACES)
+    assert scope.HIDDEN_CHAPTERS <= set(chapters)
+    assert scope.HIDDEN_COMMANDS <= commands | {"tour." + c for c in chapters}
+
+
+def test_what_minimal_shows():
+    from fogscout import settingspec
+    from fogscout.qt_window import PAGES
+    minimal, full = copy.deepcopy(DEFAULTS), copy.deepcopy(DEFAULTS)
+    scope.minimise(minimal)
+    pages = [k for k, _l in PAGES]
+    assert scope.visible(full, pages, scope.HIDDEN_PAGES) == tuple(pages)
+    assert scope.visible(minimal, pages, scope.HIDDEN_PAGES) == ("overview", "maps", "settings", "log")
+    assert "server" in scope.visible(minimal, pages, scope.HIDDEN_PAGES, region=True)
+    rows = [(area, settingspec.row_id(item)) for area, item in settingspec.rows(settingspec.SPEC)]
+    there = set(scope.visible(minimal, [r for _a, r in rows], scope.HIDDEN_SETTINGS))
+    left = {str(a) for a, r in rows if r in there}
+    assert len(left) == 5 and len({str(a) for a, _r in rows}) == 8              # recordings, match data and connections are empty
+    codes = ("a", "b", "c")
+    assert [scope.region_set({"regions_selected": v}, codes) for v in (None, [], ["a"], ["a", "b", "c"], 5)] == [
+        False, False, True, False, False]
+
+
+# ------------------------------------------------------------------ the values
+def other(v, rng):
+    if isinstance(v, bool):
+        return rng.random() < 0.5
+    if isinstance(v, str):
+        return v
+    return copy.deepcopy(v)
+
+
+def own_settings(seed=1, missing=()):
+    rng = random.Random(seed)
+    data = {k: other(v, rng) for k, v in DEFAULTS.items()}
+    data["overlay"] = {k: other(v, rng) for k, v in DEFAULTS["overlay"].items()}
+    data.update(scope="all", sysinfo=rng.choice(["left", "right", "custom", "off"]), welcome_seen=True, minimal_loadouts=False)
+    data["hotkeys"]["mark_clip"] = "ctrl+alt+9"
+    for path in missing:
+        place, key = scope._place(data, path)
+        place.pop(key, None)
+    return data
+
+
+def settings_of(tmp_path, data, name="settings.json"):
+    path = tmp_path / name
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return Settings(str(path))
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_there_and_back_is_the_same_file(tmp_path, seed):
+    s = settings_of(tmp_path, own_settings(seed))
+    missing = random.Random(seed).sample(sorted(scope.OFF), 4)
+    for path in missing:                                          # a key that is not there is not there afterwards
+        place, key = scope._place(s.data, path)
+        del place[key]
+    assert s.save()
+    before = (tmp_path / "settings.json").read_bytes()
+    for _ in range(3):
+        scope.minimise(s.data)
+        assert all(scope.now(s.data, p) == off for p, off in scope.OFF.items())
+        scope.minimise(s.data)                                    # twice: what is remembered stays
+        assert s.save()
+        there = json.loads((tmp_path / "settings.json").read_bytes())
+        assert dict(there, scope="all") == json.loads(before) and there["scope"] == "minimal" and scope.KEPT not in there
+        scope.restore(s.data)
+        assert s.save() and sorted(json.loads((tmp_path / "settings.json").read_bytes())) == sorted(json.loads(before))
+        assert json.loads((tmp_path / "settings.json").read_bytes()) == json.loads(before)
+
+
+def test_there_and_back_is_the_same_file_byte_for_byte(tmp_path):
+    s = settings_of(tmp_path, own_settings(3))
+    assert s.save()
+    before = (tmp_path / "settings.json").read_bytes()
+    scope.minimise(s.data)
+    assert s.save()
+    scope.restore(s.data)
+    assert s.save() and (tmp_path / "settings.json").read_bytes() == before
+
+
+def test_a_crash_at_any_moment_loses_nothing(tmp_path, monkeypatch):
+    s = settings_of(tmp_path, own_settings(4))
+    assert s.save()
+    want = json.loads((tmp_path / "settings.json").read_bytes())
+    scope.minimise(s.data)                                        # dead before the save: as it was
+    again = Settings(s.path)
+    assert again.data == want and not scope.minimal(again)
+    writes = []
+    real = config.fsops.write_atomic
+    monkeypatch.setattr(config.fsops, "write_atomic", lambda p, b: writes.append(b) or real(p, b))
+    assert s.save() and len(writes) == 1                          # scope and values in one write
+    again = Settings(s.path)                                      # dead after it: "Minimal", and every value is there
+    assert scope.minimal(again)
+    assert all(scope.now(again.data, p) == off for p, off in scope.OFF.items())
+    scope.restore(again.data)
+    assert again.data == want
+
+
+def test_what_an_update_brings_switched_on_is_off_and_remembered(tmp_path, monkeypatch):
+    data = own_settings(5)
+    data["scope"] = "minimal"
+    s = settings_of(tmp_path, data)
+    assert s.save()
+    monkeypatch.setitem(DEFAULTS, "brand_new", True)
+    monkeypatch.setitem(scope.OFF, "brand_new", False)
+    s = Settings(s.path)
+    assert s["brand_new"] is False and scope.get(s.data, "brand_new") is True
+    scope.restore(s.data)
+    assert s["brand_new"] is True
+
+
+def test_what_is_changed_in_minimal_stays(tmp_path):
+    s = settings_of(tmp_path, own_settings(6))
+    scope.minimise(s.data)
+    s["overlay"]["height"], s.data["ui_language"] = 777, "ja"
+    s.set("rec_on", True)                                         # somebody's late handler: "Minimal" keeps it off
+    assert s["rec_on"] is False
+    scope.restore(s.data)
+    assert s["overlay"]["height"] == 777 and s["ui_language"] == "ja" and s["rec_on"] == own_settings(6)["rec_on"]
+
+
+def test_never_chosen_is_not_alles(tmp_path):
+    fresh = Settings(str(tmp_path / "new.json"))
+    assert scope.named(fresh) == "" and scope.wanted(fresh) == "all" and not scope.minimal(fresh)
+    assert fresh.save() and scope.named(Settings(fresh.path)) == ""          # the setup was left before the choice
+    old = own_settings(7)
+    for bad in ({}, {"scope": 5}, {"scope": ["minimal"]}, {"scope": "MINIMAL"}):           # who had Fog Scout before
+        assert scope.named(settings_of(tmp_path, {**{k: v for k, v in old.items() if k != "scope"}, **bad})) == "all"
+    (tmp_path / "broken.json").write_text("{", encoding="utf-8")
+    assert scope.named(Settings(str(tmp_path / "broken.json"))) == "all"
+
+
+# ------------------------------------------------------------------ layouts, export, import, reset
+def test_a_layout_keeps_the_system_values_of_alles(tmp_path):
+    s = settings_of(tmp_path, {**own_settings(8), "sysinfo": "left"})
+    scope.minimise(s.data)
+    snap = layoutmem.snapshot(s.data)
+    assert snap["sysinfo"] == "left"
+    layoutmem.apply(s.data, {"overlay": {"anchor": "top-right"}, "sysinfo": "right"})       # the window got another size
+    assert s["sysinfo"] == "off" and s["overlay"]["anchor"] == "top-right"
+    assert layoutmem.snapshot(s.data)["sysinfo"] == "right"
+    layoutmem.apply(s.data, snap)                                 # undone
+    for preset in layoutmem.PRESETS.values():
+        layoutmem.apply(s.data, preset)
+        assert all(scope.now(s.data, p) == off for p, off in scope.OFF.items())
+    layoutmem.apply(s.data, snap)
+    scope.restore(s.data)
+    assert s["sysinfo"] == "left"
+
+
+def test_an_export_holds_the_values_of_alles_and_no_secrets(tmp_path):
+    data = own_settings(9)
+    data.update({k: "GEHEIM" for k in config.SECRET_KEYS}, rec_folder="D:/GEHEIM", rec_on=True)
+    s = settings_of(tmp_path, data)
+    scope.minimise(s.data)
+    config.export_settings(s.data, str(tmp_path / "out.json"))
+    text = (tmp_path / "out.json").read_text(encoding="utf-8")
+    out = json.loads(text)
+    assert "GEHEIM" not in text and scope.KEPT not in text and out["scope"] == "minimal"
+    assert not set(out) & (set(config.SECRET_KEYS) | set(config.LOCAL_KEYS) | set(config.EXPORT_SKIP))
+    for path in scope.OFF:
+        head = path.split(".")[0]
+        if head not in config.LOCAL_KEYS:
+            assert scope.now(out, path) == scope.now(data, path), path
+    (tmp_path / "d").mkdir()
+    backups.archive(str(tmp_path / "d"), str(tmp_path / "a.zip"), dict(s.data))
+    import zipfile
+    with zipfile.ZipFile(tmp_path / "a.zip") as z:
+        packed = z.read(backups.SETTINGS_NAME).decode("utf-8")
+    assert json.loads(packed) == out
+
+
+def test_import_and_reset_keep_the_scope_and_the_choice(tmp_path):
+    data = {**own_settings(10), "rec_on": True}
+    s = settings_of(tmp_path, {**data, "scope": "minimal", "minimal_loadouts": True})
+    old = {k: v for k, v in own_settings(11).items() if k not in ("scope", "minimal_loadouts")}
+    (tmp_path / "old.json").write_text(json.dumps(old), encoding="utf-8")
+    got = config.read_backup(str(tmp_path / "old.json"), s.data)  # from before there was a scope: nothing of it changes
+    assert got["scope"] == "minimal" and got["minimal_loadouts"] is True and scope.KEPT not in got
+    assert got["rec_on"] is True or "rec_on" not in config.LOCAL_KEYS        # this PC's own value is the one of "Alles"
+    assert got["overlay"]["show_media"] == old["overlay"]["show_media"]
+    (tmp_path / "other.json").write_text(json.dumps({**old, "scope": "all", "minimal_loadouts": False}), encoding="utf-8")
+    got = config.read_backup(str(tmp_path / "other.json"), s.data)
+    assert got["scope"] == "all" and got["minimal_loadouts"] is False
+    config.keep_local(got, s.data)
+    assert all(got[k] == data[k] for k in config.LOCAL_KEYS if k in scope.OFF)
+    fresh = Settings(str(tmp_path / "none.json"))
+    assert config.read_backup(str(tmp_path / "old.json"), fresh.data)["scope"] == "all"      # had it on another PC
+    reset = config.reset_data(s.data)
+    assert reset["scope"] == "minimal" and reset["minimal_loadouts"] is True and scope.KEPT not in reset
+    assert all(scope.now(reset, p) == scope.now(DEFAULTS, p) for p in scope.OFF)             # the values of "Alles": the defaults
+
+
+# ------------------------------------------------------------------ something added to "Minimal"
+def test_the_loadouts_of_minimal_are_a_switch_of_their_own(tmp_path):
+    data = own_settings(12)
+    data["overlay"]["show_loadouts"] = True
+    s = settings_of(tmp_path, data)
+    scope.minimise(s.data)
+    assert s["overlay"]["show_loadouts"] is False and not scope.has(s, "loadouts")          # on in "Alles": off all the same
+    s.data["minimal_loadouts"] = True
+    scope.hold(s.data)
+    assert s["overlay"]["show_loadouts"] is True and scope.has(s, "loadouts")
+    assert not any(scope.has(s, f.id) for f in scope.FEATURES if not f.minimal and f.id != "loadouts")
+    assert s.save()
+    s = Settings(s.path)                                          # the next start
+    assert s["overlay"]["show_loadouts"] is True and scope.minimal(s)
+    s.data["minimal_loadouts"] = False
+    scope.hold(s.data)
+    scope.restore(s.data)
+    assert s["overlay"]["show_loadouts"] is True                  # "Alles" has kept its own …
+    s["overlay"]["show_loadouts"], s.data["minimal_loadouts"] = False, True
+    scope.minimise(s.data)
+    assert s["overlay"]["show_loadouts"] is True
+    scope.restore(s.data)
+    assert s["overlay"]["show_loadouts"] is False and s["minimal_loadouts"] is True          # … and "Minimal" too
+
+
+# ------------------------------------------------------------------ App.set_scope: when
+class Desk(app_scope.ScopeMixin):
+    """Only the decision; what each step does is the whole program's (below)."""
+
+    def __init__(self, tmp_path, **data):
+        self.settings = settings_of(tmp_path, {**own_settings(13), **data})
+        self.recorder = SimpleNamespace(recording=False, held=False)
+        self._hist, self.steps, self.told, self.logs = None, 0, [], []
+        self.scope_changed = (self.told.append,)
+        self._log = lambda text, *a: self.logs.append(text)
+
+    def _step(self, *_a, **_k):
+        self.steps += 1
+    _scope_boxes = _scope_lines = _scope_recorder = _scope_sources = _scope_windows = _scope_links = _step
+    _hk_restart = _tick_overlay = _step
+
+    def stored(self):
+        with open(self.settings.path, encoding="utf-8") as fh:
+            return json.load(fh)["scope"]
+
+
+def test_a_change_waits_for_round_and_recording(tmp_path):
+    d = Desk(tmp_path)
+    d._hist, d.recorder.recording = {"t": 1}, True
+    assert d.set_scope("minimal") == d.WAITS and d.scope_waits() == ("round", "recording") and d.stored() == "minimal"
+    d._scope_tick()
+    assert not d._minimal() and d.steps == 0
+    d._hist = None
+    d._scope_tick()
+    assert not d._minimal() and d.scope_waits() == ("recording",)
+    d.recorder.recording, d.recorder.held = False, True           # a trial recording
+    d._scope_tick()
+    assert not d._minimal()
+    d.recorder.held = False
+    d._scope_tick()
+    assert d._minimal() and d.steps == 8 and d.told == ["minimal"] and d.scope_waits() == ()
+    d._scope_tick()
+    assert d.steps == 8
+    d._hist = {"t": 2}
+    assert d.set_scope("all") == d.WAITS and d._minimal()
+    assert d.set_scope("minimal") == d.DONE and d.scope_waits() == () and d.stored() == "minimal"       # taken back
+    d._hist = None
+    d._scope_tick()
+    assert d._minimal() and d.steps == 8
+    assert d.set_scope("all") == d.DONE and not d._minimal() and d.told == ["minimal", "all"]
+
+
+def test_a_change_that_cannot_be_saved_changes_nothing(tmp_path, monkeypatch):
+    d = Desk(tmp_path, scope="")
+    d.settings.data["scope"] = ""
+    before = copy.deepcopy(d.settings.data)
+    monkeypatch.setattr(d.settings, "save", lambda: False)
+    assert d.set_scope("minimal") == d.FAILED and d.settings.data == before and d.steps == 0 and len(d.logs) == 1
+    d._hist = {"t": 1}
+    assert d.set_scope("minimal") == d.FAILED and d.settings.data == before and d.scope_waits() == ()
+    assert d.set_scope_extra("loadouts", True) == d.FAILED and d.settings.data == before
+    monkeypatch.undo()
+    d._hist = None
+    scope.minimise(d.settings.data)
+    before = copy.deepcopy(d.settings.data)
+    monkeypatch.setattr(d.settings, "save", lambda: False)
+    assert d.set_scope("all") == d.FAILED and d.settings.data == before and d.told == []
+    with pytest.raises(ValueError):
+        d.set_scope("half")
+
+
+def test_a_wish_that_could_not_be_saved_is_tried_again_later(tmp_path, monkeypatch):
+    d = Desk(tmp_path)
+    d._hist = {"t": 1}
+    assert d.set_scope("minimal") == d.WAITS
+    tries = []
+    monkeypatch.setattr(d.settings, "save", lambda: tries.append(1) and False)
+    d._hist = None
+    for _ in range(5):
+        d._scope_tick()
+    assert len(tries) == 1 and not d._minimal()                   # not four times a second
+    monkeypatch.undo()
+    d._scope_next = 0.0
+    d._scope_tick()
+    assert d._minimal()
+
+
+def test_what_somebody_switches_on_in_minimal_is_off_with_the_next_tick(tmp_path):
+    d = Desk(tmp_path)
+    d.set_scope("minimal")
+    d.settings["overlay"]["show_media"] = d.settings.data["youtube_on"] = True
+    d._scope_tick()
+    assert d.settings["overlay"]["show_media"] is False and d.settings["youtube_on"] is False
+
+
+def test_a_step_that_fails_does_not_keep_the_others_running(tmp_path):
+    d = Desk(tmp_path)
+    d._scope_lines = lambda: 1 / 0
+    assert d.set_scope("minimal") == d.DONE and d.steps == 7 and d.told == ["minimal"]
+
+
+# ------------------------------------------------------------------ what the detection looks at
+def _counted(tmp_path, monkeypatch, data):
+    """The real worker loop on a fake screen: the lobby, then a round with the pause menu opened once. Which extra looks
+    there were, how often the library of the loadouts was made, and the ordinary looks (the round's end)."""
+    pytest.importorskip("onnxruntime")
+    from test_loadouts import _crop_frame
+    from fogscout import detector, lobby, loadouts, worker
+    from fogscout.app_loadouts import LoadoutsCard
+    from fogscout.app_timers import TimersCard
+    from fogscout.catalog import Catalog
+    W, H = 3440, 1440
+    menu, hud = _crop_frame("real_menu_crop.webp", True), _crop_frame("real_hud_crop_1.jpg", False)
+    screen = {"frame": hud, "pointer": False, "lobby": True}
+    seen = {k: 0 for k in ("bp", "score", "hooks", "icons", "menu", "hud", "end", "templates", "button")}
+
+    def count(key, answer=None):
+        def look(*_a, **_k):
+            seen[key] += 1
+            return answer
+        return look
+
+    def whole(key, real):
+        def look(*a, **k):
+            seen[key] += 1
+            return real(*a, **k)
+        return look
+    grabber = SimpleNamespace(grab=lambda x, y, w, h: screen["frame"][y:y + h, x:x + w].copy(),
+                              primary_monitor=lambda: (0, 0, W, H), close=lambda: None)
+    game = SimpleNamespace(hwnd=1, left=0, top=0, width=W, height=H, minimized=False)
+    for name, value in {"ScreenGrabber": lambda *a, **k: grabber, "find_game_window": lambda *a, **k: game,
+                        "foreground_root": lambda: 1, "cursor_state": lambda: (screen["pointer"], 1720, 720)}.items():
+        monkeypatch.setattr(worker, name, value)
+    monkeypatch.setattr(lobby.LobbyReader, "read", lambda *_a: seen.update(button=seen["button"] + 1) or lobby.LobbyView(
+        button="play" if screen["lobby"] else None))
+    for name, key in {"_bp_look": "bp", "_score_look": "score", "_hook_look": "hooks", "_learn_icons": "icons"}.items():
+        monkeypatch.setattr(worker.DetectionWorker, name, count(key))
+    monkeypatch.setattr(loadouts.Reader, "__init__", whole("templates", loadouts.Reader.__init__))
+    monkeypatch.setattr(loadouts.Reader, "read", whole("menu", loadouts.Reader.read))
+    monkeypatch.setattr(loadouts.HudFinder, "find", whole("hud", loadouts.HudFinder.find))
+    monkeypatch.setattr(detector.OutOfMatchWatcher, "observe", whole("end", detector.OutOfMatchWatcher.observe))
+
+    class Ui(TimersCard, LoadoutsCard):                           # what the program asks the worker for, every tick
+        def __init__(self, settings):
+            self.settings, self._hist = settings, {"role": "survivor"}
+    ui = Ui(settings_of(tmp_path, data))
+    wk = ui.worker = worker.DetectionWorker(ROOT, ui.settings, Catalog(ROOT, ["en"]), queue.Queue(), data_dir=str(tmp_path))
+
+    def until(test, seconds=60):                                  # generous: shared CI runners
+        deadline = time.time() + seconds
+        while not test():
+            assert time.time() < deadline, seen
+            time.sleep(0.02)
+    ui._hooks_want()
+    ui._loadouts_want()
+    wk.start()
+    try:
+        until(lambda: seen["button"] >= 2)
+        screen["lobby"] = False
+        wk.watch_gen, wk.map_on_screen = (1, "auto"), True        # the map is found
+        until(lambda: seen["end"] >= 2)
+        screen["frame"], screen["pointer"] = menu, True           # the menu, and shut again
+        n = seen["end"]
+        until(lambda: seen["end"] >= n + (4 if wk.loadouts_wanted else 2))
+        screen["frame"], screen["pointer"] = hud, False
+        n = seen["end"]
+        until(lambda: seen["end"] >= n + 3)
+    finally:
+        wk.stop()
+        wk.join(timeout=10)
+    return seen
+
+
+def _usual(**own):
+    data = copy.deepcopy(DEFAULTS)
+    data["overlay"].update(show_loadouts=True)
+    return {**data, "scope": "all", **own}
+
+
+def test_with_alles_the_extra_looks_are_there(tmp_path, monkeypatch):
+    seen = _counted(tmp_path, monkeypatch, _usual())
+    assert all(seen[k] > 0 for k in ("bp", "score", "hooks", "menu", "hud", "end")) and seen["templates"] == 1, seen
+
+
+def test_with_minimal_no_extra_look_is_taken(tmp_path, monkeypatch):
+    seen = _counted(tmp_path, monkeypatch, _usual(scope="minimal"))
+    assert seen["end"] >= 7 and not any(seen[k] for k in ("bp", "score", "hooks", "icons", "menu", "hud", "templates")), seen
+
+
+def test_with_minimal_and_loadouts_only_theirs_are_taken(tmp_path, monkeypatch):
+    seen = _counted(tmp_path, monkeypatch, _usual(scope="minimal", minimal_loadouts=True))
+    assert not any(seen[k] for k in ("bp", "score", "hooks", "icons")), seen
+    from fogscout.worker import LOADOUT_LOOKS
+    assert 0 < seen["menu"] <= LOADOUT_LOOKS and seen["hud"] > 0 and seen["templates"] == 1, seen
+
+
+# ------------------------------------------------------------------ the whole program
+@pytest.fixture
+def app_root(tmp_path):
+    if sys.platform == "win32":
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(ROOT, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    return tmp_path
+
+
+class Window:
+    """Stands in for overlay_win32.HudWindow: only that it is there."""
+    made = []
+
+    def __init__(self, title="Fog Scout"):
+        self.title, self.shown, self.size, self.editing, self.opacity = title, False, (100, 50), False, 1.0
+        self.gone = False
+        Window.made.append(self)
+
+    def destroy(self):
+        self.gone = True
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return lambda *a, **k: self.size if name.startswith("render") else None
+
+
+def _app(app_root, monkeypatch, data):
+    from fogscout import app as app_mod, app_charts, app_inputs, app_loadouts, app_sysinfo, app_timers, overlay_win32
+    Window.made = []
+    from fogscout import media, sysinfo
+    for cls in (sysinfo.SysMonitor, media.MediaWatcher):              # threads on Windows only: counted alike everywhere
+        monkeypatch.setattr(cls, "runs", False, raising=False)
+        monkeypatch.setattr(cls, "start", lambda self: setattr(self, "runs", True))
+        monkeypatch.setattr(cls, "stop", lambda self: setattr(self, "runs", False))
+    monkeypatch.setattr(app_sysinfo, "make_hud", lambda title="Fog Scout Systemwerte": Window(title))
+    monkeypatch.setattr(overlay_win32, "HudWindow", Window, raising=False)
+    for mod in (app_charts, app_inputs, app_loadouts, app_timers):
+        monkeypatch.setattr(mod, "IS_WIN", True)
+    (app_root / "settings.json").write_text(json.dumps({**data, "welcome_seen": True, "tour_ask": False}), encoding="utf-8")
+    return app_mod.App(str(app_root), simulate=str(app_root / "sim"))
+
+
+def _running(app):
+    """What runs or stands for functions only "Alles" has."""
+    wins = {a for _f, _m, ws in app_scope.WINDOWS for a, _n, _r in ws if getattr(app, a) is not None}
+    threads = {name for name in ("sysmon", "media") if getattr(app, name).runs}
+    threads |= {"spotify"} if app.spotify.is_alive() else set()
+    threads |= {"youtube"} if app.youtube.is_alive() and not app.youtube._resting else set()
+    return wins, threads
+
+
+ALL_WINDOWS = {"hud", "today_win", "media_win", "inputs_win", "loadouts_win", "charts_win", "timers_win", "duel_win"}
+
+
+def _settle(app, test, seconds=20):
+    deadline = time.time() + seconds
+    while not test() and time.time() < deadline:
+        time.sleep(0.05)
+    return test()
+
+
+def _close(app):
+    app.quit()
+
+
+def test_the_program_starts_minimal_without_the_threads_and_windows_of_the_rest(app_root, monkeypatch, caplog):
+    app = _app(app_root, monkeypatch, _usual(scope="minimal", rec_on=True, spotify_on=True))
+    try:
+        app._tick_overlay(reschedule=False)
+        assert _running(app) == (set(), set()) and len([w for w in Window.made if not w.gone]) == 1     # the infos
+        assert getattr(app, "_join_thread", None) is None and not app.worker.loadouts_wanted and not app.worker.hook_wanted
+        assert _settle(app, lambda: app.recorder.cfg.port and not app.recorder.cfg.on)
+        for name in scope.IDLE_STEPS:
+            monkeypatch.setattr(app, name, lambda: 1 / 0)
+        app._tick_overlay(reschedule=False)                       # none of them is called
+        for name in scope.HIDDEN_HOTKEYS:
+            app._hotkey(name)
+        app.record_toggle()
+        app.quick_switch("media", True)
+        app._el_show_switch("hud", True)
+        assert app.settings["sysinfo"] == "off" and app.settings["overlay"]["show_media"] is False
+        assert app.set_scope_extra("loadouts", True) == app.DONE
+        assert _running(app) == ({"loadouts_win"}, set()) and app.worker.loadouts_wanted and not app.worker.hook_wanted
+        assert app.loadouts_on_var.get() is True
+        assert app.set_scope_extra("loadouts", False) == app.DONE
+        assert _running(app) == (set(), set()) and not app.worker.loadouts_wanted
+        assert not [r for r in caplog.records if r.exc_info]
+    finally:
+        _close(app)
+    stored = json.loads((app_root / "settings.json").read_text(encoding="utf-8"))
+    assert stored["rec_on"] is True and stored["overlay"]["show_media"] is True and stored["sysinfo"] == "right"
+
+
+def test_the_program_changes_there_and_back_without_a_restart(app_root, monkeypatch, caplog):
+    data = _usual(rec_on=True, spotify_on=True, youtube_on=True, rec_source="obs")
+    data["overlay"].update(show_timers=True, show_duel=True, show_charts=True, show_inputs=True)
+    app = _app(app_root, monkeypatch, data)
+    try:
+        before = copy.deepcopy(app.settings.data)
+        shown = {n: getattr(app, n).get() for n in app_scope.BOXES}
+        assert _running(app) == (ALL_WINDOWS, {"sysmon", "media", "spotify", "youtube"})
+        bound = dict(app.hotkeys.bindings)
+        assert "mark_clip" in bound
+        for _ in range(2):
+            assert app.set_scope("minimal") == app.DONE
+            assert _running(app)[0] == set() and _settle(app, lambda: _running(app)[1] == set()), _running(app)
+            assert not any(getattr(app, n).get() for n in app_scope.BOXES)
+            assert app.sysinfo_var.get() != "" and not app._rec_cfg().on
+            assert app.settings["hotkeys"] == before["hotkeys"]
+            assert app.hotkeys.bindings == {k: v for k, v in bound.items() if k not in scope.HIDDEN_HOTKEYS}
+            assert app.set_scope("all") == app.DONE
+            assert _running(app) == (ALL_WINDOWS, {"sysmon", "media", "spotify", "youtube"})
+            assert {n: getattr(app, n).get() for n in app_scope.BOXES} == shown and app._rec_cfg().on
+            assert app.settings.data == before
+        assert app.hotkeys.bindings == bound and not [r for r in caplog.records if r.exc_info]
+    finally:
+        _close(app)
+
+
+def test_every_box_of_a_switch_follows(app_root, monkeypatch):
+    """Each path of scope.OFF has its variable: else the page shows what is not, and its handler writes the old value."""
+    app = _app(app_root, monkeypatch, _usual())
+    try:
+        paths = set(app_scope.BOXES.values()) | set(app.notify_vars) | {"sysinfo"}
+        assert set(scope.OFF) <= paths
+        for name, path in app_scope.BOXES.items():
+            assert bool(getattr(app, name).get()) == bool(scope.now(app.settings.data, path)), name
+    finally:
+        _close(app)

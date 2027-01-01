@@ -11,7 +11,7 @@ import os
 import re
 import time
 
-from . import fsops
+from . import fsops, scope
 from .i18n import _
 from .pictures import open_picture
 
@@ -120,7 +120,7 @@ def archive(data_dir: str, dest: str, settings: dict) -> int:
     import json
     import zipfile
     from .config import EXPORT_SKIP, LOCAL_KEYS, SECRET_KEYS
-    clean = {k: v for k, v in settings.items() if k not in SECRET_KEYS and k not in EXPORT_SKIP and k not in LOCAL_KEYS}
+    clean = {k: v for k, v in scope.full(settings).items() if k not in SECRET_KEYS and k not in EXPORT_SKIP and k not in LOCAL_KEYS}
     budget = ZipBudget()
 
     def fill(fh):

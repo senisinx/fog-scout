@@ -9,7 +9,7 @@ import os
 import re
 import time
 
-from . import fsops
+from . import fsops, scope
 
 log = logging.getLogger(__name__)
 
@@ -18,6 +18,8 @@ SETTINGS_VERSION = 16
 
 DEFAULTS = {
     "settings_version": SETTINGS_VERSION,
+    "scope": "",                       # FSC-0081: "all" | "minimal" | "" never chosen (scope.py; the switches here are those of "all")
+    "minimal_loadouts": False,         # … the loadouts added to "Minimal"; "all" goes by overlay.show_loadouts
     # languages the game may show map names in (en, de, fr, es, es-MX, it, pl, pt-BR, tr)
     "languages": ["en", "de"],
     "game_lang_auto": True,             # 1.48: a banner in a game language not ticked ticks it (gamelang.py)
@@ -504,7 +506,7 @@ def export_settings(data: dict, path: str) -> None:
     (SECRET_KEYS), the YouTube queue (EXPORT_SKIP) and (review F-01) this PC's own values
     (LOCAL_KEYS: folders, setup path, window geometry …): read_backup never takes them from a file anyway, so in a
     shared backup they only told others about this PC. Old backups that still hold them import as before."""
-    data = {k: v for k, v in data.items() if k not in SECRET_KEYS and k not in EXPORT_SKIP and k not in LOCAL_KEYS}
+    data = {k: v for k, v in scope.full(data).items() if k not in SECRET_KEYS and k not in EXPORT_SKIP and k not in LOCAL_KEYS}
     fsops.write_atomic(path, json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8"))
 
 
@@ -580,6 +582,8 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
     the user's writing, the reset deleted them without a word. FSC-0040: and what the AI services cost per month –
     FSC-0069: without ``keep_content`` (the program did not start with them) only what is a month and an amount."""
     data = copy.deepcopy(DEFAULTS)
+    data[scope.KEY] = scope.named(current)           # FSC-0081: who chose "Minimal" does not get everything switched on
+    data.update((k, current[k]) for k in scope.CHOICES if isinstance(current.get(k), bool))
     for k in ("setup_version", "setup_root", "qt_geometry", "official_dir", "rounds_deleted", "matches_since", "delete_open"):
         if k in current:
             data[k] = copy.deepcopy(current[k])
@@ -645,6 +649,10 @@ def read_backup(path: str, current: dict) -> dict:
         raise ValueError("no Fog Scout settings")
     for k in LOCAL_KEYS:
         raw.pop(k, None)
+    if not raw.get(scope.KEY):                   # FSC-0081: a backup from before it changes nothing of it
+        raw[scope.KEY] = scope.named(current) or (scope.ALL if scope.KEY not in raw else "")
+    for k in scope.CHOICES:
+        raw.setdefault(k, current.get(k, False))
     keep_local(raw, current)
     keep_tour(raw, current)
     if not isinstance(raw.get("edit_templates", []), list):   # else the default: an empty list, which takes the user's own
@@ -661,6 +669,7 @@ def read_backup(path: str, current: dict) -> dict:
 def keep_local(data: dict, current: dict) -> None:
     """This PC's own values (LOCAL_KEYS, keys and logins among them) into ``data`` as they are now. FSC-0022 (5): the App
     does this once more right before an import counts – it may have waited, and a key deleted meanwhile came back."""
+    current = scope.full(current)
     for k in LOCAL_KEYS:
         if k in current:
             data[k] = copy.deepcopy(current[k])
@@ -764,6 +773,8 @@ def _load(raw, fixed: list | None = None) -> dict:
     if isinstance(ov, dict) and "chase_on" in ov:  # 1.57.125: the chase rows of the timers became the element "1v1"
         if ov.pop("chase_on"):
             ov["show_duel"] = True
+    data[scope.KEY] = scope.named(raw)
+    data.pop(scope.KEPT, None)                      # never in a file of this program
     data["settings_version"] = SETTINGS_VERSION
     return data
 
@@ -790,6 +801,10 @@ class Settings:
             except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:
                 self.load_error = f"{type(e).__name__}: {e}"
                 self._keep_broken(path)
+            if self.load_error:                           # no first start: nobody is asked (scope.named)
+                self.data[scope.KEY] = scope.ALL
+        if scope.wanted(self.data) == scope.MINIMAL:      # FSC-0081: also what an update brought switched on
+            scope.minimise(self.data)
 
     def _keep_broken(self, path: str):
         """1.8.38: a file that could not be read is never overwritten with the defaults (it held the hotkeys, the
@@ -807,14 +822,15 @@ class Settings:
         return self.data.get(key, default)
 
     def set(self, key, value):
-        self.data[key] = value
+        if not scope.holds(self.data, key):               # FSC-0081: "Minimal" keeps it off, "Alles" has its value
+            self.data[key] = value
 
     def save(self) -> bool:
         """True when the file holds ``data`` now (1.57.174: import and reset restart only then)."""
         if self.frozen:
             return False
         try:                            # 1.38.5: fsops.write_atomic – fsync'ed temp file, one replace, no temp left
-            fsops.write_atomic(self.path, json.dumps(self.data, indent=2, ensure_ascii=False).encode("utf-8"))
+            fsops.write_atomic(self.path, json.dumps(scope.full(self.data), indent=2, ensure_ascii=False).encode("utf-8"))
         # FSC-0028 (24): a value that cannot be written (half a character from an old file) is a failed save too – it
         # raised in the middle of „Key löschen“, and nobody was told that the key is still in the file
         except (OSError, ValueError, TypeError, RecursionError) as e:

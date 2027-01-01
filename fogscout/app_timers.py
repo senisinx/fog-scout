@@ -16,7 +16,7 @@ import os
 import time
 from functools import lru_cache
 
-from . import charts, duel, layout, timers, tooltip
+from . import charts, duel, layout, scope, timers, tooltip
 from . import uimodel as ui
 from .appconst import HOTKEY_LABELS, OPACITY_KEYS, TIMER_SPOTS
 from .capture import IS_WIN
@@ -147,6 +147,11 @@ class TimersCard:
         self._hook_seen = None                             # 1.57.121: (gen, stages, states) the worker last read
         self._hook_endgame = None                          # 1.57.123: the Endgame Collapse bar the worker saw
         self._timers_box = None
+        self.duel_win = None
+        if scope.has(self.settings, "timers"):
+            self._timers_windows()
+
+    def _timers_windows(self):
         if IS_WIN:
             try:
                 from .overlay_win32 import HudWindow
@@ -160,7 +165,6 @@ class TimersCard:
             self._edit_comfort("timers", self.timers_win)
             self.timers_win.edit_label = _("TIMER")
         # 1.57.125 (user: "1v1 soll eigenes Element werden"): the scoreboard of the chase clock, its own window
-        self.duel_win = None
         if IS_WIN:
             try:
                 from .overlay_win32 import HudWindow
@@ -275,7 +279,7 @@ class TimersCard:
                 or (self._chase_on() and bool(o.get("chase_stop_on_down", False))))
         # 1.57.134: the round's result from the list, measured against the stats page (setting hud_result) –
         # alone it looks every HOOK_RESULT_INTERVAL instead of twice a second
-        result = bool(self.settings.get("hud_result", True))
+        result = bool(self.settings.get("hud_result", True)) and scope.has(self.settings, "hooks")          # FSC-0081
         role = self._hook_role()
         # 1.57.138: a round being recorded reads the list at full rate – its events (".events.json") land at most
         # HOOK_INTERVAL late instead of HOOK_RESULT_INTERVAL

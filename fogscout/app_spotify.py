@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from . import launch, spotify
+from . import launch, scope, spotify
 from . import uimodel as ui
 from .i18n import _
 from .appconst import MEDIA_NEXT_N, MEDIA_NEXT_SPOTS   # noqa: F401 – 1.38.36: shared choices live in appconst
@@ -21,7 +21,8 @@ SAMPLE_UPNEXT = (("Save Your Tears", "The Weeknd"), ("Levitating", "Dua Lipa"), 
 class SpotifyUpNext:
     def _spotify_init(self):
         self.spotify = spotify.SpotifyLink(lambda kind, data: self.events.put(("spotify", kind, data)))
-        self.spotify.start()
+        if scope.has(self.settings, "spotify"):                   # FSC-0081: _scope_links starts over
+            self.spotify.start()
         self._up_song, self._up_since = None, 0.0  # 1.8.37: the song the list was last checked for, since when
         self._spotify_setting(save=False)
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from . import uimodel as ui
+from . import scope, uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from .i18n import _
 from .hotkeys import HotkeyThread, combo_from_keys, game_only, modifier_name, parse, pretty
@@ -15,7 +15,8 @@ from .appconst import HOTKEY_LABELS   # noqa: F401 – 1.38.36: shared choices l
 class Hotkeys:
     # ============================================================ hotkeys
     def _start_hotkeys(self):
-        known = dict(HOTKEY_LABELS)                       # FSC-0069: a name from a file that is none is no hotkey
+        # FSC-0069: a name from a file that is none is no hotkey. FSC-0081: the keys of what is off are free for other programs
+        known = scope.visible(self.settings, dict(HOTKEY_LABELS), scope.HIDDEN_HOTKEYS)
         bound = {name: combo for name, combo in self.settings["hotkeys"].items() if name in known}
 
         def pressed(name):
@@ -185,7 +186,9 @@ class Hotkeys:
         from .config import DEFAULTS
         if self._hk_rec:
             self._hk_stop(save=False)
-        self.settings["hotkeys"].update(DEFAULTS["hotkeys"])
+        mine, now = scope.visible(self.settings, DEFAULTS["hotkeys"], scope.HIDDEN_HOTKEYS), self.settings["hotkeys"]
+        taken = {c for k, c in now.items() if c and k not in mine}        # FSC-0081: by one that is not seen now
+        now.update({k: DEFAULTS["hotkeys"][k] for k in mine if DEFAULTS["hotkeys"][k] not in taken})
         self._save_soon()
         self._hk_show_all()
         self._hk_restart()

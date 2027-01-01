@@ -916,6 +916,7 @@ class Uploader(threading.Thread):
         self._trash, self._trash_at = set(), 0.0     # copies that could not be deleted yet, the next try
         self._lock = threading.RLock()    # jobs and quota with their file: the app's thread adds and takes out
         self._leaving = False
+        self._resting = False             # FSC-0081: "Minimal" (rest)
         self.told = {}                    # video id -> "done" event whose link the index does not have yet (in the file, too)
         self.reason = ""                  # why the last try failed (YouTubeError.kind) – for the diagnosis
         self._active = False              # 1.11.2: a chunk loop stopped only because its tick budget was up
@@ -1341,6 +1342,11 @@ class Uploader(threading.Thread):
             self.quota.refuse(self._asked_at or time.time(), what)
             self._save()
 
+    def rest(self, on: bool):
+        """FSC-0081: no work at all, a video that was to go up at once waits too; what was sent of it counts afterwards."""
+        self._resting = bool(on)
+        self.cmds.put(("rest", None))
+
     def quit(self):
         self._leaving = True
         self.cmds.put(("quit", None))
@@ -1392,7 +1398,7 @@ class Uploader(threading.Thread):
                 return
             try:
                 self._command(cmd, arg)
-                if not self._leaving:                     # the commands before "quit" still count, no work begins
+                if not (self._leaving or self._resting):  # the commands before "quit" still count, no work begins
                     self._tick()
             except Exception as e:                        # never die
                 self.state = "error"
@@ -1423,6 +1429,8 @@ class Uploader(threading.Thread):
             self.sources = arg
         elif cmd == "pause":
             self.paused = arg
+        elif cmd == "rest":
+            self._stop_login()
         elif cmd == "login":
             self._start_login()
         elif cmd == "playlists":
@@ -2124,7 +2132,7 @@ class Uploader(threading.Thread):
     def _must_stop(self) -> bool:
         """A command waits that can change what is sent, or whether; a round has begun; the program ends."""
         now = self._busy is not None and self._busy.now
-        if self._leaving or not now and self.hold_back():
+        if self._leaving or self._resting or not now and self.hold_back():
             return True
         same = (self.sources, self.folder, self.place, tuple((b.folder, b.place) for b in self._more))
         with self.cmds.mutex:                             # (that a round begins or ends is nothing to one that goes up at once)

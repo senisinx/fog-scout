@@ -7,7 +7,7 @@ import logging
 import time
 
 from . import dashboard, history, layout, layoutmem, media, official, qt_theme, selfload, skin, spotify, sysinfo
-from . import records, sysview
+from . import records, scope, sysview
 from .capture import IS_WIN
 from .i18n import _
 from .textnorm import fmt_duration
@@ -120,12 +120,40 @@ class SysInfo:
             own.tick()
 
     def _hud_init(self):
-        self.sysmon = sysinfo.SysMonitor()
-        self.sysmon.start()
+        self._sources_start()
         self._sys_places = sysinfo.Places()           # FSC-0074: which values have a field, for card and charts
         self.selfload = selfload.SelfLoad()           # 1.11.3: what the program itself costs (own process only)
-        self.media = media.MediaWatcher()
-        self.media.start()
+        self.hud = self.media_win = self.today_win = None
+        if not scope.minimal(self.settings):
+            self._hud_windows()
+        self.info_win = make_hud("Fog Scout Infos")      # 1.8.24: timer/record/server, an element of their own
+        if self.info_win is not None:
+            self.info_win.on_moved = lambda x, y: self.events.put(("call", self._info_dragged, (x, y)))
+            self.info_win.on_reset = lambda: self.events.put(("call", self._el_reset, ("text",)))   # 1.44.1
+            self.info_win.on_menu = lambda: self.events.put(("call", self._game_menu, ("text",)))   # 1.46.2
+            self._edit_comfort("text", self.info_win)               # 1.45.1
+            self.info_win.edit_label = _("INFOS")
+        self._info_size = None             # (w, h) of the lines' card this tick, None = not shown
+        self._map_block = None             # map + lines on screen: what hangs above/below the map goes around both
+        self._today_box = None             # (x, y, w, h) of "today" on screen (the music card hangs below it)
+        self._media_ctx = None             # (gx, gy, gw, gh, show) of the last placement
+        self._fades = {}                   # name: [media.Fader, timer job] – 1.2.4 music, 1.2.9 every element
+        self._media_song = None            # (title, artist) on the card – a new song fades in
+        self._media_prev = None            # render arguments of the card as drawn last (1.8.1: the old song of a change)
+        self._media_trans = None           # media.Transition while a song change cross-fades
+        self._media_anim_job = None        # timer of its frames
+        self._media_box = None             # (x, y, w, h) of the music card on screen
+        self._hud_pending = ""             # "above"/"beside": rendered, placed once the map's place is known
+        self._sysrec = None                # readings of the open round (tab Statistik → System)
+
+    def _sources_start(self):
+        """The system values and the music are read – FSC-0081: with "Minimal" neither has a thread."""
+        self.sysmon, self.media = sysinfo.SysMonitor(), media.MediaWatcher()
+        if not scope.minimal(self.settings):
+            self.sysmon.start()
+            self.media.start()
+
+    def _hud_windows(self):
         self.hud = make_hud()
         if self.hud is not None:
             self.hud.on_moved = lambda x, y: self.events.put(("call", self._hud_dragged, (x, y)))   # see app.py
@@ -147,25 +175,6 @@ class SysInfo:
             self.today_win.on_menu = lambda: self.events.put(("call", self._game_menu, ("today",)))   # 1.46.2
             self._edit_comfort("today", self.today_win)               # 1.45.1
             self.today_win.edit_label = _("HEUTE")
-        self.info_win = make_hud("Fog Scout Infos")      # 1.8.24: timer/record/server, an element of their own
-        if self.info_win is not None:
-            self.info_win.on_moved = lambda x, y: self.events.put(("call", self._info_dragged, (x, y)))
-            self.info_win.on_reset = lambda: self.events.put(("call", self._el_reset, ("text",)))   # 1.44.1
-            self.info_win.on_menu = lambda: self.events.put(("call", self._game_menu, ("text",)))   # 1.46.2
-            self._edit_comfort("text", self.info_win)               # 1.45.1
-            self.info_win.edit_label = _("INFOS")
-        self._info_size = None             # (w, h) of the lines' card this tick, None = not shown
-        self._map_block = None             # map + lines on screen: what hangs above/below the map goes around both
-        self._today_box = None             # (x, y, w, h) of "today" on screen (the music card hangs below it)
-        self._media_ctx = None             # (gx, gy, gw, gh, show) of the last placement
-        self._fades = {}                   # name: [media.Fader, timer job] – 1.2.4 music, 1.2.9 every element
-        self._media_song = None            # (title, artist) on the card – a new song fades in
-        self._media_prev = None            # render arguments of the card as drawn last (1.8.1: the old song of a change)
-        self._media_trans = None           # media.Transition while a song change cross-fades
-        self._media_anim_job = None        # timer of its frames
-        self._media_box = None             # (x, y, w, h) of the music card on screen
-        self._hud_pending = ""             # "above"/"beside": rendered, placed once the map's place is known
-        self._sysrec = None                # readings of the open round (tab Statistik → System)
 
     # ---------------------------------------------------------- overlay style (1.3)
     def _skin(self) -> str:
