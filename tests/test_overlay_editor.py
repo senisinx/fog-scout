@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fogscout import layout, layoutmem  # noqa: E402
 
 import test_uimodel  # noqa: E402
+from test_info_apart import _DrawWin  # noqa: E402
 
 app_root = test_uimodel.app_root                 # the same fixture (a program folder with maps for the App)
 GAME = (0, 0, 3440, 1440)
@@ -397,6 +398,7 @@ def test_the_preview_shows_the_floors_as_the_game_does(app_root):
         mid = next(m for m in app.catalog.maps if "midwich" in m.lower())
         app.show_map(mid, 1, "manual")
         assert app.overlay.stacked() == 2
+        app.info_win = _DrawWin("INFOS")                   # Linux has no window for the lines beside the map
 
         def both(floors, **kw):
             o.update(dict(fade=False, anchor="top-left", height=0.36, same_size=False), **kw)
