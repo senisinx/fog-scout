@@ -7,6 +7,7 @@ import queue
 import random
 import re
 import sys
+import threading
 import time
 from types import SimpleNamespace
 
@@ -291,7 +292,7 @@ class Desk(app_scope.ScopeMixin):
 
     def __init__(self, tmp_path, **data):
         self.settings = settings_of(tmp_path, {**own_settings(13), **data})
-        self.recorder = SimpleNamespace(recording=False, held=False)
+        self.recorder = SimpleNamespace(recording=False, held=False, starting=False)
         self._hist, self.steps, self.told, self.logs = None, 0, [], []
         self.scope_changed = (self.told.append,)
         self._log = lambda text, *a: self.logs.append(text)
@@ -300,6 +301,9 @@ class Desk(app_scope.ScopeMixin):
         self.steps += 1
     _scope_boxes = _scope_lines = _scope_recorder = _scope_sources = _scope_windows = _scope_links = _step
     _hk_restart = _tick_overlay = _step
+
+    def _scope_game(self):
+        pass
 
     def stored(self):
         with open(self.settings.path, encoding="utf-8") as fh:
@@ -318,7 +322,10 @@ def test_a_change_waits_for_round_and_recording(tmp_path):
     d.recorder.recording, d.recorder.held = False, True           # a trial recording
     d._scope_tick()
     assert not d._minimal()
-    d.recorder.held = False
+    d.recorder.held, d.recorder.starting = False, True            # one that was asked for just now
+    d._scope_tick()
+    assert not d._minimal() and d.scope_waits() == ("recording",)
+    d.recorder.starting = False
     d._scope_tick()
     assert d._minimal() and d.steps == 8 and d.told == ["minimal"] and d.scope_waits() == ()
     d._scope_tick()
@@ -396,12 +403,19 @@ def test_no_quick_way_switches_something_on_in_minimal(tmp_path):
     app._overview_switches = lambda: [SimpleNamespace(key=k, on=False, enabled=True, label=k)
                                       for k in ("rec", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel", "spotify", "youtube")]
     app._el_shown = lambda _name: False
+    stops = []
+    app.recorder = SimpleNamespace(recording=False, record_stop=lambda: stops.append(1))
+    app._clip_toast = lambda *_a: None
     for sw in app._overview_switches():                           # (without the question each of them fails here)
         app.quick_switch(sw.key, True)
     for name in ("hud", "today", "music", "inputs", "loadouts", "charts", "timers", "duel"):
         app._el_show_switch(name, True)
     app.record_toggle()
     app.mark_clip()
+    assert stops == []
+    app.recorder.recording = True                                 # one that runs all the same can be ended
+    app.record_toggle()
+    assert stops == [1]
 
 
 def test_default_hotkeys_are_those_that_are_seen(tmp_path):
@@ -601,6 +615,125 @@ def test_nothing_is_asked_of_an_earlier_upload_at_rest(small, tmp_path, monkeypa
     monkeypatch.setattr(d.up, "_count", lambda *a: (count(*a), d.up.rest(True)))
     d.tick()
     assert small.playlist_items == [] and d.up.jobs and d.up.quota.used == before
+
+
+# ------------------------------------------------------------------ the recorder rests
+def _drive(r):
+    while r.cmds.qsize():
+        r._command(*r.cmds.get())
+
+
+def test_once_per_dbd_start_stays_once(tmp_path, monkeypatch):
+    """OBS opens a window for every start of its buffer that fails, and OBS itself is started once (docs/regeln/obs.md)."""
+    from fogscout import obsrec
+    from test_obsrec import FakeObs, _drain, _recorder
+    obs = FakeObs(record_dir=str(tmp_path))
+    obs.start()
+    try:
+        obs.replay, obs.replay_fails = False, True
+        r, posted = _recorder(obs, str(tmp_path), pre=False, instant=True, buffer_auto=True, audio=False, obs_start=True)
+        monkeypatch.setattr(obsrec, "obs_exe", lambda: "obs64.exe")
+        monkeypatch.setattr(obsrec, "_top_windows", list)
+        started = []
+        r.start_obs = started.append
+
+        def asked():
+            return [k for k, _d in obs.requests].count("StartReplayBuffer")
+        port, r.cfg.port = r.cfg.port, 1
+        r.set_game(True)
+        _drive(r)
+        r.cfg.port, r._next_check = port, 0
+        r._recheck()
+        assert (len(started), asked()) == (1, 1)
+        for _ in range(3):
+            for on in (True, True):                               # every tick
+                r.set_game(on, rest=True)
+                _drive(r)
+            assert r._game is False and r.cmds.empty() and r.obs_ready is None
+            n = len(obs.requests)
+            r._next_check = 0
+            r._recheck()
+            assert len(obs.requests) == n                         # nothing is asked of OBS
+            r.set_game(True)
+            _drive(r)
+            assert r._game and r._ready and (len(started), asked()) == (1, 1)
+        r._hinted.add("x")
+        r.set_game(True, rest=True)
+        _drive(r)
+        r.cfg.port = 1                                            # OBS is closed meanwhile: not started a second time
+        r.set_game(True)
+        _drive(r)
+        assert len(started) == 1 and "x" in r._hinted
+        r.set_game(True, rest=True)
+        r.set_game(False, rest=True)
+        _drive(r)
+        r.set_game(False, rest=True)                              # DBD was really closed
+        _drive(r)
+        assert r._rested is None and r.cmds.empty()
+        r.set_game(True, rest=True)
+        _drive(r)
+        r.set_game(True)
+        _drive(r)
+        r.cfg.port, r._next_check = port, 0
+        r._recheck()
+        assert (len(started), asked()) == (2, 2) and "x" not in r._hinted
+        r.set_game(True, rest=True)
+        _drive(r)
+        r.set_game(False)                                         # "Alles" again, and DBD closed in the same tick
+        r.set_game(True)
+        _drive(r)
+        r._ready, r._next_check = False, 0
+        r._recheck()
+        assert asked() == 3
+        _drain(posted)
+    finally:
+        obs.stop()
+
+
+def test_the_resting_recorder_hears_of_dbd(tmp_path):
+    d, told = Desk(tmp_path), []
+    d.__class__ = type("Real", (Desk,), {"_scope_game": app_scope.ScopeMixin._scope_game})
+    d.recorder.set_game = lambda on, rest=False: told.append((on, rest))
+    d.simulate, d.game = False, object()
+    d._scope_tick()
+    assert told == []
+    assert d.set_scope("minimal") == d.DONE
+    d._scope_tick()
+    d.game = None
+    d._scope_tick()
+    assert told == [(True, True), (False, True)]
+
+
+@pytest.mark.parametrize("how", ["started", "refused", "raises"])
+def test_a_recording_that_was_asked_for_counts_until_it_is_known(tmp_path, monkeypatch, how):
+    from fogscout import obsrec
+    r, go, here = obsrec.Recorder(lambda *_a, **_k: None), threading.Event(), threading.Event()
+
+    def manual(_meta):
+        here.set()
+        go.wait(20)
+        if how == "raises":
+            raise KeyError("x")
+        r.active = {"t": 1.0, "label": "x"} if how == "started" else None
+    monkeypatch.setattr(r, "_manual_start", manual)
+    monkeypatch.setattr(r, "_idle_work", lambda: None)
+    monkeypatch.setattr(r, "_on_air", lambda: None)
+    monkeypatch.setattr(r, "_finish", lambda _meta: setattr(r, "active", None))
+    assert not r.starting
+    r.record_start(t=1.0)
+    assert r.starting and not r.recording
+    r.start()
+    try:
+        assert here.wait(20) and r.starting
+        go.set()
+        deadline = time.time() + 20
+        while r.starting and time.time() < deadline:
+            time.sleep(0.02)
+        assert not r.starting and r.recording == (how == "started")
+    finally:
+        go.set()
+        r.quit()
+        r.join(timeout=10)
 
 
 # ------------------------------------------------------------------ what the detection looks at

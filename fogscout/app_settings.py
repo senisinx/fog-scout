@@ -2338,11 +2338,11 @@ class SettingsTab:
 
     def record_toggle(self):
         """1.15: hotkey / card button – start an OBS recording by hand, or stop the one on air (a round's too)."""
-        if self._minimal():
-            return
         if self.recorder.recording:
             self.recorder.record_stop()
             self._clip_toast(_("Aufnahme wird beendet …"), _("Die Datei erscheint im Tab Aufnahmen"), 4)
+            return
+        if self._minimal():                     # it starts none
             return
         if not (self.settings.get("rec_folder") or self.settings.get("rec_on")):
             self._log(_("Kein Aufnahmeordner gewählt – Einstellungen → Aufnahmen."), "Fehler")

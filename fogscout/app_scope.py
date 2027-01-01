@@ -78,10 +78,11 @@ class ScopeMixin:
         return self.DONE
 
     def _scope_busy(self) -> tuple:
-        """What a change would wait for now: "round", "recording" (its file is made and filed before the recorder takes the
-        next order)."""
+        """What a change would wait for now: "round", "recording" (one that was asked for, too; its file is made and filed before
+        the recorder takes the next order)."""
         rec = self.recorder
-        return (("round",) if self._hist is not None else ()) + (("recording",) if rec.recording or rec.held else ())
+        records = rec.recording or rec.held or rec.starting
+        return (("round",) if self._hist is not None else ()) + (("recording",) if records else ())
 
     def scope_waits(self) -> tuple:
         """What the change asked for waits for; () = none is asked for, or it comes with the next tick."""
@@ -98,6 +99,8 @@ class ScopeMixin:
             self._scope_next = time.monotonic() + AGAIN_S
             if self._scope_go(want):
                 self._scope_next = 0.0
+        if scope.minimal(data):
+            self._scope_game()
 
     def _scope_unsaved(self):
         self._log(_("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."), "Fehler")
@@ -111,11 +114,16 @@ class ScopeMixin:
             data[scope.KEY] = was
             self._scope_unsaved()
             return False
+        self._scope_apply()
+        return True
+
+    def _scope_apply(self):
+        """What runs becomes that of the scope in effect. Saves nothing."""
+        mode = scope.MINIMAL if self._minimal() else scope.ALL
         log.info("Umfang: %s", mode)
         self._scope_run(self._scope_boxes, self._scope_lines, self._scope_recorder, self._scope_sources, self._scope_windows,
                         self._scope_links, self._hk_restart, lambda: self._tick_overlay(reschedule=False),
                         *(lambda fn=fn: fn(mode) for fn in self.scope_changed))
-        return True
 
     @staticmethod
     def _scope_run(*steps):
@@ -147,13 +155,17 @@ class ScopeMixin:
         self._update_score()
         self._update_memo()
 
+    def _scope_game(self):
+        """The recorder rests. Whether DBD runs it hears all the same: what it does once per DBD start stays done until DBD closes."""
+        self.recorder.set_game(self.game is not None and not self.simulate, rest=True)
+
     def _scope_recorder(self):
-        """"Minimal" is to the recorder as if DBD were closed: its replay buffer and the recording process end, and OBS goes
+        """"Minimal" is to OBS as if DBD were closed: our replay buffer and the recording process end, and OBS goes
         from our profile back to the user's (docs/regeln/obs.md, as after every game). Copies already begun go on."""
         self._rec_setting(save=False)
         self._scene_sent = None
         if self._minimal():
-            self.recorder.set_game(False)
+            self._scope_game()
             self.overlay.set_rec(False)
             writer = getattr(self, "_overlay_writer", None)
             if writer is not None:
