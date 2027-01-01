@@ -99,8 +99,8 @@ def test_every_way_ends_on_a_page_that_is_there(win, qapp):
     for key in ("st.more.rec_on", "st.more.youtube", "st.more.official"):
         win.show_page("overview")
         win.reveal("settings", key)
-        QTest.qWait(80)
-        assert win.current_key() == "settings" and form.areas.tabs.currentWidget() is form.areas.bodies["st.tab.general"], key
+        assert QTest.qWaitFor(lambda: win.current_key() == "settings"
+                              and form.areas.tabs.currentWidget() is form.areas.bodies["st.tab.general"], 5000), key
     win.reveal("settings", "st.lang")
     assert form.areas.leads_to("st.dark") and not form.areas.leads_to("st.more.rec_on") and not form.areas.leads_to("st.tab.rec")
 
