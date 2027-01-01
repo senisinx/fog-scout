@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -741,13 +742,13 @@ def test_nothing_new_is_read_while_a_round_runs(opened, monkeypatch):
     app = opened()
     win = _pick(app)
     win.stop()
-    assert app.pump(win._strip_over.is_set, 40)       # what opening it reads is read
+    readers = {"clip-thumbs", "clip-keys", "clip-levels"}       # what opening it reads is read (the key pictures come after the strip)
+    assert app.pump(lambda: win._strip_over.is_set() and not readers & {t.name for t in threading.enumerate()}, 60)
     app.pump(s=0.5)
     app._hist = {"t": time.time()}
-    read = []
-    for name in ("probe", "thumb_strip", "frame_at"):
-        monkeypatch.setattr(clipedit, name, lambda *a, n=name, **k: read.append(n))
-    folder, real = app.recorder.folder(), subprocess.Popen
+    read, folder, real = [], app.recorder.folder(), subprocess.Popen
+    for name in ("probe", "thumb_strip", "frame_at"):           # only this program's: the player of a test before may still read its own
+        monkeypatch.setattr(clipedit, name, lambda path, *a, n=name, **k: read.append(n) if folder in str(path) else None)
 
     class Popen(real):                       # (the program tries its encoders in the background: that reads no recording)
         def __init__(self, args, *a, **k):
