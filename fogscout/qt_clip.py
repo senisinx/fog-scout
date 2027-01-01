@@ -2928,7 +2928,8 @@ class ClipBase(QWidget):
         kept = clipedit.keys_cached(self._analysis_dir, self.path)
         if kept is not None:
             with self._key_lock:
-                self._key_times, self._key_pics = kept
+                if not self._closed:
+                    self._key_times, self._key_pics = kept
             return
         whole, over = [], False
         while not whole and self._round_over():
@@ -2936,6 +2937,8 @@ class ClipBase(QWidget):
             for t, jpeg in clipedit.key_pictures(self.path, self.info, self.ffmpeg, stop=halt.is_set,
                                                  whole=lambda: whole.append(True)):
                 with self._key_lock:
+                    if self._closed:
+                        break
                     i = bisect.bisect_left(self._key_times, t)
                     if i < len(self._key_times) and self._key_times[i] == t:
                         continue
@@ -4117,6 +4120,8 @@ class ClipBase(QWidget):
         pv = getattr(self, "preview", None)
         if pv is not None:
             pv._img = pv._scaled = pv._layer = None
+        with getattr(self, "_key_lock", None) or contextlib.nullcontext():
+            self._key_times, self._key_pics = [], []        # FSC-0139: 4 MB until the collector comes by
         frames = getattr(self, "_frames", None)
         if frames is not None:
             with getattr(self, "_frames_lock", None) or contextlib.nullcontext():

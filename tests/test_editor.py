@@ -333,10 +333,12 @@ def test_the_timeline_keeps_a_layer_while_only_the_playhead_moves_and_a_closed_e
         tl.render(img)
         assert tl._layer is not layer                             # the clips changed: a new one
         assert win.preview._img is not None and tl.thumbs
+        win._key_times, win._key_pics = [1.0], [b"jpeg"]
         pump = win._pump
         win.close()
         assert win._closed and pump.interval() == qt_clip.CLOSED_PUMP_MS   # 15 ms → 200 ms until the object goes
         assert win.preview._img is None and tl.thumbs == {} and tl.wave == [] and tl._layer is None
+        assert win._key_times == [] and win._key_pics == []       # FSC-0139: 4 MB a window
         assert set(win.bridge.handlers) <= set(win.bridge.AFTER_CLOSE)
         assert win.library.model.rowCount() == 0
     finally:
